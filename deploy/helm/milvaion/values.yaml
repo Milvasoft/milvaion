@@ -432,6 +432,15 @@ workers:
       tag: "1.1.3"
     # SMTP settings go under EmailConfig__SmtpConfigs__<Name>__*; put the password in a Secret via extraEnv.
 
+  ai:
+    enabled: false
+    workerId: ai-worker
+    image:
+      repository: milvasoft/milvaion-ai-worker
+      tag: "1.0.0"
+    # Providers go under AiConfig__Providers__<Name>__Type (Anthropic, OpenAI or Gemini), __DefaultModel and
+    # __BaseUrl; put each __ApiKey in a Secret via extraEnv. Set AiConfig__DefaultConfigName to the default alias.
+
   command:
     enabled: false
     workerId: command-worker

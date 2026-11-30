@@ -276,7 +276,7 @@ The command worker image (`milvasoft/milvaion-command-worker`) is not published 
 
 | Key | Default | Description |
 |---|---|---|
-| `workers.<name>.enabled` | `false` | `http`, `sql`, `email`, `command`, `maintenance`. |
+| `workers.<name>.enabled` | `false` | `http`, `sql`, `email`, `ai`, `command`, `maintenance`. |
 | `workers.<name>.image.repository` / `tag` | `milvasoft/milvaion-<name>-worker`, pinned | Worker image. |
 | `workers.<name>.workerId` | `<name>-worker` | `Worker:WorkerId`; each pod adds its own instance suffix. |
 | `workerDefaults.replicaCount` | `1` | Pods per worker. |

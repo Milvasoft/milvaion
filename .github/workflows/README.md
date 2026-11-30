@@ -28,6 +28,11 @@ The following workflows build and push Docker images to Docker Hub:
    - Version file: `src/Workers/EmailWorker/VERSION`
    - Image tags: `milvaion-email-worker:latest`, `milvaion-email-worker:{VERSION}`
 
+   **AiWorker** (`aiworker-docker-build.yml`)
+   - Triggers on changes to: `src/Workers/AiWorker/`
+   - Version file: `src/Workers/AiWorker/VERSION`
+   - Image tags: `milvaion-ai-worker:latest`, `milvaion-ai-worker:{VERSION}`
+
 5. **MaintenanceWorker** (`maintenanceworker-docker-build.yml`)
    - Triggers on changes to: `src/Workers/MilvaionMaintenanceWorker/`
    - Version file: `src/Workers/MilvaionMaintenanceWorker/VERSION`
