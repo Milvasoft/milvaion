@@ -50,8 +50,8 @@
 		<PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
 		<PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
 		<PackageReference Include="OpenTelemetry.Instrumentation.Process" Version="1.14.0-beta.2" />
-		<PackageReference Include="Serilog.Sinks.Seq" Version="9.1.0" />
-		<PackageReference Include="Serilog.Sinks.OpenTelemetry" Version="4.2.0" />
+		<PackageReference Include="Serilog.Sinks.Seq" Version="9.2.0" />
+		<PackageReference Include="Serilog.Sinks.OpenTelemetry" Version="4.3.0" />
 		<PackageReference Include="Serilog.Sinks.PeriodicBatching" Version="5.0.0" />
 	</ItemGroup>
 

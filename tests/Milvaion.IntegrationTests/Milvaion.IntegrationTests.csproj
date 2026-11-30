@@ -35,7 +35,7 @@
 		<PackageReference Include="Testcontainers.Kafka" Version="4.17.0" />
 		<PackageReference Include="Testcontainers.RabbitMq" Version="4.17.0" />
 		<PackageReference Include="Testcontainers.Redis" Version="4.17.0" />
-		<PackageReference Include="WireMock.Net" Version="2.32.0" />
+		<PackageReference Include="WireMock.Net" Version="2.35.0" />
 		<PackageReference Include="coverlet.collector" Version="10.1.1">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
