@@ -130,4 +130,29 @@ public class AiWorkerTests
 
         schema.Should().Contain("\"text\"").And.Contain("\"json\"");
     }
+
+    [Fact]
+    public void Resolve_WithoutConfigName_ShouldPickTheConfigurationThatListsTheModel()
+    {
+        var options = new AiWorkerOptions
+        {
+            DefaultConfigName = "Claude",
+            Providers = new()
+            {
+                ["Claude"] = new AiProviderConfig { Type = AiProviderType.Anthropic, DefaultModel = "claude-opus-5-5", Models = ["claude-haiku-5-5"] },
+                ["OpenAI"] = new AiProviderConfig { Type = AiProviderType.OpenAI, DefaultModel = "gpt-5", Models = ["gpt-5-mini"] }
+            }
+        };
+
+        options.Resolve(null, out var byModel, "GPT-5-MINI").Type.Should().Be(AiProviderType.OpenAI);
+        byModel.Should().Be("OpenAI");
+
+        options.Resolve(null, out var unknownModel, "some-other-model");
+        unknownModel.Should().Be("Claude");
+
+        options.Resolve("Claude", out var explicitName, "gpt-5");
+        explicitName.Should().Be("Claude");
+
+        options.GetModelChoices().Should().Equal("claude-opus-5-5", "claude-haiku-5-5", "gpt-5", "gpt-5-mini");
+    }
 }

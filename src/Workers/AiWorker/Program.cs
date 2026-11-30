@@ -49,6 +49,13 @@ if (aiWorkerConfig?.Providers?.Count > 0)
     JobDataTypeHelper.RegisterDynamicEnumValues(AiJobData.ProvidersKey, aiWorkerConfig.Providers.Keys);
 
     Console.WriteLine($"Registered {aiWorkerConfig.Providers.Count} AI provider configuration(s): {string.Join(", ", aiWorkerConfig.Providers.Keys)}");
+
+    var models = aiWorkerConfig.GetModelChoices();
+
+    if (models.Count > 0)
+        JobDataTypeHelper.RegisterDynamicEnumValues(AiJobData.ModelsKey, models);
+
+    Console.WriteLine($"Model choices: {(models.Count > 0 ? string.Join(", ", models) : "none")}");
 }
 else
 {

@@ -24,7 +24,7 @@ public class AiPromptJob(IEnumerable<IAiProvider> providers, IOptions<AiWorkerOp
         if (string.IsNullOrWhiteSpace(jobData.Prompt))
             throw new PermanentJobException("Prompt is required");
 
-        var config = _options.Resolve(jobData.ConfigName, out var configName);
+        var config = _options.Resolve(jobData.ConfigName, out var configName, jobData.Model);
 
         if (config == null)
         {
@@ -32,6 +32,12 @@ public class AiPromptJob(IEnumerable<IAiProvider> providers, IOptions<AiWorkerOp
 
             throw new PermanentJobException($"AI provider configuration '{jobData.ConfigName ?? _options.DefaultConfigName}' not found. Available: {available}");
         }
+
+        // A model picked from the dashboard list belongs to a configuration; sending it to another provider only fails there.
+        if (!string.IsNullOrWhiteSpace(jobData.Model)
+            && !config.GetModels().Contains(jobData.Model.Trim(), StringComparer.OrdinalIgnoreCase)
+            && _options.Providers.FirstOrDefault(p => p.Value.GetModels().Contains(jobData.Model.Trim(), StringComparer.OrdinalIgnoreCase)).Key is { } owner)
+            throw new PermanentJobException($"Model '{jobData.Model}' is configured under '{owner}', not '{configName}'. Set ConfigName to '{owner}' or leave it empty");
 
         if (!_providers.TryGetValue(config.Type, out var provider))
             throw new PermanentJobException($"Provider type '{config.Type}' is not supported");

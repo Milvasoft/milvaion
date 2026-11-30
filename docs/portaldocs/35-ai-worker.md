@@ -31,12 +31,14 @@ You can configure several providers, and several accounts of the same provider, 
         "Type": "Anthropic",
         "ApiKey": "",
         "DefaultModel": "claude-opus-5-5",
+        "Models": ["claude-sonnet-5-5", "claude-haiku-5-5"],
         "TimeoutSeconds": 300
       },
       "OpenAI": {
         "Type": "OpenAI",
         "ApiKey": "",
-        "DefaultModel": "gpt-5"
+        "DefaultModel": "gpt-5",
+        "Models": ["gpt-5-mini"]
       },
       "Gemini": {
         "Type": "Gemini",
@@ -59,9 +61,16 @@ You can configure several providers, and several accounts of the same provider, 
 | `ApiKey` | The provider's API key. Set it through an environment variable such as `AiConfig__Providers__Claude__ApiKey`, not in the file. |
 | `BaseUrl` | Optional endpoint override (proxy, OpenAI-compatible service, local model) |
 | `DefaultModel` | Model used when the job does not name one |
+| `Models` | More models to offer in the job form. `DefaultModel` is offered too. |
 | `TimeoutSeconds` | Request timeout, default 300 |
 
-The provider names appear as a dropdown in the job data form on the dashboard.
+## Choosing the Model in the Dashboard
+
+When you create or edit a job for `AiPromptJob`, the job form shows drop-downs above the job data JSON: `configName` lists the provider configurations and `model` lists every configuration's `DefaultModel` and `Models`. Picking a value writes it into the JSON; you can still type any other model name into the JSON by hand.
+
+You only need to pick the model. With `configName` left empty, the job runs on the configuration that lists that model, with that configuration's key. If you set both and the model is listed under a different configuration, the job fails with a message that names the right one, instead of sending, say, a GPT model to the Claude API.
+
+To change the list, edit `Models` in the worker configuration and restart the worker.
 
 ## Job Data Schema
 
@@ -80,7 +89,7 @@ The provider names appear as a dropdown in the job data form on the dashboard.
 | Property | Default | Description |
 |----------|---------|-------------|
 | `configName` | `DefaultConfigName` | Provider configuration to use |
-| `model` | provider's `DefaultModel` | Model name |
+| `model` | provider's `DefaultModel` | Model name. Pick it from the list in the job form or type another. |
 | `systemPrompt` | | Instructions. Supports `{{variable}}` placeholders. |
 | `prompt` | required | The prompt. Supports `{{variable}}` placeholders. |
 | `variables` | | Values for the placeholders. Text is inserted as is, objects and arrays as JSON. |

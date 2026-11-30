@@ -437,9 +437,10 @@ workers:
     workerId: ai-worker
     image:
       repository: milvasoft/milvaion-ai-worker
-      tag: "1.0.0"
-    # Providers go under AiConfig__Providers__<Name>__Type (Anthropic, OpenAI or Gemini), __DefaultModel and
-    # __BaseUrl; put each __ApiKey in a Secret via extraEnv. Set AiConfig__DefaultConfigName to the default alias.
+      tag: "1.0.1"
+    # Providers go under AiConfig__Providers__<Name>__Type (Anthropic, OpenAI or Gemini), __DefaultModel,
+    # __Models__0.. (choices in the job form) and __BaseUrl; put each __ApiKey in a Secret via extraEnv.
+    # Set AiConfig__DefaultConfigName to the default alias.
 
   command:
     enabled: false

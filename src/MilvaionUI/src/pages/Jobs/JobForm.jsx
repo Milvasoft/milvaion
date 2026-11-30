@@ -6,6 +6,7 @@ import Icon from '../../components/Icon'
 import CronExpressionInput from '../../components/CronExpressionInput'
 import JsonStringConverter from '../../components/JsonStringConverter'
 import JsonEditor from '../../components/JsonEditor'
+import JobDataChoiceFields from '../../components/JobDataChoiceFields'
 import TimeZonePicker from '../../components/TimeZonePicker'
 import calendarService from '../../services/calendarService'
 import { MISSED_RUN_POLICIES } from '../../utils/timeZones'
@@ -783,6 +784,15 @@ function JobForm() {
                 Job Data (JSON)
                 {isExternalJob && <span className="external-label">Managed by external scheduler</span>}
               </h3>
+
+              {selectedWorker && formData.selectedJobName && selectedWorker.jobDataDefinitions?.[formData.selectedJobName] && (
+                <JobDataChoiceFields
+                  schema={selectedWorker.jobDataDefinitions[formData.selectedJobName]}
+                  value={formData.jobData}
+                  onChange={(jobData) => setFormData(prev => ({ ...prev, jobData }))}
+                  disabled={isExternalJob}
+                />
+              )}
 
               <div className="form-group">
                 <JsonEditor

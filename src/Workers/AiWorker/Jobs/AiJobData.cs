@@ -15,6 +15,11 @@ public class AiJobData
     public const string ProvidersKey = "AiConfig:Providers";
 
     /// <summary>
+    /// Dynamic enum key for the model choices (every configuration's DefaultModel and Models).
+    /// </summary>
+    public const string ModelsKey = "AiConfig:Models";
+
+    /// <summary>
     /// Provider configuration alias from the worker's AiConfig:Providers. Uses the default when empty.
     /// </summary>
     [Description("AI provider configuration (configured in the worker's appsettings.json)")]
@@ -22,9 +27,11 @@ public class AiJobData
     public string ConfigName { get; set; }
 
     /// <summary>
-    /// Model name. Uses the configuration's DefaultModel when empty.
+    /// Model name. Uses the configuration's DefaultModel when empty. When ConfigName is empty, the configuration that lists
+    /// this model is used.
     /// </summary>
-    [Description("Model name, e.g. claude-opus-5-5. Empty uses the provider's default model")]
+    [Description("Model. Pick from the configured models or type any model the provider accepts. Empty uses the provider's default model")]
+    [DynamicEnum(ModelsKey)]
     public string Model { get; set; }
 
     /// <summary>

@@ -143,4 +143,24 @@ public class AiPromptJobTests
 
         await act.Should().ThrowAsync<PermanentJobException>();
     }
+
+    [Fact]
+    public async Task Execute_WithModelOnly_ShouldRunOnTheConfigurationThatListsIt()
+    {
+        var claude = new FakeProvider(AiProviderType.Anthropic, _ => throw new InvalidOperationException("wrong provider"));
+        var openAi = new FakeProvider(AiProviderType.OpenAI, _ => new AiCompletion { Text = "hi" });
+
+        var result = await Run(new AiJobData { Model = "gpt-5", Prompt = "x" }, claude, openAi);
+
+        result.ConfigName.Should().Be("OpenAI");
+        openAi.LastRequest.ApiKey.Should().Be("openai-key");
+    }
+
+    [Fact]
+    public async Task Execute_WithModelListedUnderAnotherConfiguration_ShouldFailWithoutRetry()
+    {
+        var act = () => Run(new AiJobData { ConfigName = "Claude", Model = "gpt-5", Prompt = "x" }, new FakeProvider(AiProviderType.Anthropic, _ => new AiCompletion()));
+
+        await act.Should().ThrowAsync<PermanentJobException>().WithMessage("*configured under 'OpenAI', not 'Claude'*");
+    }
 }
