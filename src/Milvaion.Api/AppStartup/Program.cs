@@ -147,11 +147,16 @@ try
     {
         OnPrepareResponse = ctx =>
         {
+            var name = ctx.File.Name;
+
+            // The service worker, its registration script, the manifest and the shell decide which release the
+            // browser runs. Without a header a CDN (Cloudflare) applied its own TTL to sw.js and kept every user on
+            // the previous dashboard for hours after a deployment.
+            if (name is "sw.js" or "registerSW.js" or "manifest.webmanifest" or "index.html")
+                ctx.Context.Response.Headers.CacheControl = "no-cache, max-age=0, must-revalidate";
             // Cache static assets for 1 year (immutable hashed filenames)
-            if (ctx.File.Name.Contains('-') && (ctx.File.Name.EndsWith(".js") || ctx.File.Name.EndsWith(".css")))
-            {
+            else if (name.Contains('-') && (name.EndsWith(".js") || name.EndsWith(".css")))
                 ctx.Context.Response.Headers.CacheControl = "public,max-age=31536000,immutable";
-            }
         }
     });
 
