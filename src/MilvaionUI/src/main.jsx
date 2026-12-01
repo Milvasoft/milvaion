@@ -35,9 +35,17 @@ if (isLocalhost) {
     },
     onRegistered(registration) {
       console.log('✅ Service Worker registered')
-      setInterval(() => {
-        registration?.update()
-      }, 60 * 60 * 1000)
+
+      // A dashboard tab stays open for days and never navigates (client-side routing), so the browser's own
+      // update check rarely runs and a new release kept being served from the old precache. Check every five
+      // minutes and whenever the tab comes back into view; autoUpdate then activates the new worker and reloads.
+      const checkForUpdate = () => registration?.update().catch(() => {})
+
+      setInterval(checkForUpdate, 5 * 60 * 1000)
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkForUpdate()
+      })
     },
     onRegisterError(error) {
       console.error('❌ Service Worker registration failed:', error)
