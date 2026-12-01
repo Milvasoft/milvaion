@@ -36,7 +36,7 @@ public sealed class JobMessageBodyBuilder(ISecretResolver secretResolver = null,
         if (_secretResolver == null || !SecretReferences.ContainsReference(job.JobData))
             return Encoding.UTF8.GetBytes(JsonSerializer.Serialize(job, JsonOptions));
 
-        var resolved = await _secretResolver.ResolveAsync(job.JobData, cancellationToken);
+        var resolved = await _secretResolver.ResolveAsync(job.JobData, job.ProjectId, cancellationToken);
 
         if (_templateStore != null)
             await _templateStore.SaveAsync(occurrenceId, job.JobData, cancellationToken);

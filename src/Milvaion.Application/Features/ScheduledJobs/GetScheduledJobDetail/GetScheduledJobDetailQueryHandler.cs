@@ -30,7 +30,14 @@ public class GetScheduledJobDetailQueryHandler(IMilvaionRepositoryBase<Scheduled
         if (scheduledjob == null)
             return Response<ScheduledJobDetailDto>.Success(scheduledjob, MessageKey.JobNotFound, MessageType.Warning);
 
+        var storedExecuteAt = scheduledjob.ExecuteAt;
+
         scheduledjob.ExecuteAt = await _redisSchedulerService.GetScheduledTimeAsync(scheduledjob.Id, cancellationToken);
+
+        // An inactive one-time job is not on the schedule, but it still has a run time: show the stored one, so the
+        // edit form does not come up empty. A recurring job's stored value is stale, so it stays empty.
+        if (scheduledjob.ExecuteAt is null && string.IsNullOrWhiteSpace(scheduledjob.CronExpression))
+            scheduledjob.ExecuteAt = storedExecuteAt;
 
         scheduledjob.ExclusionCalendars = [];
 

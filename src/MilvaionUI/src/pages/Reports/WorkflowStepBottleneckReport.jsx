@@ -9,6 +9,7 @@ import { useModal } from '../../hooks/useModal'
 import { formatDateTime, formatDateShort } from '../../utils/dateUtils'
 import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
+import Select from '../../components/Select'
 
 function WorkflowStepBottleneckReport() {
   const navigate = useNavigate()
@@ -101,14 +102,14 @@ function WorkflowStepBottleneckReport() {
         {workflows.length > 1 && (
           <div className="report-selector" style={{ background: 'transparent', border: 'none', padding: 0 }}>
             <label><Icon name="account_tree" size={16} /> Workflow:</label>
-            <select
+            <Select
               value={activeWorkflow?.WorkflowId || ''}
               onChange={(e) => setSelectedWorkflow(e.target.value)}
             >
               {workflows.map((wf) => (
                 <option key={wf.WorkflowId} value={wf.WorkflowId}>{wf.WorkflowName}</option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
 
@@ -194,7 +195,7 @@ function WorkflowStepBottleneckReport() {
         </div>
         <div className="page-header-actions">
           {reports.length > 1 && (
-            <select
+            <Select
               className="report-select"
               value={selectedReport?.id || ''}
               onChange={(e) => {
@@ -207,7 +208,7 @@ function WorkflowStepBottleneckReport() {
                   {report.period ? report.period + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
                 </option>
               ))}
-            </select>
+            </Select>
           )}
           {selectedReport && (
             <button

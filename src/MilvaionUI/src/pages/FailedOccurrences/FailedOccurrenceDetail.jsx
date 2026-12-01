@@ -10,6 +10,7 @@ import { SkeletonDetail } from '../../components/Skeleton'
 import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import './FailedOccurrenceDetail.css'
+import Select from '../../components/Select'
 
 function FailedOccurrenceDetail() {
   const { id } = useParams()
@@ -82,7 +83,7 @@ function FailedOccurrenceDetail() {
       <div className="resolve-form">
         <div className="form-group">
           <label htmlFor="resolutionAction">Resolution Action *</label>
-          <select
+          <Select
             id="resolutionAction"
             className="form-control"
             defaultValue="Manually resolved"
@@ -95,7 +96,7 @@ function FailedOccurrenceDetail() {
             <option value="Ignored - duplicate">Ignored - duplicate</option>
             <option value="Fixed configuration">Fixed configuration</option>
             <option value="Other">Other</option>
-          </select>
+          </Select>
         </div>
         <div className="form-group">
           <label htmlFor="resolutionNote">Resolution Notes *</label>

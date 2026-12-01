@@ -201,6 +201,12 @@ const { title: brandingTitle } = useBranding()
               {!isSidebarCollapsed && <span>Calendars</span>}
             </Link>
           </li>
+          <li className={isActive('/secrets') ? 'active' : ''}>
+            <Link to="/secrets" title="Secrets">
+              <Icon name="key" size={20} />
+              {!isSidebarCollapsed && <span>Secrets</span>}
+            </Link>
+          </li>
           <li className={isActive('/reports') ? 'active' : ''}>
             <Link to="/reports" title="Reports">
               <Icon name="analytics" size={20} />

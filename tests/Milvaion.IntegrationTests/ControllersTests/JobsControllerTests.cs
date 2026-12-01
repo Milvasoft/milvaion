@@ -381,6 +381,58 @@ public class JobsControllerTests(CustomWebApplicationFactory factory, ITestOutpu
     }
 
     [Fact]
+    public async Task UpdateScheduledJobAsync_OneTimeJob_ShouldMoveExecuteAt()
+    {
+        await SeedRootUserAndSuperAdminRoleAsync();
+        var job = await SeedSingleScheduledJobAsync("OneTimeMove", "One-time job to move");
+        var client = await _factory.CreateClient().LoginAsync();
+        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
+
+        var newRunAt = DateTime.SpecifyKind(DateTime.UtcNow.AddHours(5).Date.AddHours(DateTime.UtcNow.AddHours(5).Hour), DateTimeKind.Utc);
+
+        var httpResponse = await client.PutAsJsonAsync($"{_baseUrl}/job", new UpdateScheduledJobCommand { Id = job.Id, ExecuteAt = new UpdateProperty<DateTime>(newRunAt) });
+        var result = await httpResponse.Content.ReadFromJsonAsync<Response<Guid>>();
+
+        result.IsSuccess.Should().BeTrue(result.Messages?.FirstOrDefault()?.Message);
+
+        var dbContext = _serviceProvider.GetRequiredService<MilvaionDbContext>();
+        (await dbContext.ScheduledJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id)).ExecuteAt.Should().BeCloseTo(newRunAt, TimeSpan.FromSeconds(1));
+        (await redisScheduler.GetScheduledTimeAsync(job.Id)).Should().BeCloseTo(newRunAt, TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public async Task UpdateScheduledJobAsync_InactiveOneTimeJob_ShouldMoveExecuteAtWithoutScheduling()
+    {
+        await SeedRootUserAndSuperAdminRoleAsync();
+        var job = await SeedSingleScheduledJobAsync("OneTimeInactive", "Inactive one-time job", isActive: false);
+        var client = await _factory.CreateClient().LoginAsync();
+        var newRunAt = DateTime.UtcNow.AddHours(3);
+
+        var result = await (await client.PutAsJsonAsync($"{_baseUrl}/job", new UpdateScheduledJobCommand { Id = job.Id, ExecuteAt = new UpdateProperty<DateTime>(newRunAt) })).Content.ReadFromJsonAsync<Response<Guid>>();
+
+        result.IsSuccess.Should().BeTrue(result.Messages?.FirstOrDefault()?.Message);
+        (await _serviceProvider.GetRequiredService<IRedisSchedulerService>().GetScheduledTimeAsync(job.Id)).Should().BeNull("an inactive job must not be put on the schedule");
+
+        // The detail shows the stored time, so the edit form is not empty.
+        var detail = await client.GetFromJsonAsync<Response<ScheduledJobDetailDto>>($"{_baseUrl}/job?JobId={job.Id}");
+        detail.Data.ExecuteAt.Should().NotBeNull();
+        detail.Data.ExecuteAt!.Value.Should().BeCloseTo(newRunAt, TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public async Task UpdateScheduledJobAsync_OneTimeJobInThePast_ShouldFail()
+    {
+        await SeedRootUserAndSuperAdminRoleAsync();
+        var job = await SeedSingleScheduledJobAsync("OneTimePast", "One-time job");
+        var client = await _factory.CreateClient().LoginAsync();
+
+        var result = await (await client.PutAsJsonAsync($"{_baseUrl}/job", new UpdateScheduledJobCommand { Id = job.Id, ExecuteAt = new UpdateProperty<DateTime>(DateTime.UtcNow.AddHours(-1)) })).Content.ReadFromJsonAsync<Response<Guid>>();
+
+        result.IsSuccess.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task UpdateScheduledJobAsync_DeactivateJob_ShouldRemoveFromRedisSchedule()
     {
         // Arrange

@@ -9,6 +9,7 @@ import { useModal } from '../../hooks/useModal'
 import { formatDateTime, formatDateShort } from '../../utils/dateUtils'
 import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
+import Select from '../../components/Select'
 
 function WorkerThroughputReport() {
   const navigate = useNavigate()
@@ -154,7 +155,7 @@ function WorkerThroughputReport() {
         </div>
         <div className="page-header-actions">
           {reports.length > 1 && (
-            <select
+            <Select
               className="report-select"
               value={selectedReport?.id || ''}
               onChange={(e) => {
@@ -167,7 +168,7 @@ function WorkerThroughputReport() {
                   {report.period ? report.period + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
                 </option>
               ))}
-            </select>
+            </Select>
           )}
           {selectedReport && (
             <button

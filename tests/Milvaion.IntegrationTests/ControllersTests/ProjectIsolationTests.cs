@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Application.Utils.PermissionManager;
 using Milvaion.Application.Utils.Projects;
@@ -58,6 +59,8 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         PermissionCatalog.ExclusionCalendarManagement.List,
         PermissionCatalog.ExclusionCalendarManagement.Detail,
         PermissionCatalog.ExclusionCalendarManagement.Create,
+        PermissionCatalog.SecretManagement.List,
+        PermissionCatalog.SecretManagement.Create,
         PermissionCatalog.ApiKeyManagement.List,
         PermissionCatalog.ApiKeyManagement.Detail,
         PermissionCatalog.ApiKeyManagement.Create,
@@ -107,6 +110,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         yield return ("PATCH", "workflows");
         yield return ("PATCH", "workflows/runs");
         yield return ("PATCH", "exclusioncalendars");
+        yield return ("PATCH", "secrets");
         yield return ("PATCH", "metricreports");
         yield return ("GET", "metricreports/latest?MetricType=FailureRate");
         yield return ("PATCH", "apikeys");
@@ -244,6 +248,34 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         triggered.Logs.Should().NotBeEmpty().And.OnlyContain(l => l.ProjectId == _beta.ProjectId);
 
         (await db.ActivityLogs.Where(a => a.ProjectId == _beta.ProjectId).CountAsync()).Should().BeGreaterThan(1, "activity is recorded in the project it happened in");
+    }
+
+    [Fact]
+    public async Task Secret_CreatedInBeta_ResolvesOnlyForBetaJobs_AndIsNeverReturned()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        const string value = "beta-only-secret-value-7f3a";
+
+        var created = await bob.PostAsJsonAsync($"{_baseUrl}/secrets/secret", new { Name = "Api-Key", Description = "test", Value = value });
+        (await IsSuccessAsync(created)).Should().BeTrue(await created.Content.ReadAsStringAsync());
+
+        var list = await bob.PatchAsJsonAsync($"{_baseUrl}/secrets", new { PageNumber = 1, RowCount = 50 });
+        var listBody = await list.Content.ReadAsStringAsync();
+
+        listBody.Should().Contain("api-key").And.Contain("{{secret:api-key}}").And.NotContain(value);
+
+        var db = GetDbContext();
+        var row = await db.Secrets.SingleAsync(s => s.Name == "api-key");
+
+        row.ProjectId.Should().Be(_beta.ProjectId);
+        row.EncryptedValue.Should().NotContain(value);
+
+        var resolver = factory.Services.GetRequiredService<ISecretResolver>();
+
+        (await resolver.ResolveAsync("""{"k":"{{secret:API-KEY}}"}""", _beta.ProjectId)).Should().Be($$"""{"k":"{{value}}"}""");
+
+        var fromDefault = () => resolver.ResolveAsync("""{"k":"{{secret:api-key}}"}""", ProjectDefaults.DefaultProjectId);
+        await fromDefault.Should().ThrowAsync<SecretResolutionException>("a job of another project must not see beta's secret");
     }
 
     [Fact]
@@ -583,11 +615,13 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         var calendar = new ExclusionCalendar { Id = Guid.CreateVersion7(), ProjectId = projectId, Name = $"{marker}-calendar", Description = $"{marker}-calendar", Weekdays = [0] };
 
+        var secret = new ProjectSecret { Id = Guid.CreateVersion7(), ProjectId = projectId, Name = $"{marker.ToLowerInvariant()}-secret", Description = $"{marker}-secret", EncryptedValue = "v1.AAAA", KeyId = "0000000000000000" };
+
         var apiKey = new MilvaionApiKey { ProjectId = projectId, Name = $"{marker}-key", Description = $"{marker}-key", MaskedKey = "mk_****", KeyVersion = 1 };
 
         var activity = new ActivityLog { ProjectId = projectId, UserName = $"{marker}-user", Activity = UserActivity.CreateUser, ActivityDate = DateTimeOffset.UtcNow };
 
-        db.AddRange(job, occurrence, log, failed, workflow, run, report, calendar, apiKey, activity);
+        db.AddRange(job, occurrence, log, failed, workflow, run, report, calendar, secret, apiKey, activity);
 
         await db.SaveChangesAsync();
 

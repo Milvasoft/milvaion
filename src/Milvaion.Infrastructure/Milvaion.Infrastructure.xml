@@ -3678,6 +3678,38 @@
             Initializes a new instance of the <see cref="T:Milvaion.Infrastructure.Services.Redis.Utils.RedisCircuitBreakerOpenException"/> class.
             </summary>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.Secrets.AesGcmSecretCipher">
+            <summary>
+            AES-256-GCM encryption of database secrets with the key from <c>MilvaionConfig:Secrets:Database</c>.
+            </summary>
+            <remarks>
+            Stored format: <c>v1.</c> followed by base64 of nonce (12 bytes), tag (16 bytes) and cipher text. The binding
+            context (project and name) is the associated data, so a value moved to another row does not decrypt.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Secrets.AesGcmSecretCipher.#ctor(Microsoft.Extensions.Options.IOptionsMonitor{Milvaion.Application.Utils.Models.Options.SecretsOptions})">
+            <summary>
+            AES-256-GCM encryption of database secrets with the key from <c>MilvaionConfig:Secrets:Database</c>.
+            </summary>
+            <remarks>
+            Stored format: <c>v1.</c> followed by base64 of nonce (12 bytes), tag (16 bytes) and cipher text. The binding
+            context (project and name) is the associated data, so a value moved to another row does not decrypt.
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Secrets.AesGcmSecretCipher.IsConfigured">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Secrets.AesGcmSecretCipher.Encrypt(System.String,System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Secrets.AesGcmSecretCipher.Decrypt(System.String,System.String,System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Secrets.AesGcmSecretCipher.KeyIdOf(System.Byte[])">
+            <summary>
+            Short, non-reversible id of a key: the first 8 bytes of its SHA-256, in hex.
+            </summary>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Secrets.AzureKeyVaultSecretProvider">
             <summary>
             Reads secrets from Azure Key Vault.
@@ -3731,6 +3763,33 @@
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Secrets.ConfigurationSecretProvider.GetSecretAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Secrets.DatabaseSecretProvider">
+            <summary>
+            Reads the encrypted secrets that are managed on the dashboard's Secrets page. Secrets belong to a project:
+            a job sees only the secrets of its own project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Secrets.DatabaseSecretProvider.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Secrets.ISecretCipher)">
+            <summary>
+            Reads the encrypted secrets that are managed on the dashboard's Secrets page. Secrets belong to a project:
+            a job sees only the secrets of its own project.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Secrets.DatabaseSecretProvider.ProviderName">
+            <summary>
+            Provider name used in configuration and explicit references.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Secrets.DatabaseSecretProvider.Name">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Secrets.DatabaseSecretProvider.GetSecretAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+            <remarks>Without a project there is nothing to look in.</remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Secrets.DatabaseSecretProvider.GetSecretAsync(System.String,System.Int32,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Secrets.EnvironmentSecretProvider">
@@ -3839,6 +3898,9 @@
         <member name="M:Milvaion.Infrastructure.Services.Secrets.SecretResolver.ResolveAsync(System.String,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Secrets.SecretResolver.ResolveAsync(System.String,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="M:Milvaion.Infrastructure.Services.Secrets.SecretResolver.EscapeForJsonString(System.String)">
             <summary>
             Escapes a value for use inside a JSON string literal, so that quotes, backslashes and control
@@ -3863,7 +3925,7 @@
         <member name="M:Milvaion.Infrastructure.Services.Secrets.SecretsServiceCollectionExtensions.AddSecretReferences(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
             <summary>
             Registers the secret resolver, the masker, the template store and the built-in providers
-            (environment variables, configuration, HashiCorp Vault KV v2, Azure Key Vault).
+            (database secrets, environment variables, configuration, HashiCorp Vault KV v2, Azure Key Vault).
             </summary>
             <remarks>
             To add a provider of your own, register another <see cref="T:Milvaion.Application.Interfaces.Secrets.ISecretProvider"/> and list its name in

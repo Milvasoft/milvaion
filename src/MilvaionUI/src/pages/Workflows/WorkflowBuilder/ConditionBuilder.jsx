@@ -9,6 +9,7 @@ import {
   ANY_PARENT,
 } from './conditionExpression'
 import './ConditionBuilder.css'
+import Select from '../../../components/Select'
 
  
 
@@ -135,7 +136,7 @@ function ConditionBuilder({ expression, parentSteps = [], schemasMap = {}, jobs 
 
     return (
       <div className="wfb-cond-rule-body">
-        <select
+        <Select
           className="wfb-select wfb-cond-select"
           value={rule.stepId}
           onChange={e => update({ stepId: e.target.value })}
@@ -147,20 +148,20 @@ function ConditionBuilder({ expression, parentSteps = [], schemasMap = {}, jobs 
               {step.stepName || 'Unnamed step'}
             </option>
           ))}
-        </select>
+        </Select>
 
-        <select
+        <Select
           className="wfb-select wfb-cond-select wfb-cond-select--kind"
           value={rule.kind}
           onChange={e => update({ kind: e.target.value })}
         >
           <option value="status">status</option>
           <option value="field">output field</option>
-        </select>
+        </Select>
 
         {rule.kind === 'field' && (
           fieldOptions.length > 0 ? (
-            <select
+            <Select
               className="wfb-select wfb-cond-select"
               value={rule.field}
               onChange={e => update({ field: e.target.value })}
@@ -170,7 +171,7 @@ function ConditionBuilder({ expression, parentSteps = [], schemasMap = {}, jobs 
               {rule.field && !fieldOptions.includes(rule.field) && (
                 <option value={rule.field}>{rule.field}</option>
               )}
-            </select>
+            </Select>
           ) : (
             <input
               className="wfb-input wfb-cond-input"
@@ -181,7 +182,7 @@ function ConditionBuilder({ expression, parentSteps = [], schemasMap = {}, jobs 
           )
         )}
 
-        <select
+        <Select
           className="wfb-select wfb-cond-select wfb-cond-select--op"
           value={rule.operator}
           onChange={e => update({ operator: e.target.value })}
@@ -189,16 +190,16 @@ function ConditionBuilder({ expression, parentSteps = [], schemasMap = {}, jobs 
           {(rule.kind === 'status' ? STATUS_OPERATORS : FIELD_OPERATORS).map(op => (
             <option key={op.value} value={op.value}>{op.label}</option>
           ))}
-        </select>
+        </Select>
 
         {rule.kind === 'status' ? (
-          <select
+          <Select
             className="wfb-select wfb-cond-select"
             value={rule.value}
             onChange={e => update({ value: e.target.value })}
           >
             {STATUS_VALUES.map(status => <option key={status} value={status}>{status}</option>)}
-          </select>
+          </Select>
         ) : (
           <input
             className="wfb-input wfb-cond-input"

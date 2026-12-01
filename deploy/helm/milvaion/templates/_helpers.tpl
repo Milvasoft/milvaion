@@ -100,6 +100,20 @@ generated values survive upgrades), else a new random string. Call with (dict "r
 {{- end -}}
 {{- end -}}
 
+{{/* Like milvaion.secretValue, but a new value is base64 of 32 random bytes (an AES-256 key). */}}
+{{- define "milvaion.secretKeyValue" -}}
+{{- if .value -}}
+{{- .value -}}
+{{- else -}}
+{{- $existing := lookup "v1" "Secret" .root.Release.Namespace (include "milvaion.secretName" .root) -}}
+{{- if and $existing $existing.data (hasKey $existing.data .key) -}}
+{{- index $existing.data .key | b64dec -}}
+{{- else -}}
+{{- randBytes 32 -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
 {{/* Fails with every missing connection setting at once, instead of the first one a template happens to hit. */}}
 {{- define "milvaion.validate" -}}
 {{- $missing := list -}}

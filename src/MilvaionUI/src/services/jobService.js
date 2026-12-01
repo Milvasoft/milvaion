@@ -48,6 +48,7 @@ export const jobService = {
       jobType: wrapForUpdate(jobData.selectedJobName || jobData.jobType, fieldsToUpdate.includes('selectedJobName') || fieldsToUpdate.includes('jobType')),
       jobData: wrapForUpdate(jobData.jobData, fieldsToUpdate.includes('jobData')),
       cronExpression: wrapForUpdate(jobData.cronExpression || null, hasCronExpression),
+      executeAt: wrapForUpdate(jobData.executeAt, 'executeAt' in jobData),
       isActive: wrapForUpdate(jobData.isActive, fieldsToUpdate.includes('isActive')),
       concurrentExecutionPolicy: wrapForUpdate(jobData.concurrentExecutionPolicy, fieldsToUpdate.includes('concurrentExecutionPolicy')),
       zombieTimeoutMinutes: wrapForUpdate(jobData.zombieTimeoutMinutes, fieldsToUpdate.includes('zombieTimeoutMinutes')),

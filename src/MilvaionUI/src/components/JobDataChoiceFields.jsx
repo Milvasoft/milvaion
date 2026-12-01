@@ -1,5 +1,6 @@
 import PropTypes from 'prop-types'
 import './JobDataChoiceFields.css'
+import Select from './Select'
 
 /**
  * Drop-downs for the job data fields whose schema lists allowed values (an enum, or values the worker reads from its own
@@ -65,7 +66,7 @@ function JobDataChoiceFields({ schema, value, onChange, disabled = false }) {
               <label htmlFor={`job-data-choice-${name}`}>
                 {name} {required.includes(name) && <span className="required">*</span>}
               </label>
-              <select
+              <Select
                 id={`job-data-choice-${name}`}
                 value={currentText}
                 onChange={(e) => handleSelect(name, e.target.value)}
@@ -76,7 +77,7 @@ function JobDataChoiceFields({ schema, value, onChange, disabled = false }) {
                 {prop.enum.map(option => (
                   <option key={option} value={option}>{option}</option>
                 ))}
-              </select>
+              </Select>
               {prop.description && <small>{prop.description}</small>}
             </div>
           )

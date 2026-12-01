@@ -11,6 +11,7 @@ import CronExpressionInput from '../../components/CronExpressionInput'
 import DataMappingEditor, { parseSchemaFields } from './DataMappingEditor'
 import './WorkflowForm.css'
 import { SkeletonForm } from '../../components/Skeleton'
+import Select from '../../components/Select'
 
 const failureStrategies = [
   { value: 0, label: 'Stop on First Failure' },
@@ -476,7 +477,7 @@ function WorkflowForm() {
             <div className="wf-settings-fields">
               <div className="form-group">
                 <label htmlFor="wf-strategy">Failure Strategy</label>
-                <select
+                <Select
                   id="wf-strategy"
                   value={form.failureStrategy}
                   onChange={e => handleFormChange('failureStrategy', parseInt(e.target.value))}
@@ -484,7 +485,7 @@ function WorkflowForm() {
                   {failureStrategies.map(s => (
                     <option key={s.value} value={s.value}>{s.label}</option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div className="form-group">
                 <label htmlFor="wf-retries">Max Step Retries</label>
@@ -705,7 +706,7 @@ function WorkflowForm() {
                   <div className="edge-form-grid">
                     <div className="form-group">
                       <label>Source Step *</label>
-                      <select
+                      <Select
                         value={edge.sourceTempId}
                         onChange={e => updateEdge(index, 'sourceTempId', e.target.value)}
                       >
@@ -715,12 +716,12 @@ function WorkflowForm() {
                             {s.stepName || `#${s.order}`} ({nodeTypes.find(nt => nt.value === s.nodeType)?.label})
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
 
                     <div className="form-group">
                       <label>Target Step *</label>
-                      <select
+                      <Select
                         value={edge.targetTempId}
                         onChange={e => updateEdge(index, 'targetTempId', e.target.value)}
                       >
@@ -730,19 +731,19 @@ function WorkflowForm() {
                             {s.stepName || `#${s.order}`} ({nodeTypes.find(nt => nt.value === s.nodeType)?.label})
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
 
                     <div className="form-group">
                       <label>Source Port</label>
-                      <select
+                      <Select
                         value={edge.sourcePort}
                         onChange={e => updateEdge(index, 'sourcePort', e.target.value)}
                       >
                         <option value="">None</option>
                         <option value="true">true</option>
                         <option value="false">false</option>
-                      </select>
+                      </Select>
                       <small className="wf-form-hint">For condition nodes</small>
                     </div>
 

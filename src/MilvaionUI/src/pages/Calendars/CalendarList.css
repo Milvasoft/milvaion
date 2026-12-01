@@ -33,6 +33,11 @@
   align-items: center;
 }
 
+.calendar-list .calendar-add-row .mv-dtp-control {
+  flex: 1;
+  min-width: 0;
+}
+
 .calendar-list .calendar-add-row .form-input {
   flex: 1;
   min-width: 0;

@@ -18,6 +18,8 @@ public class SecretResolver : ISecretResolver
 {
     private static readonly Dictionary<string, string> _aliases = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["db"] = DatabaseSecretProvider.ProviderName,
+        ["database"] = DatabaseSecretProvider.ProviderName,
         ["env"] = EnvironmentSecretProvider.ProviderName,
         ["environment"] = EnvironmentSecretProvider.ProviderName,
         ["config"] = ConfigurationSecretProvider.ProviderName,
@@ -34,7 +36,7 @@ public class SecretResolver : ISecretResolver
     private readonly ISecretMasker _masker;
     private readonly TimeProvider _timeProvider;
     private readonly IMilvaLogger _logger;
-    private readonly ConcurrentDictionary<(string Provider, string Name), (string Value, DateTimeOffset ExpiresAt)> _cache = new();
+    private readonly ConcurrentDictionary<(string Provider, string Name, int? ProjectId), (string Value, DateTimeOffset ExpiresAt)> _cache = new();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SecretResolver"/> class.
@@ -57,7 +59,12 @@ public class SecretResolver : ISecretResolver
     }
 
     /// <inheritdoc/>
-    public async Task<string> ResolveAsync(string text, CancellationToken cancellationToken = default)
+    public Task<string> ResolveAsync(string text, CancellationToken cancellationToken = default) => ResolveCoreAsync(text, null, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<string> ResolveAsync(string text, int projectId, CancellationToken cancellationToken = default) => ResolveCoreAsync(text, projectId, cancellationToken);
+
+    private async Task<string> ResolveCoreAsync(string text, int? projectId, CancellationToken cancellationToken)
     {
         var options = _options.CurrentValue;
 
@@ -71,7 +78,7 @@ public class SecretResolver : ISecretResolver
 
         foreach (var reference in references)
         {
-            var (value, failure) = await ResolveReferenceAsync(reference, options, cancellationToken);
+            var (value, failure) = await ResolveReferenceAsync(reference, projectId, options, cancellationToken);
 
             if (value != null)
                 values[reference] = value;
@@ -105,7 +112,7 @@ public class SecretResolver : ISecretResolver
     /// </summary>
     public void ClearCache() => _cache.Clear();
 
-    private async Task<(string Value, string Failure)> ResolveReferenceAsync(string reference, SecretsOptions options, CancellationToken cancellationToken)
+    private async Task<(string Value, string Failure)> ResolveReferenceAsync(string reference, int? projectId, SecretsOptions options, CancellationToken cancellationToken)
     {
         var (candidates, name) = SelectProviders(reference, options);
 
@@ -116,7 +123,10 @@ public class SecretResolver : ISecretResolver
 
         foreach (var provider in candidates)
         {
-            var cacheKey = (provider.Name, name);
+            var projectProvider = provider as IProjectSecretProvider;
+
+            // A project provider keeps one value per project, so its cache entries are per project too.
+            var cacheKey = (provider.Name, name, projectProvider != null ? projectId : null);
             var now = _timeProvider.GetUtcNow();
 
             if (_cache.TryGetValue(cacheKey, out var cached) && cached.ExpiresAt > now)
@@ -126,7 +136,9 @@ public class SecretResolver : ISecretResolver
 
             try
             {
-                value = await provider.GetSecretAsync(name, cancellationToken);
+                value = projectProvider != null && projectId.HasValue
+                    ? await projectProvider.GetSecretAsync(name, projectId.Value, cancellationToken)
+                    : await provider.GetSecretAsync(name, cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {

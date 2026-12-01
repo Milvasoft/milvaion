@@ -17,6 +17,7 @@ import { useModal } from '../../hooks/useModal'
 import { useTriggerJob } from '../../hooks/useTriggerJob'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import './JobList.css'
+import Select from '../../components/Select'
 
 function JobList() {
   const location = useLocation()
@@ -495,7 +496,7 @@ function JobList() {
       <div className={'job-filters' + (mobileFiltersOpen ? ' is-open' : '')}>
         <div className="job-filter">
           <label htmlFor="filterIsActive">Status</label>
-          <select
+          <Select
             id="filterIsActive"
             value={filterIsActive === null ? '' : String(filterIsActive)}
             onChange={(e) => setFilterIsActive(e.target.value === '' ? null : e.target.value === 'true')}
@@ -503,12 +504,12 @@ function JobList() {
             <option value="">All</option>
             <option value="true">Active</option>
             <option value="false">Inactive</option>
-          </select>
+          </Select>
         </div>
 
         <div className="job-filter">
           <label htmlFor="filterJobType">Type</label>
-          <select
+          <Select
             id="filterJobType"
             value={filterJobType ?? ''}
             onChange={(e) => setFilterJobType(e.target.value || null)}
@@ -517,12 +518,12 @@ function JobList() {
             {jobTypeOptions.map(type => (
               <option key={type} value={type}>{type}</option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div className="job-filter">
           <label htmlFor="filterIsRecurring">Schedule</label>
-          <select
+          <Select
             id="filterIsRecurring"
             value={filterIsRecurring === null ? '' : String(filterIsRecurring)}
             onChange={(e) => setFilterIsRecurring(e.target.value === '' ? null : e.target.value === 'true')}
@@ -530,12 +531,12 @@ function JobList() {
             <option value="">All schedules</option>
             <option value="true">Recurring</option>
             <option value="false">One-time</option>
-          </select>
+          </Select>
         </div>
 
         <div className="job-filter">
           <label htmlFor="filterWorkerId">Worker</label>
-          <select
+          <Select
             id="filterWorkerId"
             value={filterWorkerId ?? ''}
             onChange={(e) => setFilterWorkerId(e.target.value || null)}
@@ -544,12 +545,12 @@ function JobList() {
             {workerOptions.map(worker => (
               <option key={worker} value={worker}>{worker}</option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div className="job-filter">
           <label htmlFor="filterIsExternal">Source</label>
-          <select
+          <Select
             id="filterIsExternal"
             value={filterIsExternal === null ? '' : String(filterIsExternal)}
             onChange={(e) => setFilterIsExternal(e.target.value === '' ? null : e.target.value === 'true')}
@@ -557,7 +558,7 @@ function JobList() {
             <option value="">All sources</option>
             <option value="false">Milvaion</option>
             <option value="true">External</option>
-          </select>
+          </Select>
         </div>
 
         {filterTag && (

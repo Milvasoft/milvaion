@@ -39,6 +39,7 @@ const RoleList = lazy(() => import('./pages/UserManagement/RoleList'))
 const Settings = lazy(() => import('./pages/Settings/Settings'))
 const Tags = lazy(() => import('./pages/Tags'))
 const CalendarList = lazy(() => import('./pages/Calendars/CalendarList'))
+const SecretList = lazy(() => import('./pages/Secrets/SecretList'))
 const TopSlowJobsReport = lazy(() => import('./pages/Reports/TopSlowJobsReport'))
 const UpcomingExecutions = lazy(() => import('./pages/UpcomingExecutions/UpcomingExecutions'))
 const UserList = lazy(() => import('./pages/UserManagement/UserList'))
@@ -98,6 +99,7 @@ function App() {
                       <Route path="/workers" element={<WorkerList />} />
                       <Route path="/tags" element={<Tags />} />
                       <Route path="/calendars" element={<CalendarList />} />
+                      <Route path="/secrets" element={<SecretList />} />
                       <Route path="/failed-executions" element={<FailedOccurrenceList />} />
                       <Route path="/failed-executions/:id" element={<FailedOccurrenceDetail />} />
                       <Route path="/admin" element={<AdminDashboard />} />

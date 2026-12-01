@@ -116,6 +116,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<IApiMarker>, IA
             Environment.SetEnvironmentVariable("MilvaionConfig__RabbitMQ__Username", "guest");
             Environment.SetEnvironmentVariable("MilvaionConfig__RabbitMQ__Password", "guest");
             Environment.SetEnvironmentVariable("MilvaionConfig__StatusTracker__Enabled", "false");
+            // Fixed test key for database secrets (base64 of 32 bytes); never used outside tests.
+            Environment.SetEnvironmentVariable("MilvaionConfig__Secrets__Database__EncryptionKey", "bWlsdmFpb24taW50ZWdyYXRpb24tdGVzdC1rZXktMzI=");
             Environment.SetEnvironmentVariable("MilvaionConfig__WorkerAutoDiscovery__Enabled", "false");
             Environment.SetEnvironmentVariable("MilvaionConfig__ZombieOccurrenceDetector__Enabled", "false");
             Environment.SetEnvironmentVariable("MilvaionConfig__FailedOccurrenceHandler__Enabled", "false");

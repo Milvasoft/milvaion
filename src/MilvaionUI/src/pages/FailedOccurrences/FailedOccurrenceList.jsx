@@ -20,6 +20,7 @@ import { SkeletonTable } from '../../components/Skeleton'
 import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import './FailedOccurrenceList.css'
+import Select from '../../components/Select'
 
 /** The one thing this page is read for: what is still outstanding. */
 const RESOLVED_FILTERS = [
@@ -204,7 +205,7 @@ function FailedOccurrenceList() {
       <div className="resolve-form">
         <div className="form-group">
           <label htmlFor="resolutionAction">Resolution Action *</label>
-          <select
+          <Select
             id="resolutionAction"
             className="form-control"
             defaultValue="Manually resolved"
@@ -217,7 +218,7 @@ function FailedOccurrenceList() {
             <option value="Ignored - duplicate">Ignored - duplicate</option>
             <option value="Fixed configuration">Fixed configuration</option>
             <option value="Other">Other</option>
-          </select>
+          </Select>
         </div>
         <div className="form-group">
           <label htmlFor="resolutionNote">Resolution Notes *</label>
@@ -317,7 +318,7 @@ function FailedOccurrenceList() {
             label="Filter by resolution"
           />
 
-          <select
+          <Select
             value={filterFailureType ?? ''}
             onChange={(e) => setFilterFailureType(e.target.value === '' ? null : parseInt(e.target.value))}
             aria-label="Filter by failure type"
@@ -331,7 +332,7 @@ function FailedOccurrenceList() {
             <option value="6">Unhandled Exception</option>
             <option value="7">Cancelled</option>
             <option value="8">Zombie Detection</option>
-          </select>
+          </Select>
         </TableToolbar>
 
         <SelectionBar count={selectedJobs.length} onClear={() => setSelectedJobs([])}>

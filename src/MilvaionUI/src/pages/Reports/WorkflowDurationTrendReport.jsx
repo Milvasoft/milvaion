@@ -9,6 +9,7 @@ import { useModal } from '../../hooks/useModal'
 import { formatDateTime, formatDateShort } from '../../utils/dateUtils'
 import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
+import Select from '../../components/Select'
 
 const LINE_COLORS = ['#6366f1', '#ef4444', '#10b981', '#f59e0b', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6']
 
@@ -165,7 +166,7 @@ function WorkflowDurationTrendReport() {
         </div>
         <div className="page-header-actions">
           {reports.length > 1 && (
-            <select
+            <Select
               className="report-select"
               value={selectedReport?.id || ''}
               onChange={(e) => {
@@ -178,7 +179,7 @@ function WorkflowDurationTrendReport() {
                   {report.period ? report.period + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
                 </option>
               ))}
-            </select>
+            </Select>
           )}
           {selectedReport && (
             <button

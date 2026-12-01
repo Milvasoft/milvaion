@@ -93,6 +93,6 @@ public class AnthropicAiProvider : IAiProvider
         "high" => Effort.High,
         "xhigh" => Effort.Xhigh,
         "max" => Effort.Max,
-        _ => null
+        _ => (Effort?)null
     };
 }

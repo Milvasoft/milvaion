@@ -1,0 +1,162 @@
+/* Custom select (Select.jsx). The panel is rendered into document.body, so its rules are not scoped to a page. */
+
+.mv-select {
+  display: contents;
+}
+
+.mv-select-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 8rem;
+  max-width: 100%;
+  vertical-align: middle;
+  min-height: 2.25rem;
+  padding: 0.45rem 0.6rem 0.45rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transition-base), box-shadow var(--transition-base), background-color var(--transition-base);
+}
+
+.form-group .mv-select-control {
+  width: 100%;
+}
+
+.mv-select-control:hover:not(:disabled) {
+  border-color: var(--border-light);
+  background-color: var(--bg-secondary);
+}
+
+.mv-select-control:focus-visible,
+.mv-select-control.is-open {
+  outline: none;
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.mv-select-control:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mv-select-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mv-select-control.is-empty .mv-select-label {
+  color: var(--text-muted);
+}
+
+.mv-select-chevron {
+  color: var(--text-muted);
+  transition: transform var(--transition-fast);
+}
+
+.mv-select-control.is-open .mv-select-chevron {
+  transform: rotate(180deg);
+  color: var(--accent-color);
+}
+
+.mv-select-panel {
+  position: fixed;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: mv-select-in var(--transition-fast);
+}
+
+@keyframes mv-select-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.mv-select-search {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.65rem;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-muted);
+}
+
+.mv-select-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+.mv-select-search input:focus {
+  box-shadow: none;
+}
+
+.mv-select-list {
+  flex: 1;
+  margin: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  list-style: none;
+  outline: none;
+}
+
+.mv-select-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  user-select: none;
+}
+
+.mv-select-option-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mv-select-option.is-highlighted {
+  background-color: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.mv-select-option.is-selected {
+  color: var(--accent-color);
+  font-weight: 600;
+}
+
+.mv-select-option.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mv-select-empty {
+  padding: 0.6rem;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}

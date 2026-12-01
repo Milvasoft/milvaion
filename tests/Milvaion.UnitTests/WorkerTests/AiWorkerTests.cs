@@ -155,4 +155,20 @@ public class AiWorkerTests
 
         options.GetModelChoices().Should().Equal("claude-opus-5-5", "claude-haiku-5-5", "gpt-5", "gpt-5-mini");
     }
+
+    [Theory]
+    [InlineData("\"Json\"")]
+    [InlineData("\"json\"")]
+    [InlineData("1")]
+    public void JobData_ShouldAcceptResponseFormatAsNameOrNumber(string format)
+    {
+        // Workers deserialize job data with these options (JobContext.GetData); the dashboard drop-down writes the name.
+        var data = JsonSerializer.Deserialize<AiJobData>($$"""{"prompt":"x","responseFormat":{{format}}}""", Milvasoft.Milvaion.Sdk.Worker.Options.ConstantJsonOptions.PropNameCaseInsensitive);
+
+        data!.ResponseFormat.Should().Be(AiResponseFormat.Json);
+    }
+
+    [Fact]
+    public void JobDataSchema_ShouldStillListTheFormatNames()
+        => JobDataTypeHelper.GenerateSchemaJson(typeof(AiJobData)).Should().Contain("\"Text\"").And.Contain("\"Json\"");
 }

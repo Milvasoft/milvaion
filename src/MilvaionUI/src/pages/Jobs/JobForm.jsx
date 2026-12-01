@@ -8,6 +8,8 @@ import JsonStringConverter from '../../components/JsonStringConverter'
 import JsonEditor from '../../components/JsonEditor'
 import JobDataChoiceFields from '../../components/JobDataChoiceFields'
 import TimeZonePicker from '../../components/TimeZonePicker'
+import DateTimePicker from '../../components/DateTimePicker'
+import { toLocalDateTimeInput, localDateTimeInputToIso } from '../../utils/dateUtils'
 import calendarService from '../../services/calendarService'
 import { MISSED_RUN_POLICIES } from '../../utils/timeZones'
 import { getApiErrorMessage } from '../../utils/errorUtils'
@@ -80,6 +82,7 @@ function generateExampleFromSchema(schema) {
 }
 
 import PropTypes from 'prop-types'
+import Select from '../../components/Select'
 
 function SchemaViewer({ schema }) {
   const [expanded, setExpanded] = useState(false)
@@ -181,6 +184,8 @@ function JobForm() {
 
   // Check if this is an external job (fields are restricted)
   const isExternalJob = !!formData.externalJobInfo
+  const localZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || 'browser time', [])
+  const executeAtIso = localDateTimeInputToIso(formData.executeAt)
 
   const [scheduleType, setScheduleType] = useState('cron') // 'cron' or 'once'
   const [loading, setLoading] = useState(false)
@@ -268,7 +273,7 @@ function JobForm() {
         workerId: data.workerId || '',
         selectedJobName: data.jobType || '',
         cronExpression: data.cronExpression || '',
-        executeAt: data.executeAt ? new Date(data.executeAt).toISOString().slice(0, 16) : '',
+        executeAt: toLocalDateTimeInput(data.executeAt),
         description: data.description || '',
         jobData: data.jobData ? JSON.stringify(JSON.parse(data.jobData), null, 2) : '{}',
         isActive: data.isActive,
@@ -424,7 +429,9 @@ function JobForm() {
       if (scheduleType === 'cron') {
         payload.cronExpression = formData.cronExpression
       } else {
-        payload.executeAt = new Date(formData.executeAt).toISOString()
+        payload.executeAt = localDateTimeInputToIso(formData.executeAt)
+        // Switching a recurring job to one-time clears its cron expression, or the cron would keep winning.
+        if (isEditMode) payload.cronExpression = null
       }
 
       const response = isEditMode
@@ -638,7 +645,7 @@ function JobForm() {
                   <label htmlFor="workerId">
                     Worker <span className="required">*</span>
                   </label>
-                  <select
+                  <Select
                     id="workerId"
                     name="workerId"
                     value={formData.workerId}
@@ -653,7 +660,7 @@ function JobForm() {
                         {worker.displayName}{languageTag(worker)} {'Capacity:'} ({worker.currentJobs}/{worker.maxParallelJobsPerWorker || '∞'})
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <small>The worker that will execute this job</small>
                 </div>
 
@@ -661,7 +668,7 @@ function JobForm() {
                   <label htmlFor="selectedJobName">
                     Job Type <span className="required">*</span>
                   </label>
-                  <select
+                  <Select
                     id="selectedJobName"
                     name="selectedJobName"
                     value={formData.selectedJobName}
@@ -678,7 +685,7 @@ function JobForm() {
                         {jobName}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <small>
                     {selectedWorker
                       ? `Available job types for ${selectedWorker.displayName}`
@@ -763,14 +770,17 @@ function JobForm() {
                   <label htmlFor="executeAt">
                     Execute At <span className="required">*</span>
                   </label>
-                  <input
-                    type="datetime-local"
+                  <DateTimePicker
                     id="executeAt"
                     name="executeAt"
                     value={formData.executeAt}
                     onChange={handleChange}
-                    required={scheduleType === 'once'}
+                    disabled={isExternalJob}
                   />
+                  <small>
+                    Your local time ({localZone}).
+                    {executeAtIso && <> Runs at {executeAtIso.slice(0, 16).replace('T', ' ')} UTC.</>}
+                  </small>
                 </div>
               )}
             </div>
@@ -891,7 +901,7 @@ function JobForm() {
               <label htmlFor="concurrentExecutionPolicy">
                 Concurrent Policy
               </label>
-              <select
+              <Select
                 id="concurrentExecutionPolicy"
                 name="concurrentExecutionPolicy"
                 value={formData.concurrentExecutionPolicy}
@@ -905,13 +915,13 @@ function JobForm() {
                 <option value={1}>
                   ⏳ Queue
                 </option>
-              </select>
+              </Select>
               <small>What happens if job is triggered while already running</small>
             </div>
 
             <div className="form-group">
               <label htmlFor="priority">Priority</label>
-              <select
+              <Select
                 id="priority"
                 name="priority"
                 value={formData.priority}
@@ -923,14 +933,14 @@ function JobForm() {
                     {p}{p === 0 ? ' (lowest, default)' : p === 9 ? ' (highest)' : ''}
                   </option>
                 ))}
-              </select>
+              </Select>
               <small>When several jobs are due at once, higher priority jobs are sent first</small>
             </div>
 
             {scheduleType === 'cron' && (
               <div className="form-group">
                 <label htmlFor="missedRunPolicy">Missed Runs</label>
-                <select
+                <Select
                   id="missedRunPolicy"
                   name="missedRunPolicy"
                   value={formData.missedRunPolicy}
@@ -940,7 +950,7 @@ function JobForm() {
                   {MISSED_RUN_POLICIES.map(p => (
                     <option key={p.value} value={p.value}>{p.label}</option>
                   ))}
-                </select>
+                </Select>
                 <small>{MISSED_RUN_POLICIES.find(p => p.value === parseInt(formData.missedRunPolicy))?.description} Applies to runs missed while the scheduler was down.</small>
               </div>
             )}

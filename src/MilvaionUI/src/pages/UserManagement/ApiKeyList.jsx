@@ -17,6 +17,7 @@ const isSuperAdminPermission = (p) => p?.permissionGroup === 'App' && p?.name ==
 // ApiKeyList.css only adds what is specific to api keys.
 import './RoleList.css'
 import './ApiKeyList.css'
+import Select from '../../components/Select'
 
 const EXPIRY_OPTIONS = [
   { label: '30 days', days: 30 },
@@ -469,7 +470,7 @@ function ApiKeyList() {
               {!editingApiKey && (
                 <div className="form-group">
                   <label htmlFor="apiKeyExpiry">Expires</label>
-                  <select
+                  <Select
                     id="apiKeyExpiry"
                     className="form-input"
                     value={formData.expiryDays === null ? 'never' : formData.expiryDays}
@@ -483,7 +484,7 @@ function ApiKeyList() {
                         {option.label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <span className="field-hint">Expiry is fixed at creation. To change it, create a new key and revoke this one.</span>
                 </div>
               )}

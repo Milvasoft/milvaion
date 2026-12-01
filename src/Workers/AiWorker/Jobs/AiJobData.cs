@@ -1,6 +1,7 @@
 using Milvasoft.Milvaion.Sdk.Worker.Attributes;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace AiWorker.Jobs;
 
@@ -91,8 +92,9 @@ public class AiJobData
 }
 
 /// <summary>
-/// Output shape of an AI job.
+/// Output shape of an AI job. Accepted as a name (<c>"Json"</c>, as the dashboard drop-down writes it) or a number.
 /// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter<AiResponseFormat>))]
 public enum AiResponseFormat
 {
     /// <summary>Free text.</summary>

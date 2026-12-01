@@ -114,6 +114,47 @@ const { modalProps, showModal } = useModal()
     }
   }, [id, isFinalStatus])
 
+  /*
+   * The OccurrenceUpdated event carries only the status and timings. The status history, the result and the
+   * exception details live on the occurrence itself, so they are fetched again whenever the status changes.
+   * Without this the page kept the history it loaded with ("Queued -> Running") and showed no result until
+   * it was reloaded.
+   */
+  const refreshTimersRef = useRef([])
+  const statusRef = useRef(null)
+
+  useEffect(() => {
+    if (occurrence?.status !== undefined) statusRef.current = occurrence.status
+  }, [occurrence?.status])
+
+  const refreshOccurrence = useCallback(async () => {
+    try {
+      const response = await occurrenceService.getById(id)
+      const fresh = response?.data
+      if (!fresh) return
+
+      setOccurrence(prev => (prev ? { ...prev, ...fresh } : fresh))
+      setLastRefreshTime(new Date())
+
+      if (Array.isArray(fresh.logs)) {
+        const sorted = [...fresh.logs].sort((a, b) => new Date(a.timestamp || a.Timestamp || 0).getTime() - new Date(b.timestamp || b.Timestamp || 0).getTime())
+        // Logs streamed over SignalR can be ahead of the database; never replace them with a shorter list.
+        setLogs(prev => (sorted.length >= prev.length ? sorted : prev))
+      }
+    } catch (err) {
+      console.error('Failed to refresh occurrence:', err)
+    }
+  }, [id])
+
+  const scheduleRefresh = useCallback((delays) => {
+    for (const delay of delays) refreshTimersRef.current.push(setTimeout(refreshOccurrence, delay))
+  }, [refreshOccurrence])
+
+  useEffect(() => () => {
+    refreshTimersRef.current.forEach(clearTimeout)
+    refreshTimersRef.current = []
+  }, [id])
+
   useEffect(() => {
     // Reset ref when id changes
     initialLoadDoneRef.current = false
@@ -197,10 +238,20 @@ const { modalProps, showModal } = useModal()
     const unsubscribeOccurrenceUpdated = signalRService.on('OccurrenceUpdated', (updatedOccurrence) => {
       if (updatedOccurrence && updatedOccurrence.id === id) {
 
-        setOccurrence(prev => prev ? ({
-          ...prev,
-          ...updatedOccurrence
-        }) : updatedOccurrence)
+        // Read from a ref: a state updater may run later, after this handler has returned.
+        const previousStatus = statusRef.current
+        const statusChanged = updatedOccurrence.status !== undefined && previousStatus !== updatedOccurrence.status
+        if (updatedOccurrence.status !== undefined) statusRef.current = updatedOccurrence.status
+
+        setOccurrence(prev => prev ? ({ ...prev, ...updatedOccurrence }) : updatedOccurrence)
+
+        // Pick up the status history and, once finished, the result. A final status is fetched twice: the
+        // result and the last logs can be written a moment after the status.
+        if (updatedOccurrence.status !== undefined && isFinalStatus(updatedOccurrence.status)) {
+          scheduleRefresh([300, 2500])
+        } else if (statusChanged) {
+          scheduleRefresh([300])
+        }
 
         // Update logs if they exist in the update
         if (updatedOccurrence.logs && Array.isArray(updatedOccurrence.logs)) {

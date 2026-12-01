@@ -9,6 +9,7 @@ import { formatDateTime } from '../../utils/dateUtils'
 import { formatInZone } from '../../utils/timeZones'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import './UpcomingExecutions.css'
+import Select from '../../components/Select'
 
 /**
  * Enums arrive as either a name or an ordinal depending on serializer settings,
@@ -280,17 +281,17 @@ function UpcomingExecutions() {
         <TableToolbar>
           <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder="Search by name…" />
 
-          <select value={withinHours} onChange={(e) => setWithinHours(Number(e.target.value))} aria-label="Time window">
+          <Select value={withinHours} onChange={(e) => setWithinHours(Number(e.target.value))} aria-label="Time window">
             {WINDOWS.map(w => (
               <option key={w.hours} value={w.hours}>Next {w.label}</option>
             ))}
-          </select>
+          </Select>
 
-          <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Filter by type">
+          <Select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Filter by type">
             <option value="">Jobs and workflows</option>
             <option value="0">Jobs only</option>
             <option value="1">Workflows only</option>
-          </select>
+          </Select>
 
           <label className="upcoming-toggle">
             <input

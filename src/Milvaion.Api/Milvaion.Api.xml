@@ -1400,6 +1400,43 @@
             <param name="cancellation"></param>
             <returns></returns>
         </member>
+        <member name="T:Milvaion.Api.Controllers.SecretsController">
+            <summary>
+            Database secret endpoints. Job data of the same project references a secret with <c>{{secret:name}}</c>;
+            the value is stored encrypted and never returned.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.SecretsController.#ctor(MediatR.IMediator)">
+            <summary>
+            Database secret endpoints. Job data of the same project references a secret with <c>{{secret:name}}</c>;
+            the value is stored encrypted and never returned.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.SecretsController.GetSecretsAsync(Milvaion.Application.Features.Secrets.GetSecretListQuery,System.Threading.CancellationToken)">
+            <summary>
+            Lists the secrets of the current project, without values.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.SecretsController.GetSecretSettingsAsync(System.Threading.CancellationToken)">
+            <summary>
+            Whether database secrets are enabled (an encryption key is configured) and the provider order.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.SecretsController.AddSecretAsync(Milvaion.Application.Features.Secrets.CreateSecretCommand,System.Threading.CancellationToken)">
+            <summary>
+            Creates a secret in the current project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.SecretsController.UpdateSecretAsync(Milvaion.Application.Features.Secrets.UpdateSecretCommand,System.Threading.CancellationToken)">
+            <summary>
+            Changes the description and, when a value is sent, the value of a secret.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.SecretsController.RemoveSecretAsync(Milvaion.Application.Features.Secrets.DeleteSecretCommand,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a secret. Jobs that still reference it fail at dispatch.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.SettingsController">
             <summary>
             Application settings endpoints. Admin reads/writes the full document; a small public subset
@@ -2835,6 +2872,18 @@
             <inheritdoc />
         </member>
         <member name="M:Milvaion.Api.Migrations._20261114133847_AddScheduledRunsAndRetryAfter.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261201055511_AddSecrets">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261201055511_AddSecrets.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261201055511_AddSecrets.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261201055511_AddSecrets.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

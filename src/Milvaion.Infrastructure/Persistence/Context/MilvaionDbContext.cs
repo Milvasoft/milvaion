@@ -53,6 +53,7 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
     public DbSet<MilvaionApiKeyPermissionRelation> ApiKeyPermissionRelations { get; set; }
     public DbSet<AppSetting> AppSettings { get; set; }
     public DbSet<ExclusionCalendar> ExclusionCalendars { get; set; }
+    public DbSet<ProjectSecret> Secrets { get; set; }
     public DbSet<Project> Projects { get; set; }
     public DbSet<ProjectMembership> ProjectMemberships { get; set; }
 
@@ -155,6 +156,7 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
         modelBuilder.Entity<Workflow>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<MetricReport>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ExclusionCalendar>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ProjectSecret>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<MilvaionApiKey>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ActivityLog>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.SetNull);
 

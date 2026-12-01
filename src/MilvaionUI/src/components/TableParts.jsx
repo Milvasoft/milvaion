@@ -1,5 +1,6 @@
 import Icon from './Icon'
 import { formatDateTime, formatRelativeTime } from '../utils/dateUtils'
+import Select from './Select'
 
  
 
@@ -55,7 +56,7 @@ export function TableSearch({ value, onChange, placeholder = 'Search…' }) {
  *
  * A dropdown hides its options until opened and costs two interactions; this shows the
  * whole set. Only sensible up to about six options - past that the toolbar wraps and a
- * `<select>` is the better trade.
+ * `<Select>` is the better trade.
  *
  * @param {{value: any, label: string}[]} options
  */
@@ -228,9 +229,9 @@ export function TableFooter({
       {onPageSizeChange && (
         <label className="mv-table-pagesize">
           Rows
-          <select value={pageSize} onChange={(e) => onPageSizeChange(Number(e.target.value))}>
+          <Select value={pageSize} onChange={(e) => onPageSizeChange(Number(e.target.value))}>
             {pageSizes.map((size) => <option key={size} value={size}>{size}</option>)}
-          </select>
+          </Select>
         </label>
       )}
 

@@ -115,6 +115,38 @@ public record UpdateScheduledJobCommandHandler(IMilvaionRepositoryBase<Scheduled
             && ZonedCron.TryParse(effectiveCron, out var activeCron))
             newExecuteAt = ZonedCron.GetNextOccurrence(activeCron, DateTime.UtcNow, effectiveZone);
 
+        // A one-time job's run time. Applied through newExecuteAt (UTC, Redis) rather than mapped by name, and
+        // ignored for a recurring job, whose next run comes from its cron expression.
+        if (request.ExecuteAt.IsUpdated)
+        {
+            var requestedRunAt = request.ExecuteAt.Value;
+
+            request.ExecuteAt = new UpdateProperty<DateTime>();
+
+            if (!hasCron && requestedRunAt != default)
+            {
+                requestedRunAt = requestedRunAt.Kind switch
+                {
+                    DateTimeKind.Local => requestedRunAt.ToUniversalTime(),
+                    DateTimeKind.Unspecified => DateTime.SpecifyKind(requestedRunAt, DateTimeKind.Utc),
+                    _ => requestedRunAt
+                };
+
+                if (requestedRunAt != existingJob.ExecuteAt)
+                {
+                    if (requestedRunAt <= DateTime.UtcNow)
+                        return Response<Guid>.Error(existingJob.Id, "Execute at must be in the future.");
+
+                    if (requestedRunAt > DateTime.UtcNow.AddYears(1))
+                        return Response<Guid>.Error(existingJob.Id, "Job execution time cannot be more than 1 year in the future");
+
+                    newExecuteAt = requestedRunAt;
+                }
+            }
+        }
+
+        var activeAfterUpdate = request.IsActive.IsUpdated ? request.IsActive.Value : existingJob.IsActive;
+
         // Update in database
         var setPropertyBuilder = _scheduledjobRepository.GetUpdatablePropertiesBuilder(request);
 
@@ -191,7 +223,10 @@ public record UpdateScheduledJobCommandHandler(IMilvaionRepositoryBase<Scheduled
         if (newExecuteAt.HasValue)
         {
             cacheUpdates["ExecuteAt"] = newExecuteAt.Value.ToString("O");
-            await _redisSchedulerService.UpdateScheduleAsync(request.Id, newExecuteAt.Value, cancellationToken);
+
+            // ZADD would put an inactive job back on the schedule.
+            if (activeAfterUpdate)
+                await _redisSchedulerService.UpdateScheduleAsync(request.Id, newExecuteAt.Value, cancellationToken);
         }
 
         if (request.CronExpression.IsUpdated)

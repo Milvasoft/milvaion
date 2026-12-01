@@ -18,11 +18,12 @@ public class SecretsOptions
 
     /// <summary>
     /// The providers to consult, in order, for a reference that does not name one. Names are
-    /// case-insensitive: <c>env</c>, <c>config</c>, <c>vault</c>, <c>azurekeyvault</c>.
-    /// Default: environment variables, then configuration. Vault and Azure Key Vault are used only
-    /// when listed here or named in a reference, and only when configured.
+    /// case-insensitive: <c>db</c>, <c>env</c>, <c>config</c>, <c>vault</c>, <c>azurekeyvault</c>.
+    /// Default: the project's database secrets, then environment variables, then configuration, so a secret
+    /// created in the dashboard wins over an instance-wide one of the same name for that project. Vault and
+    /// Azure Key Vault are used only when listed here or named in a reference, and only when configured.
     /// </summary>
-    public List<string> Providers { get; set; } = ["env", "config"];
+    public List<string> Providers { get; set; } = ["db", "env", "config"];
 
     /// <summary>
     /// How long a resolved value is kept in memory before the provider is asked again. Default 60 seconds;
@@ -61,6 +62,11 @@ public class SecretsOptions
     public Dictionary<string, string> Values { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// Settings of the secrets kept in the database and managed in the dashboard (<c>db</c> provider).
+    /// </summary>
+    public DatabaseSecretsOptions Database { get; set; } = new();
+
+    /// <summary>
     /// HashiCorp Vault KV version 2 settings (<c>vault</c> provider).
     /// </summary>
     public VaultSecretsOptions Vault { get; set; } = new();
@@ -81,6 +87,26 @@ public class EnvironmentSecretsOptions
     /// the name is upper-cased and every character other than a letter or digit becomes an underscore.
     /// </summary>
     public string Prefix { get; set; } = "MILVAION_SECRET_";
+}
+
+/// <summary>
+/// Database secret settings.
+/// </summary>
+public class DatabaseSecretsOptions
+{
+    /// <summary>
+    /// Base64 of a 32-byte key that encrypts secret values (AES-256-GCM). Database secrets cannot be created
+    /// or read while it is empty. Generate one with <c>openssl rand -base64 32</c> and supply it through the
+    /// environment (<c>MilvaionConfig__Secrets__Database__EncryptionKey</c>), never appsettings.json. Losing it
+    /// makes every stored secret unreadable.
+    /// </summary>
+    public string EncryptionKey { get; set; }
+
+    /// <summary>
+    /// Keys used before <see cref="EncryptionKey"/>. Values they encrypted can still be read; saving a secret
+    /// again encrypts it with the current key. Remove a key once no secret uses it.
+    /// </summary>
+    public List<string> PreviousEncryptionKeys { get; set; } = [];
 }
 
 /// <summary>

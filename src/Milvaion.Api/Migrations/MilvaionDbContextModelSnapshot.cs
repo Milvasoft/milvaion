@@ -19,13 +19,13 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261114133847_AddScheduledRunsAndRetryAfter";
+    public override string LastMigrationId => "20261201055511_AddSecrets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0-rc.3.26522.148")
+            .HasAnnotation("ProductVersion", "11.0.0")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -614,6 +614,53 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("ProjectMemberships");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.ProjectSecret", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<string>("EncryptedValue")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("KeyId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId", "Name")
+                    .IsUnique();
+
+                b.ToTable("Secrets");
             });
 
         modelBuilder.Entity("Milvaion.Domain.Role", b =>
@@ -1706,6 +1753,15 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Role");
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.ProjectSecret", b =>
+            {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Milvaion.Domain.RolePermissionRelation", b =>

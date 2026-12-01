@@ -28,6 +28,7 @@ import CustomEdge from './CustomEdge'
 import StepConfigPanel from './StepConfigPanel'
 import { Skeleton } from '../../../components/Skeleton'
 import './WorkflowBuilder.css'
+import Select from '../../../components/Select'
 
 const nodeTypes = { stepNode: StepNode, conditionNode: ConditionNode, mergeNode: MergeNode }
 const edgeTypes = { custom: CustomEdge }
@@ -661,13 +662,13 @@ function WorkflowBuilderInner() {
 
             <div className="wfb-setting-field wfb-setting-field--sm">
               <label>Failure Strategy</label>
-              <select
+              <Select
                 className="wfb-select"
                 value={form.failureStrategy}
                 onChange={e => setForm(p => ({ ...p, failureStrategy: Number(e.target.value) }))}
               >
                 {failureStrategies.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-              </select>
+              </Select>
             </div>
 
             <div className="wfb-setting-field wfb-setting-field--xs">

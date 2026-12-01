@@ -4612,6 +4612,61 @@
             Default: 60 minutes (1 hour)
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Dtos.SecretDtos.SecretListDto">
+            <summary>
+            A database secret as listed. The value is never returned.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.SecretDtos.SecretListDto.Name">
+            <summary>
+            Name used in references.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.SecretDtos.SecretListDto.Description">
+            <summary>
+            What the secret is for.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.SecretDtos.SecretListDto.Reference">
+            <summary>
+            The reference to write in job data, for example <c>{{secret:smtp-password}}</c>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.SecretDtos.SecretListDto.KeyId">
+            <summary>
+            Fingerprint of the key that encrypted the value.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.SecretDtos.SecretListDto.AuditInfo">
+            <summary>
+            Who created and last changed the secret, and when.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.SecretDtos.SecretListDto.Projection">
+            <summary>
+            Projection from the entity.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.SecretDtos.SecretSettingsDto">
+            <summary>
+            Whether database secrets can be used on this instance.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.SecretDtos.SecretSettingsDto.EncryptionConfigured">
+            <summary>
+            True when an encryption key is configured. Secrets cannot be created or used without one.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.SecretDtos.SecretSettingsDto.CurrentKeyId">
+            <summary>
+            Fingerprint of the current key, so values encrypted with an older key can be spotted.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.SecretDtos.SecretSettingsDto.ProviderOrder">
+            <summary>
+            The providers consulted, in order, for a reference without a provider prefix.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Dtos.SettingsDtos.PublicSettingsDto">
             <summary>
             The subset of settings that is safe to expose without authentication - the login page and
@@ -9442,6 +9497,12 @@
             If null, the job is a one-time job that executes at ExecuteAt and is not rescheduled.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Features.ScheduledJobs.UpdateScheduledJob.UpdateScheduledJobCommand.ExecuteAt">
+            <summary>
+            When a one-time job runs (UTC). Applies only to jobs without a cron expression after the update; a recurring
+            job's next run always comes from its cron expression.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Features.ScheduledJobs.UpdateScheduledJob.UpdateScheduledJobCommand.TimeZoneId">
             <summary>
             IANA time zone id the cron expression is evaluated in. Null or empty means UTC.
@@ -9544,6 +9605,192 @@
         </member>
         <member name="M:Milvaion.Application.Features.ScheduledJobs.UpdateScheduledJob.UpdateScheduledJobCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <inheritdoc cref="T:Milvaion.Application.Features.ScheduledJobs.UpdateScheduledJob.UpdateScheduledJobCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Secrets.CreateSecretCommand">
+            <summary>
+            Creates a database secret in the current project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Secrets.CreateSecretCommand.Name">
+            <summary>Name used in references: letters, digits, dot, dash, underscore. Case-insensitive.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Secrets.CreateSecretCommand.Description">
+            <summary>What the secret is for.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Secrets.CreateSecretCommand.Value">
+            <summary>The secret value. Stored encrypted and never returned.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Secrets.CreateSecretCommand.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Secrets.CreateSecretCommandValidator">
+            <summary>
+            Secret creation validations.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Secrets.CreateSecretCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Secrets.CreateSecretCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Secrets.CreateSecretCommandHandler">
+            <summary>
+            Handles secret creation.
+            </summary>
+            <remarks>
+            Deliberately without the [Log] interceptor: the request carries the plain value.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Secrets.CreateSecretCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectSecret},Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.IProjectContext)">
+            <summary>
+            Handles secret creation.
+            </summary>
+            <remarks>
+            Deliberately without the [Log] interceptor: the request carries the plain value.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Secrets.CreateSecretCommandHandler.Handle(Milvaion.Application.Features.Secrets.CreateSecretCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Secrets.DeleteSecretCommand">
+            <summary>
+            Deletes a database secret. Jobs that still reference it fail at dispatch with a missing secret error.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Secrets.DeleteSecretCommand.SecretId">
+            <summary>Id of the secret.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Secrets.DeleteSecretCommandValidator">
+            <summary>
+            Secret deletion validations.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Secrets.DeleteSecretCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Secrets.DeleteSecretCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Secrets.DeleteSecretCommandHandler">
+            <summary>
+            Handles secret deletion.
+            </summary>
+            <param name="SecretRepository"></param>
+        </member>
+        <member name="M:Milvaion.Application.Features.Secrets.DeleteSecretCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectSecret})">
+            <summary>
+            Handles secret deletion.
+            </summary>
+            <param name="SecretRepository"></param>
+        </member>
+        <member name="P:Milvaion.Application.Features.Secrets.DeleteSecretCommandHandler.SecretRepository">
+            <summary></summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Secrets.DeleteSecretCommandHandler.Handle(Milvaion.Application.Features.Secrets.DeleteSecretCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Secrets.GetSecretListQuery">
+            <summary>
+            Lists the database secrets of the current project. Values are never returned.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Secrets.GetSecretListQuery.SearchTerm">
+            <summary>
+            Free text search over names and descriptions.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Secrets.GetSecretListQueryHandler">
+            <summary>
+            Handles the secret list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Secrets.GetSecretListQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectSecret})">
+            <summary>
+            Handles the secret list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Secrets.GetSecretListQueryHandler.Handle(Milvaion.Application.Features.Secrets.GetSecretListQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Secrets.GetSecretSettingsQuery">
+            <summary>
+            Reports whether database secrets are usable on this instance.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Secrets.GetSecretSettingsQueryHandler">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.Secrets.GetSecretSettingsQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Secrets.GetSecretSettingsQueryHandler.#ctor(Milvaion.Application.Interfaces.Secrets.ISecretCipher,Microsoft.Extensions.Options.IOptionsMonitor{Milvaion.Application.Utils.Models.Options.SecretsOptions})">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.Secrets.GetSecretSettingsQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Secrets.GetSecretSettingsQueryHandler.Handle(Milvaion.Application.Features.Secrets.GetSecretSettingsQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Secrets.SecretRules">
+            <summary>
+            Rules shared by the secret commands.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Secrets.SecretRules.MaxValueLength">
+            <summary>
+            Maximum length of a value. Larger blobs belong in a file store, not in job data.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Secrets.SecretRules.NamePattern">
+            <remarks>
+            Pattern:<br/>
+            <code>^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match an ASCII letter or digit.<br/>
+            ○ Match a character in the set [\-.0-9A-Z_a-z] atomically at most 99 times.<br/>
+            ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="T:Milvaion.Application.Features.Secrets.UpdateSecretCommand">
+            <summary>
+            Changes the description and, optionally, the value of a database secret. The name cannot change: jobs refer to it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Secrets.UpdateSecretCommand.Id">
+            <summary>Id of the secret.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Secrets.UpdateSecretCommand.Description">
+            <summary>What the secret is for.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Secrets.UpdateSecretCommand.Value">
+            <summary>New value. Empty keeps the current value.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Secrets.UpdateSecretCommand.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Secrets.UpdateSecretCommandValidator">
+            <summary>
+            Secret update validations.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Secrets.UpdateSecretCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Secrets.UpdateSecretCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Secrets.UpdateSecretCommandHandler">
+            <summary>
+            Handles secret updates. A new value applies to jobs dispatched after the resolver cache expires (60 seconds by default).
+            </summary>
+            <remarks>
+            Deliberately without the [Log] interceptor: the request may carry the plain value.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Secrets.UpdateSecretCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectSecret},Milvaion.Application.Interfaces.Secrets.ISecretCipher)">
+            <summary>
+            Handles secret updates. A new value applies to jobs dispatched after the resolver cache expires (60 seconds by default).
+            </summary>
+            <remarks>
+            Deliberately without the [Log] interceptor: the request may carry the plain value.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Secrets.UpdateSecretCommandHandler.Handle(Milvaion.Application.Features.Secrets.UpdateSecretCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
         </member>
         <member name="T:Milvaion.Application.Features.Settings.GetPublicSettings.GetPublicSettingsQuery">
             <summary>
@@ -12315,6 +12562,51 @@
             <param name="cancellationToken">Cancellation token</param>
             <returns>True if cleanup was successful</returns>
         </member>
+        <member name="T:Milvaion.Application.Interfaces.Secrets.IProjectSecretProvider">
+            <summary>
+            A secret provider that keeps secrets per project. The resolver asks it with the project of the job; without
+            a project (<see cref="M:Milvaion.Application.Interfaces.Secrets.ISecretProvider.GetSecretAsync(System.String,System.Threading.CancellationToken)"/>) it finds nothing.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Secrets.IProjectSecretProvider.GetSecretAsync(System.String,System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Reads one secret of a project.
+            </summary>
+            <param name="name">The secret name as written in the reference, without the provider prefix.</param>
+            <param name="projectId">Project that owns the job.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+            <returns>The value, or <c>null</c> when the project has no secret with that name.</returns>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Secrets.ISecretCipher">
+            <summary>
+            Encrypts and decrypts the values of database secrets.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Secrets.ISecretCipher.IsConfigured">
+            <summary>
+            True when an encryption key is configured. Database secrets can be neither saved nor read without one.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Secrets.ISecretCipher.Encrypt(System.String,System.String)">
+            <summary>
+            Encrypts <paramref name="value"/> with the current key, bound to <paramref name="context"/>.
+            </summary>
+            <param name="value">Plain value.</param>
+            <param name="context">Text the value is bound to (project and name). Decryption with another context fails.</param>
+            <returns>The encrypted value and the id of the key that encrypted it.</returns>
+            <exception cref="T:System.InvalidOperationException">No key is configured.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Secrets.ISecretCipher.Decrypt(System.String,System.String,System.String)">
+            <summary>
+            Decrypts a value written by <see cref="M:Milvaion.Application.Interfaces.Secrets.ISecretCipher.Encrypt(System.String,System.String)"/>.
+            </summary>
+            <exception cref="T:System.InvalidOperationException">The key is not configured, or the value does not decrypt. The message never contains the value.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Secrets.ISecretCipher.ContextFor(System.Int32,System.String)">
+            <summary>
+            The binding context of a secret: project and lower-cased name.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Interfaces.Secrets.ISecretMasker">
             <summary>
             Puts secret references back in place of secret values in text that comes back from workers.
@@ -12383,6 +12675,17 @@
             <param name="text">Job data (normally a JSON document).</param>
             <param name="cancellationToken">Cancellation token.</param>
             <returns>The resolved text. The input is returned unchanged when it holds no references.</returns>
+            <exception cref="T:Milvaion.Application.Interfaces.Secrets.SecretResolutionException">One or more references could not be resolved.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Secrets.ISecretResolver.ResolveAsync(System.String,System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Same as <see cref="M:Milvaion.Application.Interfaces.Secrets.ISecretResolver.ResolveAsync(System.String,System.Threading.CancellationToken)"/>, for job data of one project: providers that
+            keep secrets per project (<see cref="T:Milvaion.Application.Interfaces.Secrets.IProjectSecretProvider"/>) look in that project.
+            </summary>
+            <param name="text">Job data (normally a JSON document).</param>
+            <param name="projectId">Project that owns the job.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+            <returns>The resolved text.</returns>
             <exception cref="T:Milvaion.Application.Interfaces.Secrets.SecretResolutionException">One or more references could not be resolved.</exception>
         </member>
         <member name="T:Milvaion.Application.Interfaces.Secrets.ISecretTemplateStore">
@@ -14195,9 +14498,10 @@
         <member name="P:Milvaion.Application.Utils.Models.Options.SecretsOptions.Providers">
             <summary>
             The providers to consult, in order, for a reference that does not name one. Names are
-            case-insensitive: <c>env</c>, <c>config</c>, <c>vault</c>, <c>azurekeyvault</c>.
-            Default: environment variables, then configuration. Vault and Azure Key Vault are used only
-            when listed here or named in a reference, and only when configured.
+            case-insensitive: <c>db</c>, <c>env</c>, <c>config</c>, <c>vault</c>, <c>azurekeyvault</c>.
+            Default: the project's database secrets, then environment variables, then configuration, so a secret
+            created in the dashboard wins over an instance-wide one of the same name for that project. Vault and
+            Azure Key Vault are used only when listed here or named in a reference, and only when configured.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.SecretsOptions.CacheTtlSeconds">
@@ -14236,6 +14540,11 @@
             <c>MilvaionConfig__Secrets__Values__smtp-password</c>.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.SecretsOptions.Database">
+            <summary>
+            Settings of the secrets kept in the database and managed in the dashboard (<c>db</c> provider).
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.SecretsOptions.Vault">
             <summary>
             HashiCorp Vault KV version 2 settings (<c>vault</c> provider).
@@ -14255,6 +14564,25 @@
             <summary>
             Prefix of the variables. <c>{{secret:smtp-password}}</c> reads <c>MILVAION_SECRET_SMTP_PASSWORD</c>:
             the name is upper-cased and every character other than a letter or digit becomes an underscore.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Utils.Models.Options.DatabaseSecretsOptions">
+            <summary>
+            Database secret settings.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.DatabaseSecretsOptions.EncryptionKey">
+            <summary>
+            Base64 of a 32-byte key that encrypts secret values (AES-256-GCM). Database secrets cannot be created
+            or read while it is empty. Generate one with <c>openssl rand -base64 32</c> and supply it through the
+            environment (<c>MilvaionConfig__Secrets__Database__EncryptionKey</c>), never appsettings.json. Losing it
+            makes every stored secret unreadable.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.DatabaseSecretsOptions.PreviousEncryptionKeys">
+            <summary>
+            Keys used before <see cref="P:Milvaion.Application.Utils.Models.Options.DatabaseSecretsOptions.EncryptionKey"/>. Values they encrypted can still be read; saving a secret
+            again encrypts it with the current key. Remove a key once no secret uses it.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.VaultSecretsOptions">
@@ -14968,130 +15296,162 @@
             figures alongside the disk ones. Isolated here so a disk problem costs only the disk numbers.
             </remarks>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_0">
+        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_0">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the NamePattern method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.NamePattern_0.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_0.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_0.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_0.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_0.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_0.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_0.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_0.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_1">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the ReferenceRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.ReferenceRegex_0.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.ReferenceRegex_1.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_0.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_1.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_0.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_1.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_0.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_1.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_0.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_1.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_0.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_1.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_0.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_1.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_0.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_1.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_1">
+        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_2">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the DataUriRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.DataUriRegex_1.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.DataUriRegex_2.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_1.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_2.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_1.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_2.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_1.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_2.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_1.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_2.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_1.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_2.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_1.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_2.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_1.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_2.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_2">
+        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the ReplaceAndToLowerRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_2.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_2.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_2.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_2.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_2.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_2.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_2.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_2.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_3">
+        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_4">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the UrlRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.UrlRegex_3.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.UrlRegex_4.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_3.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_4.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_3.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_4.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_3.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_4.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_3.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_4.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_3.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_4.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_3.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_4.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_3.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_4.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>

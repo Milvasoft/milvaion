@@ -9,6 +9,7 @@ import { useModal } from '../../hooks/useModal'
 import { formatDateTime, formatDateShort } from '../../utils/dateUtils'
 import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
+import Select from '../../components/Select'
 
 const COLORS = ['#802020', '#f59e0b', '#f97316', '#fbbf24', '#fcd34d', '#fde047', '#facc15', '#a3e635', '#86efac', '#6ee7b7']
 
@@ -167,7 +168,7 @@ function TopSlowJobsReport() {
         </div>
         <div className="page-header-actions">
           {reports.length > 1 && (
-            <select
+            <Select
               className="report-select"
               value={selectedReport?.id || ''}
               onChange={(e) => {
@@ -180,7 +181,7 @@ function TopSlowJobsReport() {
                   {report.period ? report.period + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
                 </option>
               ))}
-            </select>
+            </Select>
           )}
           {selectedReport && (
             <button

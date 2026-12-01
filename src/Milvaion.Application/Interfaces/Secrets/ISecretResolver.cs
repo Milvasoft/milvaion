@@ -18,4 +18,15 @@ public interface ISecretResolver
     /// <returns>The resolved text. The input is returned unchanged when it holds no references.</returns>
     /// <exception cref="SecretResolutionException">One or more references could not be resolved.</exception>
     Task<string> ResolveAsync(string text, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Same as <see cref="ResolveAsync(string, CancellationToken)"/>, for job data of one project: providers that
+    /// keep secrets per project (<see cref="IProjectSecretProvider"/>) look in that project.
+    /// </summary>
+    /// <param name="text">Job data (normally a JSON document).</param>
+    /// <param name="projectId">Project that owns the job.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The resolved text.</returns>
+    /// <exception cref="SecretResolutionException">One or more references could not be resolved.</exception>
+    Task<string> ResolveAsync(string text, int projectId, CancellationToken cancellationToken = default);
 }

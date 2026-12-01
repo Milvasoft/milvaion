@@ -49,23 +49,46 @@ The message names secrets, never values. The dispatcher does not retry it, becau
 - Names can hold letters, digits and `- _ . / # :`. They cannot hold spaces, quotes, backslashes or braces.
 - Values are JSON-escaped when they are inserted, so a password with quotes or backslashes does not break the job data.
 - References work in a job's data, in a workflow step's job data override, in run-time step data passed when a workflow is triggered, and in custom job data passed to a manual trigger.
-- Provider names in references are case-insensitive. Aliases: `env`/`environment`, `config`/`configuration`, `vault`/`hashicorpvault`, `azurekeyvault`/`azure`/`keyvault`.
+- Provider names in references are case-insensitive. Aliases: `db`/`database`, `env`/`environment`, `config`/`configuration`, `vault`/`hashicorpvault`, `azurekeyvault`/`azure`/`keyvault`.
 
 ## Providers
 
-Providers are consulted in the order listed in `MilvaionConfig:Secrets:Providers`. The default order is environment variables, then configuration. Vault and Azure Key Vault are used when you add them to the list or name them in a reference.
+Providers are consulted in the order listed in `MilvaionConfig:Secrets:Providers`. The default order is the project's dashboard secrets, then environment variables, then configuration. A secret created on the dashboard therefore wins over an instance-wide secret of the same name, for the jobs of that project. Vault and Azure Key Vault are used when you add them to the list or name them in a reference.
 
 ```json
 {
   "MilvaionConfig": {
     "Secrets": {
       "Enabled": true,
-      "Providers": [ "env", "config", "vault", "azurekeyvault" ],
+      "Providers": [ "db", "env", "config", "vault", "azurekeyvault" ],
       "CacheTtlSeconds": 60
     }
   }
 }
 ```
+
+### Dashboard secrets (`db`)
+
+The **Secrets** page of the dashboard keeps secrets in Milvaion's own database. Anyone with the `SecretManagement` permissions can add, change and delete them without touching the server.
+
+- **Per project.** A secret belongs to the project it was created in. Only jobs of that project can resolve it; a job of another project gets a "not found" error, as if it did not exist.
+- **Write-only.** The value is entered once and never shown again, by the dashboard, the API or the MCP tools. To change it, type a new value. The page shows the reference to copy (`{{secret:name}}`) and who changed the secret last.
+- **Encrypted.** Values are encrypted with AES-256-GCM and bound to their project and name, so a row copied to another project or renamed in the database no longer decrypts.
+- **Names** may hold letters, digits, `.`, `-` and `_`, start with a letter or digit and are not case-sensitive. A name cannot change after creation, because jobs refer to it.
+
+The page needs an encryption key on the API. Without one it shows a warning and secrets cannot be created:
+
+```bash
+# Generate once and keep it safe: losing it makes every stored secret unreadable.
+openssl rand -base64 32
+
+# Give it to the API (docker compose, Kubernetes secret, pipeline variable...)
+MilvaionConfig__Secrets__Database__EncryptionKey=<the base64 key>
+```
+
+**Rotating the key.** Set the new key as `EncryptionKey` and move the old one to `PreviousEncryptionKeys` (`MilvaionConfig__Secrets__Database__PreviousEncryptionKeys__0`). Existing values stay readable; saving a secret again encrypts it with the new key. The page shows the key id of each secret, so you can tell when the old key is no longer used and remove it.
+
+Permissions: `SecretManagement.List`, `SecretManagement.Create`, `SecretManagement.Update` and `SecretManagement.Delete`, granted per project like the other project permissions.
 
 ### Environment variables (`env`)
 
@@ -166,20 +189,22 @@ Masking is a safety net, not a guarantee. It only knows values this API instance
 
 ## Dashboard
 
-References are shown as references. In the job data viewer each one appears as a chip with a lock icon, and the toolbar says how many the document contains. Hovering over a reference explains that it is resolved only at dispatch.
+Secrets of the `db` provider are managed on the **Secrets** page (see [Dashboard secrets](#dashboard-secrets-db)). References are shown as references. In the job data viewer each one appears as a chip with a lock icon, and the toolbar says how many the document contains. Hovering over a reference explains that it is resolved only at dispatch.
 
 ## Settings reference
 
 | Setting | Default | Description |
 |---|---|---|
 | `Enabled` | `true` | When `false`, references are sent to workers as literal text. |
-| `Providers` | `["env", "config"]` | Lookup order for references without a provider. |
+| `Providers` | `["db", "env", "config"]` | Lookup order for references without a provider. |
 | `CacheTtlSeconds` | `60` | How long a resolved value is cached. `0` disables the cache. |
 | `MaskRetentionMinutes` | `1440` | How long a value is remembered for masking worker output. |
 | `TemplateRetentionHours` | `168` | How long a dispatched occurrence's template is kept in Redis for the failed occurrence record. |
 | `MinimumMaskLength` | `4` | Shorter values are not masked. |
 | `Environment:Prefix` | `MILVAION_SECRET_` | Prefix of environment variables. |
 | `Values` | empty | Secrets for the `config` provider. |
+| `Database:EncryptionKey` | empty | Base64 of 32 bytes. Enables the dashboard's Secrets page (`db` provider). |
+| `Database:PreviousEncryptionKeys` | empty | Older keys, still accepted for reading while values are re-saved. |
 | `Vault:*` | | See [HashiCorp Vault](#hashicorp-vault-kv-v2-vault). |
 | `AzureKeyVault:*` | | See [Azure Key Vault](#azure-key-vault-azurekeyvault). |
 

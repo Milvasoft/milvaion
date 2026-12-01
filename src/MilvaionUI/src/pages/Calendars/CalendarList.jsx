@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import calendarService from '../../services/calendarService'
 import Icon from '../../components/Icon'
+import DateTimePicker from '../../components/DateTimePicker'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
@@ -313,7 +314,7 @@ function CalendarList() {
               <div className="form-group">
                 <label>Dates</label>
                 <div className="calendar-add-row">
-                  <input type="date" className="form-input" value={newDate} onChange={(e) => setNewDate(e.target.value)} />
+                  <DateTimePicker mode="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} aria-label="Date" />
                   <button type="button" className="calendar-add-btn" onClick={addDate} disabled={!newDate}>
                     <Icon name="add" size={16} /> Add
                   </button>
@@ -335,8 +336,8 @@ function CalendarList() {
               <div className="form-group">
                 <label>Date Ranges</label>
                 <div className="calendar-add-row">
-                  <input type="date" className="form-input" value={newRange.start} onChange={(e) => setNewRange(prev => ({ ...prev, start: e.target.value }))} aria-label="Range start" />
-                  <input type="date" className="form-input" value={newRange.end} onChange={(e) => setNewRange(prev => ({ ...prev, end: e.target.value }))} aria-label="Range end" />
+                  <DateTimePicker mode="date" value={newRange.start} onChange={(e) => setNewRange(prev => ({ ...prev, start: e.target.value }))} aria-label="Range start" />
+                  <DateTimePicker mode="date" value={newRange.end} min={newRange.start || undefined} onChange={(e) => setNewRange(prev => ({ ...prev, end: e.target.value }))} aria-label="Range end" />
                   <input type="text" className="form-input" value={newRange.label} onChange={(e) => setNewRange(prev => ({ ...prev, label: e.target.value }))} placeholder="Label (optional)" />
                   <button type="button" className="calendar-add-btn" onClick={addRange}>
                     <Icon name="add" size={16} /> Add

@@ -98,6 +98,7 @@ public class OpenAiProvider : IAiProvider
         "low" => ChatReasoningEffortLevel.Low,
         "medium" => ChatReasoningEffortLevel.Medium,
         "high" or "xhigh" or "max" => ChatReasoningEffortLevel.High,
-        _ => null
+        // Typed null: a bare null would go through the SDK's implicit string conversion and throw.
+        _ => (ChatReasoningEffortLevel?)null
     };
 }

@@ -126,6 +126,13 @@ spec:
                 secretKeyRef:
                   name: {{ include "milvaion.auth.secretName" . }}
                   key: {{ .Values.auth.secretKeys.rootPassword }}
+            # Optional, so an existingSecret without this key still starts; the Secrets page then reports it missing.
+            - name: MilvaionConfig__Secrets__Database__EncryptionKey
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "milvaion.auth.secretName" . }}
+                  key: {{ .Values.auth.secretKeys.secretsEncryptionKey }}
+                  optional: true
             {{- with $api.extraEnv }}
             {{- tpl (toYaml .) $ | nindent 12 }}
             {{- end }}

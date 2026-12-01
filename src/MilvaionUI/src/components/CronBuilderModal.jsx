@@ -22,6 +22,8 @@ import {
 // the rules that have to beat Modal.css are qualified in CronBuilderModal.css instead.
 import './Modal.css'
 import './CronBuilderModal.css'
+import Select from './Select'
+import DateTimePicker from './DateTimePicker'
 
 const pad = (n) => String(n).padStart(2, '0')
 const HOURS = Array.from({ length: 24 }, (_, i) => i)
@@ -76,11 +78,11 @@ NumberInput.propTypes = {
 
 function HourSelect({ value, onChange }) {
   return (
-    <select className="cb-select" value={value} onChange={(e) => onChange(Number(e.target.value))}>
+    <Select className="cb-select" value={value} onChange={(e) => onChange(Number(e.target.value))}>
       {HOURS.map((h) => (
         <option key={h} value={h}>{pad(h)}:00</option>
       ))}
-    </select>
+    </Select>
   )
 }
 
@@ -91,9 +93,10 @@ HourSelect.propTypes = {
 
 function TimeInput({ hour, minute, onChange }) {
   return (
-    <input
-      type="time"
+    <DateTimePicker
+      mode="time"
       className="cb-time"
+      clearable={false}
       value={`${pad(hour)}:${pad(minute)}`}
       onChange={(e) => {
         const [h, m] = e.target.value.split(':').map(Number)
@@ -373,7 +376,7 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
                 </label>
                 {state.monthlyMode === 'nthWeekday' && (
                   <div className="cb-inline cb-indent">
-                    <select
+                    <Select
                       className="cb-select"
                       value={state.nth}
                       onChange={(e) => set({ nth: Number(e.target.value) })}
@@ -381,8 +384,8 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
                       {NTH_OPTIONS.map((o) => (
                         <option key={o.value} value={o.value}>{o.label}</option>
                       ))}
-                    </select>
-                    <select
+                    </Select>
+                    <Select
                       className="cb-select"
                       value={state.nthWeekday}
                       onChange={(e) => set({ nthWeekday: Number(e.target.value) })}
@@ -390,7 +393,7 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
                       {WEEKDAYS.map((d) => (
                         <option key={d.value} value={d.value}>{d.label}</option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 )}
               </div>
@@ -406,7 +409,7 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
           <>
             <Row label="On">
               <div className="cb-inline">
-                <select
+                <Select
                   className="cb-select"
                   value={state.month}
                   onChange={(e) => set({ month: Number(e.target.value) })}
@@ -414,7 +417,7 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
                   {MONTHS.map((m) => (
                     <option key={m.value} value={m.value}>{m.label}</option>
                   ))}
-                </select>
+                </Select>
                 {!state.lastDayOfMonth && (
                   <NumberInput
                     value={state.dayOfMonth}

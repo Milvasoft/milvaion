@@ -168,3 +168,46 @@ export const formatTimeSince = (date) => {
   if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`
   return `${Math.floor(seconds / 86400)}d ago`
 }
+
+/**
+ * Parses an instant returned by the API. The API stores UTC; a value without "Z" or an offset is still UTC,
+ * so it must not be read as local time (which is what `new Date("2026-12-01T05:54:00")` would do).
+ * @param {string|Date} value
+ * @returns {Date|null}
+ */
+export const parseApiInstant = (value) => {
+  if (!value) return null
+  if (value instanceof Date) return value
+
+  const text = String(value)
+  const date = /[zZ]|[+-]\d\d:?\d\d$/.test(text) ? new Date(text) : new Date(`${text}Z`)
+
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+/**
+ * Formats a UTC instant from the API as the "YYYY-MM-DDTHH:mm" wall clock value of the browser's time zone,
+ * the format of a datetime picker.
+ * @param {string|Date} value
+ * @returns {string}
+ */
+export const toLocalDateTimeInput = (value) => {
+  const date = parseApiInstant(value)
+  if (!date) return ''
+
+  const pad = (n) => String(n).padStart(2, '0')
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+/**
+ * Converts a "YYYY-MM-DDTHH:mm" wall clock value in the browser's time zone to a UTC ISO string for the API.
+ * @param {string} value
+ * @returns {string|null}
+ */
+export const localDateTimeInputToIso = (value) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value || '')
+  if (!m) return null
+
+  return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], 0, 0).toISOString()
+}

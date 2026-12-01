@@ -12,7 +12,7 @@ public static class SecretsServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the secret resolver, the masker, the template store and the built-in providers
-    /// (environment variables, configuration, HashiCorp Vault KV v2, Azure Key Vault).
+    /// (database secrets, environment variables, configuration, HashiCorp Vault KV v2, Azure Key Vault).
     /// </summary>
     /// <remarks>
     /// To add a provider of your own, register another <see cref="ISecretProvider"/> and list its name in
@@ -24,6 +24,9 @@ public static class SecretsServiceCollectionExtensions
 
         services.AddHttpClient(VaultSecretProvider.HttpClientName);
 
+        services.TryAddSingleton<ISecretCipher, AesGcmSecretCipher>();
+
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISecretProvider, DatabaseSecretProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISecretProvider, EnvironmentSecretProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISecretProvider, ConfigurationSecretProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISecretProvider, VaultSecretProvider>());

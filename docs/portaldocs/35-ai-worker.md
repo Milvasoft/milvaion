@@ -97,7 +97,7 @@ To change the list, edit `Models` in the worker configuration and restart the wo
 | `maxTokens` | 4096 | Maximum output tokens |
 | `temperature` | | Sampling temperature (OpenAI and Gemini; current Claude models do not take it) |
 | `effort` | | `low`, `medium`, `high` (Claude also `xhigh`, `max`). Claude's effort level, OpenAI's reasoning effort. |
-| `apiKey` | | Overrides the configured key. Use a [secret reference](./30-secret-references.md) like `{{secret:openai-key}}`, never a plain key. |
+| `apiKey` | | Overrides the configured key. Use a [secret reference](./30-secret-references.md) like `{{secret:openai-key}}`, never a plain key; the dashboard's Secrets page is the easiest place to keep it. |
 
 A placeholder without a value stays in the prompt as written, so a typo is visible in the answer rather than silently empty.
 

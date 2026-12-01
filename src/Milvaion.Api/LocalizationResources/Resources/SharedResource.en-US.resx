@@ -1115,4 +1115,10 @@ Maximum file size:
   <data name="Global.ProjectMembership" xml:space="preserve">
     <value>Project Membership</value>
   </data>
+  <data name="PG.SecretManagement" xml:space="preserve">
+    <value>Secret management permissions</value>
+  </data>
+  <data name="Global.ProjectSecret" xml:space="preserve">
+    <value>Secret</value>
+  </data>
 </root>

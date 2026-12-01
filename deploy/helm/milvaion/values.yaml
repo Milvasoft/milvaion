@@ -184,6 +184,7 @@ auth:
     jwtSigningKey: jwt-signing-key
     apiKeySecret: api-key-secret
     rootPassword: root-password
+    secretsEncryptionKey: secrets-encryption-key
   # -- JWT signing key (Milvasoft__Identity__Token__SymmetricPublicKey). Generated when empty and kept across
   # upgrades.
   jwtSigningKey: ""
@@ -192,6 +193,10 @@ auth:
   apiKeySecret: ""
   # -- Password of the `rootuser` account created on first start (MILVAION_ROOT_PASSWORD). Generated when empty.
   rootPassword: ""
+  # -- Base64 of 32 bytes that encrypts the secrets kept on the dashboard's Secrets page
+  # (MilvaionConfig__Secrets__Database__EncryptionKey). Generated when empty and kept across upgrades. Losing it
+  # makes every stored secret unreadable, so back up the Secret.
+  secretsEncryptionKey: ""
 
 # -----------------------------------------------------------------------------------------------------------------
 # External services (used when the matching bundled dependency is disabled)
@@ -437,7 +442,7 @@ workers:
     workerId: ai-worker
     image:
       repository: milvasoft/milvaion-ai-worker
-      tag: "1.0.1"
+      tag: "1.0.2"
     # Providers go under AiConfig__Providers__<Name>__Type (Anthropic, OpenAI or Gemini), __DefaultModel,
     # __Models__0.. (choices in the job form) and __BaseUrl; put each __ApiKey in a Secret via extraEnv.
     # Set AiConfig__DefaultConfigName to the default alias.

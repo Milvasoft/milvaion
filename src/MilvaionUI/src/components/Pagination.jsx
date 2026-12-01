@@ -1,5 +1,6 @@
 import Icon from './Icon'
 import './Pagination.css'
+import Select from './Select'
 
  
 
@@ -92,7 +93,7 @@ function Pagination({
       {onPageSizeChange && (
         <div className="mv-page-size">
           <label htmlFor="mv-page-size-select">Rows per page</label>
-          <select
+          <Select
             id="mv-page-size-select"
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
@@ -100,7 +101,7 @@ function Pagination({
             {pageSizeOptions.map(size => (
               <option key={size} value={size}>{size}</option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
     </div>

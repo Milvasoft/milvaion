@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Icon from '../../components/Icon'
 import './DataMappingEditor.css'
+import Select from '../../components/Select'
 
  
 
@@ -208,7 +209,7 @@ function DataMappingEditor({ mappings = [], onChange, steps = [], currentStepTem
                 {/* FROM */}
                 <div className="dm-side">
                   <span className="dm-side-label dm-side-label--from">FROM</span>
-                  <select
+                  <Select
                     className="dm-select"
                     value={m.sourceStepTempId}
                     onChange={e => update(i, 'sourceStepTempId', e.target.value)}
@@ -223,7 +224,7 @@ function DataMappingEditor({ mappings = [], onChange, steps = [], currentStepTem
                         </option>
                       )
                     })}
-                  </select>
+                  </Select>
                   <FieldPicker
                     fields={sourceFields}
                     value={m.sourcePath}

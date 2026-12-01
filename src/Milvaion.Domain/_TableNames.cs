@@ -36,5 +36,6 @@ public static class TableNames
     public const string ExclusionCalendars = nameof(ExclusionCalendars);
     public const string Projects = nameof(Projects);
     public const string ProjectMemberships = nameof(ProjectMemberships);
+    public const string Secrets = nameof(Secrets);
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

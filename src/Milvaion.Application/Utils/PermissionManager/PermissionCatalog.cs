@@ -202,6 +202,23 @@ public static partial class PermissionCatalog
         public const string Delete = "ExclusionCalendarManagement.Delete";
     }
 
+    [Description("Secret Management")]
+    [PermissionScope(PermissionScopeKind.Project)]
+    public static class SecretManagement
+    {
+        [Description("Secret list permission.")]
+        public const string List = "SecretManagement.List";
+
+        [Description("Secret create permission")]
+        public const string Create = "SecretManagement.Create";
+
+        [Description("Secret update permission")]
+        public const string Update = "SecretManagement.Update";
+
+        [Description("Secret delete permission")]
+        public const string Delete = "SecretManagement.Delete";
+    }
+
     [Description("Worker Management")]
     [PermissionScope(PermissionScopeKind.Project)]
     public static class WorkerManagement

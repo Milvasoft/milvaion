@@ -44,6 +44,12 @@ public class UpdateScheduledJobCommand : MilvaionBaseDto<Guid>, ICommand<Guid>
     public UpdateProperty<string> CronExpression { get; set; }
 
     /// <summary>
+    /// When a one-time job runs (UTC). Applies only to jobs without a cron expression after the update; a recurring
+    /// job's next run always comes from its cron expression.
+    /// </summary>
+    public UpdateProperty<DateTime> ExecuteAt { get; set; }
+
+    /// <summary>
     /// IANA time zone id the cron expression is evaluated in. Null or empty means UTC.
     /// </summary>
     public UpdateProperty<string> TimeZoneId { get; set; }
