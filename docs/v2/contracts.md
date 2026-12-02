@@ -54,7 +54,7 @@ Webhook: `POST /hooks/{token}`, HMAC or bearer, optional synchronous response.
 
 ## 4. Infrastructure abstractions (owner: standalone)
 
-The existing interfaces are the seams and keep their members; they move from `Interfaces/Redis` to `Interfaces/Coordination` and lose the `Redis` prefix: `ILockService`, `ISchedulerStore`, `IStatsStore`, `IWorkerStore`, `ICancellationBus`. Two implementations: Redis and Postgres. `MilvaionConfig:Coordination:Type` is `Redis` (default) or `Postgres`.
+The existing interfaces are the seams and keep their members; they move from `Interfaces/Redis` to `Interfaces/Coordination` and lose the `Redis` prefix: `ILockService`, `ISchedulerStore`, `IStatsStore`, `IWorkerStore`, `ICancellationBus`. New: `IKeyValueStore` and `ISignalBus`, for what used Redis directly. Two implementations: Redis and Postgres. `MilvaionConfig:Coordination:Type` is `Redis` (default) or `Postgres`.
 
 `IJobPublisher`, `IMessageConsumerTransport` and `IMessageTransportInitializer` stay. `MessageTransportType` gains `Postgres`: a queue table, `SKIP LOCKED`, `LISTEN/NOTIFY`, dead letters. `Transport:Type` and `Coordination:Type` are independent.
 
@@ -82,7 +82,7 @@ Workers in standalone mode do not touch the database. They connect to the API ov
 ## Merge rules
 
 - Each stream merges `v2` into its branch before handing over, and the whole unit and integration suite passes.
-- EF migrations: at hand-over the stream removes its own migrations, merges `v2`, and adds them again as one migration, so `MilvaionDbContextModelSnapshot` never conflicts. Streams hand over one at a time.
+- EF migrations: at hand-over the stream removes its own migrations, merges `v2`, and adds them again as one migration, so `MilvaionDbContextModelSnapshot` never conflicts. Raw SQL migrations for tables outside the EF model (the Postgres coordination and transport tables) are kept and only renumbered. Streams hand over one at a time.
 - `App.jsx`, the layout menu, `PermissionCatalog` and the resx files are edited by every stream. Append only, no reordering.
 - Breaking changes go in `docs/v2/breaking/<stream>.md`. Main builds the upgrade guide from them.
 - Streams do not touch `VERSION`, `Chart.yaml` versions, `LICENSE`, tags, master or any server.
