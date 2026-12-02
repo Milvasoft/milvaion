@@ -4,7 +4,8 @@ using System.Text.Json.Nodes;
 namespace Milvaion.Application.Workflows;
 
 /// <summary>
-/// A step's job data override: a JSON object merged over the job's data.
+/// A JSON object merged over a job's data: a step's job data override, or the job data sent for a step when the run was
+/// triggered.
 /// </summary>
 public static class JobDataOverride
 {
@@ -19,20 +20,23 @@ public static class JobDataOverride
     /// Merges <paramref name="jobDataOverride"/> on top of <paramref name="jobData"/>. Its top-level properties replace
     /// those of the job data. An empty override returns the job data as it is.
     /// </summary>
+    /// <param name="jobData">Job data.</param>
+    /// <param name="jobDataOverride">The override.</param>
+    /// <param name="name">What the override is called in the message.</param>
     /// <exception cref="FormatException">The override or the job data is not a JSON object. The message does not hold the data.</exception>
-    public static string Merge(string jobData, string jobDataOverride)
+    public static string Merge(string jobData, string jobDataOverride, string name = "job data override")
     {
         if (string.IsNullOrWhiteSpace(jobDataOverride))
             return jobData;
 
         if (Parse(jobDataOverride) is not JsonObject overlay)
-            throw new FormatException("The job data override is not a JSON object.");
+            throw new FormatException($"The {name} is not a JSON object.");
 
         // Saving an override that was left blank stores "{}". It changes nothing, whatever the job data is.
         if (overlay.Count == 0)
             return jobData;
 
-        var target = string.IsNullOrWhiteSpace(jobData) ? [] : Parse(jobData) as JsonObject ?? throw new FormatException("The job data override cannot be applied: the job data is not a JSON object.");
+        var target = string.IsNullOrWhiteSpace(jobData) ? [] : Parse(jobData) as JsonObject ?? throw new FormatException($"The {name} cannot be applied: the job data is not a JSON object.");
 
         foreach (var property in overlay)
             target[property.Key] = property.Value?.DeepClone();

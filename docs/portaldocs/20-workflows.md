@@ -362,7 +362,7 @@ Content-Type: application/json
 }
 ```
 
-`stepJobData` is optional: per-step job data for this run, merged on top of the job's and the step's own data. The step's data mappings are applied after it.
+`stepJobData` is optional: per-step job data for this run, merged on top of the job's and the step's own data. The step's data mappings are applied after it. Each value must be a JSON object; anything else is rejected, and fails the step if an older run still holds it.
 
 ### Scheduled Run (Once, at a Given Time)
 

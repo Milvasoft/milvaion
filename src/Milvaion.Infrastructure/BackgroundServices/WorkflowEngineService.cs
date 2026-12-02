@@ -19,7 +19,6 @@ using Milvaion.Infrastructure.Telemetry;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Helpers;
 using Milvasoft.Milvaion.Sdk.Utils;
-using System.Text.Json.Nodes;
 
 namespace Milvaion.Infrastructure.BackgroundServices;
 
@@ -317,7 +316,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 jobData = JobDataOverride.Merge(job.JobData, stepDef.JobDataOverride);
 
                 if (run.StepJobData != null && run.StepJobData.TryGetValue(stepDef.Id, out var runtimeStepData))
-                    jobData = MergeJobData(jobData, runtimeStepData);
+                    jobData = JobDataOverride.Merge(jobData, runtimeStepData, "job data of this run");
 
                 if (!string.IsNullOrWhiteSpace(stepDef.DataMappings))
                 {
@@ -1252,37 +1251,6 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
             if (eventPublisher != null)
                 await eventPublisher.PublishOccurrenceCreatedAsync(succeededOccurrences, _logger, cancellationToken);
-        }
-    }
-
-    /// <summary>
-    /// Merges <paramref name="globalJobData"/> on top of <paramref name="baseJobData"/>.
-    /// Properties in <paramref name="globalJobData"/> overwrite matching keys in the base.
-    /// If <paramref name="globalJobData"/> is null/empty, <paramref name="baseJobData"/> is returned as-is.
-    /// </summary>
-    private static string MergeJobData(string baseJobData, string globalJobData)
-    {
-        if (string.IsNullOrWhiteSpace(globalJobData))
-            return baseJobData;
-
-        try
-        {
-            var target = !string.IsNullOrWhiteSpace(baseJobData) ? JsonNode.Parse(baseJobData)?.AsObject() : [];
-            target ??= [];
-
-            var overlay = JsonNode.Parse(globalJobData)?.AsObject();
-
-            if (overlay != null)
-            {
-                foreach (var prop in overlay)
-                    target[prop.Key] = prop.Value?.DeepClone();
-            }
-
-            return target.ToJsonString();
-        }
-        catch
-        {
-            return baseJobData;
         }
     }
 

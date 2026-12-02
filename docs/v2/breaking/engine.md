@@ -23,6 +23,10 @@
 
 - A Job Data Override that is not a JSON object is rejected on save; it was saved as `{}` before. One saved earlier fails the step, and so does an override for a job whose own data is not a JSON object. Both were dropped before.
 
+## Run-time step data
+
+- `stepJobData` that is not a JSON object is rejected by the trigger call. In a run created earlier it fails the step, and so does `stepJobData` for a job whose own data is not a JSON object. Both were dropped before.
+
 ## Continue on failure
 
 - Steps that depend on a failed step, directly or through other steps, are skipped. They ran before. A Condition node that checks the failed step's `@status` still runs.

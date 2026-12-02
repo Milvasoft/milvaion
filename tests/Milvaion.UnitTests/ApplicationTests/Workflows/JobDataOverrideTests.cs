@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Milvaion.Application.Features.Workflows.CreateWorkflow;
+using Milvaion.Application.Features.Workflows.TriggerWorkflow;
 using Milvaion.Application.Features.Workflows.UpdateWorkflow;
 using Milvaion.Application.Workflows;
 using Milvasoft.Milvaion.Sdk.Domain.Enums;
@@ -42,6 +43,41 @@ public class JobDataOverrideTests
         var act = () => JobDataOverride.Merge(jobData, jobDataOverride);
 
         act.Should().Throw<FormatException>().Which.Message.Should().NotContain("private");
+    }
+
+    [Theory]
+    [InlineData("{not json", false)]
+    [InlineData("[1]", false)]
+    [InlineData("null", false)]
+    [InlineData("{\"a\":1}", true)]
+    [InlineData("", true)]
+    [InlineData(null, true)]
+    public void TriggerValidator_ShouldRejectInvalidStepJobData(string stepJobData, bool valid)
+    {
+        var stepId = Guid.CreateVersion7();
+
+        var result = new TriggerWorkflowCommandValidator().Validate(new TriggerWorkflowCommand
+        {
+            WorkflowId = Guid.CreateVersion7(),
+            StepJobData = new() { [stepId] = stepJobData }
+        });
+
+        result.IsValid.Should().Be(valid);
+
+        if (!valid)
+            result.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Contain(stepId.ToString());
+    }
+
+    [Fact]
+    public void TriggerValidator_WithoutStepJobData_ShouldPass()
+        => new TriggerWorkflowCommandValidator().Validate(new TriggerWorkflowCommand { WorkflowId = Guid.CreateVersion7() }).IsValid.Should().BeTrue();
+
+    [Fact]
+    public void Merge_ShouldNameTheDataThatIsNotAnObject()
+    {
+        var act = () => JobDataOverride.Merge("{}", "[1]", "job data of this run");
+
+        act.Should().Throw<FormatException>().WithMessage("The job data of this run is not a JSON object.");
     }
 
     [Theory]
