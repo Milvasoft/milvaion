@@ -29,7 +29,11 @@ public static partial class IdentityProviderRules
         if (!string.IsNullOrWhiteSpace(settings.MetadataAddress) && !IsAllowedUrl(settings.MetadataAddress, settings.RequireHttpsMetadata))
             return MessageKey.IdentityProviderInvalidAuthority;
 
-        return string.IsNullOrWhiteSpace(settings.ClientId) ? MessageKey.IdentityProviderClientIdRequired : null;
+        if (string.IsNullOrWhiteSpace(settings.ClientId))
+            return MessageKey.IdentityProviderClientIdRequired;
+
+        // Without one, a token the provider issued to any other application would sign its holder in.
+        return string.IsNullOrWhiteSpace(settings.Audience) ? MessageKey.IdentityProviderAudienceRequired : null;
     }
 
     /// <summary>Validates the LDAP settings.</summary>

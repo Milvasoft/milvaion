@@ -1208,4 +1208,7 @@ Maksimum dosya boyutu:
   <data name="IdentityProviderTest.SettingsUnreadable" xml:space="preserve">
     <value>Kayıtlı ayarlar yapılandırılmış anahtarlarla çözülemiyor. Sağlayıcıyı yeniden kaydedin.</value>
   </data>
+  <data name="IdentityProviderAudienceRequired" xml:space="preserve">
+    <value>Audience zorunludur. Genellikle istemci kimliğiyle (client id) aynıdır.</value>
+  </data>
 </root>

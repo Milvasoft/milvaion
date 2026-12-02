@@ -200,6 +200,20 @@ public class IdentityProvidersControllerTests(CustomWebApplicationFactory factor
     }
 
     [Fact]
+    public async Task CreateAndUpdate_WithoutAudience_ShouldBeRefused()
+    {
+        var admin = await ArrangeAsync();
+
+        (await TryCreateAsync(admin, Provider(audience: ""))).IsSuccess.Should().BeFalse();
+
+        var id = await CreateAsync(admin, Provider());
+        var update = await admin.PutAsJsonAsync($"{_baseUrl}/provider", Provider(id: id, audience: null));
+
+        (await update.Content.ReadFromJsonAsync<Response<Guid>>()).IsSuccess.Should().BeFalse();
+        (await CallJobsAsync(Token(audience: "another-client"))).Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task Create_WithUnknownLocalRole_ShouldBeRefused()
     {
         var admin = await ArrangeAsync();
@@ -293,13 +307,13 @@ public class IdentityProvidersControllerTests(CustomWebApplicationFactory factor
         return await _factory.CreateClient().LoginAsync();
     }
 
-    private object Provider(string name = "Keycloak", string issuer = null, bool enabled = true, string localRole = "opsRole", Guid? id = null, string secret = _clientSecret, bool withMapping = true) => new
+    private object Provider(string name = "Keycloak", string issuer = null, bool enabled = true, string localRole = "opsRole", Guid? id = null, string secret = _clientSecret, bool withMapping = true, string audience = _audience) => new
     {
         id = id ?? Guid.Empty,
         type = 1,
         name,
         enabled,
-        oidc = new { authority = issuer ?? Issuer, audience = _audience, clientId = _audience, clientSecret = secret, requireHttpsMetadata = false },
+        oidc = new { authority = issuer ?? Issuer, audience, clientId = _audience, clientSecret = secret, requireHttpsMetadata = false },
         roleMappings = withMapping ? new[] { new { providerRole = "owner", localRoles = new[] { localRole } } } : []
     };
 

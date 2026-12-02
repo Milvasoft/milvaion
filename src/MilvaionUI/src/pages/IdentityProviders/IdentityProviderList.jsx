@@ -365,8 +365,8 @@ function IdentityProviderList() {
                   {textField('oidc', 'authority', 'Authority *', { placeholder: 'https://keycloak.example.com/realms/milvaion', hint: 'Issuer address, exactly as the provider reports it.' })}
                   <div className="provider-fields">
                     {textField('oidc', 'clientId', 'Client id *', { placeholder: 'milvaion-spa' })}
-                    {textField('oidc', 'audience', 'Audience', formData.oidc.audience
-                      ? { hint: 'Usually the client id.' }
+                    {textField('oidc', 'audience', 'Audience *', formData.oidc.audience || !readOnly
+                      ? { hint: 'Usually the client id. Tokens issued to other applications are refused.' }
                       : { hint: 'Without an audience, tokens issued to other applications are accepted too.', warning: true })}
                   </div>
                   {textField('oidc', 'clientSecret', 'Client secret', {

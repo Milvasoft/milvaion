@@ -6,3 +6,5 @@
 - **Custom code that implements `ILdapAuthenticator`** receives the LDAP options as the first argument.
 - `GET /settings/public` gains `oidcProviders` and `ldap.name`. The `oidc` object stays and holds the first enabled provider.
 - The migration adds the `IdentityProviders` table and the `IdentityProviderManagement.List` permission.
+- `UserActivity` gains `CreateIdentityProvider` (41), `UpdateIdentityProvider` (42), `DeleteIdentityProvider` (43), `TestIdentityProvider` (44). Other streams append to the same enum, so the numbers are settled when the streams are merged.
+- OIDC providers saved in the panel need an audience. Providers in the configuration files are not affected.

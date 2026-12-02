@@ -128,7 +128,19 @@ public class IdentityProviderTests
     [InlineData("idp.example.com", true, false)]
     [InlineData(null, true, false)]
     public void ValidateOidc_ShouldAcceptOnlyWebAddresses(string authority, bool requireHttps, bool valid)
-        => (IdentityProviderRules.ValidateOidc(new OidcProviderSettingsDto { Authority = authority, RequireHttpsMetadata = requireHttps, ClientId = "spa" }) is null).Should().Be(valid);
+        => (IdentityProviderRules.ValidateOidc(new OidcProviderSettingsDto { Authority = authority, RequireHttpsMetadata = requireHttps, ClientId = "spa", Audience = "spa" }) is null).Should().Be(valid);
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ValidateOidc_WithoutAudience_ShouldRefuse(string audience)
+        => IdentityProviderRules.ValidateOidc(new OidcProviderSettingsDto { Authority = "https://idp.example.com", ClientId = "spa", Audience = audience })
+                                .Should().Be(MessageKey.IdentityProviderAudienceRequired);
+
+    [Fact]
+    public void Build_WithConfiguredProviderWithoutAudience_ShouldStillUseIt()
+        => IdentityProviderSnapshot.Build(Config(oidc: true), []).UsableOidc.Should().ContainSingle();
 
     [Theory]
     [InlineData("ldap.example.com", 636, null, true)]

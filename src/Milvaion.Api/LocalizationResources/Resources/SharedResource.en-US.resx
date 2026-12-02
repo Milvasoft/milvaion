@@ -1208,4 +1208,7 @@ Maximum file size:
   <data name="IdentityProviderTest.SettingsUnreadable" xml:space="preserve">
     <value>The stored settings cannot be decrypted with the configured keys. Save the provider again.</value>
   </data>
+  <data name="IdentityProviderAudienceRequired" xml:space="preserve">
+    <value>The audience is required. It is usually the client id.</value>
+  </data>
 </root>

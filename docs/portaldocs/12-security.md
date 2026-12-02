@@ -127,8 +127,8 @@ Both can be used together. A configured provider is listed in the panel as read-
 - Tokens are routed to a provider by their issuer, so an issuer can belong to one enabled provider only, and not to Milvaion's own tokens.
 - **Test** checks a saved provider before you enable it: for OIDC the discovery document, the issuer and the signing keys; for LDAP the connection, the service account and the search base. Only a super admin can run it. It times out after 10 seconds, does not follow redirects and reports a fixed outcome, never what the other side answered.
 - Register `<dashboard address>/auth/callback` as the redirect URI and `<dashboard address>/login` as the post-logout redirect URI at the OIDC provider.
-- Set the **audience**. Without one, any token of that issuer is accepted, including tokens issued to other applications.
-- Disabling or deleting an OIDC provider rejects its tokens at once. Users of a directory keep their current access token until it expires, but cannot renew it. Instances that miss the change notification catch up within 30 seconds.
+- The **audience** is required, so tokens the provider issued to other applications are refused. It stays optional for a provider in the configuration files; the panel shows a warning when it is empty there.
+- Disabling or deleting an OIDC provider rejects its tokens at once. Users of an LDAP directory keep their current access token until it expires (`Milvasoft:Identity:Token:ExpirationMinute`, 90 minutes by default), but cannot renew it. Shorten that lifetime if disabling a directory has to take effect sooner. Instances that miss the change notification catch up within 30 seconds.
 - Role mappings name existing local roles. A mapping to `SuperAdmin` makes every holder of that provider role a super admin.
 - Directory users are tied to the LDAP host name they signed in through. Changing the host stops existing directory users from signing in until it is changed back.
 
@@ -163,7 +163,7 @@ Both can be used together. A configured provider is listed in the panel as read-
 | `Authority` | Realm/issuer URL as the browser addresses it. Handed to the SPA and, unless `MetadataAddress` overrides it, used by the API for discovery. |
 | `MetadataAddress` | Optional discovery document URL for when the API reaches the provider on a different host than the browser (e.g. a containerized API using `host.docker.internal`). |
 | `ValidIssuers` | Optional comma-separated list of issuer values to accept when browser and API reach the provider on different hosts. |
-| `Audience` | Expected token audience (usually the client id). Empty disables audience validation. |
+| `Audience` | Expected token audience (usually the client id). Required in the panel. Empty in the configuration disables audience validation, so tokens issued to other applications are accepted. |
 | `ClientId` | Public client id the SPA uses for the redirect (PKCE) flow. |
 | `ClientSecret` | Optional secret for a confidential client. Not required to validate tokens. |
 | `RequireHttpsMetadata` | Rejects non-HTTPS metadata/authority. Keep `true` outside local development. |
