@@ -60,6 +60,9 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
     public DbSet<AiConversation> AiConversations { get; set; }
     public DbSet<AiConversationMessage> AiConversationMessages { get; set; }
     public DbSet<AiToolCall> AiToolCalls { get; set; }
+    public DbSet<AiEvalDataset> AiEvalDatasets { get; set; }
+    public DbSet<AiEvalRun> AiEvalRuns { get; set; }
+    public DbSet<AiEvalResult> AiEvalResults { get; set; }
     public DbSet<WorkflowTrigger> WorkflowTriggers { get; set; }
     public DbSet<WorkflowTriggerReceipt> WorkflowTriggerReceipts { get; set; }
     public DbSet<Project> Projects { get; set; }
@@ -178,6 +181,10 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
         modelBuilder.Entity<AiConversation>().HasOne<User>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AiConversationMessage>().HasOne<AiConversation>().WithMany().HasForeignKey(e => e.ConversationId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AiToolCall>().HasOne<AiConversation>().WithMany().HasForeignKey(e => e.ConversationId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<AiEvalDataset>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AiEvalRun>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AiEvalRun>().HasOne<AiEvalDataset>().WithMany().HasForeignKey(e => e.DatasetId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<AiEvalResult>().HasOne<AiEvalRun>().WithMany().HasForeignKey(e => e.RunId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<WorkflowTrigger>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<MilvaionApiKey>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         // Unique per project, so that a taken name tells nothing about another project. Two global channels cannot share one.

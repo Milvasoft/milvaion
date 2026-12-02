@@ -1,0 +1,123 @@
+/* AI evaluation pages. Tables and the form modal come from RoleList.css (.role-list). */
+
+.ai-evals h2 {
+  margin: 1.5rem 0 0.6rem;
+  font-size: 1.05rem;
+}
+
+.ai-evals .page-header h1 a {
+  color: inherit;
+}
+
+.ai-evals .form-modal h2 {
+  margin: 0;
+}
+
+.ai-evals .form-modal h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+.ai-evals .ai-evals-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.ai-evals .ai-evals-item label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.ai-evals .ai-evals-item .ai-evals-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ai-evals .ai-evals-item-head {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.ai-evals .ai-evals-item-head > :first-child {
+  flex: 1;
+}
+
+.ai-evals .ai-evals-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.6rem;
+}
+
+.ai-evals .form-modal-footer .field-hint {
+  flex: 1;
+}
+
+.ai-evals .ai-evals-number {
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-evals .ai-evals-selected td {
+  background: var(--bg-hover);
+}
+
+.ai-evals .ai-evals-compare td {
+  vertical-align: top;
+}
+
+.ai-evals .ai-evals-input {
+  display: block;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-evals .ai-evals-passed {
+  color: var(--success-color);
+}
+
+.ai-evals .ai-evals-failed {
+  color: var(--error-color);
+}
+
+.ai-evals .ai-evals-answer summary,
+.ai-evals .ai-evals-prompt summary {
+  cursor: pointer;
+}
+
+.ai-evals .ai-evals-answer summary > * {
+  margin-right: 0.35rem;
+  vertical-align: middle;
+}
+
+.ai-evals .ai-evals-answer pre,
+.ai-evals .ai-evals-prompt pre {
+  max-width: 420px;
+  max-height: 320px;
+  margin: 0.5rem 0;
+  padding: 0.6rem;
+  overflow: auto;
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ai-evals .ai-evals-prompt pre {
+  max-width: none;
+}
+
+.ai-evals .ai-evals-answer ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}

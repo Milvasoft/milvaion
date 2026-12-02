@@ -95,7 +95,7 @@ public class EnumTests
         var values = Enum.GetValues<UserActivity>();
 
         // Assert
-        values.Should().HaveCount(64);
+        values.Should().HaveCount(70);
     }
 
     [Fact]

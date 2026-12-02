@@ -390,6 +390,26 @@ public static partial class PermissionCatalog
         public const string Connect = "WorkerGateway.Connect";
     }
 
+    [Description("AI Evaluation Management")]
+    [PermissionScope(PermissionScopeKind.Project)]
+    public static class AiEvalManagement
+    {
+        [Description("AI evaluation list permission")]
+        public const string List = "AiEvalManagement.List";
+
+        [Description("AI evaluation dataset create permission")]
+        public const string Create = "AiEvalManagement.Create";
+
+        [Description("AI evaluation dataset update permission")]
+        public const string Update = "AiEvalManagement.Update";
+
+        [Description("AI evaluation dataset and run delete permission")]
+        public const string Delete = "AiEvalManagement.Delete";
+
+        [Description("Start and cancel AI evaluation runs, which call AI connections")]
+        public const string Run = "AiEvalManagement.Run";
+    }
+
     /// <summary>
     /// Gets all permissions in the system as grouped by permission group.
     /// </summary>

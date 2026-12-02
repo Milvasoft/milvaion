@@ -125,7 +125,8 @@ class AuthService {
   async logout() {
     try {
       const user = this.getCurrentUser()
-      if (user) {
+      // A provider session has no local one to end.
+      if (user && !this.isOidcSession()) {
         await api.post('/account/logout', {
           userName: user.username,
           deviceId: this.deviceId
