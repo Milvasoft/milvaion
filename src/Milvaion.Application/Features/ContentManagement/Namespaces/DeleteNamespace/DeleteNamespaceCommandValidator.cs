@@ -13,10 +13,6 @@ public sealed class DeleteNamespaceCommandValidator : AbstractValidator<DeleteNa
     public DeleteNamespaceCommandValidator(IMilvaLocalizer localizer)
     {
         RuleFor(query => query.NamespaceId)
-            .NotBeDefaultData()
-            .WithMessage(localizer[MessageKey.DefaultValueCannotModify]);
-
-        RuleFor(query => query.NamespaceId)
             .GreaterThan(0)
             .WithMessage(localizer[MessageKey.PleaseSendCorrect, localizer[MessageKey.Namespace]]);
     }

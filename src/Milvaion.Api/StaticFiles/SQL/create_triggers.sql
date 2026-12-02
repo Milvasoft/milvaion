@@ -80,7 +80,10 @@ BEGIN
             n.nspname = 'public'
             AND a.attnum = ANY(con.conkey) -- Primary key kolonlarını filtrele
             AND a.attidentity IN ('a', 'd') -- Auto-increment identity kolonları
-            AND c.relname not in('_MigrationHistory', 'Users')
+            -- Only tables DatabaseMigrator seeds. Keep in sync with migration LimitSeedProtectionToSeededTables.
+            AND c.relname in ('Permissions', 'Roles', 'RolePermissionRelations', 'UserRoleRelations', 'Languages',
+                              'MenuGroups', 'MenuGroupTranslations', 'MenuItems', 'MenuItemTranslations',
+                              'Pages', 'PageActions', 'PageActionTranslations')
     ) LOOP
         -- Trigger ekle
         EXECUTE format('

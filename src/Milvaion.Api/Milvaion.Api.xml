@@ -2886,6 +2886,23 @@
         <member name="M:Milvaion.Api.Migrations._20261201055511_AddSecrets.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Milvaion.Api.Migrations._20261202125222_LimitSeedProtectionToSeededTables">
+            <summary>
+            The first database initialisation attached the prevent_seed_modification trigger (rows with Id &lt; 21 cannot be changed)
+            to every table with an identity key, whether or not that table has seed data. Only the tables seeded by
+            <c>DatabaseMigrator</c> keep it now; the same list is used by create_triggers.sql for new installations.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202125222_LimitSeedProtectionToSeededTables.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202125222_LimitSeedProtectionToSeededTables.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+            <remarks>Intentionally empty: putting the trigger back on tables without seed data would reintroduce the bug.</remarks>
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202125222_LimitSeedProtectionToSeededTables.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">
             <summary>
             Applies migrations when the application starts.

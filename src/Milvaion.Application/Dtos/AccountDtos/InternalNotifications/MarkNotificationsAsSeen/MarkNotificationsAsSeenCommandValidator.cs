@@ -13,10 +13,6 @@ public sealed class MarkNotificationsAsSeenCommandValidator : AbstractValidator<
     public MarkNotificationsAsSeenCommandValidator(IMilvaLocalizer localizer)
     {
         RuleForEach(query => query.NotificationIdList)
-            .NotBeDefaultData()
-            .WithMessage(localizer[MessageKey.DefaultValueCannotModify]);
-
-        RuleForEach(query => query.NotificationIdList)
             .GreaterThan(0)
             .WithMessage(localizer[MessageKey.PleaseSendCorrect, localizer[MessageKey.InternalNotification]]);
     }

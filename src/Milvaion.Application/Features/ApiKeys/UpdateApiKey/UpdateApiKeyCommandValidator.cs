@@ -13,10 +13,6 @@ public sealed class UpdateApiKeyCommandValidator : AbstractValidator<UpdateApiKe
     public UpdateApiKeyCommandValidator(IMilvaLocalizer localizer)
     {
         RuleFor(command => command.Id)
-            .NotBeDefaultData()
-            .WithMessage(localizer[MessageKey.DefaultValueCannotModify]);
-
-        RuleFor(command => command.Id)
             .GreaterThan(0)
             .WithMessage(localizer[MessageKey.PleaseSendCorrect, localizer[MessageKey.ApiKey]]);
 

@@ -13,10 +13,6 @@ public sealed class DeleteInternalNotificationCommandValidator : AbstractValidat
     public DeleteInternalNotificationCommandValidator(IMilvaLocalizer localizer)
     {
         RuleFor(query => query.InternalNotificationId)
-            .NotBeDefaultData()
-            .WithMessage(localizer[MessageKey.DefaultValueCannotModify]);
-
-        RuleFor(query => query.InternalNotificationId)
             .GreaterThan(0)
             .WithMessage(localizer[MessageKey.PleaseSendCorrect, localizer[MessageKey.InternalNotification]]);
     }

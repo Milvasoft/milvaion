@@ -13,10 +13,6 @@ public sealed class DeleteResourceGroupCommandValidator : AbstractValidator<Dele
     public DeleteResourceGroupCommandValidator(IMilvaLocalizer localizer)
     {
         RuleFor(query => query.ResourceGroupId)
-            .NotBeDefaultData()
-            .WithMessage(localizer[MessageKey.DefaultValueCannotModify]);
-
-        RuleFor(query => query.ResourceGroupId)
             .GreaterThan(0)
             .WithMessage(localizer[MessageKey.PleaseSendCorrect, localizer[MessageKey.Namespace]]);
     }

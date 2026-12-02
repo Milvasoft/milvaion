@@ -13,10 +13,6 @@ public sealed class DeleteApiKeyCommandValidator : AbstractValidator<DeleteApiKe
     public DeleteApiKeyCommandValidator(IMilvaLocalizer localizer)
     {
         RuleFor(command => command.ApiKeyId)
-            .NotBeDefaultData()
-            .WithMessage(localizer[MessageKey.DefaultValueCannotModify]);
-
-        RuleFor(command => command.ApiKeyId)
             .GreaterThan(0)
             .WithMessage(localizer[MessageKey.PleaseSendCorrect, localizer[MessageKey.ApiKey]]);
     }
