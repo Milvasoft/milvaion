@@ -12,6 +12,7 @@ using Milvasoft.Milvaion.Sdk.Utils;
 using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
 using Milvasoft.Milvaion.Sdk.Worker.Core;
 using Milvasoft.Milvaion.Sdk.Worker.HealthChecks;
+using Milvasoft.Milvaion.Sdk.Utils.Kafka;
 using Milvasoft.Milvaion.Sdk.Worker.Kafka;
 using Milvasoft.Milvaion.Sdk.Worker.Options;
 using Milvasoft.Milvaion.Sdk.Worker.Persistence;
