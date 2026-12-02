@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import authService from '../../services/authService'
 import settingsService from '../../services/settingsService'
 import { startOidcSignIn } from '../../services/oidcClient'
+import { afterSignInPath } from '../../services/approvalLinkService'
 import Icon from '../../components/Icon'
 import { useBranding } from '../../contexts/BrandingContext'
 import './Login.css'
@@ -24,7 +25,7 @@ function Login() {
   // Redirect authenticated users away from login page
   useEffect(() => {
     if (authService.isAuthenticated()) {
-      navigate('/dashboard', { replace: true })
+      navigate(afterSignInPath('/dashboard'), { replace: true })
     }
   }, [navigate])
 
@@ -80,7 +81,7 @@ function Login() {
 
       if (result.success) {
         // Back to the page that sent the user here, so a deep link survives the login.
-        navigate(location.state?.from ?? '/dashboard', { replace: true })
+        navigate(afterSignInPath(location.state?.from ?? '/dashboard'), { replace: true })
       } else {
         setError(result.message || 'Login failed. Please check your credentials.')
       }

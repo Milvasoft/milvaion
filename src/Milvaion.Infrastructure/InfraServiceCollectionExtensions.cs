@@ -365,6 +365,7 @@ public static class InfraServiceCollectionExtensions
 
         // Approval links. The workflow engine registers the store that holds the approvals.
         services.AddScoped<Application.Interfaces.Approvals.IApprovalLinkService, Services.Approvals.ApprovalLinkService>();
+        services.AddScoped<Application.Interfaces.Approvals.IApproverRoleChecker, Services.Approvals.ApproverRoleChecker>();
         services.TryAddScoped<Application.Interfaces.Approvals.IApprovalRecordStore, Services.Approvals.NoApprovalRecordStore>();
 
         // Channels added in the panel

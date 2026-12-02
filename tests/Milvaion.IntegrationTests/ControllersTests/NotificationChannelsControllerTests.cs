@@ -73,6 +73,21 @@ public class NotificationChannelsControllerTests(CustomWebApplicationFactory fac
     }
 
     [Fact]
+    public async Task ProjectChannel_ShouldCarryOnlyItsProject()
+    {
+        var admin = await ArrangeAsync();
+
+        (await admin.GetStringAsync(_baseUrl)).Should().Contain("\"name\":\"Default\"");
+        (await SendAsync(await admin.PostAsJsonAsync($"{_baseUrl}/channel", Channel(projectId: 999999)))).IsSuccess.Should().BeFalse();
+
+        await CreateAsync(admin, Channel(projectId: 1));
+
+        (await Registry.FindAsync("ops", 1)).Should().NotBeNull();
+        (await Registry.FindAsync("ops", 2)).Should().BeNull();
+        (await Registry.FindAsync("ops", null)).Should().BeNull();
+    }
+
+    [Fact]
     public async Task Create_WithTakenOrReservedName_ShouldBeRefused()
     {
         var admin = await ArrangeAsync();
@@ -144,12 +159,13 @@ public class NotificationChannelsControllerTests(CustomWebApplicationFactory fac
         return await _factory.CreateClient().LoginAsync();
     }
 
-    private object Channel(string name = "ops", bool enabled = true, Guid? id = null, string webhookUrl = "default", string path = "hook") => new
+    private object Channel(string name = "ops", bool enabled = true, Guid? id = null, string webhookUrl = "default", string path = "hook", int? projectId = null) => new
     {
         id = id ?? Guid.Empty,
         type = 7,
         name,
         enabled,
+        projectId,
         settings = new { webhookUrl = webhookUrl == "default" ? $"{_server.Url}/{path}?key={_key}" : webhookUrl }
     };
 

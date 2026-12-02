@@ -208,9 +208,8 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
         {
             await SyncIdentityAsync(user, descriptor, cancellationToken);
 
-            // A directory user gets a local token, which is built from the stored roles.
-            if (descriptor.Provider == ExternalProvider.Ldap)
-                await SyncRolesAsync(user.Id, roles, cancellationToken);
+            // The local token of a directory user is built from the stored roles, and approvals check them for everybody.
+            await SyncRolesAsync(user.Id, roles, cancellationToken);
 
             if (user.LastLoginDate is null || DateTime.UtcNow - user.LastLoginDate.Value > _lastLoginThrottle)
             {

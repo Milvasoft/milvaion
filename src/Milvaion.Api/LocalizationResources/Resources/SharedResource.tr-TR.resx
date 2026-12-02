@@ -1271,4 +1271,10 @@ Maksimum dosya boyutu:
   <data name="ApprovalLinkUnusable" xml:space="preserve">
     <value>Bu bağlantı artık kullanılamıyor.</value>
   </data>
+  <data name="ApprovalLinkNotAllowed" xml:space="preserve">
+    <value>Bu onayı yanıtlayabilecek bir rolünüz yok.</value>
+  </data>
+  <data name="ApprovalLinkSignInRequired" xml:space="preserve">
+    <value>Bu onayı yanıtlamak için oturum açın.</value>
+  </data>
 </root>

@@ -14,7 +14,19 @@ public class NotificationChannelListDto
     /// The channels added in the panel.
     /// </summary>
     public List<NotificationChannelDto> Channels { get; set; } = [];
+
+    /// <summary>
+    /// The projects a channel can be limited to.
+    /// </summary>
+    public List<NotificationChannelProjectDto> Projects { get; set; } = [];
 }
+
+/// <summary>
+/// A project a channel can be limited to.
+/// </summary>
+/// <param name="Id">Id.</param>
+/// <param name="Name">Name.</param>
+public record NotificationChannelProjectDto(int Id, string Name);
 
 /// <summary>
 /// Result of a test message. Holds nothing the other side answered.

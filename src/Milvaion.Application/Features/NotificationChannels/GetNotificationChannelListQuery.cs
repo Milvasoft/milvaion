@@ -14,17 +14,20 @@ public record GetNotificationChannelListQuery : IQuery<NotificationChannelListDt
 /// <summary>
 /// Handles <see cref="GetNotificationChannelListQuery"/>.
 /// </summary>
-public class GetNotificationChannelListQueryHandler(INotificationChannelRegistry registry, ISecretCipher cipher) : IInterceptable, IQueryHandler<GetNotificationChannelListQuery, NotificationChannelListDto>
+public class GetNotificationChannelListQueryHandler(INotificationChannelRegistry registry, ISecretCipher cipher, IMilvaionRepositoryBase<Project> projectRepository) : IInterceptable, IQueryHandler<GetNotificationChannelListQuery, NotificationChannelListDto>
 {
     /// <inheritdoc/>
     public async Task<Response<NotificationChannelListDto>> Handle(GetNotificationChannelListQuery request, CancellationToken cancellationToken)
     {
         var channels = await registry.GetAllAsync(cancellationToken);
 
+        var projects = await projectRepository.GetAllAsync(projection: p => new Project { Id = p.Id, Name = p.Name }, cancellationToken: cancellationToken);
+
         return Response<NotificationChannelListDto>.Success(new NotificationChannelListDto
         {
             EncryptionConfigured = cipher.IsConfigured,
-            Channels = [.. channels.Select(NotificationChannelDto.From)]
+            Channels = [.. channels.Select(NotificationChannelDto.From)],
+            Projects = [.. projects.OrderBy(p => p.Name).Select(p => new NotificationChannelProjectDto(p.Id, p.Name))]
         });
     }
 }

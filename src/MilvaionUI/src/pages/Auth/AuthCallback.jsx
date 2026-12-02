@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../services/api'
 import settingsService from '../../services/settingsService'
+import { afterSignInPath } from '../../services/approvalLinkService'
 import { createOidcManager, rememberOidcSession, takePendingProvider } from '../../services/oidcClient'
 
 /**
@@ -50,7 +51,7 @@ export default function AuthCallback() {
           localStorage.setItem('user', JSON.stringify({ id, username }))
         }
 
-        navigate('/dashboard', { replace: true })
+        navigate(afterSignInPath('/dashboard'), { replace: true })
       } catch {
         if (!active) return
         setError('Sign-in failed. Returning to the login page.')

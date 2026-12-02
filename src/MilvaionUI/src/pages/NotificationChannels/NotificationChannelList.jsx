@@ -43,6 +43,7 @@ const SECRET_HINT = 'Stored encrypted. It cannot be viewed after saving.'
 
 function NotificationChannelList() {
   const [channels, setChannels] = useState([])
+  const [projects, setProjects] = useState([])
   const [encryptionReady, setEncryptionReady] = useState(true)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -62,6 +63,7 @@ function NotificationChannelList() {
       const response = await notificationChannelService.getAll()
       const data = response?.data || response
       setChannels(data?.channels || [])
+      setProjects(data?.projects || [])
       setEncryptionReady(data?.encryptionConfigured === true)
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load notification channels'))
@@ -97,6 +99,8 @@ function NotificationChannelList() {
     setFormError('')
     setShowFormModal(true)
   }
+
+  const projectName = (id) => projects.find(p => p.id === id)?.name ?? `Project ${id}`
 
   const handleTest = async (channel) => {
     const confirmed = await showConfirm(`A test message will be sent to "${channel.name}".`, 'Send Test Message', 'Send', 'Cancel')
@@ -287,7 +291,7 @@ function NotificationChannelList() {
                 <tr key={channel.id} className="mv-table-row is-clickable" onClick={() => openEdit(channel)}>
                   <td>
                     <span className="mv-table-primary">{channel.name}</span>
-                    {channel.projectId != null && <span className="mv-table-muted">Project {channel.projectId}</span>}
+                    {channel.projectId != null && <span className="mv-table-muted">{projectName(channel.projectId)}</span>}
                   </td>
                   <td>{typeOf(channel).label}</td>
                   <td>
@@ -356,6 +360,19 @@ function NotificationChannelList() {
                   autoComplete="off"
                 />
                 <span className="field-hint">Alert rules refer to it by name, so renaming it affects them.</span>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="channelProject">Project</label>
+                <Select
+                  id="channelProject"
+                  value={formData.projectId ?? ''}
+                  onChange={(e) => setFormData(prev => ({ ...prev, projectId: e.target.value ? Number(e.target.value) : null }))}
+                >
+                  <option value="">All projects</option>
+                  {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
+                </Select>
+                <span className="field-hint">A channel of one project carries only that project&apos;s messages, and alert rules cannot pick it.</span>
               </div>
 
               <div className="form-group">

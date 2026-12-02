@@ -43,6 +43,32 @@ public sealed record ApprovalRecord
 
     /// <summary>True when an answer needs a form.</summary>
     public bool RequiresForm { get; init; }
+
+    /// <summary>Project of the approval.</summary>
+    public int? ProjectId { get; init; }
+
+    /// <summary>
+    /// Names of the roles that may answer. With none, nobody can answer through a link unless
+    /// <see cref="AllowWithoutSignIn"/> is set.
+    /// </summary>
+    public IReadOnlyCollection<string> ApproverRoles { get; init; } = [];
+
+    /// <summary>
+    /// True when the Approval node lets whoever holds a link answer without signing in. Off by default.
+    /// </summary>
+    public bool AllowWithoutSignIn { get; init; }
+}
+
+/// <summary>
+/// Who an answer is attributed to.
+/// </summary>
+public enum ApprovalResponderKind : byte
+{
+    /// <summary>A signed-in user with one of the approver roles.</summary>
+    User = 0,
+
+    /// <summary>Whoever held the link. Nobody signed in, so no person is recorded.</summary>
+    Link = 1
 }
 
 /// <summary>
@@ -56,8 +82,20 @@ public sealed record ApprovalDecision
     /// <summary>Id of the link.</summary>
     public Guid TokenId { get; init; }
 
-    /// <summary>Whom the link was made for. Not a sign-in: whoever holds the link can use it.</summary>
-    public string Responder { get; init; }
+    /// <summary>Whether a user or the link itself answered. Decides which of the fields below are set.</summary>
+    public ApprovalResponderKind RespondedBy { get; init; }
+
+    /// <summary>User: id of the signed-in user.</summary>
+    public int? UserId { get; init; }
+
+    /// <summary>User: name of the signed-in user.</summary>
+    public string UserName { get; init; }
+
+    /// <summary>Link: channel the message was sent through.</summary>
+    public string Channel { get; init; }
+
+    /// <summary>Link: address the message was sent to.</summary>
+    public string Address { get; init; }
 
     /// <summary>The answer.</summary>
     public bool Approved { get; init; }

@@ -236,7 +236,7 @@ Because identity is owned by the provider, some fields are read-only in Milvaion
 - **External roles** — the name mirrors the provider group and cannot be renamed here, but the **permission set is assigned in Milvaion**.
 - **Change password** is rejected for external users: their password lives with the identity provider.
 
-The roles of a directory user are updated on every sign-in, so leaving a group takes its permissions away at the next one.
+The stored roles of external users are updated when they sign in, so leaving a group takes its permissions away at the next sign-in.
 
 Changing what a role grants (its permission set) or deleting a role takes effect for external users immediately, without waiting for their session to expire.
 
@@ -244,12 +244,14 @@ Changing what a role grants (its permission set) or deleting a role takes effect
 
 ## Approval Links
 
-Approval messages can carry links that answer an approval without a sign-in.
+Approval messages can carry links that open an approval.
 
-- A link is signed, made for one recipient, works once, and expires with the approval.
-- It opens a confirmation page. Nothing is answered until **Approve** or **Reject** is pressed there, so link previews and mail scanners that fetch the address change nothing.
-- **Whoever holds a link can use it.** Send links only to channels whose members may answer the approval. The recorded responder is whom the link was made for, not a verified identity; the client address is recorded with the answer.
-- Approving needs a sign-in when the approval has a form. Rejecting does not.
+- **Answering needs a sign-in.** A link only opens the approval. The user has to sign in and hold one of the approval's approver roles, for the whole installation or in the project of the approval. Super admins are no exception, and with no approver roles nobody can answer through a link. Approving and rejecting follow the same rule, and the answer is recorded with the user. Before the sign-in the page shows nothing about the approval.
+- **An approval can opt in to answers without a sign-in.** It is off by default. Then whoever holds a link can answer, so send links only to channels whose members may do so. The answer is recorded as `link`, with the channel and the address the message was sent to, and not with a person.
+- The client address is recorded in both cases.
+- A link is signed, works once, and expires with the approval. Only an answer uses it up: opening it, signing in, or a user without the role does not.
+- Nothing is answered until **Approve** or **Reject** is pressed, so link previews and mail scanners that fetch the address change nothing.
+- An approval that needs a form is approved in Milvaion. It can be rejected through a link.
 - Links are signed with a key derived from `MilvaionConfig__ApiKey__Secret`. Changing that secret invalidates links that were already sent.
 - `MilvaionConfig__Alerting__MilvaionAppUrl` must be set, otherwise no links are created.
 - The confirmation page shares the rate limit of the login page.
