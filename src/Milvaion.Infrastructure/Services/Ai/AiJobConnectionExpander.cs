@@ -14,28 +14,45 @@ namespace Milvaion.Infrastructure.Services.Ai;
 /// <summary>
 /// Reads the connection of the job's own project and adds its settings to the job data.
 /// </summary>
-public class AiJobConnectionExpander(IServiceScopeFactory scopeFactory) : IAiJobConnectionExpander
+public class AiJobConnectionExpander(IServiceScopeFactory scopeFactory, IAiBudgetGuard budgetGuard) : IAiJobConnectionExpander
 {
     // Relaxed escaping: an escaped character inside a secret reference would stop it from being recognised.
     private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web) { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <inheritdoc/>
-    public async Task<string> ExpandAsync(ScheduledJob job, CancellationToken cancellationToken = default)
+    public async Task<AiJobExpansion> ExpandAsync(ScheduledJob job, Guid occurrenceId, CancellationToken cancellationToken = default)
     {
-        if (job.JobNameInWorker != AiJobConnection.JobName || ParseNamingData(job.JobData, out var name) is not { } data)
-            return job.JobData;
+        if (job.JobNameInWorker != AiJobConnection.JobName)
+            return new AiJobExpansion(job.JobData, job.ProjectId);
 
         await using var scope = scopeFactory.CreateAsyncScope();
 
         var dbContext = scope.ServiceProvider.GetRequiredService<MilvaionDbContext>();
 
-        // Dispatch runs outside any request; the project comes from the job, so the filter is replaced by an explicit condition.
-        var connection = await dbContext.AiConnections
+        // Dispatch runs outside any request, so the project is an explicit condition instead of the filter.
+        var occurrence = await dbContext.JobOccurrences
+                                        .IgnoreQueryFilters([MilvaionDbContext.ProjectFilterName])
+                                        .Where(o => o.Id == occurrenceId)
+                                        .Select(o => new { o.ProjectId, WorkflowId = (Guid?)o.WorkflowRun.WorkflowId })
+                                        .FirstOrDefaultAsync(cancellationToken);
+
+        var projectId = occurrence?.ProjectId ?? job.ProjectId;
+        var jobData = job.JobData;
+        AiConnection connection = null;
+
+        if (ParseNamingData(job.JobData, out var name) is { } data)
+        {
+            connection = await dbContext.AiConnections
                                         .IgnoreQueryFilters([MilvaionDbContext.ProjectFilterName])
                                         .AsNoTracking()
-                                        .FirstOrDefaultAsync(c => c.ProjectId == job.ProjectId && c.Name == name, cancellationToken);
+                                        .FirstOrDefaultAsync(c => c.ProjectId == projectId && c.Name == name, cancellationToken);
 
-        return Expand(data, connection);
+            jobData = Expand(data, connection);
+        }
+
+        await budgetGuard.EnsureAllowedAsync(projectId, occurrence?.WorkflowId, connection.HasPrices(), cancellationToken);
+
+        return new AiJobExpansion(jobData, projectId);
     }
 
     /// <summary>

@@ -58,7 +58,7 @@ public class AiUsageTests
         Id = Guid.NewGuid(), ProjectId = 3, Name = "claude", Provider = AiConnectionProvider.Anthropic, DefaultModel = "m", SecretName = "k", InputPricePerMillion = 1m, OutputPricePerMillion = 2m, IsEnabled = true
     };
 
-    private static (AiConnectionClient Client, FakeAiClient Provider, Mock<IAiUsageRecorder> Recorder) NewClient()
+    private static (AiConnectionClient Client, FakeAiClient Provider, Mock<IAiUsageRecorder> Recorder) NewClient(Mock<IAiBudgetGuard> budgets = null)
     {
         var provider = new FakeAiClient();
         var recorder = new Mock<IAiUsageRecorder>();
@@ -66,7 +66,7 @@ public class AiUsageTests
 
         resolver.Setup(r => r.ResolveAsync("\"{{secret:db:k}}\"", 3, It.IsAny<CancellationToken>())).ReturnsAsync("\"a\\\"key\"");
 
-        return (new AiConnectionClient(provider, resolver.Object, recorder.Object, NullLoggerFactory.Instance), provider, recorder);
+        return (new AiConnectionClient(provider, resolver.Object, recorder.Object, (budgets ?? new Mock<IAiBudgetGuard>()).Object, NullLoggerFactory.Instance), provider, recorder);
     }
 
     [Fact]
@@ -116,5 +116,21 @@ public class AiUsageTests
 
         await act.Should().ThrowAsync<AiConnectionException>();
         provider.Calls.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Client_ShouldAskTheBudgetBeforeCalling()
+    {
+        var budgets = new Mock<IAiBudgetGuard>();
+        var workflowId = Guid.NewGuid();
+
+        budgets.Setup(b => b.EnsureAllowedAsync(3, workflowId, true, It.IsAny<CancellationToken>())).ThrowsAsync(new AiBudgetException("used up"));
+
+        var (client, provider, recorder) = NewClient(budgets);
+        var act = () => client.CompleteAsync(Connection(), new AiCompletionRequest { Prompt = "x" }, new AiCallContext { WorkflowId = workflowId });
+
+        await act.Should().ThrowAsync<AiBudgetException>();
+        provider.Calls.Should().BeEmpty();
+        recorder.Invocations.Should().BeEmpty();
     }
 }

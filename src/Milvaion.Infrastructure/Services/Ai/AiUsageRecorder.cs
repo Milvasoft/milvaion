@@ -1,18 +1,22 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Milvaion.Ai;
 using Milvaion.Application.Features.Ai.Usage;
 using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Domain;
 using Milvaion.Infrastructure.Persistence.Context;
+using Milvasoft.Core.Abstractions;
+using Milvasoft.Milvaion.Sdk.Utils;
 using Npgsql;
 using System.Text.Json;
 
 namespace Milvaion.Infrastructure.Services.Ai;
 
 /// <inheritdoc cref="IAiUsageRecorder"/>
-public class AiUsageRecorder(IServiceScopeFactory scopeFactory) : IAiUsageRecorder
+public class AiUsageRecorder(IServiceScopeFactory scopeFactory, IAiBudgetGuard budgetGuard, ILoggerFactory loggerFactory) : IAiUsageRecorder
 {
+    private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<AiUsageRecorder>();
     private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
 
     /// <inheritdoc/>
@@ -25,6 +29,8 @@ public class AiUsageRecorder(IServiceScopeFactory scopeFactory) : IAiUsageRecord
         dbContext.AiUsages.Add(usage);
 
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        await AlertAsync(usage.ProjectId, usage.WorkflowId, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -107,7 +113,23 @@ public class AiUsageRecorder(IServiceScopeFactory scopeFactory) : IAiUsageRecord
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
             {
                 // Another API instance stored the same delivery.
+                continue;
             }
+
+            await AlertAsync(occurrence.ProjectId, occurrence.WorkflowId, cancellationToken);
+        }
+    }
+
+    private async Task AlertAsync(int projectId, Guid? workflowId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await budgetGuard.AlertReachedAsync(projectId, workflowId, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The usage is stored; the next call checks the budgets again.
+            _logger.Warning(ex, "AI budgets of project {ProjectId} could not be checked for an alert", projectId);
         }
     }
 

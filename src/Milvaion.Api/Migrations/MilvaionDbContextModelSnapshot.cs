@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202170000_AddAiUsage";
+    public override string LastMigrationId => "20261202180000_AddAiBudgets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -63,6 +63,58 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .HasAnnotation("Npgsql:CreatedConcurrently", true);
 
                 b.ToTable("ActivityLogs");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiBudget", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Action")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<bool>("IsEnabled")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTime?>("LastAlertedPeriodStart")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<decimal>("Limit")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("Period")
+                    .HasColumnType("integer");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<Guid?>("WorkflowId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId");
+
+                b.ToTable("AiBudgets");
             });
 
         modelBuilder.Entity("Milvaion.Domain.AiConnection", b =>
@@ -1803,6 +1855,15 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.SetNull);
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiBudget", b =>
+            {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Milvaion.Domain.AiConnection", b =>

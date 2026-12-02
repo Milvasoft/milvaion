@@ -1127,4 +1127,10 @@ Maksimum dosya boyutu:
   <data name="Global.AiConnection" xml:space="preserve">
     <value>Yapay Zeka Bağlantısı</value>
   </data>
+  <data name="PG.AiBudgetManagement" xml:space="preserve">
+    <value>Yapay zeka kullanım ve bütçe yetkileri</value>
+  </data>
+  <data name="Global.AiBudget" xml:space="preserve">
+    <value>Yapay Zeka Bütçesi</value>
+  </data>
 </root>

@@ -12,7 +12,7 @@ using System.Text.Json;
 namespace Milvaion.Infrastructure.Services.Ai;
 
 /// <inheritdoc cref="IAiConnectionClient"/>
-public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver, IAiUsageRecorder usageRecorder, ILoggerFactory loggerFactory) : IAiConnectionClient
+public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver, IAiUsageRecorder usageRecorder, IAiBudgetGuard budgetGuard, ILoggerFactory loggerFactory) : IAiConnectionClient
 {
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<AiConnectionClient>();
 
@@ -21,6 +21,8 @@ public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver
     {
         if (!connection.IsEnabled && !context.AllowDisabled)
             throw new AiConnectionException($"The AI connection '{connection.Name}' is disabled.");
+
+        await budgetGuard.EnsureAllowedAsync(connection.ProjectId, context.WorkflowId, connection.HasPrices(), cancellationToken);
 
         var config = connection.ToProviderConfig(await ResolveKeyAsync(connection, cancellationToken));
 

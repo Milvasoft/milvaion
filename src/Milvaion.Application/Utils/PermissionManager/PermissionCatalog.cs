@@ -332,6 +332,23 @@ public static partial class PermissionCatalog
         public const string Delete = "AiConnectionManagement.Delete";
     }
 
+    [Description("AI Budget Management")]
+    [PermissionScope(PermissionScopeKind.Project)]
+    public static class AiBudgetManagement
+    {
+        [Description("AI usage and budget list permission.")]
+        public const string List = "AiBudgetManagement.List";
+
+        [Description("AI budget create permission")]
+        public const string Create = "AiBudgetManagement.Create";
+
+        [Description("AI budget update permission")]
+        public const string Update = "AiBudgetManagement.Update";
+
+        [Description("AI budget delete permission")]
+        public const string Delete = "AiBudgetManagement.Delete";
+    }
+
     /// <summary>
     /// Gets all permissions in the system as grouped by permission group.
     /// </summary>

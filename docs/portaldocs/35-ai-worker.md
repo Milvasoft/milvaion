@@ -46,6 +46,20 @@ Milvaion records every answered call: the AI worker's results and the calls the 
 - Prices and costs have no currency. Use one currency for all connections.
 - Not recorded: a call that failed, and an answer the worker threw away (for example because it was not the JSON that was asked for). The provider may still charge for these.
 
+## Budgets
+
+A budget limits what the AI calls of a project, or of one of its workflows, cost per day or month (calendar periods in UTC). One alert (`AiBudgetReached`) is sent per period when the limit is reached.
+
+| Action | Effect |
+|--------|--------|
+| Warn | The alert only. |
+| Stop | New calls are refused: an AI job fails before it is sent to a worker, and the API makes no call. |
+
+- **The limit can be exceeded.** The check happens before a call is sent, against the calls recorded so far. Calls that are already queued or running, and the worker's own retries of them, are not known yet and go on.
+- **A stop budget needs prices.** A call whose cost could not be known afterwards (a connection without both prices, or the worker's own `AiConfig`) is refused, because counting it as zero would let it past the limit.
+- A project budget covers the calls of every workflow in it.
+- Permissions: `AiBudgetManagement.List` (also shows usage), `.Create`, `.Update` and `.Delete`.
+
 ## Worker Configuration
 
 The worker's own providers are the fallback for jobs without a connection.

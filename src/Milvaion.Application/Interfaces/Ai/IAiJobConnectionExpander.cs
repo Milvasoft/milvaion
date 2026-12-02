@@ -13,11 +13,19 @@ public interface IAiJobConnectionExpander
 {
     /// <summary>
     /// Returns the job data with the connection's settings added. Returns the job data unchanged when the job names no
-    /// connection.
+    /// connection. Checks the AI budgets of every AI job.
     /// </summary>
     /// <exception cref="AiConnectionException">The connection is disabled.</exception>
-    Task<string> ExpandAsync(ScheduledJob job, CancellationToken cancellationToken = default);
+    /// <exception cref="AiBudgetException">A budget refuses the call.</exception>
+    Task<AiJobExpansion> ExpandAsync(ScheduledJob job, Guid occurrenceId, CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// Job data for the worker, and the project its secrets belong to.
+/// </summary>
+/// <param name="JobData">The job data.</param>
+/// <param name="ProjectId">Project of the occurrence. The job object of a workflow step does not carry it.</param>
+public readonly record struct AiJobExpansion(string JobData, int ProjectId);
 
 /// <summary>
 /// An AI connection a job names cannot be used. The occurrence fails and no message is published, as for a missing secret.

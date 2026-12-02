@@ -70,14 +70,14 @@ public class AiJobConnectionExpanderTests
     {
         const string stored = """{"connection":"claude"}""";
         const string expanded = """{"connection":"claude","resolvedConnection":{"apiKey":"{{secret:db:ai-key}}"}}""";
-        var job = new ScheduledJob { JobNameInWorker = AiJobConnection.JobName, ProjectId = 7, JobData = stored };
+        var job = new ScheduledJob { JobNameInWorker = AiJobConnection.JobName, JobData = stored };
         var occurrenceId = Guid.NewGuid();
 
         var expander = new Mock<IAiJobConnectionExpander>();
         var resolver = new Mock<ISecretResolver>();
         var templates = new Mock<ISecretTemplateStore>();
 
-        expander.Setup(e => e.ExpandAsync(job, It.IsAny<CancellationToken>())).ReturnsAsync(expanded);
+        expander.Setup(e => e.ExpandAsync(job, occurrenceId, It.IsAny<CancellationToken>())).ReturnsAsync(new AiJobExpansion(expanded, 7));
         resolver.Setup(r => r.ResolveAsync(expanded, 7, It.IsAny<CancellationToken>())).ReturnsAsync(expanded.Replace("{{secret:db:ai-key}}", "the-key"));
 
         var body = await new JobMessageBodyBuilder(resolver.Object, templates.Object, expander.Object).BuildAsync(job, occurrenceId, CancellationToken.None);

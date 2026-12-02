@@ -13,7 +13,7 @@ public interface IAiConnectionClient
     /// Makes the call.
     /// </summary>
     /// <exception cref="AiProviderException">The provider rejected the request or could not be reached.</exception>
-    /// <exception cref="SecretResolutionException">The key could not be read, or the connection is disabled.</exception>
+    /// <exception cref="SecretResolutionException">The key could not be read, the connection is disabled or a budget refuses the call.</exception>
     Task<AiCompletion> CompleteAsync(AiConnection connection, AiCompletionRequest request, AiCallContext context, CancellationToken cancellationToken = default);
 }
 

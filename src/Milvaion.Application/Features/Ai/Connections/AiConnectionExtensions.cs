@@ -27,6 +27,11 @@ public static class AiConnectionExtensions
     };
 
     /// <summary>
+    /// Whether the cost of calls through the connection can be computed. False without a connection.
+    /// </summary>
+    public static bool HasPrices(this AiConnection connection) => connection is { InputPricePerMillion: not null, OutputPricePerMillion: not null };
+
+    /// <summary>
     /// Whether the current project has a secret with that name. A connection without a secret passes.
     /// </summary>
     internal static async Task<bool> HasSecretAsync(this IMilvaionRepositoryBase<ProjectSecret> secretRepository, string secretName, CancellationToken cancellationToken)

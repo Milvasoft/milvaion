@@ -32,16 +32,19 @@ public sealed class JobMessageBodyBuilder(ISecretResolver secretResolver = null,
     /// The job object itself is never changed: it may be the cached or tracked instance, and anything written
     /// to it could end up in Redis or the database. The resolved data exists only in the returned bytes.
     /// </remarks>
-    /// <exception cref="SecretResolutionException">A referenced secret could not be resolved, or the AI connection is disabled.</exception>
+    /// <exception cref="SecretResolutionException">A referenced secret could not be resolved, the AI connection is disabled or an AI budget is used up.</exception>
     public async Task<byte[]> BuildAsync(ScheduledJob job, Guid occurrenceId, CancellationToken cancellationToken)
     {
-        var jobData = _connectionExpander == null ? job.JobData : await _connectionExpander.ExpandAsync(job, cancellationToken);
+        var (jobData, projectId) = _connectionExpander == null
+            ? new AiJobExpansion(job.JobData, job.ProjectId)
+            : await _connectionExpander.ExpandAsync(job, occurrenceId, cancellationToken);
+
         var expanded = jobData != job.JobData;
 
         if (!expanded && (_secretResolver == null || !SecretReferences.ContainsReference(jobData)))
             return Encoding.UTF8.GetBytes(JsonSerializer.Serialize(job, JsonOptions));
 
-        var resolved = _secretResolver == null ? jobData : await _secretResolver.ResolveAsync(jobData, job.ProjectId, cancellationToken);
+        var resolved = _secretResolver == null ? jobData : await _secretResolver.ResolveAsync(jobData, projectId, cancellationToken);
 
         // With secret references switched off the key of the connection stays a reference; the provider must not be sent that.
         if (expanded && SecretReferences.Find(resolved).Except(SecretReferences.Find(job.JobData)).Any())

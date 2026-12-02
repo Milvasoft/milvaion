@@ -72,6 +72,10 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         PermissionCatalog.AiConnectionManagement.Create,
         PermissionCatalog.AiConnectionManagement.Update,
         PermissionCatalog.AiConnectionManagement.Delete,
+        PermissionCatalog.AiBudgetManagement.List,
+        PermissionCatalog.AiBudgetManagement.Create,
+        PermissionCatalog.AiBudgetManagement.Update,
+        PermissionCatalog.AiBudgetManagement.Delete,
     ];
 
     private sealed record ProjectData(int ProjectId, Guid JobId, Guid OccurrenceId, Guid FailedOccurrenceId, Guid WorkflowId, Guid RunId, Guid CalendarId, Guid ReportId, int ApiKeyId)
@@ -118,6 +122,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         yield return ("PATCH", "exclusioncalendars");
         yield return ("PATCH", "secrets");
         yield return ("PATCH", "aiconnections");
+        yield return ("GET", "aibudgets");
         yield return ("PATCH", "metricreports");
         yield return ("GET", "metricreports/latest?MetricType=FailureRate");
         yield return ("PATCH", "apikeys");
@@ -418,6 +423,23 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         // The holder of both permissions can repoint it.
         (await IsSuccessAsync(await bob.PutAsJsonAsync($"{_baseUrl}/aiconnections/connection", Update(baseUrl: "http://ollama.test:11434/v1", secretName: "other-key")))).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AiBudget_OfAnotherProject_CannotBeChangedOrDeleted_AndAWorkflowMustBeInTheProject()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        var alpha = await GetDbContext().AiBudgets.SingleAsync(b => b.ProjectId == _alpha.ProjectId);
+
+        (await IsSuccessAsync(await bob.PutAsJsonAsync($"{_baseUrl}/aibudgets/budget", new { alpha.Id, Name = "x", Limit = 999 }))).Should().BeFalse();
+        (await IsSuccessAsync(await bob.DeleteAsync($"{_baseUrl}/aibudgets/budget?BudgetId={alpha.Id}"))).Should().BeFalse();
+        (await IsSuccessAsync(await bob.PostAsJsonAsync($"{_baseUrl}/aibudgets/budget", new { Name = "x", Limit = 1, WorkflowId = _alpha.WorkflowId }))).Should().BeFalse();
+
+        var created = await bob.PostAsJsonAsync($"{_baseUrl}/aibudgets/budget", new { Name = "bobs", Limit = 1, WorkflowId = _beta.WorkflowId });
+        (await IsSuccessAsync(created)).Should().BeTrue(await created.Content.ReadAsStringAsync());
+
+        (await GetDbContext().AiBudgets.SingleAsync(b => b.Name == "bobs")).ProjectId.Should().Be(_beta.ProjectId);
+        (await GetDbContext().AiBudgets.SingleAsync(b => b.Id == alpha.Id)).Limit.Should().Be(5);
     }
 
     [Fact]
@@ -814,11 +836,13 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
             SecretName = $"{marker.ToLowerInvariant()}-secret"
         };
 
+        var aiBudget = new AiBudget { Id = Guid.CreateVersion7(), ProjectId = projectId, Name = $"{marker}-budget", Limit = 5, WorkflowId = workflow.Id };
+
         var apiKey = new MilvaionApiKey { ProjectId = projectId, Name = $"{marker}-key", Description = $"{marker}-key", MaskedKey = "mk_****", KeyVersion = 1 };
 
         var activity = new ActivityLog { ProjectId = projectId, UserName = $"{marker}-user", Activity = UserActivity.CreateUser, ActivityDate = DateTimeOffset.UtcNow };
 
-        db.AddRange(job, occurrence, log, failed, workflow, run, report, calendar, secret, aiConnection, apiKey, activity);
+        db.AddRange(job, occurrence, log, failed, workflow, run, report, calendar, secret, aiConnection, aiBudget, apiKey, activity);
 
         await db.SaveChangesAsync();
 

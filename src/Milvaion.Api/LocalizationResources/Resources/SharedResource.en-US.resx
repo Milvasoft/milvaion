@@ -1127,4 +1127,10 @@ Maximum file size:
   <data name="Global.AiConnection" xml:space="preserve">
     <value>AI Connection</value>
   </data>
+  <data name="PG.AiBudgetManagement" xml:space="preserve">
+    <value>AI usage and budget permissions</value>
+  </data>
+  <data name="Global.AiBudget" xml:space="preserve">
+    <value>AI Budget</value>
+  </data>
 </root>
