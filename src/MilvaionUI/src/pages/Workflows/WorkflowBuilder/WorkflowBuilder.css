@@ -863,6 +863,245 @@
   overflow: hidden;
 }
 
+/* Adım paneli üç sütun: gelen veri, parametreler, dönen veri. Yan sütunlar kapanınca
+   yalnızca başlıklarını taşıyan dar bir şeride iniyor. Tuvale her zaman yer kalıyor. */
+.wfb-config-panel--node {
+  display: grid;
+  grid-template-columns: 34px minmax(320px, calc(35rem + 20px)) 34px;
+  grid-template-rows: minmax(0, 1fr);
+  width: auto;
+  max-width: calc(100% - 200px);
+}
+
+.wfb-config-panel--node.has-input {
+  grid-template-columns: minmax(190px, 17rem) minmax(320px, calc(35rem + 20px)) 34px;
+}
+
+.wfb-config-panel--node.has-output {
+  grid-template-columns: 34px minmax(320px, calc(35rem + 20px)) minmax(190px, 17rem);
+}
+
+.wfb-config-panel--node.has-input.has-output {
+  grid-template-columns: minmax(190px, 17rem) minmax(320px, calc(35rem + 20px)) minmax(190px, 17rem);
+}
+
+.wfb-node-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.wfb-node-col--input {
+  border-right: 1px solid var(--border-color);
+}
+
+.wfb-node-col--output {
+  border-left: 1px solid var(--border-color);
+}
+
+.wfb-node-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 0;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.wfb-node-rail--input {
+  border-right: 1px solid var(--border-color);
+}
+
+.wfb-node-rail--output {
+  border-left: 1px solid var(--border-color);
+}
+
+.wfb-node-rail > span:last-child {
+  writing-mode: vertical-rl;
+}
+
+.wfb-node-rail:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.wfb-data-views {
+  display: flex;
+  gap: 2px;
+  padding: 0.5rem 1rem 0;
+}
+
+.wfb-data-views button {
+  flex: 1;
+  padding: 0.25rem 0;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.wfb-data-views button.is-active {
+  border-color: var(--accent-color);
+  color: var(--accent-text);
+}
+
+.wfb-sample-source {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.wfb-sample-source a {
+  color: var(--accent-text);
+}
+
+.wfb-sample-source button {
+  display: flex;
+  padding: 2px;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.wfb-data-step h4 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--text-primary);
+}
+
+.wfb-data-step h4 > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wfb-data-step h4 code {
+  flex-shrink: 0;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+}
+
+.wfb-data-schema {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wfb-data-field {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.75rem;
+  color: var(--text-primary);
+}
+
+.wfb-data-field.is-draggable {
+  cursor: grab;
+}
+
+.wfb-data-field.is-draggable:hover {
+  background: var(--bg-tertiary);
+}
+
+.wfb-data-schema .wfb-data-field > em {
+  margin-left: auto;
+  font-style: normal;
+}
+
+.wfb-data-note {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.wfb-data-table-wrap {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+
+.wfb-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+
+.wfb-data-table th,
+.wfb-data-table td {
+  padding: 2px 4px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+/* Üç sütun sığmayınca panel tek sütuna iniyor; parametreler önde. */
+@media (max-width: 1280px) {
+  .wfb-config-panel--node,
+  .wfb-config-panel--node.has-input,
+  .wfb-config-panel--node.has-output,
+  .wfb-config-panel--node.has-input.has-output {
+    display: flex;
+    width: calc(35rem + 20px);
+    max-width: 100%;
+    overflow-y: auto;
+  }
+
+  .wfb-config-panel--node > * {
+    flex-shrink: 0;
+  }
+
+  .wfb-node-col--params {
+    order: -1;
+  }
+
+  .wfb-node-col .wfb-config-body {
+    overflow: visible;
+  }
+
+  .wfb-node-rail {
+    flex-direction: row;
+    padding: 0.5rem 1rem;
+    border: none;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .wfb-node-rail > span:last-child {
+    writing-mode: horizontal-tb;
+  }
+
+  .wfb-node-col--input,
+  .wfb-node-col--output {
+    border: none;
+    border-top: 1px solid var(--border-color);
+  }
+}
+
 .wfb-config-header {
   display: flex;
   align-items: center;

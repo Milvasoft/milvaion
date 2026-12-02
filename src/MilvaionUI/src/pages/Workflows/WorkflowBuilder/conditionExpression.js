@@ -34,7 +34,7 @@
 
 const ANY_PARENT = ''
 
-const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const STEP_ID_PATTERN = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|step-\d+)$/i
 
 // ─── Ağaç düğümleri ──────────────────────────────────────────────────────────
 
@@ -109,7 +109,8 @@ export function parseClause(raw) {
 
   const colonIndex = clause.indexOf(':')
 
-  if (colonIndex === 36 && GUID_PATTERN.test(clause.slice(0, colonIndex))) {
+  // Kaydedilmemiş adımların geçici kimliği var (`step-1`); tanınmazsa kural ekrandan kaybolur.
+  if (colonIndex > 0 && STEP_ID_PATTERN.test(clause.slice(0, colonIndex))) {
     stepId = clause.slice(0, colonIndex)
     clause = clause.slice(colonIndex + 1).trim()
   }

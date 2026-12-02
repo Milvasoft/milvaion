@@ -187,6 +187,27 @@ export function findCycle(edges) {
   return null
 }
 
+/** The Task steps before a step, the closest first. */
+export function upstreamTasks(steps, edges, stepId) {
+  const order = []
+  const seen = new Set([stepId])
+  const queue = [stepId]
+
+  for (let i = 0; i < queue.length; i++) {
+    for (const edge of edges) {
+      if (edge.target !== queue[i] || seen.has(edge.source)) continue
+
+      seen.add(edge.source)
+      queue.push(edge.source)
+      order.push(edge.source)
+    }
+  }
+
+  const byId = new Map(steps.map(s => [s.tempId, s]))
+
+  return order.map(id => byId.get(id)).filter(s => s?.nodeType === NODE_TYPE.task)
+}
+
 /** Can `to` be reached from `from` along the edges? */
 function reaches(edges, from, to) {
   const seen = new Set([from])

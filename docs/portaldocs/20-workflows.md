@@ -371,12 +371,24 @@ Click an edge to change where it starts or ends, its port, or its **label**.
 
 ### 5. Configure Each Step
 
-Click a node to open the **Step Config Panel**:
+Click a node to open its panel. The middle column holds the parameters:
 
 1. Set a **Step Name**
 2. For Task nodes: select the **Job**
 3. Optionally set a **Delay**
 4. Add **Data Mappings** to forward upstream results
+
+The **Input** column shows what the Task steps before this one return, and the **Output** column what this step returns. Both have a schema, a table and a JSON view, and either can be collapsed. Values come from the workflow's last finished run, which is named above them; a step that returned nothing in it has no values.
+
+Drag a field from the schema or table into a parameter:
+
+| Dropped on | Result |
+|------------|--------|
+| Data Mappings | A mapping from that field, or a new source for the row it is dropped on |
+| A condition | A rule on that field; in the raw view, its `stepId:$.field` |
+| Job Data Override | An expression, `{{ steps.<key>.result.<field> }}` |
+
+> Steps do not evaluate expressions yet: the job receives the text as it is written, and the builder asks before saving one. Use a data mapping to pass data. Until steps have a key of their own, the key in an expression is made from the step's name.
 
 ### 6. Save
 

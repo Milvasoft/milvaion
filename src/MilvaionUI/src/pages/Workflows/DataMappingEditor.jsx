@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Icon from '../../components/Icon'
 import './DataMappingEditor.css'
 import Select from '../../components/Select'
+import { allowFieldDrop, readFieldDrop, mappingPath, NOT_MAPPABLE } from './WorkflowBuilder/fieldRefs'
 
  
 
@@ -141,10 +142,28 @@ function FieldPicker({ fields, value, onChange, placeholder, allowWildcard = fal
 }
 
 // schemasMap: { [jobNameInWorker]: { resultFields: [], dataFields: [] } }
-function DataMappingEditor({ mappings = [], onChange, steps = [], currentStepTempId, jobs = [], currentStepJobId, schemasMap = {} }) {
+function DataMappingEditor({ mappings = [], onChange, steps = [], currentStepTempId, jobs = [], currentStepJobId, schemasMap = {}, onNotice = null }) {
   const add = () => onChange([...mappings, { sourceStepTempId: '', sourcePath: '', targetPath: '' }])
   const remove = (i) => onChange(mappings.filter((_, mi) => mi !== i))
   const update = (i, field, value) => onChange(mappings.map((m, mi) => mi === i ? { ...m, [field]: value } : m))
+
+  // A field dragged from the input column becomes the source of the row it is dropped on, or
+  // of a new one.
+  const dropField = (event, index = null) => {
+    const field = readFieldDrop(event)
+
+    if (!field) return
+
+    const sourcePath = mappingPath(field.path)
+
+    if (sourcePath === null) { onNotice?.(NOT_MAPPABLE); return }
+
+    const source = { sourceStepTempId: field.stepId, sourcePath }
+
+    onChange(index === null
+      ? [...mappings, { ...source, targetPath: '' }]
+      : mappings.map((m, i) => i === index ? { ...m, ...source } : m))
+  }
 
   const getJobNameForStep = (stepTempId) => {
     if (!stepTempId) return null
@@ -168,7 +187,7 @@ function DataMappingEditor({ mappings = [], onChange, steps = [], currentStepTem
   }, {})
 
   return (
-    <div className="dm-editor">
+    <div className="dm-editor" onDragOver={allowFieldDrop} onDrop={e => dropField(e)}>
       <div className="dm-header">
         <span className="dm-title">
           <Icon name="swap_horiz" size={15} /> Data Mappings
@@ -195,6 +214,8 @@ function DataMappingEditor({ mappings = [], onChange, steps = [], currentStepTem
             return (
               <div
                 key={i}
+                onDragOver={allowFieldDrop}
+                onDrop={e => dropField(e, i)}
                 className={`dm-row${isComplete ? ' dm-row--complete' : ''}${isDupTarget ? ' dm-row--warn' : ''}`}
               >
                 <div className="dm-indicator">

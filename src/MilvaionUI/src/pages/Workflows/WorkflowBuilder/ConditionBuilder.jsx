@@ -10,6 +10,7 @@ import {
 } from './conditionExpression'
 import './ConditionBuilder.css'
 import Select from '../../../components/Select'
+import { allowFieldDrop, readFieldDrop, conditionField, dropPosition, NOT_COMPARABLE } from './fieldRefs'
 
  
 
@@ -89,7 +90,7 @@ function setOpAt(node, path, opIndex, op) {
   }))
 }
 
-function ConditionBuilder({ expression, parentSteps = [], schemasMap = {}, jobs = [], onChange }) {
+function ConditionBuilder({ expression, parentSteps = [], schemasMap = {}, jobs = [], onChange, onNotice = null }) {
   const parsed = useMemo(() => parseExpression(expression), [expression])
 
   // İfade bu editörle temsil edilemiyorsa ham moda düşüyoruz. Elle yazılmış ya da
@@ -100,6 +101,43 @@ function ConditionBuilder({ expression, parentSteps = [], schemasMap = {}, jobs 
   const totalRules = countRules(tree)
 
   const emit = (nextTree) => onChange(buildExpression(nextTree))
+
+  // A field dragged from the input column, as a rule's step and field.
+  const droppedField = (event) => {
+    const dropped = readFieldDrop(event)
+
+    if (!dropped) return null
+
+    const field = conditionField(dropped.path)
+
+    if (field === null) { onNotice?.(NOT_COMPARABLE); return null }
+
+    return { stepId: dropped.stepId, kind: 'field', field }
+  }
+
+  const dropOnRule = (event, path) => {
+    const field = droppedField(event)
+
+    if (!field) return
+
+    emit(updateAt(tree, path, current => current.kind === 'field'
+      ? { ...current, ...field }
+      : { ...current, ...field, operator: '==', value: '' }))
+  }
+
+  const dropOnBuilder = (event) => {
+    const field = droppedField(event)
+
+    if (field) emit(appendAt(tree, [], { ...makeRule(), ...field, value: '' }))
+  }
+
+  const dropOnText = (event) => {
+    const area = event.currentTarget
+    const position = dropPosition(event)
+    const field = droppedField(event)
+
+    if (field) onChange(`${area.value.slice(0, position)}${field.stepId}:$.${field.field}${area.value.slice(position)}`)
+  }
 
   // Seçili kaynak adımın çıktı şeması - alan adını elle yazmak yerine seçtiriyoruz.
   const fieldOptionsFor = (stepId) => {
@@ -135,7 +173,7 @@ function ConditionBuilder({ expression, parentSteps = [], schemasMap = {}, jobs 
     }))
 
     return (
-      <div className="wfb-cond-rule-body">
+      <div className="wfb-cond-rule-body" onDragOver={allowFieldDrop} onDrop={e => dropOnRule(e, path)}>
         <Select
           className="wfb-select wfb-cond-select"
           value={rule.stepId}
@@ -344,6 +382,8 @@ function ConditionBuilder({ expression, parentSteps = [], schemasMap = {}, jobs 
           rows={3}
           value={expression || ''}
           onChange={e => onChange(e.target.value)}
+          onDragOver={allowFieldDrop}
+          onDrop={dropOnText}
           placeholder="(@status == 'Completed' || @status == 'Skipped') && $.count > 0"
         />
 
@@ -366,7 +406,7 @@ function ConditionBuilder({ expression, parentSteps = [], schemasMap = {}, jobs 
   // ── Builder ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="wfb-cond">
+    <div className="wfb-cond" onDragOver={allowFieldDrop} onDrop={dropOnBuilder}>
       <div className="wfb-cond-toolbar">
         <span className="wfb-cond-mode-label">Run the true branch when…</span>
 

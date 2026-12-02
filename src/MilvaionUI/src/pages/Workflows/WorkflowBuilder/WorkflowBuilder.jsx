@@ -29,6 +29,8 @@ import StepConfigPanel from './StepConfigPanel'
 import EdgeConfigPanel from './EdgeConfigPanel'
 import NodePalette from './NodePalette'
 import useHistory from './useHistory'
+import useSampleRun from './useSampleRun'
+import { hasExpression } from './fieldRefs'
 import { keepNodeState } from './flowNodes'
 import { NODE_WIDTH, NODE_HEIGHT, H_GAP, V_GAP } from './autoLayout'
 import {
@@ -428,6 +430,8 @@ function WorkflowBuilderInner() {
     ? edges.find(e => e.id === selection.edges[0]) ?? null
     : null
 
+  const sample = useSampleRun(id ?? null, selectedStep !== null)
+
   // ── Load jobs ────────────────────────────────────────────────────────────────
   // A first page only; the step panel's picker searches the server for the rest. Loading
   // every job here meant the canvas could not open until the whole catalogue had arrived.
@@ -522,6 +526,17 @@ function WorkflowBuilderInner() {
     const problem = findSaveError(doc)
 
     if (problem) { showError(problem); return }
+
+    // The engine does not evaluate expressions in job data yet; saving one is allowed, but not
+    // without saying what will happen to it.
+    const withExpression = steps.find(s => s.nodeType === NODE_TYPE.task && hasExpression(s.jobDataOverride))
+
+    if (withExpression && !(await showConfirm(
+      `The job data override of "${withExpression.stepName}" holds an expression. Steps do not evaluate expressions yet, so the job receives the text between the braces as it is written. Save anyway?`,
+      'Expression Not Evaluated',
+      'Save Anyway',
+      'Cancel'
+    ))) return
 
     setSaving(true)
     try {
@@ -861,6 +876,9 @@ function WorkflowBuilderInner() {
             onSelectEdge={selectEdge}
             onDeleteEdge={handleDeleteEdge}
             onClose={clearSelection}
+            workflowId={id ?? null}
+            sample={sample}
+            onNotice={setNotice}
           />
         )}
 
