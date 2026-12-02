@@ -112,6 +112,51 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
     }
 
     [Fact]
+    public async Task SecretInTheUsersOwnMessage_ShouldNotReachTheProvider()
+    {
+        var ada = await _factory.CreateClient().LoginAsync("ada");
+        var seen = Script(_ => Text("ok"));
+
+        var conversationId = (await SendAsync(ada, $"why is {_secretValue} refused?"))[0].ConversationId!.Value;
+        await SendAsync(ada, "and now?", conversationId);
+
+        seen.SelectMany(r => r.Messages).Should().NotContain(m => m.Text != null && m.Text.Contains(_secretValue));
+        seen[0].Messages[0].Text.Should().Contain("{{secret:db:assistant-key}}");
+
+        // Nor is it in the title or the stored messages.
+        (await ada.GetStringAsync($"{_url}/conversations")).Should().NotContain(_secretValue);
+        (await GetDbContext().AiConversationMessages.AnyAsync(m => m.Text.Contains(_secretValue))).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("ab+cd/ef9x8y7z==")]
+    [InlineData("p\"q\\r<s>t&u'v-long")]
+    [InlineData("şifre-ünlü-değer")]
+    public async Task SecretInsideJsonInsideJson_ShouldNotReachTheProvider(string secret)
+    {
+        var ada = await _factory.CreateClient().LoginAsync("ada");
+        var db = GetDbContext();
+
+        // A name of its own: resolved values are cached by name.
+        var name = $"odd-key-{Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(secret)))[..8]}";
+        var (encrypted, keyId) = _serviceProvider.GetRequiredService<ISecretCipher>().Encrypt(secret, ISecretCipher.ContextFor(ProjectDefaults.DefaultProjectId, name));
+
+        db.Secrets.Add(new ProjectSecret { Id = Guid.CreateVersion7(), ProjectId = ProjectDefaults.DefaultProjectId, Name = name, EncryptedValue = encrypted, KeyId = keyId });
+        await db.SaveChangesAsync();
+
+        // Written by workers that escape differently. The tool puts it into JSON once more.
+        foreach (var stored in new[] { JsonSerializer.Serialize(new { key = secret }), JsonSerializer.Serialize(new { key = secret }, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) })
+        {
+            await GetDbContext().ScheduledJobs.Where(j => j.Id == _jobId).ExecuteUpdateAsync(s => s.SetProperty(j => j.Description, stored));
+
+            var seen = Script(_ => ToolCall("get_job", new { jobId = _jobId }), _ => Text("ok"));
+            await SendAsync(ada, "what is it?");
+
+            seen[1].Messages[^1].ToolResults.Single().Content.Should().Contain($"{{{{secret:db:{name}}}}}");
+        }
+    }
+
+    [Fact]
     public async Task ToolWithoutItsPermission_ShouldBeRefused()
     {
         await SeedUserAsync("eve", 500, PermissionCatalog.AiAssistantManagement.Use);

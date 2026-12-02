@@ -16,6 +16,12 @@ public record StartAiEvalRunCommand : ICommand<Guid>
     /// <summary>The most variants of a run.</summary>
     public const int MaxVariants = 6;
 
+    /// <summary>Runs of a project that may wait or run at once.</summary>
+    public const int MaxActiveRuns = 3;
+
+    /// <summary>Calls of a run at most, the judges' included.</summary>
+    public const int MaxCalls = 5_000;
+
     /// <summary>Place of the input in a prompt.</summary>
     public const string InputPlaceholder = "{{input}}";
 
@@ -75,6 +81,15 @@ public record StartAiEvalRunCommandHandler(IMilvaionRepositoryBase<AiEvalDataset
         if (!await DbContextAccessor.HasConnectionsAsync([.. request.Variants.Select(v => (Guid?)v.ConnectionId), .. dataset.Metrics.Select(m => m.ConnectionId)], cancellationToken))
             return Response<Guid>.Error(default, "AI connection not found.");
 
+        var calls = dataset.Cases.Count * request.Variants.Count * (1 + dataset.Metrics.Count(m => m.Type == AiEvalMetricType.Judge));
+
+        if (calls > StartAiEvalRunCommand.MaxCalls)
+            return Response<Guid>.Error(default, $"The run would make {calls} calls; at most {StartAiEvalRunCommand.MaxCalls} are allowed. Use fewer cases, variants or judges.");
+
+        // The runs of every project share the API instances.
+        if (await DbContextAccessor.GetDbContext().Set<AiEvalRun>().CountAsync(r => r.Status == AiEvalRunStatus.Queued || r.Status == AiEvalRunStatus.Running, cancellationToken) >= StartAiEvalRunCommand.MaxActiveRuns)
+            return Response<Guid>.Error(default, $"The project has {StartAiEvalRunCommand.MaxActiveRuns} runs that wait or run. Wait for one to end or cancel it.");
+
         var run = new AiEvalRun
         {
             Id = Guid.CreateVersion7(),
@@ -84,6 +99,7 @@ public record StartAiEvalRunCommandHandler(IMilvaionRepositoryBase<AiEvalDataset
             Variants = request.Variants,
             Cases = dataset.Cases,
             Metrics = dataset.Metrics,
+            Total = dataset.Cases.Count * request.Variants.Count,
             CreatedAt = DateTime.UtcNow,
             CreatedBy = HttpContextAccessor.HttpContext?.User?.Identity?.Name
         };

@@ -16,6 +16,9 @@
             that one is gone. Stored answers are not asked for again.
             </summary>
         </member>
+        <member name="F:Milvaion.Infrastructure.BackgroundServices.AiEvalRunService.MaxStoredOutput">
+            <summary>Characters of an answer that are kept. Metrics see all of it.</summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.AiEvalRunService.ExecuteAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
@@ -1229,6 +1232,12 @@
             <param name="configuration">Configuration</param>
             <returns>Service collection for chaining</returns>
         </member>
+        <member name="M:Milvaion.Infrastructure.InfraServiceCollectionExtensions.AddAiProviders(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
+            <summary>
+            Adds the AI providers. Base URLs are typed in by project members: no metadata services, no private addresses unless
+            allowed, no redirects (they would carry the key elsewhere) and no answers without end.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.InfraServiceCollectionExtensions.AddAgents(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
             <summary>
             Adds the agent steps. The workflow engine registers <see cref="T:Milvaion.Application.Interfaces.Ai.IAgentWork"/>.
@@ -1914,7 +1923,7 @@
         <member name="T:Milvaion.Infrastructure.Services.Ai.Agents.AgentMcpClient">
             <inheritdoc cref="T:Milvaion.Application.Interfaces.Ai.IAgentMcp"/>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentMcpClient.#ctor(System.Net.Http.IHttpClientFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AgentOptions})">
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentMcpClient.#ctor(System.Net.Http.IHttpMessageHandlerFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AgentOptions})">
             <inheritdoc cref="T:Milvaion.Application.Interfaces.Ai.IAgentMcp"/>
         </member>
         <member name="F:Milvaion.Infrastructure.Services.Ai.Agents.AgentMcpClient.HttpClientName">
@@ -2002,6 +2011,12 @@
         <member name="M:Milvaion.Infrastructure.Services.Ai.AiConnectionClient.StreamAsync(Milvaion.Domain.AiConnection,Milvaion.Ai.AiCompletionRequest,Milvaion.Application.Interfaces.Ai.AiCallContext,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AiConnectionClient.ToUsage(Milvaion.Domain.AiConnection,Milvaion.Ai.AiCompletionRequest,Milvaion.Ai.AiCompletion,Milvaion.Application.Interfaces.Ai.AiCallContext)">
+            <summary>
+            The usage of a call. Without token counts the cost is unknown, and an estimate on the high side counts for budgets:
+            every output token allowed when the answer was broken off, about three characters a token otherwise.
+            </summary>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Ai.AiJobConnectionExpander">
             <summary>
             Reads the connection of the job's own project and adds its settings to the job data.
@@ -2047,6 +2062,11 @@
         <member name="M:Milvaion.Infrastructure.Services.Ai.AiUsageRecorder.DedupeKey(System.Guid,Milvaion.Infrastructure.Services.Ai.AiUsageRecorder.WorkerResult)">
             <summary>
             The same delivery gives the same key; a rerun of the occurrence, which is another call, gives another one.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AiUsageRecorder.Sanitize(Milvaion.Domain.AiUsage)">
+            <summary>
+            Makes a record storable and its numbers believable. A row that cannot be stored would not count against any budget.
             </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Ai.AssistantService">
@@ -3465,6 +3485,34 @@
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Notifications.HostCheckedChannel.SendAsync(Milvaion.Application.Interfaces.NotificationMessage,System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Notifications.ResponseLimitHandler">
+            <summary>
+            Stops reading answers once they are larger than a limit, while they are received. A server that streams without end, or
+            one large answer after the other, cannot fill the memory.
+            </summary>
+            <remarks>
+            The limit counts every answer that goes through one instance: give each use its own instance when it should count all
+            answers of that use, or put it into an HTTP client's pipeline to count each answer on its own.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.ResponseLimitHandler.#ctor(System.Int64,System.Boolean)">
+            <summary>
+            Stops reading answers once they are larger than a limit, while they are received. A server that streams without end, or
+            one large answer after the other, cannot fill the memory.
+            </summary>
+            <remarks>
+            The limit counts every answer that goes through one instance: give each use its own instance when it should count all
+            answers of that use, or put it into an HTTP client's pipeline to count each answer on its own.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.ResponseLimitHandler.SendAsync(System.Net.Http.HttpRequestMessage,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.ResponseLimitHandler.Count(System.Int32,System.Int64)">
+            <summary>
+            Counts what was read of one answer, which has read <paramref name="answer"/> bytes so far.
+            </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Notifications.TelegramNotificationChannel">
             <summary>

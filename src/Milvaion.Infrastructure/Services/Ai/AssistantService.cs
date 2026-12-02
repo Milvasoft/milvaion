@@ -105,6 +105,10 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         run.Connection = await GetConnectionAsync(run, request.ConnectionId, cancellationToken);
 
+        // A secret pasted by the user goes no further than the ones in tool results.
+        await masking.LearnAsync(projectContext.ProjectId, text, cancellationToken);
+        text = masking.Mask(text);
+
         if (request.ConversationId is { } conversationId)
             run.Conversation = await Conversations(run.Db, userId).FirstOrDefaultAsync(c => c.Id == conversationId, cancellationToken) ?? throw new AssistantException("Conversation not found.");
         else

@@ -20,7 +20,8 @@ public class GetAiEvalDatasetListQueryHandler(IMilvaionDbContextAccessor dbConte
     public async Task<Response<List<AiEvalDatasetListDto>>> Handle(GetAiEvalDatasetListQuery request, CancellationToken cancellationToken)
     {
         var db = dbContextAccessor.GetDbContext();
-        var datasets = await db.Set<AiEvalDataset>().AsNoTracking().OrderBy(d => d.Name).Take(200).ToListAsync(cancellationToken);
+        // Without the cases and metrics, which can be large.
+        var datasets = await db.Set<AiEvalDataset>().OrderBy(d => d.Name).Take(200).Select(d => new { d.Id, d.Name, d.Description, d.CaseCount, d.MetricCount }).ToListAsync(cancellationToken);
         var lastRuns = await db.Set<AiEvalRun>().GroupBy(r => r.DatasetId).Select(g => new { g.Key, At = g.Max(r => r.CreatedAt) }).ToDictionaryAsync(g => g.Key, g => g.At, cancellationToken);
 
         return Response<List<AiEvalDatasetListDto>>.Success([.. datasets.Select(d => new AiEvalDatasetListDto
@@ -28,8 +29,8 @@ public class GetAiEvalDatasetListQueryHandler(IMilvaionDbContextAccessor dbConte
             Id = d.Id,
             Name = d.Name,
             Description = d.Description,
-            CaseCount = d.Cases.Count,
-            MetricCount = d.Metrics.Count,
+            CaseCount = d.CaseCount,
+            MetricCount = d.MetricCount,
             LastRunAt = lastRuns.TryGetValue(d.Id, out var at) ? at : null
         })]);
     }
@@ -78,7 +79,7 @@ public class GetAiEvalRunListQueryHandler(IMilvaionDbContextAccessor dbContextAc
     public async Task<Response<List<AiEvalRunListDto>>> Handle(GetAiEvalRunListQuery request, CancellationToken cancellationToken)
     {
         var db = dbContextAccessor.GetDbContext();
-        var runs = await db.Set<AiEvalRun>().AsNoTracking().Where(r => r.DatasetId == request.DatasetId).OrderByDescending(r => r.CreatedAt).Take(50).ToListAsync(cancellationToken);
+        var runs = await db.Set<AiEvalRun>().Where(r => r.DatasetId == request.DatasetId).OrderByDescending(r => r.CreatedAt).Take(50).Select(r => new { r.Id, r.Name, r.Status, r.CreatedAt, r.CreatedBy, r.Total }).ToListAsync(cancellationToken);
         var ids = runs.Select(r => r.Id).ToList();
         var done = await db.Set<AiEvalResult>().Where(r => ids.Contains(r.RunId)).GroupBy(r => r.RunId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, cancellationToken);
 
@@ -89,7 +90,7 @@ public class GetAiEvalRunListQueryHandler(IMilvaionDbContextAccessor dbContextAc
             Status = r.Status,
             CreatedAt = r.CreatedAt,
             CreatedBy = r.CreatedBy,
-            Total = r.Cases.Count * r.Variants.Count,
+            Total = r.Total,
             Done = done.GetValueOrDefault(r.Id)
         })]);
     }

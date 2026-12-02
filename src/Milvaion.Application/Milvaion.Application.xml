@@ -8046,6 +8046,9 @@
         <member name="F:Milvaion.Application.Features.Ai.Evals.AiEvalDatasetFields.MaxTextLength">
             <summary>The longest text of a case.</summary>
         </member>
+        <member name="F:Milvaion.Application.Features.Ai.Evals.AiEvalDatasetFields.MaxTotalLength">
+            <summary>The most characters of all cases and metrics together.</summary>
+        </member>
         <member name="P:Milvaion.Application.Features.Ai.Evals.AiEvalDatasetFields.Name">
             <summary>Name.</summary>
         </member>
@@ -8275,6 +8278,12 @@
         </member>
         <member name="F:Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommand.MaxVariants">
             <summary>The most variants of a run.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommand.MaxActiveRuns">
+            <summary>Runs of a project that may wait or run at once.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommand.MaxCalls">
+            <summary>Calls of a run at most, the judges' included.</summary>
         </member>
         <member name="F:Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommand.InputPlaceholder">
             <summary>Place of the input in a prompt.</summary>
@@ -8642,6 +8651,15 @@
         <member name="M:Milvaion.Application.Features.Ai.Usage.AiCost.Calculate(System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.Decimal},System.Nullable{System.Decimal})">
             <summary>
             The cost, or null when a token count or a price is unknown. Unknown is never zero.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Ai.Usage.AiCost.MaxTokens">
+            <summary>Most tokens a call can report that are taken as true.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Usage.AiCost.Plausible(System.Nullable{System.Int64})">
+            <summary>
+            A reported token count, or null when it cannot be true: a server can report anything, and a negative count would
+            lower what is spent.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Features.Ai.Usage.GetAiUsageSummaryQuery">
@@ -17606,6 +17624,11 @@
             contacted.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.AgentOptions.MaxMcpAnswerBytes">
+            <summary>
+            Bytes the answers of an MCP server may have together, per use. Reading stops there.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.AgentOptions.ModelTimeoutSeconds">
             <summary>
             Timeout of a model call.
@@ -17624,6 +17647,28 @@
         <member name="P:Milvaion.Application.Utils.Models.Options.AgentOptions.MaxToolCallsPerTurn">
             <summary>
             Tool calls per model call.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Utils.Models.Options.AiOptions">
+            <summary>
+            How the API reaches AI providers. Set by whoever runs the server.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Models.Options.AiOptions.SectionKey">
+            <summary>
+            Configuration section.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.AiOptions.AllowPrivateAddresses">
+            <summary>
+            Whether AI connections may point at loopback and private addresses, such as an Ollama server next to Milvaion. Off by
+            default, because project members could otherwise reach services inside the server's network. Link-local addresses
+            are never contacted. The system proxy is used only while this is on.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.AiOptions.MaxAnswerBytes">
+            <summary>
+            Bytes an answer of a provider may have. Reading stops there.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.AlertingOptions">

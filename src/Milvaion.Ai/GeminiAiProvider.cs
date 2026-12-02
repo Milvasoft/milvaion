@@ -13,7 +13,7 @@ public class GeminiAiProvider(IHttpClientFactory httpClientFactory) : IAiProvide
     /// <summary>
     /// Named HttpClient used for Gemini calls.
     /// </summary>
-    public const string HttpClientName = "MilvaionAiWorkerGemini";
+    public const string HttpClientName = AiServiceCollectionExtensions.HttpClientName;
 
     private const string _defaultBaseUrl = "https://generativelanguage.googleapis.com";
 
