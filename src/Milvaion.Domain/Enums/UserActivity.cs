@@ -62,5 +62,11 @@ public enum UserActivity : byte
     DeleteAiBudget,
     AnalyzeFailureWithAi,
     SummarizeWithAi,
+    CreateAiEvalDataset,
+    UpdateAiEvalDataset,
+    DeleteAiEvalDataset,
+    StartAiEvalRun,
+    CancelAiEvalRun,
+    DeleteAiEvalRun,
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

@@ -750,6 +750,66 @@
             Sends one short prompt through a saved connection. The provider may charge for it.
             </summary>
         </member>
+        <member name="T:Milvaion.Api.Controllers.AiEvalsController">
+            <summary>
+            AI evaluation endpoints.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiEvalsController.#ctor(MediatR.IMediator)">
+            <summary>
+            AI evaluation endpoints.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiEvalsController.GetAiEvalDatasetsAsync(System.Threading.CancellationToken)">
+            <summary>
+            Lists the datasets of the current project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiEvalsController.GetAiEvalDatasetAsync(Milvaion.Application.Features.Ai.Evals.GetAiEvalDatasetQuery,System.Threading.CancellationToken)">
+            <summary>
+            Reads a dataset.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiEvalsController.AddAiEvalDatasetAsync(Milvaion.Application.Features.Ai.Evals.CreateAiEvalDatasetCommand,System.Threading.CancellationToken)">
+            <summary>
+            Creates a dataset in the current project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiEvalsController.UpdateAiEvalDatasetAsync(Milvaion.Application.Features.Ai.Evals.UpdateAiEvalDatasetCommand,System.Threading.CancellationToken)">
+            <summary>
+            Replaces a dataset. Runs keep the cases and metrics they were started with.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiEvalsController.RemoveAiEvalDatasetAsync(Milvaion.Application.Features.Ai.Evals.DeleteAiEvalDatasetCommand,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a dataset with its runs.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiEvalsController.GetAiEvalRunsAsync(Milvaion.Application.Features.Ai.Evals.GetAiEvalRunListQuery,System.Threading.CancellationToken)">
+            <summary>
+            Lists the latest runs of a dataset.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiEvalsController.GetAiEvalRunAsync(Milvaion.Application.Features.Ai.Evals.GetAiEvalRunQuery,System.Threading.CancellationToken)">
+            <summary>
+            Reads a run with its comparison.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiEvalsController.StartAiEvalRunAsync(Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommand,System.Threading.CancellationToken)">
+            <summary>
+            Starts a run. Its calls go to AI connections of the project and count against its budgets.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiEvalsController.CancelAiEvalRunAsync(Milvaion.Application.Features.Ai.Evals.CancelAiEvalRunCommand,System.Threading.CancellationToken)">
+            <summary>
+            Cancels a run. Answers it has stay.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiEvalsController.RemoveAiEvalRunAsync(Milvaion.Application.Features.Ai.Evals.DeleteAiEvalRunCommand,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a run with its answers.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.AiFailureAnalysisController">
             <summary>
             AI analysis of failed executions. Also needs the permission to see executions.
@@ -3314,6 +3374,18 @@
             <inheritdoc />
         </member>
         <member name="M:Milvaion.Api.Migrations.AddWorkerGateway.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261202231100_AddAiEvals">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202231100_AddAiEvals.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202231100_AddAiEvals.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202231100_AddAiEvals.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

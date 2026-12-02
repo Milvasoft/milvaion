@@ -458,6 +458,58 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
         body.Should().Contain("second").And.NotContain("hidden-thought");
     }
 
+    [Fact]
+    public async Task ConversationOfADeadServer_ShouldBeFree_AsSoonAsItsHoldIsNotRenewed()
+    {
+        var ada = await _factory.CreateClient().LoginAsync("ada");
+        Script(_ => Text("hi"));
+
+        var conversationId = (await SendAsync(ada, "hi"))[0].ConversationId!.Value;
+
+        // What a server leaves behind that died: a hold nobody renews.
+        var deadServer = Guid.NewGuid();
+        await GetDbContext().AiConversations.Where(c => c.Id == conversationId).ExecuteUpdateAsync(s => s.SetProperty(c => c.BusyUntil, c => DateTime.UtcNow.AddSeconds(3)).SetProperty(c => c.BusyBy, deadServer));
+
+        (await SendAsync(ada, "more", conversationId))[^1].Should().Match<Event>(e => e.Type == "error" && e.Text.Contains("still working"));
+
+        await Task.Delay(TimeSpan.FromSeconds(3.5));
+
+        (await SendAsync(ada, "more", conversationId))[^1].Reason.Should().Be("end");
+        (await GetDbContext().AiConversations.AsNoTracking().SingleAsync(c => c.Id == conversationId)).Should().Match<AiConversation>(c => c.BusyUntil == null && c.BusyBy == null);
+    }
+
+    [Fact]
+    public async Task HeldConversation_ShouldBeRenewed_AndTheWorkStopsWhenAnotherServerTookIt()
+    {
+        var ada = await _factory.CreateClient().LoginAsync("ada");
+        Script(_ => Text("hi"));
+        var conversationId = (await SendAsync(ada, "hi"))[0].ConversationId!.Value;
+
+        using var release = new ManualResetEventSlim();
+        using var asked = new ManualResetEventSlim();
+        _factory.AiClient.Answer = (_, _) => { asked.Set(); release.Wait(TimeSpan.FromSeconds(60)); return Text("too late"); };
+
+        var sending = Task.Run(() => SendAsync(ada, "long", conversationId));
+        asked.Wait(TimeSpan.FromSeconds(30)).Should().BeTrue();
+
+        var held = await GetDbContext().AiConversations.AsNoTracking().SingleAsync(c => c.Id == conversationId);
+        held.BusyUntil.Should().BeBefore(DateTime.UtcNow.AddSeconds(20));
+
+        await Task.Delay(TimeSpan.FromSeconds(6));
+        (await GetDbContext().AiConversations.AsNoTracking().SingleAsync(c => c.Id == conversationId)).BusyUntil.Should().BeAfter(held.BusyUntil!.Value);
+
+        var other = Guid.NewGuid();
+        await GetDbContext().AiConversations.Where(c => c.Id == conversationId).ExecuteUpdateAsync(s => s.SetProperty(c => c.BusyBy, other));
+        await Task.Delay(TimeSpan.FromSeconds(6));
+        release.Set();
+
+        (await sending)[^1].Should().Match<Event>(e => e.Type == "error" && e.Text.Contains("another request"));
+
+        // Neither the answer nor the end of the old request touched what the other server holds.
+        (await GetDbContext().AiConversations.AsNoTracking().SingleAsync(c => c.Id == conversationId)).BusyBy.Should().Be(other);
+        (await GetDbContext().AiConversationMessages.AnyAsync(m => m.ConversationId == conversationId && m.Text == "too late")).Should().BeFalse();
+    }
+
     #endregion
 
     #region Helpers
