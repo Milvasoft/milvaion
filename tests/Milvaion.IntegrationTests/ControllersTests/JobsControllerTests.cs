@@ -123,6 +123,56 @@ public class JobsControllerTests(CustomWebApplicationFactory factory, ITestOutpu
         result.Data[0].DisplayName.Should().Contain("Special");
     }
 
+    [Theory]
+    [InlineData("invoice nightly", 1)]   // words in different fields, any order
+    [InlineData("  nightly   invoice ", 1)]
+    [InlineData("INVOICE", 2)]
+    [InlineData("invoice missing", 0)]
+    [InlineData("100%", 1)]              // LIKE wildcards are literal
+    public async Task GetScheduledJobsAsync_WithSeveralWords_ShouldRequireEveryWord(string searchTerm, int expected)
+    {
+        // Arrange
+        await SeedRootUserAndSuperAdminRoleAsync();
+        await SeedSingleScheduledJobAsync("Invoice export", "Runs nightly");
+        await SeedSingleScheduledJobAsync("Invoice mail", "Runs hourly, 100% of customers");
+        await SeedSingleScheduledJobAsync("Cleanup", "Runs daily");
+        var client = await _factory.CreateClient().LoginAsync();
+
+        // Act
+        var httpResponse = await client.PatchAsJsonAsync(_baseUrl, new GetScheduledJobListQuery { SearchTerm = searchTerm });
+        var result = await httpResponse.Content.ReadFromJsonAsync<ListResponse<ScheduledJobListDto>>();
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().HaveCount(expected);
+    }
+
+    [Fact]
+    public async Task GetScheduledJobsAsync_WithLastStatus_ShouldLookAtTheMostRecentExecutionOnly()
+    {
+        // Arrange
+        await SeedRootUserAndSuperAdminRoleAsync();
+        var recovered = await SeedSingleScheduledJobAsync("Recovered", "failed, then completed");
+        var failing = await SeedSingleScheduledJobAsync("Failing", "completed, then failed");
+        await SeedSingleScheduledJobAsync("Never ran", "no executions");
+
+        await SeedSingleJobOccurrenceAsync(recovered.Id, JobOccurrenceStatus.Failed);
+        await SeedSingleJobOccurrenceAsync(recovered.Id, JobOccurrenceStatus.Completed);
+        await SeedSingleJobOccurrenceAsync(failing.Id, JobOccurrenceStatus.Completed);
+        await SeedSingleJobOccurrenceAsync(failing.Id, JobOccurrenceStatus.Failed);
+
+        var client = await _factory.CreateClient().LoginAsync();
+
+        // Act
+        var httpResponse = await client.PatchAsJsonAsync(_baseUrl, new GetScheduledJobListQuery { LastStatus = JobOccurrenceStatus.Failed, PageNumber = 1, RowCount = 10 });
+        var result = await httpResponse.Content.ReadFromJsonAsync<ListResponse<ScheduledJobListDto>>();
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Should().ContainSingle().Which.DisplayName.Should().Be("Failing");
+        result.TotalDataCount.Should().Be(1);
+    }
+
     #endregion
 
     #region GetScheduledJob

@@ -35,8 +35,10 @@ Browse all scheduled jobs with filtering and sorting capabilities.
 ![Jobs List](./images/jobs-list.png)
 
 **Features:**
-- Search by job name or tag
+- Search in job names, descriptions, tags, types and external ids. Every word must match, in any order
 - Card and table views
+- The search and the filters are part of the page address, so a filtered list can be bookmarked or shared
+- Save the current search and filters as a view (kept in this browser)
 - Quick actions (Enable/Disable, Trigger, Edit, Delete)
 
 **Filters:**
@@ -47,6 +49,7 @@ Browse all scheduled jobs with filtering and sorting capabilities.
 | Type | Any job type registered by a worker |
 | Schedule | Recurring / One-time |
 | Worker | Any registered worker |
+| Last run | Status of the most recent execution. Jobs that never ran match no status |
 | Source | Milvaion / External (Quartz, Hangfire) |
 
 Filters combine, and the active count appears next to a **Clear filters** button. The Type
