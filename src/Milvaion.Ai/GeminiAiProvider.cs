@@ -43,11 +43,15 @@ public class GeminiAiProvider(IHttpClientFactory httpClientFactory) : IAiProvide
 
         var json = JsonNode.Parse(responseText);
 
+        var parts = new JsonArray([.. ReadParts(json).Select(part => part.DeepClone())]);
+
         return new AiCompletion
         {
             Text = ReadText(json),
+            ToolCalls = ReadToolCalls(parts),
+            ProviderContent = new AiProviderContent(AiProviderType.Gemini, parts.ToJsonString()),
             Model = json?["modelVersion"]?.GetValue<string>() ?? ModelName(request),
-            StopReason = NormalizeFinishReason(ReadFinishReason(json)),
+            StopReason = NormalizeFinishReason(ReadFinishReason(json), parts),
             InputTokens = json?["usageMetadata"]?["promptTokenCount"]?.GetValue<long>(),
             OutputTokens = json?["usageMetadata"]?["candidatesTokenCount"]?.GetValue<long>(),
         };
@@ -56,12 +60,16 @@ public class GeminiAiProvider(IHttpClientFactory httpClientFactory) : IAiProvide
     public async IAsyncEnumerable<AiStreamEvent> StreamAsync(AiCompletionRequest request, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var text = new StringBuilder();
+        var parts = new JsonArray();
         string model = null, finishReason = null;
         long? inputTokens = null, outputTokens = null;
 
         await foreach (var json in ReadEventsAsync(request, cancellationToken).MapErrors(ex => MapError(ex, request, cancellationToken), cancellationToken))
         {
             var delta = ReadText(json);
+
+            foreach (var part in ReadParts(json))
+                parts.Add(part.DeepClone());
 
             finishReason = ReadFinishReason(json) ?? finishReason;
             model = json?["modelVersion"]?.GetValue<string>() ?? model;
@@ -82,8 +90,10 @@ public class GeminiAiProvider(IHttpClientFactory httpClientFactory) : IAiProvide
             Completion = new AiCompletion
             {
                 Text = text.ToString(),
+                ToolCalls = ReadToolCalls(parts),
+                ProviderContent = new AiProviderContent(AiProviderType.Gemini, parts.ToJsonString()),
                 Model = model ?? ModelName(request),
-                StopReason = NormalizeFinishReason(finishReason),
+                StopReason = NormalizeFinishReason(finishReason, parts),
                 InputTokens = inputTokens,
                 OutputTokens = outputTokens,
             }
@@ -122,13 +132,17 @@ public class GeminiAiProvider(IHttpClientFactory httpClientFactory) : IAiProvide
 
         var body = new JsonObject
         {
-            ["contents"] = new JsonArray(new JsonObject
-            {
-                ["role"] = "user",
-                ["parts"] = new JsonArray(new JsonObject { ["text"] = request.Prompt })
-            }),
+            ["contents"] = new JsonArray([.. request.Conversation().Select(ToContent)]),
             ["generationConfig"] = generationConfig
         };
+
+        if (request.Tools.Count > 0)
+        {
+            body["tools"] = new JsonArray(new JsonObject
+            {
+                ["functionDeclarations"] = new JsonArray([.. request.Tools.Select(t => (JsonNode)new JsonObject { ["name"] = t.Name, ["description"] = t.Description, ["parametersJsonSchema"] = JsonNode.Parse(t.InputSchema) })])
+            });
+        }
 
         if (!string.IsNullOrWhiteSpace(request.SystemPrompt))
             body["systemInstruction"] = new JsonObject { ["parts"] = new JsonArray(new JsonObject { ["text"] = request.SystemPrompt }) };
@@ -191,15 +205,48 @@ public class GeminiAiProvider(IHttpClientFactory httpClientFactory) : IAiProvide
         return finishReason;
     }
 
-    private static string ReadText(JsonNode json) => string.Concat((FirstCandidate(json)?["content"]?["parts"]?.AsArray() ?? [])
-                                                                       .Where(p => p?["thought"]?.GetValue<bool>() != true)
-                                                                       .Select(p => p?["text"]?.GetValue<string>()));
+    private static JsonNode ToContent(AiMessage message)
+    {
+        if (message.Role == AiMessageRole.User)
+            return Content("user", new JsonObject { ["text"] = message.Text });
+
+        if (message.Role == AiMessageRole.Tool)
+            return Content("user", [.. message.ToolResults.Select(r => new JsonObject
+            {
+                ["functionResponse"] = new JsonObject { ["name"] = r.Name, ["response"] = new JsonObject { [r.IsError ? "error" : "output"] = r.Content } }
+            })]);
+
+        // Sent back as it came: parts can carry signatures.
+        if (message.ProviderContent?.Provider == AiProviderType.Gemini && JsonNode.Parse(message.ProviderContent.Json) is JsonArray { Count: > 0 } parts)
+            return new JsonObject { ["role"] = "model", ["parts"] = parts };
+
+        List<JsonNode> built = [];
+
+        if (!string.IsNullOrEmpty(message.Text))
+            built.Add(new JsonObject { ["text"] = message.Text });
+
+        built.AddRange(message.ToolCalls.Select(c => new JsonObject { ["functionCall"] = new JsonObject { ["name"] = c.Name, ["args"] = AiPromptHelper.ParseJsonAnswer(c.Arguments) ?? new JsonObject() } }));
+
+        return Content("model", [.. built]);
+    }
+
+    private static JsonObject Content(string role, params JsonNode[] parts) => new() { ["role"] = role, ["parts"] = new JsonArray(parts) };
+
+    private static IEnumerable<JsonNode> ReadParts(JsonNode json) => (FirstCandidate(json)?["content"]?["parts"]?.AsArray() ?? []).Where(p => p != null);
+
+    private static string ReadText(JsonNode json) => string.Concat(ReadParts(json).Where(p => p["thought"]?.GetValue<bool>() != true).Select(p => p["text"]?.GetValue<string>()));
+
+    /// <summary>
+    /// The function calls among the parts. The API may leave out ids, so a call is known by its place.
+    /// </summary>
+    private static List<AiToolCall> ReadToolCalls(JsonArray parts)
+        => [.. parts.Select(p => p["functionCall"]).Where(c => c != null).Select((c, i) => new AiToolCall(c["id"]?.GetValue<string>() ?? $"call_{i}", c["name"]?.GetValue<string>(), c["args"]?.ToJsonString() ?? "{}"))];
 
     private static JsonNode FirstCandidate(JsonNode json) => json?["candidates"] is JsonArray { Count: > 0 } candidates ? candidates[0] : null;
 
-    private static string NormalizeFinishReason(string finishReason) => finishReason switch
+    private static string NormalizeFinishReason(string finishReason, JsonArray parts) => finishReason switch
     {
-        "STOP" => "end",
+        "STOP" => parts.Any(p => p["functionCall"] != null) ? "tool_use" : "end",
         "MAX_TOKENS" => "max_tokens",
         null => null,
         var other => other.ToLowerInvariant()

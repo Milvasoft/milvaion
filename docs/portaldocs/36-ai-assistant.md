@@ -1,0 +1,58 @@
+---
+id: ai-assistant
+title: AI Assistant
+sidebar_position: 22.7
+description: Ask about jobs, executions, logs and workflows in the Milvaion panel. The assistant uses Milvaion's tools with your own permissions and changes nothing without your confirmation.
+keywords: [milvaion assistant, ai assistant, mcp tools, confirmation, prompt injection]
+---
+
+# AI Assistant
+
+The assistant is a chat panel on every page of the dashboard. It answers questions about the current project and can make changes for you. It uses one of the project's [AI connections](./35-ai-worker.md#ai-connections); Milvaion ships no model.
+
+## What It Can Do
+
+It uses the same tools as the [MCP server](./25-mcp-server.md), run inside the API as the signed-in user, in the current project. It can do nothing you could not do yourself: a tool whose permission you lack answers with an error.
+
+| Tool | What happens |
+|------|--------------|
+| Read-only (list, get, search, summarize) | Runs at once. |
+| Everything else (create, update, pause, trigger, cancel, delete, ...) | Waits for your confirmation. |
+
+Whether a tool is read-only is part of its code. Nothing in a conversation can change it.
+
+## Confirming a Call
+
+A call that changes something is shown with the exact tool and arguments. **Run it** runs exactly that, once; **Refuse** drops it for good. Invisible and direction-changing characters in the arguments are shown as escapes.
+
+A confirmation is checked on the server. It works only for the user it was shown to, in that conversation and project, for those arguments, once, and for 15 minutes. Writing "yes" does not confirm anything, and writing a new message drops calls that still wait.
+
+Read the arguments before you confirm. Job data, results and logs are written by programs and other people, and may contain text that tries to make the assistant do something. The assistant is told not to follow such text, but the protection is the confirmation, not the model.
+
+## What Is Sent
+
+Your messages and the results of the tools it uses go to the AI connection you choose. Known secret values are replaced by their names first, as in [failure analysis](./35-ai-worker.md#failure-analysis), and long results are cut. Answers are shown as plain text: they load nothing and run nothing.
+
+## Conversations
+
+Conversations are stored per user and project. Nobody else can read, continue or delete yours. Deleting one removes everything in it; usage records stay. They are deleted with the user account.
+
+Every model call counts as usage and is subject to [budgets](./35-ai-worker.md#budgets). **Stop** ends the current answer; what was written so far stays, and the provider may charge for it. A tool you confirmed that is already running is not interrupted.
+
+## Permission and Limits
+
+The panel appears for users with `AiAssistantManagement.Use`. API keys cannot use it.
+
+| `MilvaionConfig:Assistant` | Default | Meaning |
+|----------------------------|---------|---------|
+| `MaxTurns` | 12 | Model calls per message |
+| `MaxOutputTokens` | 8192 | Output tokens per model call |
+| `MaxConversationTokens` | 400000 | Tokens a conversation may use |
+| `MaxMessageLength` | 8000 | Characters per message |
+| `MaxToolResultLength` | 20000 | Characters of a tool result given to the model |
+| `MaxToolCallsPerTurn` | 10 | Tool calls per model call |
+| `ConfirmationMinutes` | 15 | How long a confirmation can be given |
+| `ModelTimeoutSeconds` | 300 | Timeout of a model call |
+| `ToolTimeoutSeconds` | 60 | Timeout of a tool call |
+
+A reverse proxy in front of the API must not buffer `text/event-stream` responses.

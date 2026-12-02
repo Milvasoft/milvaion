@@ -17,6 +17,9 @@ public class AiClientTests
     {
         public string Url { get; } = url;
 
+        /// <summary>Body of the last request.</summary>
+        public string LastBody { get; private set; }
+
         public static async Task<StubServer> StartAsync(int status, string contentType, string body)
         {
             var builder = WebApplication.CreateSlimBuilder();
@@ -25,9 +28,12 @@ public class AiClientTests
 
             var app = builder.Build();
 
+            StubServer server = null;
+
             app.Urls.Add("http://127.0.0.1:0");
             app.Run(async context =>
             {
+                server.LastBody = await new StreamReader(context.Request.Body).ReadToEndAsync();
                 context.Response.StatusCode = status;
                 context.Response.ContentType = contentType;
 
@@ -36,7 +42,7 @@ public class AiClientTests
 
             await app.StartAsync();
 
-            return new StubServer(app, app.Urls.First());
+            return server = new StubServer(app, app.Urls.First());
         }
 
         public ValueTask DisposeAsync() => app.DisposeAsync();
@@ -160,4 +166,119 @@ public class AiClientTests
     [InlineData(AiProviderType.Gemini, "http://proxy", false)]
     public void OnlyOpenAiStyleServersWithABaseUrl_MayHaveNoKey(AiProviderType type, string baseUrl, bool expected)
         => new AiProviderConfig { Type = type, BaseUrl = baseUrl }.AllowsMissingKey.Should().Be(expected);
+
+    private const string _anthropicToolStream = """
+        event: message_start
+        data: {"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-5","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":7,"output_tokens":1}}}
+
+        event: content_block_start
+        data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}
+
+        event: content_block_delta
+        data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"sig-1"}}
+
+        event: content_block_stop
+        data: {"type":"content_block_stop","index":0}
+
+        event: content_block_start
+        data: {"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"toolu_1","name":"get_job","input":{},"caller":{"type":"direct"}}}
+
+        event: content_block_delta
+        data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"{\"jobId\":"}}
+
+        event: content_block_delta
+        data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"\"abc\"}"}}
+
+        event: content_block_stop
+        data: {"type":"content_block_stop","index":1}
+
+        event: message_delta
+        data: {"type":"message_delta","delta":{"stop_reason":"tool_use","stop_sequence":null},"usage":{"output_tokens":4}}
+
+        event: message_stop
+        data: {"type":"message_stop"}
+
+
+        """;
+
+    private const string _openAiToolStream = """
+        data: {"id":"c1","object":"chat.completion.chunk","created":1,"model":"gpt-test","choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"toolu_1","type":"function","function":{"name":"get_job","arguments":""}}]},"finish_reason":null}]}
+
+        data: {"id":"c1","object":"chat.completion.chunk","created":1,"model":"gpt-test","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\"jobId\":"}}]},"finish_reason":null}]}
+
+        data: {"id":"c1","object":"chat.completion.chunk","created":1,"model":"gpt-test","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\"abc\"}"}}]},"finish_reason":null}]}
+
+        data: {"id":"c1","object":"chat.completion.chunk","created":1,"model":"gpt-test","choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}
+
+        data: [DONE]
+
+
+        """;
+
+    private const string _geminiToolStream = """
+        data: {"candidates":[{"content":{"parts":[{"functionCall":{"id":"toolu_1","name":"get_job","args":{"jobId":"abc"}},"thoughtSignature":"sig-1"}]},"finishReason":"STOP"}],"modelVersion":"gemini-test"}
+
+
+        """;
+
+    [Theory]
+    [InlineData(AiProviderType.Anthropic, _anthropicToolStream, "sig-1")]
+    [InlineData(AiProviderType.OpenAI, _openAiToolStream, null)]
+    [InlineData(AiProviderType.Gemini, _geminiToolStream, "sig-1")]
+    public async Task ToolCalls_ShouldBeRead_AndGoBackWithTheirResults(AiProviderType type, string body, string kept)
+    {
+        await using var server = await StubServer.StartAsync(200, "text/event-stream", body.ReplaceLineEndings("\n"));
+
+        var connection = Connection(type, server.Url);
+        var tool = new AiToolDefinition("get_job", "Reads a job.", """{"type":"object","properties":{"jobId":{"type":"string"}},"required":["jobId"]}""");
+        var question = new AiMessage { Role = AiMessageRole.User, Text = "which job?" };
+
+        async Task<AiCompletion> Ask(params AiMessage[] messages)
+        {
+            AiCompletion completion = null;
+
+            await foreach (var item in Client().StreamAsync(connection, new AiCompletionRequest { Messages = messages, Tools = [tool], MaxTokens = 10 }))
+                completion = item.Completion;
+
+            return completion;
+        }
+
+        var first = await Ask(question);
+
+        first.StopReason.Should().Be("tool_use");
+        var call = first.ToolCalls.Should().ContainSingle().Subject;
+        call.Id.Should().Be("toolu_1");
+        call.Name.Should().Be("get_job");
+        call.Arguments.Replace(" ", "").Should().Be("""{"jobId":"abc"}""");
+        server.LastBody.Should().Contain("Reads a job.").And.Contain("which job?").And.Contain("\"required\"");
+
+        await Ask(question,
+                  new AiMessage { Role = AiMessageRole.Assistant, Text = first.Text, ToolCalls = first.ToolCalls, ProviderContent = first.ProviderContent },
+                  new AiMessage { Role = AiMessageRole.Tool, ToolResults = [new AiToolResult(call.Id, call.Name, "it is Invoices", false)] });
+
+        server.LastBody.Should().Contain("it is Invoices").And.Contain("abc");
+
+        if (kept != null)
+            server.LastBody.Should().Contain(kept, "what the provider signed goes back unchanged");
+    }
+
+    [Theory]
+    [InlineData(AiProviderType.Anthropic, _anthropicToolStream)]
+    [InlineData(AiProviderType.Gemini, _geminiToolStream)]
+    public async Task AnotherProvidersFormat_ShouldNotBeSent(AiProviderType type, string body)
+    {
+        await using var server = await StubServer.StartAsync(200, "text/event-stream", body.ReplaceLineEndings("\n"));
+
+        var foreign = new AiProviderContent(type == AiProviderType.Gemini ? AiProviderType.Anthropic : AiProviderType.Gemini, """[{"type":"text","text":"foreign"}]""");
+
+        await foreach (var _ in Client().StreamAsync(Connection(type, server.Url), new AiCompletionRequest
+        {
+            MaxTokens = 10,
+            Messages = [new AiMessage { Role = AiMessageRole.User, Text = "a" }, new AiMessage { Role = AiMessageRole.Assistant, Text = "own words", ProviderContent = foreign }, new AiMessage { Role = AiMessageRole.User, Text = "b" }]
+        }))
+        {
+        }
+
+        server.LastBody.Should().Contain("own words").And.NotContain("foreign");
+    }
 }

@@ -1,0 +1,583 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Milvaion.Ai;
+using Milvaion.Application.Dtos.AiAssistantDtos;
+using Milvaion.Application.Features.Ai;
+using Milvaion.Application.Features.Ai.Assistant;
+using Milvaion.Application.Interfaces;
+using Milvaion.Application.Interfaces.Ai;
+using Milvaion.Application.Interfaces.Secrets;
+using Milvaion.Domain;
+using Milvaion.Infrastructure.Persistence.Context;
+using Milvasoft.Core.Abstractions;
+using Milvasoft.Milvaion.Sdk.Utils;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Threading.Channels;
+using AiToolCall = Milvaion.Domain.AiToolCall;
+
+namespace Milvaion.Infrastructure.Services.Ai;
+
+/// <inheritdoc cref="IAssistantService"/>
+public class AssistantService(IServiceScopeFactory scopeFactory,
+                              IProjectContext projectContext,
+                              IAssistantTools tools,
+                              IAiConnectionClient client,
+                              ProjectSecretMasking masking,
+                              IOptions<AssistantOptions> options,
+                              IHttpContextAccessor httpContextAccessor,
+                              ILoggerFactory loggerFactory) : IAssistantService
+{
+    // Longer than a request can take: only a request that died leaves it behind.
+    private static readonly TimeSpan _busyTime = TimeSpan.FromMinutes(30);
+
+    private readonly AssistantOptions _options = options.Value;
+    private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<AssistantService>();
+    private readonly Dictionary<string, AssistantTool> _tools = tools.Tools.ToDictionary(t => t.Name, StringComparer.Ordinal);
+
+    private string UserName => httpContextAccessor.HttpContext?.User?.Identity?.Name;
+
+    /// <inheritdoc/>
+    public async Task<List<AssistantConversationDto>> ListAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+
+        return await Conversations(Db(scope), userId).OrderByDescending(c => c.UpdatedAt)
+                                                     .Take(100)
+                                                     .Select(c => new AssistantConversationDto { Id = c.Id, Title = c.Title, UpdatedAt = c.UpdatedAt })
+                                                     .ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task<AssistantConversationDetailDto> GetAsync(int userId, Guid conversationId, CancellationToken cancellationToken = default)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+
+        var db = Db(scope);
+        var conversation = await Conversations(db, userId).FirstOrDefaultAsync(c => c.Id == conversationId, cancellationToken);
+
+        if (conversation == null)
+            return null;
+
+        var messages = await db.AiConversationMessages.AsNoTracking().Where(m => m.ConversationId == conversationId).OrderBy(m => m.Sequence).ToListAsync(cancellationToken);
+        var calls = (await db.AiToolCalls.AsNoTracking().Where(c => c.ConversationId == conversationId).OrderBy(c => c.Position).ToListAsync(cancellationToken)).ToLookup(c => c.MessageId);
+
+        return new AssistantConversationDetailDto
+        {
+            Id = conversation.Id,
+            Title = conversation.Title,
+            UpdatedAt = conversation.UpdatedAt,
+            Messages = [.. messages.Where(m => m.Role != AiConversationRole.Tool).Select(m => new AssistantMessageDto { Role = m.Role, Text = m.Text, ToolCalls = [.. calls[m.Id].Select(ToDto)] })]
+        };
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> DeleteAsync(int userId, Guid conversationId, CancellationToken cancellationToken = default)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+
+        return await Conversations(Db(scope), userId).Where(c => c.Id == conversationId).ExecuteDeleteAsync(cancellationToken) > 0;
+    }
+
+    /// <inheritdoc/>
+    public IAsyncEnumerable<AssistantEventDto> SendAsync(int userId, AssistantMessageRequest request, CancellationToken cancellationToken = default)
+        => RunAsync((run, token) => SendCoreAsync(run, userId, request, token), cancellationToken);
+
+    /// <inheritdoc/>
+    public IAsyncEnumerable<AssistantEventDto> DecideAsync(int userId, AssistantDecisionRequest request, CancellationToken cancellationToken = default)
+        => RunAsync((run, token) => DecideCoreAsync(run, userId, request, token), cancellationToken);
+
+    private async Task SendCoreAsync(Run run, int userId, AssistantMessageRequest request, CancellationToken cancellationToken)
+    {
+        var text = request.Text?.Trim();
+
+        if (string.IsNullOrEmpty(text))
+            throw new AssistantException("Write a message.");
+
+        if (text.Length > _options.MaxMessageLength)
+            throw new AssistantException($"The message may be at most {_options.MaxMessageLength} characters.");
+
+        run.Connection = await GetConnectionAsync(run, request.ConnectionId, cancellationToken);
+
+        if (request.ConversationId is { } conversationId)
+            run.Conversation = await Conversations(run.Db, userId).FirstOrDefaultAsync(c => c.Id == conversationId, cancellationToken) ?? throw new AssistantException("Conversation not found.");
+        else
+        {
+            var now = DateTime.UtcNow;
+
+            run.Conversation = new AiConversation { Id = Guid.CreateVersion7(), ProjectId = projectContext.ProjectId, UserId = userId, Title = text.Length > 80 ? text[..80] : text, CreatedAt = now, UpdatedAt = now };
+            run.Db.AiConversations.Add(run.Conversation);
+
+            await run.Db.SaveChangesAsync(cancellationToken);
+        }
+
+        await run.Events.WriteAsync(new AssistantEventDto { Type = "conversation", ConversationId = run.Conversation.Id }, cancellationToken);
+
+        await HoldAsync(run, async () =>
+        {
+            if (run.Conversation.UsedTokens >= _options.MaxConversationTokens)
+                throw new AssistantException("This conversation has used all the tokens it may. Start a new one.");
+
+            await CloseOpenCallsAsync(run, cancellationToken);
+            await AddMessageAsync(run, AiConversationRole.User, text, null, cancellationToken);
+            await ContinueAsync(run, cancellationToken);
+        }, cancellationToken);
+    }
+
+    private async Task DecideCoreAsync(Run run, int userId, AssistantDecisionRequest request, CancellationToken cancellationToken)
+    {
+        run.Connection = await GetConnectionAsync(run, request.ConnectionId, cancellationToken);
+        run.Conversation = await Conversations(run.Db, userId).FirstOrDefaultAsync(c => c.Id == request.ConversationId, cancellationToken) ?? throw new AssistantException("Conversation not found.");
+
+        await HoldAsync(run, async () =>
+        {
+            var now = DateTime.UtcNow;
+
+            // One statement decides: the call must be this user's, of this conversation and project, still waiting, not expired
+            // and exactly the one that was shown. Whoever changes the row first wins; a second decision finds nothing to change.
+            var taken = await run.Db.AiToolCalls
+                                    .Where(c => c.Id == request.CallId
+                                                && c.ConversationId == run.Conversation.Id
+                                                && c.UserId == userId
+                                                && c.ProjectId == projectContext.ProjectId
+                                                && c.NeedsConfirmation
+                                                && c.Status == AiToolCallStatus.AwaitingConfirmation
+                                                && c.ArgumentsHash == request.Hash
+                                                && c.ExpiresAt > now)
+                                    .ExecuteUpdateAsync(s => s.SetProperty(c => c.Status, request.Approve ? AiToolCallStatus.Running : AiToolCallStatus.Rejected).SetProperty(c => c.DecidedAt, now), cancellationToken);
+
+            if (taken != 1)
+                throw new AssistantException("This call can no longer be decided. It was already decided, has expired or is not the one that was shown.");
+
+            var call = await run.Db.AiToolCalls.AsTracking().FirstAsync(c => c.Id == request.CallId, cancellationToken);
+
+            if (request.Approve)
+                await RunConfirmedAsync(run, call);
+
+            await run.Events.WriteAsync(new AssistantEventDto { Type = "tool", Call = ToDto(call) }, cancellationToken);
+
+            if (await run.Db.AiToolCalls.AnyAsync(c => c.MessageId == call.MessageId && c.Status == AiToolCallStatus.AwaitingConfirmation, cancellationToken))
+            {
+                await run.Events.WriteAsync(new AssistantEventDto { Type = "done", Reason = "confirm" }, cancellationToken);
+
+                return;
+            }
+
+            await AddMessageAsync(run, AiConversationRole.Tool, null, null, cancellationToken);
+            await ContinueAsync(run, cancellationToken);
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Runs a call the user confirmed, with the stored arguments and nothing the request brought.
+    /// </summary>
+    private async Task RunConfirmedAsync(Run run, AiToolCall call)
+    {
+        // The arguments are what the user saw; a row that was changed since does not match its hash.
+        var intact = call.ArgumentsHash == AssistantToolArguments.Hash(call.ToolName, call.Arguments, call.ConversationId, call.UserId, call.ProjectId);
+
+        var result = intact ? await InvokeAsync(call, CancellationToken.None) : new AssistantToolResult("The call was changed after it was shown. It was not run.", true);
+
+        call.Status = result.IsError ? AiToolCallStatus.Failed : AiToolCallStatus.Done;
+        call.Result = result.Content;
+
+        // The tool has run: its result is kept even when the browser is gone.
+        await run.Db.SaveChangesAsync(CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Asks the model and runs read-only tools until it answers, needs a confirmation or reaches a limit.
+    /// </summary>
+    private async Task ContinueAsync(Run run, CancellationToken cancellationToken)
+    {
+        var lastUser = await run.Db.AiConversationMessages.Where(m => m.ConversationId == run.Conversation.Id && m.Role == AiConversationRole.User).MaxAsync(m => m.Sequence, cancellationToken);
+        var turns = await run.Db.AiConversationMessages.CountAsync(m => m.ConversationId == run.Conversation.Id && m.Role == AiConversationRole.Assistant && m.Sequence > lastUser, cancellationToken);
+
+        while (true)
+        {
+            if (turns >= _options.MaxTurns)
+            {
+                await run.Events.WriteAsync(new AssistantEventDto { Type = "done", Reason = "turns" }, cancellationToken);
+
+                return;
+            }
+
+            if (run.Conversation.UsedTokens >= _options.MaxConversationTokens)
+                throw new AssistantException("This conversation has used all the tokens it may. Start a new one.");
+
+            var completion = await AskAsync(run, cancellationToken);
+            var cutOff = completion.StopReason == "max_tokens";
+
+            // Calls of an answer that was cut off may be incomplete, so neither they nor the answer's own format are kept.
+            var message = await AddMessageAsync(run, AiConversationRole.Assistant, completion.Text, cutOff ? null : completion.ProviderContent, cancellationToken);
+
+            turns++;
+
+            if (cutOff || completion.ToolCalls.Count == 0)
+            {
+                await run.Events.WriteAsync(new AssistantEventDto { Type = "done", Reason = cutOff ? "max_tokens" : "end" }, cancellationToken);
+
+                return;
+            }
+
+            var calls = await AddCallsAsync(run, message, completion.ToolCalls, cancellationToken);
+
+            foreach (var call in calls.Where(c => c.Status == AiToolCallStatus.Queued))
+            {
+                call.Status = AiToolCallStatus.Running;
+
+                await run.Events.WriteAsync(new AssistantEventDto { Type = "tool", Call = ToDto(call) }, cancellationToken);
+
+                var result = await InvokeAsync(call, cancellationToken);
+
+                call.Status = result.IsError ? AiToolCallStatus.Failed : AiToolCallStatus.Done;
+                call.Result = result.Content;
+
+                await run.Db.SaveChangesAsync(cancellationToken);
+                await run.Events.WriteAsync(new AssistantEventDto { Type = "tool", Call = ToDto(call) }, cancellationToken);
+            }
+
+            var waiting = calls.Where(c => c.Status == AiToolCallStatus.AwaitingConfirmation).ToList();
+
+            if (waiting.Count > 0)
+            {
+                foreach (var call in waiting)
+                    await run.Events.WriteAsync(new AssistantEventDto { Type = "confirm", Call = ToDto(call) }, cancellationToken);
+
+                await run.Events.WriteAsync(new AssistantEventDto { Type = "done", Reason = "confirm" }, cancellationToken);
+
+                return;
+            }
+
+            await AddMessageAsync(run, AiConversationRole.Tool, null, null, cancellationToken);
+        }
+    }
+
+    private async Task<AiCompletion> AskAsync(Run run, CancellationToken cancellationToken)
+    {
+        var request = new AiCompletionRequest
+        {
+            SystemPrompt = AssistantPrompt.Build(UserName, projectContext.ProjectSlug, DateTime.UtcNow),
+            Messages = await BuildMessagesAsync(run, cancellationToken),
+            Tools = [.. tools.Tools.Select(t => new AiToolDefinition(t.Name, t.Description, t.InputSchema))],
+            MaxTokens = _options.MaxOutputTokens
+        };
+
+        var text = new StringBuilder();
+        AiCompletion completion = null;
+
+        try
+        {
+            await foreach (var item in client.StreamAsync(run.Connection, request, new AiCallContext { Operation = "assistant", UserName = UserName, TimeoutSeconds = _options.ModelTimeoutSeconds }, cancellationToken))
+            {
+                completion = item.Completion ?? completion;
+
+                if (string.IsNullOrEmpty(item.Text))
+                    continue;
+
+                text.Append(item.Text);
+
+                await run.Events.WriteAsync(new AssistantEventDto { Type = "text", Text = item.Text }, cancellationToken);
+            }
+        }
+        catch when (completion == null && text.Length > 0)
+        {
+            // Stopped or broken off: what was shown stays in the conversation.
+            await CountTokensAsync(run, request, null, text.Length);
+            await AddMessageAsync(run, AiConversationRole.Assistant, text.ToString(), null, CancellationToken.None);
+
+            throw;
+        }
+
+        completion ??= new AiCompletion { Text = text.ToString() };
+
+        await CountTokensAsync(run, request, completion, text.Length);
+
+        return completion;
+    }
+
+    private static async Task CountTokensAsync(Run run, AiCompletionRequest request, AiCompletion completion, int textLength)
+    {
+        // Roughly four characters a token where the provider reported nothing.
+        var input = completion?.InputTokens ?? request.Messages.Sum(m => (m.Text?.Length ?? 0) + m.ToolResults.Sum(r => r.Content?.Length ?? 0)) / 4;
+        var used = input + (completion?.OutputTokens ?? textLength / 4);
+
+        run.Conversation.UsedTokens += used;
+
+        await run.Db.AiConversations.Where(c => c.Id == run.Conversation.Id).ExecuteUpdateAsync(s => s.SetProperty(c => c.UsedTokens, c => c.UsedTokens + used), CancellationToken.None);
+    }
+
+    /// <summary>
+    /// The conversation as the model gets it. Messages are only ever added, so earlier parts stay as they were sent.
+    /// </summary>
+    private static async Task<List<AiMessage>> BuildMessagesAsync(Run run, CancellationToken cancellationToken)
+    {
+        var stored = await run.Db.AiConversationMessages.AsNoTracking().Where(m => m.ConversationId == run.Conversation.Id).OrderBy(m => m.Sequence).ToListAsync(cancellationToken);
+        var calls = (await run.Db.AiToolCalls.AsNoTracking().Where(c => c.ConversationId == run.Conversation.Id).OrderBy(c => c.Position).ToListAsync(cancellationToken)).ToLookup(c => c.MessageId);
+        var messages = new List<AiMessage>();
+        var lastAssistant = Guid.Empty;
+
+        foreach (var message in stored)
+        {
+            if (message.Role == AiConversationRole.Assistant)
+                lastAssistant = message.Id;
+
+            messages.Add(new AiMessage
+            {
+                Role = (AiMessageRole)message.Role,
+                Text = message.Text,
+                ToolCalls = message.Role == AiConversationRole.Assistant ? [.. calls[message.Id].Select(c => new Milvaion.Ai.AiToolCall(c.CallId, c.ToolName, c.Arguments))] : [],
+                ToolResults = message.Role == AiConversationRole.Tool ? [.. calls[lastAssistant].Select(c => new AiToolResult(c.CallId, c.ToolName, ResultFor(c), c.Status != AiToolCallStatus.Done))] : [],
+                ProviderContent = message.ProviderContent == null || message.ProviderContentType == null ? null : new AiProviderContent((AiProviderType)message.ProviderContentType, message.ProviderContent)
+            });
+        }
+
+        return messages;
+    }
+
+    private static string ResultFor(AiToolCall call) => call.Status switch
+    {
+        AiToolCallStatus.Done or AiToolCallStatus.Failed => call.Result,
+        AiToolCallStatus.Rejected => "The user refused this call. It was not run.",
+        AiToolCallStatus.Running => "The server stopped while the tool was running. Whether it did anything is unknown.",
+        _ => "The user did not confirm this call. It was not run."
+    };
+
+    private async Task<List<AiToolCall>> AddCallsAsync(Run run, AiConversationMessage message, IReadOnlyList<Milvaion.Ai.AiToolCall> asked, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        var calls = new List<AiToolCall>();
+
+        foreach (var item in asked)
+        {
+            var arguments = AssistantToolArguments.Normalize(item.Arguments);
+            var known = _tools.TryGetValue(item.Name ?? string.Empty, out var tool);
+
+            var refusal = !known ? "There is no such tool."
+                : arguments == null ? "The arguments are not a JSON object without repeated properties. Nothing was run."
+                : calls.Count >= _options.MaxToolCallsPerTurn ? "Too many calls at once. Nothing was run."
+                : null;
+
+            var call = new AiToolCall
+            {
+                Id = Guid.CreateVersion7(),
+                ProjectId = run.Conversation.ProjectId,
+                ConversationId = run.Conversation.Id,
+                MessageId = message.Id,
+                UserId = run.Conversation.UserId,
+                Position = calls.Count,
+                CallId = AiUsageRecorder.Limit(item.Id, 200),
+                ToolName = AiUsageRecorder.Limit(string.IsNullOrEmpty(item.Name) ? "unknown" : item.Name, 200),
+                Arguments = arguments ?? "{}",
+                // From the tool's code. Nothing in the conversation has a say in it.
+                NeedsConfirmation = known && !tool.IsReadOnly,
+                Status = refusal != null ? AiToolCallStatus.Failed : tool.IsReadOnly ? AiToolCallStatus.Queued : AiToolCallStatus.AwaitingConfirmation,
+                Result = refusal,
+                CreatedAt = now
+            };
+
+            call.ArgumentsHash = AssistantToolArguments.Hash(call.ToolName, call.Arguments, call.ConversationId, call.UserId, call.ProjectId);
+
+            if (call.Status == AiToolCallStatus.AwaitingConfirmation)
+                call.ExpiresAt = now.AddMinutes(_options.ConfirmationMinutes);
+
+            calls.Add(call);
+        }
+
+        run.Db.AiToolCalls.AddRange(calls);
+
+        await run.Db.SaveChangesAsync(cancellationToken);
+
+        return calls;
+    }
+
+    private async Task<AssistantToolResult> InvokeAsync(AiToolCall call, CancellationToken cancellationToken)
+    {
+        // The last word, whatever led here: a call that needs a confirmation has been decided, or it does not run.
+        if (!_tools.TryGetValue(call.ToolName, out var tool) || (!tool.IsReadOnly && (!call.NeedsConfirmation || call.DecidedAt == null || call.Status != AiToolCallStatus.Running)))
+            return new AssistantToolResult("The call is not allowed. It was not run.", true);
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+        timeout.CancelAfter(TimeSpan.FromSeconds(_options.ToolTimeoutSeconds));
+
+        AssistantToolResult result;
+
+        try
+        {
+            result = await tools.InvokeAsync(call.ToolName, call.Arguments, timeout.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new AssistantToolResult("The tool took too long. Whether it did anything is unknown.", true);
+        }
+
+        await masking.LearnAsync(call.ProjectId, result.Content, cancellationToken);
+
+        // Masked before it is cut: part of a secret would no longer match.
+        var content = masking.Mask(result.Content) ?? string.Empty;
+
+        if (content.Length > _options.MaxToolResultLength)
+            content = $"{content[.._options.MaxToolResultLength]}\n[cut off: {content.Length - _options.MaxToolResultLength} more characters; ask for less]";
+
+        return result with { Content = content };
+    }
+
+    /// <summary>
+    /// Ends what the last answer left open: calls nobody confirmed are dropped, and every call gets a result, which providers
+    /// require before the conversation can go on.
+    /// </summary>
+    private static async Task CloseOpenCallsAsync(Run run, CancellationToken cancellationToken)
+    {
+        var last = await run.Db.AiConversationMessages.AsNoTracking().Where(m => m.ConversationId == run.Conversation.Id).OrderByDescending(m => m.Sequence).FirstOrDefaultAsync(cancellationToken);
+
+        if (last?.Role != AiConversationRole.Assistant)
+            return;
+
+        await run.Db.AiToolCalls.Where(c => c.MessageId == last.Id && (c.Status == AiToolCallStatus.AwaitingConfirmation || c.Status == AiToolCallStatus.Queued))
+                                .ExecuteUpdateAsync(s => s.SetProperty(c => c.Status, AiToolCallStatus.Dropped), cancellationToken);
+
+        if (await run.Db.AiToolCalls.AnyAsync(c => c.MessageId == last.Id, cancellationToken))
+            await AddMessageAsync(run, AiConversationRole.Tool, null, null, cancellationToken);
+    }
+
+    private static async Task<AiConversationMessage> AddMessageAsync(Run run, AiConversationRole role, string text, AiProviderContent providerContent, CancellationToken cancellationToken)
+    {
+        var sequence = await run.Db.AiConversationMessages.Where(m => m.ConversationId == run.Conversation.Id).MaxAsync(m => (int?)m.Sequence, cancellationToken) ?? 0;
+
+        var message = new AiConversationMessage
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = run.Conversation.ProjectId,
+            ConversationId = run.Conversation.Id,
+            Sequence = sequence + 1,
+            Role = role,
+            Text = text,
+            ProviderContent = providerContent?.Json,
+            ProviderContentType = providerContent == null ? null : (AiConnectionProvider)providerContent.Provider,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        run.Db.AiConversationMessages.Add(message);
+
+        await run.Db.SaveChangesAsync(cancellationToken);
+        await run.Db.AiConversations.Where(c => c.Id == run.Conversation.Id).ExecuteUpdateAsync(s => s.SetProperty(c => c.UpdatedAt, DateTime.UtcNow), cancellationToken);
+
+        return message;
+    }
+
+    private async Task<AiConnection> GetConnectionAsync(Run run, Guid connectionId, CancellationToken cancellationToken)
+        => await run.Db.AiConnections.AsNoTracking().FirstOrDefaultAsync(c => c.Id == connectionId && c.ProjectId == projectContext.ProjectId && c.IsEnabled, cancellationToken)
+           ?? throw new AssistantException("Choose an AI connection.");
+
+    /// <summary>
+    /// Runs <paramref name="work"/> while no other request can work on the conversation.
+    /// </summary>
+    private static async Task HoldAsync(Run run, Func<Task> work, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+
+        var held = await run.Db.AiConversations.Where(c => c.Id == run.Conversation.Id && (c.BusyUntil == null || c.BusyUntil < now))
+                                               .ExecuteUpdateAsync(s => s.SetProperty(c => c.BusyUntil, now + _busyTime), cancellationToken);
+
+        if (held == 0)
+            throw new AssistantException("The assistant is still working on this conversation.");
+
+        try
+        {
+            // Read again: a request that ended just now may have used tokens.
+            run.Conversation = await run.Db.AiConversations.AsNoTracking().FirstAsync(c => c.Id == run.Conversation.Id, cancellationToken);
+
+            await work();
+        }
+        finally
+        {
+            await run.Db.AiConversations.Where(c => c.Id == run.Conversation.Id).ExecuteUpdateAsync(s => s.SetProperty(c => c.BusyUntil, (DateTime?)null), CancellationToken.None);
+        }
+    }
+
+    /// <summary>
+    /// Runs <paramref name="work"/> beside the reader of its events and turns errors into an event.
+    /// </summary>
+    private async IAsyncEnumerable<AssistantEventDto> RunAsync(Func<Run, CancellationToken, Task> work, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        // Bounded, so a slow reader slows the work down instead of filling the memory.
+        var channel = Channel.CreateBounded<AssistantEventDto>(256);
+
+        using var stopped = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+        var task = WorkAsync(work, channel.Writer, stopped.Token);
+
+        try
+        {
+            await foreach (var item in channel.Reader.ReadAllAsync(cancellationToken))
+                yield return item;
+        }
+        finally
+        {
+            await stopped.CancelAsync();
+            await task;
+        }
+    }
+
+    private async Task WorkAsync(Func<Run, CancellationToken, Task> work, ChannelWriter<AssistantEventDto> events, CancellationToken cancellationToken)
+    {
+        // Bookkeeping has a context of its own: tools use the request's.
+        await using var scope = scopeFactory.CreateAsyncScope();
+
+        try
+        {
+            if (projectContext.Kind != ProjectScopeKind.Resolved)
+                throw new AssistantException("Select a project first.");
+
+            await work(new Run { Db = Db(scope), Events = events }, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Stopped by the user, or the browser is gone.
+        }
+        catch (Exception ex)
+        {
+            if (ex is not (AssistantException or AiProviderException or SecretResolutionException))
+                _logger.Error(ex, "The assistant failed");
+
+            events.TryWrite(new AssistantEventDto
+            {
+                Type = "error",
+                // Some providers repeat the key in their error.
+                Text = ex is AssistantException or AiProviderException or SecretResolutionException ? masking.Mask(ex.Message) : "The assistant failed. The server log has the details."
+            });
+        }
+        finally
+        {
+            events.TryComplete();
+        }
+    }
+
+    private IQueryable<AiConversation> Conversations(MilvaionDbContext db, int userId) => db.AiConversations.AsNoTracking().Where(c => c.UserId == userId && c.ProjectId == projectContext.ProjectId);
+
+    private static MilvaionDbContext Db(AsyncServiceScope scope) => scope.ServiceProvider.GetRequiredService<MilvaionDbContext>();
+
+    private static AssistantToolCallDto ToDto(AiToolCall call) => new()
+    {
+        Id = call.Id,
+        Tool = call.ToolName,
+        Arguments = call.Arguments,
+        Hash = call.ArgumentsHash,
+        Status = call.Status == AiToolCallStatus.AwaitingConfirmation && call.ExpiresAt <= DateTime.UtcNow ? AiToolCallStatus.Dropped : call.Status,
+        ExpiresAt = call.ExpiresAt
+    };
+
+    private sealed class Run
+    {
+        public MilvaionDbContext Db { get; init; }
+        public ChannelWriter<AssistantEventDto> Events { get; init; }
+        public AiConversation Conversation { get; set; }
+        public AiConnection Connection { get; set; }
+    }
+
+    private sealed class AssistantException(string message) : Exception(message);
+}

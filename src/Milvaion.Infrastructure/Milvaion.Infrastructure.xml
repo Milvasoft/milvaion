@@ -1872,6 +1872,9 @@
         <member name="M:Milvaion.Infrastructure.Services.Ai.AiConnectionClient.CompleteAsync(Milvaion.Domain.AiConnection,Milvaion.Ai.AiCompletionRequest,Milvaion.Application.Interfaces.Ai.AiCallContext,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AiConnectionClient.StreamAsync(Milvaion.Domain.AiConnection,Milvaion.Ai.AiCompletionRequest,Milvaion.Application.Interfaces.Ai.AiCallContext,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Ai.AiJobConnectionExpander">
             <summary>
             Reads the connection of the job's own project and adds its settings to the job data.
@@ -1917,6 +1920,58 @@
         <member name="M:Milvaion.Infrastructure.Services.Ai.AiUsageRecorder.DedupeKey(System.Guid,Milvaion.Infrastructure.Services.Ai.AiUsageRecorder.WorkerResult)">
             <summary>
             The same delivery gives the same key; a rerun of the occurrence, which is another call, gives another one.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Ai.AssistantService">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.Ai.IAssistantService"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.Ai.IAssistantTools,Milvaion.Application.Interfaces.Ai.IAiConnectionClient,Milvaion.Application.Features.Ai.ProjectSecretMasking,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AssistantOptions},Microsoft.AspNetCore.Http.IHttpContextAccessor,Microsoft.Extensions.Logging.ILoggerFactory)">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.Ai.IAssistantService"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.ListAsync(System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.GetAsync(System.Int32,System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.DeleteAsync(System.Int32,System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.SendAsync(System.Int32,Milvaion.Application.Dtos.AiAssistantDtos.AssistantMessageRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.DecideAsync(System.Int32,Milvaion.Application.Dtos.AiAssistantDtos.AssistantDecisionRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.RunConfirmedAsync(Milvaion.Infrastructure.Services.Ai.AssistantService.Run,Milvaion.Domain.AiToolCall)">
+            <summary>
+            Runs a call the user confirmed, with the stored arguments and nothing the request brought.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.ContinueAsync(Milvaion.Infrastructure.Services.Ai.AssistantService.Run,System.Threading.CancellationToken)">
+            <summary>
+            Asks the model and runs read-only tools until it answers, needs a confirmation or reaches a limit.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.BuildMessagesAsync(Milvaion.Infrastructure.Services.Ai.AssistantService.Run,System.Threading.CancellationToken)">
+            <summary>
+            The conversation as the model gets it. Messages are only ever added, so earlier parts stay as they were sent.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.CloseOpenCallsAsync(Milvaion.Infrastructure.Services.Ai.AssistantService.Run,System.Threading.CancellationToken)">
+            <summary>
+            Ends what the last answer left open: calls nobody confirmed are dropped, and every call gets a result, which providers
+            require before the conversation can go on.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.HoldAsync(Milvaion.Infrastructure.Services.Ai.AssistantService.Run,System.Func{System.Threading.Tasks.Task},System.Threading.CancellationToken)">
+            <summary>
+            Runs <paramref name="work"/> while no other request can work on the conversation.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.RunAsync(System.Func{Milvaion.Infrastructure.Services.Ai.AssistantService.Run,System.Threading.CancellationToken,System.Threading.Tasks.Task},System.Threading.CancellationToken)">
+            <summary>
+            Runs <paramref name="work"/> beside the reader of its events and turns errors into an event.
             </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Alerting.AlertChannelBase`1">

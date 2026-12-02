@@ -1,4 +1,6 @@
 ﻿using Milvaion.Api.Mcp;
+using Milvaion.Api.Services;
+using Milvaion.Application.Interfaces.Ai;
 
 namespace Milvaion.Api.AppStartup;
 
@@ -19,6 +21,7 @@ public static class McpExtensions
     {
         services.AddHttpContextAccessor();
         services.AddScoped<McpPermissionGuard>();
+        services.AddScoped<IAssistantTools, AssistantTools>();
 
         services.AddMcpServer(options =>
         {

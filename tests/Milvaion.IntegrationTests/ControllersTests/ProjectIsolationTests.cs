@@ -707,6 +707,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         var call = _factory.AiClient.Calls.Single(c => c.Connection.ApiKey == key);
         call.Request.Prompt.Should().Be(prompt);
+        call.Request.Tools.Should().BeEmpty("the data is untrusted");
         call.Request.SystemPrompt.Should().Be(GetProperty(preview, "systemPrompt").GetString());
 
         var usage = await GetDbContext().AiUsages.SingleAsync(u => u.Operation == "failure-analysis");
@@ -728,6 +729,59 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         (await IsSuccessAsync(response)).Should().BeFalse();
         (await response.Content.ReadAsStringAsync()).Should().Contain(PermissionCatalog.ScheduledJobManagement.Detail).And.NotContain(_betaMarker);
+    }
+
+    [Fact]
+    public async Task Assistant_ShouldStayInItsProject_AndRefuseApiKeys()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        var alice = await LoginInProjectAsync("alice", ProjectDefaults.DefaultProjectSlug);
+        var answer = _factory.AiClient.Answer;
+        var connectionId = (await GetDbContext().AiConnections.SingleAsync(c => c.ProjectId == _beta.ProjectId)).Id;
+
+        await GetDbContext().AiConnections.Where(c => c.Id == connectionId).ExecuteUpdateAsync(s => s.SetProperty(c => c.SecretName, (string)null));
+
+        try
+        {
+            // The model asks for a job of the other project, then for its own.
+            string[] results = null;
+            var turn = 0;
+
+            _factory.AiClient.Answer = (_, request) =>
+            {
+                results = [.. request.Messages.SelectMany(m => m.ToolResults).Select(r => r.Content)];
+
+                return turn++ switch
+                {
+                    0 => new AiCompletion { StopReason = "tool_use", ToolCalls = [new Milvaion.Ai.AiToolCall("1", "get_job", JsonSerializer.Serialize(new { jobId = _alpha.JobId })), new Milvaion.Ai.AiToolCall("2", "get_job", JsonSerializer.Serialize(new { jobId = _beta.JobId }))] },
+                    _ => new AiCompletion { Text = "done", StopReason = "end" }
+                };
+            };
+
+            var body = await (await bob.PostAsJsonAsync($"{_baseUrl}/aiassistant/messages", new { ConnectionId = connectionId, Text = "read both" })).Content.ReadAsStringAsync();
+
+            body.Should().Contain("\"reason\":\"end\"");
+            results.Should().HaveCount(2);
+            results[0].Should().NotContain(_alphaMarker);
+            results[1].Should().Contain(_betaMarker);
+
+            // Neither the connection nor the conversation works from another project.
+            (await (await alice.PostAsJsonAsync($"{_baseUrl}/aiassistant/messages", new { ConnectionId = connectionId, Text = "hi" })).Content.ReadAsStringAsync()).Should().Contain("\"type\":\"error\"");
+            (await alice.GetStringAsync($"{_baseUrl}/aiassistant/conversations")).Should().NotContain("read both");
+            (await bob.GetStringAsync($"{_baseUrl}/aiassistant/conversations")).Should().Contain("read both");
+
+            var client = _factory.CreateClient();
+            client.DefaultRequestHeaders.Add(MessageConstant.ApiKey, await CreateApiKeyInBetaAsync());
+            turn = 1;
+
+            (await IsSuccessAsync(await client.GetAsync($"{_baseUrl}/aiassistant/conversations"))).Should().BeFalse();
+            (await (await client.PostAsJsonAsync($"{_baseUrl}/aiassistant/messages", new { ConnectionId = connectionId, Text = "hi" })).Content.ReadAsStringAsync()).Should().NotContain("\"type\":\"text\"");
+            (await GetDbContext().AiConversations.CountAsync(c => c.ProjectId == _beta.ProjectId)).Should().Be(1, "bob's only");
+        }
+        finally
+        {
+            _factory.AiClient.Answer = answer;
+        }
     }
 
     [Fact]

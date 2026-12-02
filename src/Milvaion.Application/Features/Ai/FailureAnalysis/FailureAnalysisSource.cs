@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Milvaion.Application.Interfaces.Secrets;
 using System.Text;
 
 namespace Milvaion.Application.Features.Ai.FailureAnalysis;
@@ -7,7 +6,7 @@ namespace Milvaion.Application.Features.Ai.FailureAnalysis;
 /// <summary>
 /// Collects and masks the data of a failed execution.
 /// </summary>
-public class FailureAnalysisSource(IMilvaionDbContextAccessor dbContextAccessor, ISecretResolver secretResolver, ISecretMasker secretMasker)
+public class FailureAnalysisSource(IMilvaionDbContextAccessor dbContextAccessor, ProjectSecretMasking masking)
 {
     private const int _maxLogs = 200;
 
@@ -68,7 +67,7 @@ public class FailureAnalysisSource(IMilvaionDbContextAccessor dbContextAccessor,
                                   .Select(l => new { l.Timestamp, l.Level, l.Message })
                                   .ToListAsync(cancellationToken);
 
-        await RegisterSecretsAsync(occurrence.ProjectId, jobData, cancellationToken);
+        await masking.LearnAsync(occurrence.ProjectId, jobData, cancellationToken);
 
         var execution = new StringBuilder();
 
@@ -85,34 +84,13 @@ public class FailureAnalysisSource(IMilvaionDbContextAccessor dbContextAccessor,
         {
             Prompt = FailureAnalysisPrompt.Build(
             [
-                ("execution", secretMasker.Mask(execution.ToString()), 2_000, false),
-                ("exception", secretMasker.Mask(occurrence.Exception), 8_000, false),
-                ("job data", secretMasker.Mask(jobData), 8_000, false),
-                ("result", secretMasker.Mask(occurrence.Result), 8_000, false),
-                ("logs", secretMasker.Mask(logText), 24_000, true)
+                ("execution", masking.Mask(execution.ToString()), 2_000, false),
+                ("exception", masking.Mask(occurrence.Exception), 8_000, false),
+                ("job data", masking.Mask(jobData), 8_000, false),
+                ("result", masking.Mask(occurrence.Result), 8_000, false),
+                ("logs", masking.Mask(logText), 24_000, true)
             ])
         };
-    }
-
-    /// <summary>
-    /// The masker knows only values this instance resolved lately. Reading the project's secrets and those of the job again
-    /// makes sure it knows all of them, whichever instance dispatched the job and however long ago.
-    /// </summary>
-    private async Task RegisterSecretsAsync(int projectId, string jobData, CancellationToken cancellationToken)
-    {
-        var names = await dbContextAccessor.GetDbContext().Set<ProjectSecret>().Where(s => s.ProjectId == projectId).Select(s => s.Name).ToListAsync(cancellationToken);
-
-        foreach (var reference in names.Select(n => $"db:{n}").Concat(SecretReferences.Find(jobData)).Distinct())
-        {
-            try
-            {
-                await secretResolver.ResolveAsync(SecretReferences.Format(reference), projectId, cancellationToken);
-            }
-            catch (SecretResolutionException)
-            {
-                // Deleted or unreachable: its value is not known here. Values were also masked when the run reported them.
-            }
-        }
     }
 }
 

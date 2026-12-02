@@ -39,6 +39,7 @@ public class OpenAiProvider : IAiProvider
         return new AiCompletion
         {
             Text = text,
+            ToolCalls = [.. completion.ToolCalls.Select(c => new AiToolCall(c.Id, c.FunctionName, AiPromptHelper.EmptyObjectIfBlank(c.FunctionArguments?.ToString())))],
             Model = completion.Model,
             StopReason = NormalizeFinishReason(completion.FinishReason),
             InputTokens = completion.Usage?.InputTokenCount,
@@ -52,6 +53,7 @@ public class OpenAiProvider : IAiProvider
 
         var text = new StringBuilder();
         var refusal = new StringBuilder();
+        var toolCalls = new SortedDictionary<int, (string Id, string Name, StringBuilder Arguments)>();
         string model = null, stopReason = null;
         long? inputTokens = null, outputTokens = null;
 
@@ -67,6 +69,15 @@ public class OpenAiProvider : IAiProvider
 
             if (update.Usage is { } usage)
                 (inputTokens, outputTokens) = (usage.InputTokenCount, usage.OutputTokenCount);
+
+            foreach (var call in update.ToolCallUpdates)
+            {
+                if (!toolCalls.TryGetValue(call.Index, out var known))
+                    known = (null, null, new StringBuilder());
+
+                known.Arguments.Append(call.FunctionArgumentsUpdate?.ToString());
+                toolCalls[call.Index] = (known.Id ?? call.ToolCallId, known.Name ?? call.FunctionName, known.Arguments);
+            }
 
             foreach (var part in update.ContentUpdate)
             {
@@ -87,6 +98,7 @@ public class OpenAiProvider : IAiProvider
             Completion = new AiCompletion
             {
                 Text = text.ToString(),
+                ToolCalls = [.. toolCalls.Values.Select(c => new AiToolCall(c.Id, c.Name, AiPromptHelper.EmptyObjectIfBlank(c.Arguments.ToString())))],
                 Model = model,
                 StopReason = stopReason,
                 InputTokens = inputTokens,
@@ -111,13 +123,17 @@ public class OpenAiProvider : IAiProvider
         if (!string.IsNullOrWhiteSpace(system))
             messages.Add(new SystemChatMessage(system));
 
-        messages.Add(new UserChatMessage(request.Prompt));
+        foreach (var message in request.Conversation())
+            messages.AddRange(ToMessages(message));
 
         var options = new ChatCompletionOptions
         {
             MaxOutputTokenCount = request.MaxTokens,
             Temperature = request.Temperature is { } t ? (float)t : null,
         };
+
+        foreach (var tool in request.Tools)
+            options.Tools.Add(ChatTool.CreateFunctionTool(tool.Name, tool.Description, BinaryData.FromString(tool.InputSchema)));
 
         if (request.JsonOutput)
             options.ResponseFormat = ChatResponseFormat.CreateJsonObjectFormat();
@@ -126,6 +142,25 @@ public class OpenAiProvider : IAiProvider
             options.ReasoningEffortLevel = effort;
 
         return (openAiClient.GetChatClient(request.Model), messages, options);
+    }
+
+    private static IEnumerable<ChatMessage> ToMessages(AiMessage message)
+    {
+        if (message.Role == AiMessageRole.User)
+            return [new UserChatMessage(message.Text)];
+
+        if (message.Role == AiMessageRole.Tool)
+            return message.ToolResults.Select(r => new ToolChatMessage(r.CallId, r.Content ?? string.Empty));
+
+        if (message.ToolCalls.Count == 0)
+            return [new AssistantChatMessage(message.Text ?? string.Empty)];
+
+        var assistant = new AssistantChatMessage(message.ToolCalls.Select(c => ChatToolCall.CreateFunctionToolCall(c.Id, c.Name, BinaryData.FromString(AiPromptHelper.EmptyObjectIfBlank(c.Arguments)))));
+
+        if (!string.IsNullOrEmpty(message.Text))
+            assistant.Content.Add(ChatMessageContentPart.CreateTextPart(message.Text));
+
+        return [assistant];
     }
 
     private static AiProviderException MapError(Exception exception) => exception switch
@@ -140,6 +175,7 @@ public class OpenAiProvider : IAiProvider
         ChatFinishReason.Stop => "end",
         ChatFinishReason.Length => "max_tokens",
         ChatFinishReason.ContentFilter => "refusal",
+        ChatFinishReason.ToolCalls => "tool_use",
         var other => other.ToString()
     };
 

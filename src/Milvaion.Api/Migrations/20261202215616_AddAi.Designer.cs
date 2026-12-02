@@ -15,8 +15,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Milvaion.Api.Migrations;
 
 [DbContext(typeof(MilvaionDbContext))]
-[Migration("20261202214628_AddAi")]
-partial class _20261202214628_AddAi
+[Migration("20261202215616_AddAi")]
+partial class _20261202215616_AddAi
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -181,6 +181,146 @@ partial class _20261202214628_AddAi
                     .IsUnique();
 
                 b.ToTable("AiConnections");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiConversation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("BusyUntil")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Title")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<long>("UsedTokens")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId");
+
+                b.HasIndex("UserId", "ProjectId", "UpdatedAt");
+
+                b.ToTable("AiConversations");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiConversationMessage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("ConversationId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ProviderContent")
+                    .HasColumnType("text");
+
+                b.Property<int?>("ProviderContentType")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Role")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Sequence")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Text")
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ConversationId", "Sequence")
+                    .IsUnique();
+
+                b.ToTable("AiConversationMessages");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiToolCall", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Arguments")
+                    .HasColumnType("text");
+
+                b.Property<string>("ArgumentsHash")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("CallId")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<Guid>("ConversationId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("DecidedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("MessageId")
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("NeedsConfirmation")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Result")
+                    .HasColumnType("text");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ToolName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ConversationId");
+
+                b.HasIndex("MessageId", "Position")
+                    .IsUnique();
+
+                b.ToTable("AiToolCalls");
             });
 
         modelBuilder.Entity("Milvaion.Domain.AiUsage", b =>
@@ -1980,6 +2120,39 @@ partial class _20261202214628_AddAi
                     .WithMany()
                     .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiConversation", b =>
+            {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Milvaion.Domain.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiConversationMessage", b =>
+            {
+                b.HasOne("Milvaion.Domain.AiConversation", null)
+                    .WithMany()
+                    .HasForeignKey("ConversationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiToolCall", b =>
+            {
+                b.HasOne("Milvaion.Domain.AiConversation", null)
+                    .WithMany()
+                    .HasForeignKey("ConversationId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 

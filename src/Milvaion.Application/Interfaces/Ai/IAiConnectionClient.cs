@@ -15,6 +15,14 @@ public interface IAiConnectionClient
     /// <exception cref="AiProviderException">The provider rejected the request or could not be reached.</exception>
     /// <exception cref="SecretResolutionException">The key could not be read, the connection is disabled or a budget refuses the call.</exception>
     Task<AiCompletion> CompleteAsync(AiConnection connection, AiCompletionRequest request, AiCallContext context, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Makes the call and streams the answer. A call that is broken off is recorded with an unknown cost, since the provider
+    /// charges for what it has written by then.
+    /// </summary>
+    /// <exception cref="AiProviderException">The provider rejected the request or could not be reached.</exception>
+    /// <exception cref="SecretResolutionException">The key could not be read, the connection is disabled or a budget refuses the call.</exception>
+    IAsyncEnumerable<AiStreamEvent> StreamAsync(AiConnection connection, AiCompletionRequest request, AiCallContext context, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

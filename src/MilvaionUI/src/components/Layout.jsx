@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react'
 import PropTypes from 'prop-types'
 import Icon from './Icon'
 import NotificationPanel from './NotificationPanel'
+import Assistant from './Assistant'
 import authService from '../services/authService'
 import signalRService from '../services/signalRService'
 import { useBranding } from '../contexts/BrandingContext'
@@ -477,6 +478,7 @@ const { title: brandingTitle } = useBranding()
         {children}
       </main>
       <NotificationPanel isOpen={isNotificationOpen} onClose={handleNotificationClose} />
+      <Assistant />
     </div>
   )
 }

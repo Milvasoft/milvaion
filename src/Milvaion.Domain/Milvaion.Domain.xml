@@ -137,6 +137,172 @@
             A disabled connection is refused wherever it is used.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.AiConversation">
+            <summary>
+            A conversation of one user with the assistant, in one project. Nobody else can read or continue it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversation.ProjectId">
+            <summary>
+            Id of the project the tools work in.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversation.UserId">
+            <summary>
+            The user it belongs to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversation.Title">
+            <summary>
+            First words of the first message.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversation.CreatedAt">
+            <summary>
+            When it started (UTC).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversation.UpdatedAt">
+            <summary>
+            When something was last said (UTC).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversation.UsedTokens">
+            <summary>
+            Tokens used so far, estimated where the provider reported none.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversation.BusyUntil">
+            <summary>
+            Until when a request is working on it (UTC), so that two cannot at once.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.AiConversationMessage">
+            <summary>
+            One message of a conversation.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversationMessage.ProjectId">
+            <summary>
+            Id of the project of the conversation.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversationMessage.ConversationId">
+            <summary>
+            The conversation.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversationMessage.Sequence">
+            <summary>
+            Place in the conversation.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversationMessage.Role">
+            <summary>
+            Who it is from.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversationMessage.Text">
+            <summary>
+            The text.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversationMessage.ProviderContentType">
+            <summary>
+            Provider type <see cref="P:Milvaion.Domain.AiConversationMessage.ProviderContent"/> belongs to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversationMessage.ProviderContent">
+            <summary>
+            An assistant message as the provider sent it. Sent back to the same provider type only, never to the browser.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversationMessage.CreatedAt">
+            <summary>
+            When it was said (UTC).
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.AiToolCall">
+            <summary>
+            A tool call the assistant asked for. A call that is not read-only runs only after the user who owns the conversation
+            confirmed exactly these arguments, once.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.ProjectId">
+            <summary>
+            Id of the project of the conversation.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.ConversationId">
+            <summary>
+            The conversation.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.MessageId">
+            <summary>
+            The assistant message that asked for the call.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.UserId">
+            <summary>
+            The user who may confirm it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.Position">
+            <summary>
+            Place among the calls of the message.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.CallId">
+            <summary>
+            Id the provider gave the call.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.ToolName">
+            <summary>
+            Name of the tool.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.Arguments">
+            <summary>
+            The arguments, as they are shown and run.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.ArgumentsHash">
+            <summary>
+            Hash over the tool, the arguments, the conversation, the user and the project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.NeedsConfirmation">
+            <summary>
+            Whether the call needs a confirmation. Decided from the tool alone when the call is stored.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.Status">
+            <summary>
+            State of the call.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.CreatedAt">
+            <summary>
+            When it was asked for (UTC).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.ExpiresAt">
+            <summary>
+            Until when it can be confirmed (UTC).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.DecidedAt">
+            <summary>
+            When the user decided (UTC).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.Result">
+            <summary>
+            What the tool answered.
+            </summary>
+        </member>
         <member name="T:Milvaion.Domain.AiUsage">
             <summary>
             One AI call that was answered: its tokens and, when the prices were known, its cost.
@@ -449,6 +615,46 @@
         </member>
         <member name="F:Milvaion.Domain.Enums.AiConnectionProvider.OpenAICompatible">
             <summary>An OpenAI-compatible API at its own base URL.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.AiConversationRole">
+            <summary>
+            Who a stored conversation message is from. The values match <c>Milvaion.Ai.AiMessageRole</c>.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiConversationRole.User">
+            <summary>The user.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiConversationRole.Assistant">
+            <summary>The model.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiConversationRole.Tool">
+            <summary>Results of tool calls.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.AiToolCallStatus">
+            <summary>
+            State of a tool call of the assistant.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiToolCallStatus.Queued">
+            <summary>A read-only call that has not run yet.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiToolCallStatus.AwaitingConfirmation">
+            <summary>Waits for the user's confirmation.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiToolCallStatus.Running">
+            <summary>Is running, or was running when the server stopped.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiToolCallStatus.Done">
+            <summary>Has run.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiToolCallStatus.Failed">
+            <summary>Ran and failed.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiToolCallStatus.Rejected">
+            <summary>The user refused it.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiToolCallStatus.Dropped">
+            <summary>Was not confirmed in time, or the conversation went on without it.</summary>
         </member>
         <member name="T:Milvaion.Domain.Enums.AiUsageSource">
             <summary>

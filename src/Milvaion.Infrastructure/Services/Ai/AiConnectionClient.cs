@@ -7,6 +7,7 @@ using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Domain;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Milvaion.Sdk.Utils;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 
 namespace Milvaion.Infrastructure.Services.Ai;
@@ -19,6 +20,40 @@ public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver
     /// <inheritdoc/>
     public async Task<AiCompletion> CompleteAsync(AiConnection connection, AiCompletionRequest request, AiCallContext context, CancellationToken cancellationToken = default)
     {
+        var config = await PrepareAsync(connection, context, cancellationToken);
+        var completion = await client.CompleteAsync(config, request, cancellationToken);
+
+        await RecordAsync(connection, request, completion, context);
+
+        return completion;
+    }
+
+    /// <inheritdoc/>
+    public async IAsyncEnumerable<AiStreamEvent> StreamAsync(AiConnection connection, AiCompletionRequest request, AiCallContext context, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        var config = await PrepareAsync(connection, context, cancellationToken);
+        var answered = false;
+        AiCompletion completion = null;
+
+        try
+        {
+            await foreach (var item in client.StreamAsync(config, request, cancellationToken))
+            {
+                answered = true;
+                completion = item.Completion ?? completion;
+
+                yield return item;
+            }
+        }
+        finally
+        {
+            if (completion != null || answered)
+                await RecordAsync(connection, request, completion ?? new AiCompletion(), context);
+        }
+    }
+
+    private async Task<AiProviderConfig> PrepareAsync(AiConnection connection, AiCallContext context, CancellationToken cancellationToken)
+    {
         if (!connection.IsEnabled && !context.AllowDisabled)
             throw new AiConnectionException($"The AI connection '{connection.Name}' is disabled.");
 
@@ -28,8 +63,11 @@ public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver
 
         config.TimeoutSeconds = context.TimeoutSeconds;
 
-        var completion = await client.CompleteAsync(config, request, cancellationToken);
+        return config;
+    }
 
+    private async Task RecordAsync(AiConnection connection, AiCompletionRequest request, AiCompletion completion, AiCallContext context)
+    {
         try
         {
             // The call is paid for: a caller that goes away now must not stop it from being counted.
@@ -39,8 +77,6 @@ public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver
         {
             _logger.Error(ex, "Usage of an AI call through connection {Connection} could not be stored", connection.Name);
         }
-
-        return completion;
     }
 
     private static AiUsage ToUsage(AiConnection connection, AiCompletionRequest request, AiCompletion completion, AiCallContext context) => new()

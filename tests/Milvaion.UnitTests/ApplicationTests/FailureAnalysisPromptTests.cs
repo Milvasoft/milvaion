@@ -36,8 +36,7 @@ public class FailureAnalysisPromptTests
     }
 
     [Fact]
-    public void Request_ShouldHaveNowhereToPutTools()
-        => typeof(AiCompletionRequest).GetProperties().Select(p => p.Name).Should().NotContain(n => n.Contains("Tool"), "the call must be given no tools; revisit this feature when tools are added");
+    public void Request_ShouldHaveNoToolsUnlessTheyAreGiven() => new AiCompletionRequest().Tools.Should().BeEmpty();
 
     [Fact]
     public void SameData_ShouldGiveTheSameHash_AndOtherDataAnother()

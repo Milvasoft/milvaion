@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Milvaion.Api.Migrations;
 
 /// <inheritdoc />
-public partial class _20261202214628_AddAi : Migration
+public partial class _20261202215616_AddAi : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -74,6 +74,36 @@ public partial class _20261202214628_AddAi : Migration
             });
 
         migrationBuilder.CreateTable(
+            name: "AiConversations",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                ProjectId = table.Column<int>(type: "integer", nullable: false),
+                UserId = table.Column<int>(type: "integer", nullable: false),
+                Title = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                UsedTokens = table.Column<long>(type: "bigint", nullable: false),
+                BusyUntil = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_AiConversations", x => x.Id);
+                table.ForeignKey(
+                    name: "FK_AiConversations_Projects_ProjectId",
+                    column: x => x.ProjectId,
+                    principalTable: "Projects",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Restrict);
+                table.ForeignKey(
+                    name: "FK_AiConversations_Users_UserId",
+                    column: x => x.UserId,
+                    principalTable: "Users",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
             name: "AiUsages",
             columns: table => new
             {
@@ -109,6 +139,63 @@ public partial class _20261202214628_AddAi : Migration
                     onDelete: ReferentialAction.Restrict);
             });
 
+        migrationBuilder.CreateTable(
+            name: "AiConversationMessages",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                ProjectId = table.Column<int>(type: "integer", nullable: false),
+                ConversationId = table.Column<Guid>(type: "uuid", nullable: false),
+                Sequence = table.Column<int>(type: "integer", nullable: false),
+                Role = table.Column<int>(type: "integer", nullable: false),
+                Text = table.Column<string>(type: "text", nullable: true),
+                ProviderContentType = table.Column<int>(type: "integer", nullable: true),
+                ProviderContent = table.Column<string>(type: "text", nullable: true),
+                CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_AiConversationMessages", x => x.Id);
+                table.ForeignKey(
+                    name: "FK_AiConversationMessages_AiConversations_ConversationId",
+                    column: x => x.ConversationId,
+                    principalTable: "AiConversations",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "AiToolCalls",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                ProjectId = table.Column<int>(type: "integer", nullable: false),
+                ConversationId = table.Column<Guid>(type: "uuid", nullable: false),
+                MessageId = table.Column<Guid>(type: "uuid", nullable: false),
+                UserId = table.Column<int>(type: "integer", nullable: false),
+                Position = table.Column<int>(type: "integer", nullable: false),
+                CallId = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                ToolName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                Arguments = table.Column<string>(type: "text", nullable: true),
+                ArgumentsHash = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
+                NeedsConfirmation = table.Column<bool>(type: "boolean", nullable: false),
+                Status = table.Column<int>(type: "integer", nullable: false),
+                CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                ExpiresAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                DecidedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                Result = table.Column<string>(type: "text", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_AiToolCalls", x => x.Id);
+                table.ForeignKey(
+                    name: "FK_AiToolCalls_AiConversations_ConversationId",
+                    column: x => x.ConversationId,
+                    principalTable: "AiConversations",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
         migrationBuilder.CreateIndex(
             name: "IX_AiBudgets_ProjectId",
             table: "AiBudgets",
@@ -118,6 +205,33 @@ public partial class _20261202214628_AddAi : Migration
             name: "IX_AiConnections_ProjectId_Name",
             table: "AiConnections",
             columns: new[] { "ProjectId", "Name" },
+            unique: true);
+
+        migrationBuilder.CreateIndex(
+            name: "IX_AiConversationMessages_ConversationId_Sequence",
+            table: "AiConversationMessages",
+            columns: new[] { "ConversationId", "Sequence" },
+            unique: true);
+
+        migrationBuilder.CreateIndex(
+            name: "IX_AiConversations_ProjectId",
+            table: "AiConversations",
+            column: "ProjectId");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_AiConversations_UserId_ProjectId_UpdatedAt",
+            table: "AiConversations",
+            columns: new[] { "UserId", "ProjectId", "UpdatedAt" });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_AiToolCalls_ConversationId",
+            table: "AiToolCalls",
+            column: "ConversationId");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_AiToolCalls_MessageId_Position",
+            table: "AiToolCalls",
+            columns: new[] { "MessageId", "Position" },
             unique: true);
 
         migrationBuilder.CreateIndex(
@@ -152,6 +266,15 @@ public partial class _20261202214628_AddAi : Migration
             name: "AiConnections");
 
         migrationBuilder.DropTable(
+            name: "AiConversationMessages");
+
+        migrationBuilder.DropTable(
+            name: "AiToolCalls");
+
+        migrationBuilder.DropTable(
             name: "AiUsages");
+
+        migrationBuilder.DropTable(
+            name: "AiConversations");
     }
 }

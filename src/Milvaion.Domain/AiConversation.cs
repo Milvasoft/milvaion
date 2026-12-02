@@ -1,0 +1,189 @@
+using Microsoft.EntityFrameworkCore;
+using Milvaion.Domain.Enums;
+using Milvasoft.Core.EntityBases.Concrete;
+using Milvasoft.Milvaion.Sdk.Domain;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace Milvaion.Domain;
+
+/// <summary>
+/// A conversation of one user with the assistant, in one project. Nobody else can read or continue it.
+/// </summary>
+[Table(TableNames.AiConversations)]
+[Index(nameof(UserId), nameof(ProjectId), nameof(UpdatedAt))]
+public class AiConversation : BaseEntity<Guid>, IProjectScoped
+{
+    /// <summary>
+    /// Id of the project the tools work in.
+    /// </summary>
+    public int ProjectId { get; set; }
+
+    /// <summary>
+    /// The user it belongs to.
+    /// </summary>
+    public int UserId { get; set; }
+
+    /// <summary>
+    /// First words of the first message.
+    /// </summary>
+    [MaxLength(200)]
+    public string Title { get; set; }
+
+    /// <summary>
+    /// When it started (UTC).
+    /// </summary>
+    public DateTime CreatedAt { get; set; }
+
+    /// <summary>
+    /// When something was last said (UTC).
+    /// </summary>
+    public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
+    /// Tokens used so far, estimated where the provider reported none.
+    /// </summary>
+    public long UsedTokens { get; set; }
+
+    /// <summary>
+    /// Until when a request is working on it (UTC), so that two cannot at once.
+    /// </summary>
+    public DateTime? BusyUntil { get; set; }
+}
+
+/// <summary>
+/// One message of a conversation.
+/// </summary>
+[Table(TableNames.AiConversationMessages)]
+[Index(nameof(ConversationId), nameof(Sequence), IsUnique = true)]
+public class AiConversationMessage : BaseEntity<Guid>, IProjectScoped
+{
+    /// <summary>
+    /// Id of the project of the conversation.
+    /// </summary>
+    public int ProjectId { get; set; }
+
+    /// <summary>
+    /// The conversation.
+    /// </summary>
+    public Guid ConversationId { get; set; }
+
+    /// <summary>
+    /// Place in the conversation.
+    /// </summary>
+    public int Sequence { get; set; }
+
+    /// <summary>
+    /// Who it is from.
+    /// </summary>
+    public AiConversationRole Role { get; set; }
+
+    /// <summary>
+    /// The text.
+    /// </summary>
+    public string Text { get; set; }
+
+    /// <summary>
+    /// Provider type <see cref="ProviderContent"/> belongs to.
+    /// </summary>
+    public AiConnectionProvider? ProviderContentType { get; set; }
+
+    /// <summary>
+    /// An assistant message as the provider sent it. Sent back to the same provider type only, never to the browser.
+    /// </summary>
+    public string ProviderContent { get; set; }
+
+    /// <summary>
+    /// When it was said (UTC).
+    /// </summary>
+    public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>
+/// A tool call the assistant asked for. A call that is not read-only runs only after the user who owns the conversation
+/// confirmed exactly these arguments, once.
+/// </summary>
+[Table(TableNames.AiToolCalls)]
+[Index(nameof(MessageId), nameof(Position), IsUnique = true)]
+[Index(nameof(ConversationId))]
+public class AiToolCall : BaseEntity<Guid>, IProjectScoped
+{
+    /// <summary>
+    /// Id of the project of the conversation.
+    /// </summary>
+    public int ProjectId { get; set; }
+
+    /// <summary>
+    /// The conversation.
+    /// </summary>
+    public Guid ConversationId { get; set; }
+
+    /// <summary>
+    /// The assistant message that asked for the call.
+    /// </summary>
+    public Guid MessageId { get; set; }
+
+    /// <summary>
+    /// The user who may confirm it.
+    /// </summary>
+    public int UserId { get; set; }
+
+    /// <summary>
+    /// Place among the calls of the message.
+    /// </summary>
+    public int Position { get; set; }
+
+    /// <summary>
+    /// Id the provider gave the call.
+    /// </summary>
+    [MaxLength(200)]
+    public string CallId { get; set; }
+
+    /// <summary>
+    /// Name of the tool.
+    /// </summary>
+    [Required]
+    [MaxLength(200)]
+    public string ToolName { get; set; }
+
+    /// <summary>
+    /// The arguments, as they are shown and run.
+    /// </summary>
+    public string Arguments { get; set; }
+
+    /// <summary>
+    /// Hash over the tool, the arguments, the conversation, the user and the project.
+    /// </summary>
+    [MaxLength(64)]
+    public string ArgumentsHash { get; set; }
+
+    /// <summary>
+    /// Whether the call needs a confirmation. Decided from the tool alone when the call is stored.
+    /// </summary>
+    public bool NeedsConfirmation { get; set; }
+
+    /// <summary>
+    /// State of the call.
+    /// </summary>
+    public AiToolCallStatus Status { get; set; }
+
+    /// <summary>
+    /// When it was asked for (UTC).
+    /// </summary>
+    public DateTime CreatedAt { get; set; }
+
+    /// <summary>
+    /// Until when it can be confirmed (UTC).
+    /// </summary>
+    public DateTime? ExpiresAt { get; set; }
+
+    /// <summary>
+    /// When the user decided (UTC).
+    /// </summary>
+    public DateTime? DecidedAt { get; set; }
+
+    /// <summary>
+    /// What the tool answered.
+    /// </summary>
+    public string Result { get; set; }
+}

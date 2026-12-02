@@ -69,6 +69,11 @@ public static partial class AiPromptHelper
     /// </summary>
     public static bool IsTransientStatus(int statusCode) => statusCode is 408 or 409 or 429 || statusCode >= 500;
 
+    /// <summary>
+    /// Tool arguments, with nothing written as an empty object.
+    /// </summary>
+    internal static string EmptyObjectIfBlank(string json) => string.IsNullOrWhiteSpace(json) ? "{}" : json;
+
     private static bool TryParse(string json, out JsonNode node)
     {
         try

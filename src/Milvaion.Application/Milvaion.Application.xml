@@ -1182,6 +1182,130 @@
             Timestamp of health check
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Dtos.AiAssistantDtos.AssistantSettingsDto">
+            <summary>
+            What the panel needs to start.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantSettingsDto.Connections">
+            <summary>The connections that can be picked.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantSettingsDto.MaxMessageLength">
+            <summary>Length of a message.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.AiAssistantDtos.AssistantConversationDto">
+            <summary>
+            A conversation.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantConversationDto.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantConversationDto.Title">
+            <summary>First words of the first message.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantConversationDto.UpdatedAt">
+            <summary>When something was last said (UTC).</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.AiAssistantDtos.AssistantConversationDetailDto">
+            <summary>
+            A conversation with its messages.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantConversationDetailDto.Messages">
+            <summary>The messages, oldest first.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.AiAssistantDtos.AssistantMessageDto">
+            <summary>
+            A message. Show the text as plain text only.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantMessageDto.Role">
+            <summary>Who it is from.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantMessageDto.Text">
+            <summary>The text.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantMessageDto.ToolCalls">
+            <summary>The tool calls the assistant asked for in it.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.AiAssistantDtos.AssistantToolCallDto">
+            <summary>
+            A tool call.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantToolCallDto.Id">
+            <summary>Id, to decide on it.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantToolCallDto.Tool">
+            <summary>Name of the tool.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantToolCallDto.Arguments">
+            <summary>The exact arguments, a JSON object.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantToolCallDto.Hash">
+            <summary>Identifies tool and arguments; sent back with the decision.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantToolCallDto.Status">
+            <summary>State.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantToolCallDto.ExpiresAt">
+            <summary>Until when it can be confirmed (UTC).</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.AiAssistantDtos.AssistantMessageRequest">
+            <summary>
+            Something to say.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantMessageRequest.ConversationId">
+            <summary>The conversation, or null to start one.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantMessageRequest.ConnectionId">
+            <summary>The connection to use.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantMessageRequest.Text">
+            <summary>The message.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.AiAssistantDtos.AssistantDecisionRequest">
+            <summary>
+            A decision on one tool call.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantDecisionRequest.ConversationId">
+            <summary>The conversation.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantDecisionRequest.ConnectionId">
+            <summary>The connection to go on with.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantDecisionRequest.CallId">
+            <summary>The call.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantDecisionRequest.Hash">
+            <summary>Hash of the tool and arguments the user saw.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantDecisionRequest.Approve">
+            <summary>True to run it, false to refuse it.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.AiAssistantDtos.AssistantEventDto">
+            <summary>
+            One event of a streamed answer.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantEventDto.Type">
+            <summary><c>conversation</c>, <c>text</c>, <c>tool</c>, <c>confirm</c>, <c>done</c> or <c>error</c>.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantEventDto.ConversationId">
+            <summary>Id of the conversation, on <c>conversation</c>.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantEventDto.Text">
+            <summary>Text, on <c>text</c>; the message, on <c>error</c>.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantEventDto.Call">
+            <summary>The call, on <c>tool</c> and <c>confirm</c>.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantEventDto.Reason">
+            <summary>Why the answer ended, on <c>done</c>: <c>end</c>, <c>confirm</c>, <c>max_tokens</c> or <c>turns</c>.</summary>
+        </member>
         <member name="T:Milvaion.Application.Dtos.AiBudgetDtos.AiBudgetDto">
             <summary>
             A budget and how much of it is used in the current period.
@@ -6889,6 +7013,36 @@
         <member name="M:Milvaion.Application.Features.ActivityLogs.GetActivityLogList.GetActivityLogListQueryValidator.#ctor">
             <inheritdoc cref="T:Milvaion.Application.Features.ActivityLogs.GetActivityLogList.GetActivityLogListQueryValidator"/>
         </member>
+        <member name="T:Milvaion.Application.Features.Ai.Assistant.AssistantPrompt">
+            <summary>
+            Instructions to the model.
+            </summary>
+            <remarks>
+            They make a well-behaved model useful. They protect nothing: what may run without a confirmation is decided by the server
+            from the tool's code, and what may run at all by the user's permissions.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Assistant.AssistantPrompt.Build(System.String,System.String,System.DateTime)">
+            <summary>
+            Builds the instructions.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Assistant.AssistantToolArguments">
+            <summary>
+            Tool arguments as they are shown, hashed and run: one text for all three.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Assistant.AssistantToolArguments.Normalize(System.String)">
+            <summary>
+            The arguments as an indented JSON object, or null when they are not one. A repeated property is refused: what is shown
+            and what is run could differ.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Assistant.AssistantToolArguments.Hash(System.String,System.String,System.Guid,System.Int32,System.Int32)">
+            <summary>
+            Binds a call to its tool, arguments, conversation, user and project.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Ai.Budgets.AiBudgetFields">
             <summary>
             The fields of a budget.
@@ -7377,7 +7531,7 @@
             Collects and masks the data of a failed execution.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Ai.FailureAnalysis.FailureAnalysisSource.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.Secrets.ISecretMasker)">
+        <member name="M:Milvaion.Application.Features.Ai.FailureAnalysis.FailureAnalysisSource.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Milvaion.Application.Features.Ai.ProjectSecretMasking)">
             <summary>
             Collects and masks the data of a failed execution.
             </summary>
@@ -7386,12 +7540,6 @@
             <summary>
             What is sent for an execution, and what it belongs to. The prompt is null when the execution did not fail; the result is
             null when the project has no such execution.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Features.Ai.FailureAnalysis.FailureAnalysisSource.RegisterSecretsAsync(System.Int32,System.String,System.Threading.CancellationToken)">
-            <summary>
-            The masker knows only values this instance resolved lately. Reading the project's secrets and those of the job again
-            makes sure it knows all of them, whichever instance dispatched the job and however long ago.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Features.Ai.FailureAnalysis.FailureAnalysisData">
@@ -7442,6 +7590,27 @@
         </member>
         <member name="M:Milvaion.Application.Features.Ai.FailureAnalysis.PreviewFailureAnalysisQueryHandler.Handle(Milvaion.Application.Features.Ai.FailureAnalysis.PreviewFailureAnalysisQuery,System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.ProjectSecretMasking">
+            <summary>
+            Masks the secrets of a project in text that is about to leave it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.ProjectSecretMasking.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.Secrets.ISecretMasker)">
+            <summary>
+            Masks the secrets of a project in text that is about to leave it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.ProjectSecretMasking.LearnAsync(System.Int32,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Makes the masker know the secrets of the project and the ones <paramref name="text"/> refers to. The masker knows only
+            values this instance resolved lately; reading them again covers whatever dispatched the job, and however long ago.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.ProjectSecretMasking.Mask(System.String)">
+            <summary>
+            <paramref name="text"/> with known secret values replaced by their names.
+            </summary>
         </member>
         <member name="T:Milvaion.Application.Features.Ai.Usage.AiCost">
             <summary>
@@ -12834,6 +13003,14 @@
             <exception cref="T:Milvaion.Ai.AiProviderException">The provider rejected the request or could not be reached.</exception>
             <exception cref="T:Milvaion.Application.Interfaces.Secrets.SecretResolutionException">The key could not be read, the connection is disabled or a budget refuses the call.</exception>
         </member>
+        <member name="M:Milvaion.Application.Interfaces.Ai.IAiConnectionClient.StreamAsync(Milvaion.Domain.AiConnection,Milvaion.Ai.AiCompletionRequest,Milvaion.Application.Interfaces.Ai.AiCallContext,System.Threading.CancellationToken)">
+            <summary>
+            Makes the call and streams the answer. A call that is broken off is recorded with an unknown cost, since the provider
+            charges for what it has written by then.
+            </summary>
+            <exception cref="T:Milvaion.Ai.AiProviderException">The provider rejected the request or could not be reached.</exception>
+            <exception cref="T:Milvaion.Application.Interfaces.Secrets.SecretResolutionException">The key could not be read, the connection is disabled or a budget refuses the call.</exception>
+        </member>
         <member name="T:Milvaion.Application.Interfaces.Ai.AiCallContext">
             <summary>
             What a call made by the API belongs to.
@@ -12930,6 +13107,98 @@
             </summary>
             <param name="resultsByOccurrence">Result text by occurrence id.</param>
             <param name="cancellationToken">Cancellation token.</param>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Ai.IAssistantService">
+            <summary>
+            Conversations with the assistant.
+            </summary>
+            <remarks>
+            Everything belongs to the signed-in user and the project of the request. Tools run as that user. Nothing a model, a tool
+            result, a log or job data says can confirm a call or change which tools need a confirmation.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Ai.IAssistantService.ListAsync(System.Int32,System.Threading.CancellationToken)">
+            <summary>Lists the user's conversations in the project, newest first.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Ai.IAssistantService.GetAsync(System.Int32,System.Guid,System.Threading.CancellationToken)">
+            <summary>Reads a conversation. Null when the user has none with that id.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Ai.IAssistantService.DeleteAsync(System.Int32,System.Guid,System.Threading.CancellationToken)">
+            <summary>Deletes a conversation with everything in it.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Ai.IAssistantService.SendAsync(System.Int32,Milvaion.Application.Dtos.AiAssistantDtos.AssistantMessageRequest,System.Threading.CancellationToken)">
+            <summary>Says something and streams what happens.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Ai.IAssistantService.DecideAsync(System.Int32,Milvaion.Application.Dtos.AiAssistantDtos.AssistantDecisionRequest,System.Threading.CancellationToken)">
+            <summary>Confirms or refuses one call and streams what happens.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Ai.IAssistantTools">
+            <summary>
+            The tools of the MCP server, run in process as the caller of the current request.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Ai.IAssistantTools.Tools">
+            <summary>
+            Every tool. Whether one is read-only comes from its code and from nothing else.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Ai.IAssistantTools.InvokeAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Runs a tool with the permissions and the project of the current request.
+            </summary>
+            <param name="name">Name of the tool.</param>
+            <param name="arguments">Arguments, a JSON object.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Ai.AssistantTool">
+            <summary>
+            A tool.
+            </summary>
+            <param name="Name">Name.</param>
+            <param name="Description">What it does.</param>
+            <param name="InputSchema">JSON Schema of its arguments.</param>
+            <param name="IsReadOnly">Whether it runs without a confirmation.</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Ai.AssistantTool.#ctor(System.String,System.String,System.String,System.Boolean)">
+            <summary>
+            A tool.
+            </summary>
+            <param name="Name">Name.</param>
+            <param name="Description">What it does.</param>
+            <param name="InputSchema">JSON Schema of its arguments.</param>
+            <param name="IsReadOnly">Whether it runs without a confirmation.</param>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Ai.AssistantTool.Name">
+            <summary>Name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Ai.AssistantTool.Description">
+            <summary>What it does.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Ai.AssistantTool.InputSchema">
+            <summary>JSON Schema of its arguments.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Ai.AssistantTool.IsReadOnly">
+            <summary>Whether it runs without a confirmation.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Ai.AssistantToolResult">
+            <summary>
+            What a tool answered.
+            </summary>
+            <param name="Content">The result or the error, as text.</param>
+            <param name="IsError">Whether it failed or was refused.</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Ai.AssistantToolResult.#ctor(System.String,System.Boolean)">
+            <summary>
+            What a tool answered.
+            </summary>
+            <param name="Content">The result or the error, as text.</param>
+            <param name="IsError">Whether it failed or was refused.</param>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Ai.AssistantToolResult.Content">
+            <summary>The result or the error, as text.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Ai.AssistantToolResult.IsError">
+            <summary>Whether it failed or was refused.</summary>
         </member>
         <member name="T:Milvaion.Application.Interfaces.Approvals.IApprovalLinkService">
             <summary>
@@ -16304,6 +16573,61 @@
         <member name="P:Milvaion.Application.Utils.Models.Options.ApiKeyOptions.SecretBytes">
             <summary>
             <see cref="P:Milvaion.Application.Utils.Models.Options.ApiKeyOptions.Secret"/> as a byte array, for signing and validation.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Utils.Models.Options.AssistantOptions">
+            <summary>
+            Limits of the assistant.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Models.Options.AssistantOptions.SectionKey">
+            <summary>
+            Configuration section.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.AssistantOptions.MaxTurns">
+            <summary>
+            Model calls per message of the user. Confirmations do not start a new count.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.AssistantOptions.MaxOutputTokens">
+            <summary>
+            Output tokens per model call.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.AssistantOptions.MaxConversationTokens">
+            <summary>
+            Tokens, in and out, a conversation may use altogether.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.AssistantOptions.MaxMessageLength">
+            <summary>
+            Length of a message of the user.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.AssistantOptions.MaxToolResultLength">
+            <summary>
+            Length of a tool result that is given to the model. The rest is cut off.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.AssistantOptions.MaxToolCallsPerTurn">
+            <summary>
+            Tool calls per model call.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.AssistantOptions.ConfirmationMinutes">
+            <summary>
+            Minutes a confirmation can be given.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.AssistantOptions.ModelTimeoutSeconds">
+            <summary>
+            Timeout of a model call.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.AssistantOptions.ToolTimeoutSeconds">
+            <summary>
+            Timeout of a tool call.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.AuthenticationOptions">
