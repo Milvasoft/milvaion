@@ -196,7 +196,7 @@ public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
                                                                 User.Projections.Login,
                                                                 cancellationToken: cancellationToken);
 
-        if (user is null)
+        if (user is null || user.LockoutEnd > DateTimeOffset.UtcNow)
             return Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
 
         var tokenModel = await _accountManager.LoginAsync(user, request.DeviceId, cancellationToken);

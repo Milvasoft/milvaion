@@ -13,7 +13,7 @@ using Milvaion.Application.Features.ScheduledJobs.GetScheduledJobList;
 using Milvaion.Application.Features.ScheduledJobs.TriggerScheduledJob;
 using Milvaion.Application.Features.ScheduledJobs.UpdateScheduledJob;
 using Milvaion.Application.Interfaces.RabbitMQ;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Infrastructure.Persistence.Context;
 using Milvaion.IntegrationTests.TestBase;
@@ -436,7 +436,7 @@ public class JobsControllerTests(CustomWebApplicationFactory factory, ITestOutpu
         await SeedRootUserAndSuperAdminRoleAsync();
         var job = await SeedSingleScheduledJobAsync("OneTimeMove", "One-time job to move");
         var client = await _factory.CreateClient().LoginAsync();
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
 
         var newRunAt = DateTime.SpecifyKind(DateTime.UtcNow.AddHours(5).Date.AddHours(DateTime.UtcNow.AddHours(5).Hour), DateTimeKind.Utc);
@@ -462,7 +462,7 @@ public class JobsControllerTests(CustomWebApplicationFactory factory, ITestOutpu
         var result = await (await client.PutAsJsonAsync($"{_baseUrl}/job", new UpdateScheduledJobCommand { Id = job.Id, ExecuteAt = new UpdateProperty<DateTime>(newRunAt) })).Content.ReadFromJsonAsync<Response<Guid>>();
 
         result.IsSuccess.Should().BeTrue(result.Messages?.FirstOrDefault()?.Message);
-        (await _serviceProvider.GetRequiredService<IRedisSchedulerService>().GetScheduledTimeAsync(job.Id)).Should().BeNull("an inactive job must not be put on the schedule");
+        (await _serviceProvider.GetRequiredService<ISchedulerStore>().GetScheduledTimeAsync(job.Id)).Should().BeNull("an inactive job must not be put on the schedule");
 
         // The detail shows the stored time, so the edit form is not empty.
         var detail = await client.GetFromJsonAsync<Response<ScheduledJobDetailDto>>($"{_baseUrl}/job?JobId={job.Id}");
@@ -488,7 +488,7 @@ public class JobsControllerTests(CustomWebApplicationFactory factory, ITestOutpu
         // Arrange
         await SeedRootUserAndSuperAdminRoleAsync();
         var job = await SeedSingleScheduledJobAsync("DeactivateJob", "Job to deactivate", true);
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
 
         var client = await _factory.CreateClient().LoginAsync();
@@ -706,7 +706,7 @@ public class JobsControllerTests(CustomWebApplicationFactory factory, ITestOutpu
         await SeedRootUserAndSuperAdminRoleAsync();
         var job = await SeedSingleScheduledJobAsync("JobWithManyOccurrences", "Has many occurrences");
         await SeedJobOccurrencesAsync(job.Id, 10);
-        var redisStatsService = _serviceProvider.GetRequiredService<IRedisStatsService>();
+        var redisStatsService = _serviceProvider.GetRequiredService<IStatsStore>();
         var dbContext = _serviceProvider.GetRequiredService<MilvaionDbContext>();
         await redisStatsService.SyncCountersFromDatabaseAsync(dbContext);
         var client = await _factory.CreateClient().LoginAsync();
@@ -1053,7 +1053,7 @@ public class JobsControllerTests(CustomWebApplicationFactory factory, ITestOutpu
         await SeedRootUserAndSuperAdminRoleAsync();
         var job = await SeedSingleScheduledJobAsync("StillScheduled", "Job keeps its schedule");
         var occurrence = await SeedSingleJobOccurrenceAsync(job.Id);
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         var client = await _factory.CreateClient().LoginAsync();
 
@@ -1107,7 +1107,7 @@ public class JobsControllerTests(CustomWebApplicationFactory factory, ITestOutpu
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        var scheduledAt = await _serviceProvider.GetRequiredService<IRedisSchedulerService>().GetScheduledTimeAsync(job.Id);
+        var scheduledAt = await _serviceProvider.GetRequiredService<ISchedulerStore>().GetScheduledTimeAsync(job.Id);
         scheduledAt.Should().BeAfter(DateTime.UtcNow);
         var updatedJob = await _serviceProvider.GetRequiredService<MilvaionDbContext>().ScheduledJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id);
         updatedJob.AutoDisableSettings.ConsecutiveFailureCount.Should().Be(0);

@@ -77,6 +77,8 @@ try
 
     // Add SignalR
     services.AddSignalR();
+    services.AddSingleton<Milvaion.Api.Services.HubConnectionMonitor>();
+    services.AddHostedService(sp => sp.GetRequiredService<Milvaion.Api.Services.HubConnectionMonitor>());
 
     // Register SignalR event publisher
     services.AddScoped<Milvaion.Application.Interfaces.IJobOccurrenceEventPublisher, Milvaion.Api.Services.SignalRJobOccurrenceEventPublisher>();

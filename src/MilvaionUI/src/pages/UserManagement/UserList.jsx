@@ -175,7 +175,8 @@ function UserList() {
         password: '',
         confirmPassword: '',
         roleIdList: detail.roles?.map(r => r.id) || [],
-        allowedNotifications: normalizeNotifications(detail.allowedNotifications)
+        allowedNotifications: normalizeNotifications(detail.allowedNotifications),
+        lockout: !!detail.isLocked
       })
       setShowFormModal(true)
     } catch (err) {
@@ -225,12 +226,14 @@ function UserList() {
       if (editingUser) {
         const updatedFields = ['name', 'surname', 'roleIdList', 'allowedNotifications']
         if (formData.password) updatedFields.push('newPassword')
+        if (isExternalUser && formData.lockout !== !!editingUser.isLocked) updatedFields.push('lockout')
 
         const updateData = {
           name: formData.name,
           surname: formData.surname,
           roleIdList: formData.roleIdList,
-          allowedNotifications: formData.allowedNotifications
+          allowedNotifications: formData.allowedNotifications,
+          lockout: formData.lockout
         }
         if (formData.password) updateData.newPassword = formData.password
 
@@ -404,7 +407,21 @@ function UserList() {
               {isExternalUser && (
                 <div className="form-error" style={{ background: 'transparent', color: 'var(--text-muted, #888)' }}>
                   <Icon name="info" size={16} />
-                  <span>This user is managed by {editUserProvider.label}. Identity, password and roles are set there; only notification preferences are editable here.</span>
+                  <span>This user is managed by {editUserProvider.label}. Identity, password and roles are set there; only notification preferences and the lock are editable here.</span>
+                </div>
+              )}
+
+              {isExternalUser && (
+                <div className="form-group">
+                  <label className="role-item">
+                    <input
+                      type="checkbox"
+                      checked={!!formData.lockout}
+                      onChange={(e) => setFormData(prev => ({ ...prev, lockout: e.target.checked }))}
+                    />
+                    <Icon name="lock" size={14} />
+                    <span>Locked: cannot sign in until unlocked</span>
+                  </label>
                 </div>
               )}
 

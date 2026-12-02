@@ -1,4 +1,4 @@
-﻿using Cronos;
+using Cronos;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
@@ -13,7 +13,7 @@ using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Interfaces.RabbitMQ;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Aspects.UserActivityLogAspect;
 using Milvaion.Application.Utils.Extensions;
 using Milvaion.Application.Workflows;
@@ -30,6 +30,7 @@ using Milvaion.Infrastructure.Services.Ai;
 using Milvaion.Infrastructure.Services.Alerting;
 using Milvaion.Infrastructure.Services.Alerting.Channels;
 using Milvaion.Infrastructure.Services.Monitoring;
+using Milvaion.Infrastructure.Services.Postgres;
 using Milvaion.Infrastructure.Services.Projects;
 using Milvaion.Infrastructure.Services.Kafka;
 using Milvaion.Infrastructure.Services.Messaging;
@@ -39,6 +40,8 @@ using Milvaion.Infrastructure.Services.Redis;
 using Milvaion.Infrastructure.Services.Secrets;
 using Milvaion.Infrastructure.Telemetry;
 using Milvasoft.Caching.Builder;
+using Milvasoft.Caching.InMemory;
+using Milvasoft.Caching.InMemory.Accessor;
 using Milvasoft.Caching.Redis;
 using Milvasoft.Caching.Redis.Accessor;
 using Milvasoft.Core.Abstractions;
@@ -96,8 +99,14 @@ public static class InfraServiceCollectionExtensions
 
         services.AddMilvaion(configurationManager);
 
-        services.AddMilvaCaching(configurationManager)
-                .WithRedisAccessor();
+        var usesRedis = GetCoordinationType(configurationManager) == CoordinationType.Redis;
+        var caching = services.AddMilvaCaching(configurationManager);
+
+        // The response cache only holds database statistics, so without Redis each instance keeps its own.
+        if (usesRedis)
+            caching.WithRedisAccessor();
+        else
+            caching.WithInMemoryAccessor();
 
         services.AddMilvaInterception(ApplicationAssembly.Assembly, configurationManager)
                 .WithLogInterceptor()
@@ -109,7 +118,7 @@ public static class InfraServiceCollectionExtensions
                 .PostConfigureInterceptionOptions(opt =>
                 {
                     opt.Response.GenerateMetadataFunc = MilvaionExtensions.GenerateMetadata;
-                    opt.Cache.CacheAccessorType = typeof(IRedisAccessor);
+                    opt.Cache.CacheAccessorType = usesRedis ? typeof(IRedisAccessor) : typeof(IMemoryCacheAccessor);
                 })
                 .PostConfigureTransactionInterceptionOptions(opt =>
                 {
@@ -145,6 +154,9 @@ public static class InfraServiceCollectionExtensions
 
         var dataSource = new NpgsqlDataSourceBuilder(connectionString).ConfigureJsonOptions(WorkflowJson.StorageOptions).EnableDynamicJson().Build();
 
+        // Shared with the PostgreSQL coordination store and transport, so the application has one connection pool.
+        services.AddSingleton(dataSource);
+
         services.AddPooledDbContextFactory<MilvaionDbContext>((provider, options) =>
         {
             options.ConfigureWarnings(warnings => { warnings.Log(RelationalEventId.PendingModelChangesWarning); });
@@ -177,18 +189,24 @@ public static class InfraServiceCollectionExtensions
     {
         // Add health checks
         var healthChecks = services.AddHealthChecks()
-                                   .AddCheck<DbContextHealthCheck>("PostgreSQL", tags: ["database", "sql"])
-                                   .AddCheck<RedisHealthCheck>("Redis", tags: ["redis", "cache"]);
+                                   .AddCheck<DbContextHealthCheck>("PostgreSQL", tags: ["database", "sql"]);
 
-        if (GetTransportType(configuration) == MessageTransportType.Kafka)
-            healthChecks.AddCheck<KafkaHealthCheck>("Kafka", tags: ["kafka", "messaging"]);
-        else
-            healthChecks.AddCheck<RabbitMQHealthCheck>("RabbitMQ", tags: ["rabbitmq", "messaging"]);
+        if (GetCoordinationType(configuration) == CoordinationType.Redis)
+            healthChecks.AddCheck<RedisHealthCheck>("Redis", tags: ["redis", "cache"]);
+
+        // The PostgreSQL transport is covered by the database check.
+        switch (GetTransportType(configuration))
+        {
+            case MessageTransportType.Kafka:
+                healthChecks.AddCheck<KafkaHealthCheck>("Kafka", tags: ["kafka", "messaging"]);
+                break;
+            case MessageTransportType.RabbitMQ:
+                healthChecks.AddCheck<RabbitMQHealthCheck>("RabbitMQ", tags: ["rabbitmq", "messaging"]);
+                break;
+        }
 
         services.AddOptions<MilvaionConfig>().Bind(configuration.GetSection(nameof(MilvaionConfig))).ValidateDataAnnotations();
 
-        // Register job cancellation service
-        services.AddSingleton<IJobCancellationService, JobCancellationService>();
         services.AddScoped<IAdminService, AdminService>();
         services.AddSingleton<IMemoryStatsRegistry, MemoryStatsRegistry>();
 
@@ -207,7 +225,7 @@ public static class InfraServiceCollectionExtensions
         services.AddScoped<IAssistantService, AssistantService>();
 
         services.AddSecretReferences(configuration)
-                .AddRedisStorage(configuration)
+                .AddCoordination(configuration)
                 .AddMessageTransport(configuration)
                 .AddAlerting(configuration)
                 .AddJobDispatcher(configuration)
@@ -427,6 +445,49 @@ public static class InfraServiceCollectionExtensions
     }
 
     /// <summary>
+    /// The configured coordination store (<c>MilvaionConfig:Coordination:Type</c>), Redis when unset.
+    /// </summary>
+    public static CoordinationType GetCoordinationType(IConfiguration configuration)
+        => configuration.GetSection(CoordinationOptions.SectionKey).Get<CoordinationOptions>()?.Type ?? CoordinationType.Redis;
+
+    /// <summary>
+    /// Registers the coordination store selected by <c>MilvaionConfig:Coordination:Type</c>: Redis (default) or PostgreSQL.
+    /// </summary>
+    /// <param name="services">Service collection</param>
+    /// <param name="configuration">Configuration</param>
+    /// <returns>Service collection for chaining</returns>
+    public static IServiceCollection AddCoordination(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<CoordinationOptions>().Bind(configuration.GetSection(CoordinationOptions.SectionKey));
+
+        return GetCoordinationType(configuration) == CoordinationType.Postgres
+            ? services.AddPostgresCoordination()
+            : services.AddRedisStorage(configuration);
+    }
+
+    /// <summary>
+    /// Registers the coordination services on the application database.
+    /// </summary>
+    /// <param name="services">Service collection</param>
+    /// <returns>Service collection for chaining</returns>
+    public static IServiceCollection AddPostgresCoordination(this IServiceCollection services)
+    {
+        services.AddSingleton<PostgresOutageGuard>();
+        services.AddSingleton<IKeyValueStore, PostgresKeyValueStore>();
+        services.TryAddSingleton<PostgresSignalBus>();
+        services.AddSingleton<ISignalBus>(sp => sp.GetRequiredService<PostgresSignalBus>());
+        services.AddSingleton<IWorkerStore, PostgresWorkerStore>();
+        services.AddSingleton<ISchedulerStore, PostgresSchedulerStore>();
+        services.AddSingleton<ILockService, PostgresLockService>();
+        services.AddSingleton<ICancellationBus, PostgresCancellationBus>();
+        services.AddSingleton<IJobCancellationService, PostgresJobCancellationService>();
+        services.AddSingleton<IStatsStore, PostgresStatsStore>();
+        services.AddHostedService<PostgresCoordinationCleanupService>();
+
+        return services;
+    }
+
+    /// <summary>
     /// Registers Redis services for job scheduling.
     /// </summary>
     /// <param name="services">Service collection</param>
@@ -464,11 +525,14 @@ public static class InfraServiceCollectionExtensions
 
         // Register Redis services as singletons (stateless, thread-safe)
         // Register Redis-based worker tracking service
-        services.AddSingleton<IRedisWorkerService, RedisWorkerService>();
-        services.AddSingleton<IRedisSchedulerService, RedisSchedulerService>();
-        services.AddSingleton<IRedisLockService, RedisLockService>();
-        services.AddSingleton<IRedisCancellationService, RedisCancellationService>();
-        services.AddSingleton<IRedisStatsService, RedisStatsService>();
+        services.AddSingleton<IWorkerStore, RedisWorkerService>();
+        services.AddSingleton<ISchedulerStore, RedisSchedulerService>();
+        services.AddSingleton<ILockService, RedisLockService>();
+        services.AddSingleton<ICancellationBus, RedisCancellationService>();
+        services.AddSingleton<IStatsStore, RedisStatsService>();
+        services.AddSingleton<IJobCancellationService, JobCancellationService>();
+        services.AddSingleton<IKeyValueStore, RedisKeyValueStore>();
+        services.AddSingleton<ISignalBus, RedisSignalBus>();
 
         return services;
     }
@@ -480,7 +544,7 @@ public static class InfraServiceCollectionExtensions
         => configuration.GetSection(TransportOptions.SectionKey).Get<TransportOptions>()?.Type ?? MessageTransportType.RabbitMQ;
 
     /// <summary>
-    /// Registers the message transport selected by <c>MilvaionConfig:Transport:Type</c>: RabbitMQ (default) or Kafka.
+    /// Registers the message transport selected by <c>MilvaionConfig:Transport:Type</c>: RabbitMQ (default), Kafka or PostgreSQL.
     /// </summary>
     /// <param name="services">Service collection</param>
     /// <param name="configuration">Configuration</param>
@@ -489,9 +553,36 @@ public static class InfraServiceCollectionExtensions
     {
         services.AddOptions<TransportOptions>().Bind(configuration.GetSection(TransportOptions.SectionKey));
 
-        return GetTransportType(configuration) == MessageTransportType.Kafka
-            ? services.AddKafka(configuration)
-            : services.AddRabbitMQ(configuration);
+        return GetTransportType(configuration) switch
+        {
+            MessageTransportType.Kafka => services.AddKafka(configuration),
+            MessageTransportType.Postgres => services.AddPostgresTransport(configuration),
+            MessageTransportType.Http => throw new InvalidOperationException("MilvaionConfig:Transport:Type cannot be Http. Use Postgres: HTTP workers connect to its gateway."),
+            _ => services.AddRabbitMQ(configuration)
+        };
+    }
+
+    /// <summary>
+    /// Registers the PostgreSQL message transport on the application database.
+    /// </summary>
+    /// <param name="services">Service collection</param>
+    /// <param name="configuration">Configuration</param>
+    /// <returns>Service collection for chaining</returns>
+    public static IServiceCollection AddPostgresTransport(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<PostgresTransportOptions>().Bind(configuration.GetSection(PostgresTransportOptions.SectionKey));
+
+        services.TryAddSingleton<PostgresSignalBus>();
+        services.AddSingleton<PostgresMessageQueue>();
+        services.AddSingleton<IJobPublisher, PostgresJobPublisher>();
+        services.AddSingleton<IMessageConsumerTransport, PostgresConsumerTransport>();
+        services.AddSingleton<IMessageTransportInitializer, PostgresTransportInitializer>();
+        services.AddSingleton<IQueueDepthMonitor, PostgresQueueDepthMonitor>();
+        services.AddSingleton<WorkerGatewayService>();
+        services.AddSingleton<PostgresTransportMaintenanceService>();
+        services.AddHostedService(sp => sp.GetRequiredService<PostgresTransportMaintenanceService>());
+
+        return services;
     }
 
     /// <summary>

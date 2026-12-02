@@ -1,0 +1,228 @@
+using Milvasoft.Core.Abstractions;
+using Milvasoft.Milvaion.Sdk.Models;
+using Milvasoft.Milvaion.Sdk.Utils;
+using Milvasoft.Milvaion.Sdk.Worker.Kafka;
+using Milvasoft.Milvaion.Sdk.Worker.Options;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
+
+namespace Milvasoft.Milvaion.Sdk.Worker.Http;
+
+/// <summary>
+/// The gateway refused a request.
+/// </summary>
+public sealed class WorkerGatewayException(HttpStatusCode statusCode, string message) : Exception(message)
+{
+    /// <summary>
+    /// Status code of the answer.
+    /// </summary>
+    public HttpStatusCode StatusCode { get; } = statusCode;
+}
+
+/// <summary>
+/// Talks to the API's <c>/worker-gateway</c>.
+/// </summary>
+public sealed class WorkerGatewayClient : IDisposable
+{
+    private const int _attempts = 3;
+
+    private readonly HttpClient _client;
+    private readonly WorkerOptions _options;
+    private readonly IMilvaLogger _logger;
+    private readonly TimeSpan _requestTimeout;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="WorkerGatewayClient"/> class.
+    /// </summary>
+    public WorkerGatewayClient(WorkerOptions options, IMilvaLogger logger, HttpMessageHandler handler = null)
+    {
+        var settings = (options.Http ?? new HttpTransportSettings()).Validate();
+
+        _options = options;
+        _logger = logger;
+        _requestTimeout = TimeSpan.FromSeconds(Math.Max(1, settings.RequestTimeoutSeconds));
+
+        // Redirects are refused: they would send the API key to another address.
+        _client = new HttpClient(handler ?? new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5), AllowAutoRedirect = false })
+        {
+            BaseAddress = new Uri($"{settings.BaseUrl.TrimEnd('/')}/api/v1/worker-gateway/"),
+            Timeout = Timeout.InfiniteTimeSpan
+        };
+
+        _client.DefaultRequestHeaders.Add("X-ApiKey", settings.ApiKey);
+    }
+
+    /// <summary>
+    /// How long a lease request waits for a job.
+    /// </summary>
+    public int LeaseWaitSeconds => Math.Clamp(_options.Http.LeaseWaitSeconds, 0, 30);
+
+    /// <summary>
+    /// Checks that the gateway answers and accepts the key.
+    /// </summary>
+    public async Task PingAsync(CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "ping");
+
+        await SendAsync(request, TimeSpan.Zero, cancellationToken);
+    }
+
+    /// <summary>
+    /// Sends a worker message that a broker would carry in <paramref name="queue"/>.
+    /// </summary>
+    public Task PublishAsync(string queue, ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
+    {
+        var path = queue switch
+        {
+            WorkerConstant.Queues.WorkerRegistration => "register",
+            WorkerConstant.Queues.WorkerHeartbeat => "heartbeat",
+            WorkerConstant.Queues.StatusUpdates => "status",
+            WorkerConstant.Queues.WorkerLogs => $"logs?workerId={Uri.EscapeDataString(_options.WorkerId)}",
+            _ => throw new InvalidOperationException($"Queue '{queue}' is not available over HTTP.")
+        };
+
+        // A late heartbeat is worthless, the next one replaces it.
+        return PostWithRetryAsync(path, body, queue == WorkerConstant.Queues.WorkerHeartbeat ? 1 : _attempts, cancellationToken);
+    }
+
+    /// <summary>
+    /// Asks for jobs.
+    /// </summary>
+    public Task<GatewayLeaseResponse> LeaseAsync(int maxJobs, List<string> excludedJobTypes, CancellationToken cancellationToken)
+        => PostAsync<GatewayLeaseResponse>("lease", new GatewayLeaseRequest
+        {
+            WorkerId = _options.WorkerId,
+            MaxJobs = maxJobs,
+            WaitSeconds = LeaseWaitSeconds,
+            ExcludedJobTypes = excludedJobTypes
+        }, TimeSpan.FromSeconds(LeaseWaitSeconds), cancellationToken);
+
+    /// <summary>
+    /// Renews leases.
+    /// </summary>
+    /// <returns>How many were still held.</returns>
+    public async Task<int> RenewAsync(List<GatewayLease> leases, CancellationToken cancellationToken)
+        => (await PostAsync<GatewayRenewResponse>("renew", new GatewayRenewRequest { WorkerId = _options.WorkerId, Leases = leases }, TimeSpan.Zero, cancellationToken)).Renewed;
+
+    /// <summary>
+    /// Settles a job.
+    /// </summary>
+    /// <returns>False if the lease was not held any more.</returns>
+    public async Task<bool> SettleAsync(GatewaySettleRequest settlement, CancellationToken cancellationToken)
+    {
+        settlement.WorkerId = _options.WorkerId;
+
+        try
+        {
+            await PostWithRetryAsync("settle", JsonSerializer.SerializeToUtf8Bytes(settlement, GatewayJson.Options), _attempts, cancellationToken);
+
+            return true;
+        }
+        catch (WorkerGatewayException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Waits for cancellations.
+    /// </summary>
+    public async Task<List<Guid>> GetCancellationsAsync(List<Guid> occurrenceIds, int waitSeconds, CancellationToken cancellationToken)
+        => (await PostAsync<GatewayCancellationResponse>("cancellations", new GatewayCancellationRequest
+        {
+            WorkerId = _options.WorkerId,
+            OccurrenceIds = occurrenceIds,
+            WaitSeconds = waitSeconds
+        }, TimeSpan.FromSeconds(waitSeconds), cancellationToken)).OccurrenceIds;
+
+    private async Task<T> PostAsync<T>(string path, object body, TimeSpan wait, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent(JsonSerializer.SerializeToUtf8Bytes(body, GatewayJson.Options)) };
+
+        return JsonSerializer.Deserialize<T>(await SendAsync(request, wait, cancellationToken), GatewayJson.Options);
+    }
+
+    private async Task PostWithRetryAsync(string path, ReadOnlyMemory<byte> body, int attempts, CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent(body) };
+
+                await SendAsync(request, TimeSpan.Zero, cancellationToken);
+
+                return;
+            }
+            catch (Exception ex) when (attempt < attempts && IsTransient(ex) && !cancellationToken.IsCancellationRequested)
+            {
+                _logger?.Debug(ex, "Gateway request {Path} failed (attempt {Attempt}/{Attempts})", path, attempt, attempts);
+
+                await Task.Delay(TimeSpan.FromSeconds(attempt), cancellationToken);
+            }
+        }
+    }
+
+    private async Task<byte[]> SendAsync(HttpRequestMessage request, TimeSpan wait, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+        timeout.CancelAfter(wait + _requestTimeout);
+
+        try
+        {
+            using var response = await _client.SendAsync(request, timeout.Token);
+
+            var content = await response.Content.ReadAsByteArrayAsync(timeout.Token);
+
+            if (!response.IsSuccessStatusCode)
+                throw new WorkerGatewayException(response.StatusCode, $"The worker gateway answered {(int)response.StatusCode} to {request.RequestUri?.OriginalString}: {ReadMessage(content)}");
+
+            return content;
+        }
+        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"The worker gateway did not answer {request.RequestUri?.OriginalString} in time.", ex);
+        }
+    }
+
+    private static bool IsTransient(Exception exception) => exception is HttpRequestException or TimeoutException or IOException
+                                                            || exception is WorkerGatewayException { StatusCode: >= HttpStatusCode.InternalServerError or HttpStatusCode.TooManyRequests };
+
+    private static string ReadMessage(byte[] content)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(content);
+
+            return document.RootElement.TryGetProperty("message", out var message) ? message.GetString() : string.Empty;
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            return string.Empty;
+        }
+    }
+
+    private static ReadOnlyMemoryContent JsonContent(ReadOnlyMemory<byte> body)
+        => new(body) { Headers = { ContentType = new MediaTypeHeaderValue("application/json") { CharSet = "utf-8" } } };
+
+    /// <inheritdoc/>
+    public void Dispose() => _client.Dispose();
+}
+
+/// <summary>
+/// Sends worker → API traffic to the gateway.
+/// </summary>
+internal sealed class HttpQueuePublisher(WorkerGatewayClient client) : IQueuePublisher
+{
+    public Task PublishAsync(string queue, ReadOnlyMemory<byte> body, bool persistent, string key, CancellationToken cancellationToken)
+        => client.PublishAsync(queue, body, cancellationToken);
+
+    public ValueTask DisposeAsync()
+    {
+        client.Dispose();
+
+        return ValueTask.CompletedTask;
+    }
+}

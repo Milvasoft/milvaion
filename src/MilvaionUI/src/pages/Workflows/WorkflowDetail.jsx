@@ -259,7 +259,7 @@ function WorkflowDetail() {
         icon="schema"
         title="Workflow DAG"
       >
-        <WorkflowCanvas steps={workflow.steps || []} edges={workflow.edges || []} />
+        <WorkflowCanvas steps={workflow.steps || []} edges={workflow.edges || []} notes={workflow.notes} />
       </CollapsibleSection>
 
       {/* Steps */}

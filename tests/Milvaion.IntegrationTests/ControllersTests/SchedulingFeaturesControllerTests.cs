@@ -9,7 +9,7 @@ using Milvaion.Application.Features.ExclusionCalendars.GetExclusionCalendarList;
 using Milvaion.Application.Features.ExclusionCalendars.UpdateExclusionCalendar;
 using Milvaion.Application.Features.ScheduledJobs.CreateScheduledJob;
 using Milvaion.Application.Features.ScheduledJobs.UpdateScheduledJob;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Application.Utils.PermissionManager;
 using Milvaion.Application.Utils.Scheduling;
@@ -197,7 +197,7 @@ public class SchedulingFeaturesControllerTests(CustomWebApplicationFactory facto
         detail.Data.ExclusionCalendars.Should().ContainSingle(c => c.Id == calendarId && c.Name == "Never on the 30th of Feb");
 
         // 09:00 in Istanbul is 06:00 UTC all year round.
-        var scheduledAt = await _serviceProvider.GetRequiredService<IRedisSchedulerService>().GetScheduledTimeAsync(created.Data);
+        var scheduledAt = await _serviceProvider.GetRequiredService<ISchedulerStore>().GetScheduledTimeAsync(created.Data);
         scheduledAt.Should().NotBeNull();
         scheduledAt.Value.Hour.Should().Be(6);
         scheduledAt.Value.Minute.Should().Be(0);
@@ -286,10 +286,10 @@ public class SchedulingFeaturesControllerTests(CustomWebApplicationFactory facto
         job.MissedRunPolicy.Should().Be(MissedRunPolicy.Skip);
 
         // 09:00 in Tokyo (UTC+9, no DST) is 00:00 UTC.
-        var scheduledAt = await _serviceProvider.GetRequiredService<IRedisSchedulerService>().GetScheduledTimeAsync(created.Data);
+        var scheduledAt = await _serviceProvider.GetRequiredService<ISchedulerStore>().GetScheduledTimeAsync(created.Data);
         scheduledAt.Value.Hour.Should().Be(0);
 
-        var cached = await _serviceProvider.GetRequiredService<IRedisSchedulerService>().GetCachedJobAsync(created.Data);
+        var cached = await _serviceProvider.GetRequiredService<ISchedulerStore>().GetCachedJobAsync(created.Data);
         cached.TimeZoneId.Should().Be("Asia/Tokyo");
         cached.Priority.Should().Be(3);
     }

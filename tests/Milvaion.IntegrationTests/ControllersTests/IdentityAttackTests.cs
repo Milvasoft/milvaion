@@ -176,6 +176,77 @@ public class IdentityAttackTests(CustomWebApplicationFactory factory, ITestOutpu
         }
     }
 
+    [Fact]
+    public async Task DisabledProvider_ShouldCloseTheConnectionsOfItsUsersOnly()
+    {
+        var admin = await ArrangeAsync();
+        var companyId = await CreateAsync(admin, "Company", _company);
+        await CreateAsync(admin, "Partner", _partner);
+
+        using var jane = await HubSocket.OpenAsync(_factory, _company.Token("user-1", "jane"));
+        using var other = await HubSocket.OpenAsync(_factory, _partner.Token("user-2", "other"));
+        using var root = await HubSocket.OpenAsync(_factory, admin.DefaultRequestHeaders.Authorization.Parameter);
+
+        (await jane.IsConnectedAsync()).Should().BeTrue();
+        (await other.IsConnectedAsync()).Should().BeTrue();
+        (await root.IsConnectedAsync()).Should().BeTrue();
+        (await jane.IsClosedWithinAsync(TimeSpan.FromSeconds(7))).Should().BeFalse("the provider is enabled");
+
+        var update = await admin.PutAsJsonAsync($"{_root}/identityproviders/provider", Provider("Company", _company, companyId, enabled: false));
+        (await update.Content.ReadFromJsonAsync<Response<Guid>>()).IsSuccess.Should().BeTrue();
+
+        (await jane.IsClosedWithinAsync(TimeSpan.FromSeconds(20))).Should().BeTrue();
+        (await other.IsClosedWithinAsync(TimeSpan.FromSeconds(7))).Should().BeFalse();
+        (await root.IsClosedWithinAsync(TimeSpan.Zero)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task LockedUser_ShouldBeRefusedUntilUnlocked()
+    {
+        var admin = await ArrangeAsync();
+        await CreateAsync(admin, "Company", _company);
+        var token = _company.Token("user-1", "jane");
+
+        using var socket = await HubSocket.OpenAsync(_factory, token);
+        (await socket.IsConnectedAsync()).Should().BeTrue();
+        (await GetStatusAsync(token, "account/detail")).Should().Be(HttpStatusCode.OK);
+
+        var user = await GetDbContext().Users.AsNoTracking().SingleAsync(u => u.UserName == "jane");
+        await SetLockAsync(admin, user.Id, true);
+
+        (await GetStatusAsync(token, "account/detail")).Should().Be(HttpStatusCode.Unauthorized, "the cached claims must not outlive the lock");
+        (await socket.IsClosedWithinAsync(TimeSpan.FromSeconds(20))).Should().BeTrue();
+        (await GetDbContext().Users.AsNoTracking().SingleAsync(u => u.Id == user.Id)).LockoutEnd.Should().BeAfter(DateTimeOffset.UtcNow.AddYears(50));
+        (await admin.GetStringAsync($"{_root}/users/user?UserId={user.Id}")).Should().Contain("\"isLocked\":true");
+
+        await SetLockAsync(admin, user.Id, false);
+        (await GetStatusAsync(token, "account/detail")).Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task DeletedUser_ShouldComeBackWithTheNextToken()
+    {
+        var admin = await ArrangeAsync();
+        await CreateAsync(admin, "Company", _company);
+        var token = _company.Token("user-1", "jane");
+        (await GetStatusAsync(token, "account/detail")).Should().Be(HttpStatusCode.OK);
+
+        var user = await GetDbContext().Users.AsNoTracking().SingleAsync(u => u.UserName == "jane");
+        (await admin.DeleteAsync($"{_root}/users/user?UserId={user.Id}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        await InvalidateClaimsAsync();
+
+        // Documented: deleting does not block.
+        (await GetStatusAsync(token, "account/detail")).Should().Be(HttpStatusCode.OK);
+        (await GetDbContext().Users.AsNoTracking().SingleAsync(u => u.UserName == "jane" && !u.IsDeleted)).Id.Should().NotBe(user.Id);
+    }
+
+    private static async Task SetLockAsync(HttpClient admin, int userId, bool locked)
+    {
+        var httpResponse = await admin.PutAsJsonAsync($"{_root}/users/user", new { id = userId, lockout = new { value = locked, isUpdated = true } });
+
+        (await httpResponse.Content.ReadFromJsonAsync<Response<int>>()).IsSuccess.Should().BeTrue();
+    }
+
     private async Task<HttpClient> ArrangeAsync()
     {
         await SeedRootUserAndSuperAdminRoleAsync();
@@ -184,21 +255,26 @@ public class IdentityAttackTests(CustomWebApplicationFactory factory, ITestOutpu
         return await _factory.CreateClient().LoginAsync();
     }
 
-    private static async Task CreateAsync(HttpClient admin, string name, FakeProvider provider)
+    private static async Task<Guid> CreateAsync(HttpClient admin, string name, FakeProvider provider)
     {
-        var httpResponse = await admin.PostAsJsonAsync($"{_root}/identityproviders/provider", new
-        {
-            type = 1,
-            name,
-            enabled = true,
-            oidc = new { authority = provider.Issuer, audience = _audience, clientId = _audience, requireHttpsMetadata = false },
-            roleMappings = Array.Empty<object>()
-        });
+        var httpResponse = await admin.PostAsJsonAsync($"{_root}/identityproviders/provider", Provider(name, provider));
 
         var response = await httpResponse.Content.ReadFromJsonAsync<Response<Guid>>();
 
         response.IsSuccess.Should().BeTrue(string.Join(' ', response.Messages?.Select(m => m.Message) ?? []));
+
+        return response.Data;
     }
+
+    private static object Provider(string name, FakeProvider provider, Guid id = default, bool enabled = true) => new
+    {
+        id,
+        type = 1,
+        name,
+        enabled,
+        oidc = new { authority = provider.Issuer, audience = _audience, clientId = _audience, requireHttpsMetadata = false },
+        roleMappings = Array.Empty<object>()
+    };
 
     private async Task InvalidateClaimsAsync()
     {

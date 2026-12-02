@@ -5,10 +5,9 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Dtos.AlertingDtos;
 using Milvaion.Application.Interfaces;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Scheduling;
 using Milvaion.Infrastructure.Persistence.Context;
-using StackExchange.Redis;
 
 namespace Milvaion.Infrastructure.BackgroundServices;
 
@@ -21,25 +20,23 @@ namespace Milvaion.Infrastructure.BackgroundServices;
 /// was never dispatched on time - the dispatcher was down, stalled, or could not place it. That
 /// is the misfire.
 ///
-/// De-duplicated through Redis per (job, scheduled slot), so one missed run alerts once. This is a
+/// De-duplicated through the shared key-value store per (job, scheduled slot), so one missed run alerts once. This is a
 /// separate, silent monitor rather than a hook in the dispatcher's hot path: it never touches the
 /// dispatch flow, is not part of any monitoring/metrics registry, and swallows its own failures.
 /// </summary>
 public class JobMisfireMonitorService(IServiceScopeFactory scopeFactory,
-                                      IRedisSchedulerService redisScheduler,
+                                      ISchedulerStore redisScheduler,
                                       IAlertNotifier alertNotifier,
-                                      IConnectionMultiplexer redis,
-                                      IOptions<RedisOptions> redisOptions,
+                                      IKeyValueStore keyValues,
                                       ILogger<JobMisfireMonitorService> logger) : BackgroundService
 {
     private static readonly TimeSpan _checkInterval = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan _dedupTtl = TimeSpan.FromMinutes(15);
 
     private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
-    private readonly IRedisSchedulerService _redisScheduler = redisScheduler;
+    private readonly ISchedulerStore _redisScheduler = redisScheduler;
     private readonly IAlertNotifier _alertNotifier = alertNotifier;
-    private readonly IConnectionMultiplexer _redis = redis;
-    private readonly RedisOptions _redisOptions = redisOptions.Value;
+    private readonly IKeyValueStore _keyValues = keyValues;
     private readonly ILogger<JobMisfireMonitorService> _logger = logger;
 
     /// <inheritdoc/>
@@ -94,8 +91,6 @@ public class JobMisfireMonitorService(IServiceScopeFactory scopeFactory,
         if (overdue.Count == 0)
             return;
 
-        var db = _redis.GetDatabase();
-
         var ids = overdue.Select(o => o.Key).ToList();
 
         using var scope = _scopeFactory.CreateScope();
@@ -112,7 +107,7 @@ public class JobMisfireMonitorService(IServiceScopeFactory scopeFactory,
             var scheduledEpoch = new DateTimeOffset(scheduledAt, TimeSpan.Zero).ToUnixTimeSeconds();
 
             // One alert per missed slot, across all instances.
-            var firstTime = await db.StringSetAsync($"{_redisOptions.KeyPrefix}misfire-alert:{jobId}:{scheduledEpoch}", "1", _dedupTtl, When.NotExists);
+            var firstTime = await _keyValues.TrySetAsync($"misfire-alert:{jobId}:{scheduledEpoch}", "1", _dedupTtl, cancellationToken);
             if (!firstTime)
                 continue;
 

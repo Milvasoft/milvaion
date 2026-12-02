@@ -433,6 +433,10 @@ An empty body counts as `{}`. At most `MilvaionConfig:Webhooks:MaxWaitingRequest
 
 Kept steps are copied into the new run with their times, so a Delay after a kept step may already be over. Their `reusedFromOccurrenceId` is the occurrence that ran; the new run's `rerunOfRunId` is the run it repeats. The workflow must be active, the input must match the schema of the version that is used, and the overlap policy applies.
 
+### Workflow List
+
+The list shows the last 20 runs of each workflow as a strip, the newest on the right, the average duration of the completed ones among them, and when the workflow runs next: the earlier of its schedule and a run triggered for later. Schedules are looked up 30 days ahead.
+
 ### Cron Schedule
 
 Set a **Cron Expression** on the workflow. The engine automatically triggers the workflow when the cron schedule fires:
@@ -457,6 +461,8 @@ Navigate to **Workflows** → click **Create Workflow**, or open an existing wor
 
 Fill in the name, optional cron expression, and choose a failure strategy in **Settings**.
 
+**Input Schema** describes the input a run starts with as a JSON Schema. Edit it field by field (name, type, description, required) or as JSON; keywords the field editor does not show are kept. A schema that is not a JSON object cannot be saved. The order of the fields is not stored.
+
 ### 3. Add Nodes
 
 Click **Add Step** in the toolbar (or press `Ctrl+K`) to open the node palette. Search it or pick from its categories:
@@ -478,6 +484,8 @@ A connection that would make a loop is refused while you draw it, and saving a w
 Click an edge to change where it starts or ends, its port, or its **label**.
 
 **Auto Layout** in the toolbar arranges the steps from left to right in the order they run. Undo brings the old arrangement back.
+
+**Note** in the toolbar puts a note on the canvas. Double-click it, or press `Enter` while it is selected, to write; drag it to move it and drag its corner to resize it. Notes lie behind the steps, are stored with the workflow, also show on its page, and do not affect runs.
 
 ### 5. Configure Each Step
 
@@ -509,7 +517,8 @@ Until then the toolbar shows **Unsaved changes**, and leaving the page asks firs
 | `Ctrl+Shift+Z` or `Ctrl+Y` | Redo |
 | `Ctrl+K` | Open the node palette |
 | `Ctrl+C` / `Ctrl+V` | Copy and paste the selected step |
-| `Delete` | Delete the selected steps and edges |
+| `Enter` | Write in the selected note |
+| `Delete` | Delete the selected steps, notes and edges |
 
 On macOS use `Cmd` instead of `Ctrl`.
 

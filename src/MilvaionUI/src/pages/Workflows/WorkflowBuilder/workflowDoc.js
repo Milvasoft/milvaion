@@ -5,6 +5,8 @@
 
 import { autoLayout } from './autoLayout'
 import { isSingleExpression, renameStepInJson, renameStepInValue } from './expressions'
+import { notesFromApi, notesToApi } from './notes'
+import { parseSchema } from './inputSchema'
 
 export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4 }
 
@@ -188,11 +190,18 @@ export function parseInput(text) {
   }
 }
 
-/**
- * The body of a create or update request. The input schema and the notes of the workflow are
- * not in it: the API keeps what is not sent.
- */
-export function toPayload({ form, steps, edges }) {
+/** An API workflow as the document the editor works on. */
+export const docFromApi = (workflow) => ({
+  form: formFromApi(workflow),
+  steps: stepsFromApi(workflow),
+  edges: edgesFromApi(workflow),
+  // Kept as text, like the input of a step.
+  schemaText: workflow.inputSchema == null ? '' : JSON.stringify(workflow.inputSchema, null, 2),
+  notes: notesFromApi(workflow.notes),
+})
+
+/** The body of a create or update request. */
+export function toPayload({ form, steps, edges, schemaText, notes }) {
   return {
     name: form.name.trim(),
     description: form.description.trim(),
@@ -231,6 +240,8 @@ export function toPayload({ form, steps, edges }) {
       order: e.order,
       edgeConfigJson: e.edgeConfigJson || null,
     })),
+    inputSchema: parseSchema(schemaText).value ?? null,
+    notes: notesToApi(notes),
   }
 }
 
@@ -410,17 +421,19 @@ export function withStep(doc, updated) {
     : next
 }
 
-/** The document without the given steps and edges, and without edges left hanging. */
-export function without(doc, stepIds, edgeIds) {
-  const steps = new Set(stepIds)
+/** The document without the given steps, notes and edges, and without edges left hanging. */
+export function without(doc, nodeIds, edgeIds) {
+  const steps = new Set(nodeIds)
   const edges = new Set(edgeIds)
   const keptSteps = doc.steps.filter(s => !steps.has(s.tempId))
   const keptEdges = doc.edges.filter(e => !edges.has(e.id) && !steps.has(e.source) && !steps.has(e.target))
 
+  const keptNotes = doc.notes.filter(n => !steps.has(n.id))
+
   // Nothing removed is not an edit.
-  return keptSteps.length === doc.steps.length && keptEdges.length === doc.edges.length
+  return keptSteps.length === doc.steps.length && keptEdges.length === doc.edges.length && keptNotes.length === doc.notes.length
     ? doc
-    : { ...doc, steps: keptSteps, edges: keptEdges }
+    : { ...doc, steps: keptSteps, edges: keptEdges, notes: keptNotes }
 }
 
 /* ── Checks ──────────────────────────────────────────────────────────────── */
@@ -485,11 +498,16 @@ function policyError(policy) {
 
 /**
  * The first thing that stops the workflow from being saved, as `{ message, stepId }`, or null.
- * `stepId` is the step to show, when the problem is in one. The API makes the same checks, and
+ * `stepId` is the step to show, when the problem is in one, and `inSettings` says it is in the
+ * settings. The API makes the same checks, and
  * more: it parses the expressions and checks which steps they read.
  */
-export function findSaveError({ form, steps, edges }) {
+export function findSaveError({ form, steps, edges, schemaText }) {
   if (!form.name.trim()) return { message: 'Workflow name is required.' }
+
+  const schema = parseSchema(schemaText)
+
+  if (schema.error) return { message: `The input schema cannot be used: ${schema.error}`, inSettings: true }
   if (steps.length === 0) return { message: 'At least one step is required.' }
 
   const keys = new Set()

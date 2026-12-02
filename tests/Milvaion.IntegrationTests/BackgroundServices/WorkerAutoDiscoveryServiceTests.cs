@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Interfaces;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Application.Utils.Models.Options;
 using Milvaion.Infrastructure.BackgroundServices;
@@ -70,7 +70,7 @@ public class WorkerAutoDiscoveryServiceTests(ServicesWebApplicationFactory facto
         }, cts.Token);
 
         // Wait for worker to be registered in Redis
-        var redisWorkerService = _serviceProvider.GetRequiredService<IRedisWorkerService>();
+        var redisWorkerService = _serviceProvider.GetRequiredService<IWorkerStore>();
         var found = await WaitForConditionAsync(
             async () =>
             {
@@ -129,7 +129,7 @@ public class WorkerAutoDiscoveryServiceTests(ServicesWebApplicationFactory facto
             Version = "2.0.0"
         }, cts.Token);
 
-        var redisWorkerService = _serviceProvider.GetRequiredService<IRedisWorkerService>();
+        var redisWorkerService = _serviceProvider.GetRequiredService<IWorkerStore>();
         var found = await WaitForConditionAsync(
             async () =>
             {
@@ -162,7 +162,7 @@ public class WorkerAutoDiscoveryServiceTests(ServicesWebApplicationFactory facto
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
         // First register the worker via Redis directly
-        var redisWorkerService = _serviceProvider.GetRequiredService<IRedisWorkerService>();
+        var redisWorkerService = _serviceProvider.GetRequiredService<IWorkerStore>();
         await redisWorkerService.RegisterWorkerAsync(new WorkerDiscoveryRequest
         {
             WorkerId = uniqueWorkerId,
@@ -253,7 +253,7 @@ public class WorkerAutoDiscoveryServiceTests(ServicesWebApplicationFactory facto
         }
 
         // Wait for all workers to be registered
-        var redisWorkerService = _serviceProvider.GetRequiredService<IRedisWorkerService>();
+        var redisWorkerService = _serviceProvider.GetRequiredService<IWorkerStore>();
         var found = await WaitForConditionAsync(
             async () =>
             {
@@ -295,7 +295,7 @@ public class WorkerAutoDiscoveryServiceTests(ServicesWebApplicationFactory facto
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
         // Register worker first
-        var redisWorkerService = _serviceProvider.GetRequiredService<IRedisWorkerService>();
+        var redisWorkerService = _serviceProvider.GetRequiredService<IWorkerStore>();
         await redisWorkerService.RegisterWorkerAsync(new WorkerDiscoveryRequest
         {
             WorkerId = uniqueWorkerId,
@@ -492,7 +492,7 @@ public class WorkerAutoDiscoveryServiceTests(ServicesWebApplicationFactory facto
 
         // Wait until the registration has been processed (worker visible in Redis), then give the
         // fire-and-forget routing sync time to run.
-        var redisWorkerService = _serviceProvider.GetRequiredService<IRedisWorkerService>();
+        var redisWorkerService = _serviceProvider.GetRequiredService<IWorkerStore>();
         var registered = await WaitForConditionAsync(
             async () => await redisWorkerService.GetWorkerAsync(otherWorkerId, cts.Token) != null,
             timeout: TimeSpan.FromSeconds(15),
@@ -515,7 +515,7 @@ public class WorkerAutoDiscoveryServiceTests(ServicesWebApplicationFactory facto
     }
 
     private WorkerAutoDiscoveryService CreateWorkerAutoDiscoveryService() => new(
-            _serviceProvider.GetRequiredService<IRedisWorkerService>(),
+            _serviceProvider.GetRequiredService<IWorkerStore>(),
             _serviceProvider.GetRequiredService<IMessageConsumerTransport>(),
             Options.Create(new WorkerAutoDiscoveryOptions
             {

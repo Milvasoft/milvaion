@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Interfaces.Messaging;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Models.Options;
 using Milvaion.Infrastructure.BackgroundServices;
 using Milvaion.Infrastructure.Telemetry;
@@ -22,8 +22,8 @@ public class WorkflowEngineServiceTests
 {
     private readonly Mock<IServiceProvider> _serviceProviderMock;
     private readonly Mock<IJobPublisher> _rabbitMQPublisherMock;
-    private readonly Mock<IRedisSchedulerService> _redisSchedulerMock;
-    private readonly Mock<IRedisStatsService> _redisStatsMock;
+    private readonly Mock<ISchedulerStore> _redisSchedulerMock;
+    private readonly Mock<IStatsStore> _redisStatsMock;
     private readonly IOptions<WorkflowEngineOptions> _options;
     private readonly ILoggerFactory _loggerFactory;
     private readonly BackgroundServiceMetrics _metrics;
@@ -34,8 +34,8 @@ public class WorkflowEngineServiceTests
     {
         _serviceProviderMock = new Mock<IServiceProvider>();
         _rabbitMQPublisherMock = new Mock<IJobPublisher>();
-        _redisSchedulerMock = new Mock<IRedisSchedulerService>();
-        _redisStatsMock = new Mock<IRedisStatsService>();
+        _redisSchedulerMock = new Mock<ISchedulerStore>();
+        _redisStatsMock = new Mock<IStatsStore>();
         _options = Options.Create(new WorkflowEngineOptions
         {
             Enabled = true,
@@ -55,8 +55,8 @@ public class WorkflowEngineServiceTests
 
         // Setup required service mocks for WorkflowEngineService constructor
         _serviceProviderMock.Setup(x => x.GetService(typeof(IJobPublisher))).Returns(_rabbitMQPublisherMock.Object);
-        _serviceProviderMock.Setup(x => x.GetService(typeof(IRedisSchedulerService))).Returns(_redisSchedulerMock.Object);
-        _serviceProviderMock.Setup(x => x.GetService(typeof(IRedisStatsService))).Returns(_redisStatsMock.Object);
+        _serviceProviderMock.Setup(x => x.GetService(typeof(ISchedulerStore))).Returns(_redisSchedulerMock.Object);
+        _serviceProviderMock.Setup(x => x.GetService(typeof(IStatsStore))).Returns(_redisStatsMock.Object);
         _serviceProviderMock.Setup(x => x.GetService(typeof(BackgroundServiceMetrics))).Returns(_metrics);
     }
 

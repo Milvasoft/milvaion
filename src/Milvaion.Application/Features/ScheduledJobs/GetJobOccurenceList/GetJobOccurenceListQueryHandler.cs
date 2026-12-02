@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Milvaion.Application.Dtos.ScheduledJobDtos;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvasoft.Components.CQRS.Query;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
@@ -13,10 +13,10 @@ namespace Milvaion.Application.Features.ScheduledJobs.GetJobOccurenceList;
 /// </summary>
 /// <param name="milvaionDbContextAccessor"></param>
 /// <param name="redisStatsService"></param>
-public class GetJobOccurrenceListQueryHandler(IMilvaionDbContextAccessor milvaionDbContextAccessor, IRedisStatsService redisStatsService, IProjectContext projectContext = null) : IInterceptable, IListQueryHandler<GetJobOccurrenceListQuery, JobOccurrenceListDto>
+public class GetJobOccurrenceListQueryHandler(IMilvaionDbContextAccessor milvaionDbContextAccessor, IStatsStore redisStatsService, IProjectContext projectContext = null) : IInterceptable, IListQueryHandler<GetJobOccurrenceListQuery, JobOccurrenceListDto>
 {
     private readonly IMilvaionDbContextAccessor _milvaionDbContextAccessor = milvaionDbContextAccessor;
-    private readonly IRedisStatsService _redisStatsService = redisStatsService;
+    private readonly IStatsStore _redisStatsService = redisStatsService;
 
     /// <inheritdoc/>
     public async Task<ListResponse<JobOccurrenceListDto>> Handle(GetJobOccurrenceListQuery request, CancellationToken cancellationToken)

@@ -8,7 +8,7 @@ using Milvaion.Application.Features.ScheduledJobs.CreateScheduledJob;
 using Milvaion.Application.Features.ScheduledJobs.UpdateScheduledJob;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Infrastructure.BackgroundServices.Base;
 using Milvaion.Infrastructure.Extensions;
@@ -29,16 +29,16 @@ namespace Milvaion.Infrastructure.BackgroundServices;
 public class ExternalJobTrackerService(IServiceProvider serviceProvider,
                                        IMessageConsumerTransport transport,
                                        IOptions<ExternalJobTrackerOptions> options,
-                                       IRedisSchedulerService redisSchedulerService,
-                                       IRedisStatsService redisStatsService,
+                                       ISchedulerStore redisSchedulerService,
+                                       IStatsStore redisStatsService,
                                        ILoggerFactory loggerFactory,
                                        BackgroundServiceMetrics metrics,
                                        IMemoryStatsRegistry memoryStatsRegistry = null) : MemoryTrackedBackgroundService(loggerFactory, options.Value, memoryStatsRegistry)
 {
     private readonly IServiceProvider _serviceProvider = serviceProvider;
     private readonly IMessageConsumerTransport _transport = transport;
-    private readonly IRedisSchedulerService _redisSchedulerService = redisSchedulerService;
-    private readonly IRedisStatsService _redisStatsService = redisStatsService;
+    private readonly ISchedulerStore _redisSchedulerService = redisSchedulerService;
+    private readonly IStatsStore _redisStatsService = redisStatsService;
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<ExternalJobTrackerService>();
     private readonly ExternalJobTrackerOptions _options = options.Value;
     private readonly BackgroundServiceMetrics _metrics = metrics;

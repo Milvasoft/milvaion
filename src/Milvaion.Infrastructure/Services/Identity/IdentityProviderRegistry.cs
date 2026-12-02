@@ -3,10 +3,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Milvaion.Application.Features.IdentityProviders;
 using Milvaion.Application.Interfaces;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Domain;
 using Milvaion.Infrastructure.Persistence.Context;
-using StackExchange.Redis;
 using System.Text.Json;
 
 namespace Milvaion.Infrastructure.Services.Identity;
@@ -15,8 +15,8 @@ namespace Milvaion.Infrastructure.Services.Identity;
 public sealed class IdentityProviderRegistry(IServiceScopeFactory scopeFactory,
                                              MilvaionConfig config,
                                              ISecretCipher cipher,
-                                             IConnectionMultiplexer redis,
-                                             ILogger<IdentityProviderRegistry> logger) : InvalidatedCache<IdentityProviderSnapshot>("milvaion:identity-providers:invalidated", redis, logger), IIdentityProviderRegistry
+                                             ISignalBus signals,
+                                             ILogger<IdentityProviderRegistry> logger) : InvalidatedCache<IdentityProviderSnapshot>("milvaion:identity-providers:invalidated", signals, logger), IIdentityProviderRegistry
 {
     /// <inheritdoc/>
     protected override async Task<IdentityProviderSnapshot> LoadAsync(CancellationToken cancellationToken)

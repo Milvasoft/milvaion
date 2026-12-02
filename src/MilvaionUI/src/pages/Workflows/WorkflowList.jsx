@@ -6,7 +6,10 @@ import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import CronDisplay from '../../components/CronDisplay'
 import TriggerWorkflowModal from '../../components/TriggerWorkflowModal'
-import { formatDate } from '../../utils/dateUtils'
+import { formatDate, formatRelativeTime } from '../../utils/dateUtils'
+import WorkflowRunStrip, { AverageDuration } from './WorkflowRunStrip'
+import useWorkflowListStats from './useWorkflowListStats'
+import { nextRun } from './workflowListStats'
 import './WorkflowList.css'
 import { SkeletonGrid } from '../../components/Skeleton'
 import Pagination from '../../components/Pagination'
@@ -21,6 +24,12 @@ const failureStrategyLabels = {
   1: 'Continue on Failure',
   2: 'Retry then Stop',
   3: 'Retry then Continue'
+}
+
+function NextRun({ next }) {
+  if (next.text) return <span className="mv-table-dim">{next.text}</span>
+
+  return <span title={formatDate(next.at)}>{next.at <= new Date() ? 'Due now' : formatRelativeTime(next.at)}</span>
 }
 
 function WorkflowList() {
@@ -119,6 +128,10 @@ function WorkflowList() {
 
   // What the current view is showing, so the card markup and the table can share helpers.
   const visibleWorkflows = viewMode === 'card' ? cardWorkflows : workflows
+
+  const { stats, upcoming, refresh: refreshStats } = useWorkflowListStats(visibleWorkflows)
+
+  const nextRunOf = (workflow) => nextRun(workflow, stats.get(workflow.id)?.scheduled, upcoming)
 
   const reload = useCallback(() => {
     if (viewMode === 'card') {
@@ -236,6 +249,11 @@ function WorkflowList() {
                   </span>
                 )}
               </div>
+              <div className="wfl-runs">
+                <WorkflowRunStrip workflowId={workflow.id} summary={stats.get(workflow.id)} />
+                <span className="wfl-fact"><label>Average</label><AverageDuration summary={stats.get(workflow.id)} /></span>
+                <span className="wfl-fact"><label>Next run</label><NextRun next={nextRunOf(workflow)} /></span>
+              </div>
               {workflow.tags && (
                 <div className="workflow-tags">
                   {workflow.tags.split(',').map((tag, i) => (
@@ -268,6 +286,9 @@ function WorkflowList() {
                 <th>Workflow</th>
                 <th className="mv-col-tight">Steps</th>
                 <th>Schedule</th>
+                <th className="mv-col-tight">Last runs</th>
+                <th className="mv-col-tight">Average</th>
+                <th className="mv-col-tight">Next run</th>
                 <th className="mv-col-tight">On failure</th>
                 <th className="mv-table-actions">Actions</th>
               </tr>
@@ -275,7 +296,7 @@ function WorkflowList() {
             <tbody>
               {visibleWorkflows.length === 0 && !loading ? (
                 <tr>
-                  <td colSpan={6} className="mv-table-empty">No workflows found.</td>
+                  <td colSpan={9} className="mv-table-empty">No workflows found.</td>
                 </tr>
               ) : (
                 visibleWorkflows.map(workflow => (
@@ -305,6 +326,9 @@ function WorkflowList() {
                         ? <CronDisplay expression={workflow.cronExpression} showTooltip={false} />
                         : <span className="mv-table-dim">Manual</span>}
                     </td>
+                    <td className="mv-col-tight"><WorkflowRunStrip workflowId={workflow.id} summary={stats.get(workflow.id)} /></td>
+                    <td className="mv-col-tight"><AverageDuration summary={stats.get(workflow.id)} /></td>
+                    <td className="mv-col-tight"><NextRun next={nextRunOf(workflow)} /></td>
                     <td className="mv-col-tight">
                       <span className="mv-table-dim">{failureStrategyLabels[workflow.failureStrategy]}</span>
                     </td>
@@ -378,6 +402,7 @@ function WorkflowList() {
             const workflowId = triggerTarget.id
 
             setTriggerTarget(null)
+            refreshStats(workflowId)
 
             /* The page no longer navigates on its own. It used to jump to the run and
                raise a dialog on top of it, so the dialog reported an id for a page the

@@ -315,6 +315,12 @@ public static partial class StartupExtensions
 
                 var claims = await externalIdentityService.GetOrBuildClaimsAsync(descriptor, context.HttpContext.RequestAborted);
 
+                if (claims.Count == 0)
+                {
+                    context.Fail("The user is locked.");
+                    return;
+                }
+
                 // Permissions, the account and the project are decided by Milvaion. Claims of the types it trusts for
                 // them may only be the ones resolved above, not what the provider put in the token.
                 foreach (var claim in identity.Claims.Where(c => _reservedClaimTypes.Contains(c.Type)).ToList())

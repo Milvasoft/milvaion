@@ -52,7 +52,7 @@ public class WorkerOptions
     public HealthCheckOptions HealthCheck { get; set; } = new();
 
     /// <summary>
-    /// Message broker selection (<c>Worker:Transport:Type</c>): RabbitMQ (default) or Kafka. Must match the API.
+    /// Message broker selection (<c>Worker:Transport:Type</c>): RabbitMQ (default), Kafka or Http. RabbitMQ and Kafka must match the API; Http needs an API on PostgreSQL.
     /// </summary>
     public WorkerTransportSettings Transport { get; set; } = new();
 
@@ -70,6 +70,16 @@ public class WorkerOptions
     /// Whether this worker runs on Kafka.
     /// </summary>
     public bool UsesKafka => Transport?.Type == MessageTransportType.Kafka;
+
+    /// <summary>
+    /// Worker gateway settings (<c>Worker:Http</c>), used when <see cref="Transport"/> is Http.
+    /// </summary>
+    public HttpTransportSettings Http { get; set; } = new();
+
+    /// <summary>
+    /// Whether this worker connects to the API over HTTP. It then uses neither a broker nor Redis.
+    /// </summary>
+    public bool UsesHttp => Transport?.Type == MessageTransportType.Http;
 
     /// <summary>
     /// Redis connection settings.
@@ -148,7 +158,7 @@ public class WorkerOptions
 public class WorkerTransportSettings
 {
     /// <summary>
-    /// RabbitMQ (default) or Kafka.
+    /// RabbitMQ (default), Kafka or Http.
     /// </summary>
     public MessageTransportType Type { get; set; } = MessageTransportType.RabbitMQ;
 }

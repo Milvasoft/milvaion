@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Dtos.AlertingDtos;
 using Milvaion.Application.Interfaces;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Infrastructure.BackgroundServices.Base;
 using Milvaion.Infrastructure.Persistence;
 using Milvaion.Infrastructure.Persistence.Context;
@@ -22,9 +22,9 @@ namespace Milvaion.Infrastructure.BackgroundServices;
 /// Prevents job blocking when occurrences are created but never consumed by workers.
 /// </summary>
 public class ZombieOccurrenceDetectorService(IServiceProvider serviceProvider,
-                                             IRedisSchedulerService redisScheduler,
-                                             IRedisWorkerService redisWorkerService,
-                                             IRedisStatsService redisStatsService,
+                                             ISchedulerStore redisScheduler,
+                                             IWorkerStore redisWorkerService,
+                                             IStatsStore redisStatsService,
                                              IAlertNotifier alertNotifier,
                                              IOptions<ZombieOccurrenceDetectorOptions> options,
                                              ILoggerFactory loggerFactory,
@@ -32,9 +32,9 @@ public class ZombieOccurrenceDetectorService(IServiceProvider serviceProvider,
                                              IMemoryStatsRegistry memoryStatsRegistry = null) : MemoryTrackedBackgroundService(loggerFactory, options.Value, memoryStatsRegistry)
 {
     private readonly IServiceProvider _serviceProvider = serviceProvider;
-    private readonly IRedisSchedulerService _redisScheduler = redisScheduler;
-    private readonly IRedisWorkerService _redisWorkerService = redisWorkerService;
-    private readonly IRedisStatsService _redisStatsService = redisStatsService;
+    private readonly ISchedulerStore _redisScheduler = redisScheduler;
+    private readonly IWorkerStore _redisWorkerService = redisWorkerService;
+    private readonly IStatsStore _redisStatsService = redisStatsService;
     private readonly IAlertNotifier _alertNotifier = alertNotifier;
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<ZombieOccurrenceDetectorService>();
     private readonly ZombieOccurrenceDetectorOptions _options = options.Value;
@@ -77,7 +77,7 @@ public class ZombieOccurrenceDetectorService(IServiceProvider serviceProvider,
             try
             {
                 // One instance per pass, or each would report and count the same zombies.
-                await _serviceProvider.GetRequiredService<IRedisLockService>()
+                await _serviceProvider.GetRequiredService<ILockService>()
                                       .RunExclusiveAsync(_lockName, _instanceId, _lockTtl, DetectAndCleanupProblematicOccurrencesAsync, _logger, stoppingToken);
 
                 TrackMemoryAfterIteration();

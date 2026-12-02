@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Dtos.UpcomingExecutionDtos;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvasoft.Components.CQRS.Query;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
@@ -37,12 +37,12 @@ namespace Milvaion.Application.Features.ScheduledJobs.GetUpcomingExecutionList;
 /// <param name="adminService"></param>
 /// <param name="workflowEngineOptions"></param>
 public class GetUpcomingExecutionListQueryHandler(IMilvaionDbContextAccessor milvaionDbContextAccessor,
-                                                  IRedisSchedulerService redisScheduler,
+                                                  ISchedulerStore redisScheduler,
                                                   IAdminService adminService,
                                                   IOptions<WorkflowEngineOptions> workflowEngineOptions) : IInterceptable, IQueryHandler<GetUpcomingExecutionListQuery, UpcomingExecutionListDto>
 {
     private readonly IMilvaionDbContextAccessor _milvaionDbContextAccessor = milvaionDbContextAccessor;
-    private readonly IRedisSchedulerService _redisScheduler = redisScheduler;
+    private readonly ISchedulerStore _redisScheduler = redisScheduler;
     private readonly IAdminService _adminService = adminService;
     private readonly WorkflowEngineOptions _workflowEngineOptions = workflowEngineOptions.Value;
 

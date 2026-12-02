@@ -69,7 +69,7 @@ public interface IMessageConsumer : IAsyncDisposable
 public interface IMessageConsumerTransport
 {
     /// <summary>
-    /// Transport name for logs and alerts ("RabbitMQ" or "Kafka").
+    /// Transport name for logs and alerts ("RabbitMQ", "Kafka" or "Postgres").
     /// </summary>
     string Name { get; }
 
