@@ -1,7 +1,7 @@
 namespace Milvasoft.Milvaion.Sdk.Utils.Kafka;
 
 /// <summary>
-/// Message broker a deployment uses. The API and every worker must use the same one.
+/// Message transport of a deployment. With RabbitMQ and Kafka the API and every worker use the same one; HTTP workers belong to an API on PostgreSQL.
 /// </summary>
 public enum MessageTransportType
 {
@@ -9,7 +9,13 @@ public enum MessageTransportType
     RabbitMQ,
 
     /// <summary>Apache Kafka.</summary>
-    Kafka
+    Kafka,
+
+    /// <summary>The API's PostgreSQL database. API side only: workers do not connect to the database.</summary>
+    Postgres,
+
+    /// <summary>The API's worker gateway. Worker side only, for an API that runs on PostgreSQL.</summary>
+    Http
 }
 
 /// <summary>

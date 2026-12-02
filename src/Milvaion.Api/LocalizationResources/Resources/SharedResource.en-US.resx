@@ -1301,6 +1301,9 @@ Maximum file size:
   <data name="Global.AiUsage" xml:space="preserve">
     <value>AI Usage</value>
   </data>
+  <data name="PG.WorkerGateway" xml:space="preserve">
+    <value>Worker gateway permissions</value>
+  </data>
   <data name="PG.AiEvalManagement" xml:space="preserve">
     <value>AI evaluation permissions</value>
   </data>

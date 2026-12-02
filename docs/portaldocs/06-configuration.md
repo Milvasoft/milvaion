@@ -116,7 +116,26 @@ This page documents all configuration options for Milvaion API and Workers.
 
 Open telemetry configurations. Set null or empty via environment variables if you don't want export telemetry.
 
+### Coordination
+
+API instances share locks, the schedule, dashboard counters and the worker registry through a coordination store.
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `Coordination:Type` | `Redis` | `Redis` or `Postgres`. With `Postgres` this state is kept in the application database (`DefaultConnectionString`), the `MilvaionConfig:Redis` section is not needed and the Redis health check is not registered. Independent of `Transport:Type`. |
+
+With `Postgres`:
+
+- Use a direct or session-pooled connection. Instances notify each other with `LISTEN/NOTIFY`, which a transaction-pooling proxy (PgBouncer in `transaction` mode) does not deliver. Each instance keeps one connection open for it.
+- Cached database statistics are kept per instance.
+- When the database is unavailable, coordination calls answer with a fallback, as they do for Redis. After 5 failures in a row they pause for 30 seconds before trying again.
+- Workers on RabbitMQ or Kafka listen for cancellations on Redis, so cancelling a running job does not reach them. HTTP workers get cancellations through the worker gateway.
+- Switching the store does not move existing state. The schedule and the counters are rebuilt from the database at startup; workers appear again when they register, so restart them after the switch.
+
 ### Redis Configuration
+
+Used when `Coordination:Type` is `Redis`.
+
 
 | Setting | Default | Description |
 |---------|---------|-------------|
@@ -156,7 +175,22 @@ never publishes to and silently stops honouring cancellations.
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `Transport:Type` | `RabbitMQ` | Message broker: `RabbitMQ` or `Kafka`. Every worker must use the same one (`Worker:Transport:Type`). With `Kafka`, the RabbitMQ settings below are ignored and the `MilvaionConfig:Kafka` section applies; see [Using Kafka](34-using-kafka.md) for its settings. |
+| `Transport:Type` | `RabbitMQ` | `RabbitMQ`, `Kafka` or `Postgres`. With `RabbitMQ` and `Kafka`, every worker must use the same one (`Worker:Transport:Type`). With `Kafka`, the RabbitMQ settings below are ignored and the `MilvaionConfig:Kafka` section applies; see [Using Kafka](34-using-kafka.md) for its settings. |
+
+#### PostgreSQL transport
+
+With `Transport:Type` set to `Postgres`, messages are kept in a queue table of the application database and no broker is needed. The `MilvaionConfig:RabbitMQ` and `MilvaionConfig:Kafka` sections are ignored. Workers never connect to the database: they use the [worker gateway](37-worker-gateway.md). RabbitMQ and Kafka workers cannot receive jobs on this transport.
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `PostgresTransport:LeaseSeconds` | `60` | How long a message stays with a consumer that stops renewing it. The messages of a crashed consumer are delivered again after this time. |
+| `PostgresTransport:PollIntervalMs` | `1000` | How often a consumer looks for messages when no notification arrives. |
+| `PostgresTransport:MaxDeliveries` | `10` | Deliveries without an answer after which a message is dead-lettered. A requeued message does not count. |
+| `PostgresTransport:DeadLetterRetentionDays` | `14` | Days a dead-lettered message is kept in a `.dead` queue. |
+| `PostgresTransport:QueueDepthWarningThreshold` | `5000` | Waiting messages at which a queue is reported with a warning. |
+| `PostgresTransport:QueueDepthCriticalThreshold` | `10000` | Waiting messages at which a queue is reported as critical. |
+
+Delivery is at least once. Dead job messages go to the failed occurrence queue; other dead messages are kept in `<queue>.dead`. Messages hold `{{secret:name}}` references, not the resolved values. The connection note under [Coordination](#coordination) applies here too.
 
 ### RabbitMQ Configuration
 

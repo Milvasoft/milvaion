@@ -21,6 +21,7 @@ public class UpdateUserCommand : MilvaionBaseDto<int>, ICommand<int>
     /// <summary>
     /// If the user enters the wrong password repeatedly, the account will be locked for a certain period of time. 
     /// If this lock is to be removed, false should be sent, if this lock is to be placed on the user for a certain period of time, true should be sent.
+    /// The lock of an external (OIDC or LDAP) user lasts until it is removed.
     /// </summary>
     public UpdateProperty<bool> Lockout { get; set; }
 

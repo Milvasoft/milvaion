@@ -21,7 +21,9 @@ const buildUpdatePayload = (workflowId, workflowData) => {
     'timeoutSeconds',
     'cronExpression',
     'steps',
-    'edges'
+    'edges',
+    'inputSchema',
+    'notes'
   ]
 
   for (const field of fields) {

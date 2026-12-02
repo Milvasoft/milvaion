@@ -9,7 +9,7 @@ using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Interfaces.Secrets;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Infrastructure.BackgroundServices.Base;
 using Milvaion.Infrastructure.Extensions;
@@ -29,8 +29,8 @@ namespace Milvaion.Infrastructure.BackgroundServices;
 /// Consumes job status updates from the message transport and updates JobOccurrence records.
 /// </summary>
 public class StatusTrackerService(IServiceProvider serviceProvider,
-                                  IRedisSchedulerService redisScheduler,
-                                  IRedisStatsService redisStatsService,
+                                  ISchedulerStore redisScheduler,
+                                  IStatsStore redisStatsService,
                                   IAlertNotifier alertNotifier,
                                   IMessageConsumerTransport transport,
                                   IOptions<StatusTrackerOptions> options,
@@ -42,8 +42,8 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
     private readonly IServiceProvider _serviceProvider = serviceProvider;
     private readonly ISecretMasker _secretMasker = serviceProvider.GetService<ISecretMasker>();
     private readonly IAiUsageRecorder _aiUsageRecorder = serviceProvider.GetService<IAiUsageRecorder>();
-    private readonly IRedisSchedulerService _redisScheduler = redisScheduler;
-    private readonly IRedisStatsService _redisStatsService = redisStatsService;
+    private readonly ISchedulerStore _redisScheduler = redisScheduler;
+    private readonly IStatsStore _redisStatsService = redisStatsService;
     private readonly IAlertNotifier _alertNotifier = alertNotifier;
     private readonly IMessageConsumerTransport _transport = transport;
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<StatusTrackerService>();
@@ -1047,7 +1047,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
         try
         {
             await using var scope = _serviceProvider.CreateAsyncScope();
-            var redisWorkerService = scope.ServiceProvider.GetService<IRedisWorkerService>();
+            var redisWorkerService = scope.ServiceProvider.GetService<IWorkerStore>();
 
             if (redisWorkerService == null)
                 return;

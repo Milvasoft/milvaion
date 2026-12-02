@@ -2683,24 +2683,29 @@
             Database configuration.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.ConfigurationDtos.SystemConfigurationDto.Coordination">
+            <summary>
+            Coordination store in use: "Redis" or "Postgres".
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.ConfigurationDtos.SystemConfigurationDto.Redis">
             <summary>
-            Redis configuration.
+            Redis configuration. Null when the coordination store is PostgreSQL.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.ConfigurationDtos.SystemConfigurationDto.Transport">
             <summary>
-            Message transport in use: "RabbitMQ" or "Kafka".
+            Message transport in use: "RabbitMQ", "Kafka" or "Postgres".
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.ConfigurationDtos.SystemConfigurationDto.RabbitMQ">
             <summary>
-            RabbitMQ configuration. Null when the transport is Kafka.
+            RabbitMQ configuration. Null on another transport.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.ConfigurationDtos.SystemConfigurationDto.Kafka">
             <summary>
-            Kafka configuration. Null when the transport is RabbitMQ.
+            Kafka configuration. Null on another transport.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.ConfigurationDtos.SystemConfigurationDto.JobAutoDisable">
@@ -6131,7 +6136,12 @@
             <summary>
             Where this user is managed. <see cref="F:Milvaion.Domain.Enums.ExternalProvider.Local"/> means Milvaion owns identity,
             password and role membership; otherwise those are owned by the external provider (OIDC/LDAP) and
-            only Milvaion-owned fields (notification preferences) are editable here.
+            only Milvaion-owned fields (notification preferences and the lock) are editable here.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.UserDtos.UserDetailDto.IsLocked">
+            <summary>
+            Whether the user is locked and cannot sign in.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.UserDtos.UserDetailDto.AuditInfo">
@@ -9916,7 +9926,7 @@
             Handles the dashboard statistics query using Redis counters (real-time, no SQL!).
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Dashboard.GetDashboard.GetDashboardQueryHandler.#ctor(Milvaion.Application.Interfaces.Redis.IRedisStatsService,Milvaion.Application.Interfaces.Redis.IRedisWorkerService,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.IMilvaionDbContextAccessor)">
+        <member name="M:Milvaion.Application.Features.Dashboard.GetDashboard.GetDashboardQueryHandler.#ctor(Milvaion.Application.Interfaces.Coordination.IStatsStore,Milvaion.Application.Interfaces.Coordination.IWorkerStore,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.IMilvaionDbContextAccessor)">
             <summary>
             Handles the dashboard statistics query using Redis counters (real-time, no SQL!).
             </summary>
@@ -9926,7 +9936,7 @@
         </member>
         <member name="M:Milvaion.Application.Features.Dashboard.GetDashboard.GetDashboardQueryHandler.CountByStatusAsync(System.Threading.CancellationToken)">
             <summary>
-            The counters <see cref="M:Milvaion.Application.Interfaces.Redis.IRedisStatsService.GetStatisticsAsync(System.Threading.CancellationToken)"/> returns, counted for the current project.
+            The counters <see cref="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.GetStatisticsAsync(System.Threading.CancellationToken)"/> returns, counted for the current project.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Features.Dashboard.GetDashboard.GetDashboardQueryValidator">
@@ -11619,7 +11629,7 @@
             Handles job occurrence cancellation by publishing cancellation signal to Redis Pub/Sub.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.ScheduledJobs.CancelJobOccurrence.CancelJobOccurrenceCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrenceLog},Milvaion.Application.Interfaces.Redis.IJobCancellationService,Milvaion.Application.Interfaces.Redis.IRedisSchedulerService,Milvaion.Application.Interfaces.Redis.IRedisStatsService,Microsoft.AspNetCore.Http.IHttpContextAccessor,Milvasoft.Core.Abstractions.IMilvaLogger)">
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.CancelJobOccurrence.CancelJobOccurrenceCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrenceLog},Milvaion.Application.Interfaces.Coordination.IJobCancellationService,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Milvaion.Application.Interfaces.Coordination.IStatsStore,Microsoft.AspNetCore.Http.IHttpContextAccessor,Milvasoft.Core.Abstractions.IMilvaLogger)">
             <summary>
             Handles job occurrence cancellation by publishing cancellation signal to Redis Pub/Sub.
             </summary>
@@ -11761,7 +11771,7 @@
             <param name="RedisSchedulerService"></param>
             <param name="RedisWorkerService"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.ScheduledJobs.CreateScheduledJob.CreateScheduledJobCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ExclusionCalendar},Milvaion.Application.Interfaces.Redis.IRedisSchedulerService,Milvaion.Application.Interfaces.Redis.IRedisWorkerService)">
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.CreateScheduledJob.CreateScheduledJobCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ExclusionCalendar},Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Milvaion.Application.Interfaces.Coordination.IWorkerStore)">
             <summary>
             Handles the creation of the scheduledjob.
             </summary>
@@ -11839,7 +11849,7 @@
             Handles the deletion of the scheduledjob.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.ScheduledJobs.DeleteScheduledJob.DeleteScheduledJobCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.Redis.IRedisSchedulerService,Milvaion.Application.Interfaces.Redis.IRedisCancellationService,Milvaion.Application.Interfaces.IJobOccurrenceEventPublisher)">
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.DeleteScheduledJob.DeleteScheduledJobCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Milvaion.Application.Interfaces.Coordination.ICancellationBus,Milvaion.Application.Interfaces.IJobOccurrenceEventPublisher)">
             <summary>
             Handles the deletion of the scheduledjob.
             </summary>
@@ -11905,7 +11915,7 @@
             <param name="milvaionDbContextAccessor"></param>
             <param name="redisStatsService"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.ScheduledJobs.GetJobOccurenceListCursor.GetJobOccurenceListCursorQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Milvaion.Application.Interfaces.Redis.IRedisStatsService,Milvaion.Application.Interfaces.IProjectContext)">
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.GetJobOccurenceListCursor.GetJobOccurenceListCursorQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Milvaion.Application.Interfaces.Coordination.IStatsStore,Milvaion.Application.Interfaces.IProjectContext)">
             <summary>
             Handles the job occurrence list operation.
             </summary>
@@ -11932,7 +11942,7 @@
             <param name="milvaionDbContextAccessor"></param>
             <param name="redisStatsService"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.ScheduledJobs.GetJobOccurenceList.GetJobOccurrenceListQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Milvaion.Application.Interfaces.Redis.IRedisStatsService,Milvaion.Application.Interfaces.IProjectContext)">
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.GetJobOccurenceList.GetJobOccurrenceListQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Milvaion.Application.Interfaces.Coordination.IStatsStore,Milvaion.Application.Interfaces.IProjectContext)">
             <summary>
             Handles the job occurrence list operation.
             </summary>
@@ -12117,7 +12127,7 @@
             <param name="exclusionCalendarRepository"></param>
             <param name="redisSchedulerService"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.ScheduledJobs.GetScheduledJobDetail.GetScheduledJobDetailQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ExclusionCalendar},Milvaion.Application.Interfaces.Redis.IRedisSchedulerService)">
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.GetScheduledJobDetail.GetScheduledJobDetailQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ExclusionCalendar},Milvaion.Application.Interfaces.Coordination.ISchedulerStore)">
             <summary>
             Handles the scheduledjob detail operation.
             </summary>
@@ -12293,7 +12303,7 @@
              <param name="adminService"></param>
              <param name="workflowEngineOptions"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.ScheduledJobs.GetUpcomingExecutionList.GetUpcomingExecutionListQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Milvaion.Application.Interfaces.Redis.IRedisSchedulerService,Milvaion.Application.Interfaces.IAdminService,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.WorkflowEngineOptions})">
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.GetUpcomingExecutionList.GetUpcomingExecutionListQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Milvaion.Application.Interfaces.IAdminService,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.WorkflowEngineOptions})">
              <summary>
              Builds the upcoming execution timeline.
              </summary>
@@ -12382,7 +12392,7 @@
             Builds the search predicate: an exact id match for a guid, otherwise a job name search.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.ScheduledJobs.JobOccurrenceListSearch.GetCountFromStatsAsync(Milvasoft.Components.Rest.Request.FilterRequest,System.String,Milvaion.Application.Interfaces.Redis.IRedisStatsService,System.Threading.CancellationToken,Milvaion.Application.Interfaces.IProjectContext)">
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.JobOccurrenceListSearch.GetCountFromStatsAsync(Milvasoft.Components.Rest.Request.FilterRequest,System.String,Milvaion.Application.Interfaces.Coordination.IStatsStore,System.Threading.CancellationToken,Milvaion.Application.Interfaces.IProjectContext)">
             <summary>
             Returns the total from the Redis counters when they answer exactly this query, or null when the database has
             to count. The counters only know the grand total and a total per status.
@@ -12422,7 +12432,7 @@
             Handles manual job triggering by creating occurrence and dispatching immediately.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.ScheduledJobs.TriggerScheduledJob.TriggerScheduledJobCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrenceLog},Milvaion.Application.Interfaces.Messaging.IJobPublisher,Milvaion.Application.Interfaces.Redis.IRedisSchedulerService,Milvaion.Application.Interfaces.Redis.IRedisStatsService,Milvaion.Application.Interfaces.IJobOccurrenceEventPublisher,Milvasoft.Core.Abstractions.IMilvaLogger,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.TriggerScheduledJob.TriggerScheduledJobCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrenceLog},Milvaion.Application.Interfaces.Messaging.IJobPublisher,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Milvaion.Application.Interfaces.Coordination.IStatsStore,Milvaion.Application.Interfaces.IJobOccurrenceEventPublisher,Milvasoft.Core.Abstractions.IMilvaLogger,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
             <summary>
             Handles manual job triggering by creating occurrence and dispatching immediately.
             </summary>
@@ -12559,7 +12569,7 @@
             <param name="RedisSchedulerService"></param>
             <param name="RedisWorkerService"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.ScheduledJobs.UpdateScheduledJob.UpdateScheduledJobCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ExclusionCalendar},Milvaion.Application.Interfaces.Redis.IRedisSchedulerService,Milvaion.Application.Interfaces.Redis.IRedisWorkerService)">
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.UpdateScheduledJob.UpdateScheduledJobCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ExclusionCalendar},Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Milvaion.Application.Interfaces.Coordination.IWorkerStore)">
             <summary>
             Handles the update of the scheduledjob.
             </summary>
@@ -13070,6 +13080,7 @@
             <summary>
             If the user enters the wrong password repeatedly, the account will be locked for a certain period of time. 
             If this lock is to be removed, false should be sent, if this lock is to be placed on the user for a certain period of time, true should be sent.
+            The lock of an external (OIDC or LDAP) user lasts until it is removed.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommand.NewPassword">
@@ -13100,8 +13111,9 @@
             <param name="MilvaUserManager"></param>
             <param name="MilvaPasswordHasher"></param>
             <param name="PrivilegeGuard"></param>
+            <param name="ExternalIdentityService"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserRoleRelation},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserSession},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserSessionHistory},System.Lazy{Milvasoft.Identity.Concrete.Options.MilvaIdentityOptions},System.Lazy{Milvasoft.Identity.Abstract.IMilvaUserManager{Milvaion.Domain.User,System.Int32}},System.Lazy{Milvasoft.Identity.Abstract.IMilvaPasswordHasher},Milvaion.Application.Interfaces.IPrivilegeGuard)">
+        <member name="M:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserRoleRelation},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserSession},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserSessionHistory},System.Lazy{Milvasoft.Identity.Concrete.Options.MilvaIdentityOptions},System.Lazy{Milvasoft.Identity.Abstract.IMilvaUserManager{Milvaion.Domain.User,System.Int32}},System.Lazy{Milvasoft.Identity.Abstract.IMilvaPasswordHasher},Milvaion.Application.Interfaces.IPrivilegeGuard,Milvaion.Application.Interfaces.IExternalIdentityService)">
             <summary>
             Handles the update of the user.
             </summary>
@@ -13113,6 +13125,7 @@
             <param name="MilvaUserManager"></param>
             <param name="MilvaPasswordHasher"></param>
             <param name="PrivilegeGuard"></param>
+            <param name="ExternalIdentityService"></param>
         </member>
         <member name="P:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.UserRepository">
             <summary></summary>
@@ -13137,6 +13150,12 @@
         </member>
         <member name="P:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.PrivilegeGuard">
             <summary></summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.ExternalIdentityService">
+            <summary></summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler._externalLockYears">
+            <summary>Milvaion has no other way to keep an external user out, so their lock lasts until it is removed.</summary>
         </member>
         <member name="M:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.Handle(Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommand,System.Threading.CancellationToken)">
             <inheritdoc/>
@@ -13164,7 +13183,7 @@
             Handles the deletion of the worker from Redis.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workers.DeleteWorker.DeleteWorkerCommandHandler.#ctor(Milvaion.Application.Interfaces.Redis.IRedisWorkerService)">
+        <member name="M:Milvaion.Application.Features.Workers.DeleteWorker.DeleteWorkerCommandHandler.#ctor(Milvaion.Application.Interfaces.Coordination.IWorkerStore)">
             <summary>
             Handles the deletion of the worker from Redis.
             </summary>
@@ -13197,7 +13216,7 @@
             </summary>
             <param name="redisWorkerService"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.Workers.GetWorkerDetail.GetWorkerDetailQueryHandler.#ctor(Milvaion.Application.Interfaces.Redis.IRedisWorkerService)">
+        <member name="M:Milvaion.Application.Features.Workers.GetWorkerDetail.GetWorkerDetailQueryHandler.#ctor(Milvaion.Application.Interfaces.Coordination.IWorkerStore)">
             <summary>
             Handles the worker detail operation.
             Reads from Redis for real-time state.
@@ -13227,7 +13246,7 @@
             </summary>
             <param name="redisWorkerService"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.Workers.GetWorkerList.GetWorkerListQueryHandler.#ctor(Milvaion.Application.Interfaces.Redis.IRedisWorkerService)">
+        <member name="M:Milvaion.Application.Features.Workers.GetWorkerList.GetWorkerListQueryHandler.#ctor(Milvaion.Application.Interfaces.Coordination.IWorkerStore)">
             <summary>
             Handles the worker list operation.
             Reads from Redis for real-time worker state.
@@ -13265,7 +13284,7 @@
             Handles workflow cancellation.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.CancelWorkflow.CancelWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.Redis.IJobCancellationService,Milvaion.Application.Interfaces.Redis.IRedisSchedulerService)">
+        <member name="M:Milvaion.Application.Features.Workflows.CancelWorkflow.CancelWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.Coordination.IJobCancellationService,Milvaion.Application.Interfaces.Coordination.ISchedulerStore)">
             <summary>
             Handles workflow cancellation.
             </summary>
@@ -14611,6 +14630,650 @@
             project of the approval. There is no exemption for super admins, and false when there are no roles.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Interfaces.Coordination.ICancellationBus">
+            <summary>
+            Pub/sub service for job cancellation signals.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ICancellationBus.PublishCancellationAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Publishes a cancellation signal for a job.
+            </summary>
+            <param name="jobId">Job identifier to cancel</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Number of subscribers that received the message</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ICancellationBus.SubscribeToCancellationsAsync(System.Action{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Subscribes to job cancellation signals.
+            </summary>
+            <param name="onCancellation">Callback invoked when a cancellation signal is received</param>
+            <param name="cancellationToken">Cancellation token</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ICancellationBus.UnsubscribeFromCancellationsAsync">
+            <summary>
+            Unsubscribes from job cancellation signals.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Coordination.IJobCancellationService">
+            <summary>
+            Service for publishing job cancellation signals.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IJobCancellationService.PublishCancellationAsync(System.Guid,System.Guid,System.Guid,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Publishes a cancellation signal for a job occurrence.
+            </summary>
+            <param name="correlationId">The correlation ID of the occurrence to cancel</param>
+            <param name="jobId">The job ID</param>
+            <param name="occurrenceId">The occurrence ID</param>
+            <param name="reason">Cancellation reason</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Number of workers that received the signal</returns>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Coordination.IKeyValueStore">
+            <summary>
+            Small shared values with an optional expiry, visible to every API instance.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IKeyValueStore.GetAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Gets a value, or null when it does not exist or has expired.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IKeyValueStore.SetAsync(System.String,System.String,System.Nullable{System.TimeSpan},System.Threading.CancellationToken)">
+            <summary>
+            Stores a value, replacing any previous value and expiry.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IKeyValueStore.TrySetAsync(System.String,System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Stores a value only if the key does not exist. Exactly one concurrent caller gets true.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IKeyValueStore.DeleteAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a key.
+            </summary>
+            <returns>True if it existed.</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IKeyValueStore.DeleteIfEqualsAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a key only if it still holds <paramref name="expectedValue"/>.
+            </summary>
+            <returns>True if it was deleted.</returns>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Coordination.ILockService">
+            <summary>
+            Distributed lock service for preventing duplicate job execution.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ILockService.TryAcquireLockAsync(System.Guid,System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Tries to acquire a lock for a job.
+            </summary>
+            <param name="jobId">Job identifier</param>
+            <param name="workerId">Worker identifier (machine name, container ID, etc.)</param>
+            <param name="ttl">Lock time-to-live duration</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>True if lock acquired, false if already locked</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ILockService.ReleaseLockAsync(System.Guid,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Releases a lock for a job.
+            </summary>
+            <param name="jobId">Job identifier</param>
+            <param name="workerId">Worker identifier (must match the one who acquired the lock)</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>True if released, false if lock not found or owned by another worker</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ILockService.IsLockedAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Checks if a job is currently locked.
+            </summary>
+            <param name="jobId">Job identifier</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>True if locked, false otherwise</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ILockService.GetLockOwnerAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Gets the worker ID that currently holds the lock.
+            </summary>
+            <param name="jobId">Job identifier</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Worker ID or null if not locked</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ILockService.ExtendLockAsync(System.Guid,System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Extends the TTL of an existing lock.
+            </summary>
+            <param name="jobId">Job identifier</param>
+            <param name="workerId">Worker identifier (must match the one who acquired the lock)</param>
+            <param name="ttl">New TTL duration</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>True if extended, false if lock not found or owned by another worker</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ILockService.TryAcquireLocksBulkAsync(System.Collections.Generic.List{System.Guid},System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Tries to acquire locks for multiple jobs atomically (bulk optimization).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ILockService.ReleaseLocksBulkAsync(System.Collections.Generic.List{System.Guid},System.String,System.Threading.CancellationToken)">
+            <summary>
+            Releases multiple locks atomically (bulk optimization).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ILockService.TryAcquireNamedLockAsync(System.String,System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Tries to acquire a named distributed lock for global operations (e.g., startup recovery).
+            Only one instance can hold this lock at a time, ensuring multi-instance safety.
+            </summary>
+            <param name="lockName">Unique name for the lock (e.g., "startup_recovery")</param>
+            <param name="workerId">Worker identifier (machine name, container ID, etc.)</param>
+            <param name="ttl">Lock time-to-live duration</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>True if lock acquired, false if already held by another instance</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ILockService.ReleaseNamedLockAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Releases a named distributed lock.
+            </summary>
+            <param name="lockName">Unique name for the lock</param>
+            <param name="workerId">Worker identifier (must match the one who acquired the lock)</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>True if released, false if lock not found or owned by another instance</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ILockService.ExtendNamedLockAsync(System.String,System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Extends a named distributed lock held by <paramref name="workerId"/>.
+            </summary>
+            <param name="lockName">Unique name for the lock</param>
+            <param name="workerId">Worker identifier (must match the one who acquired the lock)</param>
+            <param name="ttl">New time-to-live</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>True if extended, false if the lock was lost</returns>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Coordination.ISchedulerStore">
+            <summary>
+            Time-ordered schedule, job cache and running-job tracking shared by all instances.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.AddToScheduledSetAsync(System.Guid,System.DateTime,System.Threading.CancellationToken)">
+            <summary>
+            Adds a job to the schedule.
+            </summary>
+            <param name="jobId">Job identifier</param>
+            <param name="executeAt">Scheduled execution time (score = Unix timestamp)</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>True if added, false if already exists</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.GetDueJobsAsync(System.DateTime,System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Gets job IDs that are due for execution (score smaller or equal to NOW).
+            </summary>
+            <param name="now">Current time</param>
+            <param name="limit">Maximum number of jobs to retrieve</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>List of due job IDs</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.GetScheduledJobsInRangeAsync(System.DateTime,System.Nullable{System.DateTime},System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Gets jobs scheduled within a time range, ordered by execution time.
+            </summary>
+            <remarks>
+            The schedule holds one entry per job - the next execution only - so this returns
+            each job at most once. It is the live schedule: the <c>ExecuteAt</c> column in
+            the database is the originally configured start time and goes stale as soon as
+            a recurring job runs for the first time.
+            </remarks>
+            <param name="from">Range start, inclusive</param>
+            <param name="to">Range end, inclusive. Null means no upper bound</param>
+            <param name="limit">Maximum number of jobs to retrieve</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Job identifiers mapped to their scheduled execution time, earliest first</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.RemoveFromScheduledSetAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Removes a job from the schedule.
+            </summary>
+            <param name="jobId">Job identifier</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>True if removed, false if not found</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.RemoveFromScheduledSetBulkAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Removes multiple jobs from the schedule in bulk.
+            </summary>
+            <param name="jobIds">Job identifiers to remove</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Number of jobs removed</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.UpdateScheduleAsync(System.Guid,System.DateTime,System.Threading.CancellationToken)">
+            <summary>
+            Updates the scheduled execution time for a job.
+            </summary>
+            <param name="jobId">Job identifier</param>
+            <param name="newExecuteAt">New execution time</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>True if updated, false if job not found</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.GetScheduledTimeAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Gets the scheduled execution time for a specific job.
+            </summary>
+            <param name="jobId">Job identifier</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Scheduled execution time, or null if not found</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.GetScheduledTimesBulkAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Gets scheduled execution times for multiple jobs in bulk.
+            Efficiently retrieves ExecuteAt values from the schedule in a single round-trip.
+            </summary>
+            <param name="jobIds">Job identifiers to retrieve ExecuteAt values for</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Dictionary mapping JobId to ExecuteAt timestamp (null if not scheduled)</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.GetScheduledJobsCountAsync(System.Threading.CancellationToken)">
+            <summary>
+            Gets the total count of scheduled jobs.
+            </summary>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Count of scheduled jobs</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.RecordDispatcherPollAsync(System.DateTime,System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Records that a dispatcher polled at <paramref name="nowUtc"/> and returns the most recent dispatcher outage.
+            </summary>
+            <remarks>
+            Every dispatcher instance calls this once per poll. When the previous poll by any instance is older than
+            <paramref name="gapThreshold"/>, the gap between the two polls is stored as the latest outage: no dispatcher
+            was running in it, so the runs due in it were missed. The missed-run policy reads this to tell a run missed
+            during an outage from one that is only late because it was held back.
+            </remarks>
+            <param name="nowUtc">Time of this poll.</param>
+            <param name="gapThreshold">Smallest gap between polls that counts as an outage.</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>The latest outage, or null when none has been recorded (or the store is unavailable).</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.CacheJobDetailsAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Nullable{System.TimeSpan},System.Threading.CancellationToken)">
+            <summary>
+            Caches a job's details in a hash for fast retrieval.
+            Key pattern: job:{jobId}
+            </summary>
+            <param name="job">Job to cache</param>
+            <param name="ttl">Time-to-live (default: 24 hours)</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>True if cached successfully</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.GetCachedJobAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Gets a single job's details from the cache.
+            Returns null if not found in cache (cache miss).
+            </summary>
+            <param name="jobId">Job identifier</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Cached job or null</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.GetCachedJobsBulkAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Gets multiple jobs from the cache in bulk (optimized with pipeline).
+            Returns dictionary with jobId as key. Missing jobs are not included.
+            </summary>
+            <param name="jobIds">List of job identifiers</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Dictionary of cached jobs (jobId ? job)</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.RemoveCachedJobAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Removes a job from cache.
+            </summary>
+            <param name="jobId">Job identifier</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>True if removed, false if not found</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.RemoveCachedJobsBulkAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Removes multiple jobs from cache in bulk (pipeline).
+            </summary>
+            <param name="jobIds">Job identifiers to remove</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Number of jobs removed from cache</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.UpdateCachedJobFieldsAsync(System.Guid,System.Collections.Generic.Dictionary{System.String,System.Object},System.Threading.CancellationToken)">
+            <summary>
+            Updates specific fields in cached job (partial update).
+            </summary>
+            <param name="jobId">Job identifier</param>
+            <param name="fieldsToUpdate">Dictionary of field names and values to update</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>True if updated, false if job not in cache</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.GetJobIdByExternalIdAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Gets the internal job ID for an external job ID from the cache.
+            Returns null if not found in cache.
+            </summary>
+            <param name="externalJobId">External job identifier (e.g., "DEFAULT.MyQuartzJob")</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Internal job ID or null if not found</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.GetJobIdsByExternalIdsBulkAsync(System.Collections.Generic.IEnumerable{System.String},System.Threading.CancellationToken)">
+            <summary>
+            Gets internal job IDs for multiple external job IDs in bulk (optimized with pipeline).
+            Returns dictionary with externalJobId as key. Missing mappings are not included.
+            </summary>
+            <param name="externalJobIds">List of external job identifiers</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Dictionary of mappings (externalJobId ? jobId)</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.SetExternalJobIdMappingAsync(System.String,System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Sets the mapping from external job ID to internal job ID.
+            Used when a new external job (Quartz/Hangfire) is registered.
+            </summary>
+            <param name="externalJobId">External job identifier (e.g., "Samples.SampleLogJob")</param>
+            <param name="jobId">Internal job identifier</param>
+            <param name="cancellationToken">Cancellation token</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.SetExternalJobIdMappingsBulkAsync(System.Collections.Generic.Dictionary{System.String,System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Sets multiple external job ID to internal job ID mappings in bulk.
+            </summary>
+            <param name="mappings">Dictionary of externalJobId ? jobId mappings</param>
+            <param name="cancellationToken">Cancellation token</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.TryMarkJobAsRunningAsync(System.Guid,System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Atomically tries to mark a job as running (for ConcurrentExecutionPolicy check).
+            Returns true only if the job was not already running.
+            This prevents race conditions where multiple occurrences could be marked as running simultaneously.
+            </summary>
+            <param name="jobId">Job identifier</param>
+            <param name="correlationId">Occurrence correlation ID</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>True if job was successfully marked as running (was not running before), false if already running</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.MarkJobAsRunningAsync(System.Guid,System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Marks a job as running (for ConcurrentExecutionPolicy check).
+            Uses a SET to track running job IDs.
+            Note: This is non-atomic. Use TryMarkJobAsRunningAsync for atomic check-and-set.
+            </summary>
+            <param name="jobId">Job identifier</param>
+            <param name="correlationId">Occurrence correlation ID</param>
+            <param name="cancellationToken">Cancellation token</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.MarkJobAsCompletedAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Marks a job as completed/stopped.
+            Removes from running jobs SET.
+            </summary>
+            <param name="jobId">Job identifier</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>True if actually removed. False if the store is unavailable.</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.IsJobRunningAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Checks if a job is currently running.
+            </summary>
+            <param name="jobId">Job identifier</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>True if job has running occurrence</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.GetRunningJobIdsAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Gets all running job IDs from a given set of job IDs.
+            Optimized bulk check with set operations.
+            </summary>
+            <param name="jobIds">Job IDs to check</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Set of job IDs that are currently running</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.RemoveAllRunningJobsForWorkerAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Marks all running jobs that are associated with the given worker as completed.
+            This is used on worker shutdown to remove running flags for jobs that were owned by this worker.
+            </summary>
+            <param name="workerId">Worker identifier</param>
+            <param name="cancellationToken">Cancellation token</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.GetAllRunningJobIdsAsync(System.Threading.CancellationToken)">
+            <summary>
+            Gets every job ID currently in the running set. Used to reconcile the set against the
+            database and drop orphans (jobs flagged running with no active occurrence).
+            </summary>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>All job IDs in the running set.</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.RemoveRunningJobsAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Removes the given job IDs from the running set in one batch.
+            </summary>
+            <param name="jobIds">Job IDs to clear.</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Number of entries removed.</returns>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Coordination.ISignalBus">
+            <summary>
+            Fire-and-forget signals between API instances. A signal reaches whoever is subscribed at that moment; nothing is stored.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISignalBus.PublishAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Publishes a short payload (below 8000 bytes) to a channel.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISignalBus.SubscribeAsync(System.String,System.Action{System.String},System.Threading.CancellationToken)">
+            <summary>
+            Subscribes to a channel, including the signals this instance publishes. The handler must not block.
+            </summary>
+            <param name="channel">Channel name, at most 63 characters.</param>
+            <param name="handler">
+            Receives the payload, or null after a lost connection was restored: signals may have been missed in between.
+            </param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Disposing it ends the subscription.</returns>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Coordination.IStatsStore">
+            <summary>
+            Real-time statistics service for dashboard metrics.
+            Provides atomic counter operations for job occurrence tracking.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.IncrementTotalOccurrencesAsync(System.Threading.CancellationToken)">
+            <summary>
+            Increments total occurrence counter.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.IncrementTotalOccurrencesAsync(System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Increments total occurrence counter by specified count (batch operation).
+            </summary>
+            <param name="count">Number to increment by</param>
+            <param name="cancellationToken">Cancellation token</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.IncrementStatusCounterAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Threading.CancellationToken)">
+            <summary>
+            Increments status-specific counter atomically.
+            </summary>
+            <param name="status">Job occurrence status</param>
+            <param name="cancellationToken">Cancellation token</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.IncrementStatusCounterAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Increments status-specific counter by specified count (batch operation).
+            </summary>
+            <param name="status">Job occurrence status</param>
+            <param name="count">Number to increment by</param>
+            <param name="cancellationToken">Cancellation token</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.DecrementStatusCounterAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Threading.CancellationToken)">
+            <summary>
+            Decrements status-specific counter atomically.
+            </summary>
+            <param name="status">Job occurrence status</param>
+            <param name="cancellationToken">Cancellation token</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.DecrementStatusCounterAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Decrements status-specific counter atomically.
+            </summary>
+            <param name="status">Job occurrence status</param>
+            <param name="count"></param>
+            <param name="cancellationToken">Cancellation token</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.UpdateStatusCountersAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Threading.CancellationToken)">
+            <summary>
+            Updates counters when status changes (decrement old, increment new).
+            </summary>
+            <param name="oldStatus">Previous status</param>
+            <param name="newStatus">New status</param>
+            <param name="cancellationToken">Cancellation token</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.GetStatisticsAsync(System.Threading.CancellationToken)">
+            <summary>
+            Gets current statistics from the counters.
+            </summary>
+            <returns>Dictionary of status counters</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.ResetCountersAsync(System.Threading.CancellationToken)">
+            <summary>
+            Resets all counters (for testing or maintenance).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.SyncCountersFromDatabaseAsync(Milvasoft.DataAccess.EfCore.Bulk.IMilvaBulkDbContextBase,System.Threading.CancellationToken)">
+            <summary>
+            Initializes counters from database (one-time sync on startup or after reset).
+            </summary>
+            <param name="context">Database context for querying current counts</param>
+            <param name="cancellationToken">Cancellation token</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.TrackExecutionAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Tracks job execution in timeline (for EPS/EPM calculation).
+            Adds occurrence to sorted set with current timestamp as score.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.TrackExecutionsAsync(System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Tracks multiple job executions in timeline (batch operation).
+            </summary>
+            <param name="occurrenceIds">List of occurrence IDs to track</param>
+            <param name="cancellationToken">Cancellation token</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.TrackDurationAsync(System.Int64,System.Threading.CancellationToken)">
+            <summary>
+            Tracks completed job duration for average calculation.
+            </summary>
+            <param name="durationMs">Duration in milliseconds</param>
+            <param name="cancellationToken"></param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.GetExecutionsPerMinuteAsync(System.Threading.CancellationToken)">
+            <summary>
+            Gets executions per minute (last 60 seconds).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.GetAverageDurationAsync(System.Threading.CancellationToken)">
+            <summary>
+            Gets average duration of completed jobs.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Coordination.IWorkerStore">
+            <summary>
+            Worker tracking service for runtime state management.
+            Handles worker registration, heartbeats, and capacity tracking.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IWorkerStore.RegisterWorkerAsync(Milvasoft.Milvaion.Sdk.Models.WorkerDiscoveryRequest,System.Threading.CancellationToken)">
+            <summary>
+            Registers or updates a worker.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IWorkerStore.UpdateHeartbeatAsync(System.String,System.String,System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Updates worker heartbeat for specific instance.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IWorkerStore.BulkUpdateHeartbeatsAsync(System.Collections.Generic.List{System.ValueTuple{System.String,System.String,System.Int32,System.Int64,System.Double,System.DateTime}},System.Threading.CancellationToken)">
+            <summary>
+            Updates heartbeats for multiple worker instances in a single pipeline operation.
+            Significantly faster than calling UpdateHeartbeatAsync multiple times.
+            </summary>
+            <param name="updates">List of worker heartbeat updates (WorkerId, InstanceId, CurrentJobs, MemoryBytes, CpuUsagePercent, Timestamp)</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Number of successfully updated instances</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IWorkerStore.GetWorkerAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Gets worker information by WorkerId.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IWorkerStore.GetAllWorkersAsync(System.Threading.CancellationToken)">
+            <summary>
+            Gets all active workers with their instances.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IWorkerStore.IsWorkerActiveAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Checks if worker exists and is active.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IWorkerStore.GetWorkerCapacityAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Gets worker capacity information (current jobs vs max).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IWorkerStore.GetConsumerCapacityAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Gets consumer-level capacity for a specific job type within a worker group.
+            Returns current running jobs and max parallel jobs configured for that consumer.
+            </summary>
+            <param name="workerId">Worker group ID</param>
+            <param name="jobType">Job type (e.g., "TestJob", "EmailJob")</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Tuple of (CurrentJobs, MaxParallelJobs for that consumer)</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IWorkerStore.IncrementConsumerJobCountAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Increments the running job count for a specific consumer (job type).
+            Called when a job starts execution.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IWorkerStore.DecrementConsumerJobCountAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Decrements the running job count for a specific consumer (job type).
+            Called when a job completes/fails/times out.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IWorkerStore.BatchUpdateConsumerJobCountsAsync(System.Collections.Generic.Dictionary{System.String,System.Int32},System.Threading.CancellationToken)">
+            <summary>
+            Updates consumer job counts in batch (net change calculation).
+            Significantly more efficient than individual increment/decrement calls.
+            </summary>
+            <param name="updates">Dictionary of consumer keys (workerId:jobType) and their net changes</param>
+            <param name="cancellationToken">Cancellation token</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IWorkerStore.DetectZombieWorkersAsync(System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Detects and marks zombie workers (no heartbeat for threshold time).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IWorkerStore.RemoveWorkerAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Removes worker (cleanup on graceful shutdown).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IWorkerStore.RemoveWorkerInstanceAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Removes a specific worker instance and cleans up all consumer counts for that instance.
+            Called during graceful shutdown to prevent stale capacity data.
+            </summary>
+            <param name="workerId">Worker group ID</param>
+            <param name="instanceId">Specific instance ID to remove</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>True if cleanup was successful</returns>
+        </member>
         <member name="T:Milvaion.Application.Interfaces.IAccountManager">
             <summary>
             Account manager for user account operations.
@@ -15759,7 +16422,7 @@
         </member>
         <member name="T:Milvaion.Application.Interfaces.Messaging.IJobPublisher">
             <summary>
-            Dispatches jobs to workers over the configured transport (RabbitMQ or Kafka).
+            Dispatches jobs to workers over the configured transport (RabbitMQ, Kafka or PostgreSQL).
             </summary>
         </member>
         <member name="M:Milvaion.Application.Interfaces.Messaging.IJobPublisher.PublishJobAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Guid,System.Threading.CancellationToken)">
@@ -15886,7 +16549,7 @@
         </member>
         <member name="P:Milvaion.Application.Interfaces.Messaging.IMessageConsumerTransport.Name">
             <summary>
-            Transport name for logs and alerts ("RabbitMQ" or "Kafka").
+            Transport name for logs and alerts ("RabbitMQ", "Kafka" or "Postgres").
             </summary>
         </member>
         <member name="M:Milvaion.Application.Interfaces.Messaging.IMessageConsumerTransport.StartConsumerAsync(Milvaion.Application.Interfaces.Messaging.ConsumerSubscription,System.Func{Milvaion.Application.Interfaces.Messaging.IMessageDelivery,System.Threading.Tasks.Task},System.Threading.CancellationToken)">
@@ -15910,597 +16573,6 @@
             RabbitMQ publisher for dispatching jobs to workers. Registered only when the transport is RabbitMQ;
             depend on <see cref="T:Milvaion.Application.Interfaces.Messaging.IJobPublisher"/> to work with either transport.
             </summary>
-        </member>
-        <member name="T:Milvaion.Application.Interfaces.Redis.IJobCancellationService">
-            <summary>
-            Service for publishing job cancellation signals.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IJobCancellationService.PublishCancellationAsync(System.Guid,System.Guid,System.Guid,System.String,System.Threading.CancellationToken)">
-            <summary>
-            Publishes a cancellation signal for a job occurrence.
-            </summary>
-            <param name="correlationId">The correlation ID of the occurrence to cancel</param>
-            <param name="jobId">The job ID</param>
-            <param name="occurrenceId">The occurrence ID</param>
-            <param name="reason">Cancellation reason</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>Number of workers that received the signal</returns>
-        </member>
-        <member name="T:Milvaion.Application.Interfaces.Redis.IRedisCancellationService">
-            <summary>
-            Redis Pub/Sub service for job cancellation signals.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisCancellationService.PublishCancellationAsync(System.Guid,System.Threading.CancellationToken)">
-            <summary>
-            Publishes a cancellation signal for a job.
-            </summary>
-            <param name="jobId">Job identifier to cancel</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>Number of subscribers that received the message</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisCancellationService.SubscribeToCancellationsAsync(System.Action{System.Guid},System.Threading.CancellationToken)">
-            <summary>
-            Subscribes to job cancellation signals.
-            </summary>
-            <param name="onCancellation">Callback invoked when a cancellation signal is received</param>
-            <param name="cancellationToken">Cancellation token</param>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisCancellationService.UnsubscribeFromCancellationsAsync">
-            <summary>
-            Unsubscribes from job cancellation signals.
-            </summary>
-        </member>
-        <member name="T:Milvaion.Application.Interfaces.Redis.IRedisLockService">
-            <summary>
-            Distributed lock service using Redis for preventing duplicate job execution.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisLockService.TryAcquireLockAsync(System.Guid,System.String,System.TimeSpan,System.Threading.CancellationToken)">
-            <summary>
-            Tries to acquire a lock for a job.
-            </summary>
-            <param name="jobId">Job identifier</param>
-            <param name="workerId">Worker identifier (machine name, container ID, etc.)</param>
-            <param name="ttl">Lock time-to-live duration</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>True if lock acquired, false if already locked</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisLockService.ReleaseLockAsync(System.Guid,System.String,System.Threading.CancellationToken)">
-            <summary>
-            Releases a lock for a job.
-            </summary>
-            <param name="jobId">Job identifier</param>
-            <param name="workerId">Worker identifier (must match the one who acquired the lock)</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>True if released, false if lock not found or owned by another worker</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisLockService.IsLockedAsync(System.Guid,System.Threading.CancellationToken)">
-            <summary>
-            Checks if a job is currently locked.
-            </summary>
-            <param name="jobId">Job identifier</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>True if locked, false otherwise</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisLockService.GetLockOwnerAsync(System.Guid,System.Threading.CancellationToken)">
-            <summary>
-            Gets the worker ID that currently holds the lock.
-            </summary>
-            <param name="jobId">Job identifier</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>Worker ID or null if not locked</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisLockService.ExtendLockAsync(System.Guid,System.String,System.TimeSpan,System.Threading.CancellationToken)">
-            <summary>
-            Extends the TTL of an existing lock.
-            </summary>
-            <param name="jobId">Job identifier</param>
-            <param name="workerId">Worker identifier (must match the one who acquired the lock)</param>
-            <param name="ttl">New TTL duration</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>True if extended, false if lock not found or owned by another worker</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisLockService.TryAcquireLocksBulkAsync(System.Collections.Generic.List{System.Guid},System.String,System.TimeSpan,System.Threading.CancellationToken)">
-            <summary>
-            Tries to acquire locks for multiple jobs atomically using Lua script (bulk optimization).
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisLockService.ReleaseLocksBulkAsync(System.Collections.Generic.List{System.Guid},System.String,System.Threading.CancellationToken)">
-            <summary>
-            Releases multiple locks atomically using Lua script (bulk optimization).
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisLockService.TryAcquireNamedLockAsync(System.String,System.String,System.TimeSpan,System.Threading.CancellationToken)">
-            <summary>
-            Tries to acquire a named distributed lock for global operations (e.g., startup recovery).
-            Only one instance can hold this lock at a time, ensuring multi-instance safety.
-            </summary>
-            <param name="lockName">Unique name for the lock (e.g., "startup_recovery")</param>
-            <param name="workerId">Worker identifier (machine name, container ID, etc.)</param>
-            <param name="ttl">Lock time-to-live duration</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>True if lock acquired, false if already held by another instance</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisLockService.ReleaseNamedLockAsync(System.String,System.String,System.Threading.CancellationToken)">
-            <summary>
-            Releases a named distributed lock.
-            </summary>
-            <param name="lockName">Unique name for the lock</param>
-            <param name="workerId">Worker identifier (must match the one who acquired the lock)</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>True if released, false if lock not found or owned by another instance</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisLockService.ExtendNamedLockAsync(System.String,System.String,System.TimeSpan,System.Threading.CancellationToken)">
-            <summary>
-            Extends a named distributed lock held by <paramref name="workerId"/>.
-            </summary>
-            <param name="lockName">Unique name for the lock</param>
-            <param name="workerId">Worker identifier (must match the one who acquired the lock)</param>
-            <param name="ttl">New time-to-live</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>True if extended, false if the lock was lost</returns>
-        </member>
-        <member name="T:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService">
-            <summary>
-            Redis-based job scheduler using ZSET for time-ordered scheduling.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.AddToScheduledSetAsync(System.Guid,System.DateTime,System.Threading.CancellationToken)">
-            <summary>
-            Adds a job to the scheduled jobs ZSET.
-            </summary>
-            <param name="jobId">Job identifier</param>
-            <param name="executeAt">Scheduled execution time (score = Unix timestamp)</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>True if added, false if already exists</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.GetDueJobsAsync(System.DateTime,System.Int32,System.Threading.CancellationToken)">
-            <summary>
-            Gets job IDs that are due for execution (score smaller or equal to NOW).
-            </summary>
-            <param name="now">Current time</param>
-            <param name="limit">Maximum number of jobs to retrieve</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>List of due job IDs</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.GetScheduledJobsInRangeAsync(System.DateTime,System.Nullable{System.DateTime},System.Int32,System.Threading.CancellationToken)">
-            <summary>
-            Gets jobs scheduled within a time range, ordered by execution time.
-            </summary>
-            <remarks>
-            The ZSET holds one entry per job - the next execution only - so this returns
-            each job at most once. It is the live schedule: the <c>ExecuteAt</c> column in
-            the database is the originally configured start time and goes stale as soon as
-            a recurring job runs for the first time.
-            </remarks>
-            <param name="from">Range start, inclusive</param>
-            <param name="to">Range end, inclusive. Null means no upper bound</param>
-            <param name="limit">Maximum number of jobs to retrieve</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>Job identifiers mapped to their scheduled execution time, earliest first</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.RemoveFromScheduledSetAsync(System.Guid,System.Threading.CancellationToken)">
-            <summary>
-            Removes a job from the scheduled jobs ZSET.
-            </summary>
-            <param name="jobId">Job identifier</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>True if removed, false if not found</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.RemoveFromScheduledSetBulkAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
-            <summary>
-            Removes multiple jobs from the scheduled jobs ZSET in bulk (pipeline).
-            </summary>
-            <param name="jobIds">Job identifiers to remove</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>Number of jobs removed</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.UpdateScheduleAsync(System.Guid,System.DateTime,System.Threading.CancellationToken)">
-            <summary>
-            Updates the scheduled execution time for a job.
-            </summary>
-            <param name="jobId">Job identifier</param>
-            <param name="newExecuteAt">New execution time</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>True if updated, false if job not found</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.GetScheduledTimeAsync(System.Guid,System.Threading.CancellationToken)">
-            <summary>
-            Gets the scheduled execution time for a specific job.
-            </summary>
-            <param name="jobId">Job identifier</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>Scheduled execution time, or null if not found</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.GetScheduledTimesBulkAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
-            <summary>
-            Gets scheduled execution times for multiple jobs in bulk using Redis pipeline.
-            Efficiently retrieves ExecuteAt values from ZSET in a single round-trip.
-            </summary>
-            <param name="jobIds">Job identifiers to retrieve ExecuteAt values for</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>Dictionary mapping JobId to ExecuteAt timestamp (null if not found in ZSET)</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.GetScheduledJobsCountAsync(System.Threading.CancellationToken)">
-            <summary>
-            Gets the total count of scheduled jobs in Redis.
-            </summary>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>Count of scheduled jobs</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.RecordDispatcherPollAsync(System.DateTime,System.TimeSpan,System.Threading.CancellationToken)">
-            <summary>
-            Records that a dispatcher polled at <paramref name="nowUtc"/> and returns the most recent dispatcher outage.
-            </summary>
-            <remarks>
-            Every dispatcher instance calls this once per poll. When the previous poll by any instance is older than
-            <paramref name="gapThreshold"/>, the gap between the two polls is stored as the latest outage: no dispatcher
-            was running in it, so the runs due in it were missed. The missed-run policy reads this to tell a run missed
-            during an outage from one that is only late because it was held back.
-            </remarks>
-            <param name="nowUtc">Time of this poll.</param>
-            <param name="gapThreshold">Smallest gap between polls that counts as an outage.</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>The latest outage, or null when none has been recorded (or Redis is unavailable).</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.CacheJobDetailsAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Nullable{System.TimeSpan},System.Threading.CancellationToken)">
-            <summary>
-            Caches a job's details in Redis Hash for fast retrieval.
-            Key pattern: job:{jobId}
-            </summary>
-            <param name="job">Job to cache</param>
-            <param name="ttl">Time-to-live (default: 24 hours)</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>True if cached successfully</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.GetCachedJobAsync(System.Guid,System.Threading.CancellationToken)">
-            <summary>
-            Gets a single job's details from Redis cache.
-            Returns null if not found in cache (cache miss).
-            </summary>
-            <param name="jobId">Job identifier</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>Cached job or null</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.GetCachedJobsBulkAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
-            <summary>
-            Gets multiple jobs from Redis cache in bulk (optimized with pipeline).
-            Returns dictionary with jobId as key. Missing jobs are not included.
-            </summary>
-            <param name="jobIds">List of job identifiers</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>Dictionary of cached jobs (jobId ? job)</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.RemoveCachedJobAsync(System.Guid,System.Threading.CancellationToken)">
-            <summary>
-            Removes a job from cache.
-            </summary>
-            <param name="jobId">Job identifier</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>True if removed, false if not found</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.RemoveCachedJobsBulkAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
-            <summary>
-            Removes multiple jobs from cache in bulk (pipeline).
-            </summary>
-            <param name="jobIds">Job identifiers to remove</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>Number of jobs removed from cache</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.UpdateCachedJobFieldsAsync(System.Guid,System.Collections.Generic.Dictionary{System.String,System.Object},System.Threading.CancellationToken)">
-            <summary>
-            Updates specific fields in cached job (partial update).
-            </summary>
-            <param name="jobId">Job identifier</param>
-            <param name="fieldsToUpdate">Dictionary of field names and values to update</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>True if updated, false if job not in cache</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.GetJobIdByExternalIdAsync(System.String,System.Threading.CancellationToken)">
-            <summary>
-            Gets the internal job ID for an external job ID from Redis cache.
-            Returns null if not found in cache.
-            </summary>
-            <param name="externalJobId">External job identifier (e.g., "DEFAULT.MyQuartzJob")</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>Internal job ID or null if not found</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.GetJobIdsByExternalIdsBulkAsync(System.Collections.Generic.IEnumerable{System.String},System.Threading.CancellationToken)">
-            <summary>
-            Gets internal job IDs for multiple external job IDs in bulk (optimized with pipeline).
-            Returns dictionary with externalJobId as key. Missing mappings are not included.
-            </summary>
-            <param name="externalJobIds">List of external job identifiers</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>Dictionary of mappings (externalJobId ? jobId)</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.SetExternalJobIdMappingAsync(System.String,System.Guid,System.Threading.CancellationToken)">
-            <summary>
-            Sets the mapping from external job ID to internal job ID in Redis.
-            Used when a new external job (Quartz/Hangfire) is registered.
-            </summary>
-            <param name="externalJobId">External job identifier (e.g., "Samples.SampleLogJob")</param>
-            <param name="jobId">Internal job identifier</param>
-            <param name="cancellationToken">Cancellation token</param>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.SetExternalJobIdMappingsBulkAsync(System.Collections.Generic.Dictionary{System.String,System.Guid},System.Threading.CancellationToken)">
-            <summary>
-            Sets multiple external job ID to internal job ID mappings in bulk.
-            </summary>
-            <param name="mappings">Dictionary of externalJobId ? jobId mappings</param>
-            <param name="cancellationToken">Cancellation token</param>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.TryMarkJobAsRunningAsync(System.Guid,System.Guid,System.Threading.CancellationToken)">
-            <summary>
-            Atomically tries to mark a job as running in Redis (for ConcurrentExecutionPolicy check).
-            Uses Redis SET SADD which returns true only if the job was not already running.
-            This prevents race conditions where multiple occurrences could be marked as running simultaneously.
-            </summary>
-            <param name="jobId">Job identifier</param>
-            <param name="correlationId">Occurrence correlation ID</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>True if job was successfully marked as running (was not running before), false if already running</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.MarkJobAsRunningAsync(System.Guid,System.Guid,System.Threading.CancellationToken)">
-            <summary>
-            Marks a job as running in Redis (for ConcurrentExecutionPolicy check).
-            Uses a SET to track running job IDs.
-            Note: This is non-atomic. Use TryMarkJobAsRunningAsync for atomic check-and-set.
-            </summary>
-            <param name="jobId">Job identifier</param>
-            <param name="correlationId">Occurrence correlation ID</param>
-            <param name="cancellationToken">Cancellation token</param>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.MarkJobAsCompletedAsync(System.Guid,System.Threading.CancellationToken)">
-            <summary>
-            Marks a job as completed/stopped in Redis.
-            Removes from running jobs SET.
-            </summary>
-            <param name="jobId">Job identifier</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>True if actually removed from Redis. False if circuit breaker fallback was used (Redis unavailable).</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.IsJobRunningAsync(System.Guid,System.Threading.CancellationToken)">
-            <summary>
-            Checks if a job is currently running.
-            </summary>
-            <param name="jobId">Job identifier</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>True if job has running occurrence</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.GetRunningJobIdsAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
-            <summary>
-            Gets all running job IDs from a given set of job IDs.
-            Optimized bulk check using Redis SET operations.
-            </summary>
-            <param name="jobIds">Job IDs to check</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>Set of job IDs that are currently running</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.RemoveAllRunningJobsForWorkerAsync(System.String,System.Threading.CancellationToken)">
-            <summary>
-            Marks all running jobs that are associated with the given worker as completed in Redis.
-            This is used on worker shutdown to remove running flags for jobs that were owned by this worker.
-            </summary>
-            <param name="workerId">Worker identifier</param>
-            <param name="cancellationToken">Cancellation token</param>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.GetAllRunningJobIdsAsync(System.Threading.CancellationToken)">
-            <summary>
-            Gets every job ID currently in the running set. Used to reconcile the set against the
-            database and drop orphans (jobs flagged running with no active occurrence).
-            </summary>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>All job IDs in the running set.</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisSchedulerService.RemoveRunningJobsAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
-            <summary>
-            Removes the given job IDs from the running set in one batch.
-            </summary>
-            <param name="jobIds">Job IDs to clear.</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>Number of entries removed.</returns>
-        </member>
-        <member name="T:Milvaion.Application.Interfaces.Redis.IRedisStatsService">
-            <summary>
-            Redis-based real-time statistics service for dashboard metrics.
-            Provides atomic counter operations for job occurrence tracking.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisStatsService.IncrementTotalOccurrencesAsync(System.Threading.CancellationToken)">
-            <summary>
-            Increments total occurrence counter.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisStatsService.IncrementTotalOccurrencesAsync(System.Int32,System.Threading.CancellationToken)">
-            <summary>
-            Increments total occurrence counter by specified count (batch operation).
-            </summary>
-            <param name="count">Number to increment by</param>
-            <param name="cancellationToken">Cancellation token</param>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisStatsService.IncrementStatusCounterAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Threading.CancellationToken)">
-            <summary>
-            Increments status-specific counter atomically.
-            </summary>
-            <param name="status">Job occurrence status</param>
-            <param name="cancellationToken">Cancellation token</param>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisStatsService.IncrementStatusCounterAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Int32,System.Threading.CancellationToken)">
-            <summary>
-            Increments status-specific counter by specified count (batch operation).
-            </summary>
-            <param name="status">Job occurrence status</param>
-            <param name="count">Number to increment by</param>
-            <param name="cancellationToken">Cancellation token</param>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisStatsService.DecrementStatusCounterAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Threading.CancellationToken)">
-            <summary>
-            Decrements status-specific counter atomically.
-            </summary>
-            <param name="status">Job occurrence status</param>
-            <param name="cancellationToken">Cancellation token</param>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisStatsService.DecrementStatusCounterAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Int32,System.Threading.CancellationToken)">
-            <summary>
-            Decrements status-specific counter atomically.
-            </summary>
-            <param name="status">Job occurrence status</param>
-            <param name="count"></param>
-            <param name="cancellationToken">Cancellation token</param>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisStatsService.UpdateStatusCountersAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Threading.CancellationToken)">
-            <summary>
-            Updates counters when status changes (decrement old, increment new).
-            </summary>
-            <param name="oldStatus">Previous status</param>
-            <param name="newStatus">New status</param>
-            <param name="cancellationToken">Cancellation token</param>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisStatsService.GetStatisticsAsync(System.Threading.CancellationToken)">
-            <summary>
-            Gets current statistics from Redis counters.
-            </summary>
-            <returns>Dictionary of status counters</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisStatsService.ResetCountersAsync(System.Threading.CancellationToken)">
-            <summary>
-            Resets all counters (for testing or maintenance).
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisStatsService.SyncCountersFromDatabaseAsync(Milvasoft.DataAccess.EfCore.Bulk.IMilvaBulkDbContextBase,System.Threading.CancellationToken)">
-            <summary>
-            Initializes counters from database (one-time sync on startup or after reset).
-            </summary>
-            <param name="context">Database context for querying current counts</param>
-            <param name="cancellationToken">Cancellation token</param>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisStatsService.TrackExecutionAsync(System.Guid,System.Threading.CancellationToken)">
-            <summary>
-            Tracks job execution in timeline (for EPS/EPM calculation).
-            Adds occurrence to sorted set with current timestamp as score.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisStatsService.TrackExecutionsAsync(System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken)">
-            <summary>
-            Tracks multiple job executions in timeline (batch operation).
-            </summary>
-            <param name="occurrenceIds">List of occurrence IDs to track</param>
-            <param name="cancellationToken">Cancellation token</param>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisStatsService.TrackDurationAsync(System.Int64,System.Threading.CancellationToken)">
-            <summary>
-            Tracks completed job duration for average calculation.
-            </summary>
-            <param name="durationMs">Duration in milliseconds</param>
-            <param name="cancellationToken"></param>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisStatsService.GetExecutionsPerMinuteAsync(System.Threading.CancellationToken)">
-            <summary>
-            Gets executions per minute (last 60 seconds).
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisStatsService.GetAverageDurationAsync(System.Threading.CancellationToken)">
-            <summary>
-            Gets average duration of completed jobs.
-            </summary>
-        </member>
-        <member name="T:Milvaion.Application.Interfaces.Redis.IRedisWorkerService">
-            <summary>
-            Redis-based worker tracking service for runtime state management.
-            Handles worker registration, heartbeats, and capacity tracking.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisWorkerService.RegisterWorkerAsync(Milvasoft.Milvaion.Sdk.Models.WorkerDiscoveryRequest,System.Threading.CancellationToken)">
-            <summary>
-            Registers or updates a worker in Redis.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisWorkerService.UpdateHeartbeatAsync(System.String,System.String,System.Int32,System.Threading.CancellationToken)">
-            <summary>
-            Updates worker heartbeat for specific instance.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisWorkerService.BulkUpdateHeartbeatsAsync(System.Collections.Generic.List{System.ValueTuple{System.String,System.String,System.Int32,System.Int64,System.Double,System.DateTime}},System.Threading.CancellationToken)">
-            <summary>
-            Updates heartbeats for multiple worker instances in a single pipeline operation.
-            Significantly faster than calling UpdateHeartbeatAsync multiple times.
-            </summary>
-            <param name="updates">List of worker heartbeat updates (WorkerId, InstanceId, CurrentJobs, MemoryBytes, CpuUsagePercent, Timestamp)</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>Number of successfully updated instances</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisWorkerService.GetWorkerAsync(System.String,System.Threading.CancellationToken)">
-            <summary>
-            Gets worker information by WorkerId from Redis.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisWorkerService.GetAllWorkersAsync(System.Threading.CancellationToken)">
-            <summary>
-            Gets all active workers with their instances from Redis.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisWorkerService.IsWorkerActiveAsync(System.String,System.Threading.CancellationToken)">
-            <summary>
-            Checks if worker exists and is active.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisWorkerService.GetWorkerCapacityAsync(System.String,System.Threading.CancellationToken)">
-            <summary>
-            Gets worker capacity information (current jobs vs max).
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisWorkerService.GetConsumerCapacityAsync(System.String,System.String,System.Threading.CancellationToken)">
-            <summary>
-            Gets consumer-level capacity for a specific job type within a worker group.
-            Returns current running jobs and max parallel jobs configured for that consumer.
-            </summary>
-            <param name="workerId">Worker group ID</param>
-            <param name="jobType">Job type (e.g., "TestJob", "EmailJob")</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>Tuple of (CurrentJobs, MaxParallelJobs for that consumer)</returns>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisWorkerService.IncrementConsumerJobCountAsync(System.String,System.String,System.Threading.CancellationToken)">
-            <summary>
-            Increments the running job count for a specific consumer (job type).
-            Called when a job starts execution.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisWorkerService.DecrementConsumerJobCountAsync(System.String,System.String,System.Threading.CancellationToken)">
-            <summary>
-            Decrements the running job count for a specific consumer (job type).
-            Called when a job completes/fails/times out.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisWorkerService.BatchUpdateConsumerJobCountsAsync(System.Collections.Generic.Dictionary{System.String,System.Int32},System.Threading.CancellationToken)">
-            <summary>
-            Updates consumer job counts in batch (net change calculation).
-            Significantly more efficient than individual increment/decrement calls.
-            </summary>
-            <param name="updates">Dictionary of consumer keys (workerId:jobType) and their net changes</param>
-            <param name="cancellationToken">Cancellation token</param>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisWorkerService.DetectZombieWorkersAsync(System.TimeSpan,System.Threading.CancellationToken)">
-            <summary>
-            Detects and marks zombie workers (no heartbeat for threshold time).
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisWorkerService.RemoveWorkerAsync(System.String,System.Threading.CancellationToken)">
-            <summary>
-            Removes worker from Redis (cleanup on graceful shutdown).
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Interfaces.Redis.IRedisWorkerService.RemoveWorkerInstanceAsync(System.String,System.String,System.Threading.CancellationToken)">
-            <summary>
-            Removes a specific worker instance and cleans up all consumer counts for that instance.
-            Called during graceful shutdown to prevent stale capacity data.
-            </summary>
-            <param name="workerId">Worker group ID</param>
-            <param name="instanceId">Specific instance ID to remove</param>
-            <param name="cancellationToken">Cancellation token</param>
-            <returns>True if cleanup was successful</returns>
         </member>
         <member name="T:Milvaion.Application.Interfaces.Secrets.IProjectSecretProvider">
             <summary>
@@ -18037,6 +18109,32 @@
             Memory tracking options for the background service.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Utils.Models.Options.CoordinationType">
+            <summary>
+            Where the API instances share locks, the schedule, counters and worker state.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Models.Options.CoordinationType.Redis">
+            <summary>Redis (default).</summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Models.Options.CoordinationType.Postgres">
+            <summary>The application's own PostgreSQL database.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Utils.Models.Options.CoordinationOptions">
+            <summary>
+            Selects the coordination store (<c>MilvaionConfig:Coordination</c>). Independent of the message transport.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Models.Options.CoordinationOptions.SectionKey">
+            <summary>
+            Configuration section key.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.CoordinationOptions.Type">
+            <summary>
+            <see cref="F:Milvaion.Application.Utils.Models.Options.CoordinationType.Redis"/> (default) or <see cref="F:Milvaion.Application.Utils.Models.Options.CoordinationType.Postgres"/>.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.CorsOptionsConfig">
             <summary>
             CORS options configuration model
@@ -18275,6 +18373,11 @@
             Api key signing and versioning settings.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.MilvaionConfig.Coordination">
+            <summary>
+            Where the API instances share their state. Redis when the section is missing.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.MilvaionConfig.Transport">
             <summary>
             Message broker selection. RabbitMQ when the section is missing.
@@ -18375,6 +18478,47 @@
         <member name="P:Milvaion.Application.Utils.Models.Options.NotifikeOptions.UseForInternalNotifications">
             <summary>
             Gets or sets whether internal notifications are also put in the recipients' Notifike in-app boxes.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Utils.Models.Options.PostgresTransportOptions">
+            <summary>
+            PostgreSQL transport settings (<c>MilvaionConfig:PostgresTransport</c>). Used when <see cref="P:Milvaion.Application.Utils.Models.Options.TransportOptions.Type"/> is Postgres.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Models.Options.PostgresTransportOptions.SectionKey">
+            <summary>
+            Configuration section key.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.PostgresTransportOptions.LeaseSeconds">
+            <summary>
+            How long a message stays with a consumer that stops renewing it (default: 60). A crashed consumer's messages are
+            delivered again after this time.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.PostgresTransportOptions.PollIntervalMs">
+            <summary>
+            How often a consumer looks for messages when no notification arrives (default: 1000).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.PostgresTransportOptions.MaxDeliveries">
+            <summary>
+            Deliveries without an answer after which a message is dead-lettered (default: 10). A requeued message does not count.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.PostgresTransportOptions.DeadLetterRetentionDays">
+            <summary>
+            Days a message is kept in a <c>.dead</c> queue (default: 14).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.PostgresTransportOptions.QueueDepthWarningThreshold">
+            <summary>
+            Waiting messages at which a queue is reported with a warning (default: 5000).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.PostgresTransportOptions.QueueDepthCriticalThreshold">
+            <summary>
+            Waiting messages at which a queue is reported as critical (default: 10000).
             </summary>
         </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.ProjectsOptions">
@@ -18820,7 +18964,7 @@
         </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.TransportOptions.Type">
             <summary>
-            <see cref="F:Milvasoft.Milvaion.Sdk.Utils.Kafka.MessageTransportType.RabbitMQ"/> (default) or <see cref="F:Milvasoft.Milvaion.Sdk.Utils.Kafka.MessageTransportType.Kafka"/>.
+            <see cref="F:Milvasoft.Milvaion.Sdk.Utils.Kafka.MessageTransportType.RabbitMQ"/> (default), <see cref="F:Milvasoft.Milvaion.Sdk.Utils.Kafka.MessageTransportType.Kafka"/> or <see cref="F:Milvasoft.Milvaion.Sdk.Utils.Kafka.MessageTransportType.Postgres"/>.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.KafkaOptions">

@@ -1,4 +1,4 @@
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvasoft.Core.Abstractions;
 
 namespace Milvaion.Infrastructure.Services.Redis;
@@ -13,7 +13,7 @@ public static class NamedLockExtensions
     /// The TTL can stay short because of the renewal, so a crashed instance only blocks the others for a moment.
     /// </summary>
     /// <returns>True if the work ran, false if another instance holds the lock or Redis is unavailable.</returns>
-    public static async Task<bool> RunExclusiveAsync(this IRedisLockService locks,
+    public static async Task<bool> RunExclusiveAsync(this ILockService locks,
                                                      string lockName,
                                                      string owner,
                                                      TimeSpan ttl,
@@ -42,7 +42,7 @@ public static class NamedLockExtensions
         }
     }
 
-    private static async Task RenewAsync(IRedisLockService locks, string lockName, string owner, TimeSpan ttl, IMilvaLogger logger, CancellationToken cancellationToken)
+    private static async Task RenewAsync(ILockService locks, string lockName, string owner, TimeSpan ttl, IMilvaLogger logger, CancellationToken cancellationToken)
     {
         try
         {

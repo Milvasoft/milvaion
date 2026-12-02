@@ -1,19 +1,19 @@
 ﻿using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
+using Milvaion.Infrastructure.Services.Coordination;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Helpers;
 using Milvasoft.Milvaion.Sdk.Utils;
 using StackExchange.Redis;
 using Milvaion.Application.Utils.Scheduling;
-using System.Globalization;
 
 namespace Milvaion.Infrastructure.Services.Redis;
 
 /// <summary>
 /// Redis-based job scheduler implementation using ZSET.
 /// </summary>
-public class RedisSchedulerService : IRedisSchedulerService
+public class RedisSchedulerService : ISchedulerStore
 {
     private readonly RedisConnectionService _redisConnection;
     private readonly RedisOptions _options;
@@ -461,35 +461,7 @@ public class RedisSchedulerService : IRedisSchedulerService
                     var cacheKey = GetJobCacheKey(job.Id);
                     var expiry = ttl ?? TimeSpan.FromHours(24); // Default 24 hours
 
-                    // Serialize job to Hash entries
-                    var hashEntries = new HashEntry[]
-                    {
-                        new("Id", job.Id.ToString()),
-                        new("ProjectId", job.ProjectId.ToString(CultureInfo.InvariantCulture)),
-                        new("DisplayName", job.DisplayName ?? string.Empty),
-                        new("Description", job.Description ?? string.Empty),
-                        new("Tags", job.Tags ?? string.Empty),
-                        new("JobType", job.JobNameInWorker ?? string.Empty),
-                        new("JobData", job.JobData ?? string.Empty),
-                        new("CronExpression", job.CronExpression ?? string.Empty),
-                        new("TimeZoneId", job.TimeZoneId ?? string.Empty),
-                        new("MissedRunPolicy", ((int)job.MissedRunPolicy).ToString()),
-                        new("MaxCatchUpRuns", job.MaxCatchUpRuns.ToString()),
-                        new("Priority", job.Priority.ToString()),
-                        new("ExclusionCalendarIds", FormatGuidList(job.ExclusionCalendarIds)),
-                        new("IsActive", job.IsActive.ToString()),
-                        new("ConcurrentExecutionPolicy", ((int)job.ConcurrentExecutionPolicy).ToString()),
-                        new("WorkerId", job.WorkerId ?? string.Empty),
-                        new("RoutingPattern", job.RoutingPattern ?? string.Empty),
-                        new("ZombieTimeoutMinutes", job.ZombieTimeoutMinutes?.ToString() ?? string.Empty),
-                        new("ExecutionTimeoutSeconds", job.ExecutionTimeoutSeconds?.ToString() ?? string.Empty),
-                        new("Version", job.Version.ToString()),
-                        new("CreationDate", job.CreationDate?.ToString("O") ?? string.Empty),
-                        new("CreatorUserName", job.CreatorUserName ?? string.Empty),
-                        new("ExecuteAt", job.ExecuteAt.ToString("O")),
-                        new("IsExternal", job.IsExternal.ToString()),
-                        new("ExternalJobId", job.ExternalJobId ?? string.Empty)
-                    };
+                    var hashEntries = CachedJobFields.ToFields(job).Select(f => new HashEntry(f.Key, f.Value)).ToArray();
 
                     // HMSET + EXPIRE in transaction
                     var transaction = _database.CreateTransaction();
@@ -839,23 +811,11 @@ public class RedisSchedulerService : IRedisSchedulerService
     /// </summary>
     private string GetExternalJobMappingKey(string externalJobId) => $"{_options.KeyPrefix}external:{externalJobId}";
 
-    /// <summary>
-    /// Formats a list of ids for a hash field: comma separated, empty for none.
-    /// </summary>
-    public static string FormatGuidList(IEnumerable<Guid> ids) => ids is null ? string.Empty : string.Join(',', ids);
+    /// <inheritdoc cref="CachedJobFields.FormatGuidList"/>
+    public static string FormatGuidList(IEnumerable<Guid> ids) => CachedJobFields.FormatGuidList(ids);
 
-    /// <summary>
-    /// Parses a hash field written by <see cref="FormatGuidList"/>, ignoring anything that is not an id.
-    /// </summary>
-    public static List<Guid> ParseGuidList(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return [];
-
-        return [.. value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                        .Select(v => Guid.TryParse(v, out var id) ? id : Guid.Empty)
-                        .Where(id => id != Guid.Empty)];
-    }
+    /// <inheritdoc cref="CachedJobFields.ParseGuidList"/>
+    public static List<Guid> ParseGuidList(string value) => CachedJobFields.ParseGuidList(value);
 
     /// <summary>
     /// Deserializes a job from Redis Hash entries.
@@ -864,42 +824,7 @@ public class RedisSchedulerService : IRedisSchedulerService
     {
         try
         {
-            var dict = hashEntries.ToDictionary(e => e.Name.ToString(), e => e.Value.ToString());
-
-            return new ScheduledJob
-            {
-                Id = Guid.Parse(dict["Id"]),
-                // Entries cached before projects existed belong to the Default project, like every row of that time.
-                ProjectId = dict.TryGetValue("ProjectId", out var projectIdStr) && int.TryParse(projectIdStr, NumberStyles.Integer, CultureInfo.InvariantCulture, out var projectId) && projectId > 0
-                    ? projectId
-                    : ProjectDefaults.DefaultProjectId,
-                DisplayName = dict.GetValueOrDefault("DisplayName"),
-                Description = dict.GetValueOrDefault("Description"),
-                Tags = dict.GetValueOrDefault("Tags"),
-                JobNameInWorker = dict["JobType"],
-                JobData = dict.GetValueOrDefault("JobData"),
-                CronExpression = string.IsNullOrEmpty(dict.GetValueOrDefault("CronExpression")) ? null : dict["CronExpression"],
-                IsActive = bool.Parse(dict["IsActive"]),
-                ConcurrentExecutionPolicy = dict.TryGetValue("ConcurrentExecutionPolicy", out var policyStr) && int.TryParse(policyStr, out var policyInt)
-                    ? (ConcurrentExecutionPolicy)policyInt
-                    : ConcurrentExecutionPolicy.Skip,
-                WorkerId = string.IsNullOrEmpty(dict.GetValueOrDefault("WorkerId")) ? null : dict["WorkerId"],
-                RoutingPattern = string.IsNullOrEmpty(dict.GetValueOrDefault("RoutingPattern")) ? null : dict["RoutingPattern"],
-                ZombieTimeoutMinutes = dict.TryGetValue("ZombieTimeoutMinutes", out var timeoutStr) && int.TryParse(timeoutStr, out var timeout) ? timeout : null,
-                ExecutionTimeoutSeconds = dict.TryGetValue("ExecutionTimeoutSeconds", out var execTimeoutStr) && int.TryParse(execTimeoutStr, out var execTimeout) ? execTimeout : null,
-                Version = dict.TryGetValue("Version", out var versionStr) && int.TryParse(versionStr, out var version) ? version : 1,
-                CreationDate = string.IsNullOrEmpty(dict.GetValueOrDefault("CreationDate")) ? null : DateTime.Parse(dict["CreationDate"], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
-                CreatorUserName = string.IsNullOrEmpty(dict.GetValueOrDefault("CreatorUserName")) ? null : dict["CreatorUserName"],
-                ExecuteAt = dict.TryGetValue("ExecuteAt", out var executeAtStr) && DateTime.TryParse(executeAtStr, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var executeAt) ? executeAt : DateTime.MinValue,
-                IsExternal = dict.TryGetValue("IsExternal", out var isExternalStr) && bool.TryParse(isExternalStr, out var isExternal) && isExternal,
-                ExternalJobId = dict.GetValueOrDefault("ExternalJobId"),
-                // Entries cached before these fields existed fall back to the column defaults, which are exactly the old behaviour.
-                TimeZoneId = string.IsNullOrEmpty(dict.GetValueOrDefault("TimeZoneId")) ? ScheduledJob.DefaultTimeZoneId : dict["TimeZoneId"],
-                MissedRunPolicy = dict.TryGetValue("MissedRunPolicy", out var missedStr) && int.TryParse(missedStr, out var missed) ? (MissedRunPolicy)missed : MissedRunPolicy.RunOnce,
-                MaxCatchUpRuns = dict.TryGetValue("MaxCatchUpRuns", out var maxCatchUpStr) && int.TryParse(maxCatchUpStr, out var maxCatchUp) ? maxCatchUp : ScheduledJob.DefaultMaxCatchUpRuns,
-                Priority = dict.TryGetValue("Priority", out var priorityStr) && int.TryParse(priorityStr, out var priority) ? priority : 0,
-                ExclusionCalendarIds = ParseGuidList(dict.GetValueOrDefault("ExclusionCalendarIds")),
-            };
+            return CachedJobFields.FromFields(hashEntries.ToDictionary(e => e.Name.ToString(), e => e.Value.ToString()));
         }
         catch (Exception ex)
         {

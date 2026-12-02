@@ -1,9 +1,9 @@
-namespace Milvaion.Application.Interfaces.Redis;
+namespace Milvaion.Application.Interfaces.Coordination;
 
 /// <summary>
-/// Distributed lock service using Redis for preventing duplicate job execution.
+/// Distributed lock service for preventing duplicate job execution.
 /// </summary>
-public interface IRedisLockService
+public interface ILockService
 {
     /// <summary>
     /// Tries to acquire a lock for a job.
@@ -51,12 +51,12 @@ public interface IRedisLockService
     Task<bool> ExtendLockAsync(Guid jobId, string workerId, TimeSpan ttl, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Tries to acquire locks for multiple jobs atomically using Lua script (bulk optimization).
+    /// Tries to acquire locks for multiple jobs atomically (bulk optimization).
     /// </summary>
     Task<Dictionary<Guid, bool>> TryAcquireLocksBulkAsync(List<Guid> jobIds, string workerId, TimeSpan ttl, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Releases multiple locks atomically using Lua script (bulk optimization).
+    /// Releases multiple locks atomically (bulk optimization).
     /// </summary>
     Task<int> ReleaseLocksBulkAsync(List<Guid> jobIds, string workerId, CancellationToken cancellationToken = default);
 

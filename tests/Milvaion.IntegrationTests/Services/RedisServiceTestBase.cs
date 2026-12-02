@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Models.Options;
 using Milvaion.Infrastructure.Services.Redis;
 using Milvaion.IntegrationTests.TestBase;
@@ -37,27 +37,27 @@ public abstract class RedisServiceTestBase(CustomWebApplicationFactory factory, 
     /// <summary>
     /// Gets the Redis lock service.
     /// </summary>
-    protected IRedisLockService GetRedisLockService() => _serviceProvider.GetRequiredService<IRedisLockService>();
+    protected ILockService GetRedisLockService() => _serviceProvider.GetRequiredService<ILockService>();
 
     /// <summary>
     /// Gets the Redis scheduler service.
     /// </summary>
-    protected IRedisSchedulerService GetRedisSchedulerService() => _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+    protected ISchedulerStore GetRedisSchedulerService() => _serviceProvider.GetRequiredService<ISchedulerStore>();
 
     /// <summary>
     /// Gets the Redis stats service.
     /// </summary>
-    protected IRedisStatsService GetRedisStatsService() => _serviceProvider.GetRequiredService<IRedisStatsService>();
+    protected IStatsStore GetRedisStatsService() => _serviceProvider.GetRequiredService<IStatsStore>();
 
     /// <summary>
     /// Gets the Redis worker service.
     /// </summary>
-    protected IRedisWorkerService GetRedisWorkerService() => _serviceProvider.GetRequiredService<IRedisWorkerService>();
+    protected IWorkerStore GetRedisWorkerService() => _serviceProvider.GetRequiredService<IWorkerStore>();
 
     /// <summary>
     /// Gets the Redis cancellation service.
     /// </summary>
-    protected IRedisCancellationService GetRedisCancellationService() => _serviceProvider.GetRequiredService<IRedisCancellationService>();
+    protected ICancellationBus GetRedisCancellationService() => _serviceProvider.GetRequiredService<ICancellationBus>();
 
     /// <summary>
     /// Gets the Redis connection service.

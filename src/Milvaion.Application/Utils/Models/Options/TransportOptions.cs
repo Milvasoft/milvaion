@@ -13,7 +13,7 @@ public class TransportOptions
     public const string SectionKey = "MilvaionConfig:Transport";
 
     /// <summary>
-    /// <see cref="MessageTransportType.RabbitMQ"/> (default) or <see cref="MessageTransportType.Kafka"/>.
+    /// <see cref="MessageTransportType.RabbitMQ"/> (default), <see cref="MessageTransportType.Kafka"/> or <see cref="MessageTransportType.Postgres"/>.
     /// </summary>
     public MessageTransportType Type { get; set; } = MessageTransportType.RabbitMQ;
 }

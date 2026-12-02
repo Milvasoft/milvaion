@@ -1,12 +1,12 @@
 using Milvasoft.DataAccess.EfCore.Bulk;
 
-namespace Milvaion.Application.Interfaces.Redis;
+namespace Milvaion.Application.Interfaces.Coordination;
 
 /// <summary>
-/// Redis-based real-time statistics service for dashboard metrics.
+/// Real-time statistics service for dashboard metrics.
 /// Provides atomic counter operations for job occurrence tracking.
 /// </summary>
-public interface IRedisStatsService
+public interface IStatsStore
 {
     /// <summary>
     /// Increments total occurrence counter.
@@ -59,7 +59,7 @@ public interface IRedisStatsService
     Task UpdateStatusCountersAsync(JobOccurrenceStatus oldStatus, JobOccurrenceStatus newStatus, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets current statistics from Redis counters.
+    /// Gets current statistics from the counters.
     /// </summary>
     /// <returns>Dictionary of status counters</returns>
     Task<Dictionary<string, long>> GetStatisticsAsync(CancellationToken cancellationToken = default);

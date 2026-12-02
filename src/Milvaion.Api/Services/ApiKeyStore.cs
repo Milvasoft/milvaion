@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Options;
-using StackExchange.Redis;
+﻿using Milvaion.Application.Interfaces.Coordination;
 using System.Linq.Expressions;
 using System.Text.Json;
 
@@ -17,26 +16,21 @@ namespace Milvaion.Api.Services;
 public record CachedApiKey(int Id, string Name, int KeyVersion, DateTime? ExpiresAt, bool IsRevoked, List<string> Permissions, int? ProjectId = null);
 
 /// <summary>
-/// Reads api key records for authentication, cached in Redis.
+/// Reads api key records for authentication, cached in the shared key-value store.
 /// </summary>
 /// <remarks>
-/// Redis rather than an in-process cache on purpose: with more than one API replica an in-process cache would
+/// A shared store rather than an in-process cache on purpose: with more than one API replica an in-process cache would
 /// leave a revoked key working on every replica that did not handle the revoke request.
 /// </remarks>
-public class ApiKeyStore(IConnectionMultiplexer redis,
+public class ApiKeyStore(IKeyValueStore cache,
                          IMilvaionRepositoryBase<MilvaionApiKey> apiKeyRepository,
-                         IOptions<RedisOptions> redisOptions,
                          ILogger<ApiKeyStore> logger) : IApiKeyCacheInvalidator
 {
-    private readonly IConnectionMultiplexer _redis = redis;
+    private readonly IKeyValueStore _cache = cache;
     private readonly IMilvaionRepositoryBase<MilvaionApiKey> _apiKeyRepository = apiKeyRepository;
-    private readonly RedisOptions _redisOptions = redisOptions.Value;
     private readonly ILogger<ApiKeyStore> _logger = logger;
 
-    private string CacheKeyPrefix => $"{_redisOptions.KeyPrefix}apikey:";
-    private string LastUsedKeyPrefix => $"{_redisOptions.KeyPrefix}apikey:lastused:";
-
-    private string CacheKey(int apiKeyId) => $"{CacheKeyPrefix}{apiKeyId}";
+    private static string CacheKey(int apiKeyId) => $"apikey:{apiKeyId}";
 
     /// <summary>
     /// Projection used when loading an api key for authentication.
@@ -62,22 +56,17 @@ public class ApiKeyStore(IConnectionMultiplexer redis,
     /// </summary>
     public async Task<CachedApiKey> GetAsync(int apiKeyId, TimeSpan cacheLifetime, CancellationToken cancellationToken = default)
     {
-        var db = TryGetDatabase();
-
-        if (db != null)
+        try
         {
-            try
-            {
-                var cached = await db.StringGetAsync(CacheKey(apiKeyId));
+            var cached = await _cache.GetAsync(CacheKey(apiKeyId), cancellationToken);
 
-                if (cached.HasValue)
-                    return JsonSerializer.Deserialize<CachedApiKey>((string)cached);
-            }
-            catch (Exception ex)
-            {
-                // A cache read failure must not lock everybody out - fall through to the database.
-                _logger.LogWarning(ex, "Api key cache read failed for key {ApiKeyId}. Falling back to database.", apiKeyId);
-            }
+            if (cached != null)
+                return JsonSerializer.Deserialize<CachedApiKey>(cached);
+        }
+        catch (Exception ex)
+        {
+            // A cache read failure must not lock everybody out - fall through to the database.
+            _logger.LogWarning(ex, "Api key cache read failed for key {ApiKeyId}. Falling back to database.", apiKeyId);
         }
 
         var apiKey = await _apiKeyRepository.GetByIdAsync(apiKeyId, projection: _projection, cancellationToken: cancellationToken);
@@ -85,16 +74,13 @@ public class ApiKeyStore(IConnectionMultiplexer redis,
         if (apiKey == null)
             return null;
 
-        if (db != null)
+        try
         {
-            try
-            {
-                await db.StringSetAsync(CacheKey(apiKeyId), JsonSerializer.Serialize(apiKey), cacheLifetime);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Api key cache write failed for key {ApiKeyId}.", apiKeyId);
-            }
+            await _cache.SetAsync(CacheKey(apiKeyId), JsonSerializer.Serialize(apiKey), cacheLifetime, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Api key cache write failed for key {ApiKeyId}.", apiKeyId);
         }
 
         return apiKey;
@@ -103,14 +89,9 @@ public class ApiKeyStore(IConnectionMultiplexer redis,
     /// <inheritdoc/>
     public async Task InvalidateAsync(int apiKeyId, CancellationToken cancellationToken = default)
     {
-        var db = TryGetDatabase();
-
-        if (db == null)
-            return;
-
         try
         {
-            await db.KeyDeleteAsync(CacheKey(apiKeyId));
+            await _cache.DeleteAsync(CacheKey(apiKeyId), cancellationToken);
         }
         catch (Exception ex)
         {
@@ -124,34 +105,16 @@ public class ApiKeyStore(IConnectionMultiplexer redis,
     /// </summary>
     public async Task<bool> ShouldWriteLastUsedAsync(int apiKeyId, TimeSpan interval)
     {
-        var db = TryGetDatabase();
-
-        // Without Redis, skip the throttle rather than writing on every request.
-        if (db == null)
-            return false;
-
         try
         {
             // Set-if-not-exists doubles as the throttle: whoever sets it owns this interval.
-            return await db.StringSetAsync($"{LastUsedKeyPrefix}{apiKeyId}", DateTime.UtcNow.ToString("O"), interval, When.NotExists);
+            return await _cache.TrySetAsync($"apikey:lastused:{apiKeyId}", DateTime.UtcNow.ToString("O"), interval);
         }
         catch (Exception ex)
         {
+            // Skip the write rather than writing on every request.
             _logger.LogWarning(ex, "Api key last-used throttle check failed for key {ApiKeyId}.", apiKeyId);
             return false;
-        }
-    }
-
-    private IDatabase TryGetDatabase()
-    {
-        try
-        {
-            return _redis.IsConnected ? _redis.GetDatabase() : null;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Redis unavailable for api key caching.");
-            return null;
         }
     }
 }

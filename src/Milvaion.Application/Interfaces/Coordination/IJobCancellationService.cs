@@ -1,4 +1,4 @@
-namespace Milvaion.Application.Interfaces.Redis;
+namespace Milvaion.Application.Interfaces.Coordination;
 
 /// <summary>
 /// Service for publishing job cancellation signals.

@@ -35,20 +35,10 @@ public sealed class JobMessageBodyBuilder(ISecretResolver secretResolver = null,
     /// <exception cref="SecretResolutionException">A referenced secret could not be resolved, the AI connection is disabled or an AI budget is used up.</exception>
     public async Task<byte[]> BuildAsync(ScheduledJob job, Guid occurrenceId, CancellationToken cancellationToken)
     {
-        var (jobData, projectId) = _connectionExpander == null
-            ? new AiJobExpansion(job.JobData, job.ProjectId)
-            : await _connectionExpander.ExpandAsync(job, occurrenceId, cancellationToken);
+        var resolved = await ResolveJobDataAsync(job, occurrenceId, cancellationToken);
 
-        var expanded = jobData != job.JobData;
-
-        if (!expanded && (_secretResolver == null || !SecretReferences.ContainsReference(jobData)))
+        if (resolved == null)
             return Encoding.UTF8.GetBytes(JsonSerializer.Serialize(job, JsonOptions));
-
-        var resolved = _secretResolver == null ? jobData : await _secretResolver.ResolveAsync(jobData, projectId, cancellationToken);
-
-        // With secret references switched off the key of the connection stays a reference; the provider must not be sent that.
-        if (expanded && SecretReferences.Find(resolved).Except(SecretReferences.Find(job.JobData)).Any())
-            throw new AiConnectionException("Secret references are disabled on this server, so the key of the AI connection cannot be read. The job was not published to a worker.");
 
         if (_templateStore != null)
             await _templateStore.SaveAsync(occurrenceId, job.JobData, cancellationToken);
@@ -58,5 +48,29 @@ public sealed class JobMessageBodyBuilder(ISecretResolver secretResolver = null,
         node["jobData"] = resolved;
 
         return Encoding.UTF8.GetBytes(node.ToJsonString(JsonOptions));
+    }
+
+    /// <summary>
+    /// The job data with the AI connection and the secret references resolved. Null when there is nothing to resolve.
+    /// </summary>
+    /// <exception cref="SecretResolutionException">A referenced secret could not be resolved, the AI connection is disabled or an AI budget is used up.</exception>
+    public async Task<string> ResolveJobDataAsync(ScheduledJob job, Guid occurrenceId, CancellationToken cancellationToken)
+    {
+        var (jobData, projectId) = _connectionExpander == null
+            ? new AiJobExpansion(job.JobData, job.ProjectId)
+            : await _connectionExpander.ExpandAsync(job, occurrenceId, cancellationToken);
+
+        var expanded = jobData != job.JobData;
+
+        if (!expanded && (_secretResolver == null || !SecretReferences.ContainsReference(jobData)))
+            return null;
+
+        var resolved = _secretResolver == null ? jobData : await _secretResolver.ResolveAsync(jobData, projectId, cancellationToken);
+
+        // With secret references switched off the key of the connection stays a reference; the provider must not be sent that.
+        if (expanded && SecretReferences.Find(resolved).Except(SecretReferences.Find(job.JobData)).Any())
+            throw new AiConnectionException("Secret references are disabled on this server, so the key of the AI connection cannot be read. The job was not published to a worker.");
+
+        return resolved;
     }
 }

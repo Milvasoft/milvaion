@@ -12,13 +12,15 @@ import {
 import '@xyflow/react/dist/style.css'
 import Icon from '../../components/Icon'
 import FlowNode from './WorkflowBuilder/FlowNode'
+import NoteNode from './WorkflowBuilder/NoteNode'
+import { miniMapColor, noteNodes, notesFromApi } from './WorkflowBuilder/notes'
 import { cardHeight, drawnPort, drawnPorts, drawnTarget } from './WorkflowBuilder/workflowDoc'
 import { autoLayout, NODE_WIDTH, H_GAP } from './WorkflowBuilder/autoLayout'
 import { keepNodeState } from './WorkflowBuilder/flowNodes'
 import './WorkflowBuilder/WorkflowBuilder.css'
 import './WorkflowCanvas.css'
 
-const nodeTypes = { flow: FlowNode }
+const nodeTypes = { flow: FlowNode, note: NoteNode }
 
 // Aynı palet WorkflowDAG'dan geliyor; sunucudaki WorkflowStepStatus sırasına karşılık gelir.
 const statusColors = {
@@ -52,6 +54,7 @@ function countItems(output) {
 function WorkflowCanvasInner({
   steps = [],
   edges = [],
+  notes = null,
   stepRuns = null,
   onStepClick = null,
   selectedStepId = null,
@@ -171,13 +174,17 @@ function WorkflowCanvasInner({
     })
   }, [steps, edges, selectedStepId, runsByStepId, blockedStepIds, branchesByStepId, incomingCountByStepId, outputsByStepId])
 
+  const noteList = useMemo(() => noteNodes(notesFromApi(notes), () => ({ draggable: false, selectable: false, focusable: false, deletable: false, data: { readOnly: true } })), [notes])
+
+  const allNodes = useMemo(() => [...noteList, ...flowNodes], [noteList, flowNodes])
+
   // The nodes live in state only so the sizes React Flow measures are kept when a live update
   // rebuilds them. Everything else about them, selection included, comes from the props.
-  const [nodes, setNodes] = useState(flowNodes)
+  const [nodes, setNodes] = useState(allNodes)
 
   useEffect(() => {
-    setNodes(prev => keepNodeState(flowNodes, prev))
-  }, [flowNodes])
+    setNodes(prev => keepNodeState(allNodes, prev))
+  }, [allNodes])
 
   const onNodesChange = useCallback((changes) => {
     const sizes = changes.filter(change => change.type === 'dimensions')
@@ -256,7 +263,7 @@ function WorkflowCanvasInner({
   }), [edges, stepsById, runsByStepId, itemCounts])
 
   const handleNodeClick = useCallback((_event, node) => {
-    onStepClick?.(node.data.step, node.data.run)
+    if (node.type === 'flow') onStepClick?.(node.data.step, node.data.run)
   }, [onStepClick])
 
   return (
@@ -284,7 +291,7 @@ function WorkflowCanvasInner({
             nodeStrokeWidth={3}
             pannable
             zoomable
-            nodeColor="var(--accent-color)"
+            nodeColor={miniMapColor}
             maskColor="rgba(0,0,0,0.35)"
             style={{ background: 'var(--bg-secondary)' }}
           />

@@ -1,0 +1,108 @@
+# Milvaion standalone: PostgreSQL and the API, nothing else. Workers connect to the API over HTTP.
+#
+#   docker compose -f standalone.yml up -d
+#   docker compose -f standalone.yml exec api cat /run/milvaion/root-password
+#
+# Every secret is generated on the first start and kept in Docker volumes. No password has a default.
+# Deleting the *secrets* volumes while keeping postgres_data locks the API out of its database.
+
+name: milvaion
+
+x-secrets-script: &secrets-script
+  - |
+    set -eu
+    umask 077
+    master=/secrets/master
+    mkdir -p "$$master"
+    generate() { # name, command that prints the value
+      if [ ! -s "$$master/$$1" ]; then
+        sh -c "$$2" > "$$master/$$1.tmp"
+        mv "$$master/$$1.tmp" "$$master/$$1"
+      fi
+    }
+    hex='head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n"'
+    short='head -c 12 /dev/urandom | od -An -tx1 | tr -d " \n"'
+    key16='head -c 8 /dev/urandom | od -An -tx1 | tr -d " \n"'
+    b64='head -c 32 /dev/urandom | base64 | tr -d "\n"'
+    generate postgres "$$hex"
+    generate root "$$short"
+    generate jwt "$$hex"
+    generate apikey "$$hex"
+    generate encryption "$$b64"
+    generate file "$$key16"
+    value() { cat "$$master/$$1"; }
+    publish() { # file; content on stdin
+      cat > "$$1.tmp"
+      chmod 0444 "$$1.tmp"
+      mv -f "$$1.tmp" "$$1"
+    }
+    value postgres | publish /secrets/postgres/password
+    value root | publish /secrets/api/root-password
+    publish /secrets/api/api.env <<EOF
+    MILVAION_ROOT_PASSWORD='$$(value root)'
+    ConnectionStrings__DefaultConnectionString='Host=postgres;Port=5432;Database=MilvaionDb;Username=postgres;Password=$$(value postgres);Pooling=true;Maximum Pool Size=80;Command Timeout=30'
+    Milvasoft__Identity__Token__SymmetricPublicKey='$$(value jwt)'
+    MilvaionConfig__ApiKey__Secret='$$(value apikey)'
+    MilvaionConfig__Secrets__Database__EncryptionKey='$$(value encryption)'
+    Milvasoft__FileOperations__Json__EncryptionKey='$$(value file)'
+    EOF
+    chmod 0755 /secrets/postgres /secrets/api
+
+services:
+  secrets:
+    image: postgres:16-alpine
+    entrypoint: ["sh", "-c"]
+    command: *secrets-script
+    network_mode: none
+    volumes:
+      - secrets_master:/secrets/master
+      - secrets_postgres:/secrets/postgres
+      - secrets_api:/secrets/api
+    restart: "no"
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: MilvaionDb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/milvaion/password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - secrets_postgres:/run/milvaion:ro
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d MilvaionDb"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    image: milvasoft/milvaion-api:${MILVAION_VERSION:-2.0.0}
+    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/api.env; set +a; exec dotnet Milvaion.Api.dll"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5000
+      MILVA_ENV: prod
+      MilvaionConfig__Coordination__Type: Postgres
+      MilvaionConfig__Transport__Type: Postgres
+      MilvaionConfig__Logging__Seq__Enabled: "false"
+    ports:
+      # Loopback only. Put a TLS reverse proxy in front before workers on other machines connect.
+      - "${MILVAION_BIND:-127.0.0.1}:${MILVAION_PORT:-5000}:5000"
+    volumes:
+      - secrets_api:/run/milvaion:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+volumes:
+  postgres_data:
+  secrets_master:
+  secrets_postgres:
+  secrets_api:
