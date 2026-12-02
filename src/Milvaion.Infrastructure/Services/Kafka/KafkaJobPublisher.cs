@@ -1,6 +1,7 @@
 using Confluent.Kafka;
 using Microsoft.Extensions.Logging;
 using Milvaion.Application.Interfaces.Messaging;
+using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Infrastructure.Services.Messaging;
@@ -31,11 +32,12 @@ public sealed class KafkaJobPublisher : IJobPublisher
                              ILoggerFactory loggerFactory,
                              ISecretResolver secretResolver = null,
                              ISecretTemplateStore templateStore = null,
-                             IAiJobConnectionExpander connectionExpander = null)
+                             IAiJobConnectionExpander connectionExpander = null,
+                             IConnectorJobExpander connectorExpander = null)
     {
         _clientFactory = clientFactory;
         _lagReader = lagReader;
-        _bodyBuilder = new JobMessageBodyBuilder(secretResolver, templateStore, connectionExpander);
+        _bodyBuilder = new JobMessageBodyBuilder(secretResolver, templateStore, connectionExpander, connectorExpander);
         _logger = loggerFactory.CreateMilvaLogger<KafkaJobPublisher>();
     }
 

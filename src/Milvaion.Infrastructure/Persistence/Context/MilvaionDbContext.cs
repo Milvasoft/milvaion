@@ -60,6 +60,8 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
     public DbSet<AiConversation> AiConversations { get; set; }
     public DbSet<AiConversationMessage> AiConversationMessages { get; set; }
     public DbSet<AiToolCall> AiToolCalls { get; set; }
+    public DbSet<Connector> Connectors { get; set; }
+    public DbSet<ConnectorConnection> ConnectorConnections { get; set; }
     public DbSet<Project> Projects { get; set; }
     public DbSet<ProjectMembership> ProjectMemberships { get; set; }
     public DbSet<IdentityProvider> IdentityProviders { get; set; }
@@ -172,6 +174,8 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
         modelBuilder.Entity<AiConversation>().HasOne<User>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AiConversationMessage>().HasOne<AiConversation>().WithMany().HasForeignKey(e => e.ConversationId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AiToolCall>().HasOne<AiConversation>().WithMany().HasForeignKey(e => e.ConversationId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Connector>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ConnectorConnection>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<MilvaionApiKey>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         // Unique per project, so that a taken name tells nothing about another project. Two global channels cannot share one.
         modelBuilder.Entity<NotificationChannel>().HasIndex(e => new { e.ProjectId, e.NormalizedName }).IsUnique().AreNullsDistinct(false);

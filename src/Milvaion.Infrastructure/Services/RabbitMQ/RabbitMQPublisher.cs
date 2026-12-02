@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using Milvaion.Application.Interfaces.RabbitMQ;
+using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Infrastructure.Services.Messaging;
@@ -26,10 +27,11 @@ public class RabbitMQPublisher : IRabbitMQPublisher
                              ILoggerFactory loggerFactory,
                              ISecretResolver secretResolver = null,
                              ISecretTemplateStore templateStore = null,
-                             IAiJobConnectionExpander connectionExpander = null)
+                             IAiJobConnectionExpander connectionExpander = null,
+                             IConnectorJobExpander connectorExpander = null)
     {
         _connectionFactory = connectionFactory;
-        _bodyBuilder = new JobMessageBodyBuilder(secretResolver, templateStore, connectionExpander);
+        _bodyBuilder = new JobMessageBodyBuilder(secretResolver, templateStore, connectionExpander, connectorExpander);
         _logger = loggerFactory.CreateMilvaLogger<RabbitMQPublisher>();
     }
 

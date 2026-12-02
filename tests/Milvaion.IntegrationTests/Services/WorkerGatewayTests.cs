@@ -339,6 +339,35 @@ public class WorkerGatewayTests(PostgresWebApplicationFactory factory, ITestOutp
         await act.Should().ThrowAsync<AiConnectionException>();
     }
 
+    [Fact]
+    public async Task ConnectorJob_GetsItsRequestWhenHandedOut_AndTheQueueHoldsNeither()
+    {
+        await Gateway.RegisterAsync(_alpha, Registration(), CancellationToken.None);
+
+        var token = $"token-{Guid.NewGuid():N}";
+        var db = GetDbContext();
+        var (encrypted, keyId) = _serviceProvider.GetRequiredService<ISecretCipher>().Encrypt(token, ISecretCipher.ContextFor(1, "gw-slack"));
+
+        db.Secrets.Add(new ProjectSecret { Id = Guid.CreateVersion7(), ProjectId = 1, Name = "gw-slack", EncryptedValue = encrypted, KeyId = keyId });
+        db.ConnectorConnections.Add(new ConnectorConnection { Id = Guid.CreateVersion7(), ProjectId = 1, Name = "gw-slack", ConnectorKey = "slack", Auth = "token", Secrets = new() { ["token"] = "gw-slack" } });
+        await db.SaveChangesAsync();
+
+        var occurrence = await SeedOccurrenceAsync(1, JobOccurrenceStatus.Queued, """{"connector":{"connection":"gw-slack","action":"sendMessage"},"input":{"channel":"c","text":"t"}}""", "HttpRequestSenderJob");
+        var job = await GetDbContext().ScheduledJobs.AsNoTracking().FirstAsync(j => j.Id == occurrence.JobId);
+
+        (await _serviceProvider.GetRequiredService<IJobPublisher>().PublishJobAsync(job, occurrence.Id)).Should().BeTrue();
+
+        var queued = (await Queue.ClaimAsync(PostgresMessageQueue.JobQueue(1, _workerId), 1, CancellationToken.None)).Single();
+
+        Encoding.UTF8.GetString(queued.Body).Should().NotContain(token).And.NotContain("slack.com");
+
+        await Queue.RequeueAsync([queued], TimeSpan.Zero, CancellationToken.None);
+
+        var body = System.Text.Json.JsonDocument.Parse((await LeaseAsync(_alpha)).Jobs.Single().Body).RootElement.GetProperty("jobData").GetString();
+
+        body.Should().Contain(token).And.Contain("https://slack.com/api/chat.postMessage");
+    }
+
     private async Task<Guid> SeedConnectionAsync(string name, string key)
     {
         var db = GetDbContext();

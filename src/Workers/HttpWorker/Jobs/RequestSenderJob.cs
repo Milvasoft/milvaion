@@ -48,12 +48,12 @@ public partial class HttpRequestSenderJob(IHttpClientFactory httpClientFactory, 
         // 1. Deserialize job data (type-safe)
         var jobData = context.GetData<HttpJobData>() ?? throw new PermanentJobException("HttpJobData is required but was null");
 
-        context.LogInformation($"Starting HTTP {jobData.Method} request to {jobData.Url}");
+        context.LogInformation($"Starting HTTP {jobData.Method} request to {Describe(jobData, jobData.Url)}");
 
         // 2. Build the final URL with path and query parameters
         var finalUrl = BuildUrl(jobData);
 
-        context.LogInformation($"Final URL: {finalUrl}");
+        context.LogInformation($"Final URL: {Describe(jobData, finalUrl)}");
 
         _targetPolicy.EnsureJobSettingsAllowed(jobData.IgnoreSslErrors,
                                                jobData.Proxy != null,
@@ -94,6 +94,9 @@ public partial class HttpRequestSenderJob(IHttpClientFactory httpClientFactory, 
 
             context.LogInformation($"HTTP request completed successfully with status {(int)response.StatusCode} {response.StatusCode}");
 
+            if (jobData.ResultFormat == HttpResultFormat.Body && responseBody.Length <= jobData.MaxResponseLength && IsJson(responseBody))
+                return responseBody;
+
             // Return response summary as result (truncate large responses)
             return JsonSerializer.Serialize(new
             {
@@ -116,6 +119,31 @@ public partial class HttpRequestSenderJob(IHttpClientFactory httpClientFactory, 
                 client.Dispose();
                 customHandler?.Dispose();
             }
+        }
+    }
+
+    /// <summary>
+    /// The URL for the log. Only the host when the rest may hold a credential.
+    /// </summary>
+    private static string Describe(HttpJobData jobData, string url)
+    {
+        if (!jobData.HideUrl)
+            return url;
+
+        return Uri.TryCreate(url, UriKind.Absolute, out var uri) ? $"{uri.Scheme}://{uri.Authority}" : "(hidden)";
+    }
+
+    private static bool IsJson(string text)
+    {
+        try
+        {
+            using var _ = JsonDocument.Parse(text);
+
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
         }
     }
 
@@ -411,6 +439,10 @@ public partial class HttpRequestSenderJob(IHttpClientFactory httpClientFactory, 
             parameters["username"] = auth.Credential ?? "";
             parameters["password"] = auth.Secret ?? "";
         }
+        else if (auth.GrantType == OAuth2GrantType.RefreshToken)
+        {
+            parameters["refresh_token"] = auth.Credential ?? "";
+        }
 
         var content = new FormUrlEncodedContent(parameters);
         using var response = await client.PostAsync(auth.TokenUrl, content, context.CancellationToken);
@@ -657,6 +689,9 @@ public partial class HttpRequestSenderJob(IHttpClientFactory httpClientFactory, 
         var validation = jobData.Validation;
         var statusCode = (int)response.StatusCode;
 
+        if (jobData.ErrorRules?.Count > 0)
+            await ApplyErrorRulesAsync(response, jobData, context);
+
         // Check for permanent failure status codes (should not retry)
         if (statusCode is 400 or 401 or 403 or 404 or 405 or 422)
         {
@@ -741,6 +776,75 @@ public partial class HttpRequestSenderJob(IHttpClientFactory httpClientFactory, 
         context.LogInformation("Response validation passed");
 
         return responseBody;
+    }
+
+    /// <summary>
+    /// Fails the job by the first error rule the response matches. The body stays readable for what follows.
+    /// </summary>
+    private async Task ApplyErrorRulesAsync(HttpResponseMessage response, HttpJobData jobData, IJobContext context)
+    {
+        var body = await ReadBodyAsync(response, _options.MaxResponseBodyBytes, jobData, context);
+        var contentType = response.Content.Headers.ContentType;
+
+        response.Content = new StringContent(body.Text, Encoding.UTF8);
+
+        if (contentType != null)
+            response.Content.Headers.ContentType = new MediaTypeHeaderValue(contentType.MediaType ?? "text/plain") { CharSet = "utf-8" };
+
+        JsonElement? json = null;
+
+        try
+        {
+            using var document = JsonDocument.Parse(body.Text);
+
+            json = document.RootElement.Clone();
+        }
+        catch (JsonException)
+        {
+            // Rules on the body do not apply.
+        }
+
+        var statusCode = (int)response.StatusCode;
+
+        foreach (var rule in jobData.ErrorRules)
+        {
+            if (rule.StatusCodes?.Length > 0 && !rule.StatusCodes.Contains(statusCode))
+                continue;
+
+            if (!string.IsNullOrEmpty(rule.JsonPath) && (json is not { } root || !TryReadJsonPath(root, rule.JsonPath, out var actual) || actual != rule.Value))
+                continue;
+
+            var detail = json is { } element && !string.IsNullOrEmpty(rule.MessagePath) && TryReadJsonPath(element, rule.MessagePath, out var found) ? found : body.Text;
+            var message = $"HTTP {statusCode} {response.StatusCode}: {(detail.Length > _maxErrorBodyLength ? detail[.._maxErrorBodyLength] : detail)}";
+
+            throw rule.Permanent ? new PermanentJobException(message) : new HttpRequestException(message);
+        }
+    }
+
+    private static bool TryReadJsonPath(JsonElement element, string jsonPath, out string value)
+    {
+        value = null;
+
+        foreach (var part in jsonPath.TrimStart('$', '.').Split('.', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var match = ArrayIndexRegex().Match(part);
+            var name = match.Success ? match.Groups[1].Value : part;
+
+            if (name.Length > 0 && (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty(name, out element)))
+                return false;
+
+            if (match.Success)
+            {
+                if (element.ValueKind != JsonValueKind.Array || !int.TryParse(match.Groups[2].Value, out var index) || index >= element.GetArrayLength())
+                    return false;
+
+                element = element[index];
+            }
+        }
+
+        value = element.ValueKind == JsonValueKind.String ? element.GetString() : element.GetRawText();
+
+        return true;
     }
 
     private static long MinPositive(long configuredLimit, long limit) => configuredLimit > 0 ? Math.Min(configuredLimit, limit) : limit;
@@ -994,6 +1098,75 @@ public class HttpJobData
     /// </summary>
     [Description("Response body maximum character length to read.")]
     public int MaxResponseLength { get; set; } = 10000;
+
+    /// <summary>
+    /// What the result of the job is.
+    /// </summary>
+    [DefaultValue(HttpResultFormat.Envelope)]
+    [Description("Envelope: status and body text. Body: the response itself when it is JSON and not longer than MaxResponseLength, otherwise the envelope")]
+    public HttpResultFormat ResultFormat { get; set; } = HttpResultFormat.Envelope;
+
+    /// <summary>
+    /// Responses that count as failed. Checked in order, before anything else.
+    /// </summary>
+    [Description("Responses that count as failed, by status code and/or a value in the JSON body")]
+    public List<HttpErrorRule> ErrorRules { get; set; }
+
+    /// <summary>
+    /// Log only the host of the URL, because the rest holds a credential.
+    /// </summary>
+    [DefaultValue(false)]
+    [Description("Log only the host of the URL, because the rest holds a credential")]
+    public bool HideUrl { get; set; }
+}
+
+/// <summary>
+/// What the result of the job is.
+/// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum HttpResultFormat
+{
+    /// <summary>Status, length and body text.</summary>
+    Envelope,
+
+    /// <summary>The JSON of the response.</summary>
+    Body
+}
+
+/// <summary>
+/// Recognises a failed response.
+/// </summary>
+public class HttpErrorRule
+{
+    /// <summary>
+    /// Status codes the rule applies to. Any when empty.
+    /// </summary>
+    [Description("Status codes the rule applies to (any when empty)")]
+    public int[] StatusCodes { get; set; }
+
+    /// <summary>
+    /// Path in the JSON body that must have the value.
+    /// </summary>
+    [Description("Path in the JSON body, e.g. $.ok")]
+    public string JsonPath { get; set; }
+
+    /// <summary>
+    /// Value at the path, as text.
+    /// </summary>
+    [Description("Value at the path, as text")]
+    public string Value { get; set; }
+
+    /// <summary>
+    /// Whether a retry cannot help.
+    /// </summary>
+    [Description("Whether a retry cannot help")]
+    public bool Permanent { get; set; }
+
+    /// <summary>
+    /// Path of the message in the JSON body.
+    /// </summary>
+    [Description("Path of the message in the JSON body")]
+    public string MessagePath { get; set; }
 }
 
 /// <summary>

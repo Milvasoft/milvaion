@@ -1,0 +1,166 @@
+{
+  "key": "slack",
+  "name": "Slack",
+  "version": 1,
+  "description": "Send and change messages in Slack channels.",
+  "icon": "forum",
+  "baseUrl": "https://slack.com/api",
+  "auth": [
+    {
+      "key": "token",
+      "label": "Bot token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Bot token",
+          "required": true,
+          "description": "A bot token with the chat:write scope."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "jsonPath": "$.error",
+      "value": "ratelimited",
+      "messagePath": "$.error"
+    },
+    {
+      "jsonPath": "$.ok",
+      "value": "false",
+      "permanent": true,
+      "messagePath": "$.error"
+    }
+  ],
+  "actions": [
+    {
+      "name": "sendMessage",
+      "title": "Send message",
+      "description": "Posts a message to a channel.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "channel",
+          "text"
+        ],
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "Channel name or id.",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "description": "Message text.",
+            "minLength": 1,
+            "maxLength": 40000
+          },
+          "threadTs": {
+            "type": "string",
+            "description": "Timestamp of the message to reply to."
+          },
+          "blocks": {
+            "type": "array",
+            "description": "Block Kit blocks."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "ts": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/chat.postMessage",
+        "body": {
+          "channel": "${input.channel}",
+          "text": "${input.text}",
+          "thread_ts": "${input.threadTs}",
+          "blocks": "${input.blocks}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "updateMessage",
+      "title": "Update message",
+      "description": "Changes a message the bot sent.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "channel",
+          "ts",
+          "text"
+        ],
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "Channel id.",
+            "minLength": 1
+          },
+          "ts": {
+            "type": "string",
+            "description": "Timestamp of the message.",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "description": "New text.",
+            "minLength": 1,
+            "maxLength": 40000
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "ts": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/chat.update",
+        "body": {
+          "channel": "${input.channel}",
+          "ts": "${input.ts}",
+          "text": "${input.text}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ]
+}

@@ -1058,6 +1058,47 @@
             <param name="cancellation"></param>
             <returns></returns>
         </member>
+        <member name="T:Milvaion.Api.Controllers.ConnectorsController">
+            <summary>
+            Connector endpoints. A connection names the project secrets it sends; their values are never returned.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ConnectorsController.#ctor(MediatR.IMediator)">
+            <summary>
+            Connector endpoints. A connection names the project secrets it sends; their values are never returned.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ConnectorsController.GetConnectorsAsync(System.Threading.CancellationToken)">
+            <summary>
+            The connectors of the current project, with their actions.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ConnectorsController.GetConnectorSettingsAsync(System.Threading.CancellationToken)">
+            <summary>
+            What the caller may do on the connectors page.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ConnectorsController.GetConnectionsAsync(Milvaion.Application.Features.Connectors.GetConnectorConnectionListQuery,System.Threading.CancellationToken)">
+            <summary>
+            Lists the connections of the current project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ConnectorsController.AddConnectionAsync(Milvaion.Application.Features.Connectors.CreateConnectorConnectionCommand,System.Threading.CancellationToken)">
+            <summary>
+            Creates a connection in the current project. Needs the SecretManagement.Update permission too.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ConnectorsController.UpdateConnectionAsync(Milvaion.Application.Features.Connectors.UpdateConnectorConnectionCommand,System.Threading.CancellationToken)">
+            <summary>
+            Replaces the settings of a connection. Changing its address, authentication, settings or secrets needs the
+            SecretManagement.Update permission too.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ConnectorsController.RemoveConnectionAsync(Milvaion.Application.Features.Connectors.DeleteConnectorConnectionCommand,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a connection. The secrets it names stay.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.DashboardController">
             <summary>
             Dashboard endpoints for retrieving application statistics.
@@ -3314,6 +3355,18 @@
             <inheritdoc />
         </member>
         <member name="M:Milvaion.Api.Migrations.AddWorkerGateway.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261202233046_AddConnectors">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202233046_AddConnectors.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202233046_AddConnectors.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202233046_AddConnectors.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

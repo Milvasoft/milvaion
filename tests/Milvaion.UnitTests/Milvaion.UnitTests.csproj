@@ -39,6 +39,7 @@
   <ItemGroup>
     <!-- Linked rather than referenced: worker projects are executables that would copy their appsettings.json over the API's -->
     <Compile Include="..\..\src\Workers\HttpWorker\Options\HttpWorkerOptions.cs" Link="WorkerTests\Linked\HttpWorkerOptions.cs" />
+    <Compile Include="..\..\src\Workers\HttpWorker\Jobs\RequestSenderJob.cs" Link="WorkerTests\Linked\RequestSenderJob.cs" />
     <Compile Include="..\..\src\Workers\HttpWorker\Security\HttpTargetPolicy.cs" Link="WorkerTests\Linked\HttpTargetPolicy.cs" />
     <Compile Include="..\..\src\Workers\SqlWorker\Options\SqlWorkerOptions.cs" Link="WorkerTests\Linked\SqlWorkerOptions.cs" />
     <Compile Include="..\..\src\Workers\SqlWorker\Jobs\SqlJobData.cs" Link="WorkerTests\Linked\SqlJobData.cs" />

@@ -1,0 +1,237 @@
+{
+  "key": "google-sheets",
+  "name": "Google Sheets",
+  "version": 1,
+  "description": "Read and write rows of a Google spreadsheet.",
+  "icon": "table_chart",
+  "baseUrl": "https://sheets.googleapis.com",
+  "settings": [
+    {
+      "name": "clientId",
+      "label": "OAuth client id",
+      "required": true
+    },
+    {
+      "name": "tokenUrl",
+      "label": "Token address",
+      "default": "https://oauth2.googleapis.com/token"
+    }
+  ],
+  "auth": [
+    {
+      "key": "oauth",
+      "label": "OAuth refresh token",
+      "type": "refreshToken",
+      "clientId": "${setting.clientId}",
+      "clientSecret": "${secret.clientSecret}",
+      "credential": "${secret.refreshToken}",
+      "tokenUrl": "${setting.tokenUrl}",
+      "secrets": [
+        {
+          "name": "clientSecret",
+          "label": "OAuth client secret",
+          "required": true
+        },
+        {
+          "name": "refreshToken",
+          "label": "Refresh token",
+          "required": true,
+          "description": "With the spreadsheets scope."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.error.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "appendRows",
+      "title": "Append rows",
+      "description": "Adds rows after the last row of a table.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "spreadsheetId",
+          "range",
+          "values"
+        ],
+        "properties": {
+          "spreadsheetId": {
+            "type": "string",
+            "description": "Id of the spreadsheet, from its address.",
+            "minLength": 1
+          },
+          "range": {
+            "type": "string",
+            "description": "Range in A1 notation, for example Sheet1!A:C.",
+            "minLength": 1
+          },
+          "values": {
+            "type": "array",
+            "description": "Rows of cells.",
+            "items": {
+              "type": "array"
+            },
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "spreadsheetId": {
+            "type": "string"
+          },
+          "updates": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v4/spreadsheets/${input.spreadsheetId}/values/${input.range}:append",
+        "query": {
+          "valueInputOption": "USER_ENTERED"
+        },
+        "body": {
+          "values": "${input.values}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "readRange",
+      "title": "Read range",
+      "description": "Reads the cells of a range.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "spreadsheetId",
+          "range"
+        ],
+        "properties": {
+          "spreadsheetId": {
+            "type": "string",
+            "description": "Id of the spreadsheet, from its address.",
+            "minLength": 1
+          },
+          "range": {
+            "type": "string",
+            "description": "Range in A1 notation, for example Sheet1!A:C.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "range": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v4/spreadsheets/${input.spreadsheetId}/values/${input.range}"
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    },
+    {
+      "name": "updateRange",
+      "title": "Update range",
+      "description": "Overwrites the cells of a range.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "spreadsheetId",
+          "range",
+          "values"
+        ],
+        "properties": {
+          "spreadsheetId": {
+            "type": "string",
+            "description": "Id of the spreadsheet, from its address.",
+            "minLength": 1
+          },
+          "range": {
+            "type": "string",
+            "description": "Range in A1 notation, for example Sheet1!A:C.",
+            "minLength": 1
+          },
+          "values": {
+            "type": "array",
+            "description": "Rows of cells.",
+            "items": {
+              "type": "array"
+            },
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "updatedCells": {
+            "type": "integer"
+          }
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "path": "/v4/spreadsheets/${input.spreadsheetId}/values/${input.range}",
+        "query": {
+          "valueInputOption": "USER_ENTERED"
+        },
+        "body": {
+          "values": "${input.values}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,307 @@
+{
+  "key": "github",
+  "name": "GitHub",
+  "version": 1,
+  "description": "Issues, comments and workflow runs on GitHub.",
+  "icon": "merge",
+  "baseUrl": "https://api.github.com",
+  "auth": [
+    {
+      "key": "token",
+      "label": "Access token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Access token",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "createIssue",
+      "title": "Create issue",
+      "description": "Opens an issue.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "owner",
+          "repo",
+          "title"
+        ],
+        "properties": {
+          "owner": {
+            "type": "string",
+            "description": "Owner of the repository.",
+            "minLength": 1
+          },
+          "repo": {
+            "type": "string",
+            "description": "Name of the repository.",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "description": "Title.",
+            "minLength": 1
+          },
+          "body": {
+            "type": "string",
+            "description": "Text."
+          },
+          "labels": {
+            "type": "array",
+            "description": "Labels.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer"
+          },
+          "html_url": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/repos/${input.owner}/${input.repo}/issues",
+        "headers": {
+          "Accept": "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28"
+        },
+        "body": {
+          "title": "${input.title}",
+          "body": "${input.body}",
+          "labels": "${input.labels}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "addComment",
+      "title": "Add comment",
+      "description": "Comments on an issue or pull request.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "owner",
+          "repo",
+          "number",
+          "body"
+        ],
+        "properties": {
+          "owner": {
+            "type": "string",
+            "description": "Owner of the repository.",
+            "minLength": 1
+          },
+          "repo": {
+            "type": "string",
+            "description": "Name of the repository.",
+            "minLength": 1
+          },
+          "number": {
+            "type": "integer",
+            "description": "Issue or pull request number.",
+            "minimum": 1
+          },
+          "body": {
+            "type": "string",
+            "description": "Text.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "html_url": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/repos/${input.owner}/${input.repo}/issues/${input.number}/comments",
+        "headers": {
+          "Accept": "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28"
+        },
+        "body": {
+          "body": "${input.body}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "getIssue",
+      "title": "Get issue",
+      "description": "Reads an issue or pull request.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "owner",
+          "repo",
+          "number"
+        ],
+        "properties": {
+          "owner": {
+            "type": "string",
+            "description": "Owner of the repository.",
+            "minLength": 1
+          },
+          "repo": {
+            "type": "string",
+            "description": "Name of the repository.",
+            "minLength": 1
+          },
+          "number": {
+            "type": "integer",
+            "description": "Issue or pull request number.",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/repos/${input.owner}/${input.repo}/issues/${input.number}",
+        "headers": {
+          "Accept": "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    },
+    {
+      "name": "runWorkflow",
+      "title": "Run workflow",
+      "description": "Starts a GitHub Actions workflow.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "owner",
+          "repo",
+          "workflow",
+          "ref"
+        ],
+        "properties": {
+          "owner": {
+            "type": "string",
+            "description": "Owner of the repository.",
+            "minLength": 1
+          },
+          "repo": {
+            "type": "string",
+            "description": "Name of the repository.",
+            "minLength": 1
+          },
+          "workflow": {
+            "type": "string",
+            "description": "Workflow id or file name.",
+            "minLength": 1
+          },
+          "ref": {
+            "type": "string",
+            "description": "Branch or tag.",
+            "minLength": 1
+          },
+          "inputs": {
+            "type": "object",
+            "description": "Inputs of the workflow."
+          }
+        },
+        "additionalProperties": false
+      },
+      "request": {
+        "method": "POST",
+        "path": "/repos/${input.owner}/${input.repo}/actions/workflows/${input.workflow}/dispatches",
+        "headers": {
+          "Accept": "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28"
+        },
+        "body": {
+          "ref": "${input.ref}",
+          "inputs": "${input.inputs}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ]
+}

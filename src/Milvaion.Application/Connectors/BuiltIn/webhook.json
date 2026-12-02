@@ -1,0 +1,152 @@
+{
+  "key": "webhook",
+  "name": "Webhook",
+  "version": 1,
+  "description": "Call any HTTP address with a JSON body.",
+  "icon": "webhook",
+  "baseUrl": "",
+  "settings": [
+    {
+      "name": "userName",
+      "label": "User name",
+      "description": "For basic authentication."
+    },
+    {
+      "name": "headerName",
+      "label": "Header name",
+      "default": "X-API-Key",
+      "description": "For an API key."
+    }
+  ],
+  "auth": [
+    {
+      "key": "none",
+      "label": "None",
+      "type": "none"
+    },
+    {
+      "key": "bearer",
+      "label": "Bearer token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Token",
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "basic",
+      "label": "User name and password",
+      "type": "basic",
+      "credential": "${setting.userName}",
+      "secret": "${secret.password}",
+      "secrets": [
+        {
+          "name": "password",
+          "label": "Password",
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "apiKey",
+      "label": "API key header",
+      "type": "apiKey",
+      "keyName": "${setting.headerName}",
+      "credential": "${secret.key}",
+      "secrets": [
+        {
+          "name": "key",
+          "label": "API key",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "name": "post",
+      "title": "POST",
+      "description": "Sends a JSON body.",
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "body": {
+            "description": "The JSON body."
+          }
+        },
+        "additionalProperties": false
+      },
+      "request": {
+        "method": "POST",
+        "path": "",
+        "body": "${input.body}"
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "put",
+      "title": "PUT",
+      "description": "Sends a JSON body.",
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "body": {
+            "description": "The JSON body."
+          }
+        },
+        "additionalProperties": false
+      },
+      "request": {
+        "method": "PUT",
+        "path": "",
+        "body": "${input.body}"
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "get",
+      "title": "GET",
+      "description": "Reads the address.",
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {},
+        "additionalProperties": false
+      },
+      "request": {
+        "method": "GET",
+        "path": ""
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    }
+  ]
+}
