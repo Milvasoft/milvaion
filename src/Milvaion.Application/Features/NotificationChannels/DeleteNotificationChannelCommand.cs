@@ -21,18 +21,18 @@ public record DeleteNotificationChannelCommand : ICommand<Guid>
 [Log]
 [UserActivityTrack(UserActivity.DeleteNotificationChannel)]
 public record DeleteNotificationChannelCommandHandler(IMilvaionRepositoryBase<NotificationChannel> ChannelRepository,
-                                                      IProjectContext ProjectContext,
+                                                      NotificationChannelAccess Access,
                                                       INotificationChannelRegistry Registry,
                                                       IMilvaLocalizer Localizer) : IInterceptable, ICommandHandler<DeleteNotificationChannelCommand, Guid>
 {
     /// <inheritdoc/>
     public async Task<Response<Guid>> Handle(DeleteNotificationChannelCommand request, CancellationToken cancellationToken)
     {
-        using var systemScope = ProjectContext.EnterSystemScope();
+        using var scope = Access.EnterScope();
 
         var channel = await ChannelRepository.GetByIdAsync(request.ChannelId, cancellationToken: cancellationToken);
 
-        if (channel is null)
+        if (channel is null || !Access.Allows(channel.ProjectId))
             return Response<Guid>.Error(request.ChannelId, Localizer[MessageKey.NotificationChannelNotFound]);
 
         await ChannelRepository.DeleteAsync(channel, cancellationToken: cancellationToken);

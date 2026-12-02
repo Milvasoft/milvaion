@@ -3012,16 +3012,16 @@
         <member name="M:Milvaion.Api.Migrations._20261202125222_LimitSeedProtectionToSeededTables.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
-        <member name="T:Milvaion.Api.Migrations._20261202205556_AddIdentityAndNotifications">
+        <member name="T:Milvaion.Api.Migrations._20261202211840_AddIdentityAndNotifications">
             <inheritdoc />
         </member>
-        <member name="M:Milvaion.Api.Migrations._20261202205556_AddIdentityAndNotifications.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+        <member name="M:Milvaion.Api.Migrations._20261202211840_AddIdentityAndNotifications.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
-        <member name="M:Milvaion.Api.Migrations._20261202205556_AddIdentityAndNotifications.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+        <member name="M:Milvaion.Api.Migrations._20261202211840_AddIdentityAndNotifications.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
-        <member name="M:Milvaion.Api.Migrations._20261202205556_AddIdentityAndNotifications.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+        <member name="M:Milvaion.Api.Migrations._20261202211840_AddIdentityAndNotifications.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

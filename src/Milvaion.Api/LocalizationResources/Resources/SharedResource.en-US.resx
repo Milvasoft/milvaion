@@ -1277,4 +1277,7 @@ Maximum file size:
   <data name="ApprovalLinkSignInRequired" xml:space="preserve">
     <value>Sign in to answer this approval.</value>
   </data>
+  <data name="NotificationChannelProjectNotAllowed" xml:space="preserve">
+    <value>You can add channels of the current project only. A global channel needs a super admin.</value>
+  </data>
 </root>

@@ -8,7 +8,7 @@ using Milvaion.Domain.JsonModels;
 namespace Milvaion.Api.Migrations;
 
 /// <inheritdoc />
-public partial class _20261202205556_AddIdentityAndNotifications : Migration
+public partial class _20261202211840_AddIdentityAndNotifications : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -70,15 +70,11 @@ public partial class _20261202205556_AddIdentityAndNotifications : Migration
             unique: true);
 
         migrationBuilder.CreateIndex(
-            name: "IX_NotificationChannels_NormalizedName",
+            name: "IX_NotificationChannels_ProjectId_NormalizedName",
             table: "NotificationChannels",
-            column: "NormalizedName",
-            unique: true);
-
-        migrationBuilder.CreateIndex(
-            name: "IX_NotificationChannels_ProjectId",
-            table: "NotificationChannels",
-            column: "ProjectId");
+            columns: new[] { "ProjectId", "NormalizedName" },
+            unique: true)
+            .Annotation("Npgsql:NullsDistinct", false);
     }
 
     /// <inheritdoc />

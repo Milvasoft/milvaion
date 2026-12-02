@@ -3564,9 +3564,14 @@
             True when the server has an encryption key. Channels cannot be saved without one.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelListDto.CanManageAllProjects">
+            <summary>
+            True when the caller may manage the channels of every project and the global ones.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelListDto.Channels">
             <summary>
-            The channels added in the panel.
+            The channels the caller may manage.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelListDto.Projects">
@@ -8961,7 +8966,7 @@
             Handles channel deletion.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.NotificationChannels.DeleteNotificationChannelCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.NotificationChannel},Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+        <member name="M:Milvaion.Application.Features.NotificationChannels.DeleteNotificationChannelCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.NotificationChannel},Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess,Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <summary>
             Handles channel deletion.
             </summary>
@@ -8971,7 +8976,7 @@
         </member>
         <member name="T:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQuery">
             <summary>
-            Lists the channels added in the panel. Secrets are never returned.
+            Lists the channels added in the panel that the caller may manage. Secrets are never returned.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQueryHandler">
@@ -8979,13 +8984,47 @@
             Handles <see cref="T:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQuery"/>.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQueryHandler.#ctor(Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Project})">
+        <member name="M:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQueryHandler.#ctor(Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Project},Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess)">
             <summary>
             Handles <see cref="T:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQuery"/>.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQueryHandler.Handle(Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQuery,System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess">
+            <summary>
+            Which channels the caller may see and manage: a super admin all of them, everybody else only those of the project the
+            request runs in. Global channels belong to the super admin, because they carry the messages of every project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess.#ctor(Microsoft.AspNetCore.Http.IHttpContextAccessor,Milvaion.Application.Interfaces.IProjectContext)">
+            <summary>
+            Which channels the caller may see and manage: a super admin all of them, everybody else only those of the project the
+            request runs in. Global channels belong to the super admin, because they carry the messages of every project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess.IsSuperAdmin">
+            <summary>
+            True for a super admin.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess.ProjectId">
+            <summary>
+            The project of the request. Null when it has none.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess.EnterScope">
+            <summary>
+            Enters the scope in which the channels are read and written: every project for a super admin. Anybody else stays in
+            the project of the request, where the project filter and the save rules apply as well.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess.Allows(System.Nullable{System.Int32})">
+            <summary>
+            True when the caller may see and manage a channel of <paramref name="channelProjectId"/> (null for a global one).
+            Checked explicitly, because the project filter is off while projects are disabled.
+            </summary>
         </member>
         <member name="T:Milvaion.Application.Features.NotificationChannels.NotificationChannelRules">
             <summary>
@@ -9129,7 +9168,7 @@
             Deliberately without the [Log] interceptor: the request carries secrets.
             </remarks>
         </member>
-        <member name="M:Milvaion.Application.Features.NotificationChannels.CreateNotificationChannelCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.NotificationChannel},Milvaion.Application.Interfaces.IProjectDirectory,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+        <member name="M:Milvaion.Application.Features.NotificationChannels.CreateNotificationChannelCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.NotificationChannel},Milvaion.Application.Interfaces.IProjectDirectory,Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <summary>
             Handles channel creation.
             </summary>
@@ -9148,7 +9187,7 @@
             Deliberately without the [Log] interceptor: the request may carry secrets.
             </remarks>
         </member>
-        <member name="M:Milvaion.Application.Features.NotificationChannels.UpdateNotificationChannelCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.NotificationChannel},Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+        <member name="M:Milvaion.Application.Features.NotificationChannels.UpdateNotificationChannelCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.NotificationChannel},Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <summary>
             Handles channel updates.
             </summary>
@@ -9176,7 +9215,7 @@
             probe other addresses.
             </remarks>
         </member>
-        <member name="M:Milvaion.Application.Features.NotificationChannels.TestNotificationChannelCommandHandler.#ctor(Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+        <member name="M:Milvaion.Application.Features.NotificationChannels.TestNotificationChannelCommandHandler.#ctor(Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <summary>
             Handles the test.
             </summary>

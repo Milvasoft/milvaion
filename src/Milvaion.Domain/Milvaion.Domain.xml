@@ -906,7 +906,7 @@
             Project whose messages the channel carries. Null for every project. Fixed after creation.
             </summary>
             <remarks>
-            Channels are managed for the whole installation, so the code that manages or reads them enters a system scope.
+            A global channel carries every project's messages, so only a super admin manages it.
             </remarks>
         </member>
         <member name="P:Milvaion.Domain.NotificationChannel.Type">
@@ -921,7 +921,7 @@
         </member>
         <member name="P:Milvaion.Domain.NotificationChannel.NormalizedName">
             <summary>
-            Lower-cased <see cref="P:Milvaion.Domain.NotificationChannel.Name"/>. Names are unique regardless of case.
+            Lower-cased <see cref="P:Milvaion.Domain.NotificationChannel.Name"/>. Names are unique within a project, and among the global channels, regardless of case.
             </summary>
         </member>
         <member name="P:Milvaion.Domain.NotificationChannel.Enabled">

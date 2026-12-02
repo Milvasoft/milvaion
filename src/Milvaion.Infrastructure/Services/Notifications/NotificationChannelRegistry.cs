@@ -34,7 +34,10 @@ public sealed class NotificationChannelRegistry(IServiceScopeFactory scopeFactor
 
         var channels = await GetAsync(cancellationToken);
 
-        return channels.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase) && c.Carries(projectId))?.Channel;
+        // The global channel first: a project must not be able to take over messages meant for it by using its name.
+        return channels.Where(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase) && c.Carries(projectId))
+                       .OrderBy(c => c.ProjectId is not null)
+                       .FirstOrDefault()?.Channel;
     }
 
     /// <inheritdoc/>

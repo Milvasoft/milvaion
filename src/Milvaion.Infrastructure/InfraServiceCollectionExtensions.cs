@@ -369,6 +369,7 @@ public static class InfraServiceCollectionExtensions
         services.TryAddScoped<Application.Interfaces.Approvals.IApprovalRecordStore, Services.Approvals.NoApprovalRecordStore>();
 
         // Channels added in the panel
+        services.AddScoped<Application.Features.NotificationChannels.NotificationChannelAccess>();
         services.AddSingleton<NotificationChannelFactory>();
         services.AddSingleton<NotificationChannelRegistry>();
         services.AddSingleton<INotificationChannelRegistry>(sp => sp.GetRequiredService<NotificationChannelRegistry>());

@@ -11,7 +11,12 @@ public class NotificationChannelListDto
     public bool EncryptionConfigured { get; set; }
 
     /// <summary>
-    /// The channels added in the panel.
+    /// True when the caller may manage the channels of every project and the global ones.
+    /// </summary>
+    public bool CanManageAllProjects { get; set; }
+
+    /// <summary>
+    /// The channels the caller may manage.
     /// </summary>
     public List<NotificationChannelDto> Channels { get; set; } = [];
 

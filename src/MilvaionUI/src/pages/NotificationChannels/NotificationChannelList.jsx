@@ -44,6 +44,7 @@ const SECRET_HINT = 'Stored encrypted. It cannot be viewed after saving.'
 function NotificationChannelList() {
   const [channels, setChannels] = useState([])
   const [projects, setProjects] = useState([])
+  const [canManageAll, setCanManageAll] = useState(false)
   const [encryptionReady, setEncryptionReady] = useState(true)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -64,6 +65,7 @@ function NotificationChannelList() {
       const data = response?.data || response
       setChannels(data?.channels || [])
       setProjects(data?.projects || [])
+      setCanManageAll(data?.canManageAllProjects === true)
       setEncryptionReady(data?.encryptionConfigured === true)
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load notification channels'))
@@ -84,7 +86,8 @@ function NotificationChannelList() {
 
   const openCreate = () => {
     setEditing(null)
-    setFormData(emptyForm())
+    // Only a super admin may leave the project open.
+    setFormData({ ...emptyForm(), projectId: canManageAll ? null : projects[0]?.id ?? null })
     setFormError('')
     setShowFormModal(true)
   }
@@ -366,10 +369,10 @@ function NotificationChannelList() {
                 <Select
                   id="channelProject"
                   value={formData.projectId ?? ''}
-                  disabled={!!editing}
+                  disabled={!!editing || !canManageAll}
                   onChange={(e) => setFormData(prev => ({ ...prev, projectId: e.target.value ? Number(e.target.value) : null }))}
                 >
-                  <option value="">All projects</option>
+                  {(canManageAll || formData.projectId === null) && <option value="">All projects</option>}
                   {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
                 </Select>
                 <span className="field-hint">A channel of one project carries only that project&apos;s messages, and alert rules cannot pick it. Fixed after creation.</span>

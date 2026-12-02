@@ -94,7 +94,7 @@ The permission catalog (`PermissionCatalog.cs`) is split by scope. A new `[Permi
 
 | Scope | Groups |
 |---|---|
-| **Project** | `ScheduledJobManagement`, `WorkflowManagement`, `FailedOccurrenceManagement`, `WorkerManagement`, `ApiKeyManagement`, plus new `ProjectSettings.Update` and `ProjectMembers.{List,Update}` |
+| **Project** | `ScheduledJobManagement`, `WorkflowManagement`, `FailedOccurrenceManagement`, `WorkerManagement`, `ApiKeyManagement`, `NotificationChannelManagement`, plus new `ProjectSettings.Update` and `ProjectMembers.{List,Update}` |
 | **Instance** | `App.SuperAdmin`, `UserManagement`, `RoleManagement`, `PermissionManagement`, `ContentManagement`, `NamespaceManagement`, `ResourceGroupManagement`, `LanguageManagement`, `SystemAdministration`, `InternalNotificationManagement`, plus new `ProjectManagement.{List,Create,Update,Archive,Delete}` |
 | **Both** | `ActivityLogManagement.List`: inside a project it lists that project's activity, at instance level it lists everything. |
 

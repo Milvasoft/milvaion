@@ -324,6 +324,7 @@ public static partial class PermissionCatalog
     }
 
     [Description("Notification Channel Management")]
+    [PermissionScope(PermissionScopeKind.Project)]
     public static class NotificationChannelManagement
     {
         [Description("Notification channel list permission.")]

@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202205556_AddIdentityAndNotifications";
+    public override string LastMigrationId => "20261202211840_AddIdentityAndNotifications";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -585,10 +585,10 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("NormalizedName")
+                var index = b.HasIndex("ProjectId", "NormalizedName")
                     .IsUnique();
 
-                b.HasIndex("ProjectId");
+                NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, false);
 
                 b.ToTable("NotificationChannels");
             });

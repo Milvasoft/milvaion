@@ -26,14 +26,14 @@ public record TestNotificationChannelCommand : ICommand<NotificationChannelTestR
 /// </remarks>
 [Log]
 [UserActivityTrack(UserActivity.TestNotificationChannel)]
-public record TestNotificationChannelCommandHandler(INotificationChannelRegistry Registry, IMilvaLocalizer Localizer) : IInterceptable, ICommandHandler<TestNotificationChannelCommand, NotificationChannelTestResultDto>
+public record TestNotificationChannelCommandHandler(INotificationChannelRegistry Registry, NotificationChannelAccess Access, IMilvaLocalizer Localizer) : IInterceptable, ICommandHandler<TestNotificationChannelCommand, NotificationChannelTestResultDto>
 {
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(15);
 
     /// <inheritdoc/>
     public async Task<Response<NotificationChannelTestResultDto>> Handle(TestNotificationChannelCommand request, CancellationToken cancellationToken)
     {
-        var channel = (await Registry.GetAllAsync(cancellationToken)).FirstOrDefault(c => c.Id == request.ChannelId);
+        var channel = (await Registry.GetAllAsync(cancellationToken)).FirstOrDefault(c => c.Id == request.ChannelId && Access.Allows(c.ProjectId));
 
         if (channel is null)
             return Response<NotificationChannelTestResultDto>.Error(null, Localizer[MessageKey.NotificationChannelNotFound]);

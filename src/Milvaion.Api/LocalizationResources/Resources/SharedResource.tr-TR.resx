@@ -1277,4 +1277,7 @@ Maksimum dosya boyutu:
   <data name="ApprovalLinkSignInRequired" xml:space="preserve">
     <value>Bu onayı yanıtlamak için oturum açın.</value>
   </data>
+  <data name="NotificationChannelProjectNotAllowed" xml:space="preserve">
+    <value>Yalnızca geçerli projeye kanal ekleyebilirsiniz. Genel kanal için süper yönetici gerekir.</value>
+  </data>
 </root>

@@ -15,8 +15,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Milvaion.Api.Migrations;
 
 [DbContext(typeof(MilvaionDbContext))]
-[Migration("20261202205556_AddIdentityAndNotifications")]
-partial class _20261202205556_AddIdentityAndNotifications
+[Migration("20261202211840_AddIdentityAndNotifications")]
+partial class _20261202211840_AddIdentityAndNotifications
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -583,10 +583,10 @@ partial class _20261202205556_AddIdentityAndNotifications
 
                 b.HasKey("Id");
 
-                b.HasIndex("NormalizedName")
+                var index = b.HasIndex("ProjectId", "NormalizedName")
                     .IsUnique();
 
-                b.HasIndex("ProjectId");
+                NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, false);
 
                 b.ToTable("NotificationChannels");
             });

@@ -123,6 +123,7 @@ public static class MessageKey
     public const string NotificationChannelInvalidNotifike = nameof(NotificationChannelInvalidNotifike);
     public const string NotificationChannelPasswordRequired = nameof(NotificationChannelPasswordRequired);
     public const string NotificationChannelProjectNotFound = nameof(NotificationChannelProjectNotFound);
+    public const string NotificationChannelProjectNotAllowed = nameof(NotificationChannelProjectNotAllowed);
     public const string NotificationChannelEncryptionKeyMissing = nameof(NotificationChannelEncryptionKeyMissing);
     public const string ApprovalLinkUnusable = nameof(ApprovalLinkUnusable);
     public const string ApprovalLinkNotAllowed = nameof(ApprovalLinkNotAllowed);

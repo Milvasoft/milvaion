@@ -14,14 +14,13 @@ namespace Milvaion.Domain;
 /// Like the identity providers, the settings are encrypted with the key of the database secrets and bound to the row.
 /// </remarks>
 [Table(TableNames.NotificationChannels)]
-[Index(nameof(NormalizedName), IsUnique = true)]
 public class NotificationChannel : AuditableEntity<Guid>, IOptionalProjectScoped
 {
     /// <summary>
     /// Project whose messages the channel carries. Null for every project. Fixed after creation.
     /// </summary>
     /// <remarks>
-    /// Channels are managed for the whole installation, so the code that manages or reads them enters a system scope.
+    /// A global channel carries every project's messages, so only a super admin manages it.
     /// </remarks>
     public int? ProjectId { get; set; }
 
@@ -38,7 +37,7 @@ public class NotificationChannel : AuditableEntity<Guid>, IOptionalProjectScoped
     public string Name { get; set; }
 
     /// <summary>
-    /// Lower-cased <see cref="Name"/>. Names are unique regardless of case.
+    /// Lower-cased <see cref="Name"/>. Names are unique within a project, and among the global channels, regardless of case.
     /// </summary>
     [Required]
     [MaxLength(100)]
