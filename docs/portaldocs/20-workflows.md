@@ -123,6 +123,8 @@ Internally, mappings are stored as a JSON dictionary on the step:
 
 > Path lookup is **case-insensitive** — `complexProp.title` matches both `complexProp.title` and `ComplexProp.Title` in the upstream result.
 
+A mapped value must not contain a [secret reference](30-secret-references.md), in a text or a property name, and a mapping must not create one in the job data. Such a step fails before it is dispatched. References written in the job data, the step's override or the run-time step data keep working.
+
 ### Schema-Assisted Selection
 
 In the Workflow Builder, when a job is selected the **Input Schema** and **Output Schema** panels appear — generated from the job's C# types. You can pick source and target fields from the dropdowns, with nested object properties shown as dotted paths.

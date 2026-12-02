@@ -942,6 +942,7 @@
             <summary>
             Applies data mappings from parent step outputs to the current step's job data.
             </summary>
+            <exception cref="T:System.FormatException">A mapping brings in a secret reference (see <see cref="T:Milvaion.Application.Workflows.MappedSecretGuard"/>).</exception>
         </member>
         <member name="T:Milvaion.Infrastructure.BackgroundServices.ZombieOccurrenceDetectorService">
             <summary>

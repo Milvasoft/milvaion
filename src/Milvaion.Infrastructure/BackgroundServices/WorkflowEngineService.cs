@@ -10,6 +10,7 @@ using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Interfaces.Redis;
 using Milvaion.Application.Interfaces.Secrets;
+using Milvaion.Application.Workflows;
 using Milvaion.Infrastructure.BackgroundServices.Base;
 using Milvaion.Infrastructure.Persistence;
 using Milvaion.Infrastructure.Persistence.Context;
@@ -319,7 +320,27 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 jobData = MergeJobData(jobData, runtimeStepData);
 
             if (!string.IsNullOrWhiteSpace(stepDef.DataMappings))
-                jobData = ApplyDataMappings(jobData, stepDef.DataMappings, MapByStep(run.StepOccurrences));
+            {
+                try
+                {
+                    jobData = ApplyDataMappings(jobData, stepDef.DataMappings, MapByStep(run.StepOccurrences));
+                }
+                catch (FormatException ex)
+                {
+                    // A mapping brought in a secret reference. The failure strategy handles the step on the next pass.
+                    occurrence.StepStatus = WorkflowStepStatus.Failed;
+                    occurrence.Status = JobOccurrenceStatus.Failed;
+                    occurrence.EndTime = now;
+                    occurrence.Exception = ex.Message;
+                    occurrence.JobName ??= job.JobNameInWorker;
+
+                    // A retried step is already in the list.
+                    if (!occurrencesToUpdate.Contains(occurrence))
+                        occurrencesToUpdate.Add(occurrence);
+
+                    continue;
+                }
+            }
 
             validDispatches.Add((run, occurrence, stepDef, job, jobData));
         }
@@ -1191,6 +1212,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             var jobForDispatch = new ScheduledJob
             {
                 Id = job.Id,
+                // Secrets of the dashboard are looked up in this project.
+                ProjectId = occ.ProjectId,
                 JobNameInWorker = job.JobNameInWorker,
                 JobData = jobData,
                 WorkerId = job.WorkerId,
@@ -1286,6 +1309,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     /// <summary>
     /// Applies data mappings from parent step outputs to the current step's job data.
     /// </summary>
+    /// <exception cref="FormatException">A mapping brings in a secret reference (see <see cref="MappedSecretGuard"/>).</exception>
     private static string ApplyDataMappings(string jobData, string dataMappingsJson, Dictionary<Guid, JobOccurrence> stepOccurrences)
     {
         try
@@ -1298,6 +1322,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             var targetJson = !string.IsNullOrWhiteSpace(jobData) ? JsonNode.Parse(jobData)?.AsObject() : [];
 
             targetJson ??= [];
+
+            var before = targetJson.ToJsonString();
 
             foreach (var (source, target) in mappings)
             {
@@ -1333,17 +1359,24 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                     var value = GetJsonValue(sourceJson, jsonPath)?.DeepClone();
 
                     if (value != null)
+                    {
+                        MappedSecretGuard.CheckValue(value, source);
                         SetJsonValue(targetJson, target, value);
+                    }
                 }
-                catch
+                catch (Exception ex) when (ex is not FormatException)
                 {
                     // Skip invalid mappings
                 }
             }
 
-            return targetJson.ToJsonString();
+            var after = targetJson.ToJsonString();
+
+            MappedSecretGuard.CheckJobData(before, after);
+
+            return after;
         }
-        catch
+        catch (Exception ex) when (ex is not FormatException)
         {
             return jobData;
         }

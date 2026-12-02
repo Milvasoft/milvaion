@@ -49,6 +49,7 @@ The message names secrets, never values. The dispatcher does not retry it, becau
 - Names can hold letters, digits and `- _ . / # :`. They cannot hold spaces, quotes, backslashes or braces.
 - Values are JSON-escaped when they are inserted, so a password with quotes or backslashes does not break the job data.
 - References work in a job's data, in a workflow step's job data override, in run-time step data passed when a workflow is triggered, and in custom job data passed to a manual trigger.
+- References do **not** work in data passed between workflow steps. A step whose [data mappings](20-workflows.md#data-mappings) bring in a reference from another step's result, or create one, fails before it is dispatched, so a job's output can never make Milvaion resolve a secret. The error does not contain the value.
 - Provider names in references are case-insensitive. Aliases: `db`/`database`, `env`/`environment`, `config`/`configuration`, `vault`/`hashicorpvault`, `azurekeyvault`/`azure`/`keyvault`.
 
 ## Providers

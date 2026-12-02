@@ -15301,6 +15301,31 @@
             figures alongside the disk ones. Isolated here so a disk problem costs only the disk numbers.
             </remarks>
         </member>
+        <member name="T:Milvaion.Application.Workflows.MappedSecretGuard">
+            <summary>
+            Keeps data that comes out of a step from bringing secret references into the job data of another step.
+            </summary>
+            <remarks>
+            References are resolved in the final job data at dispatch, so a <c>{{secret:name}}</c> returned by a job would be
+            resolved like one written by the workflow's author. Only the author may write one. The messages never hold the value.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.MappedSecretGuard.CheckValue(System.Text.Json.Nodes.JsonNode,System.String)">
+            <summary>
+            Rejects a mapped value with a reference in any of its texts or property names.
+            </summary>
+            <param name="value">Mapped value.</param>
+            <param name="mapping">The mapping, for the message.</param>
+            <exception cref="T:System.FormatException">The value contains a secret reference.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.MappedSecretGuard.CheckJobData(System.String,System.String)">
+            <summary>
+            Rejects job data in which the mappings created a reference, for example out of a mapped value and the text around it.
+            </summary>
+            <param name="before">Job data before the mappings, serialized the same way as <paramref name="after"/>.</param>
+            <param name="after">Job data after the mappings.</param>
+            <exception cref="T:System.FormatException">There is a reference in <paramref name="after"/> that is not in <paramref name="before"/>.</exception>
+        </member>
         <member name="T:System.Text.RegularExpressions.Generated.NamePattern_0">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the NamePattern method.</summary>
         </member>
