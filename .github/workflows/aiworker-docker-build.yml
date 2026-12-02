@@ -5,6 +5,7 @@ on:
     branches: [ master ]
     paths:
       - 'src/Workers/AiWorker/**'
+      - 'src/Milvaion.Ai/**'
       - 'src/Sdk/**'
       - '**/Directory.Build.props'
   workflow_dispatch:

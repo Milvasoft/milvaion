@@ -1,6 +1,6 @@
 using AiWorker.Options;
-using AiWorker.Services;
 using Microsoft.Extensions.Options;
+using Milvaion.Ai;
 using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
 using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
 using System.Diagnostics;
@@ -12,9 +12,9 @@ namespace AiWorker.Jobs;
 /// Sends one prompt to Claude, OpenAI (or an OpenAI-compatible API) or Gemini and returns the answer.
 /// Workflow data mappings can pass the answer ("text") or a field of a JSON answer ("json.field") to the next step.
 /// </summary>
-public class AiPromptJob(IEnumerable<IAiProvider> providers, IOptions<AiWorkerOptions> options) : IAsyncJobWithResult<AiJobData, AiJobResult>
+public class AiPromptJob(IAiClient client, IOptions<AiWorkerOptions> options) : IAsyncJobWithResult<AiJobData, AiJobResult>
 {
-    private readonly Dictionary<AiProviderType, IAiProvider> _providers = providers.ToDictionary(p => p.Type);
+    private readonly IAiClient _client = client;
     private readonly AiWorkerOptions _options = options.Value;
 
     public async Task<AiJobResult> ExecuteAsync(IJobContext context)
@@ -39,17 +39,13 @@ public class AiPromptJob(IEnumerable<IAiProvider> providers, IOptions<AiWorkerOp
             && _options.Providers.FirstOrDefault(p => p.Value.GetModels().Contains(jobData.Model.Trim(), StringComparer.OrdinalIgnoreCase)).Key is { } owner)
             throw new PermanentJobException($"Model '{jobData.Model}' is configured under '{owner}', not '{configName}'. Set ConfigName to '{owner}' or leave it empty");
 
-        if (!_providers.TryGetValue(config.Type, out var provider))
-            throw new PermanentJobException($"Provider type '{config.Type}' is not supported");
-
         var apiKey = string.IsNullOrWhiteSpace(jobData.ApiKey) ? config.ApiKey : jobData.ApiKey;
 
-        if (string.IsNullOrWhiteSpace(apiKey) && !(config.Type == AiProviderType.OpenAI && !string.IsNullOrWhiteSpace(config.BaseUrl)))
+        if (string.IsNullOrWhiteSpace(apiKey) && !config.AllowsMissingKey)
             throw new PermanentJobException($"No API key for '{configName}': set AiConfig:Providers:{configName}:ApiKey on the worker or ApiKey in the job data");
 
         var request = new AiCompletionRequest
         {
-            Config = config,
             ApiKey = apiKey,
             Model = string.IsNullOrWhiteSpace(jobData.Model) ? config.DefaultModel : jobData.Model.Trim(),
             SystemPrompt = AiPromptHelper.Render(jobData.SystemPrompt, jobData.Variables),
@@ -76,7 +72,7 @@ public class AiPromptJob(IEnumerable<IAiProvider> providers, IOptions<AiWorkerOp
 
         try
         {
-            completion = await provider.CompleteAsync(request, context.CancellationToken);
+            completion = await _client.CompleteAsync(config, request, context.CancellationToken);
         }
         catch (AiProviderException ex) when (ex.IsTransient)
         {

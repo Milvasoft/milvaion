@@ -1,7 +1,7 @@
 using AiWorker.Jobs;
 using AiWorker.Options;
-using AiWorker.Services;
 using FluentAssertions;
+using Milvaion.Ai;
 using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
 using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
 using Moq;
@@ -23,6 +23,8 @@ public class AiPromptJobTests
 
             return Task.FromResult(answer(request));
         }
+
+        public IAsyncEnumerable<AiStreamEvent> StreamAsync(AiCompletionRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private static AiWorkerOptions Options() => new()
@@ -42,7 +44,7 @@ public class AiPromptJobTests
         context.Setup(c => c.GetData<AiJobData>()).Returns(data);
         context.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
 
-        var job = new AiPromptJob(providers, Microsoft.Extensions.Options.Options.Create(Options()));
+        var job = new AiPromptJob(new AiClient(providers), Microsoft.Extensions.Options.Options.Create(Options()));
 
         return job.ExecuteAsync(context.Object);
     }

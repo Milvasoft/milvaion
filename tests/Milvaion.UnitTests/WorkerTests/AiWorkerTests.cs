@@ -1,7 +1,7 @@
 using AiWorker.Jobs;
 using AiWorker.Options;
-using AiWorker.Services;
 using FluentAssertions;
+using Milvaion.Ai;
 using Milvasoft.Milvaion.Sdk.Worker.Utils;
 using System.Text.Json;
 using System.Text.Json.Nodes;

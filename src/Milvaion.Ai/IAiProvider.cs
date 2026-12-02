@@ -1,6 +1,5 @@
-using AiWorker.Options;
 
-namespace AiWorker.Services;
+namespace Milvaion.Ai;
 
 /// <summary>
 /// Sends one prompt to an AI provider.
@@ -16,6 +15,12 @@ public interface IAiProvider
     /// Sends the request and returns the answer. Throws <see cref="AiProviderException"/> for API errors.
     /// </summary>
     Task<AiCompletion> CompleteAsync(AiCompletionRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Sends the request and returns the answer as it is generated; the last event holds the completion. Throws
+    /// <see cref="AiProviderException"/> for API errors.
+    /// </summary>
+    IAsyncEnumerable<AiStreamEvent> StreamAsync(AiCompletionRequest request, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -23,8 +28,13 @@ public interface IAiProvider
 /// </summary>
 public record AiCompletionRequest
 {
+    /// <summary>The connection. Set by <see cref="IAiClient"/>.</summary>
     public AiProviderConfig Config { get; init; }
+
+    /// <summary>Overrides the connection's key when set.</summary>
     public string ApiKey { get; init; }
+
+    /// <summary>Overrides the connection's default model when set.</summary>
     public string Model { get; init; }
     public string SystemPrompt { get; init; }
     public string Prompt { get; init; }

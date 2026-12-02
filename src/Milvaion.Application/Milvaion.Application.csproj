@@ -46,6 +46,7 @@
 
 
 	<ItemGroup>
+	  <ProjectReference Include="..\Milvaion.Ai\Milvaion.Ai.csproj" />
 	  <ProjectReference Include="..\Milvaion.Domain\Milvaion.Domain.csproj" />
 	</ItemGroup>
 

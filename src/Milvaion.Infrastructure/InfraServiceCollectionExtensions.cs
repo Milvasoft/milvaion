@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Milvaion.Ai;
 using Milvaion.Application;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
@@ -179,6 +180,8 @@ public static class InfraServiceCollectionExtensions
 
         // Register background service telemetry metrics
         services.AddSingleton<BackgroundServiceMetrics>();
+
+        services.AddMilvaionAi();
 
         services.AddSecretReferences(configuration)
                 .AddRedisStorage(configuration)
