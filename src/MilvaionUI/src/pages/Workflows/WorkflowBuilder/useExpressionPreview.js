@@ -18,7 +18,8 @@ let endpointMissing = false
  * still open, so an old answer never replaces a newer one.
  *
  * @param {string} template
- * @param {string} contextJson The data to evaluate against, as JSON text so that it compares by value.
+ * @param {string|null} contextJson The data to evaluate against, as JSON text so that it compares by
+ *   value. Null while it is still being loaded: nothing is sent before.
  */
 export default function useExpressionPreview(template, contextJson) {
   const [preview, setPreview] = useState({ state: 'loading' })
@@ -30,6 +31,8 @@ export default function useExpressionPreview(template, contextJson) {
     }
 
     setPreview({ state: 'loading' })
+
+    if (contextJson === null) return
 
     const controller = new AbortController()
 

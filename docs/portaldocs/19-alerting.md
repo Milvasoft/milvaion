@@ -111,11 +111,15 @@ Channels can also be added in the panel, under **Admin → Notification Channels
 - The server needs the encryption key of [database secrets](./30-secret-references.md). Webhook addresses, passwords, tokens and keys are stored encrypted and never shown again; leave a field empty to keep the stored value. The SMTP password and the Notifike key have to be entered again when their server changes.
 - **Send test message** sends a fixed text through a saved channel, enabled or not. It needs the update permission, times out after 15 seconds, does not follow redirects and reports only whether it worked.
 - A panel channel sends in every environment while it is enabled; `SendOnlyInProduction` does not apply to it.
-- A channel can be limited to one project, chosen when it is added and fixed afterwards. It then carries only messages that belong to that project, and alert rules cannot pick it, because they apply to the whole installation.
+- A channel can be limited to one project, chosen when it is added and fixed afterwards. It then receives every enabled alert of that project, without a route, and no message of another project. Alert rules cannot pick it, because they apply to the whole installation. Alerts about jobs, workflow steps, failed executions and API keys belong to the project of the job or key; alerts about workers belong to the Default project; alerts about Milvaion itself belong to none.
 - Managing channels needs the `NotificationChannelManagement` permissions, which apply in the project of the request: their holders see and manage only the channels of that project. **Global channels, and channels of other projects, belong to the super admin.** While projects are disabled, everything runs in the Default project, so a global channel, the kind alert rules can pick, needs a super admin. Api keys are refused.
 - Names are unique within a project and among the global channels. When both have a channel of the same name, messages go to the global one.
 
 **The panel itself is always on.** Every enabled alert appears in the dashboard notifications, whatever its routes are and whatever `InternalNotification` is set to in the configuration. To silence an alert, disable the alert.
+
+### Addresses That Are Not Contacted
+
+No channel contacts link-local addresses, where cloud metadata services live. A channel of a project also does not contact loopback and private addresses, because its managers could otherwise reach services inside the server's network. Set `MilvaionConfig__Alerting__AllowPrivateAddressesForProjectChannels` to `true` when your projects send to internal servers. Channels of a project do not use the system proxy while this is off.
 
 ### Generic Webhook
 

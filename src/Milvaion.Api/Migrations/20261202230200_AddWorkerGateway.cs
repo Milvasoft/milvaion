@@ -10,7 +10,7 @@ namespace Milvaion.Api.Migrations;
 /// Workers registered through the HTTP gateway, per API key. Used through plain SQL only, see <see cref="AddPostgresCoordination"/>.
 /// </summary>
 [DbContext(typeof(MilvaionDbContext))]
-[Migration("20261202220200_AddWorkerGateway")]
+[Migration("20261202230200_AddWorkerGateway")]
 public class AddWorkerGateway : Migration
 {
     /// <inheritdoc />

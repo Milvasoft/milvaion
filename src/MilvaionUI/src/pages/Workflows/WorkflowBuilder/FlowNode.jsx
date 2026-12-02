@@ -43,7 +43,7 @@ function bodyOf(step, jobName, incomingCount) {
 
 /** A node of the graph, in the builder and in the read-only views. */
 function FlowNode({ id, data, selected }) {
-  const { step, jobsMap, onDelete, readOnly, run, dimmed, branches, incomingCount = 0, ports, connectedPorts, onAddNext } = data
+  const { step, jobsMap, onDelete, readOnly, run, inRun, dimmed, branches, incomingCount = 0, ports, connectedPorts, onAddNext } = data
 
   // React Flow measures the handles when the card changes size. A renamed port does not change
   // it, and edges to a handle that was not measured are not drawn.
@@ -100,8 +100,9 @@ function FlowNode({ id, data, selected }) {
           {step.stepName || <em>Unnamed step</em>}
         </span>
 
+        {/* The API reports no outcome for nodes without a job; a run must not call them idle. */}
         {readOnly
-          ? <RunStatusBadge run={run} />
+          ? (run || isTask || !inRun) && <RunStatusBadge run={run} />
           : (
             <button
               className="wfb-node-delete nodrag"

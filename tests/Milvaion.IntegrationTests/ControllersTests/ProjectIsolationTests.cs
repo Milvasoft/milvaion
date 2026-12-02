@@ -13,6 +13,7 @@ using Milvaion.Application.Utils.Projects;
 using Milvaion.Domain;
 using Milvaion.Domain.Enums;
 using Milvaion.Domain.JsonModels;
+using Milvaion.Infrastructure.BackgroundServices;
 using Milvaion.Infrastructure.Persistence.Context;
 using Milvaion.Infrastructure.Services.Alerting;
 using Milvaion.IntegrationTests.TestBase;
@@ -360,9 +361,114 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
             return _hooks.LogEntries.Select(e => e.RequestMessage.Path.TrimStart('/'));
         }
 
+        // Routed by name, and only once although the project channel would get it anyway.
         (await SendAsync(_beta.ProjectId)).Should().BeEquivalentTo([_betaMarker, _globalMarker]);
         (await SendAsync(_alpha.ProjectId)).Should().BeEquivalentTo([_alphaMarker, _globalMarker]);
         (await SendAsync(null)).Should().BeEquivalentTo([_globalMarker]);
+    }
+
+    [Fact]
+    public async Task Alerts_WithoutARoute_ShouldStillReachTheChannelsOfTheirProject()
+    {
+        var options = new AlertingOptions { DefaultChannel = null };
+        var notifier = ActivatorUtilities.CreateInstance<AlertNotifier>(_serviceProvider, Options.Create(options), Array.Empty<IAlertChannel>(), new NoRuntimeRules());
+
+        await notifier.SendAsync(AlertType.JobMisfired, new AlertPayload { Title = "T", Message = "M", ProjectId = _beta.ProjectId });
+        _hooks.LogEntries.Should().ContainSingle().Which.RequestMessage.Path.Should().Be($"/{_betaMarker}");
+
+        _hooks.ResetLogEntries();
+        await notifier.SendAsync(AlertType.JobMisfired, new AlertPayload { Title = "T", Message = "M" });
+        _hooks.LogEntries.Should().BeEmpty();
+
+        options.Alerts[AlertType.JobMisfired] = new AlertConfig { Enabled = false };
+        await notifier.SendAsync(AlertType.JobMisfired, new AlertPayload { Title = "T", Message = "M", ProjectId = _beta.ProjectId });
+        _hooks.LogEntries.Should().BeEmpty("a disabled alert is sent nowhere");
+    }
+
+    [Fact]
+    public async Task ApiKeyClaimsInAnExternalToken_ShouldNotChooseTheProject()
+    {
+        using var rsa = System.Security.Cryptography.RSA.Create(2048);
+        var key = new Microsoft.IdentityModel.Tokens.RsaSecurityKey(rsa) { KeyId = Guid.NewGuid().ToString("N") };
+        var jwk = Microsoft.IdentityModel.Tokens.JsonWebKeyConverter.ConvertFromRSASecurityKey(new Microsoft.IdentityModel.Tokens.RsaSecurityKey(rsa.ExportParameters(false)) { KeyId = key.KeyId });
+        using var idp = WireMockServer.Start();
+
+        idp.Given(Request.Create().WithPath("/.well-known/openid-configuration").UsingGet()).RespondWith(WireResponse.Create().WithStatusCode(200).WithBodyAsJson(new { issuer = idp.Url, jwks_uri = $"{idp.Url}/keys", authorization_endpoint = $"{idp.Url}/a", token_endpoint = $"{idp.Url}/t" }));
+        idp.Given(Request.Create().WithPath("/keys").UsingGet()).RespondWith(WireResponse.Create().WithStatusCode(200).WithBodyAsJson(new { keys = new[] { new { kty = "RSA", use = "sig", kid = jwk.Kid, n = jwk.N, e = jwk.E } } }));
+
+        await SeedRootUserAndSuperAdminRoleAsync();
+        var root = await _factory.CreateClient().LoginAsync();
+        var create = await root.PostAsJsonAsync($"{_baseUrl}/identityproviders/provider", new
+        {
+            type = 1,
+            name = "Attack",
+            enabled = true,
+            oidc = new { authority = idp.Url, audience = "spa", clientId = "spa", requireHttpsMetadata = false },
+            roleMappings = new[] { new { providerRole = "reader", localRoles = new[] { "AliceRole" } } }
+        });
+        (await IsSuccessAsync(create)).Should().BeTrue(await create.Content.ReadAsStringAsync());
+
+        async Task<string> ListJobsAsync(params System.Security.Claims.Claim[] extra)
+        {
+            var token = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().WriteToken(new System.IdentityModel.Tokens.Jwt.JwtSecurityToken(
+                idp.Url, "spa", [new("sub", "mallory"), new("preferred_username", "mallory"), new("roles", "reader"), .. extra],
+                DateTime.UtcNow.AddMinutes(-1), DateTime.UtcNow.AddMinutes(5),
+                new Microsoft.IdentityModel.Tokens.SigningCredentials(key, Microsoft.IdentityModel.Tokens.SecurityAlgorithms.RsaSha256)));
+
+            var client = _factory.CreateClient();
+            client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+
+            return await (await SendAsync(client, "PATCH", "jobs")).Content.ReadAsStringAsync();
+        }
+
+        (await ListJobsAsync()).Should().Contain(_alphaMarker, "the mapped role applies in the Default project");
+        (await ListJobsAsync(new("akid", "1"), new("akpid", _beta.ProjectId.ToString()))).Should().NotContain(_betaMarker);
+
+        await _factory.Services.GetRequiredService<IIdentityProviderRegistry>().InvalidateAsync();
+    }
+
+    [Fact]
+    public async Task ZombieAlerts_ShouldBeSplitByProject()
+    {
+        // Both projects have an occurrence that is stuck in the queue.
+        await GetDbContext().JobOccurrences.IgnoreQueryFilters().ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, JobOccurrenceStatus.Queued)
+                                                                                         .SetProperty(o => o.WorkflowRunId, (Guid?)null)
+                                                                                         .SetProperty(o => o.LastHeartbeat, (DateTime?)null)
+                                                                                         .SetProperty(o => o.CreatedAt, DateTime.UtcNow.AddDays(-1)));
+
+        var payloads = new System.Collections.Concurrent.ConcurrentBag<AlertPayload>();
+        var detector = ActivatorUtilities.CreateInstance<ZombieOccurrenceDetectorService>(_serviceProvider,
+                                                                                         Options.Create(new ZombieOccurrenceDetectorOptions { Enabled = true, CheckIntervalSeconds = 300, ZombieTimeoutMinutes = 1 }),
+                                                                                         new RecordingNotifier(payloads));
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        await detector.StartAsync(cts.Token);
+
+        while (payloads.Count < 2 && !cts.IsCancellationRequested)
+            await Task.Delay(200, CancellationToken.None);
+
+        await detector.StopAsync(CancellationToken.None);
+
+        payloads.Select(p => p.ProjectId).Should().BeEquivalentTo(new int?[] { _alpha.ProjectId, _beta.ProjectId });
+
+        var beta = JsonSerializer.Serialize(payloads.Single(p => p.ProjectId == _beta.ProjectId).AdditionalData);
+        beta.Should().Contain(_beta.OccurrenceId.ToString()).And.NotContain(_alpha.OccurrenceId.ToString());
+    }
+
+    private sealed class RecordingNotifier(System.Collections.Concurrent.ConcurrentBag<AlertPayload> payloads) : IAlertNotifier
+    {
+        public Task<AlertResult> SendAsync(AlertType alertType, AlertPayload payload, CancellationToken cancellationToken = default)
+        {
+            payloads.Add(payload);
+
+            return Task.FromResult(AlertResult.Successful());
+        }
+
+        public void SendFireAndForget(AlertType alertType, AlertPayload payload) => payloads.Add(payload);
+
+        public bool IsAlertEnabled(AlertType alertType) => true;
+
+        public IReadOnlyList<string> GetRoutesForAlert(AlertType alertType) => [];
     }
 
     [Fact]

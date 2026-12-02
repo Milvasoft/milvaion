@@ -121,6 +121,7 @@ public class ApiKeyExpiryMonitorService(IServiceScopeFactory scopeFactory,
         Severity = expired ? AlertSeverity.Warning : AlertSeverity.Info,
         Source = "ApiKeyExpiryMonitor",
         ActionLink = "/api-keys",
+        ProjectId = key.ProjectId,
         AdditionalData = new { key.Id, key.Name, key.ExpiresAt }
     };
 }

@@ -7,6 +7,7 @@ namespace Milvaion.IntegrationTests.TestBase;
 public class ProjectsWebApplicationFactory : CustomWebApplicationFactory
 {
     private const string _enabledVariable = "MilvaionConfig__Projects__Enabled";
+    private const string _privateChannelsVariable = "MilvaionConfig__Alerting__AllowPrivateAddressesForProjectChannels";
     private const string _cacheVariable = "MilvaionConfig__Projects__CacheSeconds";
 
     protected override string DatabaseName => "testDb_projects";
@@ -17,12 +18,16 @@ public class ProjectsWebApplicationFactory : CustomWebApplicationFactory
 
         // Memberships are seeded per test; a long cache would carry them into the next test.
         Environment.SetEnvironmentVariable(_cacheVariable, "1");
+
+        // The fake webhook server of the tests listens on this machine.
+        Environment.SetEnvironmentVariable(_privateChannelsVariable, "true");
     }
 
     protected override void ClearAdditionalEnvironmentVariables()
     {
         Environment.SetEnvironmentVariable(_enabledVariable, null);
         Environment.SetEnvironmentVariable(_cacheVariable, null);
+        Environment.SetEnvironmentVariable(_privateChannelsVariable, null);
     }
 }
 

@@ -45,6 +45,12 @@ public sealed record ExternalIdentityDescriptor
     /// <summary>Issuer/authority that owns the identity (OIDC issuer URL, or the LDAP host).</summary>
     public string Issuer { get; init; }
 
+    /// <summary>The provider that owns the roles mirrored from <see cref="RoleNames"/>. See <see cref="Role.ExternalOwner"/>.</summary>
+    public string RoleOwner { get; init; }
+
+    /// <summary>True for the provider that roles without an owner belong to.</summary>
+    public bool OwnsUnassignedRoles { get; init; }
+
     /// <summary>Stable per-user identifier (OIDC <c>sub</c>, or the LDAP object identifier).</summary>
     public string Subject { get; init; }
 
