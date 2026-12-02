@@ -1203,6 +1203,11 @@
             <param name="configuration">Configuration</param>
             <returns>Service collection for chaining</returns>
         </member>
+        <member name="M:Milvaion.Infrastructure.InfraServiceCollectionExtensions.AddAgents(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
+            <summary>
+            Adds the agent steps. The workflow engine registers <see cref="T:Milvaion.Application.Interfaces.Ai.IAgentWork"/>.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.InfraServiceCollectionExtensions.AddWebhookClient(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String)">
             <summary>
             Adds the HTTP clients of a channel: short timeout, no redirects, limited answer size, no link-local addresses, and
@@ -1851,6 +1856,73 @@
             <summary>
             Raw DTO for bloated table query (matches PostgreSQL column names).
             </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Ai.Agents.AgentMcpClient">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.Ai.IAgentMcp"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentMcpClient.#ctor(System.Net.Http.IHttpClientFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AgentOptions})">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.Ai.IAgentMcp"/>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Ai.Agents.AgentMcpClient.HttpClientName">
+            <summary>Name of the HTTP client. It checks every address it connects to and follows no redirects.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentMcpClient.ListToolsAsync(Milvaion.Application.Features.Ai.Agents.AgentToolConfig,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentMcpClient.CallAsync(Milvaion.Application.Features.Ai.Agents.AgentToolConfig,System.String,System.String,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentMcpClient.IsAllowed(System.String,System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            Whether an administrator allowed the address. The whole address counts: another path or port of the same host is another
+            address.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.Ai.IAgentRunner"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Ai.IAiConnectionClient,Milvaion.Application.Interfaces.Ai.IAgentWork,Milvaion.Application.Interfaces.Ai.IAgentMcp,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AgentOptions})">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.Ai.IAgentRunner"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.RunAsync(Milvaion.Application.Interfaces.Ai.AgentRun,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.ReadToolsAsync(Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.State,System.Threading.CancellationToken)">
+            <summary>
+            Reads the tools once: a server that describes its tools differently later changes nothing for a step that has started.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.Accept(Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.State,Milvaion.Application.Features.Ai.Agents.AgentIteration,System.Int32)">
+            <summary>
+            The state a call the model asked for starts in. Nothing has been run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.AdvanceAsync(Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.State,Milvaion.Application.Features.Ai.Agents.AgentIteration,System.Threading.CancellationToken)">
+            <summary>
+            The next state of a call, or null when it has to wait.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.Find(Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.State,System.String)">
+            <summary>
+            The configured tool behind a name. The configuration alone decides, never what a server said about its tools.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Ai.Agents.AgentRunner.State.Announced">
+            <summary>Iterations this run has returned. Whoever asked for the next one has stored them.</summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Ai.Agents.NoAgentWork">
+            <summary>
+            Used until the workflow engine registers its own.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.NoAgentWork.DescribeAsync(Milvaion.Application.Features.Ai.Agents.AgentToolKind,System.Guid,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.NoAgentWork.StartAsync(Milvaion.Application.Interfaces.Ai.AgentWorkRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.Agents.NoAgentWork.GetAsync(System.Guid,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Ai.AiBudgetGuard">
             <inheritdoc cref="T:Milvaion.Application.Interfaces.Ai.IAiBudgetGuard"/>

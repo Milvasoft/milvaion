@@ -27,6 +27,7 @@ using Milvaion.Infrastructure.Persistence.Context;
 using Milvaion.Infrastructure.Persistence.Repository;
 using Milvaion.Infrastructure.Services;
 using Milvaion.Infrastructure.Services.Ai;
+using Milvaion.Infrastructure.Services.Ai.Agents;
 using Milvaion.Infrastructure.Services.Alerting;
 using Milvaion.Infrastructure.Services.Alerting.Channels;
 using Milvaion.Infrastructure.Services.Monitoring;
@@ -205,6 +206,7 @@ public static class InfraServiceCollectionExtensions
         services.AddScoped<FailureAnalysisSource>();
         services.AddScoped<SummarySource>();
         services.AddScoped<IAssistantService, AssistantService>();
+        services.AddAgents(configuration);
 
         services.AddSecretReferences(configuration)
                 .AddRedisStorage(configuration)
@@ -405,6 +407,21 @@ public static class InfraServiceCollectionExtensions
         services.AddSingleton<IAlertNotifier, AlertNotifier>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Adds the agent steps. The workflow engine registers <see cref="IAgentWork"/>.
+    /// </summary>
+    private static void AddAgents(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<AgentOptions>().Bind(configuration.GetSection(AgentOptions.SectionKey));
+        services.TryAddSingleton<IAgentWork, NoAgentWork>();
+        services.AddSingleton<IAgentMcp, AgentMcpClient>();
+        services.AddSingleton<IAgentRunner, AgentRunner>();
+
+        services.AddHttpClient(AgentMcpClient.HttpClientName, client => client.Timeout = Timeout.InfiniteTimeSpan)
+                .ConfigurePrimaryHttpMessageHandler(sp => OutboundAddressGuard.CreateHandler(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AgentOptions>>().Value.AllowPrivateMcpAddresses))
+                .RemoveAllLoggers();
     }
 
     /// <summary>
