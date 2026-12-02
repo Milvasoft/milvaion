@@ -9,7 +9,7 @@ import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import TableActions, { ActionButton } from '../../components/TableActions'
-import { TableToolbar, TableSearch, TableFooter } from '../../components/TableParts'
+import { TableEmpty, TableToolbar, TableSearch, TableFooter } from '../../components/TableParts'
 // Shared list-page styling (header, table, form modal) lives in RoleList.css, scoped under .role-list.
 import '../UserManagement/RoleList.css'
 import '../Secrets/SecretList.css'
@@ -65,9 +65,8 @@ function AiConnectionList() {
       .catch(() => setCanChooseSecretTarget(false))
   }, [])
 
-  const loadConnections = useCallback(async (showLoading = false) => {
+  const loadConnections = useCallback(async () => {
     try {
-      if (showLoading) setLoading(true)
       setError(null)
 
       const response = await aiConnectionService.getAll(debouncedSearchTerm ? { searchTerm: debouncedSearchTerm } : {})
@@ -75,12 +74,13 @@ function AiConnectionList() {
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load AI connections'))
     } finally {
-      if (showLoading) setLoading(false)
+      // Only the first load has nothing to show; later the page stays, so that the search box keeps its focus.
+      setLoading(false)
     }
   }, [debouncedSearchTerm])
 
   useEffect(() => {
-    loadConnections(true)
+    loadConnections()
   }, [loadConnections])
 
   // Without the permission to list secrets the name is typed by hand.
@@ -155,7 +155,7 @@ function AiConnectionList() {
         await showError(response.messages?.[0]?.message || 'Failed to delete the AI connection.')
         return
       }
-      await loadConnections(true)
+      await loadConnections()
       await showSuccess('AI connection deleted')
     } catch (err) {
       await showError(getApiErrorMessage(err, 'Failed to delete the AI connection.'))
@@ -205,7 +205,7 @@ function AiConnectionList() {
       }
 
       setShowFormModal(false)
-      loadConnections(true)
+      loadConnections()
       await showSuccess(editing ? 'AI connection updated' : 'AI connection created')
     } catch (err) {
       setFormError(getApiErrorMessage(err, 'Failed to save the AI connection.'))
@@ -215,7 +215,7 @@ function AiConnectionList() {
   }
 
   if (loading) return <SkeletonTable rows={8} columns={5} />
-  if (error) return <div className="error">{error}</div>
+  if (error && connections.length === 0 && !searchTerm) return <div className="error">{error}</div>
 
   // Keeps a secret that was deleted meanwhile visible in the list.
   const secretOptions = secretNames && formData.secretName && !secretNames.includes(formData.secretName)
@@ -248,7 +248,7 @@ function AiConnectionList() {
         </span>
       </div>
 
-      {connections.length === 0 && !searchTerm ? (
+      {connections.length === 0 && !searchTerm && !debouncedSearchTerm ? (
         <div className="empty-state-card">
           <div className="empty-icon">
             <Icon name="smart_toy" size={64} />
@@ -275,6 +275,7 @@ function AiConnectionList() {
                 </tr>
               </thead>
               <tbody>
+                {connections.length === 0 && <TableEmpty colSpan={5} icon="smart_toy" message={error || 'No connection matches the search.'} />}
                 {connections.map(connection => (
                   <tr key={connection.id} className="mv-table-row is-clickable" onClick={() => openEdit(connection)}>
                     <td>

@@ -230,7 +230,7 @@ function WorkflowList() {
           visibleWorkflows.map(workflow => (
             <div key={workflow.id} className="workflow-card" onClick={() => navigate(`/workflows/${workflow.id}`)}>
               <div className="workflow-card-header">
-                <Link to={`/workflows/${workflow.id}`} className="workflow-name">
+                <Link to={`/workflows/${workflow.id}`} className="workflow-name" onClick={(e) => e.stopPropagation()}>
                   <Icon name="account_tree" size={20} />
                   {workflow.name}
                 </Link>
