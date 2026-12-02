@@ -4,8 +4,13 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Milvaion.Ai;
 using Milvaion.Application;
+using Milvaion.Application.Features.Ai;
+using Milvaion.Application.Features.Ai.FailureAnalysis;
+using Milvaion.Application.Features.Ai.Summaries;
 using Milvaion.Application.Interfaces;
+using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Interfaces.RabbitMQ;
 using Milvaion.Application.Interfaces.Redis;
@@ -21,6 +26,7 @@ using Milvaion.Infrastructure.LazyImpl;
 using Milvaion.Infrastructure.Persistence.Context;
 using Milvaion.Infrastructure.Persistence.Repository;
 using Milvaion.Infrastructure.Services;
+using Milvaion.Infrastructure.Services.Ai;
 using Milvaion.Infrastructure.Services.Alerting;
 using Milvaion.Infrastructure.Services.Alerting.Channels;
 using Milvaion.Infrastructure.Services.Monitoring;
@@ -188,6 +194,17 @@ public static class InfraServiceCollectionExtensions
 
         // Register background service telemetry metrics
         services.AddSingleton<BackgroundServiceMetrics>();
+
+        services.AddMilvaionAi();
+        services.AddSingleton<IAiJobConnectionExpander, AiJobConnectionExpander>();
+        services.AddSingleton<IAiBudgetGuard, AiBudgetGuard>();
+        services.AddSingleton<IAiUsageRecorder, AiUsageRecorder>();
+        services.AddSingleton<IAiConnectionClient, AiConnectionClient>();
+        services.AddOptions<AssistantOptions>().Bind(configuration.GetSection(AssistantOptions.SectionKey));
+        services.AddScoped<ProjectSecretMasking>();
+        services.AddScoped<FailureAnalysisSource>();
+        services.AddScoped<SummarySource>();
+        services.AddScoped<IAssistantService, AssistantService>();
 
         services.AddSecretReferences(configuration)
                 .AddRedisStorage(configuration)

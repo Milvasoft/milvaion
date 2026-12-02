@@ -20,6 +20,7 @@ WORKDIR /src
 # Copy project files for restore (layer caching optimization)
 COPY ["src/Sdk/Milvasoft.Milvaion.Sdk/Milvasoft.Milvaion.Sdk.csproj", "Sdk/Milvasoft.Milvaion.Sdk/"]
 COPY ["src/Sdk/Milvasoft.Milvaion.Sdk.Worker/Milvasoft.Milvaion.Sdk.Worker.csproj", "Sdk/Milvasoft.Milvaion.Sdk.Worker/"]
+COPY ["src/Milvaion.Ai/Milvaion.Ai.csproj", "Milvaion.Ai/"]
 COPY ["src/Workers/AiWorker/AiWorker.csproj", "Workers/AiWorker/"]
 
 # Restore dependencies
@@ -28,6 +29,7 @@ RUN dotnet restore "Workers/AiWorker/AiWorker.csproj"
 # Copy source code
 COPY ["src/Sdk/Milvasoft.Milvaion.Sdk/", "Sdk/Milvasoft.Milvaion.Sdk/"]
 COPY ["src/Sdk/Milvasoft.Milvaion.Sdk.Worker/", "Sdk/Milvasoft.Milvaion.Sdk.Worker/"]
+COPY ["src/Milvaion.Ai/", "Milvaion.Ai/"]
 COPY ["src/Workers/AiWorker/", "Workers/AiWorker/"]
 
 # Build and publish

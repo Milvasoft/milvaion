@@ -20,7 +20,69 @@ The AI Worker sends a prompt to an AI model and stores the answer as the job's r
 
 You can configure several providers, and several accounts of the same provider, each under its own name. A job picks one by name.
 
+## AI Connections
+
+The **AI Connections** page of the dashboard keeps the providers of a project. Jobs use a connection by name, and the worker needs no provider settings of its own.
+
+1. Put the provider's key on the **Secrets** page.
+2. Create a connection: name, provider (`Anthropic`, `OpenAI`, `OpenAICompatible` or `Gemini`), default model and the name of that secret. An `OpenAICompatible` connection needs a base URL and may have no key.
+3. Name it in the job data: `"connection": "claude"`.
+
+- **Per project.** Only jobs of the project the connection was created in can use it. The name cannot change after creation.
+- **The key stays a secret.** The connection holds the name of the secret. The key is read when the job is sent to the worker, goes into that message only, and is never in the stored job data, the logs or an API response.
+- **Test** sends one short prompt to the provider, which may charge for it. Nothing else on the page calls the provider.
+- **Disabled** connections are refused: a job that names one fails before it is sent.
+- **Fallback.** When the project has no connection with that name, the worker uses its own `AiConfig:Providers` entry of that name, and fails the job when it has none. `connection` wins over `configName`.
+- **Permissions:** `AiConnectionManagement.List`, `.Create`, `.Update` (also needed to test a saved connection) and `.Delete`. A connection sends a secret to its provider or base URL, so creating one, or changing its provider, base URL or secret, also needs `SecretManagement.Update`. Without it the other fields can still be changed and the page hides those three. Only saved connections can be tested.
+
+Only the job named `AiPromptJob` is given connection settings. Connections work with AI Worker 2.0.0 and later; earlier versions ignore `connection` and use their default configuration, so update the worker first.
+
+## Usage and Cost
+
+Milvaion records every answered call: the AI worker's results and the calls the API makes itself (connection tests, failure analyses, summaries and the [assistant](./36-ai-assistant.md)). A record holds the connection, model, token counts, the job execution or workflow run it belongs to, and the prices the cost was computed with.
+
+- **Prices** come from the connection at the time of the call. Changing a price later does not change earlier records.
+- **Unknown is not zero.** Without both prices, without token counts from the provider, or with the worker's own `AiConfig`, the cost is unknown. Unknown costs are counted separately and never added as zero.
+- Prices and costs have no currency. Use one currency for all connections.
+- Not recorded: a call that failed, and an answer the worker threw away (for example because it was not the JSON that was asked for). The provider may still charge for these.
+
+The **AI Usage** page shows calls, tokens and cost of the current project: in total, by connection, by workflow and for the 50 latest workflow runs. The API is `GET /aiusage/summary` with `from`, `to`, `workflowId` and `workflowRunId`. Usage needs the `AiBudgetManagement.List` permission.
+
+## Budgets
+
+A budget limits what the AI calls of a project, or of one of its workflows, cost per day or month (calendar periods in UTC). One alert (`AiBudgetReached`) is sent per period when the limit is reached.
+
+| Action | Effect |
+|--------|--------|
+| Warn | The alert only. |
+| Stop | New calls are refused: an AI job fails before it is sent to a worker, and the API makes no call. |
+
+- **The limit can be exceeded.** The check happens before a call is sent, against the calls recorded so far. Calls that are already queued or running, and the worker's own retries of them, are not known yet and go on.
+- **A stop budget needs prices.** A call whose cost could not be known afterwards (a connection without both prices, or the worker's own `AiConfig`) is refused, because counting it as zero would let it past the limit.
+- A project budget covers the calls of every workflow in it.
+- Permissions: `AiBudgetManagement.List` (also shows usage), `.Create`, `.Update` and `.Delete`.
+
+## Failure Analysis
+
+The page of a failed or timed out execution has an **Analyze with AI** button. It first shows, word for word, what would be sent; nothing leaves Milvaion until you pick a connection and press Send. If the data changes in between, you are asked to review it again.
+
+- **What is sent:** the execution's status and times, its exception, job data and result, and its last 200 log messages. Long parts are cut.
+- **Secrets are masked** before anything is shown or sent: the values of every secret of the project and of the secrets the job data refers to are replaced by their names. Values that were never stored as a secret, old values of a secret that was changed or deleted since, and secrets shorter than the mask's minimum length, cannot be recognised. Read the preview.
+- **Logs, results and job data are not trusted.** They go in as marked data that the model is told not to follow, the call has no tools, and the answer is shown as plain text. An answer can still be wrong or influenced by what a job wrote; check it against the logs.
+- The call counts as usage and is subject to budgets. It is in the activity log. The answer is not stored.
+- Permissions: `AiAssistantManagement.Use` and `ScheduledJobManagement.Detail`.
+
+## Summaries
+
+The **Logs** page and every report have a **Summarize with AI** button. It works like failure analysis: it shows word for word what would be sent, you pick a connection and press Send, secrets are masked, the data is marked as untrusted, the call has no tools and the answer is plain text.
+
+- **Logs:** counts over the last 24 hours and the latest 200 lines, with the filters of the page.
+- **Reports:** the values of the selected report.
+- Permissions: `AiAssistantManagement.Use` and `ScheduledJobManagement.Detail`.
+
 ## Worker Configuration
+
+The worker's own providers are the fallback for jobs without a connection.
 
 ```json
 {
@@ -88,6 +150,7 @@ To change the list, edit `Models` in the worker configuration and restart the wo
 
 | Property | Default | Description |
 |----------|---------|-------------|
+| `connection` | | AI connection of the project, or a provider configuration of that name on the worker |
 | `configName` | `DefaultConfigName` | Provider configuration to use |
 | `model` | provider's `DefaultModel` | Model name. Pick it from the list in the job form or type another. |
 | `systemPrompt` | | Instructions. Supports `{{variable}}` placeholders. |
