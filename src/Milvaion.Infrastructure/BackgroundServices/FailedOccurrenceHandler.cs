@@ -235,6 +235,7 @@ public class FailedOccurrenceHandler(IServiceProvider serviceProvider,
             Source = nameof(FailedOccurrenceHandler),
             ThreadKey = $"failed-occurrence-{failedJob.JobId}",
             ActionLink = $"/failed-executions",
+            ProjectId = failedJob.ProjectId,
             AdditionalData = new
             {
                 failedJob.JobId,

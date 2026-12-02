@@ -177,24 +177,29 @@ public class ZombieOccurrenceDetectorService(IServiceProvider serviceProvider,
         _logger.Debug("Cleaned up {ZombieCount} zombie + {LostCount} lost = {TotalCount} problematic occurrences",
             zombieQueued.Count, lostRunning.Count, allProblematicOccurrences.Count);
 
-        // Send zombie occurrence alerts
-        _alertNotifier.SendFireAndForget(AlertType.ZombieOccurrenceDetected, new AlertPayload
+        // One alert per project, so that none tells a project about the occurrences of another.
+        foreach (var project in allProblematicOccurrences.GroupBy(o => o.ProjectId))
+            SendZombieAlert(project.Key, [.. project], zombieQueued.Count(o => o.ProjectId == project.Key));
+    }
+
+    private void SendZombieAlert(int projectId, List<JobOccurrence> occurrences, int zombieQueuedCount)
+        => _alertNotifier.SendFireAndForget(AlertType.ZombieOccurrenceDetected, new AlertPayload
         {
             Title = "Zombie Occurrences Detected",
-            Message = $"Detected and cleaned up {allProblematicOccurrences.Count} problematic occurrences ({zombieQueued.Count} zombie queued, {lostRunning.Count} lost running).",
+            Message = $"Detected and cleaned up {occurrences.Count} problematic occurrences ({zombieQueuedCount} zombie queued, {occurrences.Count - zombieQueuedCount} lost running).",
             Severity = AlertSeverity.Warning,
             Source = nameof(ZombieOccurrenceDetectorService),
             ThreadKey = "zombie-occurrence-detected",
             ActionLink = "/executions",
+            ProjectId = projectId,
             AdditionalData = new
             {
-                ZombieQueuedCount = zombieQueued.Count,
-                LostRunningCount = lostRunning.Count,
-                TotalCount = allProblematicOccurrences.Count,
-                OccurrenceIds = allProblematicOccurrences.Select(o => o.Id).Take(10).ToList()
+                ZombieQueuedCount = zombieQueuedCount,
+                LostRunningCount = occurrences.Count - zombieQueuedCount,
+                TotalCount = occurrences.Count,
+                OccurrenceIds = occurrences.Select(o => o.Id).Take(10).ToList()
             }
         });
-    }
 
     private static void ConfigureBulkUpdate(BulkConfig config) => config.PropertiesToInclude = config.PropertiesToIncludeOnUpdate = _updatePropNames;
 

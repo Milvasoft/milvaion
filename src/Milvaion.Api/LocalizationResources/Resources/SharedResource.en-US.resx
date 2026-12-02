@@ -1280,4 +1280,7 @@ Maximum file size:
   <data name="NotificationChannelProjectNotAllowed" xml:space="preserve">
     <value>You can add channels of the current project only. A global channel needs a super admin.</value>
   </data>
+  <data name="IdentityProviderInvalidIssuers" xml:space="preserve">
+    <value>Each valid issuer must be an absolute web address.</value>
+  </data>
 </root>

@@ -31,6 +31,12 @@ public class AlertingOptions
     public bool SendOnlyInProduction { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets whether notification channels that a project manages itself may contact loopback and private addresses.
+    /// Off by default, because project members could otherwise reach services inside the server's network.
+    /// </summary>
+    public bool AllowPrivateAddressesForProjectChannels { get; set; }
+
+    /// <summary>
     /// Gets or sets the channel configurations.
     /// </summary>
     public AlertChannelsOptions Channels { get; set; } = new();

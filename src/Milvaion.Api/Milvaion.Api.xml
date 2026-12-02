@@ -159,7 +159,10 @@
             accepted from, and therefore not put in, the URL of any other endpoint.
             </summary>
         </member>
-        <member name="M:Milvaion.Api.AppStartup.StartupExtensions.BuildOidcBearerOptions(Milvaion.Application.Utils.Models.Options.OidcOptions)">
+        <member name="F:Milvaion.Api.AppStartup.StartupExtensions._reservedClaimTypes">
+            <summary>Claim types only Milvaion may set.</summary>
+        </member>
+        <member name="M:Milvaion.Api.AppStartup.StartupExtensions.BuildOidcBearerOptions(Milvaion.Application.Interfaces.ResolvedIdentityProvider)">
             <summary>
             Builds the bearer options of an OIDC provider. Tokens are validated against the provider's metadata
             and, on validation, the user is provisioned locally and the request principal is enriched with
@@ -3027,6 +3030,18 @@
             <inheritdoc />
         </member>
         <member name="M:Milvaion.Api.Migrations._20261202211840_AddIdentityAndNotifications.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261202220752_AddRoleExternalOwner">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202220752_AddRoleExternalOwner.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202220752_AddRoleExternalOwner.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202220752_AddRoleExternalOwner.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

@@ -29,6 +29,10 @@ public static partial class IdentityProviderRules
         if (!string.IsNullOrWhiteSpace(settings.MetadataAddress) && !IsAllowedUrl(settings.MetadataAddress, settings.RequireHttpsMetadata))
             return MessageKey.IdentityProviderInvalidAuthority;
 
+        // Anything else could name the users of a directory, whose issuer is a host name.
+        if (!new OidcOptions { ValidIssuers = settings.ValidIssuers }.GetValidIssuers().All(issuer => IsAllowedUrl(issuer, requireHttps: false)))
+            return MessageKey.IdentityProviderInvalidIssuers;
+
         if (string.IsNullOrWhiteSpace(settings.ClientId))
             return MessageKey.IdentityProviderClientIdRequired;
 

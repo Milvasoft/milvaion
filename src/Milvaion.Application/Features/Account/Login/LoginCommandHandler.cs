@@ -39,7 +39,7 @@ public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
         // Local users, such as the root user, never depend on the identity providers.
         if (user is null || user.Provider == ExternalProvider.Ldap)
         {
-            var ldap = (await _identityProviderRegistry.GetAsync(cancellationToken)).UsableLdap?.Ldap;
+            var ldap = (await _identityProviderRegistry.GetAsync(cancellationToken)).UsableLdap;
 
             if (ldap is not null)
                 return await HandleLdapLoginAsync(request, user, ldap, cancellationToken);
@@ -160,8 +160,10 @@ public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
     /// roles, then issues Milvaion's own token exactly as a local login would. The directory owns the
     /// identity and group membership; the permissions of those roles are assigned in Milvaion.
     /// </summary>
-    private async Task<Response<LoginResponseDto>> HandleLdapLoginAsync(LoginCommand request, User existingUser, LdapOptions ldap, CancellationToken cancellationToken)
+    private async Task<Response<LoginResponseDto>> HandleLdapLoginAsync(LoginCommand request, User existingUser, ResolvedIdentityProvider provider, CancellationToken cancellationToken)
     {
+        var ldap = provider.Ldap;
+
         // The account belongs to another directory. Its password must not be sent to this one.
         if (existingUser is not null && !string.Equals(existingUser.Issuer, ldap.Host, StringComparison.OrdinalIgnoreCase))
             return Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
@@ -177,6 +179,8 @@ public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
         {
             Provider = ExternalProvider.Ldap,
             Issuer = existingUser?.Issuer ?? ldap.Host,
+            RoleOwner = ldap.Host,
+            OwnsUnassignedRoles = string.Equals(provider.Name, IdentityProviderSnapshot.ConfigurationLdapName, StringComparison.OrdinalIgnoreCase),
             Subject = ldapResult.Subject,
             UserName = request.UserName,
             Email = ldapResult.Email,
@@ -188,7 +192,7 @@ public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
 
         await _externalIdentityService.ResolveAndBuildClaimsAsync(descriptor, cancellationToken);
 
-        var user = await _userRepository.GetFirstOrDefaultAsync(u => u.Issuer == descriptor.Issuer && u.ExternalSubject == descriptor.Subject,
+        var user = await _userRepository.GetFirstOrDefaultAsync(u => u.Provider == ExternalProvider.Ldap && u.Issuer == descriptor.Issuer && u.ExternalSubject == descriptor.Subject,
                                                                 User.Projections.Login,
                                                                 cancellationToken: cancellationToken);
 

@@ -138,6 +138,13 @@ public class IdentityProviderTests
         => IdentityProviderRules.ValidateOidc(new OidcProviderSettingsDto { Authority = "https://idp.example.com", ClientId = "spa", Audience = audience })
                                 .Should().Be(MessageKey.IdentityProviderAudienceRequired);
 
+    [Theory]
+    [InlineData("https://a.example.com, http://b.example.com", true)]
+    [InlineData("ldap.example.com", false)]
+    [InlineData("https://a.example.com, ldap.example.com", false)]
+    public void ValidateOidc_ShouldAcceptOnlyWebAddressesAsIssuers(string validIssuers, bool valid)
+        => (IdentityProviderRules.ValidateOidc(new OidcProviderSettingsDto { Authority = "https://idp.example.com", ClientId = "spa", Audience = "spa", ValidIssuers = validIssuers }) is null).Should().Be(valid);
+
     [Fact]
     public void Build_WithConfiguredProviderWithoutAudience_ShouldStillUseIt()
         => IdentityProviderSnapshot.Build(Config(oidc: true), []).UsableOidc.Should().ContainSingle();
