@@ -10,6 +10,9 @@ import { formatDate, formatDurationMs } from '../../utils/dateUtils'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
 import AuditInfoCard from '../../components/AuditInfoCard'
+import { nodeTypeOf } from './WorkflowBuilder/nodeCatalog'
+import RescheduleRunModal from './RescheduleRunModal'
+import { isScheduledForLater } from './runSchedule'
 import TriggerWorkflowModal from '../../components/TriggerWorkflowModal'
 import { triggerResultModal } from '../../components/TriggerResult'
 import CollapsibleSection from '../../components/CollapsibleSection'
@@ -38,6 +41,7 @@ function WorkflowDetail() {
   const isInitialLoadRef = useRef(true)
 
   const [showTriggerModal, setShowTriggerModal] = useState(false)
+  const [rescheduleTarget, setRescheduleTarget] = useState(null)
 
   const toggleVersionExpand = (index) => {
     setExpandedVersions(prev => ({
@@ -183,10 +187,7 @@ function WorkflowDetail() {
             lastRefreshTime={lastRefreshTime}
             intervalSeconds={15}
           />
-          <Link to={`/workflows/${id}/builder`} className="dtl-btn dtl-btn--secondary" title="Open visual builder (experimental)">
-            <Icon name="account_tree" size={18} /> Edit via Workspace
-          </Link>
-          <Link to={`/workflows/${id}/edit`} className="dtl-btn dtl-btn--secondary">
+          <Link to={`/workflows/${id}/builder`} className="dtl-btn dtl-btn--secondary">
             <Icon name="edit" size={18} /> Edit
           </Link>
           <button className="dtl-btn dtl-btn--primary" onClick={handleTrigger} disabled={!workflow.isActive}>
@@ -291,10 +292,12 @@ function WorkflowDetail() {
                   <tr key={step.id} className="mv-table-row">
                     <td className="mv-col-tight">{step.order}</td>
                     <td>
-                      {/* Node type under the name: only condition nodes have one worth
-                          saying, so a whole column would be mostly dashes. */}
+                      {/* Under the name: most steps are tasks, so a whole column would be
+                          mostly the same word. */}
                       <span className="mv-table-primary">{step.stepName}</span>
-                      {step.nodeType === 1 && <span className="mv-table-muted">condition node</span>}
+                      <span className="mv-table-muted">
+                        {[step.key, step.nodeType !== 0 && nodeTypeOf(step.nodeType).label.toLowerCase()].filter(Boolean).join(' · ')}
+                      </span>
                     </td>
                     <td>
                       {step.jobId ? (
@@ -391,6 +394,14 @@ function WorkflowDetail() {
                           "yeni sekmede aç" için gerekli. */}
                       <td className="mv-table-actions" onClick={e => e.stopPropagation()}>
                         <TableActions>
+                          {isScheduledForLater(run) && (
+                            <ActionButton
+                              intent="edit"
+                              icon="schedule"
+                              title="Reschedule run"
+                              onClick={() => setRescheduleTarget(run)}
+                            />
+                          )}
                           <ActionButton
                             intent="primary"
                             icon="visibility"
@@ -429,6 +440,17 @@ function WorkflowDetail() {
         )}
       </CollapsibleSection>
 
+      {rescheduleTarget && (
+        <RescheduleRunModal
+          run={rescheduleTarget}
+          onClose={() => setRescheduleTarget(null)}
+          onRescheduled={() => {
+            setRescheduleTarget(null)
+            loadRuns()
+          }}
+        />
+      )}
+
       {/* Trigger Modal */}
       {showTriggerModal && (
         <TriggerWorkflowModal
@@ -437,7 +459,7 @@ function WorkflowDetail() {
             setShowTriggerModal(false)
             if (errMsg) showError(errMsg)
           }}
-          onSuccess={(runId) => {
+          onSuccess={(runId, executeAt) => {
             setShowTriggerModal(false)
 
             /*
@@ -449,7 +471,7 @@ function WorkflowDetail() {
              * always done it in this order and has always worked.
              */
             showModal(triggerResultModal({
-              title: 'Workflow triggered',
+              title: executeAt ? `Workflow scheduled for ${formatDate(executeAt)}` : 'Workflow triggered',
               label: 'Run ID',
               id: runId,
               goToLabel: 'Go to run',
@@ -574,19 +596,10 @@ function WorkflowDetail() {
                                           )}
                                         </div>
                                         <div className="version-step-details">
-                                          {step.dependsOnStepIds && (
+                                          {step.key && (
                                             <div className="version-step-row">
-                                              <Icon name="link" size={14} />
-                                              <span>Depends on: {step.dependsOnStepIds.split(',').map(depId => {
-                                                const depStep = version.steps.find(s => s.id === depId.trim())
-                                                return depStep?.stepName || depId.trim()
-                                              }).join(', ')}</span>
-                                            </div>
-                                          )}
-                                          {step.condition && (
-                                            <div className="version-step-row">
-                                              <Icon name="rule" size={14} />
-                                              <span>Condition: <code className="inline-code">{step.condition}</code></span>
+                                              <Icon name="key" size={14} />
+                                              <span>Key: <code className="inline-code">{step.key}</code></span>
                                             </div>
                                           )}
                                           {step.delaySeconds > 0 && (
@@ -595,28 +608,17 @@ function WorkflowDetail() {
                                               <span>Delay: {step.delaySeconds}s</span>
                                             </div>
                                           )}
-                                          {step.dataMappings && (
-                                            <div className="version-step-row version-step-mappings">
-                                              <Icon name="compare_arrows" size={14} />
-                                              <div className="version-mappings-content">
-                                                <strong>Data Mappings:</strong>
-                                                <pre className="version-json">{typeof step.dataMappings === 'string'
-                                                  ? JSON.stringify(JSON.parse(step.dataMappings), null, 2)
-                                                  : JSON.stringify(step.dataMappings, null, 2)}</pre>
+                                          {[['Configuration', step.config], ['Input', step.input], ['Policy', step.policy]]
+                                            .filter(([, value]) => value != null)
+                                            .map(([label, value]) => (
+                                              <div key={label} className="version-step-row version-step-data">
+                                                <Icon name="data_object" size={14} />
+                                                <div className="version-data-content">
+                                                  <strong>{label}:</strong>
+                                                  <pre className="version-json">{JSON.stringify(value, null, 2)}</pre>
+                                                </div>
                                               </div>
-                                            </div>
-                                          )}
-                                          {step.jobDataOverride && (
-                                            <div className="version-step-row version-step-data">
-                                              <Icon name="data_object" size={14} />
-                                              <div className="version-data-content">
-                                                <strong>Job Data Override:</strong>
-                                                <pre className="version-json">{typeof step.jobDataOverride === 'string'
-                                                  ? JSON.stringify(JSON.parse(step.jobDataOverride), null, 2)
-                                                  : JSON.stringify(step.jobDataOverride, null, 2)}</pre>
-                                              </div>
-                                            </div>
-                                          )}
+                                            ))}
                                         </div>
                                       </div>
                                     ))}

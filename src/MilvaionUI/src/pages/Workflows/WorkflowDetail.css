@@ -11,7 +11,7 @@
   color: var(--text-secondary);
 }
 
-/* Header — matches JobForm / WorkflowForm pattern */
+/* Header — matches JobForm pattern */
 .wfd-header {
   display: flex;
   align-items: flex-start;

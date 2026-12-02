@@ -5,8 +5,12 @@ import occurrenceService from '../../services/occurrenceService'
 import signalRService from '../../services/signalRService'
 import Icon from '../../components/Icon'
 import Modal from '../../components/Modal'
+import RescheduleRunModal from './RescheduleRunModal'
+import { isScheduledForLater } from './runSchedule'
+import RunTimeline from './RunTimeline'
 import WorkflowCanvas from './WorkflowCanvas'
 import { useModal } from '../../hooks/useModal'
+import JsonView from '../../components/JsonView'
 import CollapsibleSection from '../../components/CollapsibleSection'
 import { formatDate, formatDurationMs } from '../../utils/dateUtils'
 import TableActions, { ActionButton } from '../../components/TableActions'
@@ -19,7 +23,20 @@ const stepStatusLabels = { 0: 'Pending', 1: 'Running', 2: 'Completed', 3: 'Faile
 const stepStatusColors = { 0: 'pending', 1: 'running', 2: 'completed', 3: 'failed', 4: 'skipped', 5: 'cancelled', 6: 'delayed' }
 
 const FINAL_RUN_STATUS = new Set([2, 3, 4, 5])   // Completed, Failed, Cancelled, PartiallyCompleted
-const FINAL_STEP_STATUS = new Set([2, 3, 4, 5])  // Completed, Failed, Skipped, Cancelled
+const STEP_RUNNING = 1
+
+// SignalR reports steps that are on a worker. While it does, the page is only reloaded this
+// often as a safety net.
+const SAFETY_RELOAD_MS = 30000
+const TICK_MS = 5000
+
+/**
+ * The engine's own decisions (a condition taken, a step skipped or delayed, the run finishing)
+ * send no event. They can only be happening while no step is on a worker.
+ */
+function waitsForEngine(run) {
+  return !isScheduledForLater(run) && !(run.stepRuns ?? []).some(step => step.status === STEP_RUNNING)
+}
 
 function WorkflowRunDetail() {
   const { id, runId } = useParams()
@@ -28,15 +45,19 @@ function WorkflowRunDetail() {
   const [loading, setLoading] = useState(true)
   const [signalRActive, setSignalRActive] = useState(false)
   const [copiedId, setCopiedId] = useState(false)
+  const [rescheduling, setRescheduling] = useState(false)
 
   // DAG'da seçili adım ve o adımın logları. Bir adım patladığında logu görmek için
   // ayrı bir sayfaya gitmek gerekiyordu; asıl aranan şey oysa bu gereksiz bir sıçrama.
   const [selectedStep, setSelectedStep] = useState(null)
+  const [panelTab, setPanelTab] = useState('timeline')
   const [stepLogs, setStepLogs] = useState({ loading: false, lines: [], error: null })
 
-  const subscribedRef = useRef(new Set())
-  const pollingRef = useRef(null)
-  const runStatusRef = useRef(null)
+  const runRef = useRef(null)
+  const loadSeqRef = useRef(0)
+  const shownSeqRef = useRef(0)
+  const lastLoadRef = useRef(0)
+  const reloadTimerRef = useRef(null)
   const { modalProps, showConfirm, showSuccess, showError } = useModal()
 
   const handleCancelRun = async () => {
@@ -64,36 +85,59 @@ function WorkflowRunDetail() {
     }
   }
 
-  const handleStepClick = useCallback(async (step, stepRun) => {
-    setSelectedStep({ step, run: stepRun })
+  const handleStepClick = useCallback((step) => {
+    setSelectedStep(step)
+    setPanelTab('logs')
+  }, [])
 
-    if (!stepRun?.occurrenceId) {
+  // Read from the run every time, so the panel follows the step while it runs.
+  const selectedRun = selectedStep ? run?.stepRuns?.find(s => s.workflowStepId === selectedStep.id) ?? null : null
+  const selectedOccurrenceId = selectedRun?.occurrenceId ?? null
+  const selectedStatus = selectedRun?.status ?? null
+
+  useEffect(() => {
+    if (!selectedOccurrenceId) {
       setStepLogs({ loading: false, lines: [], error: null })
       return
     }
 
-    setStepLogs({ loading: true, lines: [], error: null })
+    let cancelled = false
 
-    try {
-      const response = await occurrenceService.getById(stepRun.occurrenceId)
+    // A status change reloads the logs in place; only another step starts from empty.
+    setStepLogs(prev => prev.occurrenceId === selectedOccurrenceId
+      ? prev
+      : { occurrenceId: selectedOccurrenceId, loading: true, lines: [], error: null })
 
-      setStepLogs({
-        loading: false,
-        lines: response?.data?.logs ?? [],
-        error: response?.isSuccess ? null : 'Failed to load logs',
+    occurrenceService.getById(selectedOccurrenceId)
+      .then(response => {
+        if (cancelled) return
+
+        setStepLogs({
+          occurrenceId: selectedOccurrenceId,
+          loading: false,
+          lines: response?.data?.logs ?? [],
+          error: response?.isSuccess ? null : 'Failed to load logs',
+        })
       })
-    } catch {
-      setStepLogs({ loading: false, lines: [], error: 'Failed to load logs' })
-    }
-  }, [])
+      .catch(() => {
+        if (!cancelled) setStepLogs({ occurrenceId: selectedOccurrenceId, loading: false, lines: [], error: 'Failed to load logs' })
+      })
+
+    return () => { cancelled = true }
+  }, [selectedOccurrenceId, selectedStatus])
 
   const loadRun = useCallback(async (showSpinner = false) => {
+    // Answers can arrive out of order; one older than what is shown is dropped.
+    const seq = ++loadSeqRef.current
+
+    lastLoadRef.current = Date.now()
+
     try {
       if (showSpinner) setLoading(true)
       const response = await workflowService.getRunDetail(runId)
-      if (response?.isSuccess) {
+      if (response?.isSuccess && seq > shownSeqRef.current) {
+        shownSeqRef.current = seq
         setRun(response.data)
-        runStatusRef.current = response.data?.status
       }
     } catch (err) {
       console.error('Failed to load workflow run:', err)
@@ -102,108 +146,109 @@ function WorkflowRunDetail() {
     }
   }, [runId])
 
+  // Several steps often change together; they share one reload.
+  const reloadSoon = useCallback(() => {
+    if (reloadTimerRef.current) return
+
+    reloadTimerRef.current = setTimeout(() => {
+      reloadTimerRef.current = null
+      loadRun(false)
+    }, 1000)
+  }, [loadRun])
+
+  useEffect(() => {
+    runRef.current = run
+  }, [run])
+
+  useEffect(() => () => {
+    clearTimeout(reloadTimerRef.current)
+    reloadTimerRef.current = null
+  }, [runId])
+
   // Initial load
   useEffect(() => {
     loadRun(true)
   }, [loadRun])
 
-  // SignalR setup + polling â€” keyed on run ID so it only runs once per run
+  const loadedRunId = run?.id
+  const isFinal = !!run && FINAL_RUN_STATUS.has(run.status)
+
+  // Live updates until the run ends: events while connected, polling when they cannot tell.
   useEffect(() => {
-    if (!run) return
-    if (FINAL_RUN_STATUS.has(run.status)) return
+    if (!loadedRunId || isFinal) return
 
-    let cancelled = false
+    const subscribed = new Set()
+    let connectedBefore = false
+    let stopped = false
 
-    const setupSignalR = async () => {
-      await signalRService.connect()
-      if (cancelled) return
+    const tick = () => {
+      if (stopped || !runRef.current) return
 
-      setSignalRActive(signalRService.isConnected())
+      const connected = signalRService.isConnected()
+      const justConnected = connected && !connectedBefore
 
-      for (const step of run.stepRuns ?? []) {
-        const occId = step.occurrenceId
-        if (occId && !subscribedRef.current.has(occId)) {
-          await signalRService.subscribeToOccurrence(occId)
-          subscribedRef.current.add(occId)
+      connectedBefore = connected
+      setSignalRActive(connected)
+
+      if (connected) {
+        for (const { occurrenceId } of runRef.current.stepRuns ?? []) {
+          if (!occurrenceId || subscribed.has(occurrenceId)) continue
+
+          subscribed.add(occurrenceId)
+          signalRService.subscribeToOccurrence(occurrenceId)
         }
       }
+
+      // Events sent while there was no connection are lost, so a new connection reloads.
+      const overdue = Date.now() - lastLoadRef.current >= SAFETY_RELOAD_MS
+
+      if (!connected || justConnected || overdue || waitsForEngine(runRef.current)) loadRun(false)
     }
 
-    setupSignalR()
+    signalRService.connect().finally(tick)
 
-    // Poll every 5 s for Pendingâ†’Running transitions and run-level status updates
-    pollingRef.current = setInterval(() => {
-      if (!FINAL_RUN_STATUS.has(runStatusRef.current)) {
-        loadRun(false)
-      } else {
-        clearInterval(pollingRef.current)
-      }
-    }, 5000)
+    const timer = setInterval(tick, TICK_MS)
 
     return () => {
-      cancelled = true
-      clearInterval(pollingRef.current)
+      stopped = true
+      clearInterval(timer)
+      setSignalRActive(false)
+
+      for (const occurrenceId of subscribed) signalRService.unsubscribeFromOccurrence(occurrenceId)
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run?.id])  // intentionally keyed on run ID only
+  }, [loadedRunId, isFinal, loadRun])
 
-  // Stop live updates when run reaches a final status
+  // A step reached a worker, or changed there: patch its row at once, then reload for what
+  // the engine does next.
   useEffect(() => {
-    if (!run || !FINAL_RUN_STATUS.has(run.status)) return
+    const patchStep = (occurrenceId, changes) => {
+      const step = runRef.current?.stepRuns?.find(s => s.occurrenceId === occurrenceId)
 
-    clearInterval(pollingRef.current)
-    setSignalRActive(false)
+      if (!step) return
 
-    for (const occId of subscribedRef.current) {
-      signalRService.unsubscribeFromOccurrence(occId)
-    }
-
-    subscribedRef.current.clear()
-  }, [run?.status])
-
-  // OccurrenceUpdated: patch the matching step row immediately
-  useEffect(() => {
-    const handleOccurrenceUpdated = (updated) => {
-      setRun(prev => {
-        if (!prev) return prev
-
-        const stepRuns = prev.stepRuns ?? []
-        const matchIdx = stepRuns.findIndex(s => s.occurrenceId === updated.id)
-        if (matchIdx === -1) return prev
-
-        const newStepRuns = stepRuns.map((step, i) => {
-          if (i !== matchIdx) return step
-          return {
-            ...step,
-            ...(updated.stepStatus != null && { status: updated.stepStatus }),
-            ...(updated.startTime  != null && { startTime: updated.startTime }),
-            ...(updated.endTime    != null && { endTime: updated.endTime }),
-            ...(updated.durationMs != null && { durationMs: updated.durationMs }),
-            ...(updated.exception  != null && { error: updated.exception }),
-          }
-        })
-
-        // When all active steps are done, trigger one final reload for the run-level status
-        const allFinal = newStepRuns.every(s => FINAL_STEP_STATUS.has(s.status))
-        if (allFinal) setTimeout(() => loadRun(false), 1500)
-
-        return { ...prev, stepRuns: newStepRuns }
+      setRun(prev => prev && {
+        ...prev,
+        stepRuns: prev.stepRuns.map(s => s.occurrenceId === occurrenceId ? { ...s, ...changes } : s),
       })
+
+      if (changes.status !== undefined && changes.status !== step.status) reloadSoon()
     }
 
-    return signalRService.on('OccurrenceUpdated', handleOccurrenceUpdated)
-  }, [loadRun])
+    const offCreated = signalRService.on('OccurrenceCreated', created => patchStep(created.id, { status: STEP_RUNNING }))
 
-  // Unsubscribe from all on unmount
-  useEffect(() => {
+    const offUpdated = signalRService.on('OccurrenceUpdated', updated => patchStep(updated.id, {
+      ...(updated.stepStatus != null && { status: updated.stepStatus }),
+      ...(updated.startTime  != null && { startTime: updated.startTime }),
+      ...(updated.endTime    != null && { endTime: updated.endTime }),
+      ...(updated.durationMs != null && { durationMs: updated.durationMs }),
+      ...(updated.exception  != null && { error: updated.exception }),
+    }))
+
     return () => {
-      clearInterval(pollingRef.current)
-      for (const occId of subscribedRef.current) {
-        signalRService.unsubscribeFromOccurrence(occId)
-      }
-      subscribedRef.current.clear()
+      offCreated()
+      offUpdated()
     }
-  }, [])
+  }, [reloadSoon])
 
   if (loading) return <SkeletonDetail />
 
@@ -267,6 +312,11 @@ function WorkflowRunDetail() {
           </div>
         </div>
         <div className="dtl-actions">
+          {isScheduledForLater(run) && (
+            <button className="dtl-btn dtl-btn--secondary" onClick={() => setRescheduling(true)}>
+              <Icon name="schedule" size={18} /> Reschedule
+            </button>
+          )}
           {(run.status === 0 || run.status === 1) && (
             <button className="dtl-btn dtl-btn--danger" onClick={handleCancelRun}>
               <Icon name="cancel" size={18} /> Cancel Run
@@ -353,28 +403,47 @@ function WorkflowRunDetail() {
             steps={run.steps || []}
             edges={run.edges || []}
             stepRuns={run.stepRuns || []}
-            selectedStepId={selectedStep?.step?.id ?? null}
+            selectedStepId={selectedStep?.id ?? null}
             onStepClick={handleStepClick}
             height={480}
           />
 
-          {selectedStep && (
-            <div className="wfr-step-inspector">
-              <div className="wfr-step-inspector-header">
-                <div className="wfr-step-inspector-title">
-                  <Icon name="terminal" size={16} />
-                  <strong>{selectedStep.step.stepName || 'Unnamed step'}</strong>
-                  {selectedStep.run && (
-                    <span className={`wfr-status-badge wfr-status-${stepStatusColors[selectedStep.run.status]}`}>
-                      {stepStatusLabels[selectedStep.run.status]}
-                    </span>
-                  )}
+          <div className="wfr-step-inspector">
+            <div className="wfr-step-inspector-header">
+              <div className="wfr-step-inspector-title">
+                <div className="wfr-panel-tabs" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={panelTab === 'timeline'}
+                    className={panelTab === 'timeline' ? 'is-active' : ''}
+                    onClick={() => setPanelTab('timeline')}
+                  >
+                    <Icon name="view_timeline" size={15} /> Timeline
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={panelTab === 'logs'}
+                    className={panelTab === 'logs' ? 'is-active' : ''}
+                    onClick={() => setPanelTab('logs')}
+                  >
+                    <Icon name="terminal" size={15} /> Logs
+                  </button>
                 </div>
+                {selectedStep && <strong>{selectedStep.stepName || 'Unnamed step'}</strong>}
+                {selectedRun && (
+                  <span className={`wfr-status-badge wfr-status-${stepStatusColors[selectedRun.status]}`}>
+                    {stepStatusLabels[selectedRun.status]}
+                  </span>
+                )}
+              </div>
 
+              {selectedStep && (
                 <div className="wfr-step-inspector-actions">
-                  {selectedStep.run?.occurrenceId && (
+                  {selectedRun?.occurrenceId && (
                     <Link
-                      to={`/occurrences/${selectedStep.run.occurrenceId}`}
+                      to={`/occurrences/${selectedRun.occurrenceId}`}
                       className="dtl-btn dtl-btn--secondary dtl-btn--sm"
                     >
                       <Icon name="open_in_new" size={14} /> Occurrence
@@ -383,36 +452,57 @@ function WorkflowRunDetail() {
                   <button
                     className="wfr-step-inspector-close"
                     onClick={() => setSelectedStep(null)}
-                    title="Close"
+                    title="Clear selection"
+                    aria-label="Clear selection"
                   >
                     <Icon name="close" size={16} />
                   </button>
                 </div>
-              </div>
-
-              {selectedStep.run?.error && (
-                <div className="wfr-step-inspector-error">{selectedStep.run.error}</div>
               )}
-
-              <div className="wfr-step-inspector-logs">
-                {!selectedStep.run
-                  ? <span className="wfr-step-inspector-empty">This step did not run.</span>
-                  : stepLogs.loading
-                    ? <span className="wfr-step-inspector-empty">Loading logs…</span>
-                    : stepLogs.error
-                      ? <span className="wfr-step-inspector-empty">{stepLogs.error}</span>
-                      : stepLogs.lines.length === 0
-                        ? <span className="wfr-step-inspector-empty">No logs recorded for this step.</span>
-                        : stepLogs.lines.map((line, index) => (
-                          <div key={line.id ?? index} className={`wfr-log-line wfr-log-line--${(line.level || 'information').toLowerCase()}`}>
-                            <span className="wfr-log-time">{line.timestamp ? formatDate(line.timestamp) : ''}</span>
-                            <span className="wfr-log-level">{line.level}</span>
-                            <span className="wfr-log-message">{line.message}</span>
-                          </div>
-                        ))}
-              </div>
             </div>
-          )}
+
+            {panelTab === 'timeline' ? (
+              <RunTimeline
+                run={run}
+                statusLabels={stepStatusLabels}
+                statusColors={stepStatusColors}
+                selectedStepId={selectedStep?.id ?? null}
+                onSelect={stepId => setSelectedStep(run.steps.find(s => s.id === stepId) ?? null)}
+              />
+            ) : (
+              <>
+                {selectedRun?.error && (
+                  <div className="wfr-step-inspector-error">{selectedRun.error}</div>
+                )}
+
+                <div className="wfr-step-inspector-logs">
+                  {!selectedStep
+                    ? <span className="wfr-step-inspector-empty">Select a step to see its logs.</span>
+                    : !selectedRun
+                      ? <span className="wfr-step-inspector-empty">This step did not run.</span>
+                      : stepLogs.loading
+                        ? <span className="wfr-step-inspector-empty">Loading logs…</span>
+                        : stepLogs.error
+                          ? <span className="wfr-step-inspector-empty">{stepLogs.error}</span>
+                          : stepLogs.lines.length === 0
+                            ? <span className="wfr-step-inspector-empty">No logs recorded for this step.</span>
+                            : stepLogs.lines.map((line, index) => (
+                              <div key={line.id ?? index} className={`wfr-log-line wfr-log-line--${(line.level || 'information').toLowerCase()}`}>
+                                <span className="wfr-log-time">{line.timestamp ? formatDate(line.timestamp) : ''}</span>
+                                <span className="wfr-log-level">{line.level}</span>
+                                <span className="wfr-log-message">{line.message}</span>
+                              </div>
+                            ))}
+                </div>
+
+                {selectedRun?.outputData && (
+                  <div className="wfr-step-inspector-output">
+                    <JsonView key={selectedRun.id} data={selectedRun.outputData} name="output" maxHeight={360} collapsible />
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </CollapsibleSection>
       )}
 
@@ -514,6 +604,17 @@ function WorkflowRunDetail() {
           </table>
         </div>
       </CollapsibleSection>
+
+      {rescheduling && (
+        <RescheduleRunModal
+          run={run}
+          onClose={() => setRescheduling(false)}
+          onRescheduled={() => {
+            setRescheduling(false)
+            loadRun(false)
+          }}
+        />
+      )}
 
       <Modal {...modalProps} />
     </div>

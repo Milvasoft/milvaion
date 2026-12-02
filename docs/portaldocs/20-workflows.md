@@ -69,6 +69,8 @@ Each time a workflow is triggered (manually or by cron), a **WorkflowRun** is cr
 - Individual step statuses (one `JobOccurrence` per Task step)
 - Trigger reason
 
+The run page follows a running workflow live. The panel under the graph has a **Timeline** of when each step ran and the **Logs** and output of the step selected in the graph or the timeline; large outputs open in chunks. A connection shows how many items its source step returned: the length of a JSON array, or 1 for any other result.
+
 ---
 
 ## Workflow Settings
@@ -331,7 +333,7 @@ Content-Type: application/json
 
 ### Scheduled Run (Once, at a Given Time)
 
-Add `executeAt` (UTC) to start the run once at that time instead of right away. This is what you want for "publish this post at 18:00", with no extra one-time job in between:
+Add `executeAt` (UTC) to start the run once at that time instead of right away. This is what you want for "publish this post at 18:00", with no extra one-time job in between. In the portal, pick a time under **Run At** in the Run Workflow dialog; it is in your local time. Over the API:
 
 ```http
 POST /api/v1/workflows/workflow/trigger
@@ -346,7 +348,7 @@ POST /api/v1/workflows/workflow/trigger
 
 The response carries the run id and `scheduledAt`. Until its time the run stays `Pending`; the run list and run page show when it will start. Before it starts you can:
 
-- **Move it:**
+- **Move it:** **Reschedule** on the run page or in the workflow's run list, or over the API:
   ```http
   PUT /api/v1/workflows/workflow/run/schedule
 
@@ -375,7 +377,7 @@ Set a **Cron Expression** on the workflow. The engine automatically triggers the
 
 ### 1. Open the Builder
 
-Navigate to **Workflows** → click **New Workflow** or open an existing one and click **Edit / Builder**.
+Navigate to **Workflows** → click **Create Workflow**, or open an existing workflow and click **Edit**. The visual builder is the only editor; links to the older form editor (`/workflows/new`, `/workflows/<id>/edit`) open it too.
 
 ### 2. Configure Workflow Settings
 
@@ -383,28 +385,59 @@ Fill in the name, optional cron expression, and choose a failure strategy in **S
 
 ### 3. Add Nodes
 
-Click **Add Node ▼** in the toolbar to add:
+Click **Add Step** in the toolbar (or press `Ctrl+K`) to open the node palette. Search it or pick from its categories:
 
-- **Task Step** — select the job to run
-- **Condition** — write a branching expression
-- **Merge** — join parallel branches
+- **Task** — runs a job
+- **Condition** — routes by an expression
+- **Switch** — routes by the first case that is true
+- **Merge** — joins branches: all, any, or a number of them
+- **Delay** — waits for a number of seconds or until a date
+
+The **+** beside a node's output opens the same palette and connects the new node to that output.
 
 ### 4. Connect Nodes
 
-Drag from the bottom handle of one node to the top handle of another to create an edge. For Condition nodes, drag from the `true` (right) or `false` (bottom) port.
+Drag from the output on the right of one node to the input on the left of another to create an edge. A Task has an `error` port for handling its failure, a Condition `true` and `false`, a Switch one per case and `default`. Without dragging, select a step and use **Connect to a step** in its panel.
+
+A connection that would make a loop is refused while you draw it, and saving a workflow that has one tells you which steps it runs through.
+
+Click an edge to change where it starts or ends, its port, or its **label**.
+
+**Auto Layout** in the toolbar arranges the steps from left to right in the order they run. Undo brings the old arrangement back.
 
 ### 5. Configure Each Step
 
-Click a node to open the **Step Config Panel**:
+Click a node to open its panel. The middle column holds the parameters:
 
-1. Set a **Step Name**
-2. For Task nodes: select the **Job**
-3. Optionally set a **Delay**
-4. Add an **Input** to pass upstream results
+- **Step Name** and **Key**. The key of a new step follows its name until the step is saved. Renaming a key renames it in the expressions of the other steps.
+- Task: the **Job**, its **Input**, a **Delay** and an optional **retry policy**. The input is edited field by field or as JSON.
+- Condition and Switch: an expression per condition or case, exactly one `{{ … }}`. **Comparison** writes one for you. Renaming a case takes its connections along.
+- Merge: when it goes on. Delay: how long, or until when.
+
+The **Input** column shows what the Task steps before this one return, and the **Output** column what this step returns. Both have a schema, a table and a JSON view, and either can be collapsed. Values come from the workflow's last finished run, which is named above them; a step that returned nothing in it has no values.
+
+Drag a field from the schema or table into any text that may hold expressions to insert `steps.<key>.result.<field>`. Dropped beside the input fields it becomes a new one.
+
+Under a text, its expressions are previewed while you type, evaluated by the API with the data of the last run. A server without the preview endpoint is named as such.
+
+A workflow that cannot be saved names the step and opens it.
 
 ### 6. Save
 
 Click **Save** in the toolbar. The definition is checked and stored, and the workflow version is incremented if anything that makes up a version changed (see [Versioning](#versioning)).
+
+Until then the toolbar shows **Unsaved changes**, and leaving the page asks first. Every edit can be undone and redone, including moving nodes, changes in the panels and workflow settings.
+
+| Shortcut | Action |
+|----------|--------|
+| `Ctrl+S` | Save |
+| `Ctrl+Z` | Undo |
+| `Ctrl+Shift+Z` or `Ctrl+Y` | Redo |
+| `Ctrl+K` | Open the node palette |
+| `Ctrl+C` / `Ctrl+V` | Copy and paste the selected step |
+| `Delete` | Delete the selected steps and edges |
+
+On macOS use `Cmd` instead of `Ctrl`.
 
 ---
 
@@ -427,7 +460,7 @@ Steps and edges cannot be changed while the workflow has a `Pending` or `Running
 
 | Limitation | Detail |
 |------------|--------|
-| **No cycles** | The DAG must be acyclic. A workflow with circular dependencies is rejected on save. |
+| **No cycles** | The DAG must be acyclic. The builder refuses a connection that would make a loop, and the API rejects a definition that has one. |
 | **Delay (seconds) of a step** | Only Task steps have it. Use a Delay node in front of other nodes. |
 | **Parallel scaling** | All runs for a workflow execute concurrently — there is no built-in workflow-level concurrency limit. |
 | **Result size** | Step results are stored in PostgreSQL as plain JSON strings. Very large results (> a few MB) may impact performance. |

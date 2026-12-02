@@ -1,0 +1,127 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import Icon from '../../../components/Icon'
+import { nodeCatalog } from './nodeCatalog'
+
+const WIDTH = 320
+
+/**
+ * Searchable list of the nodes that can be added, grouped by category.
+ *
+ * @param {{left: number, top: number}} anchor Where to open, in window coordinates.
+ * @param {(type: object) => void} onPick
+ * @param {() => void} onClose
+ */
+function NodePalette({ anchor, onPick, onClose }) {
+  const [query, setQuery] = useState('')
+  const [highlight, setHighlight] = useState(0)
+  const [position, setPosition] = useState({ left: anchor.left, top: anchor.top })
+  const panelRef = useRef(null)
+  const closeRef = useRef(onClose)
+
+  useEffect(() => {
+    closeRef.current = onClose
+  })
+
+  const matches = useMemo(() => {
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+
+    return nodeCatalog.filter(type => {
+      const text = `${type.label} ${type.category} ${type.description} ${type.keywords}`.toLowerCase()
+
+      return words.every(word => text.includes(word))
+    })
+  }, [query])
+
+  // Never past the edge of the window.
+  useLayoutEffect(() => {
+    const height = panelRef.current?.offsetHeight ?? 0
+
+    setPosition({
+      left: Math.max(8, Math.min(anchor.left, window.innerWidth - WIDTH - 8)),
+      top: Math.max(8, Math.min(anchor.top, window.innerHeight - height - 8)),
+    })
+  }, [anchor])
+
+  useEffect(() => {
+    const onMouseDown = (event) => {
+      // The toolbar button closes the palette itself; closing here too would let it reopen.
+      if (panelRef.current?.contains(event.target) || event.target.closest?.('.wfb-toolbar-btn--add')) return
+
+      closeRef.current()
+    }
+
+    // Capture: the canvas stops mousedown from bubbling.
+    document.addEventListener('mousedown', onMouseDown, true)
+
+    return () => document.removeEventListener('mousedown', onMouseDown, true)
+  }, [])
+
+  const onKeyDown = (event) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      setHighlight(h => Math.min(h + 1, matches.length - 1))
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      setHighlight(h => Math.max(h - 1, 0))
+    } else if (event.key === 'Enter') {
+      event.preventDefault()
+      if (matches[highlight]) onPick(matches[highlight])
+    } else if (event.key === 'Escape') {
+      event.preventDefault()
+      onClose()
+    }
+  }
+
+  return createPortal(
+    <div
+      ref={panelRef}
+      className="wfb-palette"
+      style={{ ...position, width: WIDTH }}
+      role="dialog"
+      aria-label="Add a step"
+      onKeyDown={onKeyDown}
+    >
+      <div className="wfb-palette-search">
+        <Icon name="search" size={16} />
+        <input
+          autoFocus
+          type="text"
+          value={query}
+          onChange={e => { setQuery(e.target.value); setHighlight(0) }}
+          placeholder="Search nodes…"
+          aria-label="Search nodes"
+        />
+      </div>
+
+      <div className="wfb-palette-list" role="listbox">
+        {matches.length === 0 && <div className="wfb-palette-empty">No node matches “{query.trim()}”.</div>}
+
+        {matches.map((type, index) => (
+          <div key={type.value}>
+            {type.category !== matches[index - 1]?.category && (
+              <div className="wfb-palette-category">{type.category}</div>
+            )}
+            <button
+              type="button"
+              role="option"
+              aria-selected={index === highlight}
+              className={`wfb-palette-item${index === highlight ? ' is-highlighted' : ''}`}
+              onMouseEnter={() => setHighlight(index)}
+              onClick={() => onPick(type)}
+            >
+              <Icon name={type.icon} size={16} />
+              <span className="wfb-palette-text">
+                <span className="wfb-palette-label">{type.label}</span>
+                <span className="wfb-palette-desc">{type.description}</span>
+              </span>
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>,
+    document.body
+  )
+}
+
+export default NodePalette

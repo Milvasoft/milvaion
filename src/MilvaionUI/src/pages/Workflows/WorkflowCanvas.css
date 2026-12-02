@@ -27,7 +27,7 @@
 .wfb-node--readonly:hover .react-flow__handle {
   opacity: 0;
   pointer-events: none;
-  transform: none;
+  --wfb-handle-scale: 1;
 }
 
 /* Bir adımın patlaması yüzünden hiç sıra gelmemiş adımlar. Gizlemek yerine

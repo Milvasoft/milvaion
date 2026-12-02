@@ -1,4 +1,6 @@
 import ReactDOM from 'react-dom/client'
+// Before the app: its listener has to come before the router's.
+import './utils/popStateGuard'
 import App from './App.jsx'
 import './index.css'
 import './styles/page.css'

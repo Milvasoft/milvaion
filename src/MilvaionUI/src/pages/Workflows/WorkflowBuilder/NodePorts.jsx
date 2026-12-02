@@ -1,0 +1,64 @@
+import { Handle, Position } from '@xyflow/react'
+import AddNextButton from './AddNextButton'
+
+const tones = { true: 'true', success: 'true', false: 'false', error: 'false' }
+
+/**
+ * The outputs of a node. The usual outcome of a node that does not branch is the plain handle
+ * at the middle of the card; every other port is a named row at its foot.
+ *
+ * The rows are inside the card: labels outside it covered the neighbours when zoomed out.
+ */
+function NodePorts({ stepId, ports, branching, readOnly, connected = [], onAddNext }) {
+  const main = branching ? null : ports[0]
+  // The error port of every task would fill a read-only graph with rows that lead nowhere.
+  const rows = ports.filter(p => p !== main && (!readOnly || branching || connected.includes(p.id)))
+
+  return (
+    <>
+      {rows.length > 0 && (
+        <div className="wfb-node-ports">
+          {rows.map(port => (
+            <span
+              key={port.id}
+              className={`wfb-node-port wfb-node-port--${port.valid ? tones[port.id] ?? 'neutral' : 'missing'}`}
+              title={port.valid ? undefined : 'This port does not exist any more'}
+            >
+              {port.id}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {main && (
+        <>
+          <Handle type="source" position={Position.Right} id={main.id} isConnectable={!readOnly} />
+          <AddNextButton stepId={stepId} handleId={main.id} connected={connected.includes(main.id)} onAddNext={onAddNext} />
+        </>
+      )}
+
+      {rows.map((port, index) => {
+        // Level with the row: the rows are 23px apart and end 13px above the foot.
+        const style = { top: `calc(100% - ${13 + 23 * (rows.length - 1 - index)}px)` }
+
+        return (
+          <span key={port.id}>
+            <Handle
+              type="source"
+              position={Position.Right}
+              id={port.id}
+              className={tones[port.id] ? `wfb-handle--${tones[port.id]}` : undefined}
+              style={style}
+              isConnectable={!readOnly && port.valid}
+            />
+            {port.valid && (
+              <AddNextButton stepId={stepId} handleId={port.id} label={port.id} connected={connected.includes(port.id)} onAddNext={onAddNext} style={style} />
+            )}
+          </span>
+        )
+      })}
+    </>
+  )
+}
+
+export default NodePorts
