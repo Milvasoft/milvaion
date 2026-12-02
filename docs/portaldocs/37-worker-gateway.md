@@ -18,7 +18,8 @@ Create an API key with the `WorkerGateway.Connect` permission.
 - The key receives jobs of its own project only, and only for workers it has registered.
 - A worker id belongs to the project that registered it first. Another project gets `409` until the keys of the first one are revoked.
 - Status updates and logs about other projects' occurrences are ignored.
-- `{{secret:name}}` references are resolved when a job is handed out. Serve the API over HTTPS.
+- `{{secret:name}}` references and the AI connection of a job are resolved when the job is handed out. Serve the API over HTTPS.
+- AI budgets are checked when a job is dispatched and again when it is handed out. A job whose budget runs out while it waits in the queue fails.
 
 ## Endpoints
 
