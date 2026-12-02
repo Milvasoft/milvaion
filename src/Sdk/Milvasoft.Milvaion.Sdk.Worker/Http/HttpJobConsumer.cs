@@ -43,6 +43,7 @@ public sealed class HttpJobConsumer : JobConsumer
 
     private static readonly TimeSpan _errorDelay = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan _minimumPollTime = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan _renewalStep = TimeSpan.FromMilliseconds(250);
 
     private readonly WorkerGatewayClient _client;
     private readonly Dictionary<string, SemaphoreSlim> _jobTypeSlots;
@@ -209,17 +210,25 @@ public sealed class HttpJobConsumer : JobConsumer
     private async Task RenewLoopAsync(CancellationToken cancellationToken)
     {
         var lastRetryHeartbeat = DateTime.UtcNow;
+        var lastRenewal = Stopwatch.StartNew();
 
         try
         {
             while (true)
             {
-                await Task.Delay(TimeSpan.FromSeconds(Math.Max(1, _leaseSeconds / 3.0)), cancellationToken);
+                // Short steps: the lease time is only known from the first answer on and may be much shorter than assumed.
+                await Task.Delay(_renewalStep, cancellationToken);
 
                 var held = _held.Values.Where(d => !d.Settled).ToList();
 
-                if (held.Count > 0)
+                if (held.Count == 0)
                 {
+                    lastRenewal.Restart();
+                }
+                else if (lastRenewal.Elapsed >= TimeSpan.FromSeconds(_leaseSeconds / 3.0))
+                {
+                    lastRenewal.Restart();
+
                     try
                     {
                         foreach (var chunk in held.Chunk(500))

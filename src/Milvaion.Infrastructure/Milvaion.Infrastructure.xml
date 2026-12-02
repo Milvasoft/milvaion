@@ -10,7 +10,7 @@
              expiry. Fires <see cref="F:Milvaion.Domain.Enums.AlertType.ApiKeyExpiring"/> within a window before the date and
              <see cref="F:Milvaion.Domain.Enums.AlertType.ApiKeyExpired"/> once it has passed.
             
-             De-duplicated through Redis: a short-lived key per (api key, state) means the same alert is
+             De-duplicated through the shared key-value store: a short-lived key per (api key, state) means the same alert is
              raised at most once per day, across every instance, rather than every scan.
             
              Deliberately invisible: it is a plain background service, not registered with the memory or
@@ -19,13 +19,13 @@
              the rest of the system - the only thing a user ever sees is the notification itself.
              </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.ApiKeyExpiryMonitorService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.IAlertNotifier,StackExchange.Redis.IConnectionMultiplexer,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions},Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.BackgroundServices.ApiKeyExpiryMonitorService})">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.ApiKeyExpiryMonitorService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.IAlertNotifier,Milvaion.Application.Interfaces.Coordination.IKeyValueStore,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.BackgroundServices.ApiKeyExpiryMonitorService})">
              <summary>
              Periodically scans API keys and raises an alert as each one approaches, then passes, its
              expiry. Fires <see cref="F:Milvaion.Domain.Enums.AlertType.ApiKeyExpiring"/> within a window before the date and
              <see cref="F:Milvaion.Domain.Enums.AlertType.ApiKeyExpired"/> once it has passed.
             
-             De-duplicated through Redis: a short-lived key per (api key, state) means the same alert is
+             De-duplicated through the shared key-value store: a short-lived key per (api key, state) means the same alert is
              raised at most once per day, across every instance, rather than every scan.
             
              Deliberately invisible: it is a plain background service, not registered with the memory or
@@ -513,12 +513,12 @@
              was never dispatched on time - the dispatcher was down, stalled, or could not place it. That
              is the misfire.
             
-             De-duplicated through Redis per (job, scheduled slot), so one missed run alerts once. This is a
+             De-duplicated through the shared key-value store per (job, scheduled slot), so one missed run alerts once. This is a
              separate, silent monitor rather than a hook in the dispatcher's hot path: it never touches the
              dispatch flow, is not part of any monitoring/metrics registry, and swallows its own failures.
              </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobMisfireMonitorService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Milvaion.Application.Interfaces.IAlertNotifier,StackExchange.Redis.IConnectionMultiplexer,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions},Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.BackgroundServices.JobMisfireMonitorService})">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobMisfireMonitorService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Milvaion.Application.Interfaces.IAlertNotifier,Milvaion.Application.Interfaces.Coordination.IKeyValueStore,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.BackgroundServices.JobMisfireMonitorService})">
              <summary>
              Detects misfired jobs and raises <see cref="F:Milvaion.Domain.Enums.AlertType.JobMisfired"/>.
             
@@ -528,7 +528,7 @@
              was never dispatched on time - the dispatcher was down, stalled, or could not place it. That
              is the misfire.
             
-             De-duplicated through Redis per (job, scheduled slot), so one missed run alerts once. This is a
+             De-duplicated through the shared key-value store per (job, scheduled slot), so one missed run alerts once. This is a
              separate, silent monitor rather than a hook in the dispatcher's hot path: it never touches the
              dispatch flow, is not part of any monitoring/metrics registry, and swallows its own failures.
              </summary>
@@ -1244,6 +1244,26 @@
             <param name="configuration">Configuration</param>
             <returns>Service collection for chaining</returns>
         </member>
+        <member name="M:Milvaion.Infrastructure.InfraServiceCollectionExtensions.GetCoordinationType(Microsoft.Extensions.Configuration.IConfiguration)">
+            <summary>
+            The configured coordination store (<c>MilvaionConfig:Coordination:Type</c>), Redis when unset.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.InfraServiceCollectionExtensions.AddCoordination(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
+            <summary>
+            Registers the coordination store selected by <c>MilvaionConfig:Coordination:Type</c>: Redis (default) or PostgreSQL.
+            </summary>
+            <param name="services">Service collection</param>
+            <param name="configuration">Configuration</param>
+            <returns>Service collection for chaining</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.InfraServiceCollectionExtensions.AddPostgresCoordination(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
+            <summary>
+            Registers the coordination services on the application database.
+            </summary>
+            <param name="services">Service collection</param>
+            <returns>Service collection for chaining</returns>
+        </member>
         <member name="M:Milvaion.Infrastructure.InfraServiceCollectionExtensions.AddRedisStorage(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
             <summary>
             Registers Redis services for job scheduling.
@@ -1259,7 +1279,15 @@
         </member>
         <member name="M:Milvaion.Infrastructure.InfraServiceCollectionExtensions.AddMessageTransport(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
             <summary>
-            Registers the message transport selected by <c>MilvaionConfig:Transport:Type</c>: RabbitMQ (default) or Kafka.
+            Registers the message transport selected by <c>MilvaionConfig:Transport:Type</c>: RabbitMQ (default), Kafka or PostgreSQL.
+            </summary>
+            <param name="services">Service collection</param>
+            <param name="configuration">Configuration</param>
+            <returns>Service collection for chaining</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.InfraServiceCollectionExtensions.AddPostgresTransport(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
+            <summary>
+            Registers the PostgreSQL message transport on the application database.
             </summary>
             <param name="services">Service collection</param>
             <param name="configuration">Configuration</param>
@@ -2151,6 +2179,54 @@
         <member name="M:Milvaion.Infrastructure.Services.Alerting.Channels.TeamsAlertChannel.SendCoreAsync(Milvaion.Domain.Enums.AlertType,Milvaion.Application.Dtos.AlertingDtos.AlertPayload,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.Coordination.CachedJobFields">
+            <summary>
+            Field names and formats of a cached job, shared by every coordination store.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Coordination.CachedJobFields.ToFields(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob)">
+            <summary>
+            Formats a job as field values.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Coordination.CachedJobFields.FromFields(System.Collections.Generic.Dictionary{System.String,System.String})">
+            <summary>
+            Reads a job back from its fields.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Coordination.CachedJobFields.FormatGuidList(System.Collections.Generic.IEnumerable{System.Guid})">
+            <summary>
+            Formats a list of ids for a hash field: comma separated, empty for none.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Coordination.CachedJobFields.ParseGuidList(System.String)">
+            <summary>
+            Parses a hash field written by <see cref="M:Milvaion.Infrastructure.Services.Coordination.CachedJobFields.FormatGuidList(System.Collections.Generic.IEnumerable{System.Guid})"/>, ignoring anything that is not an id.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Coordination.CoordinationOutage">
+            <summary>
+            Tells an unavailable coordination store from any other failure.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Coordination.CoordinationOutage.IsOutage(System.Exception)">
+            <summary>
+            True when Redis or PostgreSQL could not be reached. A database error about the statement itself is not an outage.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Coordination.StatsDatabaseSnapshot">
+            <summary>
+            Reads the dashboard counters from the database, to seed or repair the shared counters.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Coordination.StatsSyncDto">
+            <summary>
+            DTO for stats sync query result.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Coordination.StatsSyncDto.GetCompletedJobs">
+            <summary>Everything that is in no other status.</summary>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.DeveloperService">
             <summary>
             Developer service.
@@ -2209,13 +2285,13 @@
         </member>
         <member name="T:Milvaion.Infrastructure.Services.DispatcherControlService">
             <summary>
-            Implementation of dispatcher control service. The stop state lives in Redis so that an emergency stop
+            Implementation of dispatcher control service. The stop state is shared so that an emergency stop
             reaches every API instance and survives a restart; each instance keeps a local copy to read cheaply.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.DispatcherControlService.#ctor(Microsoft.Extensions.Logging.ILoggerFactory,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.JobDispatcherOptions},Milvaion.Infrastructure.Services.Redis.RedisConnectionService,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions})">
+        <member name="M:Milvaion.Infrastructure.Services.DispatcherControlService.#ctor(Microsoft.Extensions.Logging.ILoggerFactory,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.JobDispatcherOptions},Milvaion.Application.Interfaces.Coordination.IKeyValueStore)">
             <summary>
-            Implementation of dispatcher control service. The stop state lives in Redis so that an emergency stop
+            Implementation of dispatcher control service. The stop state is shared so that an emergency stop
             reaches every API instance and survives a restart; each instance keeps a local copy to read cheaply.
             </summary>
         </member>
@@ -2292,7 +2368,7 @@
             permission claims the authorization stack matches on.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},Milvasoft.Caching.Redis.Accessor.IRedisAccessor,StackExchange.Redis.IConnectionMultiplexer)">
+        <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},Milvaion.Application.Interfaces.Coordination.IKeyValueStore)">
             <summary>
             Maps an externally authenticated identity onto the local model. Identity and role membership come
             from the provider; the permission set of each role is owned in Milvaion. On sign-in this ensures
@@ -2304,7 +2380,7 @@
             <summary>Skip the LastLoginDate write when it was refreshed this recently, to keep hot-path writes rare.</summary>
         </member>
         <member name="F:Milvaion.Infrastructure.Services.ExternalIdentityService._claimsCacheTtl">
-            <summary>How long a resolved claim set is served from Redis before the next sign-in re-resolves it.</summary>
+            <summary>How long a resolved claim set is served from the shared cache before the next sign-in re-resolves it.</summary>
         </member>
         <member name="F:Milvaion.Infrastructure.Services.ExternalIdentityService._provisionLockTtl">
             <summary>Lifetime of the per-identity provisioning lock: long enough to cover a first-sight insert, short enough to self-heal if the holder dies.</summary>
@@ -2316,13 +2392,13 @@
             <summary>Give up taking the lock after this many attempts (~5s) and resolve directly; the unique indexes stay the final guard.</summary>
         </member>
         <member name="F:Milvaion.Infrastructure.Services.ExternalIdentityService._claimsCacheVersionKey">
-            <summary>Redis key holding the claim-cache version. Bumping it invalidates every cached identity at once.</summary>
+            <summary>Key holding the claim-cache version. Bumping it invalidates every cached identity at once.</summary>
         </member>
         <member name="F:Milvaion.Infrastructure.Services.ExternalIdentityService._claimsCacheVersionTtl">
             <summary>Version key lifetime. Long-lived so it survives idle periods; only ever overwritten by an invalidation.</summary>
         </member>
         <member name="F:Milvaion.Infrastructure.Services.ExternalIdentityService._versionMemoTtl">
-            <summary>How long the version is trusted from process memory before re-reading Redis, so the hot path stays free of an extra round-trip while an invalidation still propagates within seconds.</summary>
+            <summary>How long the version is trusted from process memory before re-reading the shared store, so the hot path stays free of an extra round-trip while an invalidation still propagates within seconds.</summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.GetOrBuildClaimsAsync(Milvaion.Application.Interfaces.ExternalIdentityDescriptor,System.Threading.CancellationToken)">
             <inheritdoc/>
@@ -2334,7 +2410,7 @@
             <summary>Builds the version-scoped cache key. A version bump changes the prefix so every prior entry is unreachable and expires on its own TTL.</summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.GetCurrentVersionAsync">
-            <summary>Reads the current claim-cache version from Redis, defaulting to 0 when it has never been set.</summary>
+            <summary>Reads the current claim-cache version, defaulting to 0 when it has never been set.</summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.IsFresh(Milvaion.Infrastructure.Services.ExternalIdentityService.CachedIdentity,System.String)">
             <summary>A cached entry is usable only if it carries claims and was built for the same provider role set.</summary>
@@ -2925,6 +3001,754 @@
             </summary>
             <returns></returns>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresCancellationBus">
+            <summary>
+            Job cancellation signals over <see cref="T:Milvaion.Application.Interfaces.Coordination.ISignalBus"/>.
+            </summary>
+            <remarks>
+            NOTIFY does not report how many sessions received a signal, so publishing returns 1 for "sent".
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresCancellationBus.#ctor(Milvaion.Application.Interfaces.Coordination.ISignalBus,Milvaion.Infrastructure.Services.Postgres.PostgresOutageGuard,Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            Job cancellation signals over <see cref="T:Milvaion.Application.Interfaces.Coordination.ISignalBus"/>.
+            </summary>
+            <remarks>
+            NOTIFY does not report how many sessions received a signal, so publishing returns 1 for "sent".
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresCancellationBus.PublishCancellationAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresCancellationBus.SubscribeToCancellationsAsync(System.Action{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresCancellationBus.UnsubscribeFromCancellationsAsync">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresJobCancellationService">
+            <summary>
+            Publishes occurrence cancellations for the worker gateway to pass on. Message body as on Redis.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobCancellationService.#ctor(Milvaion.Application.Interfaces.Coordination.ISignalBus,Milvaion.Infrastructure.Services.Postgres.PostgresOutageGuard)">
+            <summary>
+            Publishes occurrence cancellations for the worker gateway to pass on. Message body as on Redis.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Postgres.PostgresJobCancellationService.ChannelName">
+            <summary>
+            Channel the occurrence cancellations are published on.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobCancellationService.PublishCancellationAsync(System.Guid,System.Guid,System.Guid,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresCommands">
+            <summary>
+            Runs single parameterized statements on pooled connections.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresCommands.InLockedTransactionAsync``1(Npgsql.NpgsqlDataSource,System.String,System.Func{Npgsql.NpgsqlConnection,System.Threading.Tasks.Task{``0}},System.Threading.CancellationToken)">
+            <summary>
+            Runs <paramref name="work"/> in a transaction that holds an advisory lock, so only one instance is in it at a time.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresConsumerTransport">
+            <summary>
+            Consumes queues of the PostgreSQL transport. Any number of instances may consume the same queue.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresConsumerTransport.#ctor(Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Milvaion.Infrastructure.Services.Postgres.PostgresSignalBus,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.PostgresTransportOptions},Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            Consumes queues of the PostgreSQL transport. Any number of instances may consume the same queue.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Postgres.PostgresConsumerTransport.Name">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresConsumerTransport.StartConsumerAsync(Milvaion.Application.Interfaces.Messaging.ConsumerSubscription,System.Func{Milvaion.Application.Interfaces.Messaging.IMessageDelivery,System.Threading.Tasks.Task},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresMessageConsumer">
+            <summary>
+            Claims messages and hands them to the handler one at a time. Unsettled messages are kept alive by renewing their leases.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageConsumer.#ctor(Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Milvaion.Application.Interfaces.Messaging.ConsumerSubscription,System.Func{Milvaion.Application.Interfaces.Messaging.IMessageDelivery,System.Threading.Tasks.Task},Milvaion.Application.Utils.Models.Options.PostgresTransportOptions,Milvasoft.Core.Abstractions.IMilvaLogger)">
+            <summary>
+            Claims messages and hands them to the handler one at a time. Unsettled messages are kept alive by renewing their leases.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Postgres.PostgresMessageConsumer.Completion">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageConsumer.DisposeAsync">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresDelivery">
+            <summary>
+            A message of the PostgreSQL transport.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresDelivery.#ctor(Milvaion.Infrastructure.Services.Postgres.PostgresMessageConsumer,Milvaion.Infrastructure.Services.Postgres.PostgresMessage)">
+            <summary>
+            A message of the PostgreSQL transport.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresCoordinationCleanupService">
+            <summary>
+            Deletes expired coordination rows. Nothing depends on it for correctness: readers already ignore expired rows.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresCoordinationCleanupService.#ctor(Npgsql.NpgsqlDataSource,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Postgres.PostgresCoordinationCleanupService})">
+            <summary>
+            Deletes expired coordination rows. Nothing depends on it for correctness: readers already ignore expired rows.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresCoordinationCleanupService.ExecuteAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresCoordinationCleanupService.CleanAsync(System.Threading.CancellationToken)">
+            <summary>
+            Runs one cleanup pass.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher">
+            <summary>
+            Dispatches jobs to the queue of their worker.
+            </summary>
+            <remarks>
+            The queue lives in the application database, so a message holds the job data with its <c>{{secret:name}}</c> references.
+            They are resolved here only to reject a missing secret early, and again by <see cref="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.ResolveSecretsAsync(System.Byte[],System.Int32,Milvaion.Application.Interfaces.Secrets.ISecretResolver,System.Threading.CancellationToken)"/> when the
+            message is handed to a worker.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.#ctor(Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver)">
+            <summary>
+            Dispatches jobs to the queue of their worker.
+            </summary>
+            <remarks>
+            The queue lives in the application database, so a message holds the job data with its <c>{{secret:name}}</c> references.
+            They are resolved here only to reject a missing secret early, and again by <see cref="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.ResolveSecretsAsync(System.Byte[],System.Int32,Milvaion.Application.Interfaces.Secrets.ISecretResolver,System.Threading.CancellationToken)"/> when the
+            message is handed to a worker.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.PublishJobAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.PublishBatchAsync(System.Collections.Generic.Dictionary{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.GetQueueMessageCountAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.ResolveSecretsAsync(System.Byte[],System.Int32,Milvaion.Application.Interfaces.Secrets.ISecretResolver,System.Threading.CancellationToken)">
+            <summary>
+            Job message body with its secret references resolved, for the component that hands the message to a worker.
+            </summary>
+            <exception cref="T:Milvaion.Application.Interfaces.Secrets.SecretResolutionException">A referenced secret could not be resolved.</exception>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresKeyValueStore">
+            <summary>
+            PostgreSQL <see cref="T:Milvaion.Application.Interfaces.Coordination.IKeyValueStore"/>. Expiry uses the database clock; expired rows count as absent until they are purged.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresKeyValueStore.#ctor(Npgsql.NpgsqlDataSource)">
+            <summary>
+            PostgreSQL <see cref="T:Milvaion.Application.Interfaces.Coordination.IKeyValueStore"/>. Expiry uses the database clock; expired rows count as absent until they are purged.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresKeyValueStore.GetAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresKeyValueStore.SetAsync(System.String,System.String,System.Nullable{System.TimeSpan},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresKeyValueStore.TrySetAsync(System.String,System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresKeyValueStore.DeleteAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresKeyValueStore.DeleteIfEqualsAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresLockService">
+            <summary>
+            PostgreSQL distributed locks: one row per lock with its owner and expiry, so a lock outlives neither its TTL nor needs a
+            connection of its own.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresLockService.#ctor(Npgsql.NpgsqlDataSource,Milvaion.Infrastructure.Services.Postgres.PostgresOutageGuard)">
+            <summary>
+            PostgreSQL distributed locks: one row per lock with its owner and expiry, so a lock outlives neither its TTL nor needs a
+            connection of its own.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresLockService.TryAcquireLockAsync(System.Guid,System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresLockService.ReleaseLockAsync(System.Guid,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresLockService.IsLockedAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresLockService.GetLockOwnerAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresLockService.ExtendLockAsync(System.Guid,System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresLockService.TryAcquireLocksBulkAsync(System.Collections.Generic.List{System.Guid},System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresLockService.ReleaseLocksBulkAsync(System.Collections.Generic.List{System.Guid},System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresLockService.TryAcquireNamedLockAsync(System.String,System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresLockService.ReleaseNamedLockAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresLockService.ExtendNamedLockAsync(System.String,System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresMessage">
+            <summary>
+            A message leased from the queue table.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessage.#ctor(System.Int64,System.Guid,System.String,System.Byte[],System.Collections.Generic.Dictionary{System.String,System.Object},System.String,System.String,System.Int32)">
+            <summary>
+            A message leased from the queue table.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresQueueDepth">
+            <summary>
+            Depth of one queue.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresQueueDepth.#ctor(System.String,System.Int64,System.Int64,System.Int64)">
+            <summary>
+            Depth of one queue.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue">
+            <summary>
+            Queue operations on the <c>TransportMessages</c> table. A claimed message is leased: until the lease expires only its
+            holder can settle it, and an unsettled message becomes visible again afterwards.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.#ctor(Npgsql.NpgsqlDataSource,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.PostgresTransportOptions})">
+            <summary>
+            Queue operations on the <c>TransportMessages</c> table. A claimed message is leased: until the lease expires only its
+            holder can settle it, and an unsettled message becomes visible again afterwards.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.ChannelName">
+            <summary>
+            Notification channel. The payload is the queue name.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.DeadSuffix">
+            <summary>
+            Suffix of the queues that keep dead-lettered messages for inspection. Nothing consumes them.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.Lease">
+            <summary>
+            Lease duration.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.ReportConsumerAsync(System.Guid,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Records that a consumer is running, for one lease. Every API instance counts it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.RemoveConsumerAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Removes the record of a stopped consumer.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.JobQueue(System.Int32,System.String)">
+            <summary>
+            Queue that holds one project's jobs of a worker. Projects never share a queue, so a worker cannot receive another project's jobs.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.DeclareAsync(System.Collections.Generic.IEnumerable{System.String},System.Threading.CancellationToken)">
+            <summary>
+            Makes queues known. Publishing to an unknown queue is refused.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.PublishAsync(System.String,System.Byte[],System.Collections.Generic.IReadOnlyDictionary{System.String,System.String},System.String,System.String,System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Stores a message and notifies the consumers.
+            </summary>
+            <returns>False if the queue was never declared.</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.ClaimAsync(System.String,System.Int32,System.Threading.CancellationToken,System.Collections.Generic.IReadOnlyCollection{System.String})">
+            <summary>
+            Leases up to <paramref name="limit"/> messages, highest priority first. Concurrent callers never get the same message.
+            </summary>
+            <param name="queue">Queue name.</param>
+            <param name="limit">Most messages to lease.</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <param name="excludedJobTypes">Values of the <c>JobType</c> header to leave in the queue.</param>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.AckAsync(Milvaion.Infrastructure.Services.Postgres.PostgresMessage,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a handled message.
+            </summary>
+            <returns>False if the lease was lost: the message has been or will be delivered again.</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.RequeueAsync(System.Collections.Generic.IReadOnlyCollection{Milvaion.Infrastructure.Services.Postgres.PostgresMessage},System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Gives messages back, to be delivered after <paramref name="delay"/>. The delivery does not count.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.RetryAsync(Milvaion.Infrastructure.Services.Postgres.PostgresMessage,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String},System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Schedules the next attempt of a leased message: new headers, visible after <paramref name="delay"/>, and a fresh delivery count.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.DeadLetterAsync(Milvaion.Infrastructure.Services.Postgres.PostgresMessage,System.String,System.Int32,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String},System.Threading.CancellationToken)">
+            <summary>
+            Dead-letters a leased message with the failure added to its JSON body and headers.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.GetLeasedAsync(System.String,System.Int64,System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Reads a leased message of a queue, or null when the lease is not held (any more).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.DeadLetterAsync(Milvaion.Infrastructure.Services.Postgres.PostgresMessage,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Dead-letters a leased message.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.RenewAsync(System.Collections.Generic.IReadOnlyCollection{Milvaion.Infrastructure.Services.Postgres.PostgresMessage},System.Threading.CancellationToken)">
+            <summary>
+            Extends the leases of messages still being handled.
+            </summary>
+            <returns>How many leases were still held.</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.RenewAsync(System.ValueTuple{System.Int64,System.Guid}[],System.String,System.Threading.CancellationToken)">
+            <summary>
+            Extends leases, optionally only those of one queue.
+            </summary>
+            <returns>How many leases were still held.</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.SweepAsync(System.Threading.CancellationToken)">
+            <summary>
+            Dead-letters messages whose consumers kept disappearing, and deletes old entries of the <c>.dead</c> queues.
+            </summary>
+            <returns>Number of messages dead-lettered.</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.GetDepthsAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Messages waiting and leased, for one queue or (null) for every known queue.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresOutageGuard">
+            <summary>
+            Gives the PostgreSQL stores the outage behaviour of the Redis services: a failed operation is logged and answered with a
+            fallback, and after repeated failures operations are answered at once for a while instead of each waiting for a connection.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresOutageGuard.#ctor(Microsoft.Extensions.Logging.ILoggerFactory,System.TimeProvider)">
+            <summary>
+            Gives the PostgreSQL stores the outage behaviour of the Redis services: a failed operation is logged and answered with a
+            fallback, and after repeated failures operations are answered at once for a while instead of each waiting for a connection.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresOutageGuard.RunAsync``1(System.Func{System.Threading.Tasks.Task{``0}},``0,System.String)">
+            <summary>
+            Runs an operation, or returns <paramref name="fallback"/> when the database is unavailable. Other errors are thrown.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresOutageGuard.RunAsync(System.Func{System.Threading.Tasks.Task},System.String)">
+            <summary>
+            Runs an operation without a result; does nothing when the database is unavailable.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore">
+            <summary>
+            PostgreSQL schedule, job cache and running-job set. Execution times are kept in whole seconds, as on Redis.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.#ctor(Npgsql.NpgsqlDataSource,Milvaion.Infrastructure.Services.Postgres.PostgresOutageGuard,Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            PostgreSQL schedule, job cache and running-job set. Execution times are kept in whole seconds, as on Redis.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.AddToScheduledSetAsync(System.Guid,System.DateTime,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.GetDueJobsAsync(System.DateTime,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.GetScheduledJobsInRangeAsync(System.DateTime,System.Nullable{System.DateTime},System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.RemoveFromScheduledSetAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.RemoveFromScheduledSetBulkAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.UpdateScheduleAsync(System.Guid,System.DateTime,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.GetScheduledTimeAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.GetScheduledTimesBulkAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.GetScheduledJobsCountAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.RecordDispatcherPollAsync(System.DateTime,System.TimeSpan,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.CacheJobDetailsAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Nullable{System.TimeSpan},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.GetCachedJobAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.GetCachedJobsBulkAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.RemoveCachedJobAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.RemoveCachedJobsBulkAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.UpdateCachedJobFieldsAsync(System.Guid,System.Collections.Generic.Dictionary{System.String,System.Object},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.GetJobIdByExternalIdAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.GetJobIdsByExternalIdsBulkAsync(System.Collections.Generic.IEnumerable{System.String},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.SetExternalJobIdMappingAsync(System.String,System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.SetExternalJobIdMappingsBulkAsync(System.Collections.Generic.Dictionary{System.String,System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.TryMarkJobAsRunningAsync(System.Guid,System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.MarkJobAsRunningAsync(System.Guid,System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.MarkJobAsCompletedAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.IsJobRunningAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.GetRunningJobIdsAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.GetAllRunningJobIdsAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.RemoveRunningJobsAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.RemoveAllRunningJobsForWorkerAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresSignalBus">
+            <summary>
+            PostgreSQL <see cref="T:Milvaion.Application.Interfaces.Coordination.ISignalBus"/> on <c>LISTEN/NOTIFY</c>. All subscriptions share one connection, opened with the first one.
+            Needs a direct or session-pooled connection: a transaction-pooling proxy does not deliver notifications.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSignalBus.#ctor(Npgsql.NpgsqlDataSource,Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            PostgreSQL <see cref="T:Milvaion.Application.Interfaces.Coordination.ISignalBus"/> on <c>LISTEN/NOTIFY</c>. All subscriptions share one connection, opened with the first one.
+            Needs a direct or session-pooled connection: a transaction-pooling proxy does not deliver notifications.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSignalBus.PublishAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSignalBus.SubscribeAsync(System.String,System.Action{System.String},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSignalBus.DisposeAsync">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSignalBus.Dispose">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore">
+            <summary>
+            PostgreSQL dashboard counters. A counter never goes below zero.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.#ctor(Npgsql.NpgsqlDataSource,Milvaion.Infrastructure.Services.Postgres.PostgresOutageGuard,Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            PostgreSQL dashboard counters. A counter never goes below zero.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.IncrementTotalOccurrencesAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.IncrementTotalOccurrencesAsync(System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.IncrementStatusCounterAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.IncrementStatusCounterAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.DecrementStatusCounterAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.DecrementStatusCounterAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.UpdateStatusCountersAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.GetStatisticsAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.ResetCountersAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.SyncCountersFromDatabaseAsync(Milvasoft.DataAccess.EfCore.Bulk.IMilvaBulkDbContextBase,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.TrackExecutionAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.TrackExecutionsAsync(System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.TrackDurationAsync(System.Int64,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.GetExecutionsPerMinuteAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.GetAverageDurationAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresTransportInitializer">
+            <summary>
+            Declares the shared queues the API consumes. A worker's job queue is declared when the worker connects.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresTransportInitializer.#ctor(Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue)">
+            <summary>
+            Declares the shared queues the API consumes. A worker's job queue is declared when the worker connects.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresTransportInitializer.InitializeAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresTransportMaintenanceService">
+            <summary>
+            Dead-letters messages that were delivered too often without an answer.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresTransportMaintenanceService.#ctor(Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Postgres.PostgresTransportMaintenanceService})">
+            <summary>
+            Dead-letters messages that were delivered too often without an answer.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresTransportMaintenanceService.ExecuteAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresQueueDepthMonitor">
+            <summary>
+            Queue statistics of the PostgreSQL transport.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresQueueDepthMonitor.#ctor(Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.PostgresTransportOptions},Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            Queue statistics of the PostgreSQL transport.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresQueueDepthMonitor.GetQueueDepthAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresQueueDepthMonitor.IsQueueHealthyAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresQueueDepthMonitor.GetDetailedStatsAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresQueueDepthMonitor.GetAllQueueStatsAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore">
+            <summary>
+            PostgreSQL worker registry. An instance without a heartbeat expires; its worker's metadata is kept longer, so a heartbeat
+            after an outage brings the worker back. Project visibility is the same as on Redis.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore.#ctor(Npgsql.NpgsqlDataSource,Milvaion.Infrastructure.Services.Postgres.PostgresOutageGuard,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Application.Interfaces.IProjectContext)">
+            <summary>
+            PostgreSQL worker registry. An instance without a heartbeat expires; its worker's metadata is kept longer, so a heartbeat
+            after an outage brings the worker back. Project visibility is the same as on Redis.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore.RegisterWorkerAsync(Milvasoft.Milvaion.Sdk.Models.WorkerDiscoveryRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore.UpdateHeartbeatAsync(System.String,System.String,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore.BulkUpdateHeartbeatsAsync(System.Collections.Generic.List{System.ValueTuple{System.String,System.String,System.Int32,System.Int64,System.Double,System.DateTime}},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore.GetWorkerAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore.GetAllWorkersAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore.IsWorkerActiveAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore.GetWorkerCapacityAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore.GetConsumerCapacityAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore.IncrementConsumerJobCountAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore.DecrementConsumerJobCountAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore.BatchUpdateConsumerJobCountsAsync(System.Collections.Generic.Dictionary{System.String,System.Int32},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore.DetectZombieWorkersAsync(System.TimeSpan,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore.RemoveWorkerAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore.RemoveWorkerInstanceAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.GatewayCaller">
+            <summary>
+            The API key a gateway request came with.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.GatewayCaller.#ctor(System.Int32,System.Int32)">
+            <summary>
+            The API key a gateway request came with.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.GatewayRegistration">
+            <summary>
+            Result of a worker registration.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Postgres.GatewayRegistration.Registered">
+            <summary>Registered.</summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Postgres.GatewayRegistration.InvalidWorkerId">
+            <summary>The worker id has characters or a length that are not allowed.</summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Postgres.GatewayRegistration.TakenByAnotherProject">
+            <summary>The worker id belongs to another project.</summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService">
+            <summary>
+            Serves HTTP workers from the PostgreSQL transport. Every operation is limited to the caller's project and to a worker
+            that the same API key registered.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.#ctor(Npgsql.NpgsqlDataSource,Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Milvaion.Infrastructure.Services.Postgres.PostgresSignalBus,Milvaion.Application.Interfaces.Coordination.ISignalBus,Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.IProjectContext,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.PostgresTransportOptions},Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.CoordinationOptions},Microsoft.Extensions.Hosting.IHostApplicationLifetime,Microsoft.Extensions.Logging.ILoggerFactory,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions})">
+            <summary>
+            Serves HTTP workers from the PostgreSQL transport. Every operation is limited to the caller's project and to a worker
+            that the same API key registered.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.WorkerIdPattern">
+            <remarks>
+            Pattern:<br/>
+            <code>^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match an ASCII letter or digit.<br/>
+            ○ Match a character in the set [\-.0-9A-Z_a-z] atomically at most 99 times.<br/>
+            ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.RegisterAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.WorkerDiscoveryRequest,System.Threading.CancellationToken)">
+            <summary>
+            Binds the worker to the key, declares its queue and passes the registration on.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.IsRegisteredAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Whether this key registered this worker in its project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.HeartbeatAsync(Milvasoft.Milvaion.Sdk.Models.WorkerHeartbeatMessage,System.Threading.CancellationToken)">
+            <summary>
+            Passes a heartbeat on.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.StatusAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Domain.JsonModels.JobStatusUpdateMessage,System.Threading.CancellationToken)">
+            <summary>
+            Passes a status update on if its occurrence is the worker's.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.LogsAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkerLogMessage},System.Threading.CancellationToken)">
+            <summary>
+            Passes the log entries on whose occurrences are the worker's.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.LeaseAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewayLeaseRequest,System.Threading.CancellationToken)">
+            <summary>
+            Hands out jobs, waiting for one if there is none.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.RenewAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewayRenewRequest,System.Threading.CancellationToken)">
+            <summary>
+            Renews leases of the worker's queue.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.SettleAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewaySettleRequest,System.Threading.CancellationToken)">
+            <summary>
+            Settles a leased job.
+            </summary>
+            <returns>False if the lease is not held, for example because it expired.</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.CancellationsAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewayCancellationRequest,System.Threading.CancellationToken)">
+            <summary>
+            Occurrences to stop: those of the request that are cancelled, or one that is cancelled while waiting.
+            </summary>
+            <remarks>
+            The database is asked rather than the signal alone, so a cancellation between two polls is not lost.
+            </remarks>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Projects.ProjectContext">
             <summary>
             Default <see cref="T:Milvaion.Application.Interfaces.IProjectContext"/>. Stateless apart from an async-local system scope counter, so it is registered
@@ -3281,6 +4105,31 @@
             Prefer DisposeAsync when possible.
             </summary>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.Redis.RedisKeyValueStore">
+            <summary>
+            Redis <see cref="T:Milvaion.Application.Interfaces.Coordination.IKeyValueStore"/>. Every key gets the configured prefix.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Redis.RedisKeyValueStore.#ctor(StackExchange.Redis.IConnectionMultiplexer,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions})">
+            <summary>
+            Redis <see cref="T:Milvaion.Application.Interfaces.Coordination.IKeyValueStore"/>. Every key gets the configured prefix.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Redis.RedisKeyValueStore.GetAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Redis.RedisKeyValueStore.SetAsync(System.String,System.String,System.Nullable{System.TimeSpan},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Redis.RedisKeyValueStore.TrySetAsync(System.String,System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Redis.RedisKeyValueStore.DeleteAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Redis.RedisKeyValueStore.DeleteIfEqualsAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Redis.RedisLockService">
             <summary>
             Redis-based distributed lock implementation.
@@ -3430,14 +4279,10 @@
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Redis.RedisSchedulerService.FormatGuidList(System.Collections.Generic.IEnumerable{System.Guid})">
-            <summary>
-            Formats a list of ids for a hash field: comma separated, empty for none.
-            </summary>
+            <inheritdoc cref="M:Milvaion.Infrastructure.Services.Coordination.CachedJobFields.FormatGuidList(System.Collections.Generic.IEnumerable{System.Guid})"/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Redis.RedisSchedulerService.ParseGuidList(System.String)">
-            <summary>
-            Parses a hash field written by <see cref="M:Milvaion.Infrastructure.Services.Redis.RedisSchedulerService.FormatGuidList(System.Collections.Generic.IEnumerable{System.Guid})"/>, ignoring anything that is not an id.
-            </summary>
+            <inheritdoc cref="M:Milvaion.Infrastructure.Services.Coordination.CachedJobFields.ParseGuidList(System.String)"/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Redis.RedisSchedulerService.DeserializeJob(StackExchange.Redis.HashEntry[])">
             <summary>
@@ -3463,6 +4308,22 @@
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Redis.RedisSchedulerService.GetRunningJobIdsAsync(System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Redis.RedisSignalBus">
+            <summary>
+            Redis pub/sub <see cref="T:Milvaion.Application.Interfaces.Coordination.ISignalBus"/>. Channel names are used as given, without the key prefix.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Redis.RedisSignalBus.#ctor(StackExchange.Redis.IConnectionMultiplexer)">
+            <summary>
+            Redis pub/sub <see cref="T:Milvaion.Application.Interfaces.Coordination.ISignalBus"/>. Channel names are used as given, without the key prefix.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Redis.RedisSignalBus.PublishAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Redis.RedisSignalBus.SubscribeAsync(System.String,System.Action{System.String},System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Redis.RedisStatsService">
@@ -3523,11 +4384,6 @@
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Redis.RedisStatsService.GetAverageDurationAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
-        </member>
-        <member name="T:Milvaion.Infrastructure.Services.Redis.StatsSyncDto">
-            <summary>
-            DTO for stats sync query result.
-            </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Redis.RedisWorkerService">
             <summary>
@@ -3830,22 +4686,6 @@
             becomes an underscore.
             </summary>
         </member>
-        <member name="T:Milvaion.Infrastructure.Services.Secrets.RedisSecretTemplateStore">
-            <summary>
-            Redis-backed <see cref="T:Milvaion.Application.Interfaces.Secrets.ISecretTemplateStore"/>. Only templates are stored here, never resolved values.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Infrastructure.Services.Secrets.RedisSecretTemplateStore.#ctor(StackExchange.Redis.IConnectionMultiplexer,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions},Microsoft.Extensions.Options.IOptionsMonitor{Milvaion.Application.Utils.Models.Options.SecretsOptions},Microsoft.Extensions.Logging.ILoggerFactory)">
-            <summary>
-            Redis-backed <see cref="T:Milvaion.Application.Interfaces.Secrets.ISecretTemplateStore"/>. Only templates are stored here, never resolved values.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Infrastructure.Services.Secrets.RedisSecretTemplateStore.SaveAsync(System.Guid,System.String,System.Threading.CancellationToken)">
-            <inheritdoc/>
-        </member>
-        <member name="M:Milvaion.Infrastructure.Services.Secrets.RedisSecretTemplateStore.GetAsync(System.Guid,System.Threading.CancellationToken)">
-            <inheritdoc/>
-        </member>
         <member name="T:Milvaion.Infrastructure.Services.Secrets.SecretMasker">
             <summary>
             Replaces recently resolved secret values with their references in text sent back by workers.
@@ -3941,6 +4781,22 @@
             <c>MilvaionConfig:Secrets:Providers</c> (or name it in references).
             </remarks>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.Secrets.SecretTemplateStore">
+            <summary>
+            <see cref="T:Milvaion.Application.Interfaces.Secrets.ISecretTemplateStore"/> on the shared key-value store. Only templates are stored here, never resolved values.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Secrets.SecretTemplateStore.#ctor(Milvaion.Application.Interfaces.Coordination.IKeyValueStore,Microsoft.Extensions.Options.IOptionsMonitor{Milvaion.Application.Utils.Models.Options.SecretsOptions},Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            <see cref="T:Milvaion.Application.Interfaces.Secrets.ISecretTemplateStore"/> on the shared key-value store. Only templates are stored here, never resolved values.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Secrets.SecretTemplateStore.SaveAsync(System.Guid,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Secrets.SecretTemplateStore.GetAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Secrets.VaultSecretProvider">
             <summary>
             Reads secrets from a HashiCorp Vault KV version 2 engine.
@@ -3985,7 +4841,7 @@
         <member name="T:Milvaion.Infrastructure.Services.Settings.SettingsProvider">
              <summary>
              In-memory settings cache backed by the single <see cref="T:Milvaion.Domain.AppSetting"/> row, kept in sync
-             across instances with Redis pub/sub.
+             across instances with <see cref="T:Milvaion.Application.Interfaces.Coordination.ISignalBus"/>.
             
              Registered once and exposed both as <see cref="T:Milvaion.Application.Interfaces.ISettingsProvider"/> and as an
              <see cref="T:Microsoft.Extensions.Hosting.IHostedService"/>: on startup it loads the row (seeding defaults if the table is
@@ -3995,10 +4851,10 @@
              </summary>
              <inheritdoc cref="T:Milvaion.Infrastructure.Services.Settings.SettingsProvider"/>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Settings.SettingsProvider.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,StackExchange.Redis.IConnectionMultiplexer,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Settings.SettingsProvider},Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AlertingOptions})">
+        <member name="M:Milvaion.Infrastructure.Services.Settings.SettingsProvider.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Coordination.ISignalBus,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Settings.SettingsProvider},Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AlertingOptions})">
              <summary>
              In-memory settings cache backed by the single <see cref="T:Milvaion.Domain.AppSetting"/> row, kept in sync
-             across instances with Redis pub/sub.
+             across instances with <see cref="T:Milvaion.Application.Interfaces.Coordination.ISignalBus"/>.
             
              Registered once and exposed both as <see cref="T:Milvaion.Application.Interfaces.ISettingsProvider"/> and as an
              <see cref="T:Microsoft.Extensions.Hosting.IHostedService"/>: on startup it loads the row (seeding defaults if the table is
@@ -4397,6 +5253,38 @@
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
         <member name="M:System.Text.RegularExpressions.Generated.DisplayFormatRegex_0.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.WorkerIdPattern_1">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the WorkerIdPattern method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.WorkerIdPattern_1.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_1.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.WorkerIdPattern_1.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_1.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.WorkerIdPattern_1.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_1.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_1.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_1.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>

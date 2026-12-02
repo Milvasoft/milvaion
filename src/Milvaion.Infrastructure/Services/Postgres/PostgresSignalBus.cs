@@ -10,7 +10,7 @@ namespace Milvaion.Infrastructure.Services.Postgres;
 /// PostgreSQL <see cref="ISignalBus"/> on <c>LISTEN/NOTIFY</c>. All subscriptions share one connection, opened with the first one.
 /// Needs a direct or session-pooled connection: a transaction-pooling proxy does not deliver notifications.
 /// </summary>
-public sealed class PostgresSignalBus(NpgsqlDataSource dataSource, ILoggerFactory loggerFactory) : ISignalBus, IAsyncDisposable
+public sealed class PostgresSignalBus(NpgsqlDataSource dataSource, ILoggerFactory loggerFactory) : ISignalBus, IAsyncDisposable, IDisposable
 {
     private static readonly TimeSpan _subscribeTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan _reconnectDelay = TimeSpan.FromSeconds(2);
@@ -154,6 +154,9 @@ public sealed class PostgresSignalBus(NpgsqlDataSource dataSource, ILoggerFactor
         if (_loop != null)
             await _loop.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
+
+    /// <inheritdoc/>
+    public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
 
     private sealed class Channel
     {

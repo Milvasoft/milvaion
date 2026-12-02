@@ -19,7 +19,7 @@ public partial class RawSqlProjectScopeTests
         ["src/Milvaion.Infrastructure/Persistence/DatabaseMigrator.cs"] = "Schema setup and seeding, runs outside any request.",
         ["src/Milvaion.Infrastructure/Persistence/JobOccurrenceConcurrencyExtensions.cs"] = "Locks occurrence rows by id for background services, which work across projects.",
         ["src/Milvaion.Infrastructure/Services/AdminService.cs"] = "Instance-level database statistics behind SystemAdministration permissions.",
-        ["src/Milvaion.Infrastructure/Services/Redis/RedisStatsService.cs"] = "Corrects the instance-wide counters from table estimates, runs as an internal job.",
+        ["src/Milvaion.Infrastructure/Services/Coordination/StatsDatabaseSnapshot.cs"] = "Corrects the instance-wide counters from table estimates, runs as an internal job.",
     };
 
     [GeneratedRegex(@"SqlQueryRaw|ExecuteSqlRaw|FromSqlRaw|FromSql\(|FromSqlInterpolated|SqlQuery<|SqlQuery\(|ExecuteSql\(|ExecuteSqlInterpolated")]

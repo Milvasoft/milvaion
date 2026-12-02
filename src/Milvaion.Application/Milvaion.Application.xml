@@ -2060,24 +2060,29 @@
             Database configuration.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.ConfigurationDtos.SystemConfigurationDto.Coordination">
+            <summary>
+            Coordination store in use: "Redis" or "Postgres".
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.ConfigurationDtos.SystemConfigurationDto.Redis">
             <summary>
-            Redis configuration.
+            Redis configuration. Null when the coordination store is PostgreSQL.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.ConfigurationDtos.SystemConfigurationDto.Transport">
             <summary>
-            Message transport in use: "RabbitMQ" or "Kafka".
+            Message transport in use: "RabbitMQ", "Kafka" or "Postgres".
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.ConfigurationDtos.SystemConfigurationDto.RabbitMQ">
             <summary>
-            RabbitMQ configuration. Null when the transport is Kafka.
+            RabbitMQ configuration. Null on another transport.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.ConfigurationDtos.SystemConfigurationDto.Kafka">
             <summary>
-            Kafka configuration. Null when the transport is RabbitMQ.
+            Kafka configuration. Null on another transport.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.ConfigurationDtos.SystemConfigurationDto.JobAutoDisable">
@@ -10984,6 +10989,38 @@
             <param name="cancellationToken">Cancellation token</param>
             <returns>Number of workers that received the signal</returns>
         </member>
+        <member name="T:Milvaion.Application.Interfaces.Coordination.IKeyValueStore">
+            <summary>
+            Small shared values with an optional expiry, visible to every API instance.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IKeyValueStore.GetAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Gets a value, or null when it does not exist or has expired.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IKeyValueStore.SetAsync(System.String,System.String,System.Nullable{System.TimeSpan},System.Threading.CancellationToken)">
+            <summary>
+            Stores a value, replacing any previous value and expiry.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IKeyValueStore.TrySetAsync(System.String,System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Stores a value only if the key does not exist. Exactly one concurrent caller gets true.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IKeyValueStore.DeleteAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a key.
+            </summary>
+            <returns>True if it existed.</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IKeyValueStore.DeleteIfEqualsAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a key only if it still holds <paramref name="expectedValue"/>.
+            </summary>
+            <returns>True if it was deleted.</returns>
+        </member>
         <member name="T:Milvaion.Application.Interfaces.Coordination.ILockService">
             <summary>
             Distributed lock service for preventing duplicate job execution.
@@ -11334,6 +11371,27 @@
             <param name="jobIds">Job IDs to clear.</param>
             <param name="cancellationToken">Cancellation token</param>
             <returns>Number of entries removed.</returns>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Coordination.ISignalBus">
+            <summary>
+            Fire-and-forget signals between API instances. A signal reaches whoever is subscribed at that moment; nothing is stored.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISignalBus.PublishAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Publishes a short payload (below 8000 bytes) to a channel.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISignalBus.SubscribeAsync(System.String,System.Action{System.String},System.Threading.CancellationToken)">
+            <summary>
+            Subscribes to a channel, including the signals this instance publishes. The handler must not block.
+            </summary>
+            <param name="channel">Channel name, at most 63 characters.</param>
+            <param name="handler">
+            Receives the payload, or null after a lost connection was restored: signals may have been missed in between.
+            </param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Disposing it ends the subscription.</returns>
         </member>
         <member name="T:Milvaion.Application.Interfaces.Coordination.IStatsStore">
             <summary>
@@ -12415,7 +12473,7 @@
         </member>
         <member name="T:Milvaion.Application.Interfaces.Messaging.IJobPublisher">
             <summary>
-            Dispatches jobs to workers over the configured transport (RabbitMQ or Kafka).
+            Dispatches jobs to workers over the configured transport (RabbitMQ, Kafka or PostgreSQL).
             </summary>
         </member>
         <member name="M:Milvaion.Application.Interfaces.Messaging.IJobPublisher.PublishJobAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Guid,System.Threading.CancellationToken)">
@@ -12542,7 +12600,7 @@
         </member>
         <member name="P:Milvaion.Application.Interfaces.Messaging.IMessageConsumerTransport.Name">
             <summary>
-            Transport name for logs and alerts ("RabbitMQ" or "Kafka").
+            Transport name for logs and alerts ("RabbitMQ", "Kafka" or "Postgres").
             </summary>
         </member>
         <member name="M:Milvaion.Application.Interfaces.Messaging.IMessageConsumerTransport.StartConsumerAsync(Milvaion.Application.Interfaces.Messaging.ConsumerSubscription,System.Func{Milvaion.Application.Interfaces.Messaging.IMessageDelivery,System.Threading.Tasks.Task},System.Threading.CancellationToken)">
@@ -13975,6 +14033,32 @@
             Memory tracking options for the background service.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Utils.Models.Options.CoordinationType">
+            <summary>
+            Where the API instances share locks, the schedule, counters and worker state.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Models.Options.CoordinationType.Redis">
+            <summary>Redis (default).</summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Models.Options.CoordinationType.Postgres">
+            <summary>The application's own PostgreSQL database.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Utils.Models.Options.CoordinationOptions">
+            <summary>
+            Selects the coordination store (<c>MilvaionConfig:Coordination</c>). Independent of the message transport.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Models.Options.CoordinationOptions.SectionKey">
+            <summary>
+            Configuration section key.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.CoordinationOptions.Type">
+            <summary>
+            <see cref="F:Milvaion.Application.Utils.Models.Options.CoordinationType.Redis"/> (default) or <see cref="F:Milvaion.Application.Utils.Models.Options.CoordinationType.Postgres"/>.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.CorsOptionsConfig">
             <summary>
             CORS options configuration model
@@ -14213,6 +14297,11 @@
             Api key signing and versioning settings.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.MilvaionConfig.Coordination">
+            <summary>
+            Where the API instances share their state. Redis when the section is missing.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.MilvaionConfig.Transport">
             <summary>
             Message broker selection. RabbitMQ when the section is missing.
@@ -14266,6 +14355,47 @@
         <member name="P:Milvaion.Application.Utils.Models.Options.NotifikeOptions.UseForInternalNotifications">
             <summary>
             Gets or sets whether internal notifications are also put in the recipients' Notifike in-app boxes.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Utils.Models.Options.PostgresTransportOptions">
+            <summary>
+            PostgreSQL transport settings (<c>MilvaionConfig:PostgresTransport</c>). Used when <see cref="P:Milvaion.Application.Utils.Models.Options.TransportOptions.Type"/> is Postgres.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Models.Options.PostgresTransportOptions.SectionKey">
+            <summary>
+            Configuration section key.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.PostgresTransportOptions.LeaseSeconds">
+            <summary>
+            How long a message stays with a consumer that stops renewing it (default: 60). A crashed consumer's messages are
+            delivered again after this time.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.PostgresTransportOptions.PollIntervalMs">
+            <summary>
+            How often a consumer looks for messages when no notification arrives (default: 1000).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.PostgresTransportOptions.MaxDeliveries">
+            <summary>
+            Deliveries without an answer after which a message is dead-lettered (default: 10). A requeued message does not count.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.PostgresTransportOptions.DeadLetterRetentionDays">
+            <summary>
+            Days a message is kept in a <c>.dead</c> queue (default: 14).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.PostgresTransportOptions.QueueDepthWarningThreshold">
+            <summary>
+            Waiting messages at which a queue is reported with a warning (default: 5000).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.PostgresTransportOptions.QueueDepthCriticalThreshold">
+            <summary>
+            Waiting messages at which a queue is reported as critical (default: 10000).
             </summary>
         </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.ProjectsOptions">
@@ -14695,7 +14825,7 @@
         </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.TransportOptions.Type">
             <summary>
-            <see cref="F:Milvasoft.Milvaion.Sdk.Utils.Kafka.MessageTransportType.RabbitMQ"/> (default) or <see cref="F:Milvasoft.Milvaion.Sdk.Utils.Kafka.MessageTransportType.Kafka"/>.
+            <see cref="F:Milvasoft.Milvaion.Sdk.Utils.Kafka.MessageTransportType.RabbitMQ"/> (default), <see cref="F:Milvasoft.Milvaion.Sdk.Utils.Kafka.MessageTransportType.Kafka"/> or <see cref="F:Milvasoft.Milvaion.Sdk.Utils.Kafka.MessageTransportType.Postgres"/>.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.KafkaOptions">

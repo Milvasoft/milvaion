@@ -187,7 +187,7 @@ public class SettingsProvider(IServiceScopeFactory scopeFactory, ISignalBus sign
 
         try
         {
-            await _signals.SubscribeAsync(_invalidationChannel, _ =>
+            await _signals.SubscribeAsync(_invalidationChannel, payload =>
             {
                 // Fire-and-forget: the subscription callback is synchronous, so reload off it.
                 _ = ReloadFromInvalidationAsync();
