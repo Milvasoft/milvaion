@@ -61,6 +61,11 @@ public class WorkflowDetailDto : MilvaionBaseDto<Guid>
     public string CronExpression { get; set; }
 
     /// <summary>
+    /// Input of the runs the cron schedule starts.
+    /// </summary>
+    public JsonNode ScheduleInput { get; set; }
+
+    /// <summary>
     /// Last time the workflow was triggered by cron scheduler.
     /// </summary>
     public DateTime? LastScheduledRunAt { get; set; }

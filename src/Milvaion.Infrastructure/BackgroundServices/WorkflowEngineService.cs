@@ -19,6 +19,7 @@ using Milvaion.Infrastructure.Telemetry;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Helpers;
 using Milvasoft.Milvaion.Sdk.Utils;
+using System.Text.Json.Nodes;
 
 namespace Milvaion.Infrastructure.BackgroundServices;
 
@@ -193,12 +194,21 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                     {
                         WorkflowId = workflow.Id,
                         Reason = "Cron schedule",
+                        Input = workflow.ScheduleInput == null ? null : JsonNode.Parse(workflow.ScheduleInput),
                         ShouldLogActivity = false,
                     };
 
                     // The trigger handler is a request handler: run it in the workflow's project so the run lands there.
                     using (projectContext.EnterProjectScope(workflow.ProjectId))
-                        await mediator.Send(command, cancellationToken);
+                    {
+                        var response = await mediator.Send(command, cancellationToken);
+
+                        if (!response.IsSuccess)
+                        {
+                            _logger.Error("Workflow {WorkflowId} could not be triggered by its schedule: {Error}", workflow.Id, response.Messages?.FirstOrDefault()?.Message);
+                            continue;
+                        }
+                    }
 
                     _logger.Debug("Workflow {WorkflowId} triggered by cron schedule ({CronExpression})", workflow.Id, workflow.CronExpression);
                 }
@@ -507,7 +517,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             occurrencesToUpdate.Add(occ);
         }
 
-        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, stepDefinitions, workflowEdges, GetTaskStates(run), now);
+        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, stepDefinitions, workflowEdges, GetTaskStates(run), now, run.Input);
 
         // Failures nobody handles: steps without an edge from their error port, and nodes that could not be evaluated.
         // Node state is not stored, so it is worked out again on every pass.
@@ -661,9 +671,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     private static WorkflowExpressionContext CreateExpressionContext(WorkflowRun run, (Dictionary<Guid, WorkflowStepDefinition> Steps, List<WorkflowEdgeDefinition> Edges) definition, DateTime now)
     {
         var tasks = GetTaskStates(run);
-        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, definition.Steps, definition.Edges, tasks, now);
+        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, definition.Steps, definition.Edges, tasks, now, run.Input);
 
-        return WorkflowRunPlanner.CreateContext(run.Id, run.StartTime, definition.Steps, tasks, id => plan.Nodes.GetValueOrDefault(id)?.Status);
+        return WorkflowRunPlanner.CreateContext(run.Id, run.StartTime, definition.Steps, tasks, id => plan.Nodes.GetValueOrDefault(id)?.Status, run.Input);
     }
 
     /// <summary>

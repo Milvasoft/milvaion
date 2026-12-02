@@ -886,10 +886,15 @@
             <see cref="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.BindStepOccurrences(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.String@)"/> fails a run with either before this matters.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.DispatchStepsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IJobOccurrenceEventPublisher,System.Collections.Generic.List{System.ValueTuple{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition,Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.String}},System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.SaveDispatchesAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.StepDispatch},System.Threading.CancellationToken)">
             <summary>
-            Updates all pre-created step occurrences to Queued/Running, bulk-inserts dispatch logs,
-            then publishes to RabbitMQ. Failures are bulk-saved in a single pass.
+            Sets the step occurrences to Queued/Running and stores their dispatch logs, in the caller's transaction.
+            </summary>
+            <returns>The dispatches to publish once the transaction is committed.</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.PublishStepsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IJobOccurrenceEventPublisher,System.Collections.Generic.List{Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.StepDispatch},System.Threading.CancellationToken)">
+            <summary>
+            Publishes committed dispatches. Steps that could not be published are set to Failed in a single pass.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CreateDispatchJob(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence,System.String,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepPolicy)">
@@ -1602,6 +1607,12 @@
             <param name="configure">Bulk configuration.</param>
             <param name="cancellationToken">Cancellation token.</param>
             <returns>The candidates that were not written.</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Persistence.JobOccurrenceConcurrencyExtensions.LockOccurrencesAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Locks the rows of the occurrences for the current transaction and returns their state. A consistent lock order
+            prevents deadlocks between concurrent batches, so a transaction with several batches locks all of them here first.
+            </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Persistence.JobOccurrenceConcurrencyExtensions.RestrictToIncludedColumns(Milvasoft.BulkExtensions.BulkConfig,System.Action{Milvasoft.BulkExtensions.BulkConfig})">
             <summary>

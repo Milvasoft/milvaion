@@ -57,6 +57,10 @@ public sealed class UpdateWorkflowCommandValidator : AbstractValidator<UpdateWor
             .When(x => x.CronExpression.IsUpdated)
             .WithMessage("Invalid cron expression.");
 
+        RuleFor(x => x.InputSchema.Value)
+            .Custom((schema, context) => WorkflowInputSchema.CheckSchema(schema).ForEach(context.AddFailure))
+            .When(x => x.InputSchema.IsUpdated);
+
         RuleFor(x => x.Steps.Value)
             .NotEmpty()
             .When(x => x.Steps.IsUpdated)

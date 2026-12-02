@@ -1,4 +1,5 @@
 using Milvaion.Application.Dtos.WorkflowDtos;
+using Milvaion.Application.Workflows;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
@@ -40,6 +41,11 @@ public record TriggerWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wo
         if (stepWithoutJob != null)
             return Response<TriggerWorkflowResponse>.Error(default, $"Step '{stepWithoutJob.StepName}' has no job assigned.");
 
+        var inputErrors = WorkflowInputSchema.Validate(workflow.Definition.InputSchema, request.Input);
+
+        if (inputErrors.Count > 0)
+            return Response<TriggerWorkflowResponse>.Error(default, $"The input is not valid. {string.Join(' ', inputErrors)}");
+
         var correlationId = Guid.CreateVersion7();
         var now = DateTime.UtcNow;
 
@@ -57,6 +63,7 @@ public record TriggerWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wo
             Status = WorkflowStatus.Pending,
             TriggerReason = request.Reason ?? "Manual trigger",
             StepJobData = request.StepJobData,
+            Input = request.Input?.ToJsonString(),
             ScheduledAt = scheduledAt,
             CreatedAt = now,
         };

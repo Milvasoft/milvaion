@@ -55,6 +55,11 @@ public record CreateWorkflowCommand : ICommand<Guid>
     public string CronExpression { get; set; }
 
     /// <summary>
+    /// Input of the runs the cron schedule starts. Checked against <see cref="InputSchema"/>.
+    /// </summary>
+    public JsonNode ScheduleInput { get; set; }
+
+    /// <summary>
     /// Steps to include in this workflow.
     /// </summary>
     public List<CreateWorkflowStepDto> Steps { get; set; } = [];

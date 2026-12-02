@@ -18,6 +18,7 @@ using Milvasoft.Types.Structs;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using System.ComponentModel;
+using System.Text.Json.Nodes;
 
 namespace Milvaion.Api.Mcp;
 
@@ -153,6 +154,7 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
         [Description("Why the workflow is being triggered. Recorded against the run.")] string reason = null,
         [Description("UTC time to start the run at, ISO 8601. Omit to start it right away. A scheduled run can be moved with reschedule_workflow_run or cancelled with cancel_workflow_run until it starts.")] DateTime? executeAt = null,
         [Description("Per-step job data for this run: step id (GUID) to a JSON object string. Overrides the step's and job's data.")] Dictionary<Guid, string> stepJobData = null,
+        [Description("Input of the run. Must match the workflow's inputSchema (see get_workflow).")] JsonNode input = null,
         CancellationToken cancellationToken = default)
     {
         _guard.Require(PermissionCatalog.WorkflowManagement.Trigger);
@@ -162,6 +164,7 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
             WorkflowId = workflowId,
             ExecuteAt = executeAt,
             StepJobData = stepJobData,
+            Input = input,
             // Attributing the trigger matters: someone reading the history later needs to know a machine did it.
             Reason = string.IsNullOrWhiteSpace(reason)
                 ? $"Triggered via MCP by {_guard.CallerName}"
@@ -395,6 +398,8 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
         [Description(MaxRetryAfterDescription + " Defaults to 10.")] int maxRetryAfter = 10,
         [Description("Timeout for the whole workflow in seconds.")] int? timeoutSeconds = null,
         [Description("Whether the workflow is scheduled straight away. Pass false to create it paused.")] bool isActive = true,
+        [Description("JSON Schema of the run input. Optional.")] JsonObject inputSchema = null,
+        [Description("Input of the runs the cron schedule starts. Must match inputSchema.")] JsonNode scheduleInput = null,
         CancellationToken cancellationToken = default)
     {
         _guard.Require(PermissionCatalog.WorkflowManagement.Create);
@@ -410,6 +415,8 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
             MaxRetryAfter = maxRetryAfter,
             TimeoutSeconds = timeoutSeconds,
             CronExpression = cronExpression,
+            InputSchema = inputSchema,
+            ScheduleInput = scheduleInput,
             Steps = steps ?? [],
             Edges = edges ?? []
         }, cancellationToken);
@@ -494,6 +501,8 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
         [Description("New maximum retries per step. Omit to leave unchanged.")] int? maxStepRetries = null,
         [Description(MaxRetryAfterDescription + " Omit to leave unchanged.")] int? maxRetryAfter = null,
         [Description("New workflow timeout in seconds. Omit to leave unchanged.")] int? timeoutSeconds = null,
+        [Description("New JSON Schema of the run input. Omit to leave unchanged.")] JsonObject inputSchema = null,
+        [Description("New input of scheduled runs. Omit to leave unchanged.")] JsonNode scheduleInput = null,
         [Description("Replacement steps. Supply together with edges to rewire the graph. Send existing steps with their id as tempId and with their key.")] List<CreateWorkflowStepDto> steps = null,
         [Description("Replacement edges. Supply together with steps to rewire the graph.")] List<CreateWorkflowEdgeDto> edges = null,
         CancellationToken cancellationToken = default)
@@ -528,6 +537,12 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
 
         if (timeoutSeconds is not null)
             command.TimeoutSeconds = new UpdateProperty<int?> { Value = timeoutSeconds, IsUpdated = true };
+
+        if (inputSchema is not null)
+            command.InputSchema = new UpdateProperty<JsonObject> { Value = inputSchema, IsUpdated = true };
+
+        if (scheduleInput is not null)
+            command.ScheduleInput = new UpdateProperty<JsonNode> { Value = scheduleInput, IsUpdated = true };
 
         if (steps is not null)
         {

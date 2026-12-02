@@ -2,6 +2,7 @@ using Milvaion.Application.Dtos.WorkflowDtos;
 using Milvasoft.Components.CQRS.Query;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
+using System.Text.Json.Nodes;
 
 namespace Milvaion.Application.Features.Workflows.GetWorkflowRunDetail;
 
@@ -110,6 +111,7 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
             DurationMs = run.DurationMs,
             TriggerReason = run.TriggerReason,
             ScheduledAt = run.ScheduledAt,
+            Input = run.Input == null ? null : JsonNode.Parse(run.Input),
             Error = run.Error,
             StepRuns = stepDtos,
             Steps = workflow?.Definition?.Steps?.Select(s => new WorkflowStepDto

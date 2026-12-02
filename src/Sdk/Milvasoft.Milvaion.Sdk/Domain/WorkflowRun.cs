@@ -71,6 +71,12 @@ public class WorkflowRun : CreationAuditableEntity<Guid>, IProjectScoped
     public string TriggerReason { get; set; }
 
     /// <summary>
+    /// Input of the run, as JSON. Expressions read it as <c>input</c>. Null when the run has none.
+    /// </summary>
+    [Column(TypeName = "jsonb")]
+    public string Input { get; set; }
+
+    /// <summary>
     /// Error message if the workflow failed.
     /// </summary>
     public string Error { get; set; }

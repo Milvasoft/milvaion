@@ -35,6 +35,16 @@ public sealed class CreateWorkflowCommandValidator : AbstractValidator<CreateWor
                 .When(s => s.NodeType == WorkflowNodeType.Task)
                 .WithMessage("Task nodes must have a Job.");
         });
+        RuleFor(x => x.InputSchema).Custom((schema, context) =>
+        {
+            var errors = WorkflowInputSchema.CheckSchema(schema);
+
+            // A schema that is not valid cannot check anything.
+            if (errors.Count == 0 && (context.InstanceToValidate.ScheduleInput != null || !string.IsNullOrWhiteSpace(context.InstanceToValidate.CronExpression)))
+                errors.AddRange(WorkflowInputSchema.Validate(schema, context.InstanceToValidate.ScheduleInput).Select(e => $"ScheduleInput: {e}"));
+
+            errors.ForEach(context.AddFailure);
+        });
         RuleFor(x => x.Steps).Custom((steps, context) =>
         {
             foreach (var error in WorkflowDefinitionRules.Validate(steps, context.InstanceToValidate.Edges))

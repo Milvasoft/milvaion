@@ -120,6 +120,18 @@ Condition steps additionally have a **Condition Expression** field (see [Conditi
 
 ---
 
+## Run Input
+
+A run can have an **input**: JSON that is passed when it is triggered and that expressions read as `input`. It is stored with the run.
+
+The workflow's `inputSchema` is a JSON Schema the input must match. Supported keywords: `type`, `properties`, `required`, `additionalProperties`, `items`, `enum`, `const`, `pattern`, `minLength`, `maxLength`, `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `minItems`, `maxItems`, `uniqueItems`, `minProperties`, `maxProperties`, and annotations such as `title` and `default` (which is not applied). Any other keyword is rejected on save. Without a schema every JSON value is accepted.
+
+- **Manual trigger and MCP:** `input` of the trigger request, also with `executeAt`.
+- **Cron schedule:** the workflow's `scheduleInput`. It is checked when the schedule, its input or the schema is saved.
+- An input that does not match is rejected; the message names the fields, never the values. The largest input is 256 KB. A missing input counts as `{}` for the check.
+
+---
+
 ## Step Keys and Input
 
 Every step has a **key**: 1 to 50 lowercase letters, digits and underscores, starting with a letter, unique in the workflow. Expressions name steps by it. A new step sent without a key gets one made from its name; an existing step must be sent with its key.
@@ -325,11 +337,12 @@ Content-Type: application/json
 {
   "workflowId": "0195f0c2-...",
   "reason": "Publish post 42",
+  "input": { "postId": 42 },
   "stepJobData": { "<stepId>": "{\"postId\": 42}" }
 }
 ```
 
-`stepJobData` is optional: per-step job data for this run, merged on top of the job's and the step's own data. It is applied after the step's input. Each value must be a JSON object; anything else is rejected, and fails the step if an older run still holds it.
+`input` is the [run input](#run-input). `stepJobData` is optional: per-step job data for this run, merged on top of the job's and the step's own data. It is applied after the step's input. Each value must be a JSON object; anything else is rejected, and fails the step if an older run still holds it.
 
 ### Scheduled Run (Once, at a Given Time)
 

@@ -671,6 +671,38 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
     }
 
     [Fact]
+    public async Task TriggerWorkflow_WithInput_ShouldCheckAndStoreIt()
+    {
+        await InitializeAsync();
+        var client = await GetClient();
+        var job = await SeedScheduledJobAsync($"InputJob_{Guid.CreateVersion7():N}");
+
+        var created = await (await client.PostAsJsonAsync("/api/v1/workflows/workflow", new CreateWorkflowCommand
+        {
+            Name = "Input Workflow",
+            InputSchema = JsonNode.Parse("""{"type":"object","required":["id"],"properties":{"id":{"type":"integer"}}}""").AsObject(),
+            Steps = [new CreateWorkflowStepDto { TempId = "a", Key = "a", StepName = "A", NodeType = WorkflowNodeType.Task, JobId = job.Id, Input = new JsonObject { ["x"] = "{{ input.id }}" } }],
+        })).Content.ReadFromJsonAsync<Response<Guid>>();
+
+        created!.IsSuccess.Should().BeTrue();
+
+        foreach (var bad in new JsonNode[] { null, new JsonObject(), new JsonObject { ["id"] = "private" } })
+        {
+            var rejected = await (await client.PostAsJsonAsync("/api/v1/workflows/workflow/trigger", new { workflowId = created.Data, input = bad })).Content.ReadFromJsonAsync<Response<TriggerWorkflowResponse>>();
+
+            rejected!.IsSuccess.Should().BeFalse();
+            rejected.Messages.Should().ContainSingle().Which.Message.Should().Contain("input.id").And.NotContain("private");
+        }
+
+        var triggered = await (await client.PostAsJsonAsync("/api/v1/workflows/workflow/trigger", new { workflowId = created.Data, input = new { id = 7 } })).Content.ReadFromJsonAsync<Response<TriggerWorkflowResponse>>();
+
+        triggered!.IsSuccess.Should().BeTrue();
+
+        var run = JsonDocument.Parse(await client.GetStringAsync($"/api/v1/workflows/runs/run?RunId={triggered.Data.Id}")).RootElement.GetProperty("data");
+        run.GetProperty("input").GetProperty("id").GetInt32().Should().Be(7);
+    }
+
+    [Fact]
     public async Task PreviewExpression_ShouldReturnValueTypeOrError()
     {
         await InitializeAsync();

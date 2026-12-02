@@ -1,5 +1,6 @@
 using Milvaion.Application.Dtos.WorkflowDtos;
 using Milvasoft.Components.CQRS.Command;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace Milvaion.Application.Features.Workflows.TriggerWorkflow;
@@ -27,6 +28,11 @@ public record TriggerWorkflowCommand : ICommand<TriggerWorkflowResponse>
     public Dictionary<Guid, string> StepJobData { get; set; }
 
     /// <summary>
+    /// Input of the run. Checked against the workflow's input schema; expressions read it as <c>input</c>.
+    /// </summary>
+    public JsonNode Input { get; set; }
+
+    /// <summary>
     /// Time (UTC) to start the run at. Null starts it right away. A scheduled run stays Pending until then,
     /// and can be moved with the reschedule endpoint or cancelled like any other run.
     /// </summary>
@@ -37,4 +43,8 @@ public record TriggerWorkflowCommand : ICommand<TriggerWorkflowResponse>
     /// </summary>
     [JsonIgnore]
     public bool ShouldLogActivity { get; set; } = true;
+
+    /// <inheritdoc/>
+    /// <remarks>Without the input and the job data, which are not for logs.</remarks>
+    public override string ToString() => $"{nameof(TriggerWorkflowCommand)} {{ WorkflowId = {WorkflowId} }}";
 }

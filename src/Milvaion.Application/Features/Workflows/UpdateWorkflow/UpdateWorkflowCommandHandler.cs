@@ -6,6 +6,7 @@ using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Helpers;
 using Milvasoft.Interception.Ef.Transaction;
 using Milvasoft.Interception.Interceptors.Logging;
+using System.Text.Json.Nodes;
 
 namespace Milvaion.Application.Features.Workflows.UpdateWorkflow;
 
@@ -138,6 +139,9 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
             workflow.CronExpression = newCronExpression;
         }
 
+        if (request.ScheduleInput.IsUpdated)
+            workflow.ScheduleInput = request.ScheduleInput.Value?.ToJsonString();
+
         workflow.Versions ??= [];
 
         // Jobs are needed both to validate a supplied definition and to label the snapshot's steps. Loading the
@@ -219,6 +223,15 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
                 Steps = workflow.Definition?.Steps ?? [],
                 Edges = workflow.Definition?.Edges ?? [],
             };
+        }
+
+        // Checked when the schedule, its input or the schema changes; other edits must not fail because of it.
+        if (workflow.CronExpression != null && (request.CronExpression.IsUpdated || request.ScheduleInput.IsUpdated || request.InputSchema.IsUpdated))
+        {
+            var inputErrors = WorkflowInputSchema.Validate(workflow.Definition?.InputSchema, workflow.ScheduleInput == null ? null : JsonNode.Parse(workflow.ScheduleInput));
+
+            if (inputErrors.Count > 0)
+                return Response<Guid>.Error(default, $"The input of the schedule is not valid. {string.Join(' ', inputErrors)}");
         }
 
         // Occurrences of removed steps stay: they are the history of past runs.

@@ -2370,7 +2370,7 @@
             <param name="cancellationToken"></param>
             <returns>Paged workflow run list with the total count.</returns>
         </member>
-        <member name="M:Milvaion.Api.Mcp.MilvaionOpsTools.TriggerWorkflowAsync(System.Guid,System.String,System.Nullable{System.DateTime},System.Collections.Generic.Dictionary{System.Guid,System.String},System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Api.Mcp.MilvaionOpsTools.TriggerWorkflowAsync(System.Guid,System.String,System.Nullable{System.DateTime},System.Collections.Generic.Dictionary{System.Guid,System.String},System.Text.Json.Nodes.JsonNode,System.Threading.CancellationToken)">
             <summary>
             Triggers a workflow run immediately.
             </summary>
@@ -2449,7 +2449,7 @@
             <returns>Id of the deleted workflow.</returns>
             <exception cref="T:ModelContextProtocol.McpException">Thrown when the workflow could not be deleted.</exception>
         </member>
-        <member name="M:Milvaion.Api.Mcp.MilvaionOpsTools.CreateWorkflowAsync(System.String,System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto},System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowEdgeDto},System.String,System.String,System.String,Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowFailureStrategy,System.Int32,System.Int32,System.Nullable{System.Int32},System.Boolean,System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Api.Mcp.MilvaionOpsTools.CreateWorkflowAsync(System.String,System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto},System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowEdgeDto},System.String,System.String,System.String,Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowFailureStrategy,System.Int32,System.Int32,System.Nullable{System.Int32},System.Boolean,System.Text.Json.Nodes.JsonObject,System.Text.Json.Nodes.JsonNode,System.Threading.CancellationToken)">
             <summary>
             Creates a workflow with its step graph.
             </summary>
@@ -2481,7 +2481,7 @@
             <returns>Id of the updated workflow.</returns>
             <exception cref="T:ModelContextProtocol.McpException">Thrown when the workflow could not be updated.</exception>
         </member>
-        <member name="M:Milvaion.Api.Mcp.MilvaionOpsTools.UpdateWorkflowAsync(System.Guid,System.String,System.String,System.String,System.String,System.Nullable{Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowFailureStrategy},System.Nullable{System.Int32},System.Nullable{System.Int32},System.Nullable{System.Int32},System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto},System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowEdgeDto},System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Api.Mcp.MilvaionOpsTools.UpdateWorkflowAsync(System.Guid,System.String,System.String,System.String,System.String,System.Nullable{Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowFailureStrategy},System.Nullable{System.Int32},System.Nullable{System.Int32},System.Nullable{System.Int32},System.Text.Json.Nodes.JsonObject,System.Text.Json.Nodes.JsonNode,System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto},System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowEdgeDto},System.Threading.CancellationToken)">
             <summary>
             Updates a workflow. Only the arguments that are supplied are changed.
             </summary>
@@ -2906,6 +2906,18 @@
             <remarks>Intentionally empty: putting the trigger back on tables without seed data would reintroduce the bug.</remarks>
         </member>
         <member name="M:Milvaion.Api.Migrations._20261202125222_LimitSeedProtectionToSeededTables.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261202214831_AddWorkflowRunInput">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202214831_AddWorkflowRunInput.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202214831_AddWorkflowRunInput.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202214831_AddWorkflowRunInput.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

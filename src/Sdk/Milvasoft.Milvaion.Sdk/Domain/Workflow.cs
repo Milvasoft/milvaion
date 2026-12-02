@@ -83,6 +83,12 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
     public string CronExpression { get; set; }
 
     /// <summary>
+    /// Input of the runs the cron scheduler starts, as JSON. Null when they have none.
+    /// </summary>
+    [Column(TypeName = "jsonb")]
+    public string ScheduleInput { get; set; }
+
+    /// <summary>
     /// Timestamp of the last time the workflow was triggered by the cron scheduler.
     /// Used to calculate the next scheduled run.
     /// </summary>
@@ -140,6 +146,7 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
             TimeoutSeconds = w.TimeoutSeconds,
             Version = w.Version,
             CronExpression = w.CronExpression,
+            ScheduleInput = w.ScheduleInput,
             LastScheduledRunAt = w.LastScheduledRunAt,
             CreationDate = w.CreationDate,
             CreatorUserName = w.CreatorUserName,
@@ -161,6 +168,7 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
             TimeoutSeconds = w.TimeoutSeconds,
             Version = w.Version,
             CronExpression = w.CronExpression,
+            ScheduleInput = w.ScheduleInput,
             LastScheduledRunAt = w.LastScheduledRunAt,
             CreationDate = w.CreationDate,
             CreatorUserName = w.CreatorUserName,
@@ -172,6 +180,7 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
             Id = w.Id,
             ProjectId = w.ProjectId,
             CronExpression = w.CronExpression,
+            ScheduleInput = w.ScheduleInput,
             LastScheduledRunAt = w.LastScheduledRunAt,
         };
     }

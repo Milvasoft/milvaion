@@ -71,6 +71,11 @@ public record UpdateWorkflowCommand : ICommand<Guid>
     public UpdateProperty<string> CronExpression { get; set; }
 
     /// <summary>
+    /// Input of the runs the cron schedule starts.
+    /// </summary>
+    public UpdateProperty<JsonNode> ScheduleInput { get; set; }
+
+    /// <summary>
     /// Steps of this workflow. When sent with <c>isUpdated</c> true, replaces all existing steps, and
     /// <see cref="Edges"/> must be sent as well.
     /// TempId can be an existing step's real GUID (preserved) or a temporary string (new step gets a new GUID).

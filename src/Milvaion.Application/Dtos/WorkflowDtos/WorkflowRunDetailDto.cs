@@ -1,4 +1,5 @@
 using Milvasoft.Attributes.Annotations;
+using System.Text.Json.Nodes;
 
 namespace Milvaion.Application.Dtos.WorkflowDtos;
 
@@ -58,6 +59,11 @@ public class WorkflowRunDetailDto : MilvaionBaseDto<Guid>
     /// Time (UTC) a run triggered for later starts at; null for a run that started right away.
     /// </summary>
     public DateTime? ScheduledAt { get; set; }
+
+    /// <summary>
+    /// Input of the run; null when it has none.
+    /// </summary>
+    public JsonNode Input { get; set; }
 
     /// <summary>
     /// Error message.

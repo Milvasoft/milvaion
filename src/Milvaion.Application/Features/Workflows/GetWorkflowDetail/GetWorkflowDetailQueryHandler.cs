@@ -2,6 +2,7 @@ using Milvaion.Application.Dtos.WorkflowDtos;
 using Milvasoft.Components.CQRS.Query;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
+using System.Text.Json.Nodes;
 
 namespace Milvaion.Application.Features.Workflows.GetWorkflowDetail;
 
@@ -46,6 +47,7 @@ public class GetWorkflowDetailQueryHandler(IMilvaionRepositoryBase<Workflow> wor
             TimeoutSeconds = workflow.TimeoutSeconds,
             Version = workflow.Version,
             CronExpression = workflow.CronExpression,
+            ScheduleInput = workflow.ScheduleInput == null ? null : JsonNode.Parse(workflow.ScheduleInput),
             LastScheduledRunAt = workflow.LastScheduledRunAt,
             WorkflowVersions = workflow.Versions?.OrderByDescending(i => i.Version).ToList(),
             AuditInfo = new AuditDto<Guid>(workflow),

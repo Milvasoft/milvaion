@@ -118,6 +118,7 @@ public class GetWorkflowRunAnalysisQueryHandler(IMilvaionRepositoryBase<Workflow
             EndTime = run.EndTime,
             DurationMs = run.DurationMs,
             TriggerReason = run.TriggerReason,
+            Input = Truncate(run.Input, request.MaxOutputLength),
             Error = run.Error,
             Steps = steps,
             FailedSteps = failed,

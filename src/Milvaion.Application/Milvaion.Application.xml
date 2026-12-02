@@ -5519,6 +5519,11 @@
             Cron expression for automatic recurring execution.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.ScheduleInput">
+            <summary>
+            Input of the runs the cron schedule starts.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.LastScheduledRunAt">
             <summary>
             Last time the workflow was triggered by cron scheduler.
@@ -5793,6 +5798,11 @@
             Why the run started.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunAnalysisDto.Input">
+            <summary>
+            Input of the run as JSON, cut to the requested length; null when it has none.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunAnalysisDto.Error">
             <summary>
             Run level error, when the orchestrator itself failed rather than a step.
@@ -5981,6 +5991,11 @@
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.ScheduledAt">
             <summary>
             Time (UTC) a run triggered for later starts at; null for a run that started right away.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.Input">
+            <summary>
+            Input of the run; null when it has none.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.Error">
@@ -10378,6 +10393,11 @@
             Null means the workflow is only triggered manually.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.ScheduleInput">
+            <summary>
+            Input of the runs the cron schedule starts. Checked against <see cref="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.InputSchema"/>.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.Steps">
             <summary>
             Steps to include in this workflow.
@@ -10836,6 +10856,11 @@
             Takes highest priority — overrides base data, design-time step override, and global job data.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.Input">
+            <summary>
+            Input of the run. Checked against the workflow's input schema; expressions read it as <c>input</c>.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.ExecuteAt">
             <summary>
             Time (UTC) to start the run at. Null starts it right away. A scheduled run stays Pending until then,
@@ -10846,6 +10871,10 @@
             <summary>
             Indicates whether this workflow trigger should be logged as a user activity by <see cref="T:Milvaion.Application.Utils.Aspects.UserActivityLogAspect.UserActivityLogInterceptor"/>.
             </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.ToString">
+            <inheritdoc/>
+            <remarks>Without the input and the job data, which are not for logs.</remarks>
         </member>
         <member name="T:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommandHandler">
             <summary>
@@ -10933,6 +10962,11 @@
             <summary>
             Cron expression for automatic recurring execution (6-part format: second minute hour day month dayOfWeek).
             Null or empty means manual-only trigger.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.ScheduleInput">
+            <summary>
+            Input of the runs the cron schedule starts.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.Steps">
@@ -15908,14 +15942,16 @@
             <param name="runId">Id of the run.</param>
             <param name="startedAt">When the run started.</param>
             <param name="steps">Data of a step by its key; null for a key that does not exist.</param>
+            <param name="input">Input of the run as JSON; null when it has none.</param>
         </member>
-        <member name="M:Milvaion.Application.Workflows.WorkflowExpressionContext.#ctor(System.Guid,System.Nullable{System.DateTime},System.Func{System.String,Milvaion.Application.Workflows.WorkflowStepData})">
+        <member name="M:Milvaion.Application.Workflows.WorkflowExpressionContext.#ctor(System.Guid,System.Nullable{System.DateTime},System.Func{System.String,Milvaion.Application.Workflows.WorkflowStepData},System.String)">
             <summary>
             The data expressions of a run are evaluated against.
             </summary>
             <param name="runId">Id of the run.</param>
             <param name="startedAt">When the run started.</param>
             <param name="steps">Data of a step by its key; null for a key that does not exist.</param>
+            <param name="input">Input of the run as JSON; null when it has none.</param>
         </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowExpressionContext.For(Milvaion.Application.Workflows.Expressions.ExpressionTemplate)">
             <summary>
@@ -15932,6 +15968,30 @@
             The closest Task steps before a step, in edge order. Other nodes have no result of their own, so they are looked
             through.
             </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowInputSchema">
+            <summary>
+            The JSON Schema of a run's input. A subset of JSON Schema: keywords outside of it are rejected when the schema is saved,
+            so that nothing in a schema goes unchecked.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowInputSchema.MaxInputBytes">
+            <summary>
+            Largest input of a run, in bytes.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowInputSchema.CheckSchema(System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            Checks a schema.
+            </summary>
+            <returns>One message per problem, naming the place in the schema.</returns>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowInputSchema.Validate(System.Text.Json.Nodes.JsonObject,System.Text.Json.Nodes.JsonNode)">
+            <summary>
+            Checks the input of a run. The messages name fields, never values.
+            </summary>
+            <param name="schema">The workflow's input schema; null when it has none.</param>
+            <param name="input">The input; null when the run has none, which counts as an empty object.</param>
         </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowJson">
             <summary>
@@ -16080,7 +16140,7 @@
         <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.DefaultPort">
             <summary>Output port of a Switch node when no case matches.</summary>
         </member>
-        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.Plan(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvaion.Application.Workflows.WorkflowTaskState},System.DateTime)">
+        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.Plan(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvaion.Application.Workflows.WorkflowTaskState},System.DateTime,System.String)">
             <summary>
             Plans a run.
             </summary>
@@ -16090,8 +16150,9 @@
             <param name="edges">Edges of the run's version of the workflow.</param>
             <param name="tasks">States of the Task steps. A failed step that will be retried must not be Failed here.</param>
             <param name="now">Current time (UTC).</param>
+            <param name="input">Input of the run as JSON; null when it has none.</param>
         </member>
-        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.CreateContext(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvaion.Application.Workflows.WorkflowTaskState},System.Func{System.Guid,System.Nullable{Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStepStatus}})">
+        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.CreateContext(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvaion.Application.Workflows.WorkflowTaskState},System.Func{System.Guid,System.Nullable{Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStepStatus}},System.String)">
             <summary>
             What expressions of a run can read.
             </summary>
@@ -16100,6 +16161,7 @@
             <param name="steps">Steps of the run's version of the workflow.</param>
             <param name="tasks">States of the Task steps.</param>
             <param name="nodeStatus">Status of a node that runs no job.</param>
+            <param name="input">Input of the run as JSON; null when it has none.</param>
         </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.ChecksFailureOf(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition,System.String)">
             <summary>
