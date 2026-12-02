@@ -218,6 +218,9 @@ export function renameStepInText(text, from, to) {
   return result + text.slice(copied)
 }
 
+/** Does an expression in the text read the step? */
+export const readsStep = (text, key) => renameStepInText(text, key, `${key}_`) !== text
+
 /** The same for every string in a JSON value. The value itself comes back when nothing changed. */
 export function renameStepInValue(value, from, to) {
   if (typeof value === 'string') return renameStepInText(value, from, to)

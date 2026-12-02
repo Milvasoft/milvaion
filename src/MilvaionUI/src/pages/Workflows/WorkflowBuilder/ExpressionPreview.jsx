@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import Icon from '../../../components/Icon'
 import useExpressionPreview from './useExpressionPreview'
-import { expressionStrings, hasExpression } from './expressions'
+import { expressionStrings, hasExpression, readsStep } from './expressions'
 
 const MAX_PREVIEWS = 10
 const MAX_VALUE = 300
@@ -20,17 +20,21 @@ const problems = {
 
 function Row({ template, context, path = null }) {
   // Only the steps the text mentions are sent; a step result can be large.
-  const contextJson = useMemo(() => JSON.stringify({
+  const contextJson = useMemo(() => context && JSON.stringify({
     ...context,
     steps: Object.fromEntries(Object.entries(context.steps).filter(([key]) => template.includes(key))),
+    missing: undefined,
   }), [context, template])
+
+  // Not the fault of the expression, so it is said beside the error.
+  const missing = context?.missing.filter(key => readsStep(template, key)) ?? []
 
   const preview = useExpressionPreview(template, contextJson)
 
   return (
     <div className={`wfb-preview wfb-preview--${preview.state}`}>
       {path && <code className="wfb-preview-path">{path}</code>}
-      {preview.state === 'loading' && <span className="wfb-preview-note">Evaluating…</span>}
+      {preview.state === 'loading' && <span className="wfb-preview-note">{context ? 'Evaluating…' : 'Loading the last run…'}</span>}
       {preview.state === 'value' && (
         <>
           <span className="wfb-preview-value">{valueText(preview.value)}</span>
@@ -39,6 +43,9 @@ function Row({ template, context, path = null }) {
       )}
       {preview.state === 'error' && (
         <span className="wfb-preview-note"><Icon name="error" size={13} /> {preview.message}</span>
+      )}
+      {preview.state === 'error' && missing.length > 0 && (
+        <span className="wfb-preview-note">No data of {missing.join(', ')} in the last run.</span>
       )}
       {problems[preview.state] && (
         <span className="wfb-preview-note"><Icon name="cloud_off" size={13} /> {problems[preview.state]}</span>
@@ -52,7 +59,7 @@ function Row({ template, context, path = null }) {
  * expressions.
  *
  * @param {string} template
- * @param {{run?: object, steps: object}} context
+ * @param {{run?: object, steps: object, missing: string[]}|null} context Null while the last run is loading.
  */
 export function TemplatePreview({ template, context }) {
   return hasExpression(template) ? <Row template={template} context={context} /> : null

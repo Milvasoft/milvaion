@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   ALL, appendRule, expressionStrings, fieldExpression, fieldName, hasExpression, insertIntoJson, insertReference,
-  isSingleExpression, literalText, renameStepInJson, renameStepInText, renameStepInValue, ruleText,
+  isSingleExpression, literalText, readsStep, renameStepInJson, renameStepInText, renameStepInValue, ruleText,
 } from './expressions'
 
 describe('building references', () => {
@@ -87,6 +87,11 @@ describe('renaming a step', () => {
     ['{{ steps.a.result', '{{ steps.b.result'],
     ["{{ '{{' }}name steps.a", "{{ '{{' }}name steps.a"],
   ])('%s', (text, expected) => expect(renameStepInText(text, 'a', 'b')).toBe(expected))
+
+  it('knows which steps a text reads', () => {
+    expect(readsStep('{{ steps.a.status }}', 'a')).toBe(true)
+    expect(readsStep("{{ steps.ab.status == 'steps.a' }}", 'a')).toBe(false)
+  })
 
   it('reaches every string of a value, and returns the value itself when nothing changed', () => {
     const value = { x: ['{{ steps.a.result }}', 1, null], y: { z: 'plain' } }

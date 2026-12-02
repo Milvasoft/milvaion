@@ -66,12 +66,18 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
   // What the expressions of this step can read: the results of the steps before it in the last
   // run, and that run. Steps that did not run are left out, so nothing stands in for them.
   const previewContext = useMemo(() => {
+    if (workflowId && !sample.run && (sample.state === 'idle' || sample.state === 'loading')) return null
+
     const steps = {}
+    const missing = []
 
     for (const other of upstream) {
       const stepRun = sample.results.get(other.tempId)
 
-      if (!stepRun) continue
+      if (!stepRun) {
+        missing.push(other.key)
+        continue
+      }
 
       steps[other.key] = {
         result: parseResult(stepRun.outputData).value,
@@ -80,8 +86,8 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
       }
     }
 
-    return { ...(sample.run ? { run: { id: sample.run.id, startedAt: sample.run.startTime } } : {}), steps }
-  }, [upstream, sample.results, sample.run])
+    return { ...(sample.run ? { run: { id: sample.run.id, startedAt: sample.run.startTime } } : {}), steps, missing }
+  }, [upstream, workflowId, sample.results, sample.run, sample.state])
 
   const [inputOpen, setInputOpen] = useLocalStorageState('milvaion.workflowBuilder.inputOpen', true)
   const [outputOpen, setOutputOpen] = useLocalStorageState('milvaion.workflowBuilder.outputOpen', true)
