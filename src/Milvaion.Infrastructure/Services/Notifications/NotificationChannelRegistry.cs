@@ -44,7 +44,8 @@ public sealed class NotificationChannelRegistry(IServiceScopeFactory scopeFactor
 
         var dbContext = scope.ServiceProvider.GetRequiredService<MilvaionDbContext>();
 
-        var rows = await dbContext.NotificationChannels.AsNoTracking().OrderBy(c => c.Name).ToListAsync(cancellationToken);
+        // Loaded by whichever request comes first, but for every project.
+        var rows = await dbContext.NotificationChannels.IgnoreQueryFilters([MilvaionDbContext.ProjectFilterName]).AsNoTracking().OrderBy(c => c.Name).ToListAsync(cancellationToken);
 
         return [.. rows.Select(Resolve)];
     }

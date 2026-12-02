@@ -15,8 +15,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Milvaion.Api.Migrations;
 
 [DbContext(typeof(MilvaionDbContext))]
-[Migration("20261202170000_AddNotificationChannels")]
-partial class _20261202170000_AddNotificationChannels
+[Migration("20261202205556_AddIdentityAndNotifications")]
+partial class _20261202205556_AddIdentityAndNotifications
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

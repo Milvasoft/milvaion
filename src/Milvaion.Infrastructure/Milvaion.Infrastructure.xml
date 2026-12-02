@@ -1244,6 +1244,12 @@
             <param name="configuration">Configuration</param>
             <returns>Service collection for chaining</returns>
         </member>
+        <member name="M:Milvaion.Infrastructure.InfraServiceCollectionExtensions.AddWebhookClient(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String)">
+            <summary>
+            Adds the HTTP client of a channel: short timeout, no redirects, limited answer size. The addresses carry keys, so
+            the requests are kept out of the HttpClient logs.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.InfraServiceCollectionExtensions.AddRedisStorage(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
             <summary>
             Registers Redis services for job scheduling.
@@ -1929,6 +1935,21 @@
             <param name="cancellationToken">A token to cancel the operation.</param>
             <returns>The result of the send operation.</returns>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Alerting.AlertChannelBase`1.TypeName(Milvaion.Domain.Enums.AlertType,Milvaion.Application.Dtos.AlertingDtos.AlertPayload)">
+            <summary>
+            What to show as the type.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Alerting.AlertChannelBase`1.LinksOf(Milvaion.Application.Dtos.AlertingDtos.AlertPayload)">
+            <summary>
+            The links of a message that is not an alert, for channels that do not show the action link. Absolute web addresses only.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Alerting.AlertChannelBase`1.IsWebAddress(System.String)">
+            <summary>
+            True for an absolute http or https address.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.Services.Alerting.AlertChannelBase`1.GetSeverityColor(Milvaion.Application.Dtos.AlertingDtos.AlertSeverity)">
             <summary>
             Gets the severity color for visual indicators.
@@ -1952,7 +1973,7 @@
             Initializes a new instance of the <see cref="T:Milvaion.Infrastructure.Services.Alerting.AlertNotifier"/> class.
             </remarks>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Alerting.AlertNotifier.#ctor(Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AlertingOptions},System.Collections.Generic.IEnumerable{Milvaion.Application.Interfaces.IAlertChannel},System.Lazy{Milvasoft.Core.Abstractions.IMilvaLogger},Milvaion.Application.Interfaces.ISettingsProvider)">
+        <member name="M:Milvaion.Infrastructure.Services.Alerting.AlertNotifier.#ctor(Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AlertingOptions},System.Collections.Generic.IEnumerable{Milvaion.Application.Interfaces.IAlertChannel},System.Lazy{Milvasoft.Core.Abstractions.IMilvaLogger},Milvaion.Application.Interfaces.ISettingsProvider,Milvaion.Application.Interfaces.INotificationChannelRegistry)">
             <summary>
             Orchestrates sending alerts through multiple configured channels.
             All operations are designed to be non-blocking and resource-efficient.
@@ -1982,6 +2003,16 @@
             <summary>
             The runtime rule for an alert, or null when the settings have not been seeded yet or carry
             no entry for it - in which case the caller falls back to appsettings.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Alerting.AlertNotifier.GetDeliveryRoutes(Milvaion.Domain.Enums.AlertType)">
+            <summary>
+            The routes of the alert plus the panel, which shows every enabled alert.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Alerting.AlertNotifier.SendToPanelChannelAsync(System.String,Milvaion.Domain.Enums.AlertType,Milvaion.Application.Dtos.AlertingDtos.AlertPayload,System.Threading.CancellationToken)">
+            <summary>
+            Sends through a channel added in the panel.
             </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Alerting.Channels.CrewhallAlertChannel">
@@ -2016,7 +2047,7 @@
             Reads only Crewhall's error code; the rest of the body is not repeated.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Alerting.Channels.CrewhallAlertChannel.CreateButtons(System.String)">
+        <member name="M:Milvaion.Infrastructure.Services.Alerting.Channels.CrewhallAlertChannel.CreateButtons(Milvaion.Application.Dtos.AlertingDtos.AlertPayload)">
             <summary>
             Crewhall accepts only absolute button addresses; a relative link (no MilvaionAppUrl configured) is left out.
             </summary>
@@ -2092,6 +2123,14 @@
             Initializes a new instance of the <see cref="T:Milvaion.Infrastructure.Services.Alerting.Channels.InternalNotificationAlertChannel"/> class.
             </remarks>
         </member>
+        <member name="P:Milvaion.Infrastructure.Services.Alerting.Channels.InternalNotificationAlertChannel.IsEnabled">
+            <summary>
+            The panel is always on, whatever the configuration says.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Alerting.Channels.InternalNotificationAlertChannel.CanSend">
+            <inheritdoc/>
+        </member>
         <member name="P:Milvaion.Infrastructure.Services.Alerting.Channels.InternalNotificationAlertChannel.ChannelName">
             <inheritdoc/>
         </member>
@@ -2149,6 +2188,69 @@
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Alerting.Channels.TeamsAlertChannel.SendCoreAsync(Milvaion.Domain.Enums.AlertType,Milvaion.Application.Dtos.AlertingDtos.AlertPayload,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Approvals.ApprovalLinkService">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.Approvals.IApprovalLinkService"/>
+            <remarks>
+            Token: base64url of version (1), approval id (16), token id (16), expiry in Unix seconds (8), length of the channel (1),
+            channel and address (UTF-8), a dot, and base64url of the HMAC-SHA256 of those bytes. The key is derived from the api key secret for this purpose only.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Approvals.ApprovalLinkService.#ctor(Milvaion.Application.Utils.Models.Options.MilvaionConfig,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AlertingOptions},Milvaion.Application.Interfaces.Approvals.IApprovalRecordStore,Milvaion.Application.Interfaces.Approvals.IApproverRoleChecker,System.TimeProvider)">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.Approvals.IApprovalLinkService"/>
+            <remarks>
+            Token: base64url of version (1), approval id (16), token id (16), expiry in Unix seconds (8), length of the channel (1),
+            channel and address (UTF-8), a dot, and base64url of the HMAC-SHA256 of those bytes. The key is derived from the api key secret for this purpose only.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Approvals.ApprovalLinkService.CreateUrl(System.Guid,System.String,System.String,System.DateTime)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Approvals.ApprovalLinkService.ViewAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Approvals.ApprovalLinkService.OpenAsync(System.String,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Approvals.ApprovalLinkService.RespondAsUserAsync(System.String,System.Int32,System.String,Milvaion.Application.Interfaces.Approvals.ApprovalAnswer,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Approvals.ApprovalLinkService.RespondAsLinkAsync(System.String,Milvaion.Application.Interfaces.Approvals.ApprovalAnswer,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Approvals.ApprovalLinkService.FindUsableAsync(System.String,System.Threading.CancellationToken)">
+            <summary>The link and its approval. The record is null when the link cannot be used (any more).</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Approvals.ApprovalLinkService.Read(System.String)">
+            <summary>Reads a token. Null unless it is signed by this installation and has not expired.</summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Approvals.NoApprovalRecordStore">
+            <summary>
+            Used until the workflow engine registers its store: there are no approvals, so no link can be used.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Approvals.NoApprovalRecordStore.FindAsync(System.Guid,System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Approvals.NoApprovalRecordStore.TryRespondAsync(Milvaion.Application.Interfaces.Approvals.ApprovalDecision,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Approvals.ApproverRoleChecker">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.Approvals.IApproverRoleChecker"/>
+            <remarks>
+            Reads the stored roles rather than the claims of the request: claims hold permissions only. The stored roles of external
+            users are refreshed from the provider when they sign in.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Approvals.ApproverRoleChecker.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Microsoft.Extensions.Options.IOptionsMonitor{Milvaion.Application.Utils.Models.Options.ProjectsOptions})">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.Approvals.IApproverRoleChecker"/>
+            <remarks>
+            Reads the stored roles rather than the claims of the request: claims hold permissions only. The stored roles of external
+            users are refreshed from the provider when they sign in.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Approvals.ApproverRoleChecker.HoldsAnyAsync(System.Int32,System.Collections.Generic.IReadOnlyCollection{System.String},System.Nullable{System.Int32},System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.DeveloperService">
@@ -2292,7 +2394,7 @@
             permission claims the authorization stack matches on.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},Milvasoft.Caching.Redis.Accessor.IRedisAccessor,StackExchange.Redis.IConnectionMultiplexer)">
+        <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserRoleRelation},Milvasoft.Caching.Redis.Accessor.IRedisAccessor,StackExchange.Redis.IConnectionMultiplexer)">
             <summary>
             Maps an externally authenticated identity onto the local model. Identity and role membership come
             from the provider; the permission set of each role is owned in Milvaion. On sign-in this ensures
@@ -2351,6 +2453,12 @@
             claim stored the subject as the name, so a later token carrying the real one has to replace it.
             </summary>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.SyncRolesAsync(System.Int32,System.Collections.Generic.List{Milvaion.Domain.Role},System.Threading.CancellationToken)">
+            <summary>
+            Makes the stored roles of a user match the ones resolved for this sign-in, so a group the user left and a mapping
+            that was removed stop granting anything.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.GetMappedLocalRolesAsync(System.Collections.Generic.IReadOnlyCollection{System.String},System.Threading.CancellationToken)">
             <summary>
             Loads the local roles an explicit mapping grants. Provider-owned roles with the same name do not qualify, and a
@@ -2375,6 +2483,72 @@
         </member>
         <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.CachedClaim.#ctor(System.String,System.String)">
             <summary>Compact, serializable projection of a <see cref="T:System.Security.Claims.Claim"/> for the Redis claim cache.</summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Identity.IdentityProviderRegistry">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.IIdentityProviderRegistry"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Identity.IdentityProviderRegistry.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Utils.Models.Options.MilvaionConfig,Milvaion.Application.Interfaces.Secrets.ISecretCipher,StackExchange.Redis.IConnectionMultiplexer,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Identity.IdentityProviderRegistry})">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.IIdentityProviderRegistry"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Identity.IdentityProviderRegistry.LoadAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Identity.IdentityProviderTester">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.IIdentityProviderTester"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Identity.IdentityProviderTester.#ctor(System.Net.Http.IHttpClientFactory,Milvaion.Application.Interfaces.ILdapAuthenticator,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Identity.IdentityProviderTester})">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.IIdentityProviderTester"/>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Identity.IdentityProviderTester.HttpClientName">
+            <summary>Name of the HTTP client. It does not follow redirects and limits the size of the answer.</summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Identity.IdentityProviderTester.MaxResponseBytes">
+            <summary>Largest answer that is read.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Identity.IdentityProviderTester.TestAsync(Milvaion.Application.Interfaces.ResolvedIdentityProvider,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Identity.IdentityProviderTester.GetJsonAsync(System.String,System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Reads a JSON document. <c>Reached</c> is false unless the address answered 200; the document is null when the answer
+            is not JSON.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.InvalidatedCache`1">
+            <summary>
+            Keeps a value that is read from the database in memory. A change is announced to the other instances over Redis
+            pub/sub. The value also expires on its own, so an instance that missed the message catches up shortly afterwards.
+            </summary>
+            <param name="channel">Pub/sub channel of the announcements.</param>
+            <param name="redis"></param>
+            <param name="logger"></param>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.InvalidatedCache`1.#ctor(System.String,StackExchange.Redis.IConnectionMultiplexer,Microsoft.Extensions.Logging.ILogger)">
+            <summary>
+            Keeps a value that is read from the database in memory. A change is announced to the other instances over Redis
+            pub/sub. The value also expires on its own, so an instance that missed the message catches up shortly afterwards.
+            </summary>
+            <param name="channel">Pub/sub channel of the announcements.</param>
+            <param name="redis"></param>
+            <param name="logger"></param>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.InvalidatedCache`1.Logger">
+            <summary>Logger.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.InvalidatedCache`1.LoadAsync(System.Threading.CancellationToken)">
+            <summary>Reads the value.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.InvalidatedCache`1.GetAsync(System.Threading.CancellationToken)">
+            <summary>Returns the value. While it cannot be reloaded, the last known one stays in effect.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.InvalidatedCache`1.InvalidateAsync(System.Threading.CancellationToken)">
+            <summary>Drops the value here and on the other instances.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.InvalidatedCache`1.StartAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.InvalidatedCache`1.StopAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Kafka.KafkaClientFactory">
             <summary>
@@ -2584,14 +2758,10 @@
             failed result rather than throwing.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.LdapAuthenticator.#ctor(Milvaion.Application.Utils.Models.Options.MilvaionConfig)">
-            <summary>
-            Verifies credentials against LDAP/Active Directory by binding as the user, then reads the user's
-            attributes and group memberships for provisioning. A wrong password fails the bind and returns a
-            failed result rather than throwing.
-            </summary>
+        <member name="M:Milvaion.Infrastructure.Services.LdapAuthenticator.AuthenticateAsync(Milvaion.Application.Utils.Models.Options.LdapOptions,System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.LdapAuthenticator.AuthenticateAsync(System.String,System.String,System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.Services.LdapAuthenticator.TestAsync(Milvaion.Application.Utils.Models.Options.LdapOptions,System.TimeSpan,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.LdapAuthenticator.FormatBindName(System.String,System.String)">
@@ -2874,6 +3044,118 @@
             <summary>
             Deletes all of notifications belonging to the current user.
             </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Notifications.AlertChannelAdapter">
+            <summary>
+            Sends messages through an existing alert channel.
+            </summary>
+            <param name="name">Name of the channel.</param>
+            <param name="channel"></param>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.AlertChannelAdapter.#ctor(System.String,Milvaion.Application.Interfaces.IAlertChannel)">
+            <summary>
+            Sends messages through an existing alert channel.
+            </summary>
+            <param name="name">Name of the channel.</param>
+            <param name="channel"></param>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Notifications.AlertChannelAdapter.Name">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.AlertChannelAdapter.SendAsync(Milvaion.Application.Interfaces.NotificationMessage,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Notifications.HttpNotificationChannel">
+            <summary>
+            Base of the channels that post to an HTTP address themselves.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.HttpNotificationChannel.#ctor(System.String,System.Net.Http.IHttpClientFactory)">
+            <summary>
+            Base of the channels that post to an HTTP address themselves.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Notifications.HttpNotificationChannel.HttpClientName">
+            <summary>
+            Name of the HTTP client. It does not follow redirects, and its requests are kept out of the logs because addresses
+            carry keys.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Notifications.HttpNotificationChannel.Name">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.HttpNotificationChannel.SendAsync(Milvaion.Application.Interfaces.NotificationMessage,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.HttpNotificationChannel.CreateRequest(Milvaion.Application.Interfaces.NotificationMessage)">
+            <summary>Builds the request.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.HttpNotificationChannel.LinksOf(Milvaion.Application.Interfaces.NotificationMessage)">
+            <summary>The links of a message that can be opened: absolute web addresses only.</summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Notifications.NotificationChannelFactory">
+            <summary>
+            Builds the channel for the settings of a panel channel. The types that exist as alert channels use those.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelFactory.#ctor(System.Net.Http.IHttpClientFactory,System.Lazy{Milvasoft.Core.Abstractions.IMilvaLogger})">
+            <summary>
+            Builds the channel for the settings of a panel channel. The types that exist as alert channels use those.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelFactory.Create(Milvaion.Domain.Enums.NotificationChannelType,System.String,Milvaion.Application.Utils.Models.Options.NotificationChannelSettings)">
+            <summary>
+            Builds the channel.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.INotificationChannelRegistry"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Infrastructure.Services.Notifications.NotificationChannelFactory,System.Collections.Generic.IEnumerable{Milvaion.Application.Interfaces.IAlertChannel},StackExchange.Redis.IConnectionMultiplexer,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry})">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.INotificationChannelRegistry"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry.GetAllAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry.FindAsync(System.String,System.Nullable{System.Int32},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry.LoadAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Notifications.TelegramNotificationChannel">
+            <summary>
+            Sends messages with a Telegram bot. The bot token is part of the address.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.TelegramNotificationChannel.#ctor(System.String,Milvaion.Application.Utils.Models.Options.NotificationChannelSettings,System.Net.Http.IHttpClientFactory)">
+            <summary>
+            Sends messages with a Telegram bot. The bot token is part of the address.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.TelegramNotificationChannel.CreateRequest(Milvaion.Application.Interfaces.NotificationMessage)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Notifications.WebhookNotificationChannel">
+            <summary>
+            Posts messages as JSON. With a signing secret, the <c>X-Milvaion-Signature</c> header is the hex HMAC-SHA256 of
+            <c>{X-Milvaion-Timestamp}.{body}</c>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.WebhookNotificationChannel.#ctor(System.String,Milvaion.Application.Utils.Models.Options.NotificationChannelSettings,System.Net.Http.IHttpClientFactory)">
+            <summary>
+            Posts messages as JSON. With a signing secret, the <c>X-Milvaion-Signature</c> header is the hex HMAC-SHA256 of
+            <c>{X-Milvaion-Timestamp}.{body}</c>.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Notifications.WebhookNotificationChannel.SignatureHeader">
+            <summary>Header with the signature.</summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Notifications.WebhookNotificationChannel.TimestampHeader">
+            <summary>Header with the Unix time the request was signed at.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.WebhookNotificationChannel.CreateRequest(Milvaion.Application.Interfaces.NotificationMessage)">
+            <inheritdoc/>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.NotifikeTransport">
             <summary>

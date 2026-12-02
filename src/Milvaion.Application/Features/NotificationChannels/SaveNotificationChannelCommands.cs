@@ -33,7 +33,7 @@ public record CreateNotificationChannelCommand : ICommand<Guid>
 }
 
 /// <summary>
-/// Replaces the settings of a notification channel. Its type cannot change. An empty secret keeps the stored one.
+/// Replaces the settings of a notification channel. Its type and project cannot change. An empty secret keeps the stored one.
 /// </summary>
 public record UpdateNotificationChannelCommand : ICommand<Guid>
 {
@@ -45,9 +45,6 @@ public record UpdateNotificationChannelCommand : ICommand<Guid>
 
     /// <summary>Whether messages are sent through it.</summary>
     public bool Enabled { get; set; }
-
-    /// <summary>Project whose messages it carries. Null for all.</summary>
-    public int? ProjectId { get; set; }
 
     /// <summary>Settings of the type.</summary>
     public NotificationChannelSettings Settings { get; set; }
@@ -103,6 +100,7 @@ public sealed class UpdateNotificationChannelCommandValidator : AbstractValidato
 [UserActivityTrack(UserActivity.CreateNotificationChannel)]
 public record CreateNotificationChannelCommandHandler(IMilvaionRepositoryBase<NotificationChannel> ChannelRepository,
                                                       IProjectDirectory ProjectDirectory,
+                                                      IProjectContext ProjectContext,
                                                       ISecretCipher Cipher,
                                                       INotificationChannelRegistry Registry,
                                                       IMilvaLocalizer Localizer) : IInterceptable, ICommandHandler<CreateNotificationChannelCommand, Guid>
@@ -112,6 +110,9 @@ public record CreateNotificationChannelCommandHandler(IMilvaionRepositoryBase<No
     {
         if (!Cipher.IsConfigured)
             return Response<Guid>.Error(default, Localizer[MessageKey.NotificationChannelEncryptionKeyMissing]);
+
+        // Channels belong to the installation, also those that carry the messages of one project.
+        using var systemScope = ProjectContext.EnterSystemScope();
 
         var name = request.Name.Trim();
         var normalizedName = name.ToLowerInvariant();
@@ -156,7 +157,7 @@ public record CreateNotificationChannelCommandHandler(IMilvaionRepositoryBase<No
 /// </remarks>
 [UserActivityTrack(UserActivity.UpdateNotificationChannel)]
 public record UpdateNotificationChannelCommandHandler(IMilvaionRepositoryBase<NotificationChannel> ChannelRepository,
-                                                      IProjectDirectory ProjectDirectory,
+                                                      IProjectContext ProjectContext,
                                                       ISecretCipher Cipher,
                                                       INotificationChannelRegistry Registry,
                                                       IMilvaLocalizer Localizer) : IInterceptable, ICommandHandler<UpdateNotificationChannelCommand, Guid>
@@ -166,6 +167,9 @@ public record UpdateNotificationChannelCommandHandler(IMilvaionRepositoryBase<No
     {
         if (!Cipher.IsConfigured)
             return Response<Guid>.Error(request.Id, Localizer[MessageKey.NotificationChannelEncryptionKeyMissing]);
+
+        // Channels belong to the installation, also those that carry the messages of one project.
+        using var systemScope = ProjectContext.EnterSystemScope();
 
         var channel = await ChannelRepository.GetByIdAsync(request.Id, cancellationToken: cancellationToken);
 
@@ -178,9 +182,6 @@ public record UpdateNotificationChannelCommandHandler(IMilvaionRepositoryBase<No
         if (await ChannelRepository.AnyAsync(c => c.NormalizedName == normalizedName && c.Id != request.Id, cancellationToken: cancellationToken))
             return Response<Guid>.Error(request.Id, Localizer[MessageKey.NotificationChannelNameTaken]);
 
-        if (request.ProjectId is not null && await ProjectDirectory.FindByIdAsync(request.ProjectId.Value, cancellationToken) is null)
-            return Response<Guid>.Error(request.Id, Localizer[MessageKey.NotificationChannelProjectNotFound]);
-
         var stored = TryDecrypt(channel);
         var settings = NotificationChannelRules.Merge(channel.Type, request.Settings, stored);
 
@@ -192,7 +193,6 @@ public record UpdateNotificationChannelCommandHandler(IMilvaionRepositoryBase<No
         if (error is not null)
             return Response<Guid>.Error(request.Id, Localizer[error]);
 
-        channel.ProjectId = request.ProjectId;
         channel.Name = name;
         channel.NormalizedName = normalizedName;
         channel.Enabled = request.Enabled;

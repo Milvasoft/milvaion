@@ -40,7 +40,7 @@ public sealed class ApprovalLinkService(MilvaionConfig config, IOptions<Alerting
         if (record is null)
             return null;
 
-        return record.AllowWithoutSignIn ? ToView(link, record) : new ApprovalLinkView { SignInRequired = true };
+        return record.AllowLinkDecision ? ToView(link, record) : new ApprovalLinkView { SignInRequired = true };
     }
 
     /// <inheritdoc/>
@@ -86,7 +86,7 @@ public sealed class ApprovalLinkService(MilvaionConfig config, IOptions<Alerting
         if (record is null)
             return ApprovalLinkOutcome.Unusable;
 
-        if (!record.AllowWithoutSignIn)
+        if (!record.AllowLinkDecision)
             return ApprovalLinkOutcome.SignInRequired;
 
         return await RespondAsync(record, answer, new ApprovalDecision

@@ -18,7 +18,7 @@ public class ApprovalLinkServiceTests
         public Guid ApprovalId { get; } = Guid.NewGuid();
         public bool IsPending { get; set; } = true;
         public bool RequiresForm { get; set; }
-        public bool AllowWithoutSignIn { get; set; }
+        public bool AllowLinkDecision { get; set; }
         public DateTime? ExpiresAt { get; set; }
         public HashSet<Guid> UsedTokens { get; } = [];
         public List<ApprovalDecision> Decisions { get; } = [];
@@ -34,7 +34,7 @@ public class ApprovalLinkServiceTests
                 RequiresForm = RequiresForm,
                 ProjectId = 7,
                 ApproverRoles = ["Release managers"],
-                AllowWithoutSignIn = AllowWithoutSignIn
+                AllowLinkDecision = AllowLinkDecision
             });
 
         public Task<bool> TryRespondAsync(ApprovalDecision decision, CancellationToken cancellationToken = default)
@@ -151,7 +151,7 @@ public class ApprovalLinkServiceTests
     [InlineData(false)]
     public async Task LinkMode_ShouldRecordTheChannelAndAddressOnce(bool approved)
     {
-        var store = new InMemoryStore { AllowWithoutSignIn = true };
+        var store = new InMemoryStore { AllowLinkDecision = true };
         var token = Token(store);
         var service = Service(store);
         var answer = new ApprovalAnswer(approved, "ok", "10.0.0.1");
@@ -176,9 +176,9 @@ public class ApprovalLinkServiceTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Opening_ShouldNeverAnswerOrUseUpTheLink(bool allowWithoutSignIn)
+    public async Task Opening_ShouldNeverAnswerOrUseUpTheLink(bool allowLinkDecision)
     {
-        var store = new InMemoryStore { AllowWithoutSignIn = allowWithoutSignIn };
+        var store = new InMemoryStore { AllowLinkDecision = allowLinkDecision };
         var token = Token(store);
 
         for (var i = 0; i < 3; i++)
@@ -194,9 +194,9 @@ public class ApprovalLinkServiceTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task ExpiredLink_ShouldBeRefused(bool allowWithoutSignIn)
+    public async Task ExpiredLink_ShouldBeRefused(bool allowLinkDecision)
     {
-        var store = new InMemoryStore { AllowWithoutSignIn = allowWithoutSignIn };
+        var store = new InMemoryStore { AllowLinkDecision = allowLinkDecision };
 
         await ShouldBeUnusableAsync(Service(store, _now.AddHours(2)), Token(store));
     }
@@ -204,10 +204,10 @@ public class ApprovalLinkServiceTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task ExpiredOrAnsweredApproval_ShouldBeRefused(bool allowWithoutSignIn)
+    public async Task ExpiredOrAnsweredApproval_ShouldBeRefused(bool allowLinkDecision)
     {
-        var expired = new InMemoryStore { ExpiresAt = _now.UtcDateTime, AllowWithoutSignIn = allowWithoutSignIn };
-        var answered = new InMemoryStore { IsPending = false, AllowWithoutSignIn = allowWithoutSignIn };
+        var expired = new InMemoryStore { ExpiresAt = _now.UtcDateTime, AllowLinkDecision = allowLinkDecision };
+        var answered = new InMemoryStore { IsPending = false, AllowLinkDecision = allowLinkDecision };
 
         await ShouldBeUnusableAsync(Service(expired), Token(expired));
         await ShouldBeUnusableAsync(Service(answered), Token(answered));
@@ -216,7 +216,7 @@ public class ApprovalLinkServiceTests
     [Fact]
     public async Task TamperedLink_ShouldBeRefused()
     {
-        var store = new InMemoryStore { AllowWithoutSignIn = true };
+        var store = new InMemoryStore { AllowLinkDecision = true };
         var token = Token(store);
         var other = Token(store, approvalId: Guid.NewGuid());
 
@@ -230,7 +230,7 @@ public class ApprovalLinkServiceTests
     [Fact]
     public async Task LinkOfAnotherInstallation_ShouldBeRefused()
     {
-        var store = new InMemoryStore { AllowWithoutSignIn = true };
+        var store = new InMemoryStore { AllowLinkDecision = true };
 
         await ShouldBeUnusableAsync(Service(store), Token(store, secret: "another-secret"));
     }
@@ -242,18 +242,18 @@ public class ApprovalLinkServiceTests
     [InlineData("a.b.c")]
     [InlineData("not base64!.x")]
     [InlineData("AQ.AQ")]
-    public async Task Garbage_ShouldBeRefused(string token) => await ShouldBeUnusableAsync(Service(new InMemoryStore { AllowWithoutSignIn = true }), token);
+    public async Task Garbage_ShouldBeRefused(string token) => await ShouldBeUnusableAsync(Service(new InMemoryStore { AllowLinkDecision = true }), token);
 
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task ApprovalWithAForm_ShouldOnlyBeRejectable(bool allowWithoutSignIn)
+    public async Task ApprovalWithAForm_ShouldOnlyBeRejectable(bool allowLinkDecision)
     {
-        var store = new InMemoryStore { RequiresForm = true, AllowWithoutSignIn = allowWithoutSignIn };
+        var store = new InMemoryStore { RequiresForm = true, AllowLinkDecision = allowLinkDecision };
         var token = Token(store);
         var service = Service(store);
 
-        Task<ApprovalLinkOutcome> Respond(ApprovalAnswer answer) => allowWithoutSignIn ? service.RespondAsLinkAsync(token, answer) : service.RespondAsUserAsync(token, _approver, "jane", answer);
+        Task<ApprovalLinkOutcome> Respond(ApprovalAnswer answer) => allowLinkDecision ? service.RespondAsLinkAsync(token, answer) : service.RespondAsUserAsync(token, _approver, "jane", answer);
 
         (await Respond(_approve)).Should().Be(ApprovalLinkOutcome.Unusable);
         (await Respond(_reject)).Should().Be(ApprovalLinkOutcome.Accepted);

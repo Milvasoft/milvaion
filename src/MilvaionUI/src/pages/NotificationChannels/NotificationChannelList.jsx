@@ -144,7 +144,6 @@ function NotificationChannelList() {
     const payload = {
       name: formData.name.trim(),
       enabled: formData.enabled,
-      projectId: formData.projectId,
       settings: {
         ...formData.settings,
         smtpPort: Number(formData.settings.smtpPort) || 0,
@@ -154,7 +153,7 @@ function NotificationChannelList() {
 
     try {
       if (editing) await notificationChannelService.update(editing.id, payload)
-      else await notificationChannelService.create({ type: formData.type, ...payload })
+      else await notificationChannelService.create({ type: formData.type, projectId: formData.projectId, ...payload })
 
       closeForm()
       await loadChannels()
@@ -367,12 +366,13 @@ function NotificationChannelList() {
                 <Select
                   id="channelProject"
                   value={formData.projectId ?? ''}
+                  disabled={!!editing}
                   onChange={(e) => setFormData(prev => ({ ...prev, projectId: e.target.value ? Number(e.target.value) : null }))}
                 >
                   <option value="">All projects</option>
                   {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
                 </Select>
-                <span className="field-hint">A channel of one project carries only that project&apos;s messages, and alert rules cannot pick it.</span>
+                <span className="field-hint">A channel of one project carries only that project&apos;s messages, and alert rules cannot pick it. Fixed after creation.</span>
               </div>
 
               <div className="form-group">

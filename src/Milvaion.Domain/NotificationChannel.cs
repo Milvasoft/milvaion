@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Milvaion.Domain.Enums;
 using Milvasoft.Core.EntityBases.Concrete.Auditing;
+using Milvasoft.Milvaion.Sdk.Domain;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -14,13 +15,13 @@ namespace Milvaion.Domain;
 /// </remarks>
 [Table(TableNames.NotificationChannels)]
 [Index(nameof(NormalizedName), IsUnique = true)]
-public class NotificationChannel : AuditableEntity<Guid>
+public class NotificationChannel : AuditableEntity<Guid>, IOptionalProjectScoped
 {
     /// <summary>
-    /// Project whose messages the channel carries. Null for every project.
+    /// Project whose messages the channel carries. Null for every project. Fixed after creation.
     /// </summary>
     /// <remarks>
-    /// Not a project scoped row: channels are managed for the whole installation.
+    /// Channels are managed for the whole installation, so the code that manages or reads them enters a system scope.
     /// </remarks>
     public int? ProjectId { get; set; }
 

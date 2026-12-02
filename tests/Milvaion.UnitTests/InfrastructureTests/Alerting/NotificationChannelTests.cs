@@ -104,7 +104,8 @@ public class NotificationChannelTests
         await Create(NotificationChannelType.Webhook, new NotificationChannelSettings { WebhookUrl = "https://hooks.example.com/x", SigningSecret = "not-a-real-secret" }, handler).SendAsync(_message);
 
         var timestamp = handler.Request.Headers.GetValues(WebhookNotificationChannel.TimestampHeader).Single();
-        var expected = Convert.ToHexStringLower(HMACSHA256.HashData("not-a-real-secret"u8.ToArray(), [.. Encoding.UTF8.GetBytes(timestamp + "."), .. handler.Body]));
+        byte[] signed = [.. Encoding.UTF8.GetBytes(timestamp + "."), .. handler.Body];
+        var expected = Convert.ToHexStringLower(HMACSHA256.HashData("not-a-real-secret"u8.ToArray(), signed));
 
         handler.Request.Headers.GetValues(WebhookNotificationChannel.SignatureHeader).Single().Should().Be(expected);
     }

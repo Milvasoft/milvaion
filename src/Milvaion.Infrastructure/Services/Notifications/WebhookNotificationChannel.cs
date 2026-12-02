@@ -50,5 +50,9 @@ public sealed class WebhookNotificationChannel(string name, NotificationChannelS
     }
 
     internal static string Sign(string secret, string timestamp, byte[] body)
-        => Convert.ToHexStringLower(HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), [.. Encoding.UTF8.GetBytes(timestamp + "."), .. body]));
+    {
+        byte[] signed = [.. Encoding.UTF8.GetBytes(timestamp + "."), .. body];
+
+        return Convert.ToHexStringLower(HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), signed));
+    }
 }

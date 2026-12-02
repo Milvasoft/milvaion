@@ -272,7 +272,7 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
     /// </summary>
     private async Task SyncRolesAsync(int userId, List<Role> roles, CancellationToken cancellationToken)
     {
-        var current = (await _userRoleRepository.GetAllAsync(condition: relation => relation.UserId == userId, cancellationToken: cancellationToken)).ToList();
+        var current = (await _userRoleRepository.GetAllAsync(condition: relation => relation.UserId == userId, projection: relation => new UserRoleRelation { Id = relation.Id, UserId = relation.UserId, RoleId = relation.RoleId }, cancellationToken: cancellationToken)).ToList();
         var wanted = roles.Select(role => role.Id).ToHashSet();
 
         var removed = current.Where(relation => !wanted.Contains(relation.RoleId)).ToList();

@@ -49,14 +49,14 @@ public sealed record ApprovalRecord
 
     /// <summary>
     /// Names of the roles that may answer. With none, nobody can answer through a link unless
-    /// <see cref="AllowWithoutSignIn"/> is set.
+    /// <see cref="AllowLinkDecision"/> is set.
     /// </summary>
     public IReadOnlyCollection<string> ApproverRoles { get; init; } = [];
 
     /// <summary>
     /// True when the Approval node lets whoever holds a link answer without signing in. Off by default.
     /// </summary>
-    public bool AllowWithoutSignIn { get; init; }
+    public bool AllowLinkDecision { get; init; }
 }
 
 /// <summary>

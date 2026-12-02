@@ -20,7 +20,7 @@ public interface IApprovalLinkService
 
     /// <summary>
     /// What a visitor who is not signed in sees, or null when the link cannot be used (any more). Without
-    /// <see cref="ApprovalRecord.AllowWithoutSignIn"/> that is only that a sign-in is needed. Changes nothing.
+    /// <see cref="ApprovalRecord.AllowLinkDecision"/> that is only that a sign-in is needed. Changes nothing.
     /// </summary>
     Task<ApprovalLinkView> ViewAsync(string token, CancellationToken cancellationToken = default);
 
