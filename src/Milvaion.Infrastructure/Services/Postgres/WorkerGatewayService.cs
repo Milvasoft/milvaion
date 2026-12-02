@@ -4,9 +4,11 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Interfaces;
+using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Infrastructure.Persistence.Context;
+using Milvaion.Infrastructure.Services.Messaging;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Milvaion.Sdk.Models;
 using Milvasoft.Milvaion.Sdk.Utils;
@@ -55,8 +57,11 @@ public sealed partial class WorkerGatewayService(NpgsqlDataSource dataSource,
                                                  IOptions<CoordinationOptions> coordinationOptions,
                                                  IHostApplicationLifetime lifetime,
                                                  ILoggerFactory loggerFactory,
-                                                 IOptions<RedisOptions> redisOptions = null)
+                                                 IOptions<RedisOptions> redisOptions = null,
+                                                 IAiJobConnectionExpander connectionExpander = null)
 {
+    private readonly JobMessageBodyBuilder _resolver = new(secretResolver, connectionExpander: connectionExpander);
+
     private const int _maxWaitSeconds = 30;
     private const int _maxJobs = 100;
     private const int _maxRetryDelaySeconds = 7 * 24 * 3600;
@@ -306,13 +311,14 @@ public sealed partial class WorkerGatewayService(NpgsqlDataSource dataSource,
     {
         try
         {
-            var body = await PostgresJobPublisher.ResolveSecretsAsync(message.Body, caller.ProjectId, secretResolver, CancellationToken.None);
+            var occurrenceId = Guid.TryParse(message.CorrelationId, out var id) ? id : Guid.Empty;
+            var body = await PostgresJobPublisher.ResolveAsync(message.Body, occurrenceId, caller.ProjectId, _resolver, CancellationToken.None);
 
             return new GatewayJob
             {
                 Id = message.Id,
                 LeaseId = message.LeaseId,
-                OccurrenceId = Guid.TryParse(message.CorrelationId, out var occurrenceId) ? occurrenceId : Guid.Empty,
+                OccurrenceId = occurrenceId,
                 RetryCount = MessageHeaderValues.GetInt(message.Headers, KafkaHeaderNames.RetryCount) ?? 0,
                 Redelivered = message.DeliveryCount > 1,
                 Body = Encoding.UTF8.GetString(body)

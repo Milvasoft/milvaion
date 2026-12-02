@@ -1,12 +1,16 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Milvaion.Ai;
 using Milvaion.Application.Dtos.ApiKeyDtos;
 using Milvaion.Application.Features.ApiKeys.CreateApiKey;
 using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Interfaces.Messaging;
+using Milvaion.Application.Interfaces.Ai;
+using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Domain;
+using Milvaion.Domain.Enums;
 using Milvaion.Infrastructure.Services.Postgres;
 using Milvaion.IntegrationTests.TestBase;
 using Milvasoft.Components.Rest.MilvaResponse;
@@ -64,7 +68,7 @@ public class WorkerGatewayTests(PostgresWebApplicationFactory factory, ITestOutp
 
     private static WorkerDiscoveryRequest Registration(string workerId = _workerId) => new() { WorkerId = workerId, InstanceId = $"{workerId}-1", JobTypes = ["GwJob"], MaxParallelJobs = 4 };
 
-    private async Task<JobOccurrence> SeedOccurrenceAsync(int projectId, JobOccurrenceStatus status = JobOccurrenceStatus.Running, string jobData = "{}")
+    private async Task<JobOccurrence> SeedOccurrenceAsync(int projectId, JobOccurrenceStatus status = JobOccurrenceStatus.Running, string jobData = "{}", string jobType = "GwJob")
     {
         var db = GetDbContext();
         var job = new ScheduledJob
@@ -72,7 +76,7 @@ public class WorkerGatewayTests(PostgresWebApplicationFactory factory, ITestOutp
             Id = Guid.CreateVersion7(),
             ProjectId = projectId,
             DisplayName = "Gateway job",
-            JobNameInWorker = "GwJob",
+            JobNameInWorker = jobType,
             WorkerId = _workerId,
             JobData = jobData,
             ExecuteAt = DateTime.UtcNow,
@@ -300,6 +304,54 @@ public class WorkerGatewayTests(PostgresWebApplicationFactory factory, ITestOutp
 
         stored.Status.Should().Be(JobOccurrenceStatus.Failed);
         stored.Exception.Should().Contain("does-not-exist");
+    }
+
+    [Fact]
+    public async Task AiJob_GetsItsConnectionWhenHandedOut_AndTheQueueHoldsNeitherKeyNorSettings()
+    {
+        await Gateway.RegisterAsync(_alpha, Registration(), CancellationToken.None);
+
+        var key = $"ai-key-{Guid.NewGuid():N}";
+        var connectionId = await SeedConnectionAsync("gw-conn", key);
+        var occurrence = await SeedOccurrenceAsync(1, JobOccurrenceStatus.Queued, "{\"connection\":\"gw-conn\",\"prompt\":\"hi\"}", AiJobConnection.JobName);
+        var job = await GetDbContext().ScheduledJobs.AsNoTracking().FirstAsync(j => j.Id == occurrence.JobId);
+        var publisher = _serviceProvider.GetRequiredService<IJobPublisher>();
+
+        (await publisher.PublishJobAsync(job, occurrence.Id)).Should().BeTrue();
+
+        var queued = (await Queue.ClaimAsync(PostgresMessageQueue.JobQueue(1, _workerId), 1, CancellationToken.None)).Single();
+
+        Encoding.UTF8.GetString(queued.Body).Should().NotContain(key).And.NotContain(AiJobConnection.SettingsProperty);
+
+        await Queue.RequeueAsync([queued], TimeSpan.Zero, CancellationToken.None);
+
+        var body = System.Text.Json.JsonDocument.Parse((await LeaseAsync(_alpha)).Jobs.Single().Body).RootElement.GetProperty("jobData").GetString();
+        var read = System.Text.Json.JsonSerializer.Deserialize<AiJobConnection>(body, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+        read.ResolvedConnection.ApiKey.Should().Be(key);
+        read.ResolvedConnection.DefaultModel.Should().Be("test-model");
+
+        // Disabled: refused at dispatch.
+        await GetDbContext().AiConnections.Where(c => c.Id == connectionId).ExecuteUpdateAsync(s => s.SetProperty(c => c.IsEnabled, false));
+
+        var act = () => publisher.PublishJobAsync(job, occurrence.Id);
+
+        await act.Should().ThrowAsync<AiConnectionException>();
+    }
+
+    private async Task<Guid> SeedConnectionAsync(string name, string key)
+    {
+        var db = GetDbContext();
+        var cipher = _serviceProvider.GetRequiredService<ISecretCipher>();
+        var secretName = $"{name}-key";
+        var (encrypted, keyId) = cipher.Encrypt(key, ISecretCipher.ContextFor(1, secretName));
+
+        var connection = new AiConnection { Id = Guid.CreateVersion7(), ProjectId = 1, Name = name, Provider = AiConnectionProvider.Anthropic, DefaultModel = "test-model", SecretName = secretName, IsEnabled = true };
+
+        db.AddRange(new ProjectSecret { Id = Guid.CreateVersion7(), ProjectId = 1, Name = secretName, EncryptedValue = encrypted, KeyId = keyId }, connection);
+        await db.SaveChangesAsync();
+
+        return connection.Id;
     }
 
     [Fact]

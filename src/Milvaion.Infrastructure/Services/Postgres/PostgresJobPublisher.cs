@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Infrastructure.Services.Messaging;
@@ -15,22 +16,23 @@ namespace Milvaion.Infrastructure.Services.Postgres;
 /// Dispatches jobs to the queue of their worker.
 /// </summary>
 /// <remarks>
-/// The queue lives in the application database, so a message holds the job data with its <c>{{secret:name}}</c> references.
-/// They are resolved here only to reject a missing secret early, and again by <see cref="ResolveSecretsAsync"/> when the
-/// message is handed to a worker.
+/// The queue lives in the application database, so a message holds the job data with its <c>{{secret:name}}</c> references
+/// and the name of its AI connection. They are resolved here only to reject a missing secret, a disabled connection or a
+/// used up budget early, and again by <see cref="ResolveAsync"/> when the message is handed to a worker.
 /// </remarks>
-public sealed class PostgresJobPublisher(PostgresMessageQueue queue, ILoggerFactory loggerFactory, ISecretResolver secretResolver = null) : IJobPublisher
+public sealed class PostgresJobPublisher(PostgresMessageQueue queue, ILoggerFactory loggerFactory, ISecretResolver secretResolver = null, IAiJobConnectionExpander connectionExpander = null) : IJobPublisher
 {
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<PostgresJobPublisher>();
 
     private readonly JobMessageBodyBuilder _bodyBuilder = new();
 
+    private readonly JobMessageBodyBuilder _resolver = new(secretResolver, connectionExpander: connectionExpander);
+
     /// <inheritdoc/>
     public async Task<bool> PublishJobAsync(ScheduledJob job, Guid occurrenceId, CancellationToken cancellationToken = default)
     {
         // Outside the try below on purpose: a missing secret is not a transport problem and must reach the caller.
-        if (secretResolver != null && SecretReferences.ContainsReference(job.JobData))
-            await secretResolver.ResolveAsync(job.JobData, job.ProjectId, cancellationToken);
+        await _resolver.ResolveJobDataAsync(job, occurrenceId, cancellationToken);
 
         var body = await _bodyBuilder.BuildAsync(job, occurrenceId, cancellationToken);
 
@@ -119,18 +121,18 @@ public sealed class PostgresJobPublisher(PostgresMessageQueue queue, ILoggerFact
     }
 
     /// <summary>
-    /// Job message body with its secret references resolved, for the component that hands the message to a worker.
+    /// Job message body with its AI connection and secret references resolved, for the component that hands the message to a worker.
     /// </summary>
-    /// <exception cref="SecretResolutionException">A referenced secret could not be resolved.</exception>
-    public static async Task<byte[]> ResolveSecretsAsync(byte[] body, int projectId, ISecretResolver resolver, CancellationToken cancellationToken)
+    /// <exception cref="SecretResolutionException">A referenced secret could not be resolved, the AI connection is disabled or an AI budget is used up.</exception>
+    public static async Task<byte[]> ResolveAsync(byte[] body, Guid occurrenceId, int projectId, JobMessageBodyBuilder resolver, CancellationToken cancellationToken)
     {
         var node = JsonNode.Parse(body)!.AsObject();
-        var jobData = (string)node["jobData"];
+        var job = new ScheduledJob { JobNameInWorker = (string)node["jobNameInWorker"], JobData = (string)node["jobData"], ProjectId = projectId };
 
-        if (!SecretReferences.ContainsReference(jobData))
+        if (await resolver.ResolveJobDataAsync(job, occurrenceId, cancellationToken) is not { } jobData)
             return body;
 
-        node["jobData"] = await resolver.ResolveAsync(jobData, projectId, cancellationToken);
+        node["jobData"] = jobData;
 
         return JsonSerializer.SerializeToUtf8Bytes(node, JobMessageBodyBuilder.JsonOptions);
     }

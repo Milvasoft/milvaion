@@ -3013,6 +3013,12 @@
             </remarks>
             <exception cref="T:Milvaion.Application.Interfaces.Secrets.SecretResolutionException">A referenced secret could not be resolved, the AI connection is disabled or an AI budget is used up.</exception>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Messaging.JobMessageBodyBuilder.ResolveJobDataAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            The job data with the AI connection and the secret references resolved. Null when there is nothing to resolve.
+            </summary>
+            <exception cref="T:Milvaion.Application.Interfaces.Secrets.SecretResolutionException">A referenced secret could not be resolved, the AI connection is disabled or an AI budget is used up.</exception>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Messaging.RabbitMQConsumerTransport">
             <summary>
             Consumes RabbitMQ queues on channels of the shared connection.
@@ -3560,19 +3566,19 @@
             Dispatches jobs to the queue of their worker.
             </summary>
             <remarks>
-            The queue lives in the application database, so a message holds the job data with its <c>{{secret:name}}</c> references.
-            They are resolved here only to reject a missing secret early, and again by <see cref="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.ResolveSecretsAsync(System.Byte[],System.Int32,Milvaion.Application.Interfaces.Secrets.ISecretResolver,System.Threading.CancellationToken)"/> when the
-            message is handed to a worker.
+            The queue lives in the application database, so a message holds the job data with its <c>{{secret:name}}</c> references
+            and the name of its AI connection. They are resolved here only to reject a missing secret, a disabled connection or a
+            used up budget early, and again by <see cref="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.ResolveAsync(System.Byte[],System.Guid,System.Int32,Milvaion.Infrastructure.Services.Messaging.JobMessageBodyBuilder,System.Threading.CancellationToken)"/> when the message is handed to a worker.
             </remarks>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.#ctor(Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver)">
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.#ctor(Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.Ai.IAiJobConnectionExpander)">
             <summary>
             Dispatches jobs to the queue of their worker.
             </summary>
             <remarks>
-            The queue lives in the application database, so a message holds the job data with its <c>{{secret:name}}</c> references.
-            They are resolved here only to reject a missing secret early, and again by <see cref="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.ResolveSecretsAsync(System.Byte[],System.Int32,Milvaion.Application.Interfaces.Secrets.ISecretResolver,System.Threading.CancellationToken)"/> when the
-            message is handed to a worker.
+            The queue lives in the application database, so a message holds the job data with its <c>{{secret:name}}</c> references
+            and the name of its AI connection. They are resolved here only to reject a missing secret, a disabled connection or a
+            used up budget early, and again by <see cref="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.ResolveAsync(System.Byte[],System.Guid,System.Int32,Milvaion.Infrastructure.Services.Messaging.JobMessageBodyBuilder,System.Threading.CancellationToken)"/> when the message is handed to a worker.
             </remarks>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.PublishJobAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Guid,System.Threading.CancellationToken)">
@@ -3584,11 +3590,11 @@
         <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.GetQueueMessageCountAsync(System.String,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.ResolveSecretsAsync(System.Byte[],System.Int32,Milvaion.Application.Interfaces.Secrets.ISecretResolver,System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.ResolveAsync(System.Byte[],System.Guid,System.Int32,Milvaion.Infrastructure.Services.Messaging.JobMessageBodyBuilder,System.Threading.CancellationToken)">
             <summary>
-            Job message body with its secret references resolved, for the component that hands the message to a worker.
+            Job message body with its AI connection and secret references resolved, for the component that hands the message to a worker.
             </summary>
-            <exception cref="T:Milvaion.Application.Interfaces.Secrets.SecretResolutionException">A referenced secret could not be resolved.</exception>
+            <exception cref="T:Milvaion.Application.Interfaces.Secrets.SecretResolutionException">A referenced secret could not be resolved, the AI connection is disabled or an AI budget is used up.</exception>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresKeyValueStore">
             <summary>
@@ -4123,7 +4129,7 @@
             that the same API key registered.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.#ctor(Npgsql.NpgsqlDataSource,Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Milvaion.Infrastructure.Services.Postgres.PostgresSignalBus,Milvaion.Application.Interfaces.Coordination.ISignalBus,Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.IProjectContext,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.PostgresTransportOptions},Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.CoordinationOptions},Microsoft.Extensions.Hosting.IHostApplicationLifetime,Microsoft.Extensions.Logging.ILoggerFactory,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions})">
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.#ctor(Npgsql.NpgsqlDataSource,Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Milvaion.Infrastructure.Services.Postgres.PostgresSignalBus,Milvaion.Application.Interfaces.Coordination.ISignalBus,Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.IProjectContext,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.PostgresTransportOptions},Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.CoordinationOptions},Microsoft.Extensions.Hosting.IHostApplicationLifetime,Microsoft.Extensions.Logging.ILoggerFactory,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions},Milvaion.Application.Interfaces.Ai.IAiJobConnectionExpander)">
             <summary>
             Serves HTTP workers from the PostgreSQL transport. Every operation is limited to the caller's project and to a worker
             that the same API key registered.
