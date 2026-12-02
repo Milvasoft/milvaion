@@ -1,10 +1,10 @@
 using AiWorker.Jobs;
 using AiWorker.Options;
-using AiWorker.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Milvaion.Ai;
 using Milvasoft.Milvaion.Sdk.Worker;
 using Milvasoft.Milvaion.Sdk.Worker.Options;
 using Milvasoft.Milvaion.Sdk.Worker.Utils;
@@ -59,14 +59,11 @@ if (aiWorkerConfig?.Providers?.Count > 0)
 }
 else
 {
-    Console.WriteLine("WARNING: No AI provider configurations found in AiConfig:Providers");
+    Console.WriteLine("No AI provider configurations found in AiConfig:Providers; only jobs that name an AI connection can run");
 }
 
 // Register AI providers
-builder.Services.AddHttpClient(GeminiAiProvider.HttpClientName, client => client.Timeout = Timeout.InfiniteTimeSpan);
-builder.Services.AddSingleton<IAiProvider, AnthropicAiProvider>();
-builder.Services.AddSingleton<IAiProvider, OpenAiProvider>();
-builder.Services.AddSingleton<IAiProvider, GeminiAiProvider>();
+builder.Services.AddMilvaionAi();
 
 // Register Worker SDK with auto job discovery and consumer registration
 builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);

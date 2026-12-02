@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Dtos.AlertingDtos;
+using Milvaion.Ai;
+using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Interfaces.Secrets;
@@ -39,6 +41,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
 {
     private readonly IServiceProvider _serviceProvider = serviceProvider;
     private readonly ISecretMasker _secretMasker = serviceProvider.GetService<ISecretMasker>();
+    private readonly IAiUsageRecorder _aiUsageRecorder = serviceProvider.GetService<IAiUsageRecorder>();
     private readonly IRedisSchedulerService _redisScheduler = redisScheduler;
     private readonly IRedisStatsService _redisStatsService = redisStatsService;
     private readonly IAlertNotifier _alertNotifier = alertNotifier;
@@ -315,6 +318,9 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
         // Apply status updates and collect side effects
         var updateResult = await ApplyStatusUpdatesAsync(occurrences, statusByOccurrenceId, cancellationToken);
 
+        // Before the occurrences, so a failed write is retried with the batch instead of losing what a call cost
+        await RecordAiUsageAsync(occurrences, statusByOccurrenceId, cancellationToken);
+
         // Persist changes to database
         await PersistOccurrenceChangesAsync(dbContext, occurrences, cancellationToken);
 
@@ -342,6 +348,30 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
 
         // ACK all messages only after the batch has been successfully persisted to the database.
         await AckAsync(batch, cancellationToken);
+    }
+
+    /// <summary>
+    /// Stores what completed AI jobs used. Data the database rejects is logged and dropped: it must not hold back the statuses.
+    /// </summary>
+    private async Task RecordAiUsageAsync(List<JobOccurrence> occurrences, Dictionary<Guid, JobStatusUpdateMessage> statusByOccurrenceId, CancellationToken cancellationToken)
+    {
+        if (_aiUsageRecorder == null)
+            return;
+
+        var results = occurrences.Where(o => o.JobName == AiJobConnection.JobName && !string.IsNullOrEmpty(statusByOccurrenceId[o.Id].Result))
+                                 .ToDictionary(o => o.Id, o => statusByOccurrenceId[o.Id].Result);
+
+        if (results.Count == 0)
+            return;
+
+        try
+        {
+            await _aiUsageRecorder.RecordWorkerResultsAsync(results, cancellationToken);
+        }
+        catch (Exception ex) when (RabbitMQChannelExtensions.IsPermanentDataError(ex))
+        {
+            _logger.Error(ex, "AI usage of {Count} result(s) was rejected by the database and is not counted", results.Count);
+        }
     }
 
     private async Task AckAsync(List<BatchItem> batch, CancellationToken cancellationToken)
@@ -512,7 +542,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
                 result.CircuitBreakerUpdates[occurrence.JobId] = new CircuitBreakerUpdate(true, message.Exception ?? "Unknown error");
 
                 // Send job execution failed alert
-                result.FailedOccurrences.Add(new FailedOccurrenceInfo(occurrence.JobId, occurrence.JobName, message.OccurrenceId, message.Exception));
+                result.FailedOccurrences.Add(new FailedOccurrenceInfo(occurrence.ProjectId, occurrence.JobId, occurrence.JobName, message.OccurrenceId, message.Exception));
             }
             else if (newStatus == JobOccurrenceStatus.Completed)
             {
@@ -932,6 +962,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
                 Source = nameof(StatusTrackerService),
                 ThreadKey = $"job-auto-disabled-{job.Id}",
                 ActionLink = $"/jobs/{job.Id}",
+                ProjectId = job.ProjectId,
                 AdditionalData = new
                 {
                     JobId = job.Id,
@@ -959,6 +990,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
                 Source = nameof(StatusTrackerService),
                 ThreadKey = $"job-failed-{failed.JobId}",
                 ActionLink = $"/jobs/{failed.JobId}",
+                ProjectId = failed.ProjectId,
                 AdditionalData = new
                 {
                     failed.JobId,
@@ -1071,7 +1103,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
     /// <summary>
     /// Represents a failed occurrence for alert notification.
     /// </summary>
-    private readonly record struct FailedOccurrenceInfo(Guid JobId, string JobName, Guid CorrelationId, string Exception);
+    private readonly record struct FailedOccurrenceInfo(int ProjectId, Guid JobId, string JobName, Guid CorrelationId, string Exception);
 
     /// <summary>
     /// Represents a consumer counter update for Redis batch processing.

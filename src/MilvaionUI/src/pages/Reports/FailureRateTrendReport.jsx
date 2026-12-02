@@ -10,6 +10,7 @@ import { formatDateTime, formatDateShort } from '../../utils/dateUtils'
 import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
 import Select from '../../components/Select'
+import AiSummary from '../../components/AiSummary'
 
 function FailureRateTrendReport() {
   const navigate = useNavigate()
@@ -232,6 +233,8 @@ function FailureRateTrendReport() {
           {renderChart()}
         </>
       )}
+
+      {selectedReport && <AiSummary key={selectedReport.id} reportId={selectedReport.id} />}
 
       <Modal {...modalProps} />
     </div>

@@ -104,7 +104,7 @@ public class JobMisfireMonitorService(IServiceScopeFactory scopeFactory,
         var names = await dbContext.ScheduledJobs
             .AsNoTracking()
             .Where(j => ids.Contains(j.Id))
-            .Select(j => new { j.Id, j.DisplayName })
+            .Select(j => new { j.Id, j.DisplayName, j.ProjectId })
             .ToDictionaryAsync(j => j.Id, cancellationToken);
 
         foreach (var (jobId, scheduledAt) in overdue)
@@ -127,6 +127,7 @@ public class JobMisfireMonitorService(IServiceScopeFactory scopeFactory,
                 Severity = AlertSeverity.Warning,
                 Source = "JobMisfireMonitor",
                 ActionLink = $"/jobs/{jobId}",
+                ProjectId = name?.ProjectId,
                 AdditionalData = new { jobId, scheduledAt, lateSeconds }
             });
         }

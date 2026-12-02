@@ -30,9 +30,10 @@ RUN npm run build
 # ============================================
 FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute AS base
 
-# Install required libraries for PostgreSQL and RabbitMQ
+# Install required libraries for PostgreSQL and RabbitMQ, and the LDAP client for directory sign-in
 RUN apt-get update && apt-get install -y \
     libgssapi-krb5-2 \
+    libldap2 \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
@@ -56,6 +57,7 @@ COPY *.sln .
 COPY ["tests/Milvaion.UnitTests/Milvaion.UnitTests.csproj", "Milvaion.UnitTests/"]
 COPY ["tests/Milvaion.IntegrationTests/Milvaion.IntegrationTests.csproj", "Milvaion.IntegrationTests/"]
 COPY ["src/Milvaion.Application/Milvaion.Application.csproj", "Milvaion.Application/"]
+COPY ["src/Milvaion.Ai/Milvaion.Ai.csproj", "Milvaion.Ai/"]
 COPY ["src/Milvaion.Domain/Milvaion.Domain.csproj", "Milvaion.Domain/"]
 COPY ["src/Milvaion.Infrastructure/Milvaion.Infrastructure.csproj", "Milvaion.Infrastructure/"]
 COPY ["src/Milvaion.Api/Milvaion.Api.csproj", "Milvaion.Api/"]

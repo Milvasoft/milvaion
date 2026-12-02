@@ -217,8 +217,12 @@ public class SecurityHardeningTests(CustomWebApplicationFactory factory, ITestOu
         claims.Where(c => c.Type == ClaimTypes.Role).Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task ExternalIdentity_RoleOwnedByProvider_ShouldGrantItsPermissions()
+    [Theory]
+    [InlineData("https://idp.example.test", false, true)]
+    [InlineData("https://another-idp.example.test", false, false)]
+    [InlineData(null, true, true)]
+    [InlineData(null, false, false)]
+    public async Task ExternalIdentity_MirroredRole_ShouldGrantItsPermissionsToItsOwnProviderOnly(string roleOwner, bool ownsUnassignedRoles, bool granted)
     {
         var permission = await AddPermissionAsync(PermissionCatalog.WorkerManagement.List);
         var dbContext = GetDbContext();
@@ -227,6 +231,7 @@ public class SecurityHardeningTests(CustomWebApplicationFactory factory, ITestOu
         {
             Name = "idp-operators",
             Provider = ExternalProvider.Oidc,
+            ExternalOwner = roleOwner,
             RolePermissionRelations = [new() { PermissionId = permission.Id }]
         });
         await dbContext.SaveChangesAsync();
@@ -237,12 +242,14 @@ public class SecurityHardeningTests(CustomWebApplicationFactory factory, ITestOu
         {
             Provider = ExternalProvider.Oidc,
             Issuer = "https://idp.example.test",
+            RoleOwner = "https://idp.example.test",
+            OwnsUnassignedRoles = ownsUnassignedRoles,
             Subject = "subject-2",
             UserName = "sso.operator",
             RoleNames = ["idp-operators"]
         });
 
-        claims.Should().Contain(c => c.Type == ClaimTypes.Role && c.Value == PermissionCatalog.WorkerManagement.List);
+        claims.Any(c => c.Type == ClaimTypes.Role && c.Value == PermissionCatalog.WorkerManagement.List).Should().Be(granted);
     }
 
     private static Task<HttpResponseMessage> PatchLookupAsync(HttpClient client, string entityName, string propertyName)

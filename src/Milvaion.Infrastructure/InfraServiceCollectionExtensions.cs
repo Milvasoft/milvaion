@@ -4,8 +4,13 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Milvaion.Ai;
 using Milvaion.Application;
+using Milvaion.Application.Features.Ai;
+using Milvaion.Application.Features.Ai.FailureAnalysis;
+using Milvaion.Application.Features.Ai.Summaries;
 using Milvaion.Application.Interfaces;
+using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Interfaces.RabbitMQ;
 using Milvaion.Application.Interfaces.Redis;
@@ -21,6 +26,7 @@ using Milvaion.Infrastructure.LazyImpl;
 using Milvaion.Infrastructure.Persistence.Context;
 using Milvaion.Infrastructure.Persistence.Repository;
 using Milvaion.Infrastructure.Services;
+using Milvaion.Infrastructure.Services.Ai;
 using Milvaion.Infrastructure.Services.Alerting;
 using Milvaion.Infrastructure.Services.Alerting.Channels;
 using Milvaion.Infrastructure.Services.Monitoring;
@@ -73,7 +79,7 @@ public static class InfraServiceCollectionExtensions
         services.AddScoped<ILdapAuthenticator, LdapAuthenticator>();
         services.AddScoped<IIdentityProviderTester, Services.Identity.IdentityProviderTester>();
         services.AddHttpClient(Services.Identity.IdentityProviderTester.HttpClientName, client => client.MaxResponseContentBufferSize = Services.Identity.IdentityProviderTester.MaxResponseBytes)
-                .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
+                .ConfigurePrimaryHttpMessageHandler(() => OutboundAddressGuard.CreateHandler(allowPrivate: true));
         services.AddSingleton<Services.Identity.IdentityProviderRegistry>();
         services.AddSingleton<IIdentityProviderRegistry>(sp => sp.GetRequiredService<Services.Identity.IdentityProviderRegistry>());
         services.AddHostedService(sp => sp.GetRequiredService<Services.Identity.IdentityProviderRegistry>());
@@ -188,6 +194,17 @@ public static class InfraServiceCollectionExtensions
 
         // Register background service telemetry metrics
         services.AddSingleton<BackgroundServiceMetrics>();
+
+        services.AddMilvaionAi();
+        services.AddSingleton<IAiJobConnectionExpander, AiJobConnectionExpander>();
+        services.AddSingleton<IAiBudgetGuard, AiBudgetGuard>();
+        services.AddSingleton<IAiUsageRecorder, AiUsageRecorder>();
+        services.AddSingleton<IAiConnectionClient, AiConnectionClient>();
+        services.AddOptions<AssistantOptions>().Bind(configuration.GetSection(AssistantOptions.SectionKey));
+        services.AddScoped<ProjectSecretMasking>();
+        services.AddScoped<FailureAnalysisSource>();
+        services.AddScoped<SummarySource>();
+        services.AddScoped<IAssistantService, AssistantService>();
 
         services.AddSecretReferences(configuration)
                 .AddRedisStorage(configuration)
@@ -391,17 +408,23 @@ public static class InfraServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Adds the HTTP client of a channel: short timeout, no redirects, limited answer size. The addresses carry keys, so
+    /// Adds the HTTP clients of a channel: short timeout, no redirects, limited answer size, no link-local addresses, and
+    /// for channels of a project no private ones. The addresses carry keys, so
     /// the requests are kept out of the HttpClient logs.
     /// </summary>
     private static void AddWebhookClient(this IServiceCollection services, string name)
-        => services.AddHttpClient(name, client =>
+    {
+        Add(name, allowPrivate: true);
+        Add(name + ProjectHttpClientFactory.Suffix, allowPrivate: false);
+
+        void Add(string clientName, bool allowPrivate) => services.AddHttpClient(clientName, client =>
         {
             client.Timeout = TimeSpan.FromSeconds(15);
             client.MaxResponseContentBufferSize = 256 * 1024;
         })
-        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
+        .ConfigurePrimaryHttpMessageHandler(() => OutboundAddressGuard.CreateHandler(allowPrivate))
         .RemoveAllLoggers();
+    }
 
     /// <summary>
     /// Registers Redis services for job scheduling.

@@ -1280,4 +1280,25 @@ Maximum file size:
   <data name="NotificationChannelProjectNotAllowed" xml:space="preserve">
     <value>You can add channels of the current project only. A global channel needs a super admin.</value>
   </data>
+  <data name="IdentityProviderInvalidIssuers" xml:space="preserve">
+    <value>Each valid issuer must be an absolute web address.</value>
+  </data>
+  <data name="PG.AiConnectionManagement" xml:space="preserve">
+    <value>AI connection management permissions</value>
+  </data>
+  <data name="Global.AiConnection" xml:space="preserve">
+    <value>AI Connection</value>
+  </data>
+  <data name="PG.AiBudgetManagement" xml:space="preserve">
+    <value>AI usage and budget permissions</value>
+  </data>
+  <data name="Global.AiBudget" xml:space="preserve">
+    <value>AI Budget</value>
+  </data>
+  <data name="PG.AiAssistantManagement" xml:space="preserve">
+    <value>AI assistant permissions</value>
+  </data>
+  <data name="Global.AiUsage" xml:space="preserve">
+    <value>AI Usage</value>
+  </data>
 </root>

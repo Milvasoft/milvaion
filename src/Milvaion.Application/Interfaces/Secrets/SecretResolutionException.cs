@@ -30,6 +30,15 @@ public class SecretResolutionException : Exception
         FailedSecrets = failedSecrets ?? new Dictionary<string, string>();
     }
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SecretResolutionException"/> class with its own message, which must not hold a value.
+    /// </summary>
+    protected SecretResolutionException(string message) : base(message)
+    {
+        MissingSecrets = [];
+        FailedSecrets = new Dictionary<string, string>();
+    }
+
     private static string BuildMessage(IReadOnlyList<string> missing, IReadOnlyDictionary<string, string> failed)
     {
         var parts = new List<string>();
