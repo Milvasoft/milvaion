@@ -2245,7 +2245,7 @@
             as "no filtering" to every code path downstream.
             </remarks>
         </member>
-        <member name="M:Milvaion.Api.Mcp.MilvaionJobTools.ListJobsAsync(System.String,System.String,System.String,System.Nullable{System.Boolean},System.Int32,System.Int32,System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Api.Mcp.MilvaionJobTools.ListJobsAsync(System.String,System.String,System.String,System.Nullable{System.Boolean},System.Nullable{Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus},System.Int32,System.Int32,System.Threading.CancellationToken)">
             <summary>
             Gets scheduled jobs.
             </summary>
