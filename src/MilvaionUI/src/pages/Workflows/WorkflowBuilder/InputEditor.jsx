@@ -6,7 +6,8 @@ import ValuePreviews from './ExpressionPreview'
 import { TemplateInput } from './ExpressionField'
 import DraftInput from './DraftInput'
 import { parseInput } from './workflowDoc'
-import { allowFieldDrop, readFieldDrop, dropPosition, fieldExpression, fieldName, insertIntoJson } from './expressions'
+import FieldTextarea from './FieldTextarea'
+import { allowFieldDrop, readFieldDrop, fieldExpression, fieldName, insertIntoJson } from './expressions'
 
 /** A value that is not a text, edited as JSON. Half-typed JSON stays here until it parses. */
 function JsonValueInput({ name, value, context, onChange }) {
@@ -45,13 +46,12 @@ function JsonValueInput({ name, value, context, onChange }) {
 
   return (
     <>
-      <textarea
-        className="wfb-textarea"
-        rows={Math.min(8, json.split('\n').length)}
+      <FieldTextarea
         value={json}
-        onChange={e => change(e.target.value)}
+        onChange={change}
+        insert={insertIntoJson}
+        rows={Math.min(8, json.split('\n').length)}
         aria-label={`Value of ${name}`}
-        spellCheck={false}
       />
       {problem
         ? <span className="wfb-data-note wfb-data-note--problem">Not taken over: {problem}</span>
@@ -123,7 +123,7 @@ function FieldRows({ value, context, schemaFields, onChange }) {
   const onDrop = (event) => {
     const field = readFieldDrop(event)
 
-    if (field) add(fieldName(field.path), fieldExpression(field.key, field.path))
+    if (field) add(fieldName(field), fieldExpression(field))
   }
 
   return (
@@ -179,13 +179,6 @@ function InputEditor({ text, onChange, context, schemaFields = [] }) {
   const parsed = parseInput(text)
   const showing = parsed.error ? 'json' : mode
 
-  const onDrop = (event) => {
-    const position = dropPosition(event)
-    const field = readFieldDrop(event)
-
-    if (field) onChange(insertIntoJson(text, position, field.key, field.path))
-  }
-
   return (
     <div className="wfb-field">
       <div className="wfb-field-header">
@@ -215,16 +208,13 @@ function InputEditor({ text, onChange, context, schemaFields = [] }) {
         ? <FieldRows value={parsed.value} context={context} schemaFields={schemaFields} onChange={onChange} />
         : (
           <>
-            <textarea
-              className="wfb-textarea"
-              rows={Math.min(16, Math.max(5, text.split('\n').length))}
+            <FieldTextarea
               value={text}
-              onChange={e => onChange(e.target.value)}
-              onDragOver={allowFieldDrop}
-              onDrop={onDrop}
+              onChange={onChange}
+              insert={insertIntoJson}
+              rows={Math.min(16, Math.max(5, text.split('\n').length))}
               placeholder={'{"key": "value"}'}
               aria-label="Input as JSON"
-              spellCheck={false}
             />
             {parsed.error
               ? <span className="wfb-data-note wfb-data-note--problem">{parsed.error}</span>

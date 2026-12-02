@@ -1,9 +1,10 @@
-import { useState, useMemo } from 'react'
+import { useCallback, useState, useMemo } from 'react'
 import { useLocalStorageState } from '../../../hooks/useLocalStorageState'
 import Icon from '../../../components/Icon'
 import { nodeCatalog } from './nodeCatalog'
 import NodeDataColumn from './NodeDataColumn'
 import StepDataView from './StepDataView'
+import { FieldsContext, stepFields } from './stepFields'
 import InputEditor from './InputEditor'
 import ExpressionField from './ExpressionField'
 import DraftInput from './DraftInput'
@@ -51,15 +52,32 @@ function SchemaSection({ label, icon, fields, color }) {
 function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, onChange, onClose, onJobResolved = null, onConnect, onSelectEdge, onDeleteEdge, workflowId, sample, onRenameKey }) {
   const upstream = useMemo(() => step ? upstreamTasks(allSteps, edges, step.tempId) : [], [allSteps, edges, step])
 
+  const resultFieldsOf = useCallback(
+    (other) => schemasMap[jobs.find(j => j.id === other.jobId)?.jobType]?.resultFields ?? [],
+    [schemasMap, jobs])
+
+  // For picking a field by keyboard; the input column offers the same ones for dragging.
+  const pickable = useMemo(() => upstream.map(other => ({
+    key: other.key,
+    stepName: other.stepName || 'Unnamed step',
+    fields: stepFields(resultFieldsOf(other), parseResult(sample.results.get(other.tempId)?.outputData).value).fields,
+  })), [upstream, resultFieldsOf, sample.results])
+
   // What the expressions of this step can read: the results of the steps before it in the last
   // run, and that run. Steps that did not run are left out, so nothing stands in for them.
   const previewContext = useMemo(() => {
+    if (workflowId && !sample.run && (sample.state === 'idle' || sample.state === 'loading')) return null
+
     const steps = {}
+    const missing = []
 
     for (const other of upstream) {
       const stepRun = sample.results.get(other.tempId)
 
-      if (!stepRun) continue
+      if (!stepRun) {
+        missing.push(other.key)
+        continue
+      }
 
       steps[other.key] = {
         result: parseResult(stepRun.outputData).value,
@@ -68,8 +86,8 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
       }
     }
 
-    return { ...(sample.run ? { run: { id: sample.run.id, startedAt: sample.run.startTime } } : {}), steps }
-  }, [upstream, sample.results, sample.run])
+    return { ...(sample.run ? { run: { id: sample.run.id, startedAt: sample.run.startTime } } : {}), steps, missing }
+  }, [upstream, workflowId, sample.results, sample.run, sample.state])
 
   const [inputOpen, setInputOpen] = useLocalStorageState('milvaion.workflowBuilder.inputOpen', true)
   const [outputOpen, setOutputOpen] = useLocalStorageState('milvaion.workflowBuilder.outputOpen', true)
@@ -85,7 +103,6 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
 
   const isTask = step.nodeType === NODE_TYPE.task
 
-  const resultFieldsOf = (other) => schemasMap[jobs.find(j => j.id === other.jobId)?.jobType]?.resultFields ?? []
 
   return (
     <div className={`wfb-config-panel wfb-config-panel--node${inputOpen ? ' has-input' : ''}${outputOpen ? ' has-output' : ''}`}>
@@ -119,6 +136,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         ))}
       </NodeDataColumn>
 
+      <FieldsContext.Provider value={pickable}>
       <div className="wfb-node-col wfb-node-col--params">
       <div className="wfb-config-header">
         <h3><Icon name="tune" size={18} /> Parameters</h3>
@@ -281,6 +299,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         )}
       </div>
       </div>
+      </FieldsContext.Provider>
 
       <NodeDataColumn
         title="Output"

@@ -14,6 +14,12 @@
   animation: fadeIn 0.15s ease;
 }
 
+/* A page puts space above every child but the first. On an overlay that is a strip of the page
+   left uncovered at the top. */
+.page > .modal-overlay {
+  margin-top: 0;
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;

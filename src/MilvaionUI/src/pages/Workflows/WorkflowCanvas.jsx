@@ -160,6 +160,7 @@ function WorkflowCanvasInner({
           jobsMap: null,
           readOnly: true,
           run: runsByStepId?.get(step.id) ?? null,
+          inRun: runsByStepId !== null,
           dimmed: blockedStepIds.has(step.id),
           branches: branchesByStepId.get(step.id) ?? null,
           incomingCount: incomingCountByStepId.get(step.id) ?? 0,
@@ -218,13 +219,15 @@ function WorkflowCanvasInner({
     // Yürünen dal: kaynağı bitmiş ve hedefi atlanmamış. Başarısız bir görevden çıkan kenar ya
     // hata portundadır ya da başarısızlığa bakan, gerçekten çalışmış bir adıma gider.
     const targetStarted = targetRun != null && targetRun.status !== 0 && targetRun.status !== 4
+    // Görevsiz düğümlerin sonucu bildirilmiyor; arkalarındaki adım başladıysa yol yürünmüştür.
+    const sourceIsTask = (stepsById.get(edge.sourceStepId)?.nodeType ?? 0) === 0
     const followed = targetRun?.status !== 4
-      && (sourceRun?.status === 2 ? port !== 'error' : sourceRun?.status === 3 && (port === 'error' || targetStarted))
+      && (!sourceRun && !sourceIsTask ? targetStarted : sourceRun?.status === 2 ? port !== 'error' : sourceRun?.status === 3 && (port === 'error' || targetStarted))
 
     // Kenarı kaynağının sonucuyla boyuyoruz. Hangi dalın gerçekten yürüdüğü,
     // düğümleri tek tek okumadan bu sayede görülüyor.
     const color = sourceRun ? (statusColors[sourceRun.status] ?? '#646cff') : '#646cff'
-    const items = followed && sourceRun.status === 2 ? itemCounts.get(edge.sourceStepId) : undefined
+    const items = followed && sourceRun?.status === 2 ? itemCounts.get(edge.sourceStepId) : undefined
 
     return {
       id: `${edge.sourceStepId}-${edge.targetStepId}-${index}`,
@@ -246,7 +249,7 @@ function WorkflowCanvasInner({
         stroke: color,
         strokeWidth: followed ? 2.5 : 1.5,
         strokeDasharray: runsByStepId && !followed ? '6 4' : undefined,
-        opacity: runsByStepId && !sourceRun ? 0.35 : 1,
+        opacity: runsByStepId && !sourceRun && !followed ? 0.35 : 1,
       },
       markerEnd: { type: MarkerType.ArrowClosed, color },
     }

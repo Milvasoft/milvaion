@@ -87,8 +87,9 @@ export function RunMetaRow({ run }) {
       )}
 
       {run.error && (
-        <span className="wfb-node-tag wfb-node-tag--error" title={run.error}>
-          <Icon name="error" size={11} /> Error
+        // A skipped step has the reason it was skipped here.
+        <span className={`wfb-node-tag ${run.status === 4 ? '' : 'wfb-node-tag--error'}`} title={run.error}>
+          <Icon name={run.status === 4 ? 'info' : 'error'} size={11} /> {run.status === 4 ? 'Reason' : 'Error'}
         </span>
       )}
     </div>
