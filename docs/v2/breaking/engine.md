@@ -17,6 +17,12 @@
 - `*` maps the whole result. It mapped nothing before.
 - A JSON `null` in the source is mapped; it was skipped before.
 
+- A mapped value that contains a secret reference (`{{secret:name}}`), or a mapping that creates one in the job data, fails the step. It was resolved before.
+
+## Job data override
+
+- A Job Data Override that is not a JSON object is rejected on save; it was saved as `{}` before. One saved earlier fails the step, and so does an override for a job whose own data is not a JSON object. Both were dropped before.
+
 ## Continue on failure
 
 - Steps that depend on a failed step, directly or through other steps, are skipped. They ran before. A Condition node that checks the failed step's `@status` still runs.

@@ -98,7 +98,7 @@ Each Task step has the following configuration:
 | **Step Name** | Label shown in the DAG builder and run history |
 | **Job** | Which scheduled job this step executes |
 | **Delay (seconds)** | Wait this many seconds after dependencies complete before dispatching |
-| **Job Data Override** | A static JSON object merged over the job's default data: its top-level keys replace the job's. The builder disables it when the step has Data Mappings. |
+| **Job Data Override** | A static JSON object merged over the job's default data: its top-level keys replace the job's. It must be a JSON object: anything else is rejected on save, and fails the step at run time if it was saved earlier or the job's own data is not an object. The builder disables it when the step has Data Mappings. |
 | **Data Mappings** | Dynamic rules to forward output fields from parent steps into this step's job data (see [Data Mappings](#data-mappings)) |
 
 Condition steps additionally have a **Condition Expression** field (see [Condition Nodes](#condition-nodes)).
@@ -133,7 +133,7 @@ A mapping without a step ID (`"sourcePath": "targetPath"`) reads from the parent
 
 Mappings are checked when the workflow is saved. Malformed mappings, and mappings from anything but a Task step that comes before this step, are rejected with the step named in the error.
 
-At run time a mapping whose value cannot be found fails the step: the source step returned nothing, its result has no such path, or the job data is not a JSON object. A source step that was **skipped** (its branch was not taken) is the exception: its mapping is left out.
+At run time a mapping whose value cannot be found fails the step: the source step returned nothing, its result has no such path, or the job data is not a JSON object. So does a mapped value that contains a [secret reference](30-secret-references.md) (in a text or a property name), or a mapping that creates one in the job data: only the job data, the step's override and `stepJobData` may hold references. A source step that was **skipped** (its branch was not taken) is the exception: its mapping is left out.
 
 ### Schema-Assisted Selection
 

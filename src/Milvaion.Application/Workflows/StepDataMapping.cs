@@ -70,6 +70,7 @@ public sealed record StepDataMapping(string StepRef, string SourcePath, string T
             return jobData;
 
         var target = ParseJobData(jobData);
+        var before = target.ToJsonString();
 
         foreach (var mapping in mappings)
         {
@@ -104,6 +105,7 @@ public sealed record StepDataMapping(string StepRef, string SourcePath, string T
                 if (!mapping.TryRead(source.Result, out var value))
                     continue;
 
+                MappedSecretGuard.CheckValue(value, label);
                 WorkflowJsonPath.SetValue(target, mapping.TargetPath, value?.DeepClone());
                 found = true;
                 break;
@@ -113,7 +115,11 @@ public sealed record StepDataMapping(string StepRef, string SourcePath, string T
                 throw new FormatException($"Data mapping '{label}' found no value in the result of the source step.");
         }
 
-        return target.ToJsonString();
+        var after = target.ToJsonString();
+
+        MappedSecretGuard.CheckJobData(before, after);
+
+        return after;
     }
 
     private bool TryRead(string result, out JsonNode value)

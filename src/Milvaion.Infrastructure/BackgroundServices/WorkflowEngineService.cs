@@ -310,26 +310,28 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             // 1. job.JobData (design-time base)
             // 2. stepDef.JobDataOverride (design-time per-step override)
             // 3. run.StepJobData[stepId] (run-time per-step override, highest priority)
-            var jobData = MergeJobData(job.JobData, stepDef.JobDataOverride);
+            string jobData;
 
-            if (run.StepJobData != null && run.StepJobData.TryGetValue(stepDef.Id, out var runtimeStepData))
-                jobData = MergeJobData(jobData, runtimeStepData);
-
-            if (!string.IsNullOrWhiteSpace(stepDef.DataMappings))
+            try
             {
-                var (runSteps, runEdges) = ResolveRunDefinition(run);
+                jobData = JobDataOverride.Merge(job.JobData, stepDef.JobDataOverride);
 
-                try
+                if (run.StepJobData != null && run.StepJobData.TryGetValue(stepDef.Id, out var runtimeStepData))
+                    jobData = MergeJobData(jobData, runtimeStepData);
+
+                if (!string.IsNullOrWhiteSpace(stepDef.DataMappings))
                 {
+                    var (runSteps, runEdges) = ResolveRunDefinition(run);
+
                     jobData = StepDataMapping.Apply(jobData, stepDef.DataMappings, GetUpstreamTasks(stepDef.Id, runSteps, runEdges), MapByStep(run.StepOccurrences));
                 }
-                // InvalidOperationException: text in the result that is not valid Unicode.
-                catch (Exception ex) when (ex is FormatException or InvalidOperationException)
-                {
-                    occurrence.JobName ??= job.JobNameInWorker;
-                    FailBeforeDispatch(occurrence, ex.Message);
-                    continue;
-                }
+            }
+            // InvalidOperationException: text in the data that is not valid Unicode.
+            catch (Exception ex) when (ex is FormatException or InvalidOperationException)
+            {
+                occurrence.JobName ??= job.JobNameInWorker;
+                FailBeforeDispatch(occurrence, ex.Message);
+                continue;
             }
 
             validDispatches.Add((run, occurrence, stepDef, job, jobData));
