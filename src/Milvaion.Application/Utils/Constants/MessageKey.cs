@@ -93,5 +93,22 @@ public static class MessageKey
     public const string ApiKeyAlreadyRevoked = nameof(ApiKeyAlreadyRevoked);
     public const string ApiKeySuperAdminNotAllowed = nameof(ApiKeySuperAdminNotAllowed);
     public const string ApiKey = nameof(ApiKey);
+    public const string IdentityProviderNotFound = nameof(IdentityProviderNotFound);
+    public const string IdentityProviderNameTaken = nameof(IdentityProviderNameTaken);
+    public const string IdentityProviderInvalidName = nameof(IdentityProviderInvalidName);
+    public const string IdentityProviderInvalidType = nameof(IdentityProviderInvalidType);
+    public const string IdentityProviderSettingsRequired = nameof(IdentityProviderSettingsRequired);
+    public const string IdentityProviderInvalidAuthority = nameof(IdentityProviderInvalidAuthority);
+    public const string IdentityProviderClientIdRequired = nameof(IdentityProviderClientIdRequired);
+    public const string IdentityProviderInvalidLdapHost = nameof(IdentityProviderInvalidLdapHost);
+    public const string IdentityProviderInvalidLdapPort = nameof(IdentityProviderInvalidLdapPort);
+    public const string IdentityProviderInvalidLdapFormat = nameof(IdentityProviderInvalidLdapFormat);
+    public const string IdentityProviderInvalidRoleMapping = nameof(IdentityProviderInvalidRoleMapping);
+    public const string IdentityProviderUnknownLocalRole = nameof(IdentityProviderUnknownLocalRole);
+    public const string IdentityProviderEncryptionKeyMissing = nameof(IdentityProviderEncryptionKeyMissing);
+    public const string IdentityProviderBindPasswordRequired = nameof(IdentityProviderBindPasswordRequired);
+    public const string IdentityProviderIssuerInUse = nameof(IdentityProviderIssuerInUse);
+    public const string IdentityProviderIssuerIsLocal = nameof(IdentityProviderIssuerIsLocal);
+    public const string IdentityProviderLdapAlreadyEnabled = nameof(IdentityProviderLdapAlreadyEnabled);
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
 }

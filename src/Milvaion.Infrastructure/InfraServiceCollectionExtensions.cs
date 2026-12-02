@@ -68,6 +68,9 @@ public static class InfraServiceCollectionExtensions
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IExternalIdentityService, ExternalIdentityService>();
         services.AddScoped<ILdapAuthenticator, LdapAuthenticator>();
+        services.AddSingleton<Services.Identity.IdentityProviderRegistry>();
+        services.AddSingleton<IIdentityProviderRegistry>(sp => sp.GetRequiredService<Services.Identity.IdentityProviderRegistry>());
+        services.AddHostedService(sp => sp.GetRequiredService<Services.Identity.IdentityProviderRegistry>());
         services.AddSingleton<Services.Settings.SettingsProvider>();
         services.AddSingleton<ISettingsProvider>(sp => sp.GetRequiredService<Services.Settings.SettingsProvider>());
         services.AddHostedService(sp => sp.GetRequiredService<Services.Settings.SettingsProvider>());

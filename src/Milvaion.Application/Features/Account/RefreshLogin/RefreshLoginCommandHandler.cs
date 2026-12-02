@@ -13,10 +13,12 @@ namespace Milvaion.Application.Features.Account.RefreshLogin;
 [Transaction]
 public record RefreshLoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
                                          IAccountManager AccountManager,
+                                         IIdentityProviderRegistry IdentityProviderRegistry,
                                          IHttpContextAccessor HttpContextAccessor) : IInterceptable, ICommandHandler<RefreshLoginCommand, LoginResponseDto>
 {
     private readonly IMilvaionRepositoryBase<User> _userRepository = UserRepository;
     private readonly IAccountManager _accountManager = AccountManager;
+    private readonly IIdentityProviderRegistry _identityProviderRegistry = IdentityProviderRegistry;
     private readonly IHttpContextAccessor _httpContextAccessor = HttpContextAccessor;
 
     /// <inheritdoc/>
@@ -26,6 +28,15 @@ public record RefreshLoginCommandHandler(IMilvaionRepositoryBase<User> UserRepos
 
         if (user == null || user.IsDeleted || user.LockoutEnd > DateTimeOffset.UtcNow)
             return Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
+
+        // A directory that was disabled or removed no longer vouches for its users.
+        if (user.Provider == ExternalProvider.Ldap)
+        {
+            var ldap = (await _identityProviderRegistry.GetAsync(cancellationToken)).UsableLdap?.Ldap;
+
+            if (ldap is null || !string.Equals(user.Issuer, ldap.Host, StringComparison.OrdinalIgnoreCase))
+                return Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
+        }
 
         var relatedSession = user.Sessions.Find(s => s.RefreshToken == request.RefreshToken && s.DeviceId == request.DeviceId);
 

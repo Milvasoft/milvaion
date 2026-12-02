@@ -6,36 +6,33 @@ using Milvasoft.Core.Abstractions;
 namespace Milvaion.Application.Features.Settings.GetPublicSettings;
 
 /// <summary>
-/// Handles the public settings query. Returns only non-secret branding text.
+/// Handles the public settings query. Returns non-secret branding text and the sign-in options.
 /// </summary>
 /// <param name="settingsProvider"></param>
-/// <param name="milvaionConfig"></param>
-public class GetPublicSettingsQueryHandler(ISettingsProvider settingsProvider, MilvaionConfig milvaionConfig) : IInterceptable, IQueryHandler<GetPublicSettingsQuery, PublicSettingsDto>
+/// <param name="identityProviderRegistry"></param>
+public class GetPublicSettingsQueryHandler(ISettingsProvider settingsProvider, IIdentityProviderRegistry identityProviderRegistry) : IInterceptable, IQueryHandler<GetPublicSettingsQuery, PublicSettingsDto>
 {
     private readonly ISettingsProvider _settingsProvider = settingsProvider;
-    private readonly MilvaionConfig _milvaionConfig = milvaionConfig;
+    private readonly IIdentityProviderRegistry _identityProviderRegistry = identityProviderRegistry;
 
     /// <inheritdoc/>
     public async Task<Response<PublicSettingsDto>> Handle(GetPublicSettingsQuery request, CancellationToken cancellationToken)
     {
         var settings = await _settingsProvider.GetAsync(cancellationToken);
         var branding = settings.Branding ?? new BrandingSettings();
-        var oidc = _milvaionConfig?.Authentication?.Oidc ?? new OidcOptions();
-        var ldap = _milvaionConfig?.Authentication?.Ldap ?? new LdapOptions();
+        var providers = await _identityProviderRegistry.GetAsync(cancellationToken);
+        var oidcProviders = providers.UsableOidc.Select(p => new PublicOidcDto { Enabled = true, Name = p.Name, Authority = p.Oidc.Authority, ClientId = p.Oidc.ClientId }).ToList();
 
         return Response<PublicSettingsDto>.Success(new PublicSettingsDto
         {
             Title = branding.Title,
             Subtitle = branding.Subtitle,
-            Oidc = new PublicOidcDto
-            {
-                Enabled = oidc.Enabled,
-                Authority = oidc.Authority,
-                ClientId = oidc.ClientId
-            },
+            Oidc = oidcProviders.FirstOrDefault() ?? new PublicOidcDto(),
+            OidcProviders = oidcProviders,
             Ldap = new PublicLdapDto
             {
-                Enabled = ldap.Enabled
+                Enabled = providers.UsableLdap is not null,
+                Name = providers.UsableLdap?.Name
             }
         });
     }

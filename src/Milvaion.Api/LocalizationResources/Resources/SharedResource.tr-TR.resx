@@ -1121,4 +1121,61 @@ Maksimum dosya boyutu:
   <data name="Global.ProjectSecret" xml:space="preserve">
     <value>Gizli Değer</value>
   </data>
+  <data name="IdentityProviderNotFound" xml:space="preserve">
+    <value>Kimlik sağlayıcı bulunamadı.</value>
+  </data>
+  <data name="IdentityProviderNameTaken" xml:space="preserve">
+    <value>Bu adda bir kimlik sağlayıcı zaten var.</value>
+  </data>
+  <data name="IdentityProviderInvalidName" xml:space="preserve">
+    <value>Ad yalnızca harf, rakam, boşluk, '.', '-' ve '_' içerebilir, harf veya rakamla başlamalı ve en fazla 100 karakter olmalıdır.</value>
+  </data>
+  <data name="IdentityProviderInvalidType" xml:space="preserve">
+    <value>Sağlayıcı türü OIDC veya LDAP olmalıdır.</value>
+  </data>
+  <data name="IdentityProviderSettingsRequired" xml:space="preserve">
+    <value>Sağlayıcı ayarları eksik.</value>
+  </data>
+  <data name="IdentityProviderInvalidAuthority" xml:space="preserve">
+    <value>Authority ve metadata adresi tam HTTPS adresi olmalıdır. HTTP yalnızca HTTPS zorunlu değilken kullanılabilir.</value>
+  </data>
+  <data name="IdentityProviderClientIdRequired" xml:space="preserve">
+    <value>İstemci kimliği (client id) zorunludur.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapHost" xml:space="preserve">
+    <value>LDAP sunucusu, şema veya yol içermeyen tek bir sunucu adı ya da adres olmalıdır.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapPort" xml:space="preserve">
+    <value>Port 1 ile 65535 arasında olmalıdır.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapFormat" xml:space="preserve">
+    <value>Kullanıcı DN biçimi ve kullanıcı arama filtresi, kullanıcı adının yerinde {0} içermelidir.</value>
+  </data>
+  <data name="IdentityProviderInvalidRoleMapping" xml:space="preserve">
+    <value>Her rol eşlemesinde bir kez kullanılan bir sağlayıcı rolü ve en az bir yerel rol olmalıdır.</value>
+  </data>
+  <data name="IdentityProviderUnknownLocalRole" xml:space="preserve">
+    <value>'{0}' adında bir yerel rol yok.</value>
+  </data>
+  <data name="IdentityProviderEncryptionKeyMissing" xml:space="preserve">
+    <value>Kimlik sağlayıcı kaydedilemiyor: sunucuda şifreleme anahtarı yok (MilvaionConfig:Secrets:Database:EncryptionKey).</value>
+  </data>
+  <data name="IdentityProviderBindPasswordRequired" xml:space="preserve">
+    <value>Bağlanma parolasını yeniden girin: kayıtlı parola farklı bir sunucuya gönderilmez.</value>
+  </data>
+  <data name="IdentityProviderIssuerInUse" xml:space="preserve">
+    <value>Bu issuer etkin başka bir sağlayıcı tarafından kullanılıyor.</value>
+  </data>
+  <data name="IdentityProviderIssuerIsLocal" xml:space="preserve">
+    <value>Bu issuer Milvaion'un kendi token'ları tarafından kullanılıyor.</value>
+  </data>
+  <data name="IdentityProviderLdapAlreadyEnabled" xml:space="preserve">
+    <value>Başka bir LDAP sağlayıcı zaten etkin. Önce onu kapatın ya da yapılandırma dosyasındakinin yerine geçmesi için aynı adı verin.</value>
+  </data>
+  <data name="PG.IdentityProviderManagement" xml:space="preserve">
+    <value>Kimlik sağlayıcı yetkileri</value>
+  </data>
+  <data name="Global.IdentityProvider" xml:space="preserve">
+    <value>Kimlik sağlayıcı</value>
+  </data>
 </root>

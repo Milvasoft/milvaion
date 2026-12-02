@@ -1121,4 +1121,61 @@ Maximum file size:
   <data name="Global.ProjectSecret" xml:space="preserve">
     <value>Secret</value>
   </data>
+  <data name="IdentityProviderNotFound" xml:space="preserve">
+    <value>Identity provider not found.</value>
+  </data>
+  <data name="IdentityProviderNameTaken" xml:space="preserve">
+    <value>An identity provider with this name already exists.</value>
+  </data>
+  <data name="IdentityProviderInvalidName" xml:space="preserve">
+    <value>The name may contain letters, digits, spaces, '.', '-' and '_', must start with a letter or digit and be at most 100 characters.</value>
+  </data>
+  <data name="IdentityProviderInvalidType" xml:space="preserve">
+    <value>The provider type must be OIDC or LDAP.</value>
+  </data>
+  <data name="IdentityProviderSettingsRequired" xml:space="preserve">
+    <value>The provider settings are missing.</value>
+  </data>
+  <data name="IdentityProviderInvalidAuthority" xml:space="preserve">
+    <value>The authority and the metadata address must be absolute HTTPS addresses. Plain HTTP works only when HTTPS is not required.</value>
+  </data>
+  <data name="IdentityProviderClientIdRequired" xml:space="preserve">
+    <value>The client id is required.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapHost" xml:space="preserve">
+    <value>The LDAP host must be a single host name or address, without a scheme or path.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapPort" xml:space="preserve">
+    <value>The port must be between 1 and 65535.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapFormat" xml:space="preserve">
+    <value>The user DN format and the user search filter must contain {0} in place of the user name.</value>
+  </data>
+  <data name="IdentityProviderInvalidRoleMapping" xml:space="preserve">
+    <value>Each role mapping needs a provider role, used once, and at least one local role.</value>
+  </data>
+  <data name="IdentityProviderUnknownLocalRole" xml:space="preserve">
+    <value>There is no local role named '{0}'.</value>
+  </data>
+  <data name="IdentityProviderEncryptionKeyMissing" xml:space="preserve">
+    <value>Identity providers cannot be saved: the server has no encryption key (MilvaionConfig:Secrets:Database:EncryptionKey).</value>
+  </data>
+  <data name="IdentityProviderBindPasswordRequired" xml:space="preserve">
+    <value>Enter the bind password again: the stored one is not sent to a different server.</value>
+  </data>
+  <data name="IdentityProviderIssuerInUse" xml:space="preserve">
+    <value>Another enabled provider already accepts this issuer.</value>
+  </data>
+  <data name="IdentityProviderIssuerIsLocal" xml:space="preserve">
+    <value>This issuer is used by Milvaion's own tokens.</value>
+  </data>
+  <data name="IdentityProviderLdapAlreadyEnabled" xml:space="preserve">
+    <value>Another LDAP provider is already enabled. Disable it first, or give this one the same name to replace a configured one.</value>
+  </data>
+  <data name="PG.IdentityProviderManagement" xml:space="preserve">
+    <value>Identity provider permissions</value>
+  </data>
+  <data name="Global.IdentityProvider" xml:space="preserve">
+    <value>Identity provider</value>
+  </data>
 </root>

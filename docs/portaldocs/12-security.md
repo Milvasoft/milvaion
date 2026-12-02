@@ -99,14 +99,37 @@ Client addresses are only taken from `X-Forwarded-For` when the sending proxy is
 
 ## External Identity Providers (SSO)
 
-In addition to local username/password login, Milvaion can federate authentication to an external identity provider. Two providers are supported and both are **off by default**, so the application keeps its local login behavior until one is enabled:
+In addition to local username/password login, Milvaion can federate authentication to external identity providers. Two types are supported and both are **off by default**, so the application keeps its local login behavior until one is enabled:
 
 - **OIDC (OpenID Connect)** — browser redirect single sign-on (for example Keycloak, Entra ID, Auth0).
 - **LDAP / Active Directory** — the normal username/password form, with the password verified by a directory bind instead of the local hash.
 
-Regardless of the provider, **identity is owned by the provider while permissions stay owned by Milvaion**. On each sign-in Milvaion keeps a *shadow* user record and mirrors the provider's groups as roles; an administrator then assigns the permission set of those roles inside Milvaion. A group can only map to a role that provider owns: a group named after a local role, such as `SuperAdmin`, is ignored.
+Regardless of the provider, **identity is owned by the provider while permissions stay owned by Milvaion**. On each sign-in Milvaion keeps a *shadow* user record and mirrors the provider's groups as roles; an administrator then assigns the permission set of those roles inside Milvaion. A group can only map to a role that provider owns: a group named after a local role, such as `SuperAdmin`, is ignored. Local roles are granted only through explicit role mappings.
 
-Authentication is configured under `MilvaionConfig:Authentication`. These values are read at startup, so **changing them requires a restart**.
+There are two ways to configure providers:
+
+| | In the panel | In configuration files |
+|---|---|---|
+| Where | **User Management → Single Sign-On** | `MilvaionConfig:Authentication` |
+| Takes effect | Immediately, on every instance | After a restart |
+| How many | Any number of OIDC providers, one enabled LDAP directory | One OIDC provider and one LDAP directory |
+| Secrets | Encrypted in the database, never shown again | In the configuration |
+
+Both can be used together. A configured provider is listed in the panel as read-only under the name `Oidc` or `Ldap`. A panel provider with the same name **replaces** it, even while the panel provider is disabled.
+
+**Password login for local users, including the root user, always works**, whatever state the providers are in.
+
+### Managing Providers in the Panel
+
+- The server needs the same encryption key as [database secrets](./30-secret-references.md): `MilvaionConfig__Secrets__Database__EncryptionKey`. If a key is removed, providers encrypted with it show as unreadable and cannot be used until they are saved again.
+- **Only a super admin** (`App.SuperAdmin`) can add, change or delete a provider, because a provider decides who can sign in and with which roles. The `IdentityProviderManagement.List` permission allows viewing them. Api keys are refused.
+- Client secrets and bind passwords are write-only. Leave the field empty to keep the stored value. The bind password has to be entered again when the LDAP host, port or SSL setting changes.
+- Tokens are routed to a provider by their issuer, so an issuer can belong to one enabled provider only, and not to Milvaion's own tokens.
+- Register `<dashboard address>/auth/callback` as the redirect URI and `<dashboard address>/login` as the post-logout redirect URI at the OIDC provider.
+- Set the **audience**. Without one, any token of that issuer is accepted, including tokens issued to other applications.
+- Disabling or deleting an OIDC provider rejects its tokens at once. Users of a directory keep their current access token until it expires, but cannot renew it. Instances that miss the change notification catch up within 30 seconds.
+- Role mappings name existing local roles. A mapping to `SuperAdmin` makes every holder of that provider role a super admin.
+- Directory users are tied to the LDAP host name they signed in through. Changing the host stops existing directory users from signing in until it is changed back.
 
 ### OIDC Configuration
 
@@ -186,6 +209,7 @@ The SPA requests the `openid profile email offline_access` scopes and renews exp
 | `UserSearchFilter` | Filter to locate the user entry for group resolution. |
 | `GroupMemberAttribute` | Attribute listing group memberships. |
 | `RolePrefix` | Optional prefix filter for groups mapped into Milvaion roles. |
+| `RoleMappings` | Explicit grants from a directory group to existing local roles, as for OIDC. |
 
 > ⚠️ **Important:** Always enable `UseSsl` in production so credentials are never sent over an unencrypted connection. Store `BindPassword` in an environment variable, never in source control.
 
@@ -210,6 +234,8 @@ Because identity is owned by the provider, some fields are read-only in Milvaion
 - **External users** — name, email, username, password and role membership are owned by the provider. Only Milvaion-owned fields (notification preferences) are editable; changes to the provider-owned fields are ignored.
 - **External roles** — the name mirrors the provider group and cannot be renamed here, but the **permission set is assigned in Milvaion**.
 - **Change password** is rejected for external users: their password lives with the identity provider.
+
+The roles of a directory user are updated on every sign-in, so leaving a group takes its permissions away at the next one.
 
 Changing what a role grants (its permission set) or deleting a role takes effect for external users immediately, without waiting for their session to expire.
 

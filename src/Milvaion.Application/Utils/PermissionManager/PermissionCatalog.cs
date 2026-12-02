@@ -315,6 +315,14 @@ public static partial class PermissionCatalog
         public const string Delete = "ApiKeyManagement.Delete";
     }
 
+    // Read-only on purpose: a provider decides who can sign in, so only App.SuperAdmin may change one.
+    [Description("Identity Provider Management")]
+    public static class IdentityProviderManagement
+    {
+        [Description("Identity provider list permission.")]
+        public const string List = "IdentityProviderManagement.List";
+    }
+
     /// <summary>
     /// Gets all permissions in the system as grouped by permission group.
     /// </summary>

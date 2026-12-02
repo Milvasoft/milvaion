@@ -56,6 +56,7 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
     public DbSet<ProjectSecret> Secrets { get; set; }
     public DbSet<Project> Projects { get; set; }
     public DbSet<ProjectMembership> ProjectMemberships { get; set; }
+    public DbSet<IdentityProvider> IdentityProviders { get; set; }
 
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
 
