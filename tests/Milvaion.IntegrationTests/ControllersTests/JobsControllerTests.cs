@@ -164,7 +164,7 @@ public class JobsControllerTests(CustomWebApplicationFactory factory, ITestOutpu
         var client = await _factory.CreateClient().LoginAsync();
 
         // Act
-        var httpResponse = await client.PatchAsJsonAsync(_baseUrl, new GetScheduledJobListQuery { LastStatus = JobOccurrenceStatus.Failed });
+        var httpResponse = await client.PatchAsJsonAsync(_baseUrl, new GetScheduledJobListQuery { LastStatus = JobOccurrenceStatus.Failed, PageNumber = 1, RowCount = 10 });
         var result = await httpResponse.Content.ReadFromJsonAsync<ListResponse<ScheduledJobListDto>>();
 
         // Assert
