@@ -313,7 +313,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
             try
             {
-                jobData = WorkflowTemplates.ApplyInput(job.JobData, stepDef.Input, CreateExpressionContext(run, ResolveRunDefinition(run), now), now);
+                jobData = BuildStepData(job.JobData, stepDef, run, now);
 
                 if (run.StepJobData != null && run.StepJobData.TryGetValue(stepDef.Id, out var runtimeStepData))
                     jobData = JobDataOverride.Merge(jobData, runtimeStepData, "job data of this run");
@@ -648,6 +648,24 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, definition.Steps, definition.Edges, tasks, now);
 
         return WorkflowRunPlanner.CreateContext(run.Id, run.StartTime, definition.Steps, tasks, id => plan.Nodes.GetValueOrDefault(id)?.Status);
+    }
+
+    /// <summary>
+    /// The job's data with the step's input.
+    /// </summary>
+    /// <exception cref="FormatException">The input cannot be applied.</exception>
+    private static string BuildStepData(string jobData, WorkflowStepDefinition stepDef, WorkflowRun run, DateTime now)
+    {
+        var definition = ResolveRunDefinition(run);
+
+        if (!WorkflowUpgrader.HasVersion1Input(stepDef))
+            return WorkflowTemplates.ApplyInput(jobData, stepDef.Input, CreateExpressionContext(run, definition, now), now);
+
+        jobData = JobDataOverride.Merge(jobData, stepDef.JobDataOverride);
+
+        return string.IsNullOrWhiteSpace(stepDef.DataMappings)
+            ? jobData
+            : StepDataMapping.Apply(jobData, stepDef.DataMappings, WorkflowGraph.GetUpstreamTasks(stepDef.Id, definition.Steps, definition.Edges), MapByStep(run.StepOccurrences));
     }
 
     private static Dictionary<Guid, WorkflowTaskState> GetTaskStates(WorkflowRun run)

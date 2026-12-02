@@ -53,6 +53,10 @@ public class WorkflowTemplatesTests
     [InlineData("{}", "{\"a\":\"{{ nope }}\"}", "Input.a: ")]
     [InlineData("{}", "{\"a\":\"{{ steps.fetch.result.note }}\"}", "Input.a: ")]
     [InlineData("{}", "{\"a\":\"{{ steps.fetch.result }}\"}", "Input.a: ")]
+    [InlineData("{}", "{\"a\":[{\"b\":\"x {{ steps.fetch.result.note }} y\"}]}", "Input.a[0].b: ")]
+    [InlineData("{}", "{\"a\":\"{{ fromJson(toJson(steps.fetch.result)) }}\"}", "Input.a: ")]
+    [InlineData("{}", "{\"a\":\"{{ '{' + '{secret:' + steps.text.status + '}' + '}' }}\"}", "Input.a: ")]
+    [InlineData("{}", "{\"a\":\"{{secret:token}} {{ steps.fetch.result.note }}\"}", "Input.a: ")]
     public void ApplyInput_ThatCannotBeApplied_ShouldSayWhere(string jobData, string input, string field)
     {
         var act = () => WorkflowTemplates.ApplyInput(jobData, JsonNode.Parse(input), _context, DateTimeOffset.UtcNow);

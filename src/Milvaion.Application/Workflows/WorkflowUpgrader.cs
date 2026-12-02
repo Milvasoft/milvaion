@@ -36,7 +36,7 @@ public static class WorkflowUpgrader
 
         foreach (var step in definition.Steps)
         {
-            var parents = WorkflowGraph.GetUpstreamTasks(step.Id, steps, definition.Edges).ConvertAll(id => steps[id].Key);
+            var parents = GetParentKeys(step.Id, steps, definition.Edges);
 
             if (step.NodeType == WorkflowNodeType.Condition)
                 step.Config ??= UpgradeCondition(step.NodeConfigJson, parents, steps);
@@ -44,8 +44,13 @@ public static class WorkflowUpgrader
                 step.Input ??= UpgradeInput(step.JobDataOverride, step.DataMappings, parents, steps);
 
             step.NodeConfigJson = null;
-            step.DataMappings = null;
-            step.JobDataOverride = null;
+
+            // The mappings and the override of a task stay: it runs with them until its input is edited.
+            if (step.Input == null)
+            {
+                step.DataMappings = null;
+                step.JobDataOverride = null;
+            }
         }
 
         foreach (var edge in definition.Edges)
@@ -87,6 +92,33 @@ public static class WorkflowUpgrader
         });
         snapshot.Edges = definition.Edges.ConvertAll(e => ToSnapshot(e, snapshot.Id));
         snapshot.SchemaVersion = WorkflowDefinition.CurrentSchemaVersion;
+    }
+
+    /// <summary>
+    /// Whether the step still runs with its version 1 data mappings and job data override.
+    /// </summary>
+    public static bool HasVersion1Input(WorkflowStepDefinition step) => step.DataMappings != null || step.JobDataOverride != null;
+
+    /// <summary>
+    /// Keeps the version 1 input of the steps of an edited definition, for those whose input and parents were not edited.
+    /// </summary>
+    public static void KeepVersion1Input(WorkflowDefinition definition, IEnumerable<WorkflowStepDefinition> oldSteps)
+    {
+        var steps = definition.Steps.ToDictionary(s => s.Id);
+
+        foreach (var old in oldSteps.Where(HasVersion1Input))
+        {
+            if (!steps.TryGetValue(old.Id, out var step) || step.NodeType != WorkflowNodeType.Task)
+                continue;
+
+            var input = UpgradeInput(old.JobDataOverride, old.DataMappings, GetParentKeys(step.Id, steps, definition.Edges), steps);
+
+            if (!JsonNode.DeepEquals(input, step.Input))
+                continue;
+
+            step.DataMappings = old.DataMappings;
+            step.JobDataOverride = old.JobDataOverride;
+        }
     }
 
     /// <summary>
@@ -141,6 +173,8 @@ public static class WorkflowUpgrader
         Order = step.Order,
         Config = step.Config,
         Input = step.Input,
+        DataMappings = step.DataMappings,
+        JobDataOverride = step.JobDataOverride,
         Policy = step.Policy,
         DelaySeconds = step.DelaySeconds,
         PositionX = step.PositionX,
@@ -331,6 +365,9 @@ public static class WorkflowUpgrader
     }
 
     #endregion
+
+    private static List<string> GetParentKeys(Guid stepId, Dictionary<Guid, WorkflowStepDefinition> steps, List<WorkflowEdgeDefinition> edges)
+        => WorkflowGraph.GetUpstreamTasks(stepId, steps, edges).ConvertAll(id => steps[id].Key);
 
     private static string FindKey(string stepRef, Dictionary<Guid, WorkflowStepDefinition> steps)
         => Guid.TryParse(stepRef, out var id) && steps.TryGetValue(id, out var step) && step.NodeType == WorkflowNodeType.Task

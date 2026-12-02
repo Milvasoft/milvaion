@@ -104,7 +104,8 @@ public class WorkflowStepDefinition
     public string NodeConfigJson { get; set; }
 
     /// <summary>
-    /// Version 1 only: { "sourceStepId:jsonPath": "targetJsonPath" }. Upgraded to <see cref="Input"/> on read.
+    /// Version 1 only: { "sourceStepId:jsonPath": "targetJsonPath" }. <see cref="Input"/> shows it as expressions, but until
+    /// the input is edited the step runs with this, so that an upgraded workflow behaves as it did.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string DataMappings { get; set; }
@@ -115,7 +116,7 @@ public class WorkflowStepDefinition
     public int DelaySeconds { get; set; } = 0;
 
     /// <summary>
-    /// Version 1 only: override job data for this step (JSON). Upgraded to <see cref="Input"/> on read.
+    /// Version 1 only: override job data for this step (JSON). Kept like <see cref="DataMappings"/>.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string JobDataOverride { get; set; }

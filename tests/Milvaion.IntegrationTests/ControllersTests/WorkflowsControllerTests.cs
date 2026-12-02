@@ -824,7 +824,7 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
                     TempId = "e1",
                     SourceTempId = "s1",
                     TargetTempId = "s2",
-                    SourcePort = "output",
+                    SourcePort = "success",
                     TargetPort = "input",
                     Label = "data-flow",
                     Order = 1,
@@ -843,7 +843,7 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
         var dbContext = GetDbContext();
         var workflow = await dbContext.Workflows.FindAsync(result.Data);
         var edge = workflow!.Definition!.Edges.Single();
-        edge.SourcePort.Should().Be("output");
+        edge.SourcePort.Should().Be("success");
         edge.TargetPort.Should().Be("input");
         edge.Label.Should().Be("data-flow");
         edge.EdgeConfigJson.Should().Contain("weight");

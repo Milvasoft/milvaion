@@ -410,7 +410,7 @@ Click **Save** in the toolbar. The definition is checked and stored, and the wor
 
 ## Versioning
 
-The definition has a `schemaVersion`; the current one is 2. A version 1 definition (data mappings, job data overrides, `@status`/`$.field` conditions) is upgraded when it is read, and stored in the new shape when the API starts. Older workflow versions are upgraded the same way.
+The definition has a `schemaVersion`; the current one is 2. A version 1 definition (data mappings, job data overrides, `@status`/`$.field` conditions) is upgraded when it is read, and stored in the new shape when the API starts. Data mappings and overrides appear as input; until that input is edited, the step keeps their rules: a value that cannot be found fails the step, a skipped source step is left out, and the override replaces top-level keys. Older workflow versions are upgraded the same way.
 
 A save that changes the steps, the edges, the name, the cron expression, the failure strategy, the retry limits or the timeout creates a new version. Changing only the description, the tags or **Active** does not. Older versions are stored as snapshots in `Workflow.Versions`. This allows you to:
 

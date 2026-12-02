@@ -36,7 +36,9 @@ public class WorkflowUpgraderTests
         definition.Steps[1].Config["expression"].GetValue<string>().Should().Be("{{ (steps.veri_indir.status == 'Completed') }}");
         definition.Steps[2].Input["amount"].GetValue<string>().Should().Be("{{ steps.veri_indir.result['total'] }}");
         definition.Edges.Select(e => e.SourcePort).Should().Equal(new[] { null, "true" });
-        definition.Steps.Should().OnlyContain(s => s.NodeConfigJson == null && s.DataMappings == null && s.JobDataOverride == null);
+        definition.Steps.Should().OnlyContain(s => s.NodeConfigJson == null);
+        WorkflowUpgrader.HasVersion1Input(definition.Steps[0]).Should().BeFalse("an empty override is no input");
+        definition.Steps[2].DataMappings.Should().Contain("amount", "the step runs with its mappings until its input is edited");
     }
 
     [Fact]
@@ -113,6 +115,37 @@ public class WorkflowUpgraderTests
     }
 
     [Fact]
+    public void EditedDefinition_ShouldKeepVersion1InputOnlyWhileItIsUnchanged()
+    {
+        var old = Upgrade("{\"x\":1}", "{\"y\":\"z\"}");
+
+        Edit(old.Input.DeepClone(), bothParents: true).DataMappings.Should().Be(old.DataMappings);
+        Edit(old.Input.DeepClone(), bothParents: true).JobDataOverride.Should().Be(old.JobDataOverride);
+
+        // Another input, and the same input with other parents, for which the mapping would read something else.
+        WorkflowUpgrader.HasVersion1Input(Edit(new JsonObject { ["x"] = 1 }, bothParents: true)).Should().BeFalse();
+        WorkflowUpgrader.HasVersion1Input(Edit(null, bothParents: true)).Should().BeFalse();
+        WorkflowUpgrader.HasVersion1Input(Edit(old.Input.DeepClone(), bothParents: false)).Should().BeFalse();
+
+        WorkflowStepDefinition Edit(JsonNode input, bool bothParents)
+        {
+            var edited = new WorkflowDefinition
+            {
+                SchemaVersion = WorkflowDefinition.CurrentSchemaVersion,
+                Steps = [new() { Id = _a, Key = "a" }, new() { Id = _b, Key = "b" }, new() { Id = _c, Key = "c", Input = input }],
+                Edges = [new() { SourceStepId = _a, TargetStepId = _c, Order = 1 }],
+            };
+
+            if (bothParents)
+                edited.Edges.Add(new() { SourceStepId = _b, TargetStepId = _c, Order = 2 });
+
+            WorkflowUpgrader.KeepVersion1Input(edited, [old]);
+
+            return edited.Steps[2];
+        }
+    }
+
+    [Fact]
     public void Snapshot_ShouldBeUpgradedWithItsJobNames()
     {
         var json = JsonSerializer.Serialize(new WorkflowSnapshot
@@ -129,6 +162,7 @@ public class WorkflowUpgraderTests
         snapshot.Steps[0].JobName.Should().Be("Job A");
         snapshot.Steps[0].JobVersion.Should().Be(4);
         snapshot.Steps[0].Input["x"].GetValue<int>().Should().Be(1);
+        snapshot.Steps[0].JobDataOverride.Should().Be("{\"x\":1}");
         snapshot.Edges.Should().ContainSingle(e => e.SourceStepId == _a);
     }
 

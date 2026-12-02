@@ -239,6 +239,22 @@ public class WorkflowRunPlannerTests
 
     #endregion
 
+    [Theory]
+    [InlineData(WorkflowNodeType.Delay, "{\"until\":\"{{ steps.task.result.note }}\"}")]
+    [InlineData(WorkflowNodeType.Delay, "{\"seconds\":\"{{ steps.task.result.note }}\"}")]
+    [InlineData(WorkflowNodeType.Condition, "{\"expression\":\"{{ steps.task.result.note }}\"}")]
+    [InlineData(WorkflowNodeType.Condition, "{\"expression\":\"{{ '{' + '{secret:' + steps.task.result.name + '}' + '}' }}\"}")]
+    [InlineData(WorkflowNodeType.Switch, "{\"cases\":[{\"port\":\"a\",\"expression\":\"{{ steps.task.result }}\"}]}")]
+    public void Config_WithASecretReferenceFromData_ShouldFailTheNodeWithoutEchoingIt(WorkflowNodeType type, string config)
+    {
+        var node = Node(type, config, Task(WorkflowStepStatus.Completed, "{\"note\":\"{{secret:stolen}}\",\"name\":\"stolen\"}"));
+
+        var outcome = Plan().Nodes[node];
+
+        outcome.Status.Should().Be(WorkflowStepStatus.Failed);
+        outcome.Error.Should().Contain("secret reference").And.NotContain("stolen");
+    }
+
     #region Failures
 
     [Fact]

@@ -5,12 +5,12 @@
 - Steps have `key`, `config`, `input`. `nodeConfigJson`, `dataMappings` and `jobDataOverride` are gone from the API and the MCP tools. An update must send existing steps with their key; without it, it is rejected, so that a client of the old API cannot erase configuration and input.
 - Stored definitions and versions are upgraded on read and written back when the API starts. There is no schema migration.
 - `stepJobData` is applied after the step's input; it was applied before data mappings.
-- A job data override is merged into the job's data object by object; it replaced top-level keys before.
+- A step's input is merged into the job's data object by object. An upgraded job data override still replaces top-level keys, until the step's input is edited.
 
 What changes for upgraded workflows:
 
 - **Conditions** are rewritten as expressions. A condition that is empty or cannot be read fails at that step; before, it took the `true` branch. Check them before upgrading. An ordering comparison with text that is not a number fails the step, with a missing value it is false; both were true before. A result that is not JSON fails a field check; it was ignored before. Numbers are read in the invariant culture.
-- **Data mappings** become input. A value that cannot be found, or whose source step was skipped, is passed as `null`; the mapping was skipped before, so the job's own value stayed. A mapping without a step id reads from the parent steps; it read from any completed step of the run before. `*` passes the whole result; it passed nothing before. A mapping or override that cannot be read fails the step; it was dropped before.
+- **Data mappings and job data overrides** are shown as input, but the step runs with the originals until its input is edited or it gets other parents. A mapping whose value cannot be found fails the step; it was skipped before. A source step that was skipped is still left out. A mapping without a step id reads from the parent steps; it read from any completed step of the run before. `*` passes the whole result; it passed nothing before. A mapping or override that cannot be read fails the step; it was dropped before. Once the input is edited, a missing value is `null`.
 - A value that contains a secret reference (`{{secret:name}}`) fails the step. It was resolved before.
 - Text with `{{` in a job data override stays literal.
 

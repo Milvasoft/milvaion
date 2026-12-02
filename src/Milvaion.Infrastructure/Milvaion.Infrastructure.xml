@@ -854,6 +854,12 @@
             What expressions of the run can read.
             </summary>
         </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.BuildStepData(System.String,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition,Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,System.DateTime)">
+            <summary>
+            The job's data with the step's input.
+            </summary>
+            <exception cref="T:System.FormatException">The input cannot be applied.</exception>
+        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.BindStepOccurrences(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.String@)">
             <summary>
             Every step occurrence must be bound to exactly one step. An occurrence that lost its binding (a partial update

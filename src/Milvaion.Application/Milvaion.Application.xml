@@ -15782,9 +15782,34 @@
             <param name="name">What the override is called in the message.</param>
             <exception cref="T:System.FormatException">The override or the job data is not a JSON object. The message does not hold the data.</exception>
         </member>
+        <member name="T:Milvaion.Application.Workflows.MappedSecretGuard">
+            <summary>
+            Keeps data that comes out of a step from bringing secret references into the job data of another step.
+            </summary>
+            <remarks>
+            References are resolved in the final job data at dispatch, so a <c>{{secret:name}}</c> returned by a job would be
+            resolved like one written by the workflow's author. Only the author may write one. The messages never hold the value.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.MappedSecretGuard.CheckValue(System.Text.Json.Nodes.JsonNode,System.String)">
+            <summary>
+            Rejects a mapped value with a reference in any of its texts or property names.
+            </summary>
+            <param name="value">Mapped value.</param>
+            <param name="mapping">The mapping, for the message.</param>
+            <exception cref="T:System.FormatException">The value contains a secret reference.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.MappedSecretGuard.CheckJobData(System.String,System.String)">
+            <summary>
+            Rejects job data in which the mappings created a reference, for example out of a mapped value and the text around it.
+            </summary>
+            <param name="before">Job data before the mappings, serialized the same way as <paramref name="after"/>.</param>
+            <param name="after">Job data after the mappings.</param>
+            <exception cref="T:System.FormatException">There is a reference in <paramref name="after"/> that is not in <paramref name="before"/>.</exception>
+        </member>
         <member name="T:Milvaion.Application.Workflows.StepDataMapping">
             <summary>
-            One data mapping of a version 1 step, stored as <c>"[stepId:]sourcePath": "targetPath"</c>.
+            One data mapping of a step, stored as <c>"[stepId:]sourcePath": "targetPath"</c>.
             </summary>
             <param name="StepRef">The step to read from, or null to read from the parent steps.</param>
             <param name="SourcePath">Path into the source step's result, or <c>*</c> for the whole result.</param>
@@ -15792,7 +15817,7 @@
         </member>
         <member name="M:Milvaion.Application.Workflows.StepDataMapping.#ctor(System.String,System.String,System.String)">
             <summary>
-            One data mapping of a version 1 step, stored as <c>"[stepId:]sourcePath": "targetPath"</c>.
+            One data mapping of a step, stored as <c>"[stepId:]sourcePath": "targetPath"</c>.
             </summary>
             <param name="StepRef">The step to read from, or null to read from the parent steps.</param>
             <param name="SourcePath">Path into the source step's result, or <c>*</c> for the whole result.</param>
@@ -15817,6 +15842,16 @@
             Parses a step's data mappings.
             </summary>
             <exception cref="T:System.FormatException">The mappings are malformed.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.StepDataMapping.Apply(System.String,System.String,System.Collections.Generic.List{System.Guid},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence})">
+            <summary>
+            Writes the mapped values of the source steps into <paramref name="jobData"/>.
+            </summary>
+            <param name="jobData">Job data to write into.</param>
+            <param name="dataMappings">The step's data mappings.</param>
+            <param name="parentIds">Closest upstream task steps, in edge order; the source of a mapping without a step id.</param>
+            <param name="stepOccurrences">The run's step occurrences.</param>
+            <exception cref="T:System.FormatException">A mapping is malformed or its value cannot be read.</exception>
         </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowDefinitionRules">
             <summary>
@@ -15904,13 +15939,19 @@
         </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowJsonPath">
             <summary>
-            Dot separated paths (<c>item.name</c>, <c>$.item.name</c>) used by version 1 condition clauses and data mappings.
+            Dot separated paths (<c>item.name</c>, <c>$.item.name</c>) used by condition clauses and data mappings.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowJsonPath.IsValid(System.String)">
             <summary>
             Whether the path names at least one property and has no empty segment.
             </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowJsonPath.TryGetValue(System.Text.Json.Nodes.JsonNode,System.String,System.Text.Json.Nodes.JsonNode@)">
+            <summary>
+            Reads the value at <paramref name="path"/>. Property names match exactly first, then ignoring case.
+            </summary>
+            <returns>false when the path does not exist; a JSON null at the path is found, with a null value.</returns>
         </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowJsonPath.SetValue(System.Text.Json.Nodes.JsonObject,System.String,System.Text.Json.Nodes.JsonNode)">
             <summary>
@@ -16207,6 +16248,16 @@
         <member name="M:Milvaion.Application.Workflows.WorkflowUpgrader.Upgrade(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowSnapshot)">
             <summary>
             Upgrades a stored version of a workflow in place. Does nothing when it is current.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowUpgrader.HasVersion1Input(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition)">
+            <summary>
+            Whether the step still runs with its version 1 data mappings and job data override.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowUpgrader.KeepVersion1Input(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition})">
+            <summary>
+            Keeps the version 1 input of the steps of an edited definition, for those whose input and parents were not edited.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowUpgrader.ToDefinition(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowSnapshot)">

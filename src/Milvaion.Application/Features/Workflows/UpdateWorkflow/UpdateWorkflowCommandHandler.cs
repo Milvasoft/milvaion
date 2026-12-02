@@ -204,6 +204,8 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
                 return Response<Guid>.Error(default, $"Step '{stepWithoutKey.StepName}', Key: An existing step must be sent with its key.");
 
             workflow.Definition = WorkflowDefinitionBuilder.Build(requestedSteps, requestedEdges, tempIdToRealId, existingDefinition?.InputSchema, existingDefinition?.Notes);
+
+            WorkflowUpgrader.KeepVersion1Input(workflow.Definition, existingSteps);
         }
 
         // A copy, so that the definition it is compared with below stays as it was.

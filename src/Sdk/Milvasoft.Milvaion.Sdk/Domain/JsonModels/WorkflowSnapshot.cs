@@ -117,7 +117,7 @@ public class WorkflowStepSnapshot
     public string NodeConfigJson { get; set; }
 
     /// <summary>
-    /// Version 1 only. Upgraded to <see cref="Input"/> on read.
+    /// Version 1 only. See <see cref="WorkflowStepDefinition.DataMappings"/>.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string DataMappings { get; set; }
@@ -129,7 +129,7 @@ public class WorkflowStepSnapshot
     public int DelaySeconds { get; set; } = 0;
 
     /// <summary>
-    /// Version 1 only. Upgraded to <see cref="Input"/> on read.
+    /// Version 1 only. See <see cref="WorkflowStepDefinition.DataMappings"/>.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string JobDataOverride { get; set; }
