@@ -1125,19 +1125,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         {
             var (run, occ, stepDef, job, jobData) = dispatches[i];
 
-            var jobForDispatch = new ScheduledJob
-            {
-                Id = job.Id,
-                JobNameInWorker = job.JobNameInWorker,
-                JobData = jobData,
-                WorkerId = job.WorkerId,
-                RoutingPattern = job.RoutingPattern,
-                ZombieTimeoutMinutes = job.ZombieTimeoutMinutes,
-                ExecutionTimeoutSeconds = job.ExecutionTimeoutSeconds,
-                Version = job.Version,
-                DisplayName = job.DisplayName,
-                CreatorUserName = "WorkflowEngine",
-            };
+            var jobForDispatch = CreateDispatchJob(job, occ, jobData);
 
             bool published;
             string failureMessage = "Failed to publish to RabbitMQ";
@@ -1188,6 +1176,25 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 await eventPublisher.PublishOccurrenceCreatedAsync(succeededOccurrences, _logger, cancellationToken);
         }
     }
+
+    /// <summary>
+    /// The job as it is published for a step.
+    /// </summary>
+    internal static ScheduledJob CreateDispatchJob(ScheduledJob job, JobOccurrence occurrence, string jobData) => new()
+    {
+        Id = job.Id,
+        // Secret references in the job data are looked up in this project.
+        ProjectId = occurrence.ProjectId,
+        JobNameInWorker = job.JobNameInWorker,
+        JobData = jobData,
+        WorkerId = job.WorkerId,
+        RoutingPattern = job.RoutingPattern,
+        ZombieTimeoutMinutes = job.ZombieTimeoutMinutes,
+        ExecutionTimeoutSeconds = job.ExecutionTimeoutSeconds,
+        Version = job.Version,
+        DisplayName = job.DisplayName,
+        CreatorUserName = "WorkflowEngine",
+    };
 
     private void CancelRun(WorkflowRun run, DateTime now, string reason, List<WorkflowRun> runsToUpdate, List<JobOccurrence> occurrencesToUpdate, List<JobOccurrence> runningOccurrencesToCancel)
     {
