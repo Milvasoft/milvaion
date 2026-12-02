@@ -61,6 +61,32 @@ public class WorkflowListDto : MilvaionBaseDto<Guid>
     public int MaxRetryAfter { get; set; }
 
     /// <summary>
+    /// Time zone of the cron expression. Null means UTC.
+    /// </summary>
+    public string TimeZoneId { get; set; }
+
+    /// <summary>
+    /// When the cron schedule last triggered it.
+    /// </summary>
+    public DateTime? LastScheduledRunAt { get; set; }
+
+    /// <summary>
+    /// When it runs next: by its cron schedule, if it is active, or as a run that is scheduled for later.
+    /// </summary>
+    public DateTime? NextRunAt { get; set; }
+
+    /// <summary>
+    /// Its last runs, newest first. Runs scheduled for later are not among them.
+    /// </summary>
+    [ExcludeFromMetadata]
+    public List<WorkflowRecentRunDto> RecentRuns { get; set; } = [];
+
+    /// <summary>
+    /// Average duration of the finished runs in <see cref="RecentRuns"/>.
+    /// </summary>
+    public long? AverageDurationMs { get; set; }
+
+    /// <summary>
     /// Projection expression.
     /// </summary>
     [JsonIgnore]
@@ -78,5 +104,34 @@ public class WorkflowListDto : MilvaionBaseDto<Guid>
         StepCount = w.Definition.Steps.Count,
         CronExpression = w.CronExpression,
         MaxRetryAfter = w.MaxRetryAfter,
+        TimeZoneId = w.TimeZoneId,
+        LastScheduledRunAt = w.LastScheduledRunAt,
     };
+}
+
+/// <summary>
+/// A run in the workflow list.
+/// </summary>
+[ExcludeFromMetadata]
+public class WorkflowRecentRunDto
+{
+    /// <summary>
+    /// Run id.
+    /// </summary>
+    public Guid Id { get; set; }
+
+    /// <summary>
+    /// Status.
+    /// </summary>
+    public WorkflowStatus Status { get; set; }
+
+    /// <summary>
+    /// When it started.
+    /// </summary>
+    public DateTime? StartTime { get; set; }
+
+    /// <summary>
+    /// How long it took, once it has finished.
+    /// </summary>
+    public long? DurationMs { get; set; }
 }

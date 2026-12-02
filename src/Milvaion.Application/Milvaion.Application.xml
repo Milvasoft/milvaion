@@ -6103,9 +6103,59 @@
             Maximum reruns of a step at the time its job asked for (retry-after), per step and run.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.TimeZoneId">
+            <summary>
+            Time zone of the cron expression. Null means UTC.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.LastScheduledRunAt">
+            <summary>
+            When the cron schedule last triggered it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.NextRunAt">
+            <summary>
+            When it runs next: by its cron schedule, if it is active, or as a run that is scheduled for later.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.RecentRuns">
+            <summary>
+            Its last runs, newest first. Runs scheduled for later are not among them.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.AverageDurationMs">
+            <summary>
+            Average duration of the finished runs in <see cref="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.RecentRuns"/>.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.Projection">
             <summary>
             Projection expression.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRecentRunDto">
+            <summary>
+            A run in the workflow list.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRecentRunDto.Id">
+            <summary>
+            Run id.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRecentRunDto.Status">
+            <summary>
+            Status.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRecentRunDto.StartTime">
+            <summary>
+            When it started.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRecentRunDto.DurationMs">
+            <summary>
+            How long it took, once it has finished.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunAnalysisDto">
@@ -6394,6 +6444,11 @@
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.Edges">
             <summary>
             Workflow edges (for DAG visualization).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.Notes">
+            <summary>
+            Notes on the canvas of the run's version.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto">
@@ -11803,13 +11858,18 @@
             Handles the workflow list query.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowList.GetWorkflowListQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow})">
+        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowList.GetWorkflowListQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.WorkflowEngineOptions})">
             <summary>
             Handles the workflow list query.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowList.GetWorkflowListQueryHandler.Handle(Milvaion.Application.Features.Workflows.GetWorkflowList.GetWorkflowListQuery,System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowList.GetWorkflowListQueryHandler.AddRunsAsync(System.Collections.Generic.List{Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto},System.Threading.CancellationToken)">
+            <summary>
+            One query for all workflows of the page.
+            </summary>
         </member>
         <member name="T:Milvaion.Application.Features.Workflows.GetWorkflowList.GetWorkflowListQueryValidator">
             <summary>

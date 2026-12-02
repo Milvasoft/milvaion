@@ -136,6 +136,7 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
             TriggerReason = run.TriggerReason,
             ScheduledAt = run.ScheduledAt,
             RerunOfRunId = run.RerunOfRunId,
+            Notes = definition?.Notes,
             Input = run.Input == null ? null : JsonNode.Parse(run.Input),
             Error = run.Error,
             StepRuns = stepDtos,

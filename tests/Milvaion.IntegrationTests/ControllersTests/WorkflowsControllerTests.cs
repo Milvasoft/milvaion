@@ -1343,6 +1343,69 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
         (await DetailAsync()).GetProperty("draft").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
+    [Fact]
+    public async Task Notes_ShouldBeKeptAsTheyAre_AndAnEmptyListIsNoChange()
+    {
+        await InitializeAsync();
+        var client = await GetClient();
+        var workflow = await SeedWorkflowAsync("Notes Workflow");
+
+        async Task<int> SaveAsync(string notes)
+        {
+            var response = await client.PutAsJsonAsync("/api/v1/workflows/workflow", new UpdateWorkflowCommand { WorkflowId = workflow.Id, Notes = Updated(JsonNode.Parse(notes).AsArray()) });
+
+            (await response.Content.ReadFromJsonAsync<Response<Guid>>())!.IsSuccess.Should().BeTrue();
+
+            return (await GetDbContext().Workflows.FindAsync(workflow.Id))!.Version;
+        }
+
+        (await SaveAsync("[]")).Should().Be(1);
+        (await SaveAsync("""[{"text":"hi","x":1.5,"y":2,"width":200,"height":80,"color":"red"}]""")).Should().Be(2);
+        (await SaveAsync("""[{"text":"hi","x":1.5,"y":2,"width":200,"height":80,"color":"red"}]""")).Should().Be(2);
+
+        var trigger = await (await client.PostAsJsonAsync("/api/v1/workflows/workflow/trigger", new { workflowId = workflow.Id })).Content.ReadFromJsonAsync<Response<TriggerWorkflowResponse>>();
+        var run = JsonDocument.Parse(await client.GetStringAsync($"/api/v1/workflows/runs/run?RunId={trigger!.Data.Id}")).RootElement.GetProperty("data");
+
+        run.GetProperty("notes")[0].GetProperty("color").GetString().Should().Be("red");
+        run.GetProperty("notes")[0].GetProperty("x").GetDouble().Should().Be(1.5);
+
+        (await SaveAsync("[]")).Should().Be(3);
+    }
+
+    [Fact]
+    public async Task GetWorkflows_ShouldIncludeRecentRunsAndTheNextRun()
+    {
+        await InitializeAsync();
+        var client = await GetClient();
+        var scheduled = await SeedWorkflowAsync("ListRuns A");
+        var cron = await SeedWorkflowAsync("ListRuns B");
+        var idle = await SeedWorkflowAsync("ListRuns C", isActive: false);
+        var now = DateTime.UtcNow;
+        var db = GetDbContext();
+
+        for (var i = 1; i <= 25; i++)
+            db.WorkflowRuns.Add(new WorkflowRun { Id = Guid.CreateVersion7(), WorkflowId = scheduled.Id, Status = WorkflowStatus.Completed, StartTime = now.AddMinutes(-i), CreatedAt = now.AddMinutes(-i), DurationMs = i <= 20 ? 100 : 9000 });
+
+        db.WorkflowRuns.Add(new WorkflowRun { Id = Guid.CreateVersion7(), WorkflowId = scheduled.Id, Status = WorkflowStatus.Pending, CreatedAt = now, ScheduledAt = now.AddHours(2) });
+        db.WorkflowRuns.Add(new WorkflowRun { Id = Guid.CreateVersion7(), WorkflowId = cron.Id, Status = WorkflowStatus.Pending, CreatedAt = now, ScheduledAt = now.AddYears(2) });
+        await db.SaveChangesAsync();
+        await db.Workflows.Where(w => w.Id == cron.Id || w.Id == idle.Id).ExecuteUpdateAsync(s => s.SetProperty(w => w.CronExpression, "0 0 * * * *").SetProperty(w => w.LastScheduledRunAt, now));
+
+        var response = await client.PatchAsJsonAsync("/api/v1/workflows", new { pageNumber = 1, rowCount = 50, searchTerm = "ListRuns" });
+        var rows = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("data").EnumerateArray().ToDictionary(r => r.GetProperty("id").GetGuid());
+
+        var first = rows[scheduled.Id];
+        first.GetProperty("recentRuns").GetArrayLength().Should().Be(20);
+        first.GetProperty("recentRuns")[0].GetProperty("status").GetInt32().Should().Be((int)WorkflowStatus.Completed);
+        first.GetProperty("recentRuns")[0].GetProperty("startTime").GetDateTime().Should().BeCloseTo(now.AddMinutes(-1), TimeSpan.FromSeconds(1));
+        first.GetProperty("averageDurationMs").GetInt64().Should().Be(100);
+        first.GetProperty("nextRunAt").GetDateTime().Should().BeCloseTo(now.AddHours(2), TimeSpan.FromSeconds(1));
+
+        rows[cron.Id].GetProperty("recentRuns").GetArrayLength().Should().Be(0);
+        rows[cron.Id].GetProperty("nextRunAt").GetDateTime().Should().BeCloseTo(now, TimeSpan.FromHours(1));
+        rows[idle.Id].GetProperty("nextRunAt").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
     private async Task<HttpClient> GetClient()
     {
         var client = _factory.CreateClient();

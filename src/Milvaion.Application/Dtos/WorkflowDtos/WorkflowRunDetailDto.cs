@@ -89,6 +89,11 @@ public class WorkflowRunDetailDto : MilvaionBaseDto<Guid>
     /// Workflow edges (for DAG visualization).
     /// </summary>
     public List<WorkflowEdgeDto> Edges { get; set; } = [];
+
+    /// <summary>
+    /// Notes on the canvas of the run's version.
+    /// </summary>
+    public JsonArray Notes { get; set; }
 }
 
 /// <summary>
