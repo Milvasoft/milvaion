@@ -470,6 +470,8 @@ Milvaion can federate login to an external identity provider in addition to loca
 | `Authentication:Ldap:Enabled` | `false` | Enables LDAP/Active Directory login via the normal username/password form. |
 | `Authentication:InactiveUserRetentionDays` | `90` | Prunes external users who have not signed in for this many days. `0` disables pruning; local users are never touched. |
 
+> Providers can also be managed in the panel, without a restart. A panel provider named `Oidc` or `Ldap` replaces the one configured here. See the [Security guide](./12-security.md#managing-providers-in-the-panel).
+
 > Identity (name, email, group membership) is owned by the provider; the **permission set** of each mirrored role is assigned inside Milvaion. Full field reference for OIDC and LDAP is in the [Security guide](./12-security.md#external-identity-providers-sso).
 
 ### Projects Configuration (Preview)

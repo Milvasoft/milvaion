@@ -18,10 +18,12 @@ namespace Milvaion.Infrastructure.Services;
 /// </summary>
 public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepository,
                                      IMilvaionRepositoryBase<Role> roleRepository,
+                                     IMilvaionRepositoryBase<UserRoleRelation> userRoleRepository,
                                      IKeyValueStore cache) : IExternalIdentityService
 {
     private readonly IMilvaionRepositoryBase<User> _userRepository = userRepository;
     private readonly IMilvaionRepositoryBase<Role> _roleRepository = roleRepository;
+    private readonly IMilvaionRepositoryBase<UserRoleRelation> _userRoleRepository = userRoleRepository;
     private readonly IKeyValueStore _cache = cache;
 
     /// <summary>Skip the LastLoginDate write when it was refreshed this recently, to keep hot-path writes rare.</summary>
@@ -210,6 +212,9 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
         {
             await SyncIdentityAsync(user, descriptor, cancellationToken);
 
+            // The local token of a directory user is built from the stored roles, and approvals check them for everybody.
+            await SyncRolesAsync(user.Id, roles, cancellationToken);
+
             if (user.LastLoginDate is null || DateTime.UtcNow - user.LastLoginDate.Value > _lastLoginThrottle)
             {
                 user.LastLoginDate = DateTime.UtcNow;
@@ -263,6 +268,25 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
         user.Name = name;
 
         await _userRepository.UpdateAsync(user, cancellationToken, u => u.UserName, u => u.NormalizedUserName, u => u.Email, u => u.NormalizedEmail, u => u.Name);
+    }
+
+    /// <summary>
+    /// Makes the stored roles of a user match the ones resolved for this sign-in, so a group the user left and a mapping
+    /// that was removed stop granting anything.
+    /// </summary>
+    private async Task SyncRolesAsync(int userId, List<Role> roles, CancellationToken cancellationToken)
+    {
+        var current = (await _userRoleRepository.GetAllAsync(condition: relation => relation.UserId == userId, projection: relation => new UserRoleRelation { Id = relation.Id, UserId = relation.UserId, RoleId = relation.RoleId }, cancellationToken: cancellationToken)).ToList();
+        var wanted = roles.Select(role => role.Id).ToHashSet();
+
+        var removed = current.Where(relation => !wanted.Contains(relation.RoleId)).ToList();
+        var added = wanted.Except(current.Select(relation => relation.RoleId)).Select(roleId => new UserRoleRelation { UserId = userId, RoleId = roleId }).ToList();
+
+        if (removed.Count > 0)
+            await _userRoleRepository.BulkDeleteAsync(removed, cancellationToken: cancellationToken);
+
+        if (added.Count > 0)
+            await _userRoleRepository.BulkAddAsync(added, cancellationToken: cancellationToken);
     }
 
     /// <summary>

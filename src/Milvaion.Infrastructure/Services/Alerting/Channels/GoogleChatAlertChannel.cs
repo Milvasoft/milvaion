@@ -76,7 +76,7 @@ public class GoogleChatAlertChannel(IOptions<AlertingOptions> alertingOptions,
                 DecoratedText = new DecoratedText
                 {
                     StartIcon = new Icon { MaterialIcon = new MaterialIcon { Name = "info" } },
-                    Text = $"<b>Type:</b> {alertType}"
+                    Text = $"<b>Type:</b> {TypeName(alertType, payload)}"
                 }
             },
             new()
@@ -109,6 +109,18 @@ public class GoogleChatAlertChannel(IOptions<AlertingOptions> alertingOptions,
                 {
                     StartIcon = new Icon { MaterialIcon = new MaterialIcon { Name = "source" } },
                     Text = $"<b>Source:</b> {payload.Source}"
+                }
+            });
+        }
+
+        foreach (var link in LinksOf(payload))
+        {
+            widgets.Add(new Widget
+            {
+                DecoratedText = new DecoratedText
+                {
+                    StartIcon = new Icon { MaterialIcon = new MaterialIcon { Name = "link" } },
+                    Text = $"<a href=\"{System.Net.WebUtility.HtmlEncode(link.Url)}\">{System.Net.WebUtility.HtmlEncode(link.Text)}</a>"
                 }
             });
         }
@@ -153,7 +165,7 @@ public class GoogleChatAlertChannel(IOptions<AlertingOptions> alertingOptions,
                     {
                         Header = new CardHeader
                         {
-                            Title = $"{severityEmoji} {payload.Title ?? alertType.ToString()}",
+                            Title = $"{severityEmoji} {payload.Title ?? TypeName(alertType, payload)}",
                             Subtitle = $"Severity: {payload.Severity}"
                         },
                         Sections = sections

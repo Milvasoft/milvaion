@@ -11,30 +11,79 @@ namespace Milvaion.Infrastructure.Services;
 /// attributes and group memberships for provisioning. A wrong password fails the bind and returns a
 /// failed result rather than throwing.
 /// </summary>
-public class LdapAuthenticator(MilvaionConfig config) : ILdapAuthenticator
+public class LdapAuthenticator : ILdapAuthenticator
 {
-    private readonly LdapOptions _options = config?.Authentication?.Ldap ?? new LdapOptions();
+    /// <inheritdoc/>
+    public Task<LdapAuthResult> AuthenticateAsync(LdapOptions options, string username, string password, CancellationToken cancellationToken = default)
+        => Task.Run(() => Authenticate(options, username, password), cancellationToken);
 
     /// <inheritdoc/>
-    public Task<LdapAuthResult> AuthenticateAsync(string username, string password, CancellationToken cancellationToken = default)
-        => Task.Run(() => Authenticate(username, password), cancellationToken);
+    public Task<IdentityProviderTestOutcome> TestAsync(LdapOptions options, TimeSpan timeout, CancellationToken cancellationToken = default)
+        => Task.Run(() => Test(options, timeout), cancellationToken);
 
-    private LdapAuthResult Authenticate(string username, string password)
+    private static IdentityProviderTestOutcome Test(LdapOptions options, TimeSpan timeout)
     {
-        if (!_options.Enabled || string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
-            return LdapAuthResult.Fail();
+        // LDAP_INVALID_CREDENTIALS
+        const int invalidCredentials = 49;
 
-        var userBindDn = string.IsNullOrWhiteSpace(_options.UserDnFormat)
-            ? username
-            : FormatBindName(_options.UserDnFormat, username);
+        // LDAP_SERVER_DOWN, LDAP_TIMEOUT and LDAP_CONNECT_ERROR
+        static bool IsUnreachable(LdapException ex) => ex.ErrorCode is 81 or 85 or 91;
+
+        var hasServiceAccount = !string.IsNullOrWhiteSpace(options.BindDn);
 
         try
         {
-            using var connection = CreateConnection();
+            using var connection = CreateConnection(options);
+            connection.Timeout = timeout;
+
+            if (!hasServiceAccount)
+            {
+                connection.AuthType = AuthType.Anonymous;
+                connection.Bind();
+
+                return IdentityProviderTestOutcome.ReachableOnly;
+            }
+
+            connection.Bind(new NetworkCredential(options.BindDn, options.BindPassword));
+
+            if (string.IsNullOrWhiteSpace(options.BaseDn))
+                return IdentityProviderTestOutcome.Success;
+
+            var response = (SearchResponse)connection.SendRequest(new SearchRequest(options.BaseDn, "(objectClass=*)", SearchScope.Base, "objectClass"));
+
+            return response.Entries.Count == 1 ? IdentityProviderTestOutcome.Success : IdentityProviderTestOutcome.SearchBaseUnavailable;
+        }
+        catch (LdapException ex) when (IsUnreachable(ex))
+        {
+            return IdentityProviderTestOutcome.Unreachable;
+        }
+        catch (LdapException ex) when (hasServiceAccount && ex.ErrorCode == invalidCredentials)
+        {
+            return IdentityProviderTestOutcome.BindRefused;
+        }
+        catch (Exception ex) when (ex is LdapException or DirectoryOperationException)
+        {
+            // Many directories refuse an anonymous bind, which still shows that they answer.
+            return hasServiceAccount ? IdentityProviderTestOutcome.SearchBaseUnavailable : IdentityProviderTestOutcome.ReachableOnly;
+        }
+    }
+
+    private static LdapAuthResult Authenticate(LdapOptions options, string username, string password)
+    {
+        if (!options.Enabled || string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+            return LdapAuthResult.Fail();
+
+        var userBindDn = string.IsNullOrWhiteSpace(options.UserDnFormat)
+            ? username
+            : FormatBindName(options.UserDnFormat, username);
+
+        try
+        {
+            using var connection = CreateConnection(options);
             connection.Bind(new NetworkCredential(userBindDn, password));
 
             // The bind succeeded, so the credentials are valid. Read attributes and groups if we can.
-            return ReadDirectory(username, userBindDn, password);
+            return ReadDirectory(options, username, userBindDn, password);
         }
         catch (LdapException)
         {
@@ -53,39 +102,39 @@ public class LdapAuthenticator(MilvaionConfig config) : ILdapAuthenticator
     private static string FormatBindName(string format, string username)
         => string.Format(format, format.Contains('=') ? EscapeDnValue(username) : username);
 
-    private LdapConnection CreateConnection()
+    private static LdapConnection CreateConnection(LdapOptions options)
     {
-        var connection = new LdapConnection(new LdapDirectoryIdentifier(_options.Host, _options.Port))
+        var connection = new LdapConnection(new LdapDirectoryIdentifier(options.Host, options.Port))
         {
             AuthType = AuthType.Basic
         };
 
         connection.SessionOptions.ProtocolVersion = 3;
-        connection.SessionOptions.SecureSocketLayer = _options.UseSsl;
+        connection.SessionOptions.SecureSocketLayer = options.UseSsl;
 
         return connection;
     }
 
-    private LdapAuthResult ReadDirectory(string username, string userBindDn, string userPassword)
+    private static LdapAuthResult ReadDirectory(LdapOptions options, string username, string userBindDn, string userPassword)
     {
         // Without a search base there is nowhere to read groups from, but the login itself is valid.
-        if (string.IsNullOrWhiteSpace(_options.BaseDn))
+        if (string.IsNullOrWhiteSpace(options.BaseDn))
             return new LdapAuthResult { Success = true, Subject = userBindDn, Groups = [] };
 
         try
         {
-            using var searchConnection = CreateConnection();
+            using var searchConnection = CreateConnection(options);
 
             // Prefer a service account for the lookup; otherwise reuse the user's own bind.
-            if (!string.IsNullOrWhiteSpace(_options.BindDn))
-                searchConnection.Bind(new NetworkCredential(_options.BindDn, _options.BindPassword));
+            if (!string.IsNullOrWhiteSpace(options.BindDn))
+                searchConnection.Bind(new NetworkCredential(options.BindDn, options.BindPassword));
             else
                 searchConnection.Bind(new NetworkCredential(userBindDn, userPassword));
 
-            var filter = string.Format(_options.UserSearchFilter ?? "(sAMAccountName={0})", EscapeFilterValue(username));
+            var filter = string.Format(options.UserSearchFilter ?? "(sAMAccountName={0})", EscapeFilterValue(username));
 
-            var request = new SearchRequest(_options.BaseDn, filter, SearchScope.Subtree,
-                                            "mail", "givenName", "sn", "objectGUID", _options.GroupMemberAttribute);
+            var request = new SearchRequest(options.BaseDn, filter, SearchScope.Subtree,
+                                            "mail", "givenName", "sn", "objectGUID", options.GroupMemberAttribute);
 
             var response = (SearchResponse)searchConnection.SendRequest(request);
 
@@ -106,7 +155,7 @@ public class LdapAuthenticator(MilvaionConfig config) : ILdapAuthenticator
                 Email = GetAttribute(entry, "mail"),
                 Name = GetAttribute(entry, "givenName"),
                 Surname = GetAttribute(entry, "sn"),
-                Groups = ExtractGroups(entry)
+                Groups = ExtractGroups(options, entry)
             };
         }
         catch (LdapException)
@@ -165,11 +214,11 @@ public class LdapAuthenticator(MilvaionConfig config) : ILdapAuthenticator
         return escaped.ToString();
     }
 
-    private List<string> ExtractGroups(SearchResultEntry entry)
+    private static List<string> ExtractGroups(LdapOptions options, SearchResultEntry entry)
     {
         var groups = new List<string>();
 
-        var attribute = entry.Attributes[_options.GroupMemberAttribute];
+        var attribute = entry.Attributes[options.GroupMemberAttribute];
 
         if (attribute is null)
             return groups;
@@ -181,7 +230,7 @@ public class LdapAuthenticator(MilvaionConfig config) : ILdapAuthenticator
             if (string.IsNullOrWhiteSpace(name))
                 continue;
 
-            if (!string.IsNullOrEmpty(_options.RolePrefix) && !name.StartsWith(_options.RolePrefix, StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrEmpty(options.RolePrefix) && !name.StartsWith(options.RolePrefix, StringComparison.OrdinalIgnoreCase))
                 continue;
 
             groups.Add(name);

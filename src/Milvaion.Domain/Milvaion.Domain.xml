@@ -315,6 +315,35 @@
             against the directory and keeps a shadow record; no password is stored locally.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.Enums.NotificationChannelType">
+            <summary>
+            Kinds of notification channels that can be added in the panel.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.NotificationChannelType.Email">
+            <summary>E-mail over SMTP.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.NotificationChannelType.Slack">
+            <summary>Slack incoming webhook.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.NotificationChannelType.Teams">
+            <summary>Microsoft Teams incoming webhook.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.NotificationChannelType.Telegram">
+            <summary>Telegram bot.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.NotificationChannelType.GoogleChat">
+            <summary>Google Chat incoming webhook.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.NotificationChannelType.Crewhall">
+            <summary>Crewhall incoming webhook.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.NotificationChannelType.Notifike">
+            <summary>E-mail through Notifike.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.NotificationChannelType.Webhook">
+            <summary>JSON posted to any address, optionally signed.</summary>
+        </member>
         <member name="T:Milvaion.Domain.Enums.NotificationEntity">
             <summary>
             Notication related entity types.
@@ -390,6 +419,51 @@
         <member name="M:Milvaion.Domain.ExclusionCalendar.FindExcluding(System.Collections.Generic.IEnumerable{Milvaion.Domain.ExclusionCalendar},System.DateOnly)">
             <summary>
             Returns the first calendar that excludes <paramref name="date"/>, or null when none does.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.IdentityProvider">
+            <summary>
+            An external identity provider (OIDC or LDAP/AD) configured from the panel. Providers in the configuration files are
+            not stored here; a row with the same name overrides them.
+            </summary>
+            <remarks>
+            The settings are encrypted with the key of the database secrets and bound to the id and type of the row, so settings
+            copied to another row no longer decrypt.
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Domain.IdentityProvider.Type">
+            <summary>
+            <see cref="F:Milvaion.Domain.Enums.ExternalProvider.Oidc"/> or <see cref="F:Milvaion.Domain.Enums.ExternalProvider.Ldap"/>. Fixed after creation.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.IdentityProvider.Name">
+            <summary>
+            Name shown on the login page.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.IdentityProvider.NormalizedName">
+            <summary>
+            Lower-cased <see cref="P:Milvaion.Domain.IdentityProvider.Name"/>. Names are unique regardless of case.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.IdentityProvider.Enabled">
+            <summary>
+            Whether users can sign in through this provider.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.IdentityProvider.EncryptedSettings">
+            <summary>
+            The encrypted settings, as JSON.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.IdentityProvider.KeyId">
+            <summary>
+            Short fingerprint of the key that encrypted the settings.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.IdentityProvider.RoleMappings">
+            <summary>
+            Local roles granted to the holders of a provider role or group.
             </summary>
         </member>
         <member name="T:Milvaion.Domain.InternalNotification">
@@ -540,6 +614,21 @@
         <member name="M:Milvaion.Domain.JsonModels.ExclusionDateRange.Contains(System.DateOnly)">
             <summary>
             Returns true when <paramref name="date"/> falls inside the range.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.JsonModels.IdentityProviderRoleMapping">
+            <summary>
+            Grants local roles to the holders of a role or group of an identity provider.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.IdentityProviderRoleMapping.ProviderRole">
+            <summary>
+            Role or group name as the provider sends it. Matched case-insensitively.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.IdentityProviderRoleMapping.LocalRoles">
+            <summary>
+            Names of the local roles it grants.
             </summary>
         </member>
         <member name="T:Milvaion.Domain.JsonModels.MenuGroupTranslation">
@@ -802,6 +891,52 @@
         <member name="P:Milvaion.Domain.MilvaionApiKeyPermissionRelation.Permission">
             <summary>
             Navigation property of Permission relation.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.NotificationChannel">
+            <summary>
+            A notification channel added in the panel. The channels in the configuration files are not stored here.
+            </summary>
+            <remarks>
+            Like the identity providers, the settings are encrypted with the key of the database secrets and bound to the row.
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Domain.NotificationChannel.ProjectId">
+            <summary>
+            Project whose messages the channel carries. Null for every project. Fixed after creation.
+            </summary>
+            <remarks>
+            A global channel carries every project's messages, so only a super admin manages it.
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Domain.NotificationChannel.Type">
+            <summary>
+            Fixed after creation.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.NotificationChannel.Name">
+            <summary>
+            Name that alert rules and approvals refer to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.NotificationChannel.NormalizedName">
+            <summary>
+            Lower-cased <see cref="P:Milvaion.Domain.NotificationChannel.Name"/>. Names are unique within a project, and among the global channels, regardless of case.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.NotificationChannel.Enabled">
+            <summary>
+            Whether messages are sent through it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.NotificationChannel.EncryptedSettings">
+            <summary>
+            The encrypted settings, as JSON.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.NotificationChannel.KeyId">
+            <summary>
+            Short fingerprint of the key that encrypted the settings.
             </summary>
         </member>
         <member name="T:Milvaion.Domain.Permission">

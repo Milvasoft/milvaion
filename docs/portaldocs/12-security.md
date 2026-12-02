@@ -99,14 +99,38 @@ Client addresses are only taken from `X-Forwarded-For` when the sending proxy is
 
 ## External Identity Providers (SSO)
 
-In addition to local username/password login, Milvaion can federate authentication to an external identity provider. Two providers are supported and both are **off by default**, so the application keeps its local login behavior until one is enabled:
+In addition to local username/password login, Milvaion can federate authentication to external identity providers. Two types are supported and both are **off by default**, so the application keeps its local login behavior until one is enabled:
 
 - **OIDC (OpenID Connect)** — browser redirect single sign-on (for example Keycloak, Entra ID, Auth0).
 - **LDAP / Active Directory** — the normal username/password form, with the password verified by a directory bind instead of the local hash.
 
-Regardless of the provider, **identity is owned by the provider while permissions stay owned by Milvaion**. On each sign-in Milvaion keeps a *shadow* user record and mirrors the provider's groups as roles; an administrator then assigns the permission set of those roles inside Milvaion. A group can only map to a role that provider owns: a group named after a local role, such as `SuperAdmin`, is ignored.
+Regardless of the provider, **identity is owned by the provider while permissions stay owned by Milvaion**. On each sign-in Milvaion keeps a *shadow* user record and mirrors the provider's groups as roles; an administrator then assigns the permission set of those roles inside Milvaion. A group can only map to a role that provider owns: a group named after a local role, such as `SuperAdmin`, is ignored. Local roles are granted only through explicit role mappings.
 
-Authentication is configured under `MilvaionConfig:Authentication`. These values are read at startup, so **changing them requires a restart**.
+There are two ways to configure providers:
+
+| | In the panel | In configuration files |
+|---|---|---|
+| Where | **User Management → Single Sign-On** | `MilvaionConfig:Authentication` |
+| Takes effect | Immediately, on every instance | After a restart |
+| How many | Any number of OIDC providers, one enabled LDAP directory | One OIDC provider and one LDAP directory |
+| Secrets | Encrypted in the database, never shown again | In the configuration |
+
+Both can be used together. A configured provider is listed in the panel as read-only under the name `Oidc` or `Ldap`. A panel provider with the same name **replaces** it, even while the panel provider is disabled.
+
+**Password login for local users, including the root user, always works**, whatever state the providers are in.
+
+### Managing Providers in the Panel
+
+- The server needs the same encryption key as [database secrets](./30-secret-references.md): `MilvaionConfig__Secrets__Database__EncryptionKey`. If a key is removed, providers encrypted with it show as unreadable and cannot be used until they are saved again.
+- **Only a super admin** (`App.SuperAdmin`) can add, change or delete a provider, because a provider decides who can sign in and with which roles. The `IdentityProviderManagement.List` permission allows viewing them. Api keys are refused.
+- Client secrets and bind passwords are write-only. Leave the field empty to keep the stored value. The bind password has to be entered again when the LDAP host, port or SSL setting changes.
+- Tokens are routed to a provider by their issuer, so an issuer can belong to one enabled provider only, and not to Milvaion's own tokens.
+- **Test** checks a saved provider before you enable it: for OIDC the discovery document, the issuer and the signing keys; for LDAP the connection, the service account and the search base. Only a super admin can run it. It times out after 10 seconds, does not follow redirects and reports a fixed outcome, never what the other side answered.
+- Register `<dashboard address>/auth/callback` as the redirect URI and `<dashboard address>/login` as the post-logout redirect URI at the OIDC provider.
+- The **audience** is required, so tokens the provider issued to other applications are refused. It stays optional for a provider in the configuration files; the panel shows a warning when it is empty there.
+- Disabling or deleting an OIDC provider rejects its tokens at once. Users of an LDAP directory keep their current access token until it expires (`Milvasoft:Identity:Token:ExpirationMinute`, 90 minutes by default), but cannot renew it. Shorten that lifetime if disabling a directory has to take effect sooner. Instances that miss the change notification catch up within 30 seconds.
+- Role mappings name existing local roles. A mapping to `SuperAdmin` makes every holder of that provider role a super admin.
+- Directory users are tied to the LDAP host name they signed in through. Changing the host stops existing directory users from signing in until it is changed back.
 
 ### OIDC Configuration
 
@@ -135,11 +159,11 @@ Authentication is configured under `MilvaionConfig:Authentication`. These values
 
 | Setting | Description |
 |---------|-------------|
-| `Enabled` | Turns OIDC on. When true the login page shows an SSO button. |
+| `Enabled` | Turns OIDC on. When true the login page shows a sign-in button for it. |
 | `Authority` | Realm/issuer URL as the browser addresses it. Handed to the SPA and, unless `MetadataAddress` overrides it, used by the API for discovery. |
 | `MetadataAddress` | Optional discovery document URL for when the API reaches the provider on a different host than the browser (e.g. a containerized API using `host.docker.internal`). |
 | `ValidIssuers` | Optional comma-separated list of issuer values to accept when browser and API reach the provider on different hosts. |
-| `Audience` | Expected token audience (usually the client id). Empty disables audience validation. |
+| `Audience` | Expected token audience (usually the client id). Required in the panel. Empty in the configuration disables audience validation, so tokens issued to other applications are accepted. |
 | `ClientId` | Public client id the SPA uses for the redirect (PKCE) flow. |
 | `ClientSecret` | Optional secret for a confidential client. Not required to validate tokens. |
 | `RequireHttpsMetadata` | Rejects non-HTTPS metadata/authority. Keep `true` outside local development. |
@@ -186,6 +210,7 @@ The SPA requests the `openid profile email offline_access` scopes and renews exp
 | `UserSearchFilter` | Filter to locate the user entry for group resolution. |
 | `GroupMemberAttribute` | Attribute listing group memberships. |
 | `RolePrefix` | Optional prefix filter for groups mapped into Milvaion roles. |
+| `RoleMappings` | Explicit grants from a directory group to existing local roles, as for OIDC. |
 
 > ⚠️ **Important:** Always enable `UseSsl` in production so credentials are never sent over an unencrypted connection. Store `BindPassword` in an environment variable, never in source control.
 
@@ -211,7 +236,25 @@ Because identity is owned by the provider, some fields are read-only in Milvaion
 - **External roles** — the name mirrors the provider group and cannot be renamed here, but the **permission set is assigned in Milvaion**.
 - **Change password** is rejected for external users: their password lives with the identity provider.
 
+The stored roles of external users are updated when they sign in, so leaving a group takes its permissions away at the next sign-in.
+
 Changing what a role grants (its permission set) or deleting a role takes effect for external users immediately, without waiting for their session to expire.
+
+---
+
+## Approval Links
+
+Approval messages can carry links that open an approval.
+
+- **Answering needs a sign-in.** A link only opens the approval. The user has to sign in and hold one of the approval's approver roles, for the whole installation or in the project of the approval. Super admins are no exception, and with no approver roles nobody can answer through a link. Approving and rejecting follow the same rule, and the answer is recorded with the user. Before the sign-in the page shows nothing about the approval.
+- **An approval can opt in to answers without a sign-in.** It is off by default. Then whoever holds a link can answer, so send links only to channels whose members may do so. The answer is recorded as `link`, with the channel and the address the message was sent to, and not with a person.
+- The client address is recorded in both cases.
+- A link is signed, works once, and expires with the approval. Only an answer uses it up: opening it, signing in, or a user without the role does not.
+- Nothing is answered until **Approve** or **Reject** is pressed, so link previews and mail scanners that fetch the address change nothing.
+- An approval that needs a form is approved in Milvaion. It can be rejected through a link.
+- Links are signed with a key derived from `MilvaionConfig__ApiKey__Secret`. Changing that secret invalidates links that were already sent.
+- `MilvaionConfig__Alerting__MilvaionAppUrl` must be set, otherwise no links are created.
+- The confirmation page shares the rate limit of the login page.
 
 ---
 

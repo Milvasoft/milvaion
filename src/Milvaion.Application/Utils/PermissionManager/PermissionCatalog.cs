@@ -315,6 +315,31 @@ public static partial class PermissionCatalog
         public const string Delete = "ApiKeyManagement.Delete";
     }
 
+    // Read-only on purpose: a provider decides who can sign in, so only App.SuperAdmin may change one.
+    [Description("Identity Provider Management")]
+    public static class IdentityProviderManagement
+    {
+        [Description("Identity provider list permission.")]
+        public const string List = "IdentityProviderManagement.List";
+    }
+
+    [Description("Notification Channel Management")]
+    [PermissionScope(PermissionScopeKind.Project)]
+    public static class NotificationChannelManagement
+    {
+        [Description("Notification channel list permission.")]
+        public const string List = "NotificationChannelManagement.List";
+
+        [Description("Notification channel create permission")]
+        public const string Create = "NotificationChannelManagement.Create";
+
+        [Description("Notification channel update and test permission")]
+        public const string Update = "NotificationChannelManagement.Update";
+
+        [Description("Notification channel delete permission")]
+        public const string Delete = "NotificationChannelManagement.Delete";
+    }
+
     [Description("Worker Gateway")]
     [PermissionScope(PermissionScopeKind.Project)]
     public static class WorkerGateway

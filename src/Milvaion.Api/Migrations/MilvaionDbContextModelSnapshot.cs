@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202125222_LimitSeedProtectionToSeededTables";
+    public override string LastMigrationId => "20261202211840_AddIdentityAndNotifications";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -310,6 +310,60 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ExclusionCalendars");
             });
 
+        modelBuilder.Entity("Milvaion.Domain.IdentityProvider", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<bool>("Enabled")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("EncryptedSettings")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("KeyId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("NormalizedName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<List<IdentityProviderRoleMapping>>("RoleMappings")
+                    .HasColumnType("jsonb");
+
+                b.Property<byte>("Type")
+                    .HasColumnType("smallint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NormalizedName")
+                    .IsUnique();
+
+                b.ToTable("IdentityProviders");
+            });
+
         modelBuilder.Entity("Milvaion.Domain.InternalNotification", b =>
             {
                 var id = b.Property<long>("Id")
@@ -481,6 +535,62 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("PermissionId");
 
                 b.ToTable("MilvaionApiKeyPermissionRelations");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.NotificationChannel", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<bool>("Enabled")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("EncryptedSettings")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("KeyId")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("NormalizedName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int?>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<byte>("Type")
+                    .HasColumnType("smallint");
+
+                b.HasKey("Id");
+
+                var index = b.HasIndex("ProjectId", "NormalizedName")
+                    .IsUnique();
+
+                NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, false);
+
+                b.ToTable("NotificationChannels");
             });
 
         modelBuilder.Entity("Milvaion.Domain.Permission", b =>
@@ -1726,6 +1836,14 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("MilvaionApiKey");
 
                 b.Navigation("Permission");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.NotificationChannel", b =>
+            {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
         modelBuilder.Entity("Milvaion.Domain.ProjectMembership", b =>
