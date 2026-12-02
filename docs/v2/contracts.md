@@ -77,7 +77,7 @@ Workers in standalone mode do not touch the database. They connect to the API ov
 
 ## 7. Job search (owner: main)
 
-`PATCH /jobs` gains `search` (name, description, tags, job type, job data), `workerIds`, `tags`, `jobTypes`, `isActive`, `lastStatus`, `scheduleType`, `nextRunFrom/To`. Trigram index on the text columns.
+`PATCH /jobs`: `searchTerm` matches every word in the name, description, tags, job type or external id; `lastStatus` filters on the most recent execution. Worker, type, tag, active, source and schedule filters already exist as criteria. Left for later: search in job data (jsonb needs a cast), next run range (kept in the scheduler store) and a trigram index (`pg_trgm` needs rights an installation may not have).
 
 ## Merge rules
 
