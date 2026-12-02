@@ -194,11 +194,7 @@ function WorkflowList() {
               { value: 'table', icon: 'table_rows', label: 'Table' },
             ]}
           />
-          <Link to="/workflows/new/builder" className="create-workflow-btn create-workflow-btn--builder" title="Create with visual builder (experimental)">
-            <Icon name="account_tree" size={18} />
-            Create via Workspace
-          </Link>
-          <Link to="/workflows/new" className="create-workflow-btn">
+          <Link to="/workflows/new/builder" className="create-workflow-btn">
             <Icon name="add" size={18} />
             Create Workflow
           </Link>
@@ -214,7 +210,7 @@ function WorkflowList() {
             <Icon name="account_tree" size={48} />
             <h3>No workflows yet</h3>
             <p>Create your first workflow to chain jobs together.</p>
-            <Link to="/workflows/new" className="create-workflow-btn">Create Workflow</Link>
+            <Link to="/workflows/new/builder" className="create-workflow-btn">Create Workflow</Link>
           </div>
         ) : (
           visibleWorkflows.map(workflow => (

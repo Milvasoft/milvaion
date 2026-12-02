@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import Icon from '../../../components/Icon'
 import DataMappingEditor from '../DataMappingEditor'
 import ConditionBuilder from './ConditionBuilder'
+import StepConnections from './StepConnections'
 import JobSelect from '../../../components/JobSelect'
 
  
@@ -59,7 +60,7 @@ function SchemaSection({ label, icon, fields, color }) {
   )
 }
 
-function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, onChange, onClose, onJobResolved = null }) {
+function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, onChange, onClose, onJobResolved = null, onConnect, onSelectEdge, onDeleteEdge }) {
   // Bu adıma bağlanan adımlar. Condition kuralları ve Merge açıklaması ikisi de
   // bunu kullanıyor - "hangi adımı kontrol ediyorum" sorusunun cevabı burası.
   const parentSteps = useMemo(() => {
@@ -156,6 +157,15 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
             placeholder="e.g. Extract Data"
           />
         </div>
+
+        <StepConnections
+          step={step}
+          steps={allSteps}
+          edges={edges}
+          onConnect={onConnect}
+          onSelectEdge={onSelectEdge}
+          onDeleteEdge={onDeleteEdge}
+        />
 
         {/* Job (only for Task nodes) */}
         {isTask && (
@@ -266,11 +276,14 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
             <DataMappingEditor
               mappings={step.dataMappings || []}
               onChange={(newMappings) => {
-                const hadMappings = (step.dataMappings?.length || 0) > 0
-                const hasMappings = newMappings.length > 0
-                update('dataMappings', newMappings)
-                if (!hadMappings && hasMappings && step.jobDataOverride)
-                  onChange({ ...step, dataMappings: newMappings, jobDataOverride: '' })
+                const firstMapping = !step.dataMappings?.length && newMappings.length > 0
+
+                // Mappings replace the override, so the first one clears it - in one change.
+                onChange({
+                  ...step,
+                  dataMappings: newMappings,
+                  ...(firstMapping && step.jobDataOverride ? { jobDataOverride: '' } : {}),
+                })
               }}
               steps={allSteps}
               currentStepTempId={step.tempId}

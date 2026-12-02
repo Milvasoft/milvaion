@@ -26,7 +26,9 @@ import ConditionNode from './ConditionNode'
 import MergeNode from './MergeNode'
 import CustomEdge from './CustomEdge'
 import StepConfigPanel from './StepConfigPanel'
+import EdgeConfigPanel from './EdgeConfigPanel'
 import { keepNodeState } from './flowNodes'
+import { stepsFromApi, edgesFromApi, formFromApi, toPayload, findSaveError, defaultTargetHandle } from './workflowDoc'
 import { Skeleton } from '../../../components/Skeleton'
 import './WorkflowBuilder.css'
 import Select from '../../../components/Select'
@@ -64,27 +66,6 @@ function stepsToNodes(steps, jobsMap, onDelete, incomingCounts = new Map()) {
   })
 }
 
-function serializeMappings(mappings) {
-  if (!mappings?.length) return null
-  const obj = {}
-  mappings.forEach(m => {
-    if (m.sourceStepTempId && m.sourcePath && m.targetPath)
-      obj[`${m.sourceStepTempId}:${m.sourcePath}`] = m.targetPath
-  })
-  return Object.keys(obj).length ? JSON.stringify(obj) : null
-}
-
-function deserializeMappings(json) {
-  if (!json) return []
-  try {
-    const obj = typeof json === 'string' ? JSON.parse(json) : json
-    return Object.entries(obj).map(([key, targetPath]) => {
-      const [sourceStepTempId, sourcePath] = key.includes(':') ? key.split(':', 2) : ['', key]
-      return { sourceStepTempId, sourcePath, targetPath }
-    })
-  } catch { return [] }
-}
-
 // ─── Inner component (needs useReactFlow hook) ───────────────────────────────
 function WorkflowBuilderInner() {
   const { id } = useParams()
@@ -98,6 +79,7 @@ function WorkflowBuilderInner() {
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [selectedStepId, setSelectedStepId] = useState(null)
+  const [selectedEdgeId, setSelectedEdgeId] = useState(null)
   const [showSettings, setShowSettings] = useState(false)
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const addMenuRef = useRef(null)
@@ -200,6 +182,7 @@ function WorkflowBuilderInner() {
     setSteps(newSteps)
     setEdges(newEdges)
     setSelectedStepId(prev => prev === tempId ? null : prev)
+    setSelectedEdgeId(null)
   }, [steps, edges, pushHistory])
 
   // Merge kartı kaç dal beklediğini yazıyor. Kenar sayısı üzerinden hesaplandığı için
@@ -244,43 +227,16 @@ function WorkflowBuilderInner() {
     workflowService.getById(id)
       .then(r => {
         const d = r.data
-        setForm({
-          name: d.name || '',
-          description: d.description || '',
-          tags: d.tags ? d.tags.split(',').map(t => t.trim()).filter(Boolean) : [],
-          isActive: d.isActive,
-          failureStrategy: d.failureStrategy ?? 0,
-          maxStepRetries: d.maxStepRetries || 0,
-          maxRetryAfter: d.maxRetryAfter ?? 10,
-          timeoutSeconds: d.timeoutSeconds || '',
-          cronExpression: d.cronExpression || '',
-        })
-        if (d.steps?.length > 0) {
-          const loadedSteps = d.steps.map(s => ({
-            tempId: s.id?.toString() ?? newTempId(),
-            nodeType: s.nodeType ?? 0,
-            jobId: s.jobId || '',
-            stepName: s.stepName || '',
-            order: s.order || 0,
-            nodeConfigJson: s.nodeConfigJson || '',
-            delaySeconds: s.delaySeconds || 0,
-            jobDataOverride: s.jobDataOverride || '',
-            dataMappings: deserializeMappings(s.dataMappings),
-            positionX: s.positionX,
-            positionY: s.positionY,
-          }))
 
-          const loadedEdges = d.edges?.length > 0 ? d.edges.map(e => ({
-            id: e.id?.toString() || `e-${e.sourceStepId}-${e.targetStepId}`,
-            source: e.sourceStepId?.toString(),
-            target: e.targetStepId?.toString(),
-            sourceHandle: e.sourcePort || null,
-            targetHandle: e.targetPort || null,
-            label: e.label || '',
-            type: 'custom',
-            data: { onDelete: handleDeleteEdge },
-            ...defaultEdgeOptions,
-          })) : []
+        setForm(formFromApi(d))
+
+        // Jobs outside the first page are described by the workflow itself.
+        for (const step of d.steps ?? [])
+          if (step.jobId) rememberJob({ id: step.jobId, displayName: step.jobDisplayName, jobType: step.jobNameInWorker, workerId: step.workerId })
+
+        if (d.steps?.length > 0) {
+          const loadedSteps = stepsFromApi(d)
+          const loadedEdges = edgesFromApi(d).map(e => ({ ...e, type: 'custom', data: { onDelete: handleDeleteEdge, label: e.label }, ...defaultEdgeOptions }))
 
           setSteps(loadedSteps)
           setEdges(loadedEdges)
@@ -368,6 +324,8 @@ function WorkflowBuilderInner() {
       target: params.target,
       sourceHandle: params.sourceHandle || null,
       targetHandle: params.targetHandle || null,
+      label: '',
+      edgeConfigJson: null,
       type: 'custom',
       data: { onDelete: handleDeleteEdge },
       ...defaultEdgeOptions,
@@ -378,10 +336,33 @@ function WorkflowBuilderInner() {
   }, [steps, edges, handleDeleteEdge, pushHistory])
 
   const onNodeClick = useCallback((_, node) => {
+    setSelectedEdgeId(null)
     setSelectedStepId(prev => prev === node.id ? null : node.id)
   }, [])
 
-  const onPaneClick = useCallback(() => setSelectedStepId(null), [])
+  const selectEdge = useCallback((edgeId) => {
+    setSelectedStepId(null)
+    setSelectedEdgeId(edgeId)
+  }, [])
+
+  const onEdgeClick = useCallback((_, edge) => selectEdge(edge.id), [selectEdge])
+
+  const onPaneClick = useCallback(() => {
+    setSelectedStepId(null)
+    setSelectedEdgeId(null)
+  }, [])
+
+  // Connecting from the step panel instead of by dragging.
+  const connectSteps = (source, sourceHandle, target) => {
+    const targetType = steps.find(s => s.tempId === target)?.nodeType
+
+    onConnect({ source, sourceHandle, target, targetHandle: defaultTargetHandle(targetType) })
+  }
+
+  const updateEdge = (updated) =>
+    setEdges(prev => prev.map(e => e.id === updated.id ? { ...updated, data: { ...updated.data, label: updated.label } } : e))
+
+  const selectedEdge = edges.find(e => e.id === selectedEdgeId) ?? null
 
   // ── Copy/Paste ────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -455,60 +436,13 @@ function WorkflowBuilderInner() {
 
   // ── Save ──────────────────────────────────────────────────────────────────────
   const handleSave = async () => {
-    if (!form.name.trim()) { showError('Workflow name is required'); return }
-    if (steps.length === 0) { showError('At least one step is required'); return }
+    const problem = findSaveError({ form, steps, edges })
 
-    // Validate condition nodes have proper port assignments
-    const conditionSteps = steps.filter(s => s.nodeType === 1)
-    for (const condStep of conditionSteps) {
-      const outgoingEdges = edges.filter(e => e.source === condStep.tempId)
-      if (outgoingEdges.length === 0) continue
-
-      const hasTruePort = outgoingEdges.some(e => e.sourceHandle === 'true')
-      const hasFalsePort = outgoingEdges.some(e => e.sourceHandle === 'false')
-
-      if (outgoingEdges.length > 0 && (!hasTruePort && !hasFalsePort)) {
-        showError(`Condition node "${condStep.stepName}" must use TRUE or FALSE ports`)
-        return
-      }
-    }
+    if (problem) { showError(problem); return }
 
     setSaving(true)
     try {
-      const payload = {
-        name: form.name,
-        description: form.description,
-        tags: form.tags.join(','),
-        isActive: form.isActive,
-        failureStrategy: Number(form.failureStrategy),
-        maxStepRetries: Number(form.maxStepRetries) || 0,
-        maxRetryAfter: Number(form.maxRetryAfter) || 0,
-        timeoutSeconds: form.timeoutSeconds ? Number(form.timeoutSeconds) : null,
-        cronExpression: form.cronExpression || null,
-        steps: steps.map((s, idx) => ({
-          tempId: s.tempId,
-          nodeType: s.nodeType ?? 0,
-          jobId: (s.jobId && s.jobId !== '') ? s.jobId : null,
-          stepName: s.stepName,
-          order: idx + 1,
-          nodeConfigJson: s.nodeConfigJson || null,
-          delaySeconds: Number(s.delaySeconds) || 0,
-          jobDataOverride: s.jobDataOverride || null,
-          dataMappings: serializeMappings(s.dataMappings),
-          positionX: s.positionX,
-          positionY: s.positionY,
-        })),
-        edges: edges.map((e, idx) => ({
-          tempId: e.id,
-          sourceTempId: e.source,
-          targetTempId: e.target,
-          sourcePort: e.sourceHandle || null,
-          targetPort: e.targetHandle || null,
-          label: e.label || null,
-          order: idx + 1,
-          edgeConfigJson: null,
-        })),
-      }
+      const payload = toPayload({ form, steps, edges })
 
       if (isEdit) {
         await workflowService.update(id, payload)
@@ -633,8 +567,9 @@ function WorkflowBuilderInner() {
           <div className="wfb-settings-row">
             <div className="wfb-setting-field">
               <label>Description</label>
-              <input
-                className="wfb-input"
+              <textarea
+                className="wfb-input wfb-description-input"
+                rows={2}
                 value={form.description}
                 onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
                 placeholder="Optional description..."
@@ -709,7 +644,7 @@ function WorkflowBuilderInner() {
 
           <div className="wfb-settings-row">
             <div className="wfb-setting-field wfb-setting-field--full">
-              <label>Cron Schedule</label>
+              <label title="Leave empty for a workflow that is only triggered manually">Cron Schedule</label>
               <CronExpressionInput
                 value={form.cronExpression}
                 onChange={e => setForm(p => ({ ...p, cronExpression: e.target.value }))}
@@ -730,6 +665,7 @@ function WorkflowBuilderInner() {
           onConnect={onConnect}
           onNodeDragStop={onNodeDragStop}
           onNodeClick={onNodeClick}
+          onEdgeClick={onEdgeClick}
           onPaneClick={onPaneClick}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
@@ -766,6 +702,7 @@ function WorkflowBuilderInner() {
 
         {selectedStep && (
           <StepConfigPanel
+            key={selectedStep.tempId}
             step={selectedStep}
             jobs={jobs}
             onJobResolved={rememberJob}
@@ -773,7 +710,20 @@ function WorkflowBuilderInner() {
             edges={edges}
             schemasMap={schemasMap}
             onChange={updateSelectedStep}
+            onConnect={connectSteps}
+            onSelectEdge={selectEdge}
+            onDeleteEdge={handleDeleteEdge}
             onClose={() => setSelectedStepId(null)}
+          />
+        )}
+
+        {!selectedStep && selectedEdge && (
+          <EdgeConfigPanel
+            edge={selectedEdge}
+            steps={steps}
+            onChange={updateEdge}
+            onDelete={handleDeleteEdge}
+            onClose={() => setSelectedEdgeId(null)}
           />
         )}
       </div>

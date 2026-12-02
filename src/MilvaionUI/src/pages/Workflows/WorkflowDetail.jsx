@@ -183,10 +183,7 @@ function WorkflowDetail() {
             lastRefreshTime={lastRefreshTime}
             intervalSeconds={15}
           />
-          <Link to={`/workflows/${id}/builder`} className="dtl-btn dtl-btn--secondary" title="Open visual builder (experimental)">
-            <Icon name="account_tree" size={18} /> Edit via Workspace
-          </Link>
-          <Link to={`/workflows/${id}/edit`} className="dtl-btn dtl-btn--secondary">
+          <Link to={`/workflows/${id}/builder`} className="dtl-btn dtl-btn--secondary">
             <Icon name="edit" size={18} /> Edit
           </Link>
           <button className="dtl-btn dtl-btn--primary" onClick={handleTrigger} disabled={!workflow.isActive}>

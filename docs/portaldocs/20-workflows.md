@@ -343,7 +343,7 @@ Set a **Cron Expression** on the workflow. The engine automatically triggers the
 
 ### 1. Open the Builder
 
-Navigate to **Workflows** → click **New Workflow** or open an existing one and click **Edit / Builder**.
+Navigate to **Workflows** → click **Create Workflow**, or open an existing workflow and click **Edit**. The visual builder is the only editor; links to the older form editor (`/workflows/new`, `/workflows/<id>/edit`) open it too.
 
 ### 2. Configure Workflow Settings
 
@@ -359,7 +359,9 @@ Click **Add Node ▼** in the toolbar to add:
 
 ### 4. Connect Nodes
 
-Drag from the bottom handle of one node to the top handle of another to create an edge. For Condition nodes, drag from the `true` (right) or `false` (bottom) port.
+Drag from the output on the right of one node to the input on the left of another to create an edge. For Condition nodes, drag from the `true` or `false` port. Without dragging, select a step and use **Connect to a step** in its panel.
+
+Click an edge to change where it starts or ends, its port, or its **label**.
 
 ### 5. Configure Each Step
 
