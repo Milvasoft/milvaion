@@ -28,6 +28,9 @@ import java.util.regex.Pattern;
 /** Runs job deliveries and reports their progress to the API, following the worker protocol. */
 final class JobProcessor implements AutoCloseable {
     private static final Logger LOG = LoggerFactory.getLogger(JobProcessor.class);
+
+    /** Marks a failure that is not retried, in the status as well as in the DLQ message: the workflow engine recognises it by this. */
+    private static final String PERMANENT_PREFIX = "[PERMANENT FAILURE] ";
     private static final Pattern GUID = Pattern.compile("^[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}$");
 
     interface Sleeper {
@@ -157,8 +160,8 @@ final class JobProcessor implements AutoCloseable {
         if (registered == null) {
             String exception = "No IJob implementation registered for type: " + run.jobName();
             LOG.error(exception);
-            run.status(JobStatus.FAILED, Timing.endOnly(Instant.now()), null, exception, true);
-            deadLetter(delivery, run, "[PERMANENT FAILURE] " + exception, run.retryCount, 0);
+            run.status(JobStatus.FAILED, Timing.endOnly(Instant.now()), null, PERMANENT_PREFIX + exception, true);
+            deadLetter(delivery, run, PERMANENT_PREFIX + exception, run.retryCount, 0);
             return;
         }
 
@@ -274,36 +277,41 @@ final class JobProcessor implements AutoCloseable {
             run.log("Error", "❌ Permanent failure - job will not be retried. Moving to Dead Letter Queue (DLQ).",
                     Map.of("FailureType", "Permanent", "FinalStatus", "MovedToDLQ"), "Retry");
             run.flushLogs();
-            run.status(JobStatus.FAILED, timing, null, exception, true);
-            deadLetter(delivery, run, "[PERMANENT FAILURE] " + exception, run.retryCount, 0);
+            run.status(JobStatus.FAILED, timing, null, PERMANENT_PREFIX + exception, true);
+            deadLetter(delivery, run, PERMANENT_PREFIX + exception, run.retryCount, 0);
             return;
         }
 
         run.logError("Job execution failed: " + error.getMessage(), error);
 
-        if (run.retryCount < registered.maxRetries()) {
+        JsonNode limit = run.job.get("maxWorkerRetries");
+        int maxRetries = limit != null && limit.isNumber()
+                ? Math.min(registered.maxRetries(), Math.max(0, limit.asInt()))
+                : registered.maxRetries();
+
+        if (run.retryCount < maxRetries) {
             Duration delay = registered.baseRetryDelay().multipliedBy(1L << Math.min(run.retryCount, 30));
 
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("RetryAttempt", run.retryCount + 1);
-            data.put("MaxRetries", registered.maxRetries());
+            data.put("MaxRetries", maxRetries);
             data.put("DelaySeconds", delay.toMillis() / 1000.0);
             data.put("NextRetryTime", Json.time(Instant.now().plus(delay)));
 
-            run.log("Warning", "⚠️ Job failed (attempt " + (run.retryCount + 1) + "/" + registered.maxRetries() + "). Retrying in " + seconds(delay) + "s...", data, "Retry");
+            run.log("Warning", "⚠️ Job failed (attempt " + (run.retryCount + 1) + "/" + maxRetries + "). Retrying in " + seconds(delay) + "s...", data, "Retry");
             run.flushLogs();
-            retry(delivery, consumer, run, delay, registered.maxRetries());
+            retry(delivery, consumer, run, delay, maxRetries);
             return;
         }
 
-        String fin = "Max retries (" + registered.maxRetries() + ") exceeded. Original exception: " + exception;
+        String fin = "Max retries (" + maxRetries + ") exceeded. Original exception: " + exception;
 
-        run.log("Error", "❌ Job failed after " + registered.maxRetries() + " retries. Moving to Dead Letter Queue (DLQ).",
-                Map.of("TotalRetries", registered.maxRetries(), "FinalStatus", "MovedToDLQ"), "Retry");
+        run.log("Error", "❌ Job failed after " + maxRetries + " retries. Moving to Dead Letter Queue (DLQ).",
+                Map.of("TotalRetries", maxRetries, "FinalStatus", "MovedToDLQ"), "Retry");
         run.flushLogs();
         timing.end = Instant.now();
         run.status(JobStatus.FAILED, timing, null, fin, true);
-        deadLetter(delivery, run, fin, registered.maxRetries(), registered.maxRetries());
+        deadLetter(delivery, run, fin, maxRetries, maxRetries);
     }
 
     /**

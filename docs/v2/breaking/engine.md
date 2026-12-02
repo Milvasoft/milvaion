@@ -29,4 +29,4 @@ What changes for upgraded workflows:
 - An edge with a port that its source does not have is rejected on save.
 - A permanent job error is not retried by the engine. `MaxStepRetries` retried it before.
 - A step that could not be published fails with "Failed to publish to the message broker" (it named RabbitMQ).
-- The .NET worker reports a permanent failure with the prefix `[PERMANENT FAILURE]` in the exception of the occurrence.
+- Workers report a permanent failure with the prefix `[PERMANENT FAILURE]` in the exception of the occurrence.

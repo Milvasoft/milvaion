@@ -14,6 +14,10 @@ use std::time::{Duration, Instant};
 use tokio::sync::Notify;
 use tokio_util::sync::CancellationToken;
 
+/// Marks a failure that is not retried, in the status as well as in the DLQ message: the workflow engine recognises a
+/// permanent failure by it.
+const PERMANENT_PREFIX: &str = "[PERMANENT FAILURE] ";
+
 /// A registered handler: takes the context, returns the result serialized to JSON.
 pub(crate) type Handler = Arc<dyn Fn(JobContext) -> BoxFuture<'static, Result<Value, JobError>> + Send + Sync>;
 
@@ -210,13 +214,13 @@ impl Processor {
                 Status::Failed,
                 StatusFields {
                     end: Some(chrono::Utc::now()),
-                    exception: Some(exception.clone()),
+                    exception: Some(format!("{PERMANENT_PREFIX}{exception}")),
                     ..Default::default()
                 },
                 true,
             )
             .await;
-            self.dead_letter(d, run, format!("[PERMANENT FAILURE] {exception}"), run.retry_count, 0).await;
+            self.dead_letter(d, run, format!("{PERMANENT_PREFIX}{exception}"), run.retry_count, 0).await;
 
             return;
         };
@@ -418,15 +422,18 @@ impl Processor {
                 "Retry",
             );
             run.flush_logs().await;
-            timing.exception = Some(exception.clone());
+            timing.exception = Some(format!("{PERMANENT_PREFIX}{exception}"));
             run.status(Status::Failed, timing, true).await;
-            self.dead_letter(d, run, format!("[PERMANENT FAILURE] {exception}"), run.retry_count, 0).await;
+            self.dead_letter(d, run, format!("{PERMANENT_PREFIX}{exception}"), run.retry_count, 0).await;
             return;
         }
 
         run.log_error(&format!("Job execution failed: {error}"), &error);
 
-        let max_retries = registered.job.max_retries;
+        let max_retries = match run.job.max_worker_retries {
+            Some(limit) => registered.job.max_retries.min(u32::try_from(limit.max(0)).unwrap_or(u32::MAX)),
+            None => registered.job.max_retries,
+        };
 
         if run.retry_count < max_retries {
             let delay = registered.job.base_retry_delay.saturating_mul(2u32.saturating_pow(run.retry_count));

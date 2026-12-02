@@ -161,7 +161,7 @@ A Task step may have a policy:
 | `timeoutSeconds` | Time limit of one attempt. Empty uses the job's |
 | `retryOn` | `any`, or `transient`: timeouts, lost workers and failed dispatches only |
 
-- With a policy the engine owns the retries and the workflow's **Max Step Retries** does not apply. The .NET worker makes no retries of its own for the step; workers in other languages still make theirs.
+- With a policy the engine owns the retries and the workflow's **Max Step Retries** does not apply. The worker makes no retries of its own for the step (worker SDK versions released with Milvaion 2.0; an older worker still makes its own).
 - A permanent job error (`PermanentJobException` and its equivalents) is never retried, with or without a policy.
 
 ---

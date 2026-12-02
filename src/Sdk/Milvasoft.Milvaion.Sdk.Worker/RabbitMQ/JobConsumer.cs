@@ -847,7 +847,7 @@ public class JobConsumer : BackgroundService
                                                                       _options.InstanceId,
                                                                       JobOccurrenceStatus.Failed,
                                                                       endTime: DateTime.UtcNow,
-                                                                      exception: $"No IJob implementation registered for type: {job.JobNameInWorker}",
+                                                                      exception: $"[PERMANENT FAILURE] No IJob implementation registered for type: {job.JobNameInWorker}",
                                                                       cancellationToken: CancellationToken.None);
                     }
                     catch (Exception ex)

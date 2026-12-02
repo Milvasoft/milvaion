@@ -18,6 +18,9 @@ use Psr\Log\LoggerInterface;
  */
 final class Processor
 {
+    /** Marks a failure that is not retried, in the status as well as in the DLQ message: the workflow engine recognises it by this. */
+    private const PERMANENT_PREFIX = '[PERMANENT FAILURE] ';
+
     private const GUID = '/^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i';
 
     /** Runs connection-level housekeeping (Redis polling, AMQP heartbeats). */
@@ -161,8 +164,8 @@ final class Processor
         if ($registered === null) {
             $exception = 'No IJob implementation registered for type: ' . $run->jobName();
             $this->logger->error($exception);
-            $run->status(JobStatus::Failed, end: microtime(true), exception: $exception);
-            $this->deadLetter($delivery, $run, "[PERMANENT FAILURE] {$exception}", $run->retryCount, 0);
+            $run->status(JobStatus::Failed, end: microtime(true), exception: self::PERMANENT_PREFIX . $exception);
+            $this->deadLetter($delivery, $run, self::PERMANENT_PREFIX . $exception, $run->retryCount, 0);
 
             return;
         }
@@ -510,37 +513,40 @@ final class Processor
             $run->log('Error', '❌ Permanent failure - job will not be retried. Moving to Dead Letter Queue (DLQ).',
                 ['FailureType' => 'Permanent', 'FinalStatus' => 'MovedToDLQ'], 'Retry');
             $run->flushLogs();
-            $run->status(JobStatus::Failed, start: $start, end: $end, exception: $exception);
-            $this->deadLetter($delivery, $run, "[PERMANENT FAILURE] {$exception}", $run->retryCount, 0);
+            $run->status(JobStatus::Failed, start: $start, end: $end, exception: self::PERMANENT_PREFIX . $exception);
+            $this->deadLetter($delivery, $run, self::PERMANENT_PREFIX . $exception, $run->retryCount, 0);
 
             return;
         }
 
         $run->logError('Job execution failed: ' . $error->getMessage(), $error);
 
-        if ($run->retryCount < $registered->maxRetries) {
+        $limit = $run->job['maxWorkerRetries'] ?? null;
+        $maxRetries = is_numeric($limit) ? min($registered->maxRetries, max(0, (int) $limit)) : $registered->maxRetries;
+
+        if ($run->retryCount < $maxRetries) {
             $delay = self::retryDelay($registered->baseRetryDelay, $run->retryCount);
             $attempt = $run->retryCount + 1;
 
-            $run->log('Warning', "⚠️ Job failed (attempt {$attempt}/{$registered->maxRetries}). Retrying in " . self::seconds($delay) . 's...', [
+            $run->log('Warning', "⚠️ Job failed (attempt {$attempt}/{$maxRetries}). Retrying in " . self::seconds($delay) . 's...', [
                 'RetryAttempt' => $attempt,
-                'MaxRetries' => $registered->maxRetries,
+                'MaxRetries' => $maxRetries,
                 'DelaySeconds' => $delay,
                 'NextRetryTime' => Protocol::time(microtime(true) + $delay),
             ], 'Retry');
             $run->flushLogs();
-            $this->retry($delivery, $consumer, $run, $delay, $registered->maxRetries);
+            $this->retry($delivery, $consumer, $run, $delay, $maxRetries);
 
             return;
         }
 
-        $final = "Max retries ({$registered->maxRetries}) exceeded. Original exception: {$exception}";
+        $final = "Max retries ({$maxRetries}) exceeded. Original exception: {$exception}";
 
-        $run->log('Error', "❌ Job failed after {$registered->maxRetries} retries. Moving to Dead Letter Queue (DLQ).",
-            ['TotalRetries' => $registered->maxRetries, 'FinalStatus' => 'MovedToDLQ'], 'Retry');
+        $run->log('Error', "❌ Job failed after {$maxRetries} retries. Moving to Dead Letter Queue (DLQ).",
+            ['TotalRetries' => $maxRetries, 'FinalStatus' => 'MovedToDLQ'], 'Retry');
         $run->flushLogs();
         $run->status(JobStatus::Failed, start: $start, end: microtime(true), exception: $final);
-        $this->deadLetter($delivery, $run, $final, $registered->maxRetries, $registered->maxRetries);
+        $this->deadLetter($delivery, $run, $final, $maxRetries, $maxRetries);
     }
 
     /**
