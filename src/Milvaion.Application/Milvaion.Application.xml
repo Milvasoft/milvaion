@@ -9199,7 +9199,13 @@
         </member>
         <member name="P:Milvaion.Application.Features.ScheduledJobs.GetScheduledJobList.GetScheduledJobListQuery.SearchTerm">
             <summary>
-            Search term to filter jobs.
+            Words to look for in the name, description, tags, job type and external id of a job. Every word must match
+            somewhere, in any order. A job id finds that job.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ScheduledJobs.GetScheduledJobList.GetScheduledJobListQuery.LastStatus">
+            <summary>
+            Only jobs whose most recent execution has this status. Jobs that never ran are left out.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Features.ScheduledJobs.GetScheduledJobList.GetScheduledJobListQueryHandler">
