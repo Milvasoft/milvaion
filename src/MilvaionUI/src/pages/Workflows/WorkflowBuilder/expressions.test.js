@@ -12,15 +12,20 @@ describe('building references', () => {
     [['items', ALL, 'id'], '{{ steps.load.result.items[*].id }}'],
     [["it's", 'a b'], "{{ steps.load.result['it\\'s']['a b'] }}"],
     [['[*]'], "{{ steps.load.result['[*]'] }}"],
-  ])('%j', (path, expected) => expect(fieldExpression('load', path)).toBe(expected))
+  ])('%j', (path, expected) => expect(fieldExpression({ key: 'load', path })).toBe(expected))
 
   it('survives the drag, which passes it as JSON', () => {
-    expect(fieldExpression('load', JSON.parse(JSON.stringify(['a', ALL, 'b'])))).toBe('{{ steps.load.result.a[*].b }}')
+    expect(fieldExpression(JSON.parse(JSON.stringify({ key: 'load', path: ['a', ALL, 'b'] })))).toBe('{{ steps.load.result.a[*].b }}')
+  })
+
+  it('reads the status and error of a step too', () => {
+    expect(fieldExpression({ key: 'load', root: 'status' })).toBe('{{ steps.load.status }}')
+    expect(fieldName({ root: 'error' })).toBe('error')
   })
 
   it('names a field after its last property', () => {
-    expect(fieldName(['items', 0])).toBe('items')
-    expect(fieldName([ALL])).toBe('value')
+    expect(fieldName({ path: ['items', 0] })).toBe('items')
+    expect(fieldName({ path: [ALL] })).toBe('value')
   })
 })
 
@@ -57,16 +62,16 @@ describe('finding expressions', () => {
 
 describe('inserting a reference', () => {
   it('wraps it, except inside an expression', () => {
-    expect(insertReference('Hi ', 3, 'steps.a.result')).toBe('Hi {{ steps.a.result }}')
-    expect(insertReference('{{ length() }}', 10, 'steps.a.result')).toBe('{{ length(steps.a.result) }}')
+    expect(insertReference('Hi ', 3, { key: 'a' })).toBe('Hi {{ steps.a.result }}')
+    expect(insertReference('{{ length() }}', 10, { key: 'a' })).toBe('{{ length(steps.a.result) }}')
   })
 
   it('keeps JSON valid wherever it lands', () => {
-    expect(JSON.parse(insertIntoJson('', 0, 'a', ['x']))).toEqual({ x: '{{ steps.a.result.x }}' })
-    expect(JSON.parse(insertIntoJson('{"k": }', 6, 'a', ['x']))).toEqual({ k: '{{ steps.a.result.x }}' })
-    expect(JSON.parse(insertIntoJson('{"k": "id "}', 10, 'a', ["it's"]))).toEqual({ k: "id {{ steps.a.result['it\\'s'] }}" })
-    expect(JSON.parse(insertIntoJson('{"k": "{{ lower() }}"}', 16, 'a', ['x']))).toEqual({ k: '{{ lower(steps.a.result.x) }}' })
-    expect(JSON.parse(insertIntoJson('{"q\\"": "v"}', 9, 'a', ['x']))).toEqual({ 'q"': '{{ steps.a.result.x }}v' })
+    expect(JSON.parse(insertIntoJson('', 0, { key: 'a', path: ['x'] }))).toEqual({ x: '{{ steps.a.result.x }}' })
+    expect(JSON.parse(insertIntoJson('{"k": }', 6, { key: 'a', path: ['x'] }))).toEqual({ k: '{{ steps.a.result.x }}' })
+    expect(JSON.parse(insertIntoJson('{"k": "id "}', 10, { key: 'a', path: ["it's"] }))).toEqual({ k: "id {{ steps.a.result['it\\'s'] }}" })
+    expect(JSON.parse(insertIntoJson('{"k": "{{ lower() }}"}', 16, { key: 'a', path: ['x'] }))).toEqual({ k: '{{ lower(steps.a.result.x) }}' })
+    expect(JSON.parse(insertIntoJson('{"q\\"": "v"}', 9, { key: 'a', path: ['x'] }))).toEqual({ 'q"': '{{ steps.a.result.x }}v' })
   })
 })
 
