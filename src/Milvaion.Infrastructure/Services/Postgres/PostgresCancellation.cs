@@ -12,7 +12,7 @@ namespace Milvaion.Infrastructure.Services.Postgres;
 /// <remarks>
 /// NOTIFY does not report how many sessions received a signal, so publishing returns 1 for "sent".
 /// </remarks>
-public class PostgresCancellationBus(ISignalBus signals, ILoggerFactory loggerFactory) : ICancellationBus
+public class PostgresCancellationBus(ISignalBus signals, PostgresOutageGuard outage, ILoggerFactory loggerFactory) : ICancellationBus
 {
     internal const string ChannelName = "milvaion_job_cancelled";
 
@@ -21,12 +21,12 @@ public class PostgresCancellationBus(ISignalBus signals, ILoggerFactory loggerFa
     private readonly List<IAsyncDisposable> _subscriptions = [];
 
     /// <inheritdoc/>
-    public async Task<long> PublishCancellationAsync(Guid jobId, CancellationToken cancellationToken = default)
+    public Task<long> PublishCancellationAsync(Guid jobId, CancellationToken cancellationToken = default) => outage.RunAsync<long>(async () =>
     {
         await signals.PublishAsync(ChannelName, jobId.ToString(), cancellationToken);
 
         return 1;
-    }
+    });
 
     /// <inheritdoc/>
     public async Task SubscribeToCancellationsAsync(Action<Guid> onCancellation, CancellationToken cancellationToken = default)
@@ -62,7 +62,7 @@ public class PostgresCancellationBus(ISignalBus signals, ILoggerFactory loggerFa
 /// <summary>
 /// Publishes occurrence cancellations for the worker gateway to pass on. Message body as on Redis.
 /// </summary>
-public class PostgresJobCancellationService(ISignalBus signals) : IJobCancellationService
+public class PostgresJobCancellationService(ISignalBus signals, PostgresOutageGuard outage) : IJobCancellationService
 {
     /// <summary>
     /// Channel the occurrence cancellations are published on.
@@ -73,7 +73,7 @@ public class PostgresJobCancellationService(ISignalBus signals) : IJobCancellati
     private const int _maxReasonLength = 1000;
 
     /// <inheritdoc/>
-    public async Task<long> PublishCancellationAsync(Guid correlationId, Guid jobId, Guid occurrenceId, string reason, CancellationToken cancellationToken = default)
+    public Task<long> PublishCancellationAsync(Guid correlationId, Guid jobId, Guid occurrenceId, string reason, CancellationToken cancellationToken = default) => outage.RunAsync<long>(async () =>
     {
         var message = new
         {
@@ -86,5 +86,5 @@ public class PostgresJobCancellationService(ISignalBus signals) : IJobCancellati
         await signals.PublishAsync(ChannelName, JsonSerializer.Serialize(message), cancellationToken);
 
         return 1;
-    }
+    });
 }

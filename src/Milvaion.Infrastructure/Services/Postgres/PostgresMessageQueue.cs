@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Options;
 using Milvasoft.Milvaion.Sdk.Utils;
 using Npgsql;
-using System.Collections.Concurrent;
 using System.Text.Json;
 
 namespace Milvaion.Infrastructure.Services.Postgres;
@@ -14,7 +13,7 @@ public sealed record PostgresMessage(long Id, Guid LeaseId, string Queue, byte[]
 /// <summary>
 /// Depth of one queue.
 /// </summary>
-public sealed record PostgresQueueDepth(string Queue, long Ready, long Leased);
+public sealed record PostgresQueueDepth(string Queue, long Ready, long Leased, long Consumers = 0);
 
 /// <summary>
 /// Queue operations on the <c>TransportMessages</c> table. A claimed message is leased: until the lease expires only its
@@ -39,17 +38,28 @@ public class PostgresMessageQueue(NpgsqlDataSource dataSource, IOptions<Postgres
         "Headers" = "Headers" || jsonb_build_object('x-death-queue', "Queue", 'x-dlq-reason', @reason::text)
         """;
 
-    private readonly PostgresTransportOptions _options = options.Value;
+    // Heartbeat row of a running consumer; its value is the queue name.
+    private const string _consumerPrefix = "transport:consumer:";
 
-    /// <summary>
-    /// Consumers running in this process, per queue.
-    /// </summary>
-    public ConcurrentDictionary<string, int> LocalConsumers { get; } = new(StringComparer.Ordinal);
+    private readonly PostgresTransportOptions _options = options.Value;
+    private readonly PostgresKeyValueStore _entries = new(dataSource);
 
     /// <summary>
     /// Lease duration.
     /// </summary>
     public TimeSpan Lease => TimeSpan.FromSeconds(Math.Max(1, _options.LeaseSeconds));
+
+    /// <summary>
+    /// Records that a consumer is running, for one lease. Every API instance counts it.
+    /// </summary>
+    public Task ReportConsumerAsync(Guid consumerId, string queue, CancellationToken cancellationToken)
+        => _entries.SetAsync($"{_consumerPrefix}{consumerId}", queue, Lease, cancellationToken);
+
+    /// <summary>
+    /// Removes the record of a stopped consumer.
+    /// </summary>
+    public Task RemoveConsumerAsync(Guid consumerId, CancellationToken cancellationToken)
+        => _entries.DeleteAsync($"{_consumerPrefix}{consumerId}", cancellationToken);
 
     /// <summary>
     /// Queue that holds the jobs of a worker.
@@ -152,6 +162,9 @@ public class PostgresMessageQueue(NpgsqlDataSource dataSource, IOptions<Postgres
             DELETE FROM "TransportMessages" WHERE right("Queue", {DeadSuffix.Length}) = '{DeadSuffix}' AND "DeadLetteredAt" < clock_timestamp() - @retention
             """, cancellationToken, ("retention", TimeSpan.FromDays(Math.Max(1, _options.DeadLetterRetentionDays))));
 
+        // Records of crashed consumers. The coordination cleanup only runs when PostgreSQL is the coordination store.
+        await dataSource.ExecuteAsync("""DELETE FROM "CoordinationEntries" WHERE starts_with("Key", @prefix) AND "ExpiresAt" <= clock_timestamp()""", cancellationToken, ("prefix", _consumerPrefix));
+
         return deadLettered;
     }
 
@@ -162,12 +175,13 @@ public class PostgresMessageQueue(NpgsqlDataSource dataSource, IOptions<Postgres
         => dataSource.QueryAsync("""
             SELECT q."Name",
                    COUNT(m."Id") FILTER (WHERE m."LeaseId" IS NULL OR m."VisibleAt" <= clock_timestamp()),
-                   COUNT(m."Id") FILTER (WHERE m."LeaseId" IS NOT NULL AND m."VisibleAt" > clock_timestamp())
+                   COUNT(m."Id") FILTER (WHERE m."LeaseId" IS NOT NULL AND m."VisibleAt" > clock_timestamp()),
+                   (SELECT COUNT(*) FROM "CoordinationEntries" e WHERE starts_with(e."Key", @prefix) AND e."Value" = q."Name" AND e."ExpiresAt" > clock_timestamp())
             FROM (SELECT "Name" FROM "TransportQueues" UNION SELECT "Queue" FROM "TransportMessages") q
             LEFT JOIN "TransportMessages" m ON m."Queue" = q."Name"
             WHERE @queue::text IS NULL OR q."Name" = @queue::text
             GROUP BY q."Name" ORDER BY q."Name"
-            """, r => new PostgresQueueDepth(r.GetString(0), r.GetInt64(1), r.GetInt64(2)), cancellationToken, ("queue", queue));
+            """, r => new PostgresQueueDepth(r.GetString(0), r.GetInt64(1), r.GetInt64(2), r.GetInt64(3)), cancellationToken, ("queue", queue), ("prefix", _consumerPrefix));
 
     private static Dictionary<string, object> ReadHeaders(string json)
         => JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json).ToDictionary(h => h.Key, h => (object)h.Value.ToString(), StringComparer.Ordinal);

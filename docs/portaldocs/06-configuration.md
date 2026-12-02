@@ -128,6 +128,7 @@ With `Postgres`:
 
 - Use a direct or session-pooled connection. Instances notify each other with `LISTEN/NOTIFY`, which a transaction-pooling proxy (PgBouncer in `transaction` mode) does not deliver. Each instance keeps one connection open for it.
 - Cached database statistics are kept per instance.
+- When the database is unavailable, coordination calls answer with a fallback, as they do for Redis. After 5 failures in a row they pause for 30 seconds before trying again.
 - Workers on RabbitMQ or Kafka listen for cancellations on Redis, so cancelling a running job does not reach them yet.
 - Switching the store does not move existing state. The schedule and the counters are rebuilt from the database at startup; workers appear again when they register, so restart them after the switch.
 

@@ -7,32 +7,32 @@ namespace Milvaion.Infrastructure.Services.Postgres;
 /// PostgreSQL distributed locks: one row per lock with its owner and expiry, so a lock outlives neither its TTL nor needs a
 /// connection of its own.
 /// </summary>
-public class PostgresLockService(NpgsqlDataSource dataSource) : ILockService
+public class PostgresLockService(NpgsqlDataSource dataSource, PostgresOutageGuard outage) : ILockService
 {
     private readonly PostgresKeyValueStore _entries = new(dataSource);
 
     /// <inheritdoc/>
-    public Task<bool> TryAcquireLockAsync(Guid jobId, string workerId, TimeSpan ttl, CancellationToken cancellationToken = default)
-        => _entries.TrySetAsync(JobKey(jobId), workerId, ttl, cancellationToken);
+    public Task<bool> TryAcquireLockAsync(Guid jobId, string workerId, TimeSpan ttl, CancellationToken cancellationToken = default) => outage.RunAsync<bool>(() =>
+        _entries.TrySetAsync(JobKey(jobId), workerId, ttl, cancellationToken), default);
 
     /// <inheritdoc/>
-    public Task<bool> ReleaseLockAsync(Guid jobId, string workerId, CancellationToken cancellationToken = default)
-        => _entries.DeleteIfEqualsAsync(JobKey(jobId), workerId, cancellationToken);
+    public Task<bool> ReleaseLockAsync(Guid jobId, string workerId, CancellationToken cancellationToken = default) => outage.RunAsync<bool>(() =>
+        _entries.DeleteIfEqualsAsync(JobKey(jobId), workerId, cancellationToken), default);
 
     /// <inheritdoc/>
     public async Task<bool> IsLockedAsync(Guid jobId, CancellationToken cancellationToken = default)
         => await GetLockOwnerAsync(jobId, cancellationToken) != null;
 
     /// <inheritdoc/>
-    public Task<string> GetLockOwnerAsync(Guid jobId, CancellationToken cancellationToken = default)
-        => _entries.GetAsync(JobKey(jobId), cancellationToken);
+    public Task<string> GetLockOwnerAsync(Guid jobId, CancellationToken cancellationToken = default) => outage.RunAsync<string>(() =>
+        _entries.GetAsync(JobKey(jobId), cancellationToken), default);
 
     /// <inheritdoc/>
-    public Task<bool> ExtendLockAsync(Guid jobId, string workerId, TimeSpan ttl, CancellationToken cancellationToken = default)
-        => ExtendAsync(JobKey(jobId), workerId, ttl, cancellationToken);
+    public Task<bool> ExtendLockAsync(Guid jobId, string workerId, TimeSpan ttl, CancellationToken cancellationToken = default) => outage.RunAsync<bool>(() =>
+        ExtendAsync(JobKey(jobId), workerId, ttl, cancellationToken), default);
 
     /// <inheritdoc/>
-    public async Task<Dictionary<Guid, bool>> TryAcquireLocksBulkAsync(List<Guid> jobIds, string workerId, TimeSpan ttl, CancellationToken cancellationToken = default)
+    public Task<Dictionary<Guid, bool>> TryAcquireLocksBulkAsync(List<Guid> jobIds, string workerId, TimeSpan ttl, CancellationToken cancellationToken = default) => outage.RunAsync<Dictionary<Guid, bool>>(async () =>
     {
         var result = jobIds.Distinct().ToDictionary(id => id, _ => false);
 
@@ -54,10 +54,10 @@ public class PostgresLockService(NpgsqlDataSource dataSource) : ILockService
             result[id] = keys.Contains(JobKey(id));
 
         return result;
-    }
+    }, jobIds.Distinct().ToDictionary(id => id, _ => false));
 
     /// <inheritdoc/>
-    public async Task<int> ReleaseLocksBulkAsync(List<Guid> jobIds, string workerId, CancellationToken cancellationToken = default)
+    public Task<int> ReleaseLocksBulkAsync(List<Guid> jobIds, string workerId, CancellationToken cancellationToken = default) => outage.RunAsync<int>(async () =>
     {
         if (jobIds.Count == 0)
             return 0;
@@ -68,19 +68,19 @@ public class PostgresLockService(NpgsqlDataSource dataSource) : ILockService
                 WHERE "Key" = ANY(@keys) AND "Value" = @owner AND {PostgresKeyValueStore.NotExpired}
                 ORDER BY "Key" FOR UPDATE)
             """, cancellationToken, ("keys", jobIds.Select(JobKey).ToArray()), ("owner", workerId));
-    }
+    }, default);
 
     /// <inheritdoc/>
-    public Task<bool> TryAcquireNamedLockAsync(string lockName, string workerId, TimeSpan ttl, CancellationToken cancellationToken = default)
-        => _entries.TrySetAsync(NamedKey(lockName), workerId, ttl, cancellationToken);
+    public Task<bool> TryAcquireNamedLockAsync(string lockName, string workerId, TimeSpan ttl, CancellationToken cancellationToken = default) => outage.RunAsync<bool>(() =>
+        _entries.TrySetAsync(NamedKey(lockName), workerId, ttl, cancellationToken), default);
 
     /// <inheritdoc/>
-    public Task<bool> ReleaseNamedLockAsync(string lockName, string workerId, CancellationToken cancellationToken = default)
-        => _entries.DeleteIfEqualsAsync(NamedKey(lockName), workerId, cancellationToken);
+    public Task<bool> ReleaseNamedLockAsync(string lockName, string workerId, CancellationToken cancellationToken = default) => outage.RunAsync<bool>(() =>
+        _entries.DeleteIfEqualsAsync(NamedKey(lockName), workerId, cancellationToken), default);
 
     /// <inheritdoc/>
-    public Task<bool> ExtendNamedLockAsync(string lockName, string workerId, TimeSpan ttl, CancellationToken cancellationToken = default)
-        => ExtendAsync(NamedKey(lockName), workerId, ttl, cancellationToken);
+    public Task<bool> ExtendNamedLockAsync(string lockName, string workerId, TimeSpan ttl, CancellationToken cancellationToken = default) => outage.RunAsync<bool>(() =>
+        ExtendAsync(NamedKey(lockName), workerId, ttl, cancellationToken), default);
 
     private async Task<bool> ExtendAsync(string key, string owner, TimeSpan ttl, CancellationToken cancellationToken)
         => await dataSource.ExecuteAsync("""

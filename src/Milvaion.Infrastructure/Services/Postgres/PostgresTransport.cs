@@ -7,7 +7,6 @@ using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Utils.Enums;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Milvaion.Sdk.Utils;
-using Npgsql;
 
 namespace Milvaion.Infrastructure.Services.Postgres;
 
@@ -50,7 +49,7 @@ public class PostgresTransportMaintenanceService(PostgresMessageQueue queue, ILo
                     if (deadLettered > 0)
                         logger.LogWarning("Dead-lettered {Count} message(s) that were delivered too often without an answer", deadLettered);
                 }
-                catch (NpgsqlException ex)
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogWarning(ex, "Could not sweep the PostgreSQL queues");
                 }
@@ -84,7 +83,7 @@ public sealed class PostgresQueueDepthMonitor(PostgresMessageQueue queue, IOptio
             MessageCount = stats.MessageCount,
             ConsumerCount = stats.ConsumerCount,
             HealthStatus = stats.HealthStatus,
-            HealthMessage = stats.Note,
+            HealthMessage = stats.Note ?? $"{stats.MessagesReady} message(s) waiting",
             Transport = _transport
         };
     }
@@ -131,12 +130,11 @@ public sealed class PostgresQueueDepthMonitor(PostgresMessageQueue queue, IOptio
         MessageCount = (uint)Math.Min(depth.Ready + depth.Leased, uint.MaxValue),
         MessagesReady = (uint)Math.Min(depth.Ready, uint.MaxValue),
         MessagesUnacknowledged = (uint)Math.Min(depth.Leased, uint.MaxValue),
-        ConsumerCount = (uint)queue.LocalConsumers.GetValueOrDefault(depth.Queue),
+        ConsumerCount = (uint)depth.Consumers,
         HealthStatus = depth.Ready >= _options.QueueDepthCriticalThreshold ? QueueHealthStatus.Critical
                      : depth.Ready >= _options.QueueDepthWarningThreshold ? QueueHealthStatus.Warning
                      : QueueHealthStatus.Healthy,
         Transport = _transport,
-        Note = "Consumers of this API instance only.",
         Timestamp = DateTime.UtcNow
     };
 

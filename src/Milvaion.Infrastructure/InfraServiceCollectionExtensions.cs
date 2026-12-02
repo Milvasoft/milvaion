@@ -417,6 +417,7 @@ public static class InfraServiceCollectionExtensions
     /// <returns>Service collection for chaining</returns>
     public static IServiceCollection AddPostgresCoordination(this IServiceCollection services)
     {
+        services.AddSingleton<PostgresOutageGuard>();
         services.AddSingleton<IKeyValueStore, PostgresKeyValueStore>();
         services.TryAddSingleton<PostgresSignalBus>();
         services.AddSingleton<ISignalBus>(sp => sp.GetRequiredService<PostgresSignalBus>());

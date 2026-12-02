@@ -11,7 +11,7 @@ namespace Milvaion.Infrastructure.Services.Postgres;
 /// <summary>
 /// PostgreSQL dashboard counters. A counter never goes below zero.
 /// </summary>
-public class PostgresStatsStore(NpgsqlDataSource dataSource, ILoggerFactory loggerFactory) : IStatsStore
+public class PostgresStatsStore(NpgsqlDataSource dataSource, PostgresOutageGuard outage, ILoggerFactory loggerFactory) : IStatsStore
 {
     private const string _lockName = "stats";
     private const string _total = "Total";
@@ -28,34 +28,34 @@ public class PostgresStatsStore(NpgsqlDataSource dataSource, ILoggerFactory logg
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<PostgresStatsStore>();
 
     /// <inheritdoc/>
-    public Task IncrementTotalOccurrencesAsync(CancellationToken cancellationToken = default) => AddAsync(_total, 1, cancellationToken);
+    public Task IncrementTotalOccurrencesAsync(CancellationToken cancellationToken = default) => IncrementTotalOccurrencesAsync(1, cancellationToken);
 
     /// <inheritdoc/>
-    public Task IncrementTotalOccurrencesAsync(int count, CancellationToken cancellationToken = default)
-        => count > 0 ? AddAsync(_total, count, cancellationToken) : Task.CompletedTask;
+    public Task IncrementTotalOccurrencesAsync(int count, CancellationToken cancellationToken = default) => outage.RunAsync(() =>
+        count > 0 ? AddAsync(_total, count, cancellationToken) : Task.CompletedTask);
 
     /// <inheritdoc/>
     public Task IncrementStatusCounterAsync(JobOccurrenceStatus status, CancellationToken cancellationToken = default)
         => IncrementStatusCounterAsync(status, 1, cancellationToken);
 
     /// <inheritdoc/>
-    public Task IncrementStatusCounterAsync(JobOccurrenceStatus status, int count, CancellationToken cancellationToken = default)
-        => count > 0 && NameOf(status) is { } name ? AddAsync(name, count, cancellationToken) : Task.CompletedTask;
+    public Task IncrementStatusCounterAsync(JobOccurrenceStatus status, int count, CancellationToken cancellationToken = default) => outage.RunAsync(() =>
+        count > 0 && NameOf(status) is { } name ? AddAsync(name, count, cancellationToken) : Task.CompletedTask);
 
     /// <inheritdoc/>
     public Task DecrementStatusCounterAsync(JobOccurrenceStatus status, CancellationToken cancellationToken = default)
         => DecrementStatusCounterAsync(status, 1, cancellationToken);
 
     /// <inheritdoc/>
-    public Task DecrementStatusCounterAsync(JobOccurrenceStatus status, int count, CancellationToken cancellationToken = default)
-        => count > 0 && NameOf(status) is { } name ? AddAsync(name, -count, cancellationToken) : Task.CompletedTask;
+    public Task DecrementStatusCounterAsync(JobOccurrenceStatus status, int count, CancellationToken cancellationToken = default) => outage.RunAsync(() =>
+        count > 0 && NameOf(status) is { } name ? AddAsync(name, -count, cancellationToken) : Task.CompletedTask);
 
     /// <inheritdoc/>
-    public Task UpdateStatusCountersAsync(JobOccurrenceStatus oldStatus, JobOccurrenceStatus newStatus, CancellationToken cancellationToken = default)
-        => AddAllAsync([(NameOf(oldStatus), -1), (NameOf(newStatus), 1)], cancellationToken);
+    public Task UpdateStatusCountersAsync(JobOccurrenceStatus oldStatus, JobOccurrenceStatus newStatus, CancellationToken cancellationToken = default) => outage.RunAsync(() =>
+        AddAllAsync([(NameOf(oldStatus), -1), (NameOf(newStatus), 1)], cancellationToken));
 
     /// <inheritdoc/>
-    public async Task<Dictionary<string, long>> GetStatisticsAsync(CancellationToken cancellationToken = default)
+    public Task<Dictionary<string, long>> GetStatisticsAsync(CancellationToken cancellationToken = default) => outage.RunAsync<Dictionary<string, long>>(async () =>
     {
         var result = _names.ToDictionary(name => name, _ => 0L);
         var rows = await dataSource.QueryAsync("""SELECT "Name", "Value" FROM "CoordinationCounters" """, r => (Name: r.GetString(0), Value: r.GetInt64(1)), cancellationToken);
@@ -64,16 +64,16 @@ public class PostgresStatsStore(NpgsqlDataSource dataSource, ILoggerFactory logg
             result[name] = value;
 
         return result;
-    }
+    }, []);
 
     /// <inheritdoc/>
-    public async Task ResetCountersAsync(CancellationToken cancellationToken = default)
+    public Task ResetCountersAsync(CancellationToken cancellationToken = default) => outage.RunAsync(async () =>
     {
         await dataSource.ExecuteAsync("""DELETE FROM "CoordinationCounters" """, cancellationToken);
         await dataSource.ExecuteAsync("""DELETE FROM "CoordinationTimeline" """, cancellationToken);
 
         _logger.Information("All statistics counters reset (including timeline and duration)");
-    }
+    });
 
     /// <inheritdoc/>
     public async Task SyncCountersFromDatabaseAsync(IMilvaBulkDbContextBase context, CancellationToken cancellationToken = default)
@@ -116,7 +116,7 @@ public class PostgresStatsStore(NpgsqlDataSource dataSource, ILoggerFactory logg
     public Task TrackExecutionAsync(Guid occurrenceId, CancellationToken cancellationToken = default) => TrackExecutionsAsync([occurrenceId], cancellationToken);
 
     /// <inheritdoc/>
-    public async Task TrackExecutionsAsync(List<Guid> occurrenceIds, CancellationToken cancellationToken = default)
+    public Task TrackExecutionsAsync(List<Guid> occurrenceIds, CancellationToken cancellationToken = default) => outage.RunAsync(async () =>
     {
         if (occurrenceIds is not { Count: > 0 })
             return;
@@ -127,22 +127,24 @@ public class PostgresStatsStore(NpgsqlDataSource dataSource, ILoggerFactory logg
             SELECT id, clock_timestamp() FROM unnest(@ids) AS id ORDER BY id
             ON CONFLICT ("OccurrenceId") DO UPDATE SET "At" = EXCLUDED."At"
             """, cancellationToken, ("ids", occurrenceIds.Distinct().ToArray()));
-    }
+    });
 
     /// <inheritdoc/>
-    public Task TrackDurationAsync(long durationMs, CancellationToken cancellationToken = default)
-        => AddAllAsync([(_durationSum, durationMs), (_durationCount, 1)], cancellationToken);
+    public Task TrackDurationAsync(long durationMs, CancellationToken cancellationToken = default) => outage.RunAsync(() =>
+        AddAllAsync([(_durationSum, durationMs), (_durationCount, 1)], cancellationToken));
 
     /// <inheritdoc/>
-    public async Task<double> GetExecutionsPerMinuteAsync(CancellationToken cancellationToken = default)
-        => await dataSource.ScalarAsync<long>("""SELECT COUNT(*) FROM "CoordinationTimeline" WHERE "At" >= clock_timestamp() - interval '1 minute'""", cancellationToken);
+    public Task<double> GetExecutionsPerMinuteAsync(CancellationToken cancellationToken = default) => outage.RunAsync<double>(async () =>
+        await dataSource.ScalarAsync<long>("""SELECT COUNT(*) FROM "CoordinationTimeline" WHERE "At" >= clock_timestamp() - interval '1 minute'""", cancellationToken), default);
 
     /// <inheritdoc/>
     public async Task<double?> GetAverageDurationAsync(CancellationToken cancellationToken = default)
     {
         var statistics = await GetStatisticsAsync(cancellationToken);
 
-        return statistics[_durationCount] == 0 ? null : (double)statistics[_durationSum] / statistics[_durationCount];
+        var count = statistics.GetValueOrDefault(_durationCount);
+
+        return count == 0 ? null : (double)statistics[_durationSum] / count;
     }
 
     private Task AddAsync(string name, long delta, CancellationToken cancellationToken)

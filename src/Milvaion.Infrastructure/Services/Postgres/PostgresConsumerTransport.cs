@@ -44,6 +44,7 @@ internal sealed class PostgresMessageConsumer(PostgresMessageQueue queue,
     private const int _maxClaim = 200;
 
     private readonly ConcurrentDictionary<long, PostgresMessage> _held = new();
+    private readonly Guid _consumerId = Guid.CreateVersion7();
     private readonly SemaphoreSlim _wake = new(0, 1);
     private readonly TaskCompletionSource _died = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CancellationTokenSource _stopClaiming = new();
@@ -66,7 +67,7 @@ internal sealed class PostgresMessageConsumer(PostgresMessageQueue queue,
                 Wake();
         }, cancellationToken);
 
-        queue.LocalConsumers.AddOrUpdate(subscription.Queue, 1, (_, count) => count + 1);
+        await ReportAsync(cancellationToken);
 
         _claiming = Task.Run(() => ClaimLoopAsync(cancellationToken), CancellationToken.None);
         _renewing = Task.Run(RenewLoopAsync, CancellationToken.None);
@@ -136,6 +137,8 @@ internal sealed class PostgresMessageConsumer(PostgresMessageQueue queue,
         {
             while (await timer.WaitForNextTickAsync(_stopRenewing.Token))
             {
+                await ReportAsync(_stopRenewing.Token);
+
                 var held = _held.Values.ToList();
 
                 if (held.Count == 0)
@@ -158,6 +161,19 @@ internal sealed class PostgresMessageConsumer(PostgresMessageQueue queue,
         catch (OperationCanceledException)
         {
             // Disposed.
+        }
+    }
+
+    // Only feeds the consumer count on the Monitoring page.
+    private async Task ReportAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await queue.ReportConsumerAsync(_consumerId, subscription.Queue, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.Debug(ex, "{Service} could not report its consumer", subscription.ServiceName);
         }
     }
 
@@ -213,10 +229,10 @@ internal sealed class PostgresMessageConsumer(PostgresMessageQueue queue,
         if (_subscription != null)
             await _subscription.DisposeAsync();
 
-        queue.LocalConsumers.AddOrUpdate(subscription.Queue, 0, (_, count) => Math.Max(0, count - 1));
-
         try
         {
+            await queue.RemoveConsumerAsync(_consumerId, CancellationToken.None);
+
             var held = _held.Values.ToList();
 
             if (held.Count > 0)

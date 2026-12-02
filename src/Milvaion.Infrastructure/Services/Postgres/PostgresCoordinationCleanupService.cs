@@ -34,7 +34,7 @@ public class PostgresCoordinationCleanupService(NpgsqlDataSource dataSource, ILo
                 {
                     await CleanAsync(stoppingToken);
                 }
-                catch (NpgsqlException ex)
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogWarning(ex, "Could not delete expired coordination rows");
                 }

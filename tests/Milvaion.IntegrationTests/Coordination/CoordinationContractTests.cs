@@ -521,12 +521,13 @@ public class PostgresCoordinationTests(ServicesWebApplicationFactory factory, IT
     {
         var dataSource = NpgsqlDataSource.Create($"{_factory.GetConnectionString()};Maximum Pool Size=10");
         var signals = new PostgresSignalBus(dataSource, LoggerFactory);
+        var outage = new PostgresOutageGuard(LoggerFactory);
 
-        return new CoordinationInstance(new PostgresLockService(dataSource),
-                                        new PostgresSchedulerStore(dataSource, LoggerFactory),
-                                        new PostgresStatsStore(dataSource, LoggerFactory),
-                                        new PostgresWorkerStore(dataSource, LoggerFactory),
-                                        new PostgresCancellationBus(signals, LoggerFactory),
+        return new CoordinationInstance(new PostgresLockService(dataSource, outage),
+                                        new PostgresSchedulerStore(dataSource, outage, LoggerFactory),
+                                        new PostgresStatsStore(dataSource, outage, LoggerFactory),
+                                        new PostgresWorkerStore(dataSource, outage, LoggerFactory),
+                                        new PostgresCancellationBus(signals, outage, LoggerFactory),
                                         new PostgresKeyValueStore(dataSource),
                                         signals,
                                         async () =>

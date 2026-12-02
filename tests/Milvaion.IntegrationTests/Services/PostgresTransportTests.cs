@@ -105,7 +105,7 @@ public class PostgresTransportTests(ServicesWebApplicationFactory factory, ITest
         message.MessageId.Should().Be("mid");
         message.CorrelationId.Should().Be("cid");
         message.Headers["h"].Should().Be("v");
-        (await x.Queue.GetDepthsAsync(_queueName, CancellationToken.None)).Single().Should().Be(new PostgresQueueDepth(_queueName, 0, 0));
+        (await x.Queue.GetDepthsAsync(_queueName, CancellationToken.None)).Single().Should().Be(new PostgresQueueDepth(_queueName, 0, 0, 1));
     }
 
     [Fact]
@@ -180,7 +180,7 @@ public class PostgresTransportTests(ServicesWebApplicationFactory factory, ITest
         (await crashed.Queue.RenewAsync([lost], CancellationToken.None)).Should().Be(0);
 
         await received.Single().AckAsync(CancellationToken.None);
-        (await other.Queue.GetDepthsAsync(_queueName, CancellationToken.None)).Single().Should().Be(new PostgresQueueDepth(_queueName, 0, 0));
+        (await other.Queue.GetDepthsAsync(_queueName, CancellationToken.None)).Single().Should().Be(new PostgresQueueDepth(_queueName, 0, 0, 1));
     }
 
     [Fact]
@@ -222,6 +222,31 @@ public class PostgresTransportTests(ServicesWebApplicationFactory factory, ITest
         var again = (await x.Queue.ClaimAsync(_queueName, 1, CancellationToken.None)).Single();
 
         again.DeliveryCount.Should().Be(1, "a message given back does not count as delivered");
+    }
+
+    [Fact]
+    public async Task Consumers_AreCountedAcrossInstances_AndCrashedOnesExpire()
+    {
+        var first = New();
+        var second = New();
+
+        async Task<long> CountAsync() => (await first.Queue.GetDepthsAsync(_queueName, CancellationToken.None)).Single().Consumers;
+
+        await ConsumeAsync(first, _ => Task.CompletedTask);
+
+        var consumer = await ConsumeAsync(second, _ => Task.CompletedTask);
+
+        (await CountAsync()).Should().Be(2);
+
+        await consumer.DisposeAsync();
+        (await CountAsync()).Should().Be(1);
+
+        // A record nobody renews is what a killed process leaves behind.
+        await New(leaseSeconds: 1).Queue.ReportConsumerAsync(Guid.CreateVersion7(), _queueName, CancellationToken.None);
+        (await CountAsync()).Should().Be(2);
+
+        await Task.Delay(1500);
+        (await CountAsync()).Should().Be(1);
     }
 
     [Fact]

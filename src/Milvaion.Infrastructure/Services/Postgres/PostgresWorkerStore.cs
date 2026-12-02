@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Coordination;
+using Milvaion.Infrastructure.Services.Coordination;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Milvaion.Sdk.Models;
 using Milvasoft.Milvaion.Sdk.Utils;
@@ -13,7 +14,7 @@ namespace Milvaion.Infrastructure.Services.Postgres;
 /// PostgreSQL worker registry. An instance without a heartbeat expires; its worker's metadata is kept longer, so a heartbeat
 /// after an outage brings the worker back. Project visibility is the same as on Redis.
 /// </summary>
-public class PostgresWorkerStore(NpgsqlDataSource dataSource, ILoggerFactory loggerFactory, IProjectContext projectContext = null) : IWorkerStore
+public class PostgresWorkerStore(NpgsqlDataSource dataSource, PostgresOutageGuard outage, ILoggerFactory loggerFactory, IProjectContext projectContext = null) : IWorkerStore
 {
     private static readonly TimeSpan _instanceTtl = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan _metadataTtl = TimeSpan.FromDays(7);
@@ -36,7 +37,7 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, ILoggerFactory log
     private bool CanSeeWorkers => projectContext?.CanSeeDefaultProjectResources ?? true;
 
     /// <inheritdoc/>
-    public async Task<bool> RegisterWorkerAsync(WorkerDiscoveryRequest registration, CancellationToken cancellationToken = default)
+    public Task<bool> RegisterWorkerAsync(WorkerDiscoveryRequest registration, CancellationToken cancellationToken = default) => outage.RunAsync<bool>(async () =>
     {
         await dataSource.ExecuteAsync("""
             INSERT INTO "CoordinationWorkers" AS w ("WorkerId", "Data", "RegisteredAt", "ExpiresAt")
@@ -61,10 +62,10 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, ILoggerFactory log
         _logger.Debug("Worker registered: {WorkerId}:{InstanceId}", registration.WorkerId, registration.InstanceId);
 
         return true;
-    }
+    }, default);
 
     /// <inheritdoc/>
-    public async Task<bool> UpdateHeartbeatAsync(string workerId, string instanceId, int currentJobs, CancellationToken cancellationToken = default)
+    public Task<bool> UpdateHeartbeatAsync(string workerId, string instanceId, int currentJobs, CancellationToken cancellationToken = default) => outage.RunAsync<bool>(async () =>
     {
         var updated = await dataSource.ExecuteAsync("""
             UPDATE "CoordinationWorkerInstances" SET "LastHeartbeat" = clock_timestamp(), "CurrentJobs" = @jobs, "ExpiresAt" = clock_timestamp() + @ttl
@@ -81,10 +82,10 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, ILoggerFactory log
         await KeepMetadataAsync([workerId], cancellationToken);
 
         return true;
-    }
+    }, default);
 
     /// <inheritdoc/>
-    public async Task<int> BulkUpdateHeartbeatsAsync(List<(string WorkerId, string InstanceId, int CurrentJobs, long MemoryBytes, double CpuUsagePercent, DateTime Timestamp)> updates, CancellationToken cancellationToken = default)
+    public Task<int> BulkUpdateHeartbeatsAsync(List<(string WorkerId, string InstanceId, int CurrentJobs, long MemoryBytes, double CpuUsagePercent, DateTime Timestamp)> updates, CancellationToken cancellationToken = default) => outage.RunAsync<int>(async () =>
     {
         if (updates is not { Count: > 0 })
             return 0;
@@ -116,21 +117,21 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, ILoggerFactory log
 
             return updates.Count;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException && !CoordinationOutage.IsOutage(ex))
         {
             _logger.Error(ex, "Failed to bulk update heartbeats");
 
             return 0;
         }
-    }
+    }, default);
 
     /// <inheritdoc/>
-    public async Task<CachedWorker> GetWorkerAsync(string workerId, CancellationToken cancellationToken = default)
-        => CanSeeWorkers ? (await LoadWorkersAsync(workerId, cancellationToken)).FirstOrDefault() : null;
+    public Task<CachedWorker> GetWorkerAsync(string workerId, CancellationToken cancellationToken = default) => outage.RunAsync<CachedWorker>(async () =>
+        CanSeeWorkers ? (await LoadWorkersAsync(workerId, cancellationToken)).FirstOrDefault() : null, default);
 
     /// <inheritdoc/>
-    public async Task<List<CachedWorker>> GetAllWorkersAsync(CancellationToken cancellationToken = default)
-        => CanSeeWorkers ? await LoadWorkersAsync(null, cancellationToken) : [];
+    public Task<List<CachedWorker>> GetAllWorkersAsync(CancellationToken cancellationToken = default) => outage.RunAsync<List<CachedWorker>>(async () =>
+        CanSeeWorkers ? await LoadWorkersAsync(null, cancellationToken) : [], []);
 
     /// <inheritdoc/>
     public async Task<bool> IsWorkerActiveAsync(string workerId, CancellationToken cancellationToken = default)
@@ -145,7 +146,7 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, ILoggerFactory log
     }
 
     /// <inheritdoc/>
-    public async Task<(int CurrentJobs, int? MaxParallelJobs)> GetConsumerCapacityAsync(string workerId, string jobType, CancellationToken cancellationToken = default)
+    public Task<(int CurrentJobs, int? MaxParallelJobs)> GetConsumerCapacityAsync(string workerId, string jobType, CancellationToken cancellationToken = default) => outage.RunAsync<(int CurrentJobs, int? MaxParallelJobs)>(async () =>
     {
         var data = await dataSource.ScalarAsync<string>("""SELECT "Data" FROM "CoordinationWorkers" WHERE "WorkerId" = @worker AND "ExpiresAt" > clock_timestamp()""", cancellationToken, ("worker", workerId));
         int? max = null;
@@ -163,18 +164,18 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, ILoggerFactory log
             """, cancellationToken, ("worker", workerId), ("type", jobType));
 
         return ((int)current, max);
-    }
+    }, default);
 
     /// <inheritdoc/>
-    public Task IncrementConsumerJobCountAsync(string workerId, string jobType, CancellationToken cancellationToken = default)
-        => AddCountAsync(workerId, _workerLevel, jobType, 1, _workerJobCountTtl, cancellationToken);
+    public Task IncrementConsumerJobCountAsync(string workerId, string jobType, CancellationToken cancellationToken = default) => outage.RunAsync(() =>
+        AddCountAsync(workerId, _workerLevel, jobType, 1, _workerJobCountTtl, cancellationToken));
 
     /// <inheritdoc/>
-    public Task DecrementConsumerJobCountAsync(string workerId, string jobType, CancellationToken cancellationToken = default)
-        => AddCountAsync(workerId, _workerLevel, jobType, -1, _workerJobCountTtl, cancellationToken);
+    public Task DecrementConsumerJobCountAsync(string workerId, string jobType, CancellationToken cancellationToken = default) => outage.RunAsync(() =>
+        AddCountAsync(workerId, _workerLevel, jobType, -1, _workerJobCountTtl, cancellationToken));
 
     /// <inheritdoc/>
-    public async Task BatchUpdateConsumerJobCountsAsync(Dictionary<string, int> updates, CancellationToken cancellationToken = default)
+    public Task BatchUpdateConsumerJobCountsAsync(Dictionary<string, int> updates, CancellationToken cancellationToken = default) => outage.RunAsync(async () =>
     {
         if (updates is not { Count: > 0 })
             return;
@@ -187,14 +188,14 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, ILoggerFactory log
             if (parts.Length == 3 && delta != 0)
                 await AddCountAsync(parts[0], parts[1], parts[2], delta, _instanceJobCountTtl, cancellationToken);
         }
-    }
+    });
 
     /// <inheritdoc/>
     public Task<List<string>> DetectZombieWorkersAsync(TimeSpan threshold, CancellationToken cancellationToken = default)
         => Task.FromResult(new List<string>()); // Expiry handles it.
 
     /// <inheritdoc/>
-    public async Task<bool> RemoveWorkerAsync(string workerId, CancellationToken cancellationToken = default)
+    public Task<bool> RemoveWorkerAsync(string workerId, CancellationToken cancellationToken = default) => outage.RunAsync<bool>(async () =>
     {
         if (!CanSeeWorkers)
             return false;
@@ -207,10 +208,10 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, ILoggerFactory log
         _logger.Information("Worker {WorkerId} removed", workerId);
 
         return true;
-    }
+    }, default);
 
     /// <inheritdoc/>
-    public async Task<bool> RemoveWorkerInstanceAsync(string workerId, string instanceId, CancellationToken cancellationToken = default)
+    public Task<bool> RemoveWorkerInstanceAsync(string workerId, string instanceId, CancellationToken cancellationToken = default) => outage.RunAsync<bool>(async () =>
     {
         await dataSource.ExecuteAsync("""
             WITH counts AS (DELETE FROM "CoordinationJobCounts" WHERE "WorkerId" = @worker AND "InstanceId" = @instance)
@@ -220,7 +221,7 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, ILoggerFactory log
         _logger.Information("Worker instance {InstanceId} removed", instanceId);
 
         return true;
-    }
+    }, default);
 
     private Task AddCountAsync(string workerId, string instanceId, string jobType, int delta, TimeSpan ttl, CancellationToken cancellationToken)
         => dataSource.ExecuteAsync(_addCountSql, cancellationToken, ("worker", workerId), ("instance", instanceId), ("type", jobType), ("delta", delta), ("ttl", ttl));

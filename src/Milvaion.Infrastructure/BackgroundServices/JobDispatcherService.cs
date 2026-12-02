@@ -15,12 +15,11 @@ using Milvaion.Infrastructure.Persistence.Context;
 using Milvaion.Application.Utils.Scheduling;
 using Milvaion.Domain;
 using Milvaion.Infrastructure.Scheduling;
-using Milvaion.Infrastructure.Services.Redis.Utils;
+using Milvaion.Infrastructure.Services.Coordination;
 using Milvaion.Infrastructure.Telemetry;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Helpers;
 using Milvasoft.Milvaion.Sdk.Utils;
-using StackExchange.Redis;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 
@@ -382,9 +381,9 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             _metrics.SetPendingJobsCount(dueJobIds.Count);
             return dueJobIds;
         }
-        catch (Exception ex) when (ex is RedisCircuitBreakerOpenException or RedisException or TimeoutException)
+        catch (Exception ex) when (CoordinationOutage.IsOutage(ex))
         {
-            _logger.Error(ex, "Redis unavailable - circuit breaker may be open. Skipping this dispatch iteration.");
+            _logger.Error(ex, "Coordination store unavailable - circuit breaker may be open. Skipping this dispatch iteration.");
             _metrics.RecordDispatchFailure("redis_unavailable");
             return [];
         }
