@@ -26,7 +26,7 @@ public record DeleteWorkerCommandHandler(IWorkerStore RedisWorkerService) : IInt
         var success = await _redisWorkerService.RemoveWorkerAsync(request.WorkerId, cancellationToken);
 
         if (!success)
-            return Response<string>.Error(default, "Failed to delete worker from Redis");
+            return Response<string>.Error(default, "Failed to delete worker");
 
         return Response<string>.Success(request.WorkerId);
     }

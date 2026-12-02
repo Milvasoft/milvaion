@@ -228,7 +228,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         if (dueJobIds.IsNullOrEmpty())
             return;
 
-        _logger.Debug("Found {Count} due jobs in Redis", dueJobIds.Count);
+        _logger.Debug("Found {Count} due jobs", dueJobIds.Count);
 
         // 2. Fetch job details from cache/DB
         await using var scope = _serviceProvider.CreateAsyncScope();
@@ -258,7 +258,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             // 6. Remove invalid jobs from Redis
             if (!toRemovedIdListScheduledSet.IsNullOrEmpty())
             {
-                _logger.Debug("Removed {Count} invalid jobs from Redis scheduled set", toRemovedIdListScheduledSet.Count);
+                _logger.Debug("Removed {Count} invalid jobs from the schedule", toRemovedIdListScheduledSet.Count);
                 await _redisScheduler.RemoveFromScheduledSetBulkAsync(toRemovedIdListScheduledSet, cancellationToken);
             }
 
@@ -268,7 +268,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                 return;
             }
 
-            _logger.Debug("Created {Count} job occurrences, dispatching to RabbitMQ", occurrences.Count);
+            _logger.Debug("Created {Count} job occurrences, dispatching them", occurrences.Count);
 
             // From here on a shutdown only stops publishing. What has been persisted and published must also be recorded:
             // a stop between the writes would lose the finished stamp of a one-time job, which then runs again after the restart.
@@ -560,7 +560,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                     OccurrenceId = correlationId,
                     Timestamp = now,
                     Level = "Information",
-                    Message = "Job dispatched to RabbitMQ queue and will start closely...",
+                    Message = "Job dispatched to the queue and will start closely...",
                     Category = "Dispatcher",
                     Data = new Dictionary<string, object>
                     {
@@ -745,7 +745,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
         if (!invalidJobIds.IsNullOrEmpty())
         {
-            _logger.Error("Found {Count} jobs in cache/Redis that don't exist in DB (FK violation risk), removing: {JobIds}", invalidJobIds.Count, string.Join(", ", invalidJobIds));
+            _logger.Error("Found {Count} cached jobs that don't exist in DB (FK violation risk), removing: {JobIds}", invalidJobIds.Count, string.Join(", ", invalidJobIds));
 
             foreach (var invalidId in invalidJobIds)
             {
@@ -843,7 +843,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         if (!await TryAdvanceScheduleAsync(job, decision, CancellationToken.None))
         {
             occurrence.Status = JobOccurrenceStatus.Failed;
-            occurrence.Exception = "The schedule could not be advanced in Redis, so this occurrence was not dispatched. The job stays due and will fire again.";
+            occurrence.Exception = "The schedule could not be advanced, so this occurrence was not dispatched. The job stays due and will fire again.";
 
             logsToInsert.Add(NewDispatchLog(occurrence, "Warning", occurrence.Exception));
 
@@ -866,10 +866,10 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                 return;
             }
 
-            _logger.Error("Failed to publish job {JobId} to RabbitMQ", job.Id);
+            _logger.Error("Failed to publish job {JobId}", job.Id);
 
-            occurrence.Exception = "Failed to publish to RabbitMQ";
-            logsToInsert.Add(NewDispatchLog(occurrence, "Warning", "Failed to publish to RabbitMQ"));
+            occurrence.Exception = "Failed to publish the job";
+            logsToInsert.Add(NewDispatchLog(occurrence, "Warning", "Failed to publish the job"));
 
             retry.Add(occurrence);
         }
@@ -991,7 +991,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
         if (isRunning && job.ConcurrentExecutionPolicy == ConcurrentExecutionPolicy.Skip)
         {
-            _logger.Debug("Job {JobId} ({JobType}) skipped: Already running (Policy: Skip, Running in Redis: {IsRunning})", job.Id, job.JobNameInWorker, isRunning);
+            _logger.Debug("Job {JobId} ({JobType}) skipped: Already running (Policy: Skip, Running: {IsRunning})", job.Id, job.JobNameInWorker, isRunning);
 
             // When job finishes, it will naturally become "due" again based on cron schedule
             return false;
@@ -1089,7 +1089,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
             if (notFoundIds.Count > 0)
             {
-                _logger.Warning("Found {Count} stale job references in Redis (not in DB), cleaning up: {JobIds}", notFoundIds.Count, string.Join(", ", notFoundIds));
+                _logger.Warning("Found {Count} stale job references in the schedule (not in DB), cleaning up: {JobIds}", notFoundIds.Count, string.Join(", ", notFoundIds));
 
                 foreach (var staleId in notFoundIds)
                 {
@@ -1102,7 +1102,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             foreach (var job in dbJobsList)
                 await _redisScheduler.CacheJobDetailsAsync(job, ttl: TimeSpan.FromHours(24), cancellationToken);
 
-            _logger.Debug("Cache warming: {Count} jobs added to Redis cache", dbJobsList.Count);
+            _logger.Debug("Cache warming: {Count} jobs added to the cache", dbJobsList.Count);
         }
 
         #endregion
@@ -1134,7 +1134,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             {
                 var removed = await _redisScheduler.RemoveFromScheduledSetAsync(job.Id, cancellationToken);
 
-                _logger.Debug("One-time job {JobId} removed from Redis scheduled set: {Removed}", job.Id, removed);
+                _logger.Debug("One-time job {JobId} removed from the schedule: {Removed}", job.Id, removed);
 
                 return removed;
             }
@@ -1221,7 +1221,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             // Each instance manages its own job locks during normal operation.
 
             // STEP 1: Clean up stale Redis data before repopulation
-            _logger.Information("Cleaning up stale Redis scheduled jobs...");
+            _logger.Information("Cleaning up stale scheduled jobs...");
 
             try
             {
@@ -1230,7 +1230,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
                 if (allScheduledInRedis.Count > 0)
                 {
-                    _logger.Information("Found {Count} jobs in Redis ZSET, validating against database...", allScheduledInRedis.Count);
+                    _logger.Information("Found {Count} scheduled jobs, validating against database...", allScheduledInRedis.Count);
 
                     // Get all active job IDs from database
                     var activeJobIdsInDb = await dbContext.ScheduledJobs
@@ -1246,7 +1246,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
                     if (staleJobIds.Count > 0)
                     {
-                        _logger.Warning("Found {Count} stale jobs in Redis (not active in DB), removing...", staleJobIds.Count);
+                        _logger.Warning("Found {Count} stale scheduled jobs (not active in DB), removing...", staleJobIds.Count);
 
                         // Batch remove from scheduled set (single Redis call)
                         await _redisScheduler.RemoveFromScheduledSetBulkAsync(staleJobIds, cancellationToken);
@@ -1254,17 +1254,17 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                         // Batch remove cached jobs (single Redis pipeline)
                         await _redisScheduler.RemoveCachedJobsBulkAsync(staleJobIds, cancellationToken);
 
-                        _logger.Information("Cleaned up {Count} stale Redis entries", staleJobIds.Count);
+                        _logger.Information("Cleaned up {Count} stale schedule entries", staleJobIds.Count);
                     }
                 }
             }
             catch (Exception ex)
             {
-                _logger.Error(ex, "Failed to clean up stale Redis data, continuing with recovery...");
+                _logger.Error(ex, "Failed to clean up stale scheduled jobs, continuing with recovery...");
             }
 
             // STEP 2: Repopulate Redis with active jobs from database
-            _logger.Information("Repopulating Redis with active jobs from database...");
+            _logger.Information("Repopulating the schedule with active jobs from database...");
 
             var activeJobs = await _getAllActiveJobsCompiled(dbContext).ToListAsync(cancellationToken);
 
@@ -1312,7 +1312,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                 }
             }
 
-            _logger.Information("Startup recovery (Redis) completed. ZSET: {Added} added, {Kept} already scheduled. Cache: {Cached} warmed. Total active jobs: {Total}.", addedCount, keptCount, cachedCount, activeJobs.Count);
+            _logger.Information("Startup recovery completed. Schedule: {Added} added, {Kept} already scheduled. Cache: {Cached} warmed. Total active jobs: {Total}.", addedCount, keptCount, cachedCount, activeJobs.Count);
         }
         finally
         {
