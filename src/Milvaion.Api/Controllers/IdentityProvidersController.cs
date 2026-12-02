@@ -45,6 +45,13 @@ public class IdentityProvidersController(IMediator mediator) : ControllerBase
     public Task<Response<Guid>> UpdateIdentityProviderAsync(UpdateIdentityProviderCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
+    /// Tests a saved provider. Returns a fixed outcome, never what the provider answered.
+    /// </summary>
+    [Auth(PermissionCatalog.App.SuperAdmin)]
+    [HttpPost("provider/test")]
+    public Task<Response<IdentityProviderTestResultDto>> TestIdentityProviderAsync(TestIdentityProviderCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
     /// Deletes a provider.
     /// </summary>
     [Auth(PermissionCatalog.App.SuperAdmin)]

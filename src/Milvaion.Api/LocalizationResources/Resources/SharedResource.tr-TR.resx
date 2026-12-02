@@ -1178,4 +1178,34 @@ Maksimum dosya boyutu:
   <data name="Global.IdentityProvider" xml:space="preserve">
     <value>Kimlik sağlayıcı</value>
   </data>
+  <data name="TestIdentityProvider" xml:space="preserve">
+    <value>Kimlik sağlayıcı testi</value>
+  </data>
+  <data name="IdentityProviderTest.Success" xml:space="preserve">
+    <value>Sağlayıcı çalışıyor.</value>
+  </data>
+  <data name="IdentityProviderTest.Unreachable" xml:space="preserve">
+    <value>Sağlayıcıdan geçerli bir yanıt alınamadı. Adresi ve sunucunun oraya erişebildiğini kontrol edin.</value>
+  </data>
+  <data name="IdentityProviderTest.InvalidMetadata" xml:space="preserve">
+    <value>Adreste geçerli bir OIDC keşif belgesi yok.</value>
+  </data>
+  <data name="IdentityProviderTest.IssuerMismatch" xml:space="preserve">
+    <value>Sağlayıcının bildirdiği issuer bu ayarlarla kabul edilmiyor. Authority değerini birebir aynı yapın veya geçerli issuer listesine ekleyin.</value>
+  </data>
+  <data name="IdentityProviderTest.KeysUnavailable" xml:space="preserve">
+    <value>Sağlayıcının imza anahtarları okunamadı.</value>
+  </data>
+  <data name="IdentityProviderTest.BindRefused" xml:space="preserve">
+    <value>Dizin sunucusu servis hesabını reddetti.</value>
+  </data>
+  <data name="IdentityProviderTest.SearchBaseUnavailable" xml:space="preserve">
+    <value>Dizin sunucusu yanıt verdi ancak arama kökü okunamadı.</value>
+  </data>
+  <data name="IdentityProviderTest.ReachableOnly" xml:space="preserve">
+    <value>Dizin sunucusu yanıt verdi. Servis hesabı olmadan daha fazlası kontrol edilemez.</value>
+  </data>
+  <data name="IdentityProviderTest.SettingsUnreadable" xml:space="preserve">
+    <value>Kayıtlı ayarlar yapılandırılmış anahtarlarla çözülemiyor. Sağlayıcıyı yeniden kaydedin.</value>
+  </data>
 </root>

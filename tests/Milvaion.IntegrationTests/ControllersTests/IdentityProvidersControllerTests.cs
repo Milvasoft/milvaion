@@ -234,6 +234,56 @@ public class IdentityProvidersControllerTests(CustomWebApplicationFactory factor
         (await CallJobsAsync(Token())).Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    [Fact]
+    public async Task Test_OfDisabledProvider_ShouldCheckItWithoutEchoingTheAnswer()
+    {
+        var admin = await ArrangeAsync();
+        var id = await CreateAsync(admin, Provider(enabled: false));
+
+        var body = await TestAsync(admin, id);
+
+        body.Should().Contain("\"Success\"").And.NotContain("authorize").And.NotContain(Issuer);
+    }
+
+    [Theory]
+    [InlineData(200, "top-secret-internal-page", "InvalidMetadata")]
+    [InlineData(404, "top-secret-internal-page", "Unreachable")]
+    [InlineData(302, "top-secret-internal-page", "Unreachable")]
+    [InlineData(200, "{\"issuer\":\"https://another-issuer.example.com\",\"jwks_uri\":\"x\",\"authorization_endpoint\":\"x\",\"token_endpoint\":\"x\"}", "IssuerMismatch")]
+    public async Task Test_OfWrongAddress_ShouldReturnAFixedOutcome(int status, string answer, string outcome)
+    {
+        var admin = await ArrangeAsync();
+
+        _idp.Given(Request.Create().WithPath("/other/.well-known/openid-configuration").UsingGet())
+            .RespondWith(WireResponse.Create().WithStatusCode(status).WithHeader("Location", $"{Issuer}/.well-known/openid-configuration").WithBody(answer));
+
+        var id = await CreateAsync(admin, Provider(issuer: $"{Issuer}/other", enabled: false));
+
+        var body = await TestAsync(admin, id);
+
+        body.Should().Contain($"\"{outcome}\"").And.NotContain("top-secret").And.NotContain("another-issuer");
+    }
+
+    [Fact]
+    public async Task Test_OfUnsavedProvider_ShouldFail()
+    {
+        var admin = await ArrangeAsync();
+
+        (await TestAsync(admin, Guid.NewGuid())).Should().Contain("\"isSuccess\":false");
+    }
+
+    [Fact]
+    public async Task Test_WithoutSuperAdmin_ShouldBeForbidden()
+    {
+        await SeedUserWithPermissionsAsync("ssotester", permissions: PermissionCatalog.IdentityProviderManagement.List);
+        var client = await _factory.CreateClient().LoginAsync("ssotester");
+
+        (await client.PostAsJsonAsync($"{_baseUrl}/provider/test", new { providerId = Guid.NewGuid() })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    private static async Task<string> TestAsync(HttpClient client, Guid id)
+        => await (await client.PostAsJsonAsync($"{_baseUrl}/provider/test", new { providerId = id })).Content.ReadAsStringAsync();
+
     /// <summary>Seeds the root user and a local role "opsRole" that may list jobs, and signs root in.</summary>
     private async Task<HttpClient> ArrangeAsync()
     {

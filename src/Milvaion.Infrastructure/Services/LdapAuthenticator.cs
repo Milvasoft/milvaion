@@ -17,6 +17,57 @@ public class LdapAuthenticator : ILdapAuthenticator
     public Task<LdapAuthResult> AuthenticateAsync(LdapOptions options, string username, string password, CancellationToken cancellationToken = default)
         => Task.Run(() => Authenticate(options, username, password), cancellationToken);
 
+    /// <inheritdoc/>
+    public Task<IdentityProviderTestOutcome> TestAsync(LdapOptions options, TimeSpan timeout, CancellationToken cancellationToken = default)
+        => Task.Run(() => Test(options, timeout), cancellationToken);
+
+    private static IdentityProviderTestOutcome Test(LdapOptions options, TimeSpan timeout)
+    {
+        // LDAP_INVALID_CREDENTIALS
+        const int invalidCredentials = 49;
+
+        // LDAP_SERVER_DOWN, LDAP_TIMEOUT and LDAP_CONNECT_ERROR
+        static bool IsUnreachable(LdapException ex) => ex.ErrorCode is 81 or 85 or 91;
+
+        var hasServiceAccount = !string.IsNullOrWhiteSpace(options.BindDn);
+
+        try
+        {
+            using var connection = CreateConnection(options);
+            connection.Timeout = timeout;
+
+            if (!hasServiceAccount)
+            {
+                connection.AuthType = AuthType.Anonymous;
+                connection.Bind();
+
+                return IdentityProviderTestOutcome.ReachableOnly;
+            }
+
+            connection.Bind(new NetworkCredential(options.BindDn, options.BindPassword));
+
+            if (string.IsNullOrWhiteSpace(options.BaseDn))
+                return IdentityProviderTestOutcome.Success;
+
+            var response = (SearchResponse)connection.SendRequest(new SearchRequest(options.BaseDn, "(objectClass=*)", SearchScope.Base, "objectClass"));
+
+            return response.Entries.Count == 1 ? IdentityProviderTestOutcome.Success : IdentityProviderTestOutcome.SearchBaseUnavailable;
+        }
+        catch (LdapException ex) when (IsUnreachable(ex))
+        {
+            return IdentityProviderTestOutcome.Unreachable;
+        }
+        catch (LdapException ex) when (hasServiceAccount && ex.ErrorCode == invalidCredentials)
+        {
+            return IdentityProviderTestOutcome.BindRefused;
+        }
+        catch (Exception ex) when (ex is LdapException or DirectoryOperationException)
+        {
+            // Many directories refuse an anonymous bind, which still shows that they answer.
+            return hasServiceAccount ? IdentityProviderTestOutcome.SearchBaseUnavailable : IdentityProviderTestOutcome.ReachableOnly;
+        }
+    }
+
     private static LdapAuthResult Authenticate(LdapOptions options, string username, string password)
     {
         if (!options.Enabled || string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))

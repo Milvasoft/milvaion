@@ -1178,4 +1178,34 @@ Maximum file size:
   <data name="Global.IdentityProvider" xml:space="preserve">
     <value>Identity provider</value>
   </data>
+  <data name="TestIdentityProvider" xml:space="preserve">
+    <value>Identity provider test</value>
+  </data>
+  <data name="IdentityProviderTest.Success" xml:space="preserve">
+    <value>The provider works.</value>
+  </data>
+  <data name="IdentityProviderTest.Unreachable" xml:space="preserve">
+    <value>The provider did not give a usable answer. Check the address and that the server can reach it.</value>
+  </data>
+  <data name="IdentityProviderTest.InvalidMetadata" xml:space="preserve">
+    <value>The address does not serve a valid OIDC discovery document.</value>
+  </data>
+  <data name="IdentityProviderTest.IssuerMismatch" xml:space="preserve">
+    <value>The provider reports an issuer these settings do not accept. Make the authority match it exactly, or add it to the valid issuers.</value>
+  </data>
+  <data name="IdentityProviderTest.KeysUnavailable" xml:space="preserve">
+    <value>The provider's signing keys could not be read.</value>
+  </data>
+  <data name="IdentityProviderTest.BindRefused" xml:space="preserve">
+    <value>The directory refused the service account.</value>
+  </data>
+  <data name="IdentityProviderTest.SearchBaseUnavailable" xml:space="preserve">
+    <value>The directory answered, but the search base could not be read.</value>
+  </data>
+  <data name="IdentityProviderTest.ReachableOnly" xml:space="preserve">
+    <value>The directory answered. Without a service account nothing more can be checked.</value>
+  </data>
+  <data name="IdentityProviderTest.SettingsUnreadable" xml:space="preserve">
+    <value>The stored settings cannot be decrypted with the configured keys. Save the provider again.</value>
+  </data>
 </root>

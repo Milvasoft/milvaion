@@ -77,6 +77,21 @@ public class IdentityProviderDto
     };
 }
 
+/// <summary>
+/// Result of a provider test. Holds nothing the provider answered.
+/// </summary>
+public class IdentityProviderTestResultDto
+{
+    /// <summary>True when no problem was found.</summary>
+    public bool Success { get; set; }
+
+    /// <summary>Name of the <see cref="IdentityProviderTestOutcome"/>.</summary>
+    public string Outcome { get; set; }
+
+    /// <summary>The outcome in words.</summary>
+    public string Message { get; set; }
+}
+
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
 /// <summary>

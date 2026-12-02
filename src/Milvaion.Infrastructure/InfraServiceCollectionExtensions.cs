@@ -68,6 +68,9 @@ public static class InfraServiceCollectionExtensions
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IExternalIdentityService, ExternalIdentityService>();
         services.AddScoped<ILdapAuthenticator, LdapAuthenticator>();
+        services.AddScoped<IIdentityProviderTester, Services.Identity.IdentityProviderTester>();
+        services.AddHttpClient(Services.Identity.IdentityProviderTester.HttpClientName, client => client.MaxResponseContentBufferSize = Services.Identity.IdentityProviderTester.MaxResponseBytes)
+                .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
         services.AddSingleton<Services.Identity.IdentityProviderRegistry>();
         services.AddSingleton<IIdentityProviderRegistry>(sp => sp.GetRequiredService<Services.Identity.IdentityProviderRegistry>());
         services.AddHostedService(sp => sp.GetRequiredService<Services.Identity.IdentityProviderRegistry>());

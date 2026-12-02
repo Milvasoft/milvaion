@@ -125,6 +125,7 @@ Both can be used together. A configured provider is listed in the panel as read-
 - **Only a super admin** (`App.SuperAdmin`) can add, change or delete a provider, because a provider decides who can sign in and with which roles. The `IdentityProviderManagement.List` permission allows viewing them. Api keys are refused.
 - Client secrets and bind passwords are write-only. Leave the field empty to keep the stored value. The bind password has to be entered again when the LDAP host, port or SSL setting changes.
 - Tokens are routed to a provider by their issuer, so an issuer can belong to one enabled provider only, and not to Milvaion's own tokens.
+- **Test** checks a saved provider before you enable it: for OIDC the discovery document, the issuer and the signing keys; for LDAP the connection, the service account and the search base. Only a super admin can run it. It times out after 10 seconds, does not follow redirects and reports a fixed outcome, never what the other side answered.
 - Register `<dashboard address>/auth/callback` as the redirect URI and `<dashboard address>/login` as the post-logout redirect URI at the OIDC provider.
 - Set the **audience**. Without one, any token of that issuer is accepted, including tokens issued to other applications.
 - Disabling or deleting an OIDC provider rejects its tokens at once. Users of a directory keep their current access token until it expires, but cannot renew it. Instances that miss the change notification catch up within 30 seconds.

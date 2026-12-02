@@ -14,6 +14,11 @@ public interface ILdapAuthenticator
     /// is false. Never throws for a wrong password.
     /// </summary>
     Task<LdapAuthResult> AuthenticateAsync(LdapOptions options, string username, string password, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Checks that the directory answers and, with a service account, that it can sign in and read the search base.
+    /// </summary>
+    Task<IdentityProviderTestOutcome> TestAsync(LdapOptions options, TimeSpan timeout, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
