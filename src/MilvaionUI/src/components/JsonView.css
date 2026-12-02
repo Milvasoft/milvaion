@@ -291,6 +291,59 @@
   color: var(--text-secondary);
 }
 
+/* ── Large documents ─────────────────────────────────────────────────────── */
+
+.mvj-virtual {
+  padding: 0.5rem;
+}
+
+.mvj-vspace {
+  position: relative;
+}
+
+.mvj-vrow {
+  position: absolute;
+  left: 0;
+  min-width: 100%;
+  line-height: 22px;
+}
+
+/* A row has a fixed height, so a long value is cut instead of wrapping. */
+.mvj-vtree .mvj-vrow {
+  right: 0;
+}
+
+.mvj-vline {
+  height: 100%;
+  white-space: nowrap;
+}
+
+.mvj-vvalue {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mvj-close-text {
+  padding-left: 1.2rem;
+  color: var(--text-muted);
+}
+
+.mvj-vtext-line {
+  white-space: pre;
+  color: var(--text-secondary);
+}
+
+.mvj-parts {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
 /* ── Nodes ───────────────────────────────────────────────────────────────── */
 
 /*

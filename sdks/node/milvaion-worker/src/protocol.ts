@@ -53,6 +53,8 @@ export interface ScheduledJobMessage {
   routingPattern?: string | null;
   executionTimeoutSeconds?: number | null;
   zombieTimeoutMinutes?: number | null;
+  /** Limits the retries the worker makes itself: 0 when the workflow engine owns the retries of the step. */
+  maxWorkerRetries?: number | null;
   version?: number;
   [key: string]: unknown;
 }

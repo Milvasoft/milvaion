@@ -20,6 +20,10 @@ from .protocol import DEAD_LETTER_ROUTING_KEY, EXCHANGE_DEAD_LETTER, QUEUE_STATU
 
 _GUID = re.compile(r"^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$", re.IGNORECASE)
 
+# Marks a failure that is not retried, in the status as well as in the DLQ message: the workflow engine recognises a
+# permanent failure by it.
+_PERMANENT_PREFIX = "[PERMANENT FAILURE] "
+
 
 class Publisher(Protocol):
     """Publishing side of the broker, with publisher confirms. Destinations are named the RabbitMQ
@@ -208,8 +212,8 @@ class Processor:
         if registered is None:
             exception = f"No IJob implementation registered for type: {job['jobNameInWorker']}"
             self.logger.error(exception)
-            await run.status(Status.FAILED, end=datetime.now(timezone.utc), exception=exception)
-            await self._dead_letter(delivery, run, f"[PERMANENT FAILURE] {exception}", run.retry_count, 0)
+            await run.status(Status.FAILED, end=datetime.now(timezone.utc), exception=_PERMANENT_PREFIX + exception)
+            await self._dead_letter(delivery, run, _PERMANENT_PREFIX + exception, run.retry_count, 0)
             return
 
         job_timeout = job.get("executionTimeoutSeconds")
@@ -324,8 +328,9 @@ class Processor:
             run.log("Error", "❌ Permanent failure - job will not be retried. Moving to Dead Letter Queue (DLQ).",
                     {"FailureType": "Permanent", "FinalStatus": "MovedToDLQ"}, "Retry")
             await run.flush_logs()
-            await run.status(Status.FAILED, start=timing.start, end=timing.end, duration_ms=timing.duration_ms, exception=exception)
-            await self._dead_letter(delivery, run, f"[PERMANENT FAILURE] {exception}", run.retry_count, 0)
+            await run.status(Status.FAILED, start=timing.start, end=timing.end, duration_ms=timing.duration_ms,
+                             exception=_PERMANENT_PREFIX + exception)
+            await self._dead_letter(delivery, run, _PERMANENT_PREFIX + exception, run.retry_count, 0)
             return
 
         if isinstance(error, RetryAfterError):
@@ -342,26 +347,29 @@ class Processor:
 
         run.log_error(f"Job execution failed: {error}", error)
 
-        if run.retry_count < registered.max_retries:
+        limit = run.job.get("maxWorkerRetries")
+        max_retries = registered.max_retries if limit is None else min(registered.max_retries, max(0, int(limit)))
+
+        if run.retry_count < max_retries:
             delay = registered.base_retry_delay * (2 ** run.retry_count)
 
-            run.log("Warning", f"⚠️ Job failed (attempt {run.retry_count + 1}/{registered.max_retries}). Retrying in {_seconds(delay)}s...", {
+            run.log("Warning", f"⚠️ Job failed (attempt {run.retry_count + 1}/{max_retries}). Retrying in {_seconds(delay)}s...", {
                 "RetryAttempt": run.retry_count + 1,
-                "MaxRetries": registered.max_retries,
+                "MaxRetries": max_retries,
                 "DelaySeconds": delay,
                 "NextRetryTime": (datetime.now(timezone.utc) + timedelta(seconds=delay)).isoformat().replace("+00:00", "Z"),
             }, "Retry")
             await run.flush_logs()
-            await self._retry(delivery, consumer, run, delay, registered.max_retries)
+            await self._retry(delivery, consumer, run, delay, max_retries)
             return
 
-        final = f"Max retries ({registered.max_retries}) exceeded. Original exception: {exception}"
+        final = f"Max retries ({max_retries}) exceeded. Original exception: {exception}"
 
-        run.log("Error", f"❌ Job failed after {registered.max_retries} retries. Moving to Dead Letter Queue (DLQ).",
-                {"TotalRetries": registered.max_retries, "FinalStatus": "MovedToDLQ"}, "Retry")
+        run.log("Error", f"❌ Job failed after {max_retries} retries. Moving to Dead Letter Queue (DLQ).",
+                {"TotalRetries": max_retries, "FinalStatus": "MovedToDLQ"}, "Retry")
         await run.flush_logs()
         await run.status(Status.FAILED, start=timing.start, end=datetime.now(timezone.utc), duration_ms=timing.duration_ms, exception=final)
-        await self._dead_letter(delivery, run, final, registered.max_retries, registered.max_retries)
+        await self._dead_letter(delivery, run, final, max_retries, max_retries)
 
     async def _retry(self, delivery: Delivery, consumer: ResolvedJob, run: _JobRun, delay: float, max_retries: int) -> None:
         """Waits out the backoff, republishes the job with a higher retry count and acks the original.

@@ -1762,6 +1762,11 @@
             Gets workflow run detail with step run states (for DAG visualization).
             </summary>
         </member>
+        <member name="M:Milvaion.Api.Controllers.WorkflowsController.PreviewExpressionAsync(Milvaion.Application.Features.Workflows.PreviewExpression.PreviewExpressionQuery,System.Threading.CancellationToken)">
+            <summary>
+            Evaluates an expression template against sample data.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Hubs.JobsHub">
             <summary>
             SignalR hub for real-time job updates to dashboard.

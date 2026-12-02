@@ -355,6 +355,19 @@ func TestDeadLettersAfterRetries(t *testing.T) {
 	}
 }
 
+func TestMessageLimitsTheRetriesOfTheWorker(t *testing.T) {
+	for limit, retries := range map[int]int{0: 0, 1: 1, 9: 1, -1: 0} {
+		h := newHarness(t, map[string]Handler{"TestJob": func(context.Context, *Job) (any, error) { return nil, errors.New("still broken") }}, JobOptions{MaxRetries: 1})
+		d, _ := newDelivery(map[string]any{"maxWorkerRetries": limit}, nil, false)
+
+		h.proc.handle(d, h.consumer)
+
+		if got := len(h.sleeps); got != retries {
+			t.Fatalf("limit %d: %d retries, want %d", limit, got, retries)
+		}
+	}
+}
+
 func TestPermanentFailureSkipsRetries(t *testing.T) {
 	h := newHarness(t, map[string]Handler{"TestJob": func(context.Context, *Job) (any, error) { return nil, Permanentf("bad input") }}, JobOptions{})
 	d, f := newDelivery(nil, nil, false)
@@ -366,6 +379,10 @@ func TestPermanentFailureSkipsRetries(t *testing.T) {
 
 	if len(h.sleeps) != 0 {
 		t.Fatal("a permanent failure must not wait for a retry")
+	}
+
+	if exception := h.pub.lastStatus()["exception"].(string); !strings.HasPrefix(exception, "[PERMANENT FAILURE] Type: ") {
+		t.Fatalf("exception = %q", exception)
 	}
 
 	dlq := h.pub.deadLettered()

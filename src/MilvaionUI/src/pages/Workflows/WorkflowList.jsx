@@ -6,6 +6,7 @@ import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import CronDisplay from '../../components/CronDisplay'
 import TriggerWorkflowModal from '../../components/TriggerWorkflowModal'
+import { formatDate } from '../../utils/dateUtils'
 import './WorkflowList.css'
 import { SkeletonGrid } from '../../components/Skeleton'
 import Pagination from '../../components/Pagination'
@@ -194,11 +195,7 @@ function WorkflowList() {
               { value: 'table', icon: 'table_rows', label: 'Table' },
             ]}
           />
-          <Link to="/workflows/new/builder" className="create-workflow-btn create-workflow-btn--builder" title="Create with visual builder (experimental)">
-            <Icon name="account_tree" size={18} />
-            Create via Workspace
-          </Link>
-          <Link to="/workflows/new" className="create-workflow-btn">
+          <Link to="/workflows/new/builder" className="create-workflow-btn">
             <Icon name="add" size={18} />
             Create Workflow
           </Link>
@@ -214,7 +211,7 @@ function WorkflowList() {
             <Icon name="account_tree" size={48} />
             <h3>No workflows yet</h3>
             <p>Create your first workflow to chain jobs together.</p>
-            <Link to="/workflows/new" className="create-workflow-btn">Create Workflow</Link>
+            <Link to="/workflows/new/builder" className="create-workflow-btn">Create Workflow</Link>
           </div>
         ) : (
           visibleWorkflows.map(workflow => (
@@ -377,7 +374,7 @@ function WorkflowList() {
             setTriggerTarget(null)
             if (errMsg) showError(errMsg)
           }}
-          onSuccess={(runId) => {
+          onSuccess={(runId, executeAt) => {
             const workflowId = triggerTarget.id
 
             setTriggerTarget(null)
@@ -386,7 +383,7 @@ function WorkflowList() {
                raise a dialog on top of it, so the dialog reported an id for a page the
                user was already looking at. Now the dialog leads and the button decides. */
             showModal(triggerResultModal({
-              title: 'Workflow triggered',
+              title: executeAt ? `Workflow scheduled for ${formatDate(executeAt)}` : 'Workflow triggered',
               label: 'Run ID',
               id: runId,
               goToLabel: 'Go to run',

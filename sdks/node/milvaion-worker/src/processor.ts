@@ -15,6 +15,12 @@ import {
   Queues,
 } from './protocol.ts';
 
+/**
+ * Marks a failure that is not retried, in the status as well as in the DLQ message: the workflow engine recognises a
+ * permanent failure by it.
+ */
+const PERMANENT_PREFIX = '[PERMANENT FAILURE] ';
+
 export type JobHandler<TData = any, TResult = unknown> = (ctx: JobContext<TData>) => TResult | Promise<TResult>;
 
 export interface RegisteredJob {
@@ -274,8 +280,8 @@ export class JobProcessor {
 
       this.logger.error(exception);
 
-      await run.status(JobOccurrenceStatus.Failed, { endTime: new Date(), exception });
-      await this.deadLetter(delivery, run, `[PERMANENT FAILURE] ${exception}`, run.retryCount, 0);
+      await run.status(JobOccurrenceStatus.Failed, { endTime: new Date(), exception: PERMANENT_PREFIX + exception });
+      await this.deadLetter(delivery, run, PERMANENT_PREFIX + exception, run.retryCount, 0);
 
       return;
     }
@@ -410,14 +416,16 @@ export class JobProcessor {
       run.log('Error', '❌ Permanent failure - job will not be retried. Moving to Dead Letter Queue (DLQ).',
         { FailureType: 'Permanent', FinalStatus: 'MovedToDLQ' }, 'Retry');
       await run.flushLogs();
-      await run.status(JobOccurrenceStatus.Failed, { ...timing, exception });
-      await this.deadLetter(delivery, run, `[PERMANENT FAILURE] ${exception}`, run.retryCount, 0);
+      await run.status(JobOccurrenceStatus.Failed, { ...timing, exception: PERMANENT_PREFIX + exception });
+      await this.deadLetter(delivery, run, PERMANENT_PREFIX + exception, run.retryCount, 0);
       return;
     }
 
     run.logError(`Job execution failed: ${message}`, error);
 
-    const { maxRetries, baseRetryDelaySeconds } = registered.options;
+    const { baseRetryDelaySeconds } = registered.options;
+    const limit = run.job.maxWorkerRetries;
+    const maxRetries = typeof limit === 'number' ? Math.min(registered.options.maxRetries, Math.max(0, limit)) : registered.options.maxRetries;
 
     if (run.retryCount < maxRetries) {
       const delaySeconds = 2 ** run.retryCount * baseRetryDelaySeconds;

@@ -1,4 +1,5 @@
 using FluentValidation;
+using Milvaion.Application.Workflows;
 
 namespace Milvaion.Application.Features.Workflows.TriggerWorkflow;
 
@@ -11,6 +12,11 @@ public sealed class TriggerWorkflowCommandValidator : AbstractValidator<TriggerW
     public TriggerWorkflowCommandValidator()
     {
         RuleFor(x => x.WorkflowId).NotEmpty();
+
+        RuleForEach(x => x.StepJobData)
+            .Must(d => JobDataOverride.IsValid(d.Value))
+            .When(x => x.StepJobData != null)
+            .WithMessage((_, d) => $"StepJobData of step {d.Key} must be a JSON object.");
 
         // A little slack for clock skew between the caller and the API; anything older is almost certainly a mistake.
         RuleFor(x => x.ExecuteAt)

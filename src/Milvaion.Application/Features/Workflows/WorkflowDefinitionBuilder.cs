@@ -1,0 +1,84 @@
+using Milvaion.Application.Features.Workflows.CreateWorkflow;
+using Milvaion.Application.Workflows;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Milvaion.Application.Features.Workflows;
+
+/// <summary>
+/// Builds the stored definition out of the steps and edges of a request.
+/// </summary>
+public static class WorkflowDefinitionBuilder
+{
+    /// <summary>
+    /// Builds a definition. Steps without a key get one made from their name.
+    /// </summary>
+    public static WorkflowDefinition Build(List<CreateWorkflowStepDto> steps,
+                                           List<CreateWorkflowEdgeDto> edges,
+                                           Dictionary<string, Guid> tempIdToRealId,
+                                           JsonObject inputSchema,
+                                           JsonArray notes)
+    {
+        var definition = new WorkflowDefinition
+        {
+            SchemaVersion = WorkflowDefinition.CurrentSchemaVersion,
+            InputSchema = inputSchema,
+            Notes = notes,
+        };
+
+        var keys = steps.Where(s => !string.IsNullOrWhiteSpace(s.Key)).Select(s => s.Key).ToHashSet(StringComparer.Ordinal);
+
+        foreach (var step in steps)
+        {
+            var isTask = step.NodeType == WorkflowNodeType.Task;
+
+            definition.Steps.Add(new WorkflowStepDefinition
+            {
+                Id = tempIdToRealId[step.TempId],
+                Key = string.IsNullOrWhiteSpace(step.Key) ? WorkflowStepKey.Create(step.StepName, keys) : step.Key,
+                NodeType = step.NodeType,
+                JobId = isTask && step.JobId.HasValue && step.JobId.Value != Guid.Empty ? step.JobId : null,
+                StepName = step.StepName,
+                Order = step.Order,
+                Config = step.Config,
+                Input = isTask ? step.Input : null,
+                Policy = isTask ? step.Policy : null,
+                DelaySeconds = step.DelaySeconds,
+                PositionX = step.PositionX,
+                PositionY = step.PositionY,
+            });
+        }
+
+        foreach (var edge in edges ?? [])
+        {
+            if (!tempIdToRealId.TryGetValue(edge.SourceTempId, out var sourceId) || !tempIdToRealId.TryGetValue(edge.TargetTempId, out var targetId))
+                continue;
+
+            definition.Edges.Add(new WorkflowEdgeDefinition
+            {
+                SourceStepId = sourceId,
+                TargetStepId = targetId,
+                SourcePort = string.IsNullOrWhiteSpace(edge.SourcePort) ? null : edge.SourcePort.Trim(),
+                TargetPort = edge.TargetPort,
+                Label = edge.Label,
+                Order = edge.Order,
+                EdgeConfigJson = edge.EdgeConfigJson,
+            });
+        }
+
+        return definition;
+    }
+
+    /// <summary>
+    /// Whether two definitions are the same, whatever the order of their steps, edges and JSON properties.
+    /// </summary>
+    public static bool AreEqual(WorkflowDefinition left, WorkflowDefinition right) => JsonNode.DeepEquals(Normalize(left), Normalize(right));
+
+    private static JsonNode Normalize(WorkflowDefinition definition) => JsonSerializer.SerializeToNode(new WorkflowDefinition
+    {
+        InputSchema = definition?.InputSchema,
+        Notes = definition?.Notes,
+        Steps = [.. (definition?.Steps ?? []).OrderBy(s => s.Id)],
+        Edges = [.. (definition?.Edges ?? []).OrderBy(e => e.SourceStepId).ThenBy(e => e.TargetStepId).ThenBy(e => e.SourcePort, StringComparer.Ordinal).ThenBy(e => e.Order)],
+    });
+}

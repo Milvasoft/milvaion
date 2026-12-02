@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { SkeletonCard } from './components/Skeleton'
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { BrandingProvider } from './contexts/BrandingContext'
 import Layout from './components/Layout'
@@ -12,7 +12,7 @@ import ApprovalLink from './pages/Approvals/ApprovalLink'
 /*
  * Pages are loaded on demand. Imported statically they all landed in one bundle,
  * and the heavy dependencies came with them - opening the dashboard downloaded
- * the workflow canvas (reactflow) and the report charts (recharts) too.
+ * the workflow canvas (@xyflow/react) and the report charts (recharts) too.
  *
  * Login and Layout stay eager: both are needed for the first paint, so deferring
  * them would only lengthen the blank screen.
@@ -52,7 +52,6 @@ const WorkerUtilizationTrendReport = lazy(() => import('./pages/Reports/WorkerUt
 const WorkflowBuilder = lazy(() => import('./pages/Workflows/WorkflowBuilder/WorkflowBuilder'))
 const WorkflowDetail = lazy(() => import('./pages/Workflows/WorkflowDetail'))
 const WorkflowDurationTrendReport = lazy(() => import('./pages/Reports/WorkflowDurationTrendReport'))
-const WorkflowForm = lazy(() => import('./pages/Workflows/WorkflowForm'))
 const WorkflowList = lazy(() => import('./pages/Workflows/WorkflowList'))
 const WorkflowRunDetail = lazy(() => import('./pages/Workflows/WorkflowRunDetail'))
 const WorkflowStepBottleneckReport = lazy(() => import('./pages/Reports/WorkflowStepBottleneckReport'))
@@ -70,6 +69,13 @@ function PageFallback() {
       <SkeletonCard lines={6} />
     </div>
   )
+}
+
+/** The form editor lived here; its links now open the builder. */
+function WorkflowEditRedirect() {
+  const { id } = useParams()
+
+  return <Navigate to={`/workflows/${id}/builder`} replace />
 }
 
 function App() {
@@ -117,10 +123,10 @@ function App() {
                       <Route path="/notification-channels" element={<NotificationChannelList />} />
                       <Route path="/profile" element={<Profile />} />
                       <Route path="/workflows" element={<WorkflowList />} />
-                      <Route path="/workflows/new" element={<WorkflowForm />} />
+                      <Route path="/workflows/new" element={<Navigate to="/workflows/new/builder" replace />} />
                       <Route path="/workflows/new/builder" element={<WorkflowBuilder />} />
                       <Route path="/workflows/:id" element={<WorkflowDetail />} />
-                      <Route path="/workflows/:id/edit" element={<WorkflowForm />} />
+                      <Route path="/workflows/:id/edit" element={<WorkflowEditRedirect />} />
                       <Route path="/workflows/:id/builder" element={<WorkflowBuilder />} />
                       <Route path="/workflows/:id/runs/:runId" element={<WorkflowRunDetail />} />
                       <Route path="/reports" element={<ReportDashboard />} />

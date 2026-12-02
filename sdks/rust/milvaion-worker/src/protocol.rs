@@ -92,6 +92,9 @@ pub struct ScheduledJob {
     pub execution_timeout_seconds: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub zombie_timeout_minutes: Option<i64>,
+    /// Limits the retries the worker makes itself: 0 when the workflow engine owns the retries of the step.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_worker_retries: Option<i64>,
     #[serde(default)]
     pub version: i64,
 }

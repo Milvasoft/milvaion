@@ -2,8 +2,15 @@ using FluentAssertions;
 using Milvaion.Application.Features.Secrets;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Application.Utils.Models.Options;
+using Milvaion.Application.Workflows;
+using Milvaion.Infrastructure.BackgroundServices;
+using Milvaion.Infrastructure.Services.Messaging;
 using Milvaion.Infrastructure.Services.Secrets;
+using Milvasoft.Milvaion.Sdk.Domain;
+using Milvasoft.Milvaion.Sdk.Domain.JsonModels;
 using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
 
 namespace Milvaion.UnitTests.InfrastructureTests.Secrets;
 
@@ -161,6 +168,37 @@ public class DatabaseSecretTests
         var act = () => resolver.ResolveAsync("""{"key":"{{secret:db:api-key}}"}""", 1);
 
         await act.Should().ThrowAsync<SecretResolutionException>();
+    }
+
+    /// <summary>
+    /// The engine builds its own job to publish. Without the project on it, project secrets were looked up in project 0.
+    /// </summary>
+    [Fact]
+    public async Task WorkflowStepOverride_ShouldResolveInTheProjectOfTheRunOnly()
+    {
+        var db = new FakeProjectSecretProvider();
+        db.Values[(1, "api-key")] = "project-one";
+
+        var options = new TestOptionsMonitor<SecretsOptions>(new SecretsOptions());
+        var builder = new JobMessageBodyBuilder(new SecretResolver([db], options, new SecretMasker(options, new ManualTimeProvider())));
+
+        var definition = new WorkflowDefinition { Steps = [new() { Id = Guid.CreateVersion7(), StepName = "Call", JobDataOverride = """{"key":"{{secret:api-key}}"}""" }] };
+        WorkflowUpgrader.Upgrade(definition);
+
+        var jobData = WorkflowTemplates.ApplyInput("{}", definition.Steps[0].Input, new WorkflowExpressionContext(Guid.Empty, null, _ => null), DateTimeOffset.UtcNow);
+
+        Task<byte[]> BuildAsync(int projectId)
+        {
+            var occurrence = new JobOccurrence { Id = Guid.CreateVersion7(), ProjectId = projectId };
+
+            return builder.BuildAsync(WorkflowEngineService.CreateDispatchJob(new ScheduledJob { Id = Guid.CreateVersion7() }, occurrence, jobData), occurrence.Id, CancellationToken.None);
+        }
+
+        var body = JsonNode.Parse(Encoding.UTF8.GetString(await BuildAsync(1)));
+        body["jobData"].GetValue<string>().Should().Be("""{"key":"project-one"}""");
+
+        var otherProject = () => BuildAsync(2);
+        await otherProject.Should().ThrowAsync<SecretResolutionException>();
     }
 
     private sealed class FakeProjectSecretProvider : IProjectSecretProvider

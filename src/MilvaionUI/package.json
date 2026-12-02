@@ -7,10 +7,12 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint . --report-unused-disable-directives",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
     "@microsoft/signalr": "^8.0.0",
+    "@xyflow/react": "12.12.1",
     "axios": "^1.6.7",
     "cronstrue": "^2.49.0",
     "moment": "^2.30.1",
@@ -19,7 +21,6 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.22.0",
-    "reactflow": "^11.11.4",
     "recharts": "^2.12.7"
   },
   "devDependencies": {
@@ -33,6 +34,7 @@
     "eslint-plugin-react-refresh": "^0.4.5",
     "globals": "^13.24.0",
     "vite": "^5.1.4",
-    "vite-plugin-pwa": "^1.2.0"
+    "vite-plugin-pwa": "^1.2.0",
+    "vitest": "3.2.7"
   }
 }

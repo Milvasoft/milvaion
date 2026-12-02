@@ -1,4 +1,5 @@
 using Milvaion.Application.Features.Workflows.CreateWorkflow;
+using Milvaion.Application.Workflows;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
@@ -62,9 +63,16 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
             CreatorUserName = workflow.CreatorUserName,
             LastModificationDate = workflow.LastModificationDate,
             LastModifierUserName = workflow.LastModifierUserName,
+            SchemaVersion = WorkflowDefinition.CurrentSchemaVersion,
+            InputSchema = workflow.Definition?.InputSchema,
+            Notes = workflow.Definition?.Notes,
             Steps = [],
         };
 
+        // A no-op for what was read from the database.
+        WorkflowUpgrader.Upgrade(workflow.Definition);
+
+        var existingDefinition = workflow.Definition;
         var existingSteps = workflow.Definition?.Steps ?? [];
         var existingEdges = workflow.Definition?.Edges ?? [];
 
@@ -157,8 +165,6 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
                                                cancellationToken: cancellationToken)
             : [];
 
-        bool stepsActuallyChanged = false;
-
         if (definitionSupplied)
         {
             // Block definition changes while runs are in flight. Metadata-only updates deliberately skip this,
@@ -188,131 +194,52 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
 
             var tempIdToRealId = new Dictionary<string, Guid>();
 
-            for (int i = 0; i < requestedSteps.Count; i++)
-            {
-                var stepCmd = requestedSteps[i];
-                var tempId = stepCmd.TempId ?? i.ToString();
-                tempIdToRealId[tempId] = existingStepIdSet.Contains(tempId) ? Guid.Parse(tempId) : Guid.CreateVersion7();
-            }
+            foreach (var step in requestedSteps)
+                tempIdToRealId[step.TempId] = existingStepIdSet.Contains(step.TempId) ? Guid.Parse(step.TempId) : Guid.CreateVersion7();
 
-            // Build new definition
+            // A client that does not know keys does not know Config and Input either, and would erase them.
+            var stepWithoutKey = requestedSteps.FirstOrDefault(s => string.IsNullOrWhiteSpace(s.Key) && existingStepIdSet.Contains(s.TempId));
+
+            if (stepWithoutKey != null)
+                return Response<Guid>.Error(default, $"Step '{stepWithoutKey.StepName}', Key: An existing step must be sent with its key.");
+
+            workflow.Definition = WorkflowDefinitionBuilder.Build(requestedSteps, requestedEdges, tempIdToRealId, existingDefinition?.InputSchema, existingDefinition?.Notes);
+
+            WorkflowUpgrader.KeepVersion1Input(workflow.Definition, existingSteps);
+        }
+
+        // A copy, so that the definition it is compared with below stays as it was.
+        if (request.InputSchema.IsUpdated || request.Notes.IsUpdated)
+        {
             workflow.Definition = new WorkflowDefinition
             {
-                Steps = [],
-                Edges = []
+                SchemaVersion = WorkflowDefinition.CurrentSchemaVersion,
+                InputSchema = request.InputSchema.IsUpdated ? request.InputSchema.Value : workflow.Definition?.InputSchema,
+                Notes = request.Notes.IsUpdated ? request.Notes.Value : workflow.Definition?.Notes,
+                Steps = workflow.Definition?.Steps ?? [],
+                Edges = workflow.Definition?.Edges ?? [],
             };
-
-            for (int i = 0; i < requestedSteps.Count; i++)
-            {
-                var stepCmd = requestedSteps[i];
-                var tempId = stepCmd.TempId ?? i.ToString();
-                var stepId = tempIdToRealId[tempId];
-
-                workflow.Definition.Steps.Add(new WorkflowStepDefinition
-                {
-                    Id = stepId,
-                    NodeType = stepCmd.NodeType,
-                    JobId = stepCmd.NodeType == WorkflowNodeType.Task && stepCmd.JobId.HasValue && stepCmd.JobId.Value != Guid.Empty ? stepCmd.JobId : null,
-                    StepName = stepCmd.StepName,
-                    Order = stepCmd.Order,
-                    // Newly added steps arrive with temporary ids; existing ones map to themselves, so this is
-                    // a no-op for anything already saved. See WorkflowStepExtensions.
-                    NodeConfigJson = WorkflowStepExtensions.RemapConditionExpression(stepCmd.NodeConfigJson, tempIdToRealId),
-                    DataMappings = WorkflowStepExtensions.RemapDataMappings(stepCmd.DataMappings, tempIdToRealId),
-                    DelaySeconds = stepCmd.DelaySeconds,
-                    JobDataOverride = ScheduledJob.FixJobData(stepCmd.JobDataOverride),
-                    PositionX = stepCmd.PositionX,
-                    PositionY = stepCmd.PositionY,
-                });
-            }
-
-            foreach (var edgeCmd in requestedEdges)
-            {
-                if (!tempIdToRealId.TryGetValue(edgeCmd.SourceTempId, out var sourceId) || !tempIdToRealId.TryGetValue(edgeCmd.TargetTempId, out var targetId))
-                    continue;
-
-                workflow.Definition.Edges.Add(new WorkflowEdgeDefinition
-                {
-                    SourceStepId = sourceId,
-                    TargetStepId = targetId,
-                    SourcePort = edgeCmd.SourcePort,
-                    TargetPort = edgeCmd.TargetPort,
-                    Label = edgeCmd.Label,
-                    Order = edgeCmd.Order,
-                    EdgeConfigJson = edgeCmd.EdgeConfigJson,
-                });
-            }
-
-            // Check if steps actually changed. Occurrences of removed steps stay: they are the history of past runs.
-            stepsActuallyChanged = existingSteps.Count != workflow.Definition.Steps.Count
-                                   || existingEdges.Count != workflow.Definition.Edges.Count
-                                   || !existingEdges.Select(EdgeIdentity).ToHashSet().SetEquals(workflow.Definition.Edges.Select(EdgeIdentity));
-
-            if (!stepsActuallyChanged)
-            {
-                // Deep equality check
-                var existingStepsDict = existingSteps.ToDictionary(s => s.Id);
-
-                foreach (var newStep in workflow.Definition.Steps)
-                {
-                    if (!existingStepsDict.TryGetValue(newStep.Id, out var existingStep))
-                    {
-                        stepsActuallyChanged = true;
-                        break;
-                    }
-
-                    if (existingStep.JobId != newStep.JobId ||
-                        existingStep.NodeType != newStep.NodeType ||
-                        existingStep.StepName != newStep.StepName ||
-                        existingStep.Order != newStep.Order ||
-                        existingStep.NodeConfigJson != newStep.NodeConfigJson ||
-                        existingStep.DataMappings != newStep.DataMappings ||
-                        existingStep.DelaySeconds != newStep.DelaySeconds ||
-                        existingStep.JobDataOverride != newStep.JobDataOverride ||
-                        existingStep.PositionX != newStep.PositionX ||
-                        existingStep.PositionY != newStep.PositionY)
-                    {
-                        stepsActuallyChanged = true;
-                        break;
-                    }
-                }
-            }
         }
+
+        // Occurrences of removed steps stay: they are the history of past runs.
+        var stepsActuallyChanged = !WorkflowDefinitionBuilder.AreEqual(existingDefinition, workflow.Definition);
 
         // Create version snapshot only if something actually changed
         if (workflowDefinitionChanged || stepsActuallyChanged)
         {
             // Create snapshot of current workflow before changes
-            workflowSnapshot.Steps = existingSteps?.Select(s => new WorkflowStepSnapshot()
+            workflowSnapshot.Steps = existingSteps.ConvertAll(s =>
             {
-                Id = s.Id,
-                WorkflowId = workflow.Id,
-                NodeType = s.NodeType,
-                JobId = s.JobId,
-                StepName = s.StepName,
-                JobName = s.JobId.HasValue ? jobs.FirstOrDefault(j => j.Id == s.JobId.Value)?.DisplayName : null,
-                JobVersion = s.JobId.HasValue ? jobs.FirstOrDefault(j => j.Id == s.JobId.Value)?.Version ?? 1 : 0,
-                Order = s.Order,
-                NodeConfigJson = s.NodeConfigJson,
-                DataMappings = s.DataMappings,
-                DelaySeconds = s.DelaySeconds,
-                JobDataOverride = s.JobDataOverride,
-                PositionX = s.PositionX,
-                PositionY = s.PositionY
-            }).ToList();
+                var step = WorkflowUpgrader.ToSnapshot(s, workflow.Id);
+                var job = s.JobId.HasValue ? jobs.FirstOrDefault(j => j.Id == s.JobId.Value) : null;
 
-            workflowSnapshot.Edges = [.. existingEdges.Select(e => new WorkflowEdgeSnapshot
-            {
-                Id = Guid.CreateVersion7(),
-                WorkflowId = workflow.Id,
-                SourceStepId = e.SourceStepId,
-                TargetStepId = e.TargetStepId,
-                SourcePort = e.SourcePort,
-                TargetPort = e.TargetPort,
-                Label = e.Label,
-                Order = e.Order,
-                EdgeConfigJson = e.EdgeConfigJson,
-            })];
+                step.JobName = job?.DisplayName;
+                step.JobVersion = s.JobId.HasValue ? job?.Version ?? 1 : 0;
+
+                return step;
+            });
+
+            workflowSnapshot.Edges = existingEdges.ConvertAll(e => WorkflowUpgrader.ToSnapshot(e, workflow.Id));
 
             workflow.Versions.Add(workflowSnapshot);
             workflow.Version++;
@@ -323,7 +250,4 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
 
         return Response<Guid>.Success(workflow.Id, "Workflow updated successfully.");
     }
-
-    private static (Guid, Guid, string, string, string, int, string) EdgeIdentity(WorkflowEdgeDefinition edge)
-        => (edge.SourceStepId, edge.TargetStepId, edge.SourcePort, edge.TargetPort, edge.Label, edge.Order, edge.EdgeConfigJson);
 }
