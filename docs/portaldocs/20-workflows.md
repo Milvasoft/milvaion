@@ -58,7 +58,7 @@ Each time a workflow is triggered (manually or by cron), a **WorkflowRun** is cr
 - Individual step statuses (one `JobOccurrence` per Task step)
 - Trigger reason
 
-The run page follows a running workflow live. Click a step in its graph to see the step's logs and output; large outputs open in chunks.
+The run page follows a running workflow live. The panel under the graph has a **Timeline** of when each step ran and the **Logs** and output of the step selected in the graph or the timeline; large outputs open in chunks. A connection shows how many items its source step returned: the length of a JSON array, or 1 for any other result.
 
 ---
 
@@ -368,6 +368,8 @@ Drag from the output on the right of one node to the input on the left of anothe
 A connection that would make a loop is refused while you draw it, and saving a workflow that has one tells you which steps it runs through.
 
 Click an edge to change where it starts or ends, its port, or its **label**.
+
+**Auto Layout** in the toolbar arranges the steps from left to right in the order they run. Undo brings the old arrangement back.
 
 ### 5. Configure Each Step
 

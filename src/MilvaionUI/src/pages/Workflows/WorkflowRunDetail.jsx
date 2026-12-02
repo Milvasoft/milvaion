@@ -7,6 +7,7 @@ import Icon from '../../components/Icon'
 import Modal from '../../components/Modal'
 import RescheduleRunModal from './RescheduleRunModal'
 import { isScheduledForLater } from './runSchedule'
+import RunTimeline from './RunTimeline'
 import WorkflowCanvas from './WorkflowCanvas'
 import { useModal } from '../../hooks/useModal'
 import JsonView from '../../components/JsonView'
@@ -49,6 +50,7 @@ function WorkflowRunDetail() {
   // DAG'da seçili adım ve o adımın logları. Bir adım patladığında logu görmek için
   // ayrı bir sayfaya gitmek gerekiyordu; asıl aranan şey oysa bu gereksiz bir sıçrama.
   const [selectedStep, setSelectedStep] = useState(null)
+  const [panelTab, setPanelTab] = useState('timeline')
   const [stepLogs, setStepLogs] = useState({ loading: false, lines: [], error: null })
 
   const runRef = useRef(null)
@@ -83,7 +85,10 @@ function WorkflowRunDetail() {
     }
   }
 
-  const handleStepClick = useCallback((step) => setSelectedStep(step), [])
+  const handleStepClick = useCallback((step) => {
+    setSelectedStep(step)
+    setPanelTab('logs')
+  }, [])
 
   // Read from the run every time, so the panel follows the step while it runs.
   const selectedRun = selectedStep ? run?.stepRuns?.find(s => s.workflowStepId === selectedStep.id) ?? null : null
@@ -403,19 +408,38 @@ function WorkflowRunDetail() {
             height={480}
           />
 
-          {selectedStep && (
-            <div className="wfr-step-inspector">
-              <div className="wfr-step-inspector-header">
-                <div className="wfr-step-inspector-title">
-                  <Icon name="terminal" size={16} />
-                  <strong>{selectedStep.stepName || 'Unnamed step'}</strong>
-                  {selectedRun && (
-                    <span className={`wfr-status-badge wfr-status-${stepStatusColors[selectedRun.status]}`}>
-                      {stepStatusLabels[selectedRun.status]}
-                    </span>
-                  )}
+          <div className="wfr-step-inspector">
+            <div className="wfr-step-inspector-header">
+              <div className="wfr-step-inspector-title">
+                <div className="wfr-panel-tabs" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={panelTab === 'timeline'}
+                    className={panelTab === 'timeline' ? 'is-active' : ''}
+                    onClick={() => setPanelTab('timeline')}
+                  >
+                    <Icon name="view_timeline" size={15} /> Timeline
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={panelTab === 'logs'}
+                    className={panelTab === 'logs' ? 'is-active' : ''}
+                    onClick={() => setPanelTab('logs')}
+                  >
+                    <Icon name="terminal" size={15} /> Logs
+                  </button>
                 </div>
+                {selectedStep && <strong>{selectedStep.stepName || 'Unnamed step'}</strong>}
+                {selectedRun && (
+                  <span className={`wfr-status-badge wfr-status-${stepStatusColors[selectedRun.status]}`}>
+                    {stepStatusLabels[selectedRun.status]}
+                  </span>
+                )}
+              </div>
 
+              {selectedStep && (
                 <div className="wfr-step-inspector-actions">
                   {selectedRun?.occurrenceId && (
                     <Link
@@ -428,42 +452,57 @@ function WorkflowRunDetail() {
                   <button
                     className="wfr-step-inspector-close"
                     onClick={() => setSelectedStep(null)}
-                    title="Close"
+                    title="Clear selection"
+                    aria-label="Clear selection"
                   >
                     <Icon name="close" size={16} />
                   </button>
                 </div>
-              </div>
-
-              {selectedRun?.error && (
-                <div className="wfr-step-inspector-error">{selectedRun.error}</div>
-              )}
-
-              <div className="wfr-step-inspector-logs">
-                {!selectedRun
-                  ? <span className="wfr-step-inspector-empty">This step did not run.</span>
-                  : stepLogs.loading
-                    ? <span className="wfr-step-inspector-empty">Loading logs…</span>
-                    : stepLogs.error
-                      ? <span className="wfr-step-inspector-empty">{stepLogs.error}</span>
-                      : stepLogs.lines.length === 0
-                        ? <span className="wfr-step-inspector-empty">No logs recorded for this step.</span>
-                        : stepLogs.lines.map((line, index) => (
-                          <div key={line.id ?? index} className={`wfr-log-line wfr-log-line--${(line.level || 'information').toLowerCase()}`}>
-                            <span className="wfr-log-time">{line.timestamp ? formatDate(line.timestamp) : ''}</span>
-                            <span className="wfr-log-level">{line.level}</span>
-                            <span className="wfr-log-message">{line.message}</span>
-                          </div>
-                        ))}
-              </div>
-
-              {selectedRun?.outputData && (
-                <div className="wfr-step-inspector-output">
-                  <JsonView key={selectedRun.id} data={selectedRun.outputData} name="output" maxHeight={360} collapsible />
-                </div>
               )}
             </div>
-          )}
+
+            {panelTab === 'timeline' ? (
+              <RunTimeline
+                run={run}
+                statusLabels={stepStatusLabels}
+                statusColors={stepStatusColors}
+                selectedStepId={selectedStep?.id ?? null}
+                onSelect={stepId => setSelectedStep(run.steps.find(s => s.id === stepId) ?? null)}
+              />
+            ) : (
+              <>
+                {selectedRun?.error && (
+                  <div className="wfr-step-inspector-error">{selectedRun.error}</div>
+                )}
+
+                <div className="wfr-step-inspector-logs">
+                  {!selectedStep
+                    ? <span className="wfr-step-inspector-empty">Select a step to see its logs.</span>
+                    : !selectedRun
+                      ? <span className="wfr-step-inspector-empty">This step did not run.</span>
+                      : stepLogs.loading
+                        ? <span className="wfr-step-inspector-empty">Loading logs…</span>
+                        : stepLogs.error
+                          ? <span className="wfr-step-inspector-empty">{stepLogs.error}</span>
+                          : stepLogs.lines.length === 0
+                            ? <span className="wfr-step-inspector-empty">No logs recorded for this step.</span>
+                            : stepLogs.lines.map((line, index) => (
+                              <div key={line.id ?? index} className={`wfr-log-line wfr-log-line--${(line.level || 'information').toLowerCase()}`}>
+                                <span className="wfr-log-time">{line.timestamp ? formatDate(line.timestamp) : ''}</span>
+                                <span className="wfr-log-level">{line.level}</span>
+                                <span className="wfr-log-message">{line.message}</span>
+                              </div>
+                            ))}
+                </div>
+
+                {selectedRun?.outputData && (
+                  <div className="wfr-step-inspector-output">
+                    <JsonView key={selectedRun.id} data={selectedRun.outputData} name="output" maxHeight={360} collapsible />
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </CollapsibleSection>
       )}
 

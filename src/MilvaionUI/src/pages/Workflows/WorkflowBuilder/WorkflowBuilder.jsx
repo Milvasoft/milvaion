@@ -32,7 +32,7 @@ import useHistory from './useHistory'
 import useSampleRun from './useSampleRun'
 import { hasExpression } from './fieldRefs'
 import { keepNodeState } from './flowNodes'
-import { NODE_WIDTH, NODE_HEIGHT, H_GAP, V_GAP } from './autoLayout'
+import { autoLayout, NODE_WIDTH, NODE_HEIGHT, H_GAP, V_GAP } from './autoLayout'
 import {
   stepsFromApi,
   edgesFromApi,
@@ -275,6 +275,27 @@ function WorkflowBuilderInner() {
     }))
     selectStep(tempId)
     setPalette(null)
+  }
+
+  // Steps left to right in the order they run, as a single undo step.
+  const arrange = () => {
+    const positions = autoLayout(
+      steps.map((s, order) => ({ id: s.tempId, order })),
+      edges.map(e => ({ sourceStepId: e.source, targetStepId: e.target })))
+
+    commit(d => {
+      const isMoved = (s) => {
+        const to = positions.get(s.tempId)
+
+        return to && (to.x !== s.positionX || to.y !== s.positionY)
+      }
+
+      return d.steps.some(isMoved)
+        ? { ...d, steps: d.steps.map(s => isMoved(s) ? { ...s, positionX: positions.get(s.tempId).x, positionY: positions.get(s.tempId).y } : s) }
+        : d
+    })
+
+    setTimeout(() => fitView({ padding: 0.2, duration: 400 }), 50)
   }
 
   // ── Connections ─────────────────────────────────────────────────────────────
@@ -697,6 +718,14 @@ function WorkflowBuilderInner() {
           </button>
           <button className="wfb-toolbar-btn" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
             <Icon name="redo" size={17} />
+          </button>
+          <button
+            className="wfb-toolbar-btn"
+            onClick={arrange}
+            disabled={steps.length === 0}
+            title="Arrange the steps automatically"
+          >
+            <Icon name="auto_fix_high" size={17} /> Auto Layout
           </button>
           <button
             className={`wfb-toolbar-btn${showSettings ? ' wfb-toolbar-btn--pressed' : ''}`}

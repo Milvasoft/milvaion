@@ -1,4 +1,4 @@
-import { useMemo, useCallback, useEffect, useState } from 'react'
+import { useMemo, useCallback, useEffect, useRef, useState } from 'react'
 import {
   ReactFlow,
   Background,
@@ -30,6 +30,19 @@ const statusColors = {
   4: '#a855f7',  // Skipped
   5: '#6b7280',  // Cancelled
   6: '#f59e0b',  // Delayed
+}
+
+/** Items in a step result: the elements of a JSON array, otherwise one. Null without a result. */
+function countItems(output) {
+  if (output == null || output === '') return null
+
+  try {
+    const value = JSON.parse(output)
+
+    return Array.isArray(value) ? value.length : 1
+  } catch {
+    return 1
+  }
 }
 
 /**
@@ -166,6 +179,29 @@ function WorkflowCanvasInner({
     if (sizes.length > 0) setNodes(prev => applyNodeChanges(sizes, prev))
   }, [])
 
+  // Results can be large and a live run hands them over again on every reload; each is counted once.
+  const countsRef = useRef(new Map())
+
+  const itemCounts = useMemo(() => {
+    const counts = new Map()
+
+    for (const [stepId, run] of runsByStepId ?? []) {
+      // Only what a completed step passed on.
+      if (run.status !== 2) continue
+
+      let known = countsRef.current.get(stepId)
+
+      if (!known || known.output !== run.outputData) {
+        known = { output: run.outputData, count: countItems(run.outputData) }
+        countsRef.current.set(stepId, known)
+      }
+
+      if (known.count !== null) counts.set(stepId, known.count)
+    }
+
+    return counts
+  }, [runsByStepId])
+
   const flowEdges = useMemo(() => (edges || []).map(edge => {
     const sourceRun = runsByStepId?.get(edge.sourceStepId)
 
@@ -180,7 +216,15 @@ function WorkflowCanvasInner({
       target: edge.targetStepId?.toString(),
       sourceHandle: edge.sourcePort || null,
       targetHandle: edge.targetPort || null,
-      // Etiket bilerek yok: kaynak düğümün içinde gösteriliyor.
+      // Dal etiketi bilerek yok: kaynak düğümün içinde gösteriliyor. Kenarda yalnızca
+      // kaynağın ürettiği öğe sayısı duruyor.
+      ...(itemCounts.has(edge.sourceStepId) && {
+        label: `${itemCounts.get(edge.sourceStepId)} ${itemCounts.get(edge.sourceStepId) === 1 ? 'item' : 'items'}`,
+        labelStyle: { fill: 'var(--text-secondary)', fontSize: 10, fontWeight: 600 },
+        labelBgStyle: { fill: 'var(--bg-secondary)' },
+        labelBgPadding: [5, 2],
+        labelBgBorderRadius: 4,
+      }),
       animated: sourceRun?.status === 1,
       style: {
         stroke: color,
@@ -190,7 +234,7 @@ function WorkflowCanvasInner({
       },
       markerEnd: { type: MarkerType.ArrowClosed, color },
     }
-  }), [edges, runsByStepId])
+  }), [edges, runsByStepId, itemCounts])
 
   const handleNodeClick = useCallback((_event, node) => {
     onStepClick?.(node.data.step, node.data.run)
