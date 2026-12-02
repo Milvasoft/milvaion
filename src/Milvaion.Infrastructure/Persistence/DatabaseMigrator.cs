@@ -123,6 +123,8 @@ public class DatabaseMigrator(IServiceProvider serviceProvider)
     /// <summary>
     /// Seeds default production data.
     /// </summary>
+    /// <param name="rootPass">Password of the root user. Without one it is set by the first-run setup.</param>
+    /// <param name="cancellationToken"></param>
     /// <returns></returns>
     public async Task<string> SeedDefaultDataAsync(string rootPass = null, CancellationToken cancellationToken = default)
     {
@@ -184,17 +186,11 @@ public class DatabaseMigrator(IServiceProvider serviceProvider)
             ]
         };
 
-        if (rootPass is null)
-        {
-            rootPass = IdentityHelpers.GenerateRandomPassword(new MilvaRandomPaswordGenerationOption
-            {
-                Length = 16,
-            });
-
-            Console.WriteLine($"Initial root user password: {rootPass}");
-        }
-
-        _dbContext.ServiceProvider.GetService<IMilvaUserManager<User, int>>().SetPasswordHash(rootUser, rootPass);
+        // Without a password the root user cannot sign in: the first-run setup sets one.
+        if (string.IsNullOrEmpty(rootPass))
+            rootPass = null;
+        else
+            _dbContext.ServiceProvider.GetService<IMilvaUserManager<User, int>>().SetPasswordHash(rootUser, rootPass);
 
         await _dbContext.Users.AddAsync(rootUser, cancellationToken);
 

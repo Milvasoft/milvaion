@@ -1543,6 +1543,8 @@
             <summary>
             Seeds default production data.
             </summary>
+            <param name="rootPass">Password of the root user. Without one it is set by the first-run setup.</param>
+            <param name="cancellationToken"></param>
             <returns></returns>
         </member>
         <member name="M:Milvaion.Infrastructure.Persistence.DatabaseMigrator.SeedUIRelatedDataAsync(System.Threading.CancellationToken)">
@@ -5347,6 +5349,30 @@
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Settings.SettingsProvider.StopAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Setup.SetupService">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.ISetupService"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Setup.SetupService.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvasoft.Identity.Abstract.IMilvaUserManager{Milvaion.Domain.User,System.Int32},Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Setup.SetupService})">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.ISetupService"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Setup.SetupService.IsRequiredAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Setup.SetupService.AnnounceAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Setup.SetupService.IssueTokenAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Setup.SetupService.CompleteAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Setup.SetupService.HasAdministratorAsync(System.Threading.CancellationToken)">
+            <summary>
+            The seeded root user counts once it has a password, anyone else with every permission at once. A deleted administrator
+            counts too: deleting one must not open the setup again.
+            </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.UIService">
             <summary>

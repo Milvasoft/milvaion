@@ -79,6 +79,8 @@ public class MigrationHostedService(IServiceScopeFactory scopeFactory) : IHosted
                 var permissionSync = await migrator.SyncPermissionsOnStartupAsync(permissionManager, cancellationToken);
 
                 Log.Logger.Information("Permission sync: {Result}", permissionSync.Data);
+
+                await scope.ServiceProvider.GetRequiredService<ISetupService>().AnnounceAsync(cancellationToken);
             }
         }
         catch (Exception ex)

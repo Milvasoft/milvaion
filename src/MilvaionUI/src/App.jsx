@@ -8,6 +8,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import Login from './pages/Login/Login'
 import AuthCallback from './pages/Auth/AuthCallback'
 import ApprovalLink from './pages/Approvals/ApprovalLink'
+import Setup from './pages/Setup/Setup'
 
 /*
  * Pages are loaded on demand. Imported statically they all landed in one bundle,
@@ -90,6 +91,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/approvals/link" element={<ApprovalLink />} />
+          <Route path="/setup" element={<Setup />} />
 
           <Route
             path="/*"

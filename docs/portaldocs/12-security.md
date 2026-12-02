@@ -93,7 +93,7 @@ These are off unless you turn them on:
 | `MilvaionConfig__Developer__EndpointsEnabled` | Registers the developer endpoints (database reset, seed, export). Everything but `database/init` requires super admin. |
 | `MilvaionConfig__Developer__ApiDocsEnabled` | Serves the OpenAPI document and Scalar reference. |
 
-Client addresses are only taken from `X-Forwarded-For` when the sending proxy is listed under `MilvaionConfig__ForwardedHeaders__KnownProxies__0` or `MilvaionConfig__ForwardedHeaders__KnownNetworks__0`. Login and token refresh are limited per client address by `MilvaionConfig__RateLimiting__LoginPermitPerMinute` (default 60, `0` disables); behind a proxy that is not listed, every client shares one limit.
+Client addresses are only taken from `X-Forwarded-For` when the sending proxy is listed under `MilvaionConfig__ForwardedHeaders__KnownProxies__0` or `MilvaionConfig__ForwardedHeaders__KnownNetworks__0`. Login and token refresh are limited per client address by `MilvaionConfig__RateLimiting__LoginPermitPerMinute` (default 60, `0` disables); behind a proxy that is not listed, every client shares one limit. The first-run setup has its own limit, `MilvaionConfig__RateLimiting__SetupPermitPerMinute` (default 10).
 
 ---
 

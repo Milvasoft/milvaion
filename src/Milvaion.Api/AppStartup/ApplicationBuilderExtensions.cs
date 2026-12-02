@@ -136,6 +136,11 @@ public static partial class StartupExtensions
     public const string LoginRateLimitPolicy = "login";
 
     /// <summary>
+    /// Name of the rate limiting policy applied to the first-run setup.
+    /// </summary>
+    public const string SetupRateLimitPolicy = "setup";
+
+    /// <summary>
     /// Configuration path of the local token signing key.
     /// </summary>
     public const string JwtSigningKeyPath = "Milvasoft:Identity:Token:SymmetricPublicKey";
@@ -227,8 +232,9 @@ public static partial class StartupExtensions
     }
 
     /// <summary>
-    /// Registers the per client address limit for login and token refresh.
-    /// <c>MilvaionConfig:RateLimiting:LoginPermitPerMinute</c> sets the limit, 0 turns it off.
+    /// Registers the per client address limits for login and token refresh, and for the first-run setup.
+    /// <c>MilvaionConfig:RateLimiting:LoginPermitPerMinute</c> sets the first limit, 0 turns it off.
+    /// <c>MilvaionConfig:RateLimiting:SetupPermitPerMinute</c> sets the second, which cannot be turned off.
     /// </summary>
     /// <param name="services"></param>
     /// <param name="configuration"></param>
@@ -236,6 +242,7 @@ public static partial class StartupExtensions
     public static IServiceCollection AddLoginRateLimiter(this IServiceCollection services, IConfiguration configuration)
     {
         var permitPerMinute = configuration.GetValue("MilvaionConfig:RateLimiting:LoginPermitPerMinute", 60);
+        var setupPermitPerMinute = Math.Max(1, configuration.GetValue("MilvaionConfig:RateLimiting:SetupPermitPerMinute", 10));
 
         return services.AddRateLimiter(options =>
         {
@@ -249,6 +256,13 @@ public static partial class StartupExtensions
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0
                 }));
+
+            options.AddPolicy(SetupRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(context.GetIpAddress() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = setupPermitPerMinute,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
         });
     }
 }

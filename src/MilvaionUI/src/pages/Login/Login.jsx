@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import authService from '../../services/authService'
 import settingsService from '../../services/settingsService'
+import setupService from '../../services/setupService'
 import { startOidcSignIn } from '../../services/oidcClient'
 import { afterSignInPath } from '../../services/approvalLinkService'
 import Icon from '../../components/Icon'
@@ -27,6 +28,15 @@ function Login() {
     if (authService.isAuthenticated()) {
       navigate(afterSignInPath('/dashboard'), { replace: true })
     }
+  }, [navigate])
+
+  // A new installation has no administrator yet.
+  useEffect(() => {
+    let active = true
+    setupService.isRequired()
+      .then(required => { if (active && required) navigate('/setup', { replace: true }) })
+      .catch(() => { /* the sign-in form stays */ })
+    return () => { active = false }
   }, [navigate])
 
   // Load SSO availability so the login page can offer a redirect sign-in.

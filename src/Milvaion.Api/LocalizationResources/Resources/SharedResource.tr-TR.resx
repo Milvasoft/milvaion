@@ -1304,4 +1304,7 @@ Maksimum dosya boyutu:
   <data name="PG.WorkerGateway" xml:space="preserve">
     <value>Worker ağ geçidi yetkileri</value>
   </data>
+  <data name="SetupTokenInvalid" xml:space="preserve">
+    <value>Kurulum anahtarı yanlış veya daha önce kullanılmış.</value>
+  </data>
 </root>

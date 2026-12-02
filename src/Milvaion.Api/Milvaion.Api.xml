@@ -58,6 +58,11 @@
             Name of the rate limiting policy applied to the login and token refresh endpoints.
             </summary>
         </member>
+        <member name="F:Milvaion.Api.AppStartup.StartupExtensions.SetupRateLimitPolicy">
+            <summary>
+            Name of the rate limiting policy applied to the first-run setup.
+            </summary>
+        </member>
         <member name="F:Milvaion.Api.AppStartup.StartupExtensions.JwtSigningKeyPath">
             <summary>
             Configuration path of the local token signing key.
@@ -114,8 +119,9 @@
         </member>
         <member name="M:Milvaion.Api.AppStartup.StartupExtensions.AddLoginRateLimiter(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
             <summary>
-            Registers the per client address limit for login and token refresh.
-            <c>MilvaionConfig:RateLimiting:LoginPermitPerMinute</c> sets the limit, 0 turns it off.
+            Registers the per client address limits for login and token refresh, and for the first-run setup.
+            <c>MilvaionConfig:RateLimiting:LoginPermitPerMinute</c> sets the first limit, 0 turns it off.
+            <c>MilvaionConfig:RateLimiting:SetupPermitPerMinute</c> sets the second, which cannot be turned off.
             </summary>
             <param name="services"></param>
             <param name="configuration"></param>
@@ -1753,6 +1759,26 @@
             Updates the application settings. Takes effect at runtime across all instances.
             </summary>
         </member>
+        <member name="T:Milvaion.Api.Controllers.SetupController">
+            <summary>
+            Endpoints of the first-run setup. Closed as soon as there is an administrator.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.SetupController.#ctor(MediatR.IMediator)">
+            <summary>
+            Endpoints of the first-run setup. Closed as soon as there is an administrator.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.SetupController.GetStatusAsync(System.Threading.CancellationToken)">
+            <summary>
+            Returns whether the setup is open.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.SetupController.CompleteAsync(Milvaion.Application.Features.Setup.CompleteSetupCommand,System.Threading.CancellationToken)">
+            <summary>
+            Creates the first administrator with the token from the console of the API.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.UIController">
             <summary>
             Frontend related endpoints.
@@ -3314,6 +3340,17 @@
             <inheritdoc />
         </member>
         <member name="M:Milvaion.Api.Migrations.AddWorkerGateway.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations.AddSetupToken">
+            <summary>
+            Hash of the first-run setup token. Used through plain SQL only, see <see cref="T:Milvaion.Api.Migrations.AddPostgresCoordination"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Migrations.AddSetupToken.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations.AddSetupToken.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">
