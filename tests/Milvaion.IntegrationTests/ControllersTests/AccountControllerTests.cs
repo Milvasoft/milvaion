@@ -47,6 +47,41 @@ public class AccountControllerTests(CustomWebApplicationFactory factory, ITestOu
         loginResult.StatusCode.Should().Be((int)HttpStatusCode.BadRequest);
     }
 
+    [Theory]
+    [InlineData("en-US", "The user name or password is wrong.")]
+    [InlineData("tr-TR", "Kullanıcı adı veya parola hatalı.")]
+    public async Task LoginAsync_Refused_ShouldSaySoPlainly_AndTheSameForEveryReason(string culture, string expected)
+    {
+        // Arrange
+        await SeedRootUserAndSuperAdminRoleAsync();
+
+        var dbContext = _serviceProvider.GetRequiredService<MilvaionDbContext>();
+
+        dbContext.AddRange(new User { UserName = "known", PasswordHash = "AQAAAAEAACcQAAAAEJ9" },
+                           new User { UserName = "locked", PasswordHash = "AQAAAAEAACcQAAAAEJ9", LockoutEnabled = true, LockoutEnd = DateTimeOffset.UtcNow.AddHours(1) },
+                           new User { UserName = "external", Provider = ExternalProvider.Oidc, Issuer = "https://idp.example.com", ExternalSubject = "1" },
+                           new User { UserName = "directory", Provider = ExternalProvider.Ldap, Issuer = "ldap.example.com", ExternalSubject = "2" });
+
+        await dbContext.SaveChangesAsync();
+
+        foreach (var userName in new[] { "unknown", "known", "locked", "external", "directory", GlobalConstant.RootUsername })
+        {
+            var client = _factory.CreateClient();
+            client.DefaultRequestHeaders.Add("Accept-Language", culture);
+
+            // Act
+            var httpResponse = await client.PostAsJsonAsync($"{GlobalConstant.RoutePrefix}/v1.0/account/login", new LoginCommand { UserName = userName, Password = "Wrong-password-1", DeviceId = "device-id" });
+            var loginResult = await httpResponse.Content.ReadFromJsonAsync<Response<LoginResponseDto>>();
+
+            // Assert
+            httpResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+            loginResult.IsSuccess.Should().BeFalse();
+            loginResult.Data.Should().BeNull();
+            loginResult.StatusCode.Should().Be((int)HttpStatusCode.BadRequest);
+            loginResult.Messages.Should().ContainSingle().Which.Message.Should().Be(expected, $"{userName} must not be told apart");
+        }
+    }
+
     [Fact]
     public async Task LoginAsync_WithValidUsernameButInvalidPassword_ShouldNotLogin()
     {

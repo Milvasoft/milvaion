@@ -5170,6 +5170,11 @@
             Type identifier for the job handler (e.g., "SendEmailJob", "ProcessOrderJob").
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.ScheduledJobDtos.ScheduledJobListDto.WorkerId">
+            <summary>
+            Worker the job runs on.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.ScheduledJobDtos.ScheduledJobListDto.JobData">
             <summary>
             JSON serialized payload data required for job execution.
