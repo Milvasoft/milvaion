@@ -6,6 +6,7 @@ import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import CronDisplay from '../../components/CronDisplay'
 import TriggerWorkflowModal from '../../components/TriggerWorkflowModal'
+import { formatDate } from '../../utils/dateUtils'
 import './WorkflowList.css'
 import { SkeletonGrid } from '../../components/Skeleton'
 import Pagination from '../../components/Pagination'
@@ -373,7 +374,7 @@ function WorkflowList() {
             setTriggerTarget(null)
             if (errMsg) showError(errMsg)
           }}
-          onSuccess={(runId) => {
+          onSuccess={(runId, executeAt) => {
             const workflowId = triggerTarget.id
 
             setTriggerTarget(null)
@@ -382,7 +383,7 @@ function WorkflowList() {
                raise a dialog on top of it, so the dialog reported an id for a page the
                user was already looking at. Now the dialog leads and the button decides. */
             showModal(triggerResultModal({
-              title: 'Workflow triggered',
+              title: executeAt ? `Workflow scheduled for ${formatDate(executeAt)}` : 'Workflow triggered',
               label: 'Run ID',
               id: runId,
               goToLabel: 'Go to run',

@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react'
 import PropTypes from 'prop-types'
 import Icon from './Icon'
+import DateTimePicker from './DateTimePicker'
 import workerService from '../services/workerService'
 import workflowService from '../services/workflowService'
+import { toLocalDateTimeInput, localDateTimeInputToIso } from '../utils/dateUtils'
 import './TriggerWorkflowModal.css'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -83,10 +85,12 @@ SchemaViewer.propTypes = {
  * Props:
  *   workflowId – workflow ID to trigger
  *   onClose    – called when modal should close (optionally with error message)
- *   onSuccess  – called with (runId) after successful trigger
+ *   onSuccess  – called with (runId, executeAt) after successful trigger; executeAt is null for a run that starts now
  */
 export default function TriggerWorkflowModal({ workflowId, workflow: workflowProp, onClose, onSuccess }) {
   const [reason, setReason] = useState('')
+  const [executeAt, setExecuteAt] = useState('')
+  const [timeError, setTimeError] = useState(null)
   const [stepData, setStepData] = useState({})
   const [stepErrors, setStepErrors] = useState({})
   const [loading, setLoading] = useState(false)
@@ -151,6 +155,15 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
 
   const handleSubmit = async () => {
     if (hasErrors) return
+
+    // The picker holds local time; the API takes UTC.
+    const executeAtIso = localDateTimeInputToIso(executeAt)
+
+    if (executeAtIso && new Date(executeAtIso) <= new Date()) {
+      setTimeError('Pick a time in the future, or clear it to run now.')
+      return
+    }
+
     const stepJobData = {}
     Object.entries(stepData).forEach(([id, val]) => {
       if (val.trim()) stepJobData[id] = val.trim()
@@ -160,7 +173,7 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
     let runId
 
     try {
-      const result = await workflowService.trigger(workflow.id, reason || 'Manual trigger', stepJobData)
+      const result = await workflowService.trigger(workflow.id, reason || 'Manual trigger', stepJobData, executeAtIso)
 
       if (!result?.isSuccess) {
         onClose(result?.message || 'Failed to trigger workflow')
@@ -168,14 +181,13 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
       }
 
       /*
-       * The trigger command returns `Response<Guid>` and the interceptor unwraps the
-       * envelope, so `data` is the run id itself - not an object with an `id` on it. This
-       * read `result.data.id`, which is undefined, so the run id never reached the caller.
+       * The trigger command returns the run as `{ id, scheduledAt }`. A bare run id is
+       * accepted too.
        */
       runId = typeof result.data === 'string' ? result.data : result.data?.id
     } catch (err) {
       console.error('Workflow trigger failed:', err)
-      onClose('Failed to trigger workflow')
+      onClose(err.isValidationError ? err.message : 'Failed to trigger workflow')
       return
     } finally {
       setLoading(false)
@@ -193,7 +205,7 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
      * than blaming the trigger. The error itself goes to the console named for what it is.
      */
     try {
-      onSuccess(runId)
+      onSuccess(runId, executeAtIso)
     } catch (err) {
       console.error('Workflow was triggered, but the page failed to handle the result:', err)
       onClose('The workflow was triggered, but this page could not show the result. Check the runs list.')
@@ -227,6 +239,22 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
               onChange={e => setReason(e.target.value)}
               disabled={loading}
             />
+          </div>
+
+          <div className="twm-field">
+            <label className="twm-label" htmlFor="twm-execute-at">Run At</label>
+            <DateTimePicker
+              id="twm-execute-at"
+              value={executeAt}
+              onChange={e => { setExecuteAt(e.target.value); setTimeError(null) }}
+              min={toLocalDateTimeInput(new Date())}
+              placeholder="Now"
+              disabled={loading}
+            />
+            <span className="twm-hint twm-hint--below">
+              Leave empty to run now. Your local time ({Intl.DateTimeFormat().resolvedOptions().timeZone}).
+            </span>
+            {timeError && <span className="twm-error">{timeError}</span>}
           </div>
 
           {/* Per-step data */}
@@ -289,8 +317,10 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
             disabled={loading || hasErrors}
           >
             {loading
-              ? <><Icon name="hourglass_empty" size={16} /> Triggering...</>
-              : <><Icon name="play_arrow" size={16} /> Run</>}
+              ? <><Icon name="hourglass_empty" size={16} /> {executeAt ? 'Scheduling...' : 'Triggering...'}</>
+              : executeAt
+                ? <><Icon name="schedule" size={16} /> Schedule</>
+                : <><Icon name="play_arrow" size={16} /> Run</>}
           </button>
         </div>
       </div>

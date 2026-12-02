@@ -51,6 +51,12 @@
   margin-left: 0.25rem;
 }
 
+/* Under a control rather than beside its label. */
+.twm-hint--below {
+  margin-left: 0;
+  font-size: 0.78rem;
+}
+
 /* Steps */
 .twm-steps {
   display: flex;

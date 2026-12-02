@@ -5,11 +5,13 @@ import occurrenceService from '../../services/occurrenceService'
 import signalRService from '../../services/signalRService'
 import Icon from '../../components/Icon'
 import Modal from '../../components/Modal'
+import RescheduleRunModal from './RescheduleRunModal'
+import { isScheduledForLater } from './runSchedule'
 import WorkflowCanvas from './WorkflowCanvas'
 import { useModal } from '../../hooks/useModal'
 import JsonView from '../../components/JsonView'
 import CollapsibleSection from '../../components/CollapsibleSection'
-import { formatDate, formatDurationMs, parseApiInstant } from '../../utils/dateUtils'
+import { formatDate, formatDurationMs } from '../../utils/dateUtils'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import './WorkflowRunDetail.css'
 import { SkeletonDetail } from '../../components/Skeleton'
@@ -32,9 +34,7 @@ const TICK_MS = 5000
  * send no event. They can only be happening while no step is on a worker.
  */
 function waitsForEngine(run) {
-  const scheduledLater = run.status === 0 && run.scheduledAt && parseApiInstant(run.scheduledAt) > new Date()
-
-  return !scheduledLater && !(run.stepRuns ?? []).some(step => step.status === STEP_RUNNING)
+  return !isScheduledForLater(run) && !(run.stepRuns ?? []).some(step => step.status === STEP_RUNNING)
 }
 
 function WorkflowRunDetail() {
@@ -44,6 +44,7 @@ function WorkflowRunDetail() {
   const [loading, setLoading] = useState(true)
   const [signalRActive, setSignalRActive] = useState(false)
   const [copiedId, setCopiedId] = useState(false)
+  const [rescheduling, setRescheduling] = useState(false)
 
   // DAG'da seçili adım ve o adımın logları. Bir adım patladığında logu görmek için
   // ayrı bir sayfaya gitmek gerekiyordu; asıl aranan şey oysa bu gereksiz bir sıçrama.
@@ -306,6 +307,11 @@ function WorkflowRunDetail() {
           </div>
         </div>
         <div className="dtl-actions">
+          {isScheduledForLater(run) && (
+            <button className="dtl-btn dtl-btn--secondary" onClick={() => setRescheduling(true)}>
+              <Icon name="schedule" size={18} /> Reschedule
+            </button>
+          )}
           {(run.status === 0 || run.status === 1) && (
             <button className="dtl-btn dtl-btn--danger" onClick={handleCancelRun}>
               <Icon name="cancel" size={18} /> Cancel Run
@@ -559,6 +565,17 @@ function WorkflowRunDetail() {
           </table>
         </div>
       </CollapsibleSection>
+
+      {rescheduling && (
+        <RescheduleRunModal
+          run={run}
+          onClose={() => setRescheduling(false)}
+          onRescheduled={() => {
+            setRescheduling(false)
+            loadRun(false)
+          }}
+        />
+      )}
 
       <Modal {...modalProps} />
     </div>

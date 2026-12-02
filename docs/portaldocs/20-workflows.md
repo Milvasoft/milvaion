@@ -301,7 +301,7 @@ Content-Type: application/json
 
 ### Scheduled Run (Once, at a Given Time)
 
-Add `executeAt` (UTC) to start the run once at that time instead of right away. This is what you want for "publish this post at 18:00", with no extra one-time job in between:
+Add `executeAt` (UTC) to start the run once at that time instead of right away. This is what you want for "publish this post at 18:00", with no extra one-time job in between. In the portal, pick a time under **Run At** in the Run Workflow dialog; it is in your local time. Over the API:
 
 ```http
 POST /api/v1/workflows/workflow/trigger
@@ -316,7 +316,7 @@ POST /api/v1/workflows/workflow/trigger
 
 The response carries the run id and `scheduledAt`. Until its time the run stays `Pending`; the run list and run page show when it will start. Before it starts you can:
 
-- **Move it:**
+- **Move it:** **Reschedule** on the run page or in the workflow's run list, or over the API:
   ```http
   PUT /api/v1/workflows/workflow/run/schedule
 

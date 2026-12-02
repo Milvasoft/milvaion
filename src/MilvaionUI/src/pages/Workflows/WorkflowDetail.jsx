@@ -10,6 +10,8 @@ import { formatDate, formatDurationMs } from '../../utils/dateUtils'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
 import AuditInfoCard from '../../components/AuditInfoCard'
+import RescheduleRunModal from './RescheduleRunModal'
+import { isScheduledForLater } from './runSchedule'
 import TriggerWorkflowModal from '../../components/TriggerWorkflowModal'
 import { triggerResultModal } from '../../components/TriggerResult'
 import CollapsibleSection from '../../components/CollapsibleSection'
@@ -38,6 +40,7 @@ function WorkflowDetail() {
   const isInitialLoadRef = useRef(true)
 
   const [showTriggerModal, setShowTriggerModal] = useState(false)
+  const [rescheduleTarget, setRescheduleTarget] = useState(null)
 
   const toggleVersionExpand = (index) => {
     setExpandedVersions(prev => ({
@@ -388,6 +391,14 @@ function WorkflowDetail() {
                           "yeni sekmede aç" için gerekli. */}
                       <td className="mv-table-actions" onClick={e => e.stopPropagation()}>
                         <TableActions>
+                          {isScheduledForLater(run) && (
+                            <ActionButton
+                              intent="edit"
+                              icon="schedule"
+                              title="Reschedule run"
+                              onClick={() => setRescheduleTarget(run)}
+                            />
+                          )}
                           <ActionButton
                             intent="primary"
                             icon="visibility"
@@ -426,6 +437,17 @@ function WorkflowDetail() {
         )}
       </CollapsibleSection>
 
+      {rescheduleTarget && (
+        <RescheduleRunModal
+          run={rescheduleTarget}
+          onClose={() => setRescheduleTarget(null)}
+          onRescheduled={() => {
+            setRescheduleTarget(null)
+            loadRuns()
+          }}
+        />
+      )}
+
       {/* Trigger Modal */}
       {showTriggerModal && (
         <TriggerWorkflowModal
@@ -434,7 +456,7 @@ function WorkflowDetail() {
             setShowTriggerModal(false)
             if (errMsg) showError(errMsg)
           }}
-          onSuccess={(runId) => {
+          onSuccess={(runId, executeAt) => {
             setShowTriggerModal(false)
 
             /*
@@ -446,7 +468,7 @@ function WorkflowDetail() {
              * always done it in this order and has always worked.
              */
             showModal(triggerResultModal({
-              title: 'Workflow triggered',
+              title: executeAt ? `Workflow scheduled for ${formatDate(executeAt)}` : 'Workflow triggered',
               label: 'Run ID',
               id: runId,
               goToLabel: 'Go to run',

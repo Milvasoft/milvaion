@@ -75,12 +75,19 @@ export const workflowService = {
     })
   },
 
-  // Trigger workflow run
-  trigger: async (workflowId, reason = 'Manual trigger', stepJobData = null) => {
+  // Trigger workflow run. With executeAt (UTC ISO string) the run starts once at that time.
+  trigger: async (workflowId, reason = 'Manual trigger', stepJobData = null, executeAt = null) => {
     const payload = { workflowId, reason }
     if (stepJobData && Object.keys(stepJobData).length > 0)
       payload.stepJobData = stepJobData
+    if (executeAt)
+      payload.executeAt = executeAt
     return api.post('/workflows/workflow/trigger', payload)
+  },
+
+  // Move a run that was triggered for later and has not started yet
+  rescheduleRun: async (workflowRunId, executeAt) => {
+    return api.put('/workflows/workflow/run/schedule', { workflowRunId, executeAt })
   },
 
   // Cancel workflow run
