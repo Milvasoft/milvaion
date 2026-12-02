@@ -1252,6 +1252,23 @@
         <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantToolCallDto.ExpiresAt">
             <summary>Until when it can be confirmed (UTC).</summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantToolCallDto.Changes">
+            <summary>What the call would change, when it creates or changes a job or a workflow.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.AiAssistantDtos.AssistantChangeDto">
+            <summary>
+            One field a call would change.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantChangeDto.Field">
+            <summary>The field.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantChangeDto.Before">
+            <summary>What it is now. Null when something is created.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiAssistantDtos.AssistantChangeDto.After">
+            <summary>What it would be.</summary>
+        </member>
         <member name="T:Milvaion.Application.Dtos.AiAssistantDtos.AssistantMessageRequest">
             <summary>
             Something to say.
@@ -7032,6 +7049,35 @@
         <member name="M:Milvaion.Application.Features.Ai.AiPreviews.ToPreviewAsync(Milvaion.Application.Features.Ai.UntrustedDataPrompt,Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,System.Threading.CancellationToken)">
             <summary>
             The preview of <paramref name="prompt"/> with the connections of the current project that can be picked.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Assistant.AssistantDraft">
+            <summary>
+            What a call would change, field by field, for the user to compare. It informs; the arguments decide.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Assistant.AssistantDraft.ReaderFor(System.String)">
+            <summary>
+            The read-only tool and the argument that give the present state of what <paramref name="toolName"/> changes. Null when
+            it creates something, or is not shown as a draft.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Assistant.AssistantDraft.IsDraft(System.String)">
+            <summary>
+            Whether the call is shown as a draft.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Assistant.AssistantDraft.Build(System.String,System.String,System.String)">
+            <summary>
+            The changes of a call.
+            </summary>
+            <param name="toolName">The tool.</param>
+            <param name="arguments">Its arguments.</param>
+            <param name="current">The present state, or null when something is created.</param>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Assistant.AssistantDraft.List(System.Text.Json.Nodes.JsonNode,System.String[])">
+            <summary>
+            Steps or edges in one shape and order for both sides, so that a field the new definition leaves out shows as removed.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Features.Ai.Assistant.AssistantPrompt">

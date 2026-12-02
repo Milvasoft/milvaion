@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Milvaion.Api.Migrations;
 
 /// <inheritdoc />
-public partial class _20261202215616_AddAi : Migration
+public partial class _20261202223333_AddAi : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -183,6 +183,7 @@ public partial class _20261202215616_AddAi : Migration
                 CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                 ExpiresAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                 DecidedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                Changes = table.Column<string>(type: "text", nullable: true),
                 Result = table.Column<string>(type: "text", nullable: true)
             },
             constraints: table =>

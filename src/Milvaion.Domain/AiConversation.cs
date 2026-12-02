@@ -183,6 +183,11 @@ public class AiToolCall : BaseEntity<Guid>, IProjectScoped
     public DateTime? DecidedAt { get; set; }
 
     /// <summary>
+    /// What the call would change, as it was shown. A JSON array, or null.
+    /// </summary>
+    public string Changes { get; set; }
+
+    /// <summary>
     /// What the tool answered.
     /// </summary>
     public string Result { get; set; }

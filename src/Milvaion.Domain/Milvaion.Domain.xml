@@ -298,6 +298,11 @@
             When the user decided (UTC).
             </summary>
         </member>
+        <member name="P:Milvaion.Domain.AiToolCall.Changes">
+            <summary>
+            What the call would change, as it was shown. A JSON array, or null.
+            </summary>
+        </member>
         <member name="P:Milvaion.Domain.AiToolCall.Result">
             <summary>
             What the tool answered.

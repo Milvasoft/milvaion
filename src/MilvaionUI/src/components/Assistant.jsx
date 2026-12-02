@@ -24,8 +24,59 @@ const DONE_NOTES = {
   turns: 'The assistant reached its limit of steps. Write to let it go on.'
 }
 
+const STARTS = [
+  { label: 'Draft a job', text: 'Create a job that ' },
+  { label: 'Draft a workflow', text: 'Create a workflow that ' },
+  { label: 'What failed today?', text: 'Which jobs failed today, and why?' }
+]
+
 /** Control and formatting characters can hide or reorder text, so they are shown as escapes. */
 const visible = (text) => (text || '').replace(/[\p{Cf}\p{Co}\p{Cn}\p{Zl}\p{Zp}]|(?![\n\t])\p{Cc}/gu, c => `\\u{${c.codePointAt(0).toString(16)}}`)
+
+/** Lines of two texts side by side: kept, removed and added ones. */
+function diffLines(before, after) {
+  const a = before ? before.split('\n') : []
+  const b = after ? after.split('\n') : []
+
+  // The table grows with both lengths; beyond this the texts are shown one after the other.
+  if (a.length * b.length > 250000) return [...a.map(text => ({ kind: 'removed', text })), ...b.map(text => ({ kind: 'added', text }))]
+
+  const length = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1))
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      length[i][j] = a[i] === b[j] ? length[i + 1][j + 1] + 1 : Math.max(length[i + 1][j], length[i][j + 1])
+    }
+  }
+
+  const lines = []
+  let i = 0
+  let j = 0
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) { lines.push({ kind: 'kept', text: a[i] }); i++; j++ }
+    else if (j >= b.length || (i < a.length && length[i + 1][j] >= length[i][j + 1])) { lines.push({ kind: 'removed', text: a[i] }); i++ }
+    else { lines.push({ kind: 'added', text: b[j] }); j++ }
+  }
+  return lines
+}
+
+const SIGN = { kept: ' ', removed: '-', added: '+' }
+
+function Changes({ changes }) {
+  if (changes.length === 0) return <p>This would change nothing.</p>
+
+  return changes.map(change => (
+    <div key={change.field} className="as-change">
+      <b>{visible(change.field)}</b>
+      <div className="as-diff">
+        {diffLines(visible(change.before), visible(change.after)).map((line, index) => (
+          <div key={index} className={`is-${line.kind}`}><span aria-label={line.kind}>{SIGN[line.kind]}</span>{line.text}</div>
+        ))}
+      </div>
+    </div>
+  ))
+}
+
+Changes.propTypes = { changes: PropTypes.array.isRequired }
 
 function ToolCall({ call, onDecide, busy }) {
   const status = STATUS[call.status] || STATUS[0]
@@ -42,7 +93,12 @@ function ToolCall({ call, onDecide, busy }) {
   return (
     <div className="as-confirm" role="group" aria-label={`Confirm ${call.tool}`}>
       <div className="as-confirm-title"><Icon name="gpp_maybe" size={18} /><span>The assistant wants to run <b>{visible(call.tool)}</b></span></div>
-      <pre>{visible(call.arguments)}</pre>
+      {call.changes && <Changes changes={call.changes} />}
+      {call.changes ? (
+        <details open><summary>Exact arguments</summary><pre>{visible(call.arguments)}</pre></details>
+      ) : (
+        <pre>{visible(call.arguments)}</pre>
+      )}
       <p>Exactly this runs, once, with your permissions. The request may come from text in a job or a log, so check it.</p>
       <div className="as-confirm-actions">
         <button type="button" className="as-btn" onClick={() => onDecide(call, false)} disabled={busy}>Refuse</button>
@@ -229,6 +285,11 @@ function Assistant() {
               Ask about jobs, executions, logs and workflows of this project. What you write and the data it looks up go to the AI connection you choose.
               Anything that changes something is shown to you first.
             </p>
+          )}
+          {messages.length === 0 && (
+            <div className="as-starts">
+              {STARTS.map(start => <button key={start.label} type="button" className="as-btn" onClick={() => setText(start.text)}>{start.label}</button>)}
+            </div>
           )}
           {messages.map((message, index) => (
             <div key={index} className={`as-message is-${message.role === 0 ? 'user' : 'assistant'}`}>

@@ -237,3 +237,51 @@
   font: inherit;
   resize: vertical;
 }
+
+.as-starts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.as-change {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.as-diff {
+  max-height: 260px;
+  overflow: auto;
+  border-radius: var(--radius-md);
+  background: var(--bg-tertiary);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.8rem;
+}
+
+.as-diff div {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.as-diff .is-removed {
+  background: rgba(239, 68, 68, 0.16);
+}
+
+.as-diff .is-added {
+  background: rgba(34, 197, 94, 0.16);
+}
+
+.as-confirm summary {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+/* Room below a page, so the button never covers its last controls. */
+.main-content:has(~ .as-open) {
+  padding-bottom: 5.5rem;
+}

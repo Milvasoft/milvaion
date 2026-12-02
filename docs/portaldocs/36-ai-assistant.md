@@ -29,6 +29,10 @@ A confirmation is checked on the server. It works only for the user it was shown
 
 Read the arguments before you confirm. Job data, results and logs are written by programs and other people, and may contain text that tries to make the assistant do something. The assistant is told not to follow such text, but the protection is the confirmation, not the model.
 
+## Drafting Jobs and Workflows
+
+Describe what you need ("Create a job that calls this URL every Monday at nine, Istanbul time"). The assistant looks up what exists and drafts the job or workflow. A draft that creates or changes one is shown as a diff against what is stored now, field by field; a step setting the draft leaves out shows as removed. It is saved only by the same confirmation, and by the same validation as in the editors: a draft that does not pass is rejected and nothing is saved.
+
 ## What Is Sent
 
 Your messages and the results of the tools it uses go to the AI connection you choose. Known secret values are replaced by their names first, as in [failure analysis](./35-ai-worker.md#failure-analysis), and long results are cut. Answers are shown as plain text: they load nothing and run nothing.

@@ -1958,6 +1958,11 @@
             The conversation as the model gets it. Messages are only ever added, so earlier parts stay as they were sent.
             </summary>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.AddChangesAsync(Milvaion.Infrastructure.Services.Ai.AssistantService.Run,Milvaion.Domain.AiToolCall,System.Threading.CancellationToken)">
+            <summary>
+            Adds what the call would change, read as the user. Without it the arguments alone are shown.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.CloseOpenCallsAsync(Milvaion.Infrastructure.Services.Ai.AssistantService.Run,System.Threading.CancellationToken)">
             <summary>
             Ends what the last answer left open: calls nobody confirmed are dropped, and every call gets a result, which providers

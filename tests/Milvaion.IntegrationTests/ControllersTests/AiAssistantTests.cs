@@ -40,7 +40,9 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
 
     private sealed record Event(string Type, string Text, string Reason, Guid? ConversationId, Call Call);
 
-    private sealed record Call(Guid Id, string Tool, string Arguments, string Hash, int Status);
+    private sealed record Call(Guid Id, string Tool, string Arguments, string Hash, int Status, List<Change> Changes);
+
+    private sealed record Change(string Field, string Before, string After);
 
     private Guid _connectionId;
     private Guid _jobId;
@@ -336,6 +338,65 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
         (await SendAsync(ada, "x"))[^1].Reason.Should().Be("end");
 
         seen[1].Messages[^1].ToolResults.Single().IsError.Should().BeTrue();
+    }
+
+    #endregion
+
+    #region Drafts
+
+    [Fact]
+    public async Task JobDraft_ShouldBeShownAsADiff_AndSavedThroughTheConfirmation()
+    {
+        var ada = await _factory.CreateClient().LoginAsync("ada");
+        Script(_ => ToolCall("update_job", new { jobId = _jobId, displayName = "Invoices, weekly", description = "Weekly." }), _ => Text("Saved."));
+
+        var events = await SendAsync(ada, "rename it");
+        var call = events.Single(e => e.Type == "confirm").Call;
+
+        call.Changes.Should().ContainEquivalentOf(new { Field = "displayName", Before = "Invoices", After = "Invoices, weekly" });
+        (await GetDbContext().ScheduledJobs.AsNoTracking().SingleAsync(j => j.Id == _jobId)).DisplayName.Should().Be("Invoices");
+
+        // The diff is kept with the conversation.
+        (await (await ada.GetAsync($"{_url}/conversations/conversation?conversationId={events[0].ConversationId}")).Content.ReadAsStringAsync()).Should().Contain("Invoices, weekly");
+
+        await DecideAsync(ada, events, approve: true);
+        (await GetDbContext().ScheduledJobs.AsNoTracking().SingleAsync(j => j.Id == _jobId)).DisplayName.Should().Be("Invoices, weekly");
+    }
+
+    [Fact]
+    public async Task InvalidDraft_ShouldBeRejectedByTheNormalValidation_EvenWhenConfirmed()
+    {
+        var ada = await _factory.CreateClient().LoginAsync("ada");
+        var seen = Script(_ => ToolCall("update_job", new { jobId = _jobId, cronExpression = "whenever" }), _ => Text("It was rejected."));
+
+        var events = await SendAsync(ada, "run it whenever");
+        await DecideAsync(ada, events, approve: true);
+
+        (await GetDbContext().ScheduledJobs.AsNoTracking().SingleAsync(j => j.Id == _jobId)).CronExpression.Should().BeNull();
+        seen[^1].Messages[^1].ToolResults.Single().IsError.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task WorkflowDraft_ShouldBeSavedOnlyAfterTheConfirmation()
+    {
+        await SeedUserAsync("wes", 500, PermissionCatalog.AiAssistantManagement.Use, PermissionCatalog.WorkflowManagement.Create, PermissionCatalog.WorkflowManagement.Detail, PermissionCatalog.WorkflowManagement.Update);
+        var wes = await _factory.CreateClient().LoginAsync("wes");
+        var name = $"Drafted {Guid.NewGuid():N}";
+
+        Script(_ => ToolCall("create_workflow", new { name, steps = new[] { new { tempId = "a", key = "first", stepName = "First", jobId = _jobId } }, edges = Array.Empty<object>(), isActive = false }), _ => Text("Saved."));
+
+        var events = await SendAsync(wes, "make a workflow");
+
+        events.Single(e => e.Type == "confirm").Call.Changes.Should().Contain(c => c.Field == "name" && c.After == name).And.OnlyContain(c => c.Before == null);
+        (await GetDbContext().Workflows.AnyAsync(w => w.Name == name)).Should().BeFalse();
+
+        await DecideAsync(wes, events, approve: true);
+
+        var workflow = await GetDbContext().Workflows.AsNoTracking().SingleAsync(w => w.Name == name);
+
+        Script(_ => ToolCall("update_workflow", new { workflowId = workflow.Id, description = "Better" }), _ => Text("Saved."));
+        var update = await SendAsync(wes, "describe it");
+        update.Single(e => e.Type == "confirm").Call.Changes.Should().ContainSingle().Which.Should().Match<Change>(c => c.Field == "description" && c.After == "Better");
     }
 
     #endregion

@@ -16,6 +16,7 @@ using Milvasoft.Core.Abstractions;
 using Milvasoft.Milvaion.Sdk.Utils;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Channels;
 using AiToolCall = Milvaion.Domain.AiToolCall;
 
@@ -245,7 +246,10 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             if (waiting.Count > 0)
             {
                 foreach (var call in waiting)
+                {
+                    await AddChangesAsync(run, call, cancellationToken);
                     await run.Events.WriteAsync(new AssistantEventDto { Type = "confirm", Call = ToDto(call) }, cancellationToken);
+                }
 
                 await run.Events.WriteAsync(new AssistantEventDto { Type = "done", Reason = "confirm" }, cancellationToken);
 
@@ -427,6 +431,43 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
     }
 
     /// <summary>
+    /// Adds what the call would change, read as the user. Without it the arguments alone are shown.
+    /// </summary>
+    private async Task AddChangesAsync(Run run, AiToolCall call, CancellationToken cancellationToken)
+    {
+        if (!AssistantDraft.IsDraft(call.ToolName))
+            return;
+
+        try
+        {
+            string current = null;
+
+            if (AssistantDraft.ReaderFor(call.ToolName) is { } reader)
+            {
+                using var arguments = JsonDocument.Parse(call.Arguments);
+
+                if (!arguments.RootElement.TryGetProperty(reader.IdArgument, out var id))
+                    return;
+
+                var result = await tools.InvokeAsync(reader.Tool, JsonSerializer.Serialize(new Dictionary<string, JsonElement> { [reader.IdArgument] = id }), cancellationToken);
+
+                if (result.IsError)
+                    return;
+
+                current = result.Content;
+            }
+
+            call.Changes = JsonSerializer.Serialize(AssistantDraft.Build(call.ToolName, call.Arguments, current));
+
+            await run.Db.SaveChangesAsync(cancellationToken);
+        }
+        catch (JsonException ex)
+        {
+            _logger.Warning(ex, "The changes of the assistant's call {Tool} could not be shown", call.ToolName);
+        }
+    }
+
+    /// <summary>
     /// Ends what the last answer left open: calls nobody confirmed are dropped, and every call gets a result, which providers
     /// require before the conversation can go on.
     /// </summary>
@@ -568,7 +609,8 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         Arguments = call.Arguments,
         Hash = call.ArgumentsHash,
         Status = call.Status == AiToolCallStatus.AwaitingConfirmation && call.ExpiresAt <= DateTime.UtcNow ? AiToolCallStatus.Dropped : call.Status,
-        ExpiresAt = call.ExpiresAt
+        ExpiresAt = call.ExpiresAt,
+        Changes = call.Changes == null ? null : JsonSerializer.Deserialize<List<AssistantChangeDto>>(call.Changes)
     };
 
     private sealed class Run

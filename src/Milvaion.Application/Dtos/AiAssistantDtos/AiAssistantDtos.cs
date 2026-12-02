@@ -75,6 +75,24 @@ public class AssistantToolCallDto
 
     /// <summary>Until when it can be confirmed (UTC).</summary>
     public DateTime? ExpiresAt { get; set; }
+
+    /// <summary>What the call would change, when it creates or changes a job or a workflow.</summary>
+    public List<AssistantChangeDto> Changes { get; set; }
+}
+
+/// <summary>
+/// One field a call would change.
+/// </summary>
+public class AssistantChangeDto
+{
+    /// <summary>The field.</summary>
+    public string Field { get; set; }
+
+    /// <summary>What it is now. Null when something is created.</summary>
+    public string Before { get; set; }
+
+    /// <summary>What it would be.</summary>
+    public string After { get; set; }
 }
 
 /// <summary>

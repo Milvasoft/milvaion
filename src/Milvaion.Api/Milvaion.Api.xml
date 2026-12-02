@@ -3195,16 +3195,16 @@
         <member name="M:Milvaion.Api.Migrations._20261202211840_AddIdentityAndNotifications.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
-        <member name="T:Milvaion.Api.Migrations._20261202215616_AddAi">
+        <member name="T:Milvaion.Api.Migrations._20261202223333_AddAi">
             <inheritdoc />
         </member>
-        <member name="M:Milvaion.Api.Migrations._20261202215616_AddAi.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+        <member name="M:Milvaion.Api.Migrations._20261202223333_AddAi.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
-        <member name="M:Milvaion.Api.Migrations._20261202215616_AddAi.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+        <member name="M:Milvaion.Api.Migrations._20261202223333_AddAi.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
-        <member name="M:Milvaion.Api.Migrations._20261202215616_AddAi.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+        <member name="M:Milvaion.Api.Migrations._20261202223333_AddAi.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

@@ -15,8 +15,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Milvaion.Api.Migrations;
 
 [DbContext(typeof(MilvaionDbContext))]
-[Migration("20261202215616_AddAi")]
-partial class _20261202215616_AddAi
+[Migration("20261202223333_AddAi")]
+partial class _20261202223333_AddAi
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -274,6 +274,9 @@ partial class _20261202215616_AddAi
                 b.Property<string>("CallId")
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)");
+
+                b.Property<string>("Changes")
+                    .HasColumnType("text");
 
                 b.Property<Guid>("ConversationId")
                     .HasColumnType("uuid");
