@@ -416,7 +416,7 @@ Click a node to open its panel. The middle column holds the parameters:
 
 The **Input** column shows what the Task steps before this one return, and the **Output** column what this step returns. Both have a schema, a table and a JSON view, and either can be collapsed. Values come from the workflow's last finished run, which is named above them; a step that returned nothing in it has no values.
 
-Drag a field from the schema or table into any text that may hold expressions to insert `steps.<key>.result.<field>`. Dropped beside the input fields it becomes a new one.
+Drag a field from the schema or table into any text that may hold expressions to insert `steps.<key>.result.<field>`. Dropped beside the input fields it becomes a new one. With the keyboard, press `Ctrl+Space` in such a text, or use the button in its corner, and pick the field from the list; it also offers each step's `status` and `error`.
 
 Under a text, its expressions are previewed while you type, evaluated by the API with the data of the last run. A server without the preview endpoint is named as such.
 

@@ -3,6 +3,7 @@ import Icon from '../../../components/Icon'
 import JsonView from '../../../components/JsonView'
 import { parseResult } from './useSampleRun'
 import { ALL, startFieldDrag } from './expressions'
+import { stepFields } from './stepFields'
 
 const MAX_FIELDS = 200
 const MAX_ROWS = 50
@@ -10,19 +11,7 @@ const MAX_COLUMNS = 30
 
 const stepStatusLabels = { 0: 'Pending', 1: 'Running', 2: 'Completed', 3: 'Failed', 4: 'Skipped', 5: 'Cancelled', 6: 'Delayed' }
 
-const typeOf = (value) => value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value
-
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
-
-/** The fields of a sample value. Used when the worker did not describe its result. */
-function fieldsOf(value, path = []) {
-  if (!isObject(value) || path.length > 4) return []
-
-  return Object.entries(value).flatMap(([key, child]) => [
-    { path: [...path, key], type: typeOf(child) },
-    ...fieldsOf(child, [...path, key]),
-  ])
-}
 
 function cellText(value) {
   const text = typeof value === 'string' ? value : JSON.stringify(value)
@@ -142,10 +131,7 @@ function StepDataView({ stepKey, resultFields = [], stepRun, sampleState, view }
   const result = useMemo(() => parseResult(stepRun?.outputData), [stepRun?.outputData])
 
   if (view === 'schema') {
-    const described = resultFields.map(field => ({ ...field, path: field.name.split('.') }))
-    const fields = described.length > 0 ? described : fieldsOf(result.value)
-
-    return <SchemaRows stepKey={stepKey} fields={fields} fromSample={described.length === 0} />
+    return <SchemaRows stepKey={stepKey} {...stepFields(resultFields, result.value)} />
   }
 
   if (!result.present) {

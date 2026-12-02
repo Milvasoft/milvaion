@@ -2,30 +2,14 @@ import { useId, useState } from 'react'
 import Icon from '../../../components/Icon'
 import Select from '../../../components/Select'
 import { TemplatePreview } from './ExpressionPreview'
-import { allowFieldDrop, readFieldDrop, dropPosition, fieldReference, insertReference, isSingleExpression, appendRule, ruleText } from './expressions'
+import FieldTextarea from './FieldTextarea'
+import { insertReference, isSingleExpression, appendRule, ruleText } from './expressions'
 
-/** A text that may hold expressions: fields can be dropped into it, and it is previewed below. */
+/** A text that may hold expressions: fields can be put into it, and it is previewed below. */
 export function TemplateInput({ value, onChange, context, rows = 1, placeholder, ariaLabel }) {
-  const onDrop = (event) => {
-    const position = dropPosition(event)
-    const field = readFieldDrop(event)
-
-    if (field) onChange(insertReference(value, position, fieldReference(field.key, field.path)))
-  }
-
   return (
     <>
-      <textarea
-        className="wfb-textarea"
-        rows={rows}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        onDragOver={allowFieldDrop}
-        onDrop={onDrop}
-        placeholder={placeholder}
-        aria-label={ariaLabel}
-        spellCheck={false}
-      />
+      <FieldTextarea value={value} onChange={onChange} insert={insertReference} rows={rows} placeholder={placeholder} aria-label={ariaLabel} />
       <TemplatePreview template={value} context={context} />
     </>
   )
