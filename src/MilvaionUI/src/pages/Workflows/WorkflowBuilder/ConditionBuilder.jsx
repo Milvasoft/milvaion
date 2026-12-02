@@ -417,7 +417,7 @@ function ConditionBuilder({ expression, parentSteps = [], schemasMap = {}, jobs 
 
       {totalRules === 0 && (
         <p className="wfb-cond-empty">
-          No rules yet — this condition always takes the <strong>true</strong> branch.
+          No rules yet. A condition needs at least one rule before the workflow can be saved.
         </p>
       )}
 

@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { Handle, Position } from '@xyflow/react'
 import Icon from '../../../components/Icon'
+import { conditionExpressionOf } from './workflowDoc'
 import AddNextButton from './AddNextButton'
 import { RunStatusBadge, RunMetaRow } from './NodeRunParts'
 
@@ -8,18 +9,13 @@ import { RunStatusBadge, RunMetaRow } from './NodeRunParts'
 function ConditionNode({ data, selected }) {
   const { step, onDelete, readOnly, run, dimmed, onAddNext, connectedOutputs } = data
 
-  let expression = ''
-
-  try {
-    expression = JSON.parse(step.nodeConfigJson || '{}').expression || ''
-  } catch {
-    // Ignore parse errors
-  }
+  const expression = conditionExpressionOf(step).trim()
 
   const classNames = [
     'wfb-node',
     'wfb-condition-node',
     selected && 'wfb-node--selected',
+    !expression && !readOnly && 'wfb-node--invalid',
     readOnly && 'wfb-node--readonly',
     dimmed && 'wfb-node--dimmed',
     run && `wfb-node--status-${run.status}`,
@@ -54,7 +50,7 @@ function ConditionNode({ data, selected }) {
       <div className="wfb-node-body">
         {expression
           ? <code className="wfb-condition-expr" title={expression}>{expression}</code>
-          : <span className="wfb-node-placeholder">No rules — always true</span>}
+          : <span className="wfb-node-placeholder wfb-node-placeholder--danger">No expression</span>}
       </div>
 
       <RunMetaRow run={run} />

@@ -377,6 +377,7 @@ Click a node to open its panel. The middle column holds the parameters:
 2. For Task nodes: select the **Job**
 3. Optionally set a **Delay**
 4. Add **Data Mappings** to forward upstream results
+5. For Condition nodes: add at least one rule. The builder does not save a condition without an expression, or without a Task step before it.
 
 The **Input** column shows what the Task steps before this one return, and the **Output** column what this step returns. Both have a schema, a table and a JSON view, and either can be collapsed. Values come from the workflow's last finished run, which is named above them; a step that returned nothing in it has no values.
 

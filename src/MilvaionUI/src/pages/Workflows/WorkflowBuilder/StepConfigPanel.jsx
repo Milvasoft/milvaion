@@ -8,7 +8,7 @@ import NodeDataColumn from './NodeDataColumn'
 import StepDataView from './StepDataView'
 import ExpressionPreview from './ExpressionPreview'
 import { parseResult } from './useSampleRun'
-import { upstreamTasks } from './workflowDoc'
+import { upstreamTasks, conditionExpressionOf } from './workflowDoc'
 import { stepKeys, fieldExpression, hasExpression, insertIntoJson, allowFieldDrop, readFieldDrop, dropPosition } from './fieldRefs'
 import StepConnections from './StepConnections'
 import JobSelect from '../../../components/JobSelect'
@@ -108,13 +108,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
     update('jobDataOverride', insertIntoJson(area.value, position, fieldExpression(keys.get(field.stepId), field.path), field.path))
   }
 
-  let conditionExpression = ''
-
-  try {
-    conditionExpression = JSON.parse(step.nodeConfigJson || '{}').expression || ''
-  } catch {
-    // Bozuk config: ifadeyi boş kabul edip editörün yeniden yazmasına izin veriyoruz.
-  }
+  const conditionExpression = conditionExpressionOf(step)
 
   return (
     <div className={`wfb-config-panel wfb-config-panel--node${inputOpen ? ' has-input' : ''}${outputOpen ? ' has-output' : ''}`}>
@@ -297,7 +291,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
 
             <span className="wfb-hint">
               Matching sends the flow out of the <strong>true</strong> port, otherwise the{' '}
-              <strong>false</strong> port. With no rules it always takes true.
+              <strong>false</strong> port.
             </span>
           </div>
         )}

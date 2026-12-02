@@ -306,22 +306,44 @@ export function without(doc, stepIds, edgeIds) {
     : { ...doc, steps: keptSteps, edges: keptEdges }
 }
 
-/** The first thing that stops the workflow from being saved, or null. */
+/** The expression of a Condition step, or an empty text. */
+export function conditionExpressionOf(step) {
+  try {
+    const expression = JSON.parse(step.nodeConfigJson || '{}')?.expression
+
+    return typeof expression === 'string' ? expression : ''
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * The first thing that stops the workflow from being saved, as `{ message, stepId }`, or null.
+ * `stepId` is the step to show, when the problem is in one. The API makes the same checks.
+ */
 export function findSaveError({ form, steps, edges }) {
-  if (!form.name.trim()) return 'Workflow name is required.'
-  if (steps.length === 0) return 'At least one step is required.'
+  if (!form.name.trim()) return { message: 'Workflow name is required.' }
+  if (steps.length === 0) return { message: 'At least one step is required.' }
 
   for (const [index, step] of steps.entries()) {
-    if (!step.stepName.trim()) return `Step #${index + 1} needs a name.`
+    const problem = (message) => ({ message, stepId: step.tempId })
+
+    if (!step.stepName.trim()) return problem(`Step #${index + 1} needs a name.`)
 
     if (step.nodeType === NODE_TYPE.task && !step.jobId)
-      return `Task step "${step.stepName}" has no job selected.`
+      return problem(`Task step "${step.stepName}" has no job selected.`)
 
     if (step.nodeType === NODE_TYPE.condition) {
+      if (!conditionExpressionOf(step).trim())
+        return problem(`Condition "${step.stepName}" needs an expression. Add at least one rule.`)
+
+      if (upstreamTasks(steps, edges, step.tempId).length === 0)
+        return problem(`Condition "${step.stepName}" has no task step before it to check.`)
+
       const outgoing = edges.filter(e => e.source === step.tempId)
 
       if (outgoing.length > 0 && !outgoing.some(e => e.sourceHandle === 'true' || e.sourceHandle === 'false'))
-        return `Condition node "${step.stepName}" must use its true or false port.`
+        return problem(`Condition node "${step.stepName}" must use its true or false port.`)
     }
   }
 
@@ -330,7 +352,7 @@ export function findSaveError({ form, steps, edges }) {
   if (cycle) {
     const names = [...cycle, cycle[0]].map(id => steps.find(s => s.tempId === id)?.stepName || 'Unnamed step')
 
-    return `The workflow has a loop: ${names.join(' → ')}. Remove one of these connections.`
+    return { message: `The workflow has a loop: ${names.join(' → ')}. Remove one of these connections.` }
   }
 
   return null

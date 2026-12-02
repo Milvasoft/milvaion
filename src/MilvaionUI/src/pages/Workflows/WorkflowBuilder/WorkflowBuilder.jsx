@@ -525,7 +525,11 @@ function WorkflowBuilderInner() {
 
     const problem = findSaveError(doc)
 
-    if (problem) { showError(problem); return }
+    if (problem) {
+      if (problem.stepId) selectStep(problem.stepId)
+      showError(problem.message)
+      return
+    }
 
     // The engine does not evaluate expressions in job data yet; saving one is allowed, but not
     // without saying what will happen to it.
