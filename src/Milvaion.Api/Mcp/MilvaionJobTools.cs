@@ -95,10 +95,11 @@ public class MilvaionJobTools(IMediator mediator, McpPermissionGuard guard)
     [McpServerTool(Name = "list_jobs", ReadOnly = true)]
     [Description("Lists scheduled jobs in Milvaion. Use this to find a job's id before calling other tools, or to get an overview of what is scheduled. Narrow it down with workerId or isActive rather than paging through everything.")]
     public async Task<object> ListJobsAsync(
-        [Description("Optional free text search over job names and types.")] string searchTerm = null,
+        [Description("Optional words to find in job names, descriptions, tags, types and external ids. Every word must match.")] string searchTerm = null,
         [Description("Only jobs carrying this tag, from list_tags.")] string tag = null,
         [Description("Only jobs assigned to this worker id, from list_workers.")] string workerId = null,
         [Description("True for only scheduled jobs, false for only paused ones. Omit for both.")] bool? isActive = null,
+        [Description("Only jobs whose most recent execution has this status. Omit for all jobs.")] JobOccurrenceStatus? lastStatus = null,
         [Description("Page number, starting at 1.")] int pageNumber = 1,
         [Description("Results per page. Maximum 100.")] int pageSize = 20,
         CancellationToken cancellationToken = default)
@@ -118,6 +119,7 @@ public class MilvaionJobTools(IMediator mediator, McpPermissionGuard guard)
         var response = await _mediator.Send(new GetScheduledJobListQuery
         {
             SearchTerm = searchTerm,
+            LastStatus = lastStatus,
             Filtering = ToFilterRequest(criterias),
             PageNumber = pageNumber < 1 ? 1 : pageNumber,
             RowCount = Math.Clamp(pageSize, 1, _maxPageSize),

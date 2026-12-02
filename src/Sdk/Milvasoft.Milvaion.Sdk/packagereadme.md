@@ -1,6 +1,6 @@
 # Milvaion Worker SDK
 
-[![license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Milvasoft/Milvaion/blob/master/LICENSE) 
+[![license](https://img.shields.io/badge/license-FSL--1.1--ALv2-blue.svg)](https://github.com/Milvasoft/Milvaion/blob/master/LICENSE) 
 [![NuGet](https://img.shields.io/nuget/v/Milvasoft.Milvaion.Sdk.Worker)](https://www.nuget.org/packages/Milvasoft.Milvaion.Sdk.Worker/)   
 [![NuGet](https://img.shields.io/nuget/dt/Milvasoft.Milvaion.Sdk.Worker)](https://www.nuget.org/packages/Milvasoft.Milvaion.Sdk.Worker/)
 
@@ -289,7 +289,7 @@ Configuration:
 
 ## License
 
-Licensed under the [MIT License](https://github.com/Milvasoft/Milvaion/blob/master/LICENSE).
+Licensed under the [FSL-1.1-ALv2](https://github.com/Milvasoft/milvaion/blob/master/LICENSE).
 
 ---
 

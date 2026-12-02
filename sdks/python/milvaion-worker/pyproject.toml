@@ -7,7 +7,8 @@ name = "milvaion-worker"
 version = "1.2.0"
 description = "Python worker SDK for the Milvaion job scheduler"
 readme = "README.md"
-license = "Apache-2.0"
+license = "LicenseRef-FSL-1.1-ALv2"
+license-files = ["LICENSE.md"]
 requires-python = ">=3.10"
 keywords = ["milvaion", "job-scheduler", "worker", "rabbitmq", "kafka", "cron"]
 classifiers = [

@@ -4,14 +4,14 @@ version = "1.2.0"
 edition = "2021"
 rust-version = "1.89"
 description = "Worker SDK for Milvaion, the distributed job scheduler: run Milvaion jobs in Rust."
-license = "Apache-2.0"
+license-file = "LICENSE.md"
 repository = "https://github.com/Milvasoft/milvaion"
 homepage = "https://github.com/Milvasoft/milvaion/tree/master/sdks/rust/milvaion-worker"
 documentation = "https://docs.rs/milvaion-worker"
 readme = "README.md"
 keywords = ["milvaion", "job-scheduler", "worker", "rabbitmq", "background-jobs"]
 categories = ["asynchronous", "network-programming"]
-include = ["src/**/*", "examples/**/*", "build.rs", "Cargo.toml", "README.md"]
+include = ["src/**/*", "examples/**/*", "build.rs", "Cargo.toml", "README.md", "LICENSE.md"]
 
 [features]
 default = ["rustls"]

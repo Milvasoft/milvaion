@@ -3,6 +3,7 @@ using Milvaion.Application.Dtos.ScheduledJobDtos;
 using Milvasoft.Components.CQRS.Query;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
+using Milvasoft.Core.Helpers;
 using System.Linq.Expressions;
 
 namespace Milvaion.Application.Features.ScheduledJobs.GetScheduledJobList;
@@ -31,16 +32,27 @@ public class GetScheduledJobListQueryHandler(IMilvaionRepositoryBase<ScheduledJo
             }
             else
             {
-                string searchTerm = request.SearchTerm.ToContainsPattern();
+                foreach (var word in request.SearchTerm.Split((char[])null, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var pattern = word.ToContainsPattern();
 
-                predicate = c => EF.Functions.ILike(c.DisplayName, searchTerm, MilvaionExtensions.LikeEscapeCharacter) ||
-                                 EF.Functions.ILike(c.Tags, searchTerm, MilvaionExtensions.LikeEscapeCharacter) ||
-                                 EF.Functions.ILike(c.JobNameInWorker, searchTerm, MilvaionExtensions.LikeEscapeCharacter);
+                    predicate = And(predicate, c => EF.Functions.ILike(c.DisplayName, pattern, MilvaionExtensions.LikeEscapeCharacter) ||
+                                                    EF.Functions.ILike(c.Description, pattern, MilvaionExtensions.LikeEscapeCharacter) ||
+                                                    EF.Functions.ILike(c.Tags, pattern, MilvaionExtensions.LikeEscapeCharacter) ||
+                                                    EF.Functions.ILike(c.JobNameInWorker, pattern, MilvaionExtensions.LikeEscapeCharacter) ||
+                                                    EF.Functions.ILike(c.ExternalJobId, pattern, MilvaionExtensions.LikeEscapeCharacter));
+                }
             }
         }
+
+        if (request.LastStatus is JobOccurrenceStatus lastStatus)
+            predicate = And(predicate, c => c.Occurrences.OrderByDescending(o => o.CreatedAt).Select(o => (JobOccurrenceStatus?)o.Status).FirstOrDefault() == lastStatus);
 
         var response = await _scheduledjobRepository.GetAllAsync(request, condition: predicate, projection: ScheduledJobListDto.Projection, cancellationToken: cancellationToken);
 
         return response;
     }
+
+    private static Expression<Func<ScheduledJob, bool>> And(Expression<Func<ScheduledJob, bool>> left, Expression<Func<ScheduledJob, bool>> right)
+        => left == null ? right : left.Append(right, ExpressionType.AndAlso);
 }
