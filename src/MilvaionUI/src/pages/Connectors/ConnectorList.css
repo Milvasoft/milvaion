@@ -1,0 +1,141 @@
+/* Connectors page. Table, form modal and banner come from RoleList.css, SecretList.css and AiConnectionList.css. */
+
+.connector-list .connector-header-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.connector-list .create-btn.is-secondary {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.connector-list .connector-section-title {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.connector-list .connector-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.75rem;
+}
+
+.connector-list .connector-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.connector-list .connector-card:hover,
+.connector-list .connector-card:focus-visible {
+  border-color: var(--accent-color);
+}
+
+.connector-list .connector-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.connector-list .connector-card-name {
+  flex: 1;
+  font-weight: 600;
+}
+
+.connector-list .connector-card-description {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.connector-list .connector-card-meta {
+  color: var(--text-muted, var(--text-secondary));
+  font-size: 0.8rem;
+}
+
+.connector-list .connector-badge {
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.connector-list .connector-browse-modal {
+  max-width: 760px;
+}
+
+.connector-list .connector-action {
+  margin-bottom: 0.6rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.connector-list .connector-action summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+}
+
+.connector-list .connector-method {
+  min-width: 3.5rem;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  color: var(--accent-color);
+}
+
+.connector-list .connector-schema-label {
+  display: block;
+  margin: 0.5rem 0 0.25rem;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.connector-list .connector-test-result {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.connector-list .connector-test-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.connector-list .connector-test-error {
+  margin: 0 0 0.5rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--error-color);
+  font-size: 0.82rem;
+}
+
+.connector-list .connector-test-note {
+  flex: 1;
+}
+
+.connector-list .connector-danger {
+  margin-right: auto;
+  color: var(--error-color);
+}

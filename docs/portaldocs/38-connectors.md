@@ -57,6 +57,12 @@ Input only fills in values. It cannot add headers or properties, change the host
 
 Whoever can create or trigger jobs in a project can use its connections with any input.
 
+## Testing an action
+
+On the **Connectors** page, the play button of a connection runs one action with the input you type, and shows the status and the result. The test sends the real request. It runs on the HTTP worker as an occurrence of the job **Connector tests**, which the page creates in the project the first time. That job never runs on its own. A test needs `ConnectorManagement.Update` and `ScheduledJobManagement.Trigger`, and an active HTTP worker.
+
+The page also shows the job data that makes the same call, ready for a job or a workflow step.
+
 ## Importing an OpenAPI document
 
 **Import OpenAPI** turns an OpenAPI 3 document into a connector of the project, with one action per operation. Upload the file or give its address. Importing again under the same key adds a version; jobs keep the version they name.

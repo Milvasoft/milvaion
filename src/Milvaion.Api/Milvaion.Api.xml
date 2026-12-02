@@ -1078,6 +1078,17 @@
             What the caller may do on the connectors page.
             </summary>
         </member>
+        <member name="M:Milvaion.Api.Controllers.ConnectorsController.ImportConnectorAsync(Milvaion.Application.Features.Connectors.ImportConnectorCommand,System.Threading.CancellationToken)">
+            <summary>
+            Imports an OpenAPI 3 document as a connector, or as a new version of one. Needs the SecretManagement.Update
+            permission too. Returns the version.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ConnectorsController.RemoveConnectorAsync(Milvaion.Application.Features.Connectors.DeleteConnectorCommand,System.Threading.CancellationToken)">
+            <summary>
+            Deletes every version of an imported connector. Refused while a connection uses it.
+            </summary>
+        </member>
         <member name="M:Milvaion.Api.Controllers.ConnectorsController.GetConnectionsAsync(Milvaion.Application.Features.Connectors.GetConnectorConnectionListQuery,System.Threading.CancellationToken)">
             <summary>
             Lists the connections of the current project.
@@ -1092,6 +1103,12 @@
             <summary>
             Replaces the settings of a connection. Changing its address, authentication, settings or secrets needs the
             SecretManagement.Update permission too.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ConnectorsController.TestActionAsync(Milvaion.Application.Features.Connectors.TestConnectorActionCommand,System.Threading.CancellationToken)">
+            <summary>
+            Runs an action of a saved connection once through the HTTP worker and returns the occurrence. It sends the
+            request. Needs the ScheduledJobManagement.Trigger permission too.
             </summary>
         </member>
         <member name="M:Milvaion.Api.Controllers.ConnectorsController.RemoveConnectionAsync(Milvaion.Application.Features.Connectors.DeleteConnectorConnectionCommand,System.Threading.CancellationToken)">

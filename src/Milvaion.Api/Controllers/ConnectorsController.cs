@@ -73,6 +73,14 @@ public class ConnectorsController(IMediator mediator) : ControllerBase
     public Task<Response<Guid>> UpdateConnectionAsync(UpdateConnectorConnectionCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
+    /// Runs an action of a saved connection once through the HTTP worker and returns the occurrence. It sends the
+    /// request. Needs the ScheduledJobManagement.Trigger permission too.
+    /// </summary>
+    [Auth(PermissionCatalog.ConnectorManagement.Update)]
+    [HttpPost("connection/test")]
+    public Task<Response<Guid>> TestActionAsync(TestConnectorActionCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
     /// Deletes a connection. The secrets it names stay.
     /// </summary>
     [Auth(PermissionCatalog.ConnectorManagement.Delete)]

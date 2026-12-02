@@ -2382,6 +2382,24 @@
         <member name="M:Milvaion.Infrastructure.Services.Approvals.ApproverRoleChecker.HoldsAnyAsync(System.Int32,System.Collections.Generic.IReadOnlyCollection{System.String},System.Nullable{System.Int32},System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.Connectors.ConnectorDocumentFetcher">
+            <summary>
+            Downloads OpenAPI documents through the outbound address guard, so the API cannot be made to read an internal address.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Connectors.ConnectorDocumentFetcher.#ctor(System.Net.Http.IHttpClientFactory)">
+            <summary>
+            Downloads OpenAPI documents through the outbound address guard, so the API cannot be made to read an internal address.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Connectors.ConnectorDocumentFetcher.ClientName">
+            <summary>
+            Name of the HTTP client.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Connectors.ConnectorDocumentFetcher.FetchAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Connectors.ConnectorJobExpander">
             <summary>
             Builds the request of a connector job from the connection of the occurrence's own project.
