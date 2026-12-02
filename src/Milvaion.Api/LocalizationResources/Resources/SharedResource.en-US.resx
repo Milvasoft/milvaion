@@ -1133,4 +1133,7 @@ Maximum file size:
   <data name="Global.AiBudget" xml:space="preserve">
     <value>AI Budget</value>
   </data>
+  <data name="PG.AiAssistantManagement" xml:space="preserve">
+    <value>AI assistant permissions</value>
+  </data>
 </root>

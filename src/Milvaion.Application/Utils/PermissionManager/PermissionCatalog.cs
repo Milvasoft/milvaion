@@ -349,6 +349,14 @@ public static partial class PermissionCatalog
         public const string Delete = "AiBudgetManagement.Delete";
     }
 
+    [Description("AI Assistant")]
+    [PermissionScope(PermissionScopeKind.Project)]
+    public static class AiAssistantManagement
+    {
+        [Description("Send data of the project to an AI connection, for example to analyse a failed execution")]
+        public const string Use = "AiAssistantManagement.Use";
+    }
+
     /// <summary>
     /// Gets all permissions in the system as grouped by permission group.
     /// </summary>

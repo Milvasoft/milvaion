@@ -24,10 +24,15 @@ public static class AiConnectionSecretAccess
     /// <summary>
     /// Whether the caller holds the permission in the project of the request. False outside a request.
     /// </summary>
-    public static bool CanChooseSecretTarget(this IHttpContextAccessor httpContextAccessor)
+    public static bool CanChooseSecretTarget(this IHttpContextAccessor httpContextAccessor) => httpContextAccessor.CallerHolds(RequiredPermission);
+
+    /// <summary>
+    /// Whether the caller holds <paramref name="permission"/>, or is a super admin. False outside a request.
+    /// </summary>
+    internal static bool CallerHolds(this IHttpContextAccessor httpContextAccessor, string permission)
     {
         var user = httpContextAccessor.HttpContext?.User;
 
-        return user?.Identity?.IsAuthenticated == true && (user.IsInRole(PermissionCatalog.App.SuperAdmin) || user.IsInRole(RequiredPermission));
+        return user?.Identity?.IsAuthenticated == true && (user.IsInRole(PermissionCatalog.App.SuperAdmin) || user.IsInRole(permission));
     }
 }

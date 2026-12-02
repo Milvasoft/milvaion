@@ -39,7 +39,7 @@ Only the job named `AiPromptJob` is given connection settings. Connections work 
 
 ## Usage and Cost
 
-Milvaion records every answered call: the AI worker's results and the calls the API makes itself (for now, connection tests). A record holds the connection, model, token counts, the job execution or workflow run it belongs to, and the prices the cost was computed with.
+Milvaion records every answered call: the AI worker's results and the calls the API makes itself (connection tests and failure analyses). A record holds the connection, model, token counts, the job execution or workflow run it belongs to, and the prices the cost was computed with.
 
 - **Prices** come from the connection at the time of the call. Changing a price later does not change earlier records.
 - **Unknown is not zero.** Without both prices, without token counts from the provider, or with the worker's own `AiConfig`, the cost is unknown. Unknown costs are counted separately and never added as zero.
@@ -61,6 +61,16 @@ A budget limits what the AI calls of a project, or of one of its workflows, cost
 - **A stop budget needs prices.** A call whose cost could not be known afterwards (a connection without both prices, or the worker's own `AiConfig`) is refused, because counting it as zero would let it past the limit.
 - A project budget covers the calls of every workflow in it.
 - Permissions: `AiBudgetManagement.List` (also shows usage), `.Create`, `.Update` and `.Delete`.
+
+## Failure Analysis
+
+The page of a failed or timed out execution has an **Analyze with AI** button. It first shows, word for word, what would be sent; nothing leaves Milvaion until you pick a connection and press Send. If the data changes in between, you are asked to review it again.
+
+- **What is sent:** the execution's status and times, its exception, job data and result, and its last 200 log messages. Long parts are cut.
+- **Secrets are masked** before anything is shown or sent: the values of every secret of the project and of the secrets the job data refers to are replaced by their names. Values that were never stored as a secret, old values of a secret that was changed or deleted since, and secrets shorter than the mask's minimum length, cannot be recognised. Read the preview.
+- **Logs, results and job data are not trusted.** They go in as marked data that the model is told not to follow, the call has no tools, and the answer is shown as plain text. An answer can still be wrong or influenced by what a job wrote; check it against the logs.
+- The call counts as usage and is subject to budgets. It is in the activity log. The answer is not stored.
+- Permissions: `AiAssistantManagement.Use` and `ScheduledJobManagement.Detail`.
 
 ## Worker Configuration
 

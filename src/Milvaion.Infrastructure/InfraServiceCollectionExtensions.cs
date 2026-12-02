@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Milvaion.Ai;
 using Milvaion.Application;
+using Milvaion.Application.Features.Ai.FailureAnalysis;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces.Messaging;
@@ -188,6 +189,7 @@ public static class InfraServiceCollectionExtensions
         services.AddSingleton<IAiBudgetGuard, AiBudgetGuard>();
         services.AddSingleton<IAiUsageRecorder, AiUsageRecorder>();
         services.AddSingleton<IAiConnectionClient, AiConnectionClient>();
+        services.AddScoped<FailureAnalysisSource>();
 
         services.AddSecretReferences(configuration)
                 .AddRedisStorage(configuration)
