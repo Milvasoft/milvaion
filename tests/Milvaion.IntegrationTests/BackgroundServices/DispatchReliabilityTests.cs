@@ -168,7 +168,9 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
         // Act
         await dispatcher.StartAsync(cts.Token);
 
-        var cleared = await WaitForConditionAsync(async () => (await GetDbContext().JobOccurrences.AsNoTracking().FirstAsync(o => o.Id == occurrence.Id, cts.Token)).NextDispatchRetryAt == null,
+        // The job is stamped after the occurrence; stopping the dispatcher in between would cancel it.
+        var cleared = await WaitForConditionAsync(async () => (await GetDbContext().JobOccurrences.AsNoTracking().FirstAsync(o => o.Id == occurrence.Id, cts.Token)).NextDispatchRetryAt == null
+                                                              && (await GetDbContext().ScheduledJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id, cts.Token)).CompletedAt != null,
                                                   TimeSpan.FromSeconds(15),
                                                   TimeSpan.FromMilliseconds(200),
                                                   cts.Token);

@@ -152,6 +152,19 @@ public class HttpTransportTests
     }
 
     [Fact]
+    public async Task FailingJob_ShouldNotBeRetried_WhenTheMessageForbidsIt()
+    {
+        var job = Job(nameof(HttpFailingJob));
+
+        job.RetryCount = 0;
+        job.Body = JsonSerializer.Serialize(new { id = Guid.NewGuid(), jobNameInWorker = nameof(HttpFailingJob), jobData = "{}", maxWorkerRetries = 0 });
+
+        var gateway = await RunAsync<HttpFailingJob>(g => g.Settlements.Count > 0, job);
+
+        gateway.Settlements.Should().ContainSingle().Which.Settlement.Should().Be(GatewaySettlement.DeadLetter);
+    }
+
+    [Fact]
     public async Task PermanentFailure_ShouldBeDeadLettered_WithoutTheJobData()
     {
         var gateway = await RunAsync<HttpPermanentJob>(g => g.Settlements.Count > 0, Job(nameof(HttpPermanentJob)));
