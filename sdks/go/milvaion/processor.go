@@ -249,8 +249,8 @@ func (p *processor) execute(d delivery, consumer *resolvedJob, run *jobRun, jobC
 		p.opts.logger.Error(exception)
 
 		end := time.Now()
-		run.status(StatusFailed, statusFields{end: &end, exception: exception}, true)
-		p.deadLetter(d, run, "[PERMANENT FAILURE] "+exception, run.retryCount, 0)
+		run.status(StatusFailed, statusFields{end: &end, exception: permanentPrefix + exception}, true)
+		p.deadLetter(d, run, permanentPrefix+exception, run.retryCount, 0)
 
 		return
 	}
@@ -375,6 +375,10 @@ func (p *processor) finishAborted(d delivery, run *jobRun, cause error, timing s
 	p.settle(d.ack())
 }
 
+// permanentPrefix marks the exception of a failure that is not retried, in the status as well as in the DLQ message: the
+// workflow engine recognises a permanent failure by it.
+const permanentPrefix = "[PERMANENT FAILURE] "
+
 func (p *processor) finishFailed(d delivery, consumer, registered *resolvedJob, run *jobRun, err error, timing statusFields) {
 	exception := formatError(err)
 
@@ -383,9 +387,9 @@ func (p *processor) finishFailed(d delivery, consumer, registered *resolvedJob, 
 		run.log(LevelError, "❌ Permanent failure - job will not be retried. Moving to Dead Letter Queue (DLQ).",
 			map[string]any{"FailureType": "Permanent", "FinalStatus": "MovedToDLQ"}, "Retry")
 		run.flushLogs()
-		timing.exception = exception
+		timing.exception = permanentPrefix + exception
 		run.status(StatusFailed, timing, true)
-		p.deadLetter(d, run, "[PERMANENT FAILURE] "+exception, run.retryCount, 0)
+		p.deadLetter(d, run, permanentPrefix+exception, run.retryCount, 0)
 
 		return
 	}
@@ -409,33 +413,39 @@ func (p *processor) finishFailed(d delivery, consumer, registered *resolvedJob, 
 
 	run.logError("Job execution failed: "+err.Error(), err)
 
-	if run.retryCount < registered.maxRetries {
+	maxRetries := registered.maxRetries
+
+	if limit := run.job.MaxWorkerRetries; limit != nil {
+		maxRetries = min(maxRetries, max(0, *limit))
+	}
+
+	if run.retryCount < maxRetries {
 		delay := registered.baseRetryDelay * time.Duration(math.Pow(2, float64(run.retryCount)))
 
-		run.log(LevelWarning, fmt.Sprintf("⚠️ Job failed (attempt %d/%d). Retrying in %ss...", run.retryCount+1, registered.maxRetries, formatSeconds(delay)), map[string]any{
+		run.log(LevelWarning, fmt.Sprintf("⚠️ Job failed (attempt %d/%d). Retrying in %ss...", run.retryCount+1, maxRetries, formatSeconds(delay)), map[string]any{
 			"RetryAttempt":  run.retryCount + 1,
-			"MaxRetries":    registered.maxRetries,
+			"MaxRetries":    maxRetries,
 			"DelaySeconds":  delay.Seconds(),
 			"NextRetryTime": time.Now().Add(delay).UTC().Format(time.RFC3339Nano),
 		}, "Retry")
 		run.flushLogs()
 
-		p.retry(d, consumer, run, delay, registered.maxRetries)
+		p.retry(d, consumer, run, delay, maxRetries)
 
 		return
 	}
 
-	final := fmt.Sprintf("Max retries (%d) exceeded. Original exception: %s", registered.maxRetries, exception)
+	final := fmt.Sprintf("Max retries (%d) exceeded. Original exception: %s", maxRetries, exception)
 
-	run.log(LevelError, fmt.Sprintf("❌ Job failed after %d retries. Moving to Dead Letter Queue (DLQ).", registered.maxRetries),
-		map[string]any{"TotalRetries": registered.maxRetries, "FinalStatus": "MovedToDLQ"}, "Retry")
+	run.log(LevelError, fmt.Sprintf("❌ Job failed after %d retries. Moving to Dead Letter Queue (DLQ).", maxRetries),
+		map[string]any{"TotalRetries": maxRetries, "FinalStatus": "MovedToDLQ"}, "Retry")
 	run.flushLogs()
 
 	end := time.Now()
 	timing.end = &end
 	timing.exception = final
 	run.status(StatusFailed, timing, true)
-	p.deadLetter(d, run, final, registered.maxRetries, registered.maxRetries)
+	p.deadLetter(d, run, final, maxRetries, maxRetries)
 }
 
 // retry waits out the backoff, republishes the job with a higher retry count and acks the original.

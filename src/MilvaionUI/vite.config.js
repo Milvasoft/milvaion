@@ -134,7 +134,7 @@ export default defineConfig(({ mode }) => {
           'react-vendor': ['react', 'react-dom', 'react-router-dom'],
           'signalr': ['@microsoft/signalr'],
           // Workflow builder and canvas only.
-          'reactflow': ['reactflow'],
+          'xyflow': ['@xyflow/react'],
           // Reports and dashboard charts only.
           'charts': ['recharts'],
           // Large, and pulled in by date formatting used across most pages.

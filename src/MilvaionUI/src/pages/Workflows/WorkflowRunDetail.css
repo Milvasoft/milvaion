@@ -407,6 +407,108 @@
   white-space: nowrap;
 }
 
+.wfr-panel-tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.wfr-panel-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.wfr-panel-tabs button.is-active {
+  border-color: var(--border-color);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+/* Zaman çizelgesi: her adım bir satır, hepsi aynı eksende. */
+.wfr-timeline {
+  max-height: 320px;
+  overflow: auto;
+  padding: 8px 0;
+}
+
+.wfr-timeline-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 180px) minmax(160px, 1fr);
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 3px 14px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12px;
+  text-align: left;
+}
+
+button.wfr-timeline-row {
+  cursor: pointer;
+}
+
+button.wfr-timeline-row:hover,
+.wfr-timeline-row.is-selected {
+  background: var(--bg-secondary);
+}
+
+.wfr-timeline-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wfr-timeline-track {
+  position: relative;
+  display: block;
+  height: 18px;
+}
+
+.wfr-timeline-axis .wfr-timeline-track > span {
+  position: absolute;
+  translate: -50% 0;
+  font-size: 10.5px;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.wfr-timeline-axis .wfr-timeline-track > span:first-child { translate: none; }
+.wfr-timeline-axis .wfr-timeline-track > span.is-last { translate: -100% 0; }
+
+/* Rengi durum rozetinin sınıfından alıyor; kendi boyutu ve köşesi var. */
+.wfr-timeline .wfr-timeline-bar {
+  position: absolute;
+  top: 4px;
+  height: 10px;
+  min-width: 3px;
+  padding: 0;
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.wfr-timeline-duration {
+  position: absolute;
+  top: 2px;
+  font-size: 10.5px;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.wfr-timeline-none {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
 .wfr-step-inspector-actions {
   display: flex;
   align-items: center;
@@ -450,6 +552,10 @@
   font-family: var(--font-mono, monospace);
   font-size: 11.5px;
   line-height: 1.6;
+}
+
+.wfr-step-inspector-output {
+  padding: 8px 14px 12px;
 }
 
 .wfr-step-inspector-empty {

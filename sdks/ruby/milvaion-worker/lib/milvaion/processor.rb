@@ -49,6 +49,10 @@ module Milvaion
   # #handle runs synchronously on the calling thread (a worker pool thread); the handler itself runs
   # on a thread of its own so that a timeout or cancellation can settle the occurrence right away.
   class Processor
+    # Marks a failure that is not retried, in the status as well as in the DLQ message: the workflow engine recognises a
+    # permanent failure by it.
+    PERMANENT_PREFIX = "[PERMANENT FAILURE] "
+
     GUID = /\A\h{8}-?\h{4}-?\h{4}-?\h{4}-?\h{12}\z/.freeze
     STATUS_RETRY_DELAYS = [0.5, 2, 5].freeze
 
@@ -245,8 +249,8 @@ module Milvaion
       if registered.nil?
         exception = "No IJob implementation registered for type: #{job['jobNameInWorker']}"
         logger.error(exception)
-        run.status(Status::FAILED, end_time: Time.now.utc, exception: exception)
-        dead_letter(delivery, run, "[PERMANENT FAILURE] #{exception}", run.retry_count, 0)
+        run.status(Status::FAILED, end_time: Time.now.utc, exception: PERMANENT_PREFIX + exception)
+        dead_letter(delivery, run, PERMANENT_PREFIX + exception, run.retry_count, 0)
         return
       end
 
@@ -405,34 +409,37 @@ module Milvaion
         run.log("Error", "❌ Permanent failure - job will not be retried. Moving to Dead Letter Queue (DLQ).",
                 { "FailureType" => "Permanent", "FinalStatus" => "MovedToDLQ" }, "Retry")
         run.flush_logs
-        run.status(Status::FAILED, start: timing[:start], end_time: timing[:end], duration_ms: timing[:duration_ms], exception: exception)
-        dead_letter(delivery, run, "[PERMANENT FAILURE] #{exception}", run.retry_count, 0)
+        run.status(Status::FAILED, start: timing[:start], end_time: timing[:end], duration_ms: timing[:duration_ms], exception: PERMANENT_PREFIX + exception)
+        dead_letter(delivery, run, PERMANENT_PREFIX + exception, run.retry_count, 0)
         return
       end
 
       run.log_error("Job execution failed: #{error.message}", error)
 
-      if run.retry_count < registered.max_retries
+      limit = run.job["maxWorkerRetries"]
+      max_retries = limit.nil? ? registered.max_retries : [registered.max_retries, [0, limit.to_i].max].min
+
+      if run.retry_count < max_retries
         delay = registered.base_retry_delay * (2**run.retry_count)
 
-        run.log("Warning", "⚠️ Job failed (attempt #{run.retry_count + 1}/#{registered.max_retries}). Retrying in #{Processor.seconds(delay)}s...", {
+        run.log("Warning", "⚠️ Job failed (attempt #{run.retry_count + 1}/#{max_retries}). Retrying in #{Processor.seconds(delay)}s...", {
                   "RetryAttempt" => run.retry_count + 1,
-                  "MaxRetries" => registered.max_retries,
+                  "MaxRetries" => max_retries,
                   "DelaySeconds" => delay,
                   "NextRetryTime" => Milvaion.iso(Time.now + delay)
                 }, "Retry")
         run.flush_logs
-        retry_later(delivery, consumer, run, delay, registered.max_retries)
+        retry_later(delivery, consumer, run, delay, max_retries)
         return
       end
 
-      final = "Max retries (#{registered.max_retries}) exceeded. Original exception: #{exception}"
+      final = "Max retries (#{max_retries}) exceeded. Original exception: #{exception}"
 
-      run.log("Error", "❌ Job failed after #{registered.max_retries} retries. Moving to Dead Letter Queue (DLQ).",
-              { "TotalRetries" => registered.max_retries, "FinalStatus" => "MovedToDLQ" }, "Retry")
+      run.log("Error", "❌ Job failed after #{max_retries} retries. Moving to Dead Letter Queue (DLQ).",
+              { "TotalRetries" => max_retries, "FinalStatus" => "MovedToDLQ" }, "Retry")
       run.flush_logs
       run.status(Status::FAILED, start: timing[:start], end_time: Time.now.utc, duration_ms: timing[:duration_ms], exception: final)
-      dead_letter(delivery, run, final, registered.max_retries, registered.max_retries)
+      dead_letter(delivery, run, final, max_retries, max_retries)
     end
 
     # The job asked to run again at a given time: no local retry and no dead letter. One Failed status

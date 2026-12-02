@@ -49,6 +49,8 @@ public class GetWorkflowDetailQueryHandler(IMilvaionRepositoryBase<Workflow> wor
             LastScheduledRunAt = workflow.LastScheduledRunAt,
             WorkflowVersions = workflow.Versions?.OrderByDescending(i => i.Version).ToList(),
             AuditInfo = new AuditDto<Guid>(workflow),
+            InputSchema = workflow.Definition?.InputSchema,
+            Notes = workflow.Definition?.Notes,
             Steps = workflow.Definition?.Steps?.Select(s =>
             {
                 jobInfoById.TryGetValue(s.JobId ?? Guid.Empty, out var ji);
@@ -62,10 +64,11 @@ public class GetWorkflowDetailQueryHandler(IMilvaionRepositoryBase<Workflow> wor
                     JobNameInWorker = ji.JobNameInWorker,
                     StepName = s.StepName,
                     Order = s.Order,
-                    NodeConfigJson = s.NodeConfigJson,
-                    DataMappings = s.DataMappings,
+                    Key = s.Key,
+                    Config = s.Config,
+                    Input = s.Input,
+                    Policy = s.Policy,
                     DelaySeconds = s.DelaySeconds,
-                    JobDataOverride = s.JobDataOverride,
                     PositionX = s.PositionX,
                     PositionY = s.PositionY,
                 };

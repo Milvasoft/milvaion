@@ -90,6 +90,16 @@ describe('JobProcessor', () => {
     assert.deepEqual(dlq.options.headers, { CorrelationId: OccurrenceId, 'x-retry-count': 3, MaxRetries: 3 });
   });
 
+  it('limits its own retries to what the message says', async () => {
+    const { processor, publisher, consumer, sleeps } = setup({ TestJob: () => { throw new Error('still broken'); } });
+
+    await processor.handle(delivery({ maxWorkerRetries: 0 }), consumer);
+
+    assert.deepEqual(sleeps, []);
+    assert.deepEqual(publisher.statuses(), [S.Running, S.Failed]);
+    assert.equal(publisher.deadLettered()[0]?.options.headers?.MaxRetries, 0);
+  });
+
   it('dead-letters a permanent failure without retrying', async () => {
     const { processor, publisher, consumer, sleeps } = setup({ TestJob: () => { throw new PermanentJobError('bad input'); } });
     const d = delivery({});
@@ -104,6 +114,7 @@ describe('JobProcessor', () => {
 
     assert.ok(dlq);
     assert.match(dlq.body.exception, /^\[PERMANENT FAILURE\] Type: PermanentJobError/);
+    assert.match(publisher.to('job_status_updates_queue').at(-1)!.body.exception, /^\[PERMANENT FAILURE\] Type: PermanentJobError/);
     assert.equal(dlq.options.headers?.MaxRetries, 0);
   });
 

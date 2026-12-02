@@ -5434,6 +5434,26 @@
             Projection expression for mapping CachedWorker to WorkerDto.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.ExpressionPreviewDto">
+            <summary>
+            Result of an expression preview.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.ExpressionPreviewDto.Value">
+            <summary>
+            The value the template evaluates to. Secret references stay as they are written.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.ExpressionPreviewDto.Type">
+            <summary>
+            JSON type of the value: string, number, boolean, object, array or null. Null when there is an error.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.ExpressionPreviewDto.Error">
+            <summary>
+            Why the template cannot be parsed or evaluated; null when it can.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Dtos.WorkflowDtos.TriggerWorkflowResponse">
             <summary>
             Trigger workflow response containing the created WorkflowRun Id. The frontend can use this Id to track the workflow run status and details.
@@ -5514,6 +5534,16 @@
             Information about record audit.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.InputSchema">
+            <summary>
+            JSON Schema of the run input.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.Notes">
+            <summary>
+            Notes on the canvas.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.Steps">
             <summary>
             Steps in this workflow.
@@ -5575,24 +5605,29 @@
             Sort order.
             </summary>
         </member>
-        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDto.NodeConfigJson">
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDto.Key">
             <summary>
-            Node specific configuration stored as JSON.
+            Name expressions use for this step.
             </summary>
         </member>
-        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDto.DataMappings">
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDto.Config">
             <summary>
-            Data mapping definitions.
+            Node configuration; its shape depends on the node type.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDto.Input">
+            <summary>
+            Job data of the step, with expressions.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDto.Policy">
+            <summary>
+            How the step is retried and how long it may run.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDto.DelaySeconds">
             <summary>
             Delay in seconds before executing.
-            </summary>
-        </member>
-        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDto.JobDataOverride">
-            <summary>
-            Override job data.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDto.PositionX">
@@ -10358,6 +10393,16 @@
             Edges to include in this workflow.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.InputSchema">
+            <summary>
+            JSON Schema of the run input (optional).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.Notes">
+            <summary>
+            Notes on the canvas (optional).
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto">
             <summary>
             DTO for creating a workflow step.
@@ -10388,24 +10433,32 @@
             Sort order.
             </summary>
         </member>
-        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto.NodeConfigJson">
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto.Key">
             <summary>
-            Node specific configuration stored as JSON.
+            Name expressions use for this step: 1 to 50 lowercase letters, digits and underscores, starting with a letter,
+            unique in the workflow. A new step without one gets one made from its name.
             </summary>
         </member>
-        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto.DataMappings">
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto.Config">
             <summary>
-            Data mapping definitions (JSON).
+            Node configuration; its shape depends on <see cref="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto.NodeType"/>. Condition: { "expression": "{{ ... }}" }.
+            Switch: { "cases": [ { "port": "name", "expression": "{{ ... }}" } ] }. Merge: { "mode": "all", "any" or "count", "count": 2 }.
+            Delay: { "seconds": 60 } or { "until": "{{ ... }}" }.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto.Input">
+            <summary>
+            Task steps: job data merged over the job's own data. Texts in it may hold {{ ... }} expressions.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto.Policy">
+            <summary>
+            Task steps: how the step is retried and how long it may run.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto.DelaySeconds">
             <summary>
             Delay in seconds.
-            </summary>
-        </member>
-        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto.JobDataOverride">
-            <summary>
-            Override job data.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto.PositionX">
@@ -10706,6 +10759,29 @@
         <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowRunList.GetWorkflowRunListQueryValidator.#ctor">
             <inheritdoc cref="T:Milvaion.Application.Features.Workflows.GetWorkflowRunList.GetWorkflowRunListQueryValidator"/>
         </member>
+        <member name="T:Milvaion.Application.Features.Workflows.PreviewExpression.PreviewExpressionQuery">
+            <summary>
+            Evaluates an expression template against sample data.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.PreviewExpression.PreviewExpressionQuery.Template">
+            <summary>
+            Text with <c>{{ … }}</c> expressions.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.PreviewExpression.PreviewExpressionQuery.Context">
+            <summary>
+            Data to evaluate against: <c>input</c>, <c>steps</c>, <c>run</c>, <c>item</c> and <c>index</c>.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.PreviewExpression.PreviewExpressionQueryHandler">
+            <summary>
+            Handles the expression preview. A template that fails is a normal answer with an error, not a failed request.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.PreviewExpression.PreviewExpressionQueryHandler.Handle(Milvaion.Application.Features.Workflows.PreviewExpression.PreviewExpressionQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.RescheduleWorkflowRun.RescheduleWorkflowRunCommand">
             <summary>
             Moves a workflow run that was triggered for later (<see cref="P:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.ExecuteAt"/>) to another time.
@@ -10877,6 +10953,16 @@
             <see cref="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.Steps"/> must be sent as well.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.InputSchema">
+            <summary>
+            JSON Schema of the run input.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.Notes">
+            <summary>
+            Notes on the canvas.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommandHandler">
             <summary>
             Handles workflow settings update.
@@ -10914,39 +11000,25 @@
         <member name="M:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommandValidator.#ctor">
             <inheritdoc cref="T:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommandValidator"/>
         </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowDefinitionBuilder">
+            <summary>
+            Builds the stored definition out of the steps and edges of a request.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowDefinitionBuilder.Build(System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto},System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowEdgeDto},System.Collections.Generic.Dictionary{System.String,System.Guid},System.Text.Json.Nodes.JsonObject,System.Text.Json.Nodes.JsonArray)">
+            <summary>
+            Builds a definition. Steps without a key get one made from their name.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowDefinitionBuilder.AreEqual(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition)">
+            <summary>
+            Whether two definitions are the same, whatever the order of their steps, edges and JSON properties.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.WorkflowStepExtensions">
             <summary>
             Extension methods for workflow step collections.
             </summary>
-        </member>
-        <member name="M:Milvaion.Application.Features.Workflows.WorkflowStepExtensions.RemapConditionExpression(System.String,System.Collections.Generic.Dictionary{System.String,System.Guid})">
-            <summary>
-            Rewrites the temporary step ids inside a condition expression to the real ids the steps were saved with.
-            </summary>
-            <remarks>
-            Edges get this treatment through <c>tempIdToRealId</c> already, but the same temporary ids also appear
-            inside two payloads that used to be persisted verbatim: condition expressions
-            (<c>step-1:@status == 'Completed'</c>) and data mappings (<c>step-1:$.total</c>).
-            <para>
-            Leaving them unmapped fails quietly rather than loudly, which is what made it worth fixing. The engine
-            parses the prefix with <c>Guid.TryParse</c>; a value like <c>step-1</c> does not parse, so the whole
-            clause is treated as targeting every parent and matches nothing. The condition then silently evaluates
-            to a constant instead of erroring.
-            </para>
-            <para>
-            Only affects newly created steps. When an existing workflow is edited the temporary id already is the
-            real id, so the lookup maps it to itself and nothing changes.
-            </para>
-            </remarks>
-        </member>
-        <member name="M:Milvaion.Application.Features.Workflows.WorkflowStepExtensions.RemapDataMappings(System.String,System.Collections.Generic.Dictionary{System.String,System.Guid})">
-            <summary>
-            Rewrites the temporary step ids used as sources in a data mapping payload.
-            </summary>
-            <remarks>
-            The payload is <c>{ "sourceStepId:jsonPath": "targetJsonPath" }</c>, so the temporary id sits in the key
-            ahead of the first colon. See <see cref="M:Milvaion.Application.Features.Workflows.WorkflowStepExtensions.RemapConditionExpression(System.String,System.Collections.Generic.Dictionary{System.String,System.Guid})"/> for why this matters.
-            </remarks>
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.WorkflowStepExtensions.ValidateDAG(System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto},System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowEdgeDto})">
             <summary>
@@ -15437,6 +15509,908 @@
             figures alongside the disk ones. Isolated here so a disk problem costs only the disk numbers.
             </remarks>
         </member>
+        <member name="T:Milvaion.Application.Workflows.ConditionClause">
+            <summary>
+            One clause of a version 1 condition expression: <c>[stepId:](@status | $.field) operator value</c>.
+            </summary>
+            <param name="StepRef">The step id in front of the clause, or null when the clause covers all parents.</param>
+            <param name="FieldPath">Path into the step result, or null when the clause checks the step status.</param>
+            <param name="Operator">Comparison operator.</param>
+            <param name="Value">Compared value, without its quotes.</param>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.ConditionClause.#ctor(System.String,System.String,System.String,System.String)">
+            <summary>
+            One clause of a version 1 condition expression: <c>[stepId:](@status | $.field) operator value</c>.
+            </summary>
+            <param name="StepRef">The step id in front of the clause, or null when the clause covers all parents.</param>
+            <param name="FieldPath">Path into the step result, or null when the clause checks the step status.</param>
+            <param name="Operator">Comparison operator.</param>
+            <param name="Value">Compared value, without its quotes.</param>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.ConditionClause.StepRef">
+            <summary>The step id in front of the clause, or null when the clause covers all parents.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.ConditionClause.FieldPath">
+            <summary>Path into the step result, or null when the clause checks the step status.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.ConditionClause.Operator">
+            <summary>Comparison operator.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.ConditionClause.Value">
+            <summary>Compared value, without its quotes.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.ConditionClause.ChecksStatus">
+            <summary>
+            Whether the clause checks a step's status rather than a field of its result.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.ConditionClause.Parse(System.String)">
+            <summary>
+            Parses a clause.
+            </summary>
+            <exception cref="T:System.FormatException">The clause is malformed.</exception>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.ConditionExpression">
+            <summary>
+            Parses version 1 workflow condition expressions.
+            </summary>
+            <remarks>
+            The grammar is the usual boolean one:
+            <code>
+              expression := term ( '||' term )*
+              term       := factor ( '&amp;&amp;' factor )*
+              factor     := '(' expression ')' | clause
+            </code>
+            <para>
+            This replaces an earlier implementation that split the string on <c>" || "</c> and then on <c>" &amp;&amp; "</c>.
+            That version had two problems worth naming, because both failed silently rather than loudly.
+            </para>
+            <para>
+            It could not express <c>(A || B) &amp;&amp; C</c> at all — there was no way to group, and precedence was fixed
+            at "and binds tighter". And because it matched the separators with their surrounding spaces, an expression
+            written as <c>A&amp;&amp;B</c> was not rejected: it collapsed into one unparseable clause, which evaluated to a
+            constant. A condition that always takes the same branch looks like working software until the day the branch
+            matters.
+            </para>
+            <para>
+            Parentheses are new, so no stored expression contains them. Everything written against the old rules parses
+            identically here, since the precedence is the same.
+            </para>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.ConditionExpression.Evaluate(System.String,System.Func{System.String,System.Boolean})">
+            <summary>
+            Evaluates <paramref name="expression"/>, deferring each individual clause to <paramref name="evaluateClause"/>.
+            </summary>
+            <exception cref="T:System.FormatException">The expression is empty or malformed.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.ConditionExpression.ParseClauses(System.String)">
+            <summary>
+            The parsed clauses of the expression.
+            </summary>
+            <exception cref="T:System.FormatException">The expression or one of its clauses is malformed.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.ConditionExpression.RewriteClauses(System.String,System.Func{System.String,System.String})">
+            <summary>
+            Replaces the text of each clause, leaving operators, parentheses and spacing as they are. A malformed
+            expression is not an error here; it is rejected where the expression is validated.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.ConditionExpression.Tokenize(System.String,System.Boolean)">
+            <summary>
+            Splits the expression into clauses, operators and parentheses.
+            </summary>
+            <remarks>
+            Quote aware, so a parenthesis or an operator inside a compared value - <c>$.label == '(draft)'</c> - stays
+            part of the clause instead of restructuring the expression around it.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.ConditionExpression.ParseExpression(System.Collections.Generic.List{Milvaion.Application.Workflows.ConditionExpression.Token},System.Int32@,System.Func{System.String,System.Boolean})">
+            <summary>
+            expression := term ( '||' term )*
+            </summary>
+            <remarks>
+            Both levels evaluate every operand rather than short circuiting. Clause evaluation is a pure lookup
+            against already loaded occurrences, so there is nothing to save, and evaluating all of them keeps the
+            result independent of operand order.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.ConditionExpression.ParseTerm(System.Collections.Generic.List{Milvaion.Application.Workflows.ConditionExpression.Token},System.Int32@,System.Func{System.String,System.Boolean})">
+            <summary>
+            term := factor ( '&amp;&amp;' factor )*
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.ConditionExpression.ParseFactor(System.Collections.Generic.List{Milvaion.Application.Workflows.ConditionExpression.Token},System.Int32@,System.Func{System.String,System.Boolean})">
+            <summary>
+            factor := '(' expression ')' | clause
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.Expressions.ExpressionEvaluator">
+            <summary>
+            Evaluates parsed expressions against one context.
+            </summary>
+            <remarks>
+            Values are null, <see cref="T:System.Boolean"/>, <see cref="T:System.Decimal"/>, <see cref="T:System.String"/>, <see cref="T:System.Text.Json.JsonElement"/> (an object,
+            an array, or a number outside the range of decimal) and <c>List&lt;object&gt;</c> (a computed array). JSON from the
+            context is shared, never copied, and all work that grows with the data is charged as evaluation steps.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.ExpressionEvaluator.#ctor(System.Text.Json.JsonElement,System.DateTimeOffset)">
+            <summary>
+            Evaluates parsed expressions against one context.
+            </summary>
+            <remarks>
+            Values are null, <see cref="T:System.Boolean"/>, <see cref="T:System.Decimal"/>, <see cref="T:System.String"/>, <see cref="T:System.Text.Json.JsonElement"/> (an object,
+            an array, or a number outside the range of decimal) and <c>List&lt;object&gt;</c> (a computed array). JSON from the
+            context is shared, never copied, and all work that grows with the data is charged as evaluation steps.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.ExpressionEvaluator.Evaluate(Milvaion.Application.Workflows.Expressions.ExpressionNode)">
+            <summary>
+            Evaluates a node.
+            </summary>
+            <exception cref="T:Milvaion.Application.Workflows.Expressions.ExpressionException">The node cannot be evaluated.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.ExpressionEvaluator.EvaluateNode(Milvaion.Application.Workflows.Expressions.ExpressionNode,System.Boolean@)">
+            <param name="node">Node to evaluate.</param>
+            <param name="projected">true when the value is a list whose elements the next path segment applies to.</param>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.ExpressionEvaluator.EvaluateSegment(Milvaion.Application.Workflows.Expressions.ExpressionNode,System.Int32,System.Func{System.Object,System.Object},System.Func{System.Object,System.Boolean},System.Boolean@)">
+            <summary>
+            Applies a path segment to a value, or to each element of a projection. Elements without the segment are left out of
+            a projection.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.ExpressionEvaluator.Members(System.Object,System.Int32)">
+            <summary>
+            The elements of an array or the values of an object.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.ExpressionEvaluator.IsDate(System.String)">
+            <summary>
+            Whether a text is a date the date functions accept.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.ExpressionEvaluator.ParseDate(System.Object,System.Int32)">
+            <summary>
+            Reads an ISO 8601 date. One without an offset is in UTC.
+            </summary>
+            <exception cref="T:Milvaion.Application.Workflows.Expressions.ExpressionException">It is not a date.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.ExpressionEvaluator.Concat(System.Collections.Generic.IEnumerable{System.Object},System.Int32)">
+            <summary>
+            The texts of the values, one after the other.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.ExpressionEvaluator.Serialize(System.Object,System.Int32)">
+            <summary>
+            The value as JSON.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.ExpressionEvaluator.CheckedText(System.String,System.Int32)">
+            <summary>
+            Checks and charges a text that was built here.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.Expressions.ExpressionException">
+            <summary>
+            An expression that cannot be parsed or evaluated.
+            </summary>
+            <param name="message">What is wrong.</param>
+            <param name="position">Zero based position in the template.</param>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.ExpressionException.#ctor(System.String,System.Int32)">
+            <summary>
+            An expression that cannot be parsed or evaluated.
+            </summary>
+            <param name="message">What is wrong.</param>
+            <param name="position">Zero based position in the template.</param>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.Expressions.ExpressionException.Position">
+            <summary>
+            Zero based position in the template.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.Expressions.ExpressionNode">
+            <summary>
+            A node of a parsed expression.
+            </summary>
+            <param name="Position">Position in the template.</param>
+            <param name="Depth">Nesting depth. Evaluation recurses, so the parser limits it.</param>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.ExpressionNode.#ctor(System.Int32,System.Int32)">
+            <summary>
+            A node of a parsed expression.
+            </summary>
+            <param name="Position">Position in the template.</param>
+            <param name="Depth">Nesting depth. Evaluation recurses, so the parser limits it.</param>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.Expressions.ExpressionNode.Position">
+            <summary>Position in the template.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.Expressions.ExpressionNode.Depth">
+            <summary>Nesting depth. Evaluation recurses, so the parser limits it.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.Expressions.LiteralNode">
+            <summary>A constant: null, bool, decimal or string.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.LiteralNode.#ctor(System.Int32,System.Object)">
+            <summary>A constant: null, bool, decimal or string.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.Expressions.RootNode">
+            <summary><c>input</c>, <c>item</c> or <c>index</c>.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.RootNode.#ctor(System.Int32,System.String)">
+            <summary><c>input</c>, <c>item</c> or <c>index</c>.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.Expressions.MemberNode">
+            <summary><c>steps.key.field</c>, or <c>run.field</c> when there is no key.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.MemberNode.#ctor(System.Int32,System.String,System.String)">
+            <summary><c>steps.key.field</c>, or <c>run.field</c> when there is no key.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.Expressions.GroupNode">
+            <summary>Parentheses. They end a <c>[*]</c> projection: what follows applies to the list, not to each element.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.GroupNode.#ctor(System.Int32,Milvaion.Application.Workflows.Expressions.ExpressionNode)">
+            <summary>Parentheses. They end a <c>[*]</c> projection: what follows applies to the list, not to each element.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.Expressions.PropertyNode">
+            <summary><c>.name</c> or <c>["name"]</c>.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.PropertyNode.#ctor(System.Int32,Milvaion.Application.Workflows.Expressions.ExpressionNode,System.String)">
+            <summary><c>.name</c> or <c>["name"]</c>.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.Expressions.IndexNode">
+            <summary><c>[0]</c> or <c>[-1]</c>.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.IndexNode.#ctor(System.Int32,Milvaion.Application.Workflows.Expressions.ExpressionNode,System.Int32)">
+            <summary><c>[0]</c> or <c>[-1]</c>.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.Expressions.WildcardNode">
+            <summary><c>[*]</c>.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.WildcardNode.#ctor(System.Int32,Milvaion.Application.Workflows.Expressions.ExpressionNode)">
+            <summary><c>[*]</c>.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.Expressions.FilterNode">
+            <summary><c>[?(predicate)]</c>.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.FilterNode.#ctor(System.Int32,Milvaion.Application.Workflows.Expressions.ExpressionNode,Milvaion.Application.Workflows.Expressions.ExpressionNode)">
+            <summary><c>[?(predicate)]</c>.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.Expressions.UnaryNode">
+            <summary><c>!x</c> or <c>-x</c>.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.UnaryNode.#ctor(System.Int32,System.String,Milvaion.Application.Workflows.Expressions.ExpressionNode)">
+            <summary><c>!x</c> or <c>-x</c>.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.Expressions.BinaryNode">
+            <summary>A binary operator.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.BinaryNode.#ctor(System.Int32,System.String,Milvaion.Application.Workflows.Expressions.ExpressionNode,Milvaion.Application.Workflows.Expressions.ExpressionNode)">
+            <summary>A binary operator.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.Expressions.ConditionalNode">
+            <summary><c>condition ? a : b</c>.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.ConditionalNode.#ctor(System.Int32,Milvaion.Application.Workflows.Expressions.ExpressionNode,Milvaion.Application.Workflows.Expressions.ExpressionNode,Milvaion.Application.Workflows.Expressions.ExpressionNode)">
+            <summary><c>condition ? a : b</c>.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.Expressions.CallNode">
+            <summary>A function call.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.CallNode.#ctor(System.Int32,System.String,System.Collections.Generic.List{Milvaion.Application.Workflows.Expressions.ExpressionNode})">
+            <summary>A function call.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.Expressions.ExpressionParser">
+            <summary>
+            Parses one expression, starting right after its <c>{{</c>.
+            </summary>
+            <remarks>
+            <code>
+              ternary  := coalesce ( '?' ternary ':' ternary )?
+              coalesce := or ( '??' or )*
+              or       := and ( '||' and )*
+              and      := equality ( '&amp;&amp;' equality )*
+              equality := order ( ('=='|'!=') order )*
+              order    := sum ( ('&lt;'|'&lt;='|'&gt;'|'&gt;=') sum )*
+              sum      := product ( ('+'|'-') product )*
+              product  := unary ( ('*'|'/'|'%') unary )*
+              unary    := ('!'|'-') unary | path
+              path     := primary ( '.' name | '[' string ']' | '[' int ']' | '[*]' | '[?(' ternary ')]' )*
+              primary  := literal | '(' ternary ')' | function '(' arguments ')' | root
+            </code>
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.Expressions.ExpressionParser.MaxDepth">
+            <summary>
+            Deepest accepted nesting. Parsing and evaluation recurse, and a deeper expression could overflow the stack.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.ExpressionParser.Parse(System.String,System.Int32,System.Collections.Generic.HashSet{System.ValueTuple{System.String,System.String}},System.Int32@)">
+            <summary>
+            Parses the expression whose content starts at <paramref name="start"/>.
+            </summary>
+            <param name="template">The whole template.</param>
+            <param name="start">Position right after the opening braces.</param>
+            <param name="stepReferences">Receives the steps the expression refers to, with the field it reads.</param>
+            <param name="end">Position right after the closing braces.</param>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.Expressions.ExpressionTemplate">
+            <summary>
+            A text with <c>{{ … }}</c> expressions.
+            </summary>
+            <remarks>
+            <para>A template that is exactly one expression evaluates to that expression's value with its JSON type. Otherwise the
+            results are put into the text.</para>
+            <para><c>{{secret:name}}</c> is not an expression: it stays in the text as it is and is resolved at dispatch.</para>
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.Expressions.ExpressionTemplate.MaxLength">
+            <summary>
+            Longest accepted template.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.Expressions.ExpressionTemplate.MaxSteps">
+            <summary>
+            Evaluation steps one template may take.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.Expressions.ExpressionTemplate.MaxResultBytes">
+            <summary>
+            Largest result, in bytes.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.Expressions.ExpressionTemplate.StepKeys">
+            <summary>
+            Keys of the steps the template refers to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.Expressions.ExpressionTemplate.StepReferences">
+            <summary>
+            The steps the template refers to, with the field it reads: <c>result</c>, <c>status</c> or <c>error</c>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.Expressions.ExpressionTemplate.IsSingleExpression">
+            <summary>
+            Whether the template is exactly one expression, so that it evaluates to that expression's value.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.Expressions.ExpressionTemplate.HasExpressions">
+            <summary>
+            Whether the template holds any expression. Secret references do not count.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.ExpressionTemplate.Parse(System.String)">
+            <summary>
+            Parses a template.
+            </summary>
+            <exception cref="T:Milvaion.Application.Workflows.Expressions.ExpressionException">An expression in it is malformed.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.Expressions.ExpressionTemplate.Evaluate(System.Text.Json.JsonElement,System.Nullable{System.DateTimeOffset})">
+            <summary>
+            Evaluates the template.
+            </summary>
+            <param name="context">Object with <c>input</c>, <c>steps</c> (by key, each with <c>result</c>, <c>status</c> and <c>error</c>), <c>run</c> and, inside a ForEach, <c>item</c> and <c>index</c>.</param>
+            <param name="now">What <c>now()</c> returns. Null means the current time.</param>
+            <returns>The value; null for a JSON null.</returns>
+            <exception cref="T:Milvaion.Application.Workflows.Expressions.ExpressionException">The template cannot be evaluated.</exception>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.JobDataOverride">
+            <summary>
+            A JSON object merged over a job's data: a step's job data override, or the job data sent for a step when the run was
+            triggered.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.JobDataOverride.IsValid(System.String)">
+            <summary>
+            Whether the override is empty or a JSON object.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.JobDataOverride.Merge(System.String,System.String,System.String)">
+            <summary>
+            Merges <paramref name="jobDataOverride"/> on top of <paramref name="jobData"/>. Its top-level properties replace
+            those of the job data. An empty override returns the job data as it is.
+            </summary>
+            <param name="jobData">Job data.</param>
+            <param name="jobDataOverride">The override.</param>
+            <param name="name">What the override is called in the message.</param>
+            <exception cref="T:System.FormatException">The override or the job data is not a JSON object. The message does not hold the data.</exception>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.MappedSecretGuard">
+            <summary>
+            Keeps data that comes out of a step from bringing secret references into the job data of another step.
+            </summary>
+            <remarks>
+            References are resolved in the final job data at dispatch, so a <c>{{secret:name}}</c> returned by a job would be
+            resolved like one written by the workflow's author. Only the author may write one. The messages never hold the value.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.MappedSecretGuard.CheckValue(System.Text.Json.Nodes.JsonNode,System.String)">
+            <summary>
+            Rejects a mapped value with a reference in any of its texts or property names.
+            </summary>
+            <param name="value">Mapped value.</param>
+            <param name="mapping">The mapping, for the message.</param>
+            <exception cref="T:System.FormatException">The value contains a secret reference.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.MappedSecretGuard.CheckJobData(System.String,System.String)">
+            <summary>
+            Rejects job data in which the mappings created a reference, for example out of a mapped value and the text around it.
+            </summary>
+            <param name="before">Job data before the mappings, serialized the same way as <paramref name="after"/>.</param>
+            <param name="after">Job data after the mappings.</param>
+            <exception cref="T:System.FormatException">There is a reference in <paramref name="after"/> that is not in <paramref name="before"/>.</exception>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.StepDataMapping">
+            <summary>
+            One data mapping of a step, stored as <c>"[stepId:]sourcePath": "targetPath"</c>.
+            </summary>
+            <param name="StepRef">The step to read from, or null to read from the parent steps.</param>
+            <param name="SourcePath">Path into the source step's result, or <c>*</c> for the whole result.</param>
+            <param name="TargetPath">Path in the job data to write to.</param>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.StepDataMapping.#ctor(System.String,System.String,System.String)">
+            <summary>
+            One data mapping of a step, stored as <c>"[stepId:]sourcePath": "targetPath"</c>.
+            </summary>
+            <param name="StepRef">The step to read from, or null to read from the parent steps.</param>
+            <param name="SourcePath">Path into the source step's result, or <c>*</c> for the whole result.</param>
+            <param name="TargetPath">Path in the job data to write to.</param>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.StepDataMapping.StepRef">
+            <summary>The step to read from, or null to read from the parent steps.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.StepDataMapping.SourcePath">
+            <summary>Path into the source step's result, or <c>*</c> for the whole result.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.StepDataMapping.TargetPath">
+            <summary>Path in the job data to write to.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.StepDataMapping.WholeResult">
+            <summary>
+            Source path that maps the whole result.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.StepDataMapping.Parse(System.String)">
+            <summary>
+            Parses a step's data mappings.
+            </summary>
+            <exception cref="T:System.FormatException">The mappings are malformed.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.StepDataMapping.Apply(System.String,System.String,System.Collections.Generic.List{System.Guid},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence})">
+            <summary>
+            Writes the mapped values of the source steps into <paramref name="jobData"/>.
+            </summary>
+            <param name="jobData">Job data to write into.</param>
+            <param name="dataMappings">The step's data mappings.</param>
+            <param name="parentIds">Closest upstream task steps, in edge order; the source of a mapping without a step id.</param>
+            <param name="stepOccurrences">The run's step occurrences.</param>
+            <exception cref="T:System.FormatException">A mapping is malformed or its value cannot be read.</exception>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowDefinitionRules">
+            <summary>
+            Checks of a workflow definition that are made when it is saved.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowDefinitionRules.Validate(System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto},System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowEdgeDto})">
+            <summary>
+            Validates keys, configuration, input, policies and ports of the steps.
+            </summary>
+            <returns>One message per problem, naming the step and the field.</returns>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowDefinitionRules.ReadCondition(System.Text.Json.Nodes.JsonNode,System.String)">
+            <summary>
+            The condition of a node: a text that is exactly one expression.
+            </summary>
+            <exception cref="T:System.FormatException">There is none, or it is malformed.</exception>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowStepData">
+            <summary>
+            What an expression can read of a step.
+            </summary>
+            <param name="Status">Step status.</param>
+            <param name="Result">What the step returned: JSON, or any other text.</param>
+            <param name="Error">Why it failed.</param>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowStepData.#ctor(System.Nullable{Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStepStatus},System.String,System.String)">
+            <summary>
+            What an expression can read of a step.
+            </summary>
+            <param name="Status">Step status.</param>
+            <param name="Result">What the step returned: JSON, or any other text.</param>
+            <param name="Error">Why it failed.</param>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowStepData.Status">
+            <summary>Step status.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowStepData.Result">
+            <summary>What the step returned: JSON, or any other text.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowStepData.Error">
+            <summary>Why it failed.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowExpressionContext">
+            <summary>
+            The data expressions of a run are evaluated against.
+            </summary>
+            <param name="runId">Id of the run.</param>
+            <param name="startedAt">When the run started.</param>
+            <param name="steps">Data of a step by its key; null for a key that does not exist.</param>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowExpressionContext.#ctor(System.Guid,System.Nullable{System.DateTime},System.Func{System.String,Milvaion.Application.Workflows.WorkflowStepData})">
+            <summary>
+            The data expressions of a run are evaluated against.
+            </summary>
+            <param name="runId">Id of the run.</param>
+            <param name="startedAt">When the run started.</param>
+            <param name="steps">Data of a step by its key; null for a key that does not exist.</param>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowExpressionContext.For(Milvaion.Application.Workflows.Expressions.ExpressionTemplate)">
+            <summary>
+            The context for a template, with the steps it refers to.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowGraph">
+            <summary>
+            Questions about the shape of a workflow.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowGraph.GetUpstreamTasks(System.Guid,System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition})">
+            <summary>
+            The closest Task steps before a step, in edge order. Other nodes have no result of their own, so they are looked
+            through.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowJson">
+            <summary>
+            JSON settings of the database. Version 1 workflow definitions are upgraded when they are read.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowJson.StorageOptions">
+            <summary>
+            The options JSON columns are read and written with.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowJsonPath">
+            <summary>
+            Dot separated paths (<c>item.name</c>, <c>$.item.name</c>) used by condition clauses and data mappings.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowJsonPath.IsValid(System.String)">
+            <summary>
+            Whether the path names at least one property and has no empty segment.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowJsonPath.TryGetValue(System.Text.Json.Nodes.JsonNode,System.String,System.Text.Json.Nodes.JsonNode@)">
+            <summary>
+            Reads the value at <paramref name="path"/>. Property names match exactly first, then ignoring case.
+            </summary>
+            <returns>false when the path does not exist; a JSON null at the path is found, with a null value.</returns>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowJsonPath.SetValue(System.Text.Json.Nodes.JsonObject,System.String,System.Text.Json.Nodes.JsonNode)">
+            <summary>
+            Writes a value at <paramref name="path"/>, creating the objects on the way.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowTaskState">
+            <summary>
+            State of a Task step of a run.
+            </summary>
+            <param name="Status">Step status.</param>
+            <param name="EndTime">When it ended.</param>
+            <param name="Result">What it returned.</param>
+            <param name="Error">Why it failed.</param>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowTaskState.#ctor(System.Nullable{Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStepStatus},System.Nullable{System.DateTime},System.String,System.String)">
+            <summary>
+            State of a Task step of a run.
+            </summary>
+            <param name="Status">Step status.</param>
+            <param name="EndTime">When it ended.</param>
+            <param name="Result">What it returned.</param>
+            <param name="Error">Why it failed.</param>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowTaskState.Status">
+            <summary>Step status.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowTaskState.EndTime">
+            <summary>When it ended.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowTaskState.Result">
+            <summary>What it returned.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowTaskState.Error">
+            <summary>Why it failed.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowNodeOutcome">
+            <summary>
+            Where a node of a run stands.
+            </summary>
+            <param name="Status">Status.</param>
+            <param name="Port">The output port a completed node took.</param>
+            <param name="At">When it got there.</param>
+            <param name="Blocked">It was skipped because a step it depends on failed.</param>
+            <param name="Error">Why it failed.</param>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowNodeOutcome.#ctor(Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStepStatus,System.String,System.Nullable{System.DateTime},System.Boolean,System.String)">
+            <summary>
+            Where a node of a run stands.
+            </summary>
+            <param name="Status">Status.</param>
+            <param name="Port">The output port a completed node took.</param>
+            <param name="At">When it got there.</param>
+            <param name="Blocked">It was skipped because a step it depends on failed.</param>
+            <param name="Error">Why it failed.</param>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowNodeOutcome.Status">
+            <summary>Status.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowNodeOutcome.Port">
+            <summary>The output port a completed node took.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowNodeOutcome.At">
+            <summary>When it got there.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowNodeOutcome.Blocked">
+            <summary>It was skipped because a step it depends on failed.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowNodeOutcome.Error">
+            <summary>Why it failed.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowRunPlan">
+            <summary>
+            What a run can do next.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowRunPlan.Nodes">
+            <summary>
+            Nodes that run no job (Condition, Switch, Merge, Delay).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowRunPlan.Ready">
+            <summary>
+            Pending Task steps that can start.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowRunPlan.Skipped">
+            <summary>
+            Pending Task steps that will never start, with the reason.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowRunPlan.HandledFailures">
+            <summary>
+            Failed Task steps whose <c>error</c> port is connected.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowRunPlan.WaitingUntil">
+            <summary>
+            When the next Delay node is due; null when none is waiting.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowRunPlanner">
+            <summary>
+            Works out what a run can do next from its definition and the states of its Task steps.
+            </summary>
+            <remarks>
+            Has no state and no side effects: the same input gives the same plan, so it can be called on every change of a run. For
+            that reason the expressions of a node are evaluated with the time the node became ready as <c>now()</c>.
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.SuccessPort">
+            <summary>Output port of a Task step that completed.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.ErrorPort">
+            <summary>Output port of a Task step that failed.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.OutPort">
+            <summary>Output port of Merge and Delay nodes.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.DefaultPort">
+            <summary>Output port of a Switch node when no case matches.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.Plan(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvaion.Application.Workflows.WorkflowTaskState},System.DateTime)">
+            <summary>
+            Plans a run.
+            </summary>
+            <param name="runId">Id of the run.</param>
+            <param name="startedAt">When the run started.</param>
+            <param name="steps">Steps of the run's version of the workflow.</param>
+            <param name="edges">Edges of the run's version of the workflow.</param>
+            <param name="tasks">States of the Task steps. A failed step that will be retried must not be Failed here.</param>
+            <param name="now">Current time (UTC).</param>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.CreateContext(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvaion.Application.Workflows.WorkflowTaskState},System.Func{System.Guid,System.Nullable{Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStepStatus}})">
+            <summary>
+            What expressions of a run can read.
+            </summary>
+            <param name="runId">Id of the run.</param>
+            <param name="startedAt">When the run started.</param>
+            <param name="steps">Steps of the run's version of the workflow.</param>
+            <param name="tasks">States of the Task steps.</param>
+            <param name="nodeStatus">Status of a node that runs no job.</param>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.ChecksFailureOf(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition,System.String)">
+            <summary>
+            Whether the node is a condition that reads the status or the error of the step with <paramref name="key"/>. Such a
+            condition handles the failure of that step.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.ResolveInput(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition)">
+            <summary>
+            What the incoming edges of a step add up to, and since when.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.ReadMergeCount(System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            How many branches a Merge node waits for; null when it waits for all of them.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowStepKey">
+            <summary>
+            The name expressions use for a step.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowStepKey.Pattern">
+            <remarks>
+            Pattern:<br/>
+            <code>\A[a-z][a-z0-9_]{0,49}\z</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match a character in the set [a-z].<br/>
+            ○ Match a character in the set [0-9_a-z] atomically at most 49 times.<br/>
+            ○ Match if at the end of the string.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowStepKey.IsValid(System.String)">
+            <summary>
+            Whether a key is well formed.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowStepKey.Create(System.String,System.Collections.Generic.HashSet{System.String})">
+            <summary>
+            Makes a key out of a step name that is not in <paramref name="taken"/>, and adds it there.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowStepRetry">
+            <summary>
+            Whether and when a failed step is run again.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowStepRetry.PublishFailedError">
+            <summary>
+            Error of a step that could not be handed to the message broker.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowStepRetry.PermanentFailure">
+            <remarks>
+            Pattern:<br/>
+            <code>\A(\[PERMANENT FAILURE\]|Type: \S*Permanent(Job)?(Exception|Error)\s)</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ 1st capture group.<br/>
+                ○ Match with 2 alternative expressions, atomically.<br/>
+                    ○ Match the string "[PERMANENT FAILURE]".<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match the string "Type: ".<br/>
+                        ○ Match any character other than a whitespace character greedily any number of times.<br/>
+                        ○ Match the string "Permanent".<br/>
+                        ○ Optional (greedy).<br/>
+                            ○ 2nd capture group.<br/>
+                                ○ Match the string "Job".<br/>
+                        ○ 3rd capture group.<br/>
+                            ○ Match 'E'.<br/>
+                            ○ Match with 2 alternative expressions.<br/>
+                                ○ Match the string "xception".<br/>
+                                ○ Match the string "rror".<br/>
+                        ○ Match a whitespace character.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowStepRetry.ShouldRetry(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepPolicy,System.Int32,System.Int32,Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.String)">
+            <summary>
+            Whether the engine runs a failed step again.
+            </summary>
+            <param name="policy">The step's policy; null when it has none.</param>
+            <param name="maxStepRetries">The workflow's retries, for steps without a policy.</param>
+            <param name="retryCount">Retries made so far.</param>
+            <param name="status">How the last attempt ended.</param>
+            <param name="error">Why the last attempt failed.</param>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowStepRetry.GetBackoff(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepPolicy,System.Int32)">
+            <summary>
+            How long to wait before the next attempt.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowTemplates">
+            <summary>
+            Expressions in the <c>Input</c> and <c>Config</c> of a step.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowTemplates.Find(System.Text.Json.Nodes.JsonNode,System.String)">
+            <summary>
+            The templates in all texts of a JSON value, with where they are.
+            </summary>
+            <param name="node">Value to look through.</param>
+            <param name="path">Where the value is, for messages.</param>
+            <exception cref="T:System.FormatException">A template is malformed. The message says where.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowTemplates.Evaluate(System.Text.Json.Nodes.JsonNode,System.String,Milvaion.Application.Workflows.WorkflowExpressionContext,System.DateTimeOffset)">
+            <summary>
+            The value with every template in it evaluated. Property names are kept as they are.
+            </summary>
+            <param name="node">Value to evaluate.</param>
+            <param name="path">Where the value is, for messages.</param>
+            <param name="context">Data of the run.</param>
+            <param name="now">What <c>now()</c> returns.</param>
+            <exception cref="T:System.FormatException">A template is malformed or cannot be evaluated. The message says where.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowTemplates.Evaluate(Milvaion.Application.Workflows.Expressions.ExpressionTemplate,System.String,Milvaion.Application.Workflows.WorkflowExpressionContext,System.DateTimeOffset)">
+            <summary>
+            The value of one template.
+            </summary>
+            <exception cref="T:System.FormatException">The template cannot be evaluated. The message says where.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowTemplates.ApplyInput(System.String,System.Text.Json.Nodes.JsonNode,Milvaion.Application.Workflows.WorkflowExpressionContext,System.DateTimeOffset)">
+            <summary>
+            Evaluates a step's input and merges it over the job's data. Objects are merged; everything else is replaced.
+            </summary>
+            <exception cref="T:System.FormatException">The input or the job data is not a JSON object, or the input cannot be evaluated.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowTemplates.Parse(System.String,System.String)">
+            <summary>
+            Parses one template.
+            </summary>
+            <exception cref="T:System.FormatException">The template is malformed. The message says where.</exception>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowUpgrader">
+            <summary>
+            Upgrades version 1 workflow definitions (condition clauses, data mappings, job data overrides) to version 2.
+            </summary>
+            <remarks>
+            Runs on every read of a version 1 definition, so it gives the same result each time and never throws. What cannot be
+            converted is kept in a form that fails the step when it runs, as it did in version 1.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowUpgrader.Upgrade(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition)">
+            <summary>
+            Upgrades a definition in place. Does nothing when it is current.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowUpgrader.Upgrade(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowSnapshot)">
+            <summary>
+            Upgrades a stored version of a workflow in place. Does nothing when it is current.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowUpgrader.HasVersion1Input(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition)">
+            <summary>
+            Whether the step still runs with its version 1 data mappings and job data override.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowUpgrader.KeepVersion1Input(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition})">
+            <summary>
+            Keeps the version 1 input of the steps of an edited definition, for those whose input and parents were not edited.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowUpgrader.ToDefinition(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowSnapshot)">
+            <summary>
+            The definition a stored version of a workflow holds.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowUpgrader.ToSnapshot(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition,System.Guid)">
+            <summary>
+            A step as it is stored in a workflow version.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowUpgrader.ToSnapshot(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition,System.Guid)">
+            <summary>
+            An edge as it is stored in a workflow version.
+            </summary>
+        </member>
         <member name="T:System.Text.RegularExpressions.Generated.NamePattern_0">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the NamePattern method.</summary>
         </member>
@@ -15593,6 +16567,70 @@
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
         <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_4.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_5">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the Pattern method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Pattern_5.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_5.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_5.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_5.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_5.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_5.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_5.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_5.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_6">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the PermanentFailure method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.PermanentFailure_6.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_6.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_6.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_6.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_6.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_6.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_6.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_6.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>

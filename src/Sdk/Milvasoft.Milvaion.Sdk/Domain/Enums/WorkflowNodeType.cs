@@ -18,5 +18,15 @@ public enum WorkflowNodeType
     /// <summary>
     /// Merge node that joins multiple branches.
     /// </summary>
-    Merge
+    Merge,
+
+    /// <summary>
+    /// Decision node with any number of ports: the first case whose expression is true.
+    /// </summary>
+    Switch,
+
+    /// <summary>
+    /// Waits for a time or until a date.
+    /// </summary>
+    Delay
 }

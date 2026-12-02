@@ -1,6 +1,7 @@
 using Milvaion.Application.Features.Workflows.CreateWorkflow;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Types.Structs;
+using System.Text.Json.Nodes;
 
 namespace Milvaion.Application.Features.Workflows.UpdateWorkflow;
 
@@ -81,4 +82,14 @@ public record UpdateWorkflowCommand : ICommand<Guid>
     /// <see cref="Steps"/> must be sent as well.
     /// </summary>
     public UpdateProperty<List<CreateWorkflowEdgeDto>> Edges { get; set; }
+
+    /// <summary>
+    /// JSON Schema of the run input.
+    /// </summary>
+    public UpdateProperty<JsonObject> InputSchema { get; set; }
+
+    /// <summary>
+    /// Notes on the canvas.
+    /// </summary>
+    public UpdateProperty<JsonArray> Notes { get; set; }
 }

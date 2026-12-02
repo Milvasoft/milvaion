@@ -199,13 +199,13 @@ If the body is not valid JSON, reject the message without requeue (`basic.nack`,
 | Interrupted by the worker shutting down | none | nack with requeue, so the job runs again |
 | Failure, retries left | none, the occurrence stays `Running` | republish for retry, then ack |
 | Failure, no retries left | `Failed` (3), with `exception` | publish to the DLQ, then ack |
-| Permanent failure | `Failed` (3), with `exception` | publish to the DLQ, then ack |
+| Permanent failure | `Failed` (3), with `exception` prefixed with `[PERMANENT FAILURE] ` | publish to the DLQ, then ack |
 
 `result` is a string. A structured result is serialized to JSON. If the handler returns nothing, send `Job {name} completed successfully`.
 
 ### Retries
 
-The default `MaxRetries` is 3 and the default `BaseRetryDelaySeconds` is 5. A failure with `retryCount < MaxRetries` is retried as follows:
+The default `MaxRetries` is 3 and the default `BaseRetryDelaySeconds` is 5. When the job body has `maxWorkerRetries`, `MaxRetries` is at most that number; it is `0` for a workflow step with a policy, whose retries the workflow engine makes. The field is absent otherwise, and older API versions never send it. A failure with `retryCount < MaxRetries` is retried as follows:
 
 1. Publish a `Warning` log with the category `Retry`, for example `Job failed (attempt 1/3). Retrying in 5s...`.
 2. Wait `BaseRetryDelaySeconds * 2^retryCount` seconds. Keep sending job heartbeats during the wait, and do not ack the original message yet. If the worker dies during the wait, the broker redelivers the job.
@@ -235,7 +235,7 @@ Publish to exchange `dlx_scheduled_jobs` with routing key `failed_jobs`, using t
 }
 ```
 
-Prefix the exception of a permanent failure with `[PERMANENT FAILURE] `. The API creates a failed occurrence record from this message.
+Prefix the exception of a permanent failure with `[PERMANENT FAILURE] `, here and in the status update: the workflow engine does not retry a step that failed with it. The API creates a failed occurrence record from this message.
 
 ## Status updates
 

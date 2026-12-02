@@ -10,6 +10,7 @@ using Milvaion.Application.Features.Workflows.GetWorkflowDetail;
 using Milvaion.Application.Features.Workflows.GetWorkflowList;
 using Milvaion.Application.Features.Workflows.GetWorkflowRunDetail;
 using Milvaion.Application.Features.Workflows.GetWorkflowRunList;
+using Milvaion.Application.Features.Workflows.PreviewExpression;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
 using Milvaion.Application.Features.Workflows.UpdateWorkflow;
 using Milvaion.Application.Utils.Attributes;
@@ -98,4 +99,11 @@ public class WorkflowsController(IMediator mediator) : ControllerBase
     [Auth(PermissionCatalog.WorkflowManagement.Detail)]
     [HttpGet("runs/run")]
     public Task<Response<WorkflowRunDetailDto>> GetWorkflowRunDetailAsync([FromQuery] GetWorkflowRunDetailQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Evaluates an expression template against sample data.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Detail)]
+    [HttpPost("expressions/preview")]
+    public Task<Response<ExpressionPreviewDto>> PreviewExpressionAsync(PreviewExpressionQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 }

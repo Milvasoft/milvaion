@@ -1,0 +1,24 @@
+/**
+ * React Flow keeps what it measured about a node on the node object itself. Nodes rebuilt from
+ * the workflow definition do not have it, and without it React Flow drops the node's handles and
+ * measures again, so its edges disappear for a moment. This carries the measurement over.
+ *
+ * @param {object[]} next Nodes just built from the definition.
+ * @param {object[]} previous Nodes currently on the canvas.
+ */
+export function keepNodeState(next, previous) {
+  const byId = new Map(previous.map(node => [node.id, node]))
+
+  return next.map(node => {
+    const known = byId.get(node.id)
+
+    if (!known || known.type !== node.type) return node
+
+    const kept = known.measured ? { measured: known.measured } : {}
+
+    // A node in the middle of a drag keeps the place the pointer has it in.
+    if (known.dragging) Object.assign(kept, { dragging: true, position: known.position })
+
+    return { ...node, ...kept }
+  })
+}

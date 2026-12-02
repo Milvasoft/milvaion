@@ -47,20 +47,6 @@
   color: white;
 }
 
-.create-workflow-btn--builder {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  color: var(--text-secondary);
-}
-
-.create-workflow-btn--builder:hover {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
-  border-color: var(--accent-color);
-  box-shadow: none;
-  transform: none;
-}
-
 .count-badge {
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);

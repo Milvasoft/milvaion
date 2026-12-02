@@ -1,5 +1,6 @@
 using Cronos;
 using FluentValidation;
+using Milvaion.Application.Workflows;
 
 namespace Milvaion.Application.Features.Workflows.UpdateWorkflow;
 
@@ -80,6 +81,14 @@ public sealed class UpdateWorkflowCommandValidator : AbstractValidator<UpdateWor
                     .NotEmpty()
                     .When(s => s.NodeType == WorkflowNodeType.Task)
                     .WithMessage("Task nodes must have a JobId.");
+            })
+            .When(x => x.Steps.IsUpdated);
+
+        RuleFor(x => x.Steps.Value)
+            .Custom((steps, context) =>
+            {
+                foreach (var error in WorkflowDefinitionRules.Validate(steps, context.InstanceToValidate.Edges.Value))
+                    context.AddFailure(error);
             })
             .When(x => x.Steps.IsUpdated);
     }

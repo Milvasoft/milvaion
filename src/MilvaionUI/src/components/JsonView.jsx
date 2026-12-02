@@ -1,5 +1,6 @@
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useDeferredValue } from 'react'
 import Icon from './Icon'
+import { VirtualTree, VirtualText } from './JsonVirtual'
 import './JsonView.css'
 
  
@@ -51,7 +52,8 @@ import './JsonView.css'
  *   - copy the whole document, or one value, or the path to a field - the last is what
  *     gets pasted into a bug report
  *   - a raw view, because sometimes the exact bytes are the question
- *   - long arrays rendered in pages rather than all at once
+ *   - long arrays rendered in pages rather than all at once, and large documents rendered
+ *     only as far as they are on screen
  *
  * ── Write ──
  *
@@ -75,6 +77,12 @@ import './JsonView.css'
 
 /** How many children of one array or object are rendered before "show more". */
 const _pageSize = 100
+
+/**
+ * Documents longer than this, in characters, are read through the virtualized views: only the
+ * rows on screen are rendered, and large arrays and objects open in chunks.
+ */
+const _largeDocument = 100_000
 
 /** Depth to which the tree is open on first render. */
 const _initialDepth = 2
@@ -416,7 +424,8 @@ function JsonView({
     }
   }, [])
 
-  const search = term.trim().toLowerCase()
+  // Deferred so that typing stays responsive while a large document is searched.
+  const search = useDeferredValue(term.trim().toLowerCase())
 
   const hits = useMemo(() => {
     if (!search || !parsed.ok) return 0
@@ -474,6 +483,7 @@ function JsonView({
   const text = typeof data === 'string' ? data : parsed.raw
   const hasText = !!text && text.trim() !== ''
   const secretCount = countSecretReferences(text)
+  const isLarge = parsed.raw.length > _largeDocument
 
   /*
    * Collapsed, this is a single line rather than a panel.
@@ -668,6 +678,10 @@ function JsonView({
           spellCheck={false}
           onChange={e => emit(e.target.value)}
         />
+      ) : isLarge ? (
+        showing === VIEWS.tree
+          ? <VirtualTree value={parsed.value} term={search} maxHeight={maxHeight} onCopy={copy} Scalar={Scalar} Highlight={Highlight} />
+          : <VirtualText text={parsed.ok ? parsed.raw : text} maxHeight={maxHeight} />
       ) : (
       <div className="mvj-body" style={{ maxHeight }}>
         {showing === VIEWS.tree ? (
