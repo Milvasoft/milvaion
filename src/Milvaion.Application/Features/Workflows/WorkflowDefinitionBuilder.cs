@@ -42,6 +42,7 @@ public static class WorkflowDefinitionBuilder
                 Order = step.Order,
                 Config = step.Config,
                 Input = isTask ? step.Input : null,
+                Policy = isTask ? step.Policy : null,
                 DelaySeconds = step.DelaySeconds,
                 PositionX = step.PositionX,
                 PositionY = step.PositionY,
@@ -57,7 +58,7 @@ public static class WorkflowDefinitionBuilder
             {
                 SourceStepId = sourceId,
                 TargetStepId = targetId,
-                SourcePort = string.IsNullOrWhiteSpace(edge.SourcePort) ? null : edge.SourcePort,
+                SourcePort = string.IsNullOrWhiteSpace(edge.SourcePort) ? null : edge.SourcePort.Trim(),
                 TargetPort = edge.TargetPort,
                 Label = edge.Label,
                 Order = edge.Order,

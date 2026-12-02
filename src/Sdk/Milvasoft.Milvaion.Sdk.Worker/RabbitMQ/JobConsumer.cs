@@ -936,6 +936,9 @@ public class JobConsumer : BackgroundService
                     baseDelaySeconds = retryConfig.BaseRetryDelaySeconds;
                 }
 
+                if (job.MaxWorkerRetries is int limit)
+                    maxRetries = Math.Min(maxRetries, limit);
+
                 if (retryCount < maxRetries)
                 {
                     // Retry: Republish to main queue with incremented retry count
@@ -1072,7 +1075,8 @@ public class JobConsumer : BackgroundService
                     }
                     catch { /* Ignore log failure */ }
 
-                    await PublishFinalStatusAndFinalizeAsync(correlationId, job.Id, result, logger);
+                    // The workflow engine recognises a permanent failure by the prefix and does not retry the step.
+                    await PublishFinalStatusAndFinalizeAsync(correlationId, job.Id, result with { Exception = $"[PERMANENT FAILURE] {result.Exception}" }, logger);
                 }
 
                 // Publish to DLQ

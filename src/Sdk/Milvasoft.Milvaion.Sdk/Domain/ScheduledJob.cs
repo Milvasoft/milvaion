@@ -186,6 +186,14 @@ public class ScheduledJob : AuditableEntity<Guid>, IProjectScoped
     public int? ExecutionTimeoutSeconds { get; set; }
 
     /// <summary>
+    /// Only in the message to a worker: the most retries the worker may make itself. 0 when the workflow engine owns the
+    /// retries of the step. Null leaves it to the worker's own configuration.
+    /// </summary>
+    [NotMapped]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? MaxWorkerRetries { get; set; }
+
+    /// <summary>
     /// Indicates whether this job is from an external scheduler (Quartz, Hangfire, etc.).
     /// External jobs are not dispatched by Milvaion - they only report their occurrences for monitoring.
     /// </summary>

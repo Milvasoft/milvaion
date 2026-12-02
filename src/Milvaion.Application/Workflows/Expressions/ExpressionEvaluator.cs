@@ -694,10 +694,20 @@ internal sealed class ExpressionEvaluator(JsonElement context, DateTimeOffset no
             : throw new ExpressionException("The text is not a number.", position);
     }
 
-    private static DateTimeOffset ParseDate(object value, int position)
-        => value is string text && DateTimeOffset.TryParseExact(text, _dateFormats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var date)
-            ? date
-            : throw new ExpressionException("Expected an ISO 8601 date.", position);
+    /// <summary>
+    /// Whether a text is a date the date functions accept.
+    /// </summary>
+    public static bool IsDate(string text) => TryParseDate(text, out _);
+
+    /// <summary>
+    /// Reads an ISO 8601 date. One without an offset is in UTC.
+    /// </summary>
+    /// <exception cref="ExpressionException">It is not a date.</exception>
+    public static DateTimeOffset ParseDate(object value, int position)
+        => value is string text && TryParseDate(text, out var date) ? date : throw new ExpressionException("Expected an ISO 8601 date.", position);
+
+    private static bool TryParseDate(string text, out DateTimeOffset date)
+        => DateTimeOffset.TryParseExact(text, _dateFormats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out date);
 
     private string FormatDate(DateTimeOffset date, string format, int position)
     {

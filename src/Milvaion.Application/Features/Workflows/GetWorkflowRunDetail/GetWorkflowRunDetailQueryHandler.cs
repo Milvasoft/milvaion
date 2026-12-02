@@ -123,6 +123,7 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
                 Key = s.Key,
                 Config = s.Config,
                 Input = s.Input,
+                Policy = s.Policy,
                 PositionX = s.PositionX,
                 PositionY = s.PositionY,
             }).OrderBy(s => s.Order).ToList() ?? [],

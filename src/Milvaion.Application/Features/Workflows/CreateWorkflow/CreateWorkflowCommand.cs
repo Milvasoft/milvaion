@@ -113,6 +113,8 @@ public class CreateWorkflowStepDto
 
     /// <summary>
     /// Node configuration; its shape depends on <see cref="NodeType"/>. Condition: { "expression": "{{ ... }}" }.
+    /// Switch: { "cases": [ { "port": "name", "expression": "{{ ... }}" } ] }. Merge: { "mode": "all", "any" or "count", "count": 2 }.
+    /// Delay: { "seconds": 60 } or { "until": "{{ ... }}" }.
     /// </summary>
     public JsonObject Config { get; set; }
 
@@ -120,6 +122,11 @@ public class CreateWorkflowStepDto
     /// Task steps: job data merged over the job's own data. Texts in it may hold {{ ... }} expressions.
     /// </summary>
     public JsonNode Input { get; set; }
+
+    /// <summary>
+    /// Task steps: how the step is retried and how long it may run.
+    /// </summary>
+    public WorkflowStepPolicy Policy { get; set; }
 
     /// <summary>
     /// Delay in seconds.

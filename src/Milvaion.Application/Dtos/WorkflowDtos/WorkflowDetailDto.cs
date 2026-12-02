@@ -158,6 +158,11 @@ public class WorkflowStepDto
     public JsonNode Input { get; set; }
 
     /// <summary>
+    /// How the step is retried and how long it may run.
+    /// </summary>
+    public WorkflowStepPolicy Policy { get; set; }
+
+    /// <summary>
     /// Delay in seconds before executing.
     /// </summary>
     public int DelaySeconds { get; set; }

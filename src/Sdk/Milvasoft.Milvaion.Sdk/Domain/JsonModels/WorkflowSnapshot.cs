@@ -105,6 +105,12 @@ public class WorkflowStepSnapshot
     public JsonNode Input { get; set; }
 
     /// <summary>
+    /// How a Task step is retried and how long it may run. Null uses the workflow's retries and the job's time limit.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WorkflowStepPolicy Policy { get; set; }
+
+    /// <summary>
     /// Version 1 only. Upgraded to <see cref="Config"/> on read.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

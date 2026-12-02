@@ -26,15 +26,17 @@ A workflow is a named, versionable pipeline made up of:
 
 ### Node Types
 
-Every step in a workflow is one of three node types:
+Every step in a workflow is one of these node types:
 
 | Type | Description |
 |------|-------------|
 | **Task** |  Dispatches a scheduled job. This is the primary building block. |
 | **Condition** |  Evaluates an expression and routes execution through a `true` or `false` port. Does not run a job. |
-| **Merge** | Waits for all incoming branches to complete before allowing downstream steps to proceed. Does not run a job. |
+| **Switch** | Routes execution through the port of the first case whose expression is true, or `default`. Does not run a job. |
+| **Merge** | Joins branches: waits for all of them, for any of them, or for a number of them. Does not run a job. |
+| **Delay** | Waits for a number of seconds or until a date. Does not run a job. |
 
-> **Condition** and **Merge** are *virtual nodes* — they control flow without dispatching any job.
+> **Condition**, **Switch**, **Merge** and **Delay** are *virtual nodes* — they control flow without dispatching any job.
 
 ### Edges and Ports
 
@@ -47,7 +49,16 @@ Condition ──── true  ────► Step B
            └── false ────► Step C         (conditional)
 ```
 
-Condition node outputs are named ports: `true` and `false`. Connect downstream steps to the appropriate port in the Workflow Builder.
+| Node | Ports |
+|------|-------|
+| Task | `success`, `error` |
+| Condition | `true`, `false` |
+| Switch | one per case, `default` |
+| Merge, Delay | `out` |
+
+An edge without a port follows `success` on a Task, and any outcome of the other nodes. A port that does not exist is rejected on save.
+
+A step whose incoming edges all come from branches that were not taken is skipped, and so is everything after it, up to a step that another branch also leads to.
 
 ### Runs
 
@@ -81,9 +92,11 @@ When creating or editing a workflow, the following settings are available:
 | Strategy | Behavior |
 |----------|----------|
 | **Stop on First Failure** | The entire workflow stops when any step fails. Running steps are cancelled, pending steps are skipped and the run is `Failed`. |
-| **Continue on Failure** | Independent parallel branches keep running. Only steps that depend on the failed step, directly or through other steps, are skipped. That includes a Merge node with a failed branch. |
+| **Continue on Failure** | Independent parallel branches keep running. Only steps that depend on the failed step, directly or through other steps, are skipped. That includes a Merge node with a failed branch, unless it waits for any or a number of branches and has enough without it. |
 
-With both strategies a step has failed once its **Max Step Retries** are used up.
+With both strategies a step has failed once its retries are used up: those of its [policy](#step-policy), or the workflow's **Max Step Retries**.
+
+An edge from a step's `error` port handles its failure, with either strategy: the run goes on along that edge, the steps after `success` are skipped, and the run does not fail because of this step.
 
 With **Continue on Failure**, a Condition node right after a step can handle its failure: if the expression reads that step's `status` or `error` (for example `{{ steps.load.status == 'Failed' }}`), the condition is evaluated and routes to its `true` or `false` port instead of being skipped.
 
@@ -131,6 +144,28 @@ Input is checked when the workflow is saved: it must be an object, every express
 
 ---
 
+## Step Policy
+
+A Task step may have a policy:
+
+```json
+{ "maxAttempts": 5, "backoff": "exponential", "backoffSeconds": 10, "maxBackoffSeconds": 300, "timeoutSeconds": 60, "retryOn": "any" }
+```
+
+| Field | Description |
+|-------|-------------|
+| `maxAttempts` | Attempts, the first one included (1 to 100) |
+| `backoff` | `fixed`, or `exponential`: doubles every time |
+| `backoffSeconds` | Wait before the second attempt. 0 = none |
+| `maxBackoffSeconds` | Longest wait of an exponential backoff (at most 7 days) |
+| `timeoutSeconds` | Time limit of one attempt. Empty uses the job's |
+| `retryOn` | `any`, or `transient`: timeouts, lost workers and failed dispatches only |
+
+- With a policy the engine owns the retries and the workflow's **Max Step Retries** does not apply. The .NET worker makes no retries of its own for the step; workers in other languages still make theirs.
+- A permanent job error (`PermanentJobException` and its equivalents) is never retried, with or without a policy.
+
+---
+
 ## Condition Nodes
 
 A Condition node has one expression in its configuration and routes execution through its `true` or `false` port:
@@ -141,6 +176,21 @@ A Condition node has one expression in its configuration and routes execution th
 
 - The text must be exactly one `{{ … }}`.
 - The expression must give `true`, `false` or `null` (which counts as false). Anything else, or an expression that cannot be evaluated, fails the condition step, and the failure strategy applies. It never defaults to `true`. A failed condition is not retried.
+
+## Switch, Merge and Delay Nodes
+
+```json
+{ "cases": [ { "port": "small", "expression": "{{ steps.load.result.count < 10 }}" }, { "port": "large", "expression": "{{ steps.load.result.count >= 1000 }}" } ] }
+{ "mode": "any" }
+{ "mode": "count", "count": 2 }
+{ "seconds": 60 }
+{ "until": "{{ steps.load.result.publishAt }}" }
+```
+
+- **Switch**: the cases are tried in order; expressions follow the rules of conditions. Port names have the form of step keys.
+- **Merge**: `all` (the default) waits until every branch has ended and goes on if at least one was taken. `any` and `count` go on as soon as enough branches have arrived; the others keep running.
+- **Delay**: `seconds` is a number or an expression, `until` an ISO 8601 date or an expression. The wait counts from the end of the step before. A date that has passed does not wait.
+- In the expressions of these nodes and of conditions, `now()` is the time the node became ready.
 
 ---
 
@@ -198,7 +248,7 @@ Every polling interval:
   2. Load all due Pending and all Running workflow runs from DB
   3. For each run:
      a. Apply the timeout, retry-after reruns, step retries and the failure strategy
-     b. Evaluate virtual nodes (Condition, Merge) in dependency order
+     b. Evaluate virtual nodes (Condition, Switch, Merge, Delay) in dependency order
      c. Skip steps that can no longer run; find Task steps whose dependencies are all satisfied
   4. Evaluate the input of the ready steps and build their job data
   5. Bulk-save all state changes to DB
@@ -211,7 +261,7 @@ Every polling interval:
 Pending → (dependencies satisfied) → Delayed (if delay > 0)
                                     → Running (dispatched to worker)
                                     → Completed | Failed | Skipped | Cancelled
-Failed with step retries left → Pending
+Failed with retries left → Pending, or Delayed (backoff) → Running
 Failed with retry-after → Delayed (until the requested time) → Running
 ```
 
@@ -378,8 +428,7 @@ Steps and edges cannot be changed while the workflow has a `Pending` or `Running
 | Limitation | Detail |
 |------------|--------|
 | **No cycles** | The DAG must be acyclic. A workflow with circular dependencies is rejected on save. |
-| **Branch that is not taken** | Only the steps connected to the port that was not taken are skipped. A step after a skipped step still runs, because a skipped dependency counts as satisfied. Put a later step of the branch behind the same port to skip it too. |
-| **Delay on virtual nodes** | Delay is only supported on Task nodes. Condition and Merge nodes execute instantly when their dependencies are satisfied. |
+| **Delay (seconds) of a step** | Only Task steps have it. Use a Delay node in front of other nodes. |
 | **Parallel scaling** | All runs for a workflow execute concurrently — there is no built-in workflow-level concurrency limit. |
 | **Result size** | Step results are stored in PostgreSQL as plain JSON strings. Very large results (> a few MB) may impact performance. |
 

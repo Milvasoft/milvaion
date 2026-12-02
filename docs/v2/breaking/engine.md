@@ -22,3 +22,11 @@ What changes for upgraded workflows:
 
 - Steps that depend on a failed step, directly or through other steps, are skipped. They ran before. A Condition node that reads the failed step's status or error still runs.
 - `MaxStepRetries` applies. It was ignored with this strategy before.
+
+## Branches, ports and retries
+
+- A branch that is not taken is skipped to its end. Before, only the steps on the port were skipped; a step after a skipped step ran, and a nested condition was evaluated.
+- An edge with a port that its source does not have is rejected on save.
+- A permanent job error is not retried by the engine. `MaxStepRetries` retried it before.
+- A step that could not be published fails with "Failed to publish to the message broker" (it named RabbitMQ).
+- The .NET worker reports a permanent failure with the prefix `[PERMANENT FAILURE]` in the exception of the occurrence.

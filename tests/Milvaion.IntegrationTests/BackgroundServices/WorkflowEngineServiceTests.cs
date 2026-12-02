@@ -679,6 +679,86 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
         failing.StepRetryCount.Should().Be(1);
     }
 
+    [Fact]
+    public async Task WorkflowEngine_WithPolicyAndErrorPort_ShouldRetryThenTakeTheErrorBranch()
+    {
+        await InitializeAsync();
+
+        var job = await SeedScheduledJobAsync($"ErrorPortJob_{Guid.CreateVersion7():N}");
+
+        var failingId = Guid.CreateVersion7();
+        var onSuccessId = Guid.CreateVersion7();
+        var onErrorId = Guid.CreateVersion7();
+
+        var workflow = new Workflow
+        {
+            Id = Guid.CreateVersion7(),
+            Name = "Error Port Workflow",
+            IsActive = true,
+            FailureStrategy = WorkflowFailureStrategy.StopOnFirstFailure,
+            Definition = new WorkflowDefinition
+            {
+                SchemaVersion = WorkflowDefinition.CurrentSchemaVersion,
+                Steps =
+                [
+                    new WorkflowStepDefinition { Id = failingId, Key = "failing", StepName = "Failing", NodeType = WorkflowNodeType.Task, JobId = job.Id, Order = 1, Policy = new WorkflowStepPolicy { MaxAttempts = 2, BackoffSeconds = 1 } },
+                    new WorkflowStepDefinition { Id = onSuccessId, Key = "on_success", StepName = "On success", NodeType = WorkflowNodeType.Task, JobId = job.Id, Order = 2 },
+                    new WorkflowStepDefinition { Id = onErrorId, Key = "on_error", StepName = "On error", NodeType = WorkflowNodeType.Task, JobId = job.Id, Order = 3 },
+                ],
+                Edges =
+                [
+                    new WorkflowEdgeDefinition { SourceStepId = failingId, TargetStepId = onSuccessId, SourcePort = "success", Order = 1 },
+                    new WorkflowEdgeDefinition { SourceStepId = failingId, TargetStepId = onErrorId, SourcePort = "error", Order = 2 },
+                ]
+            }
+        };
+
+        var dbContext = GetDbContext();
+        dbContext.Workflows.Add(workflow);
+        await dbContext.SaveChangesAsync();
+
+        var mediator = _serviceProvider.GetRequiredService<MediatR.IMediator>();
+        var triggerResult = await mediator.Send(new Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand { WorkflowId = workflow.Id, Reason = "Error port test" });
+        var runId = triggerResult.Data.Id;
+
+        await SetStepAsync(runId, failingId, WorkflowStepStatus.Failed, JobOccurrenceStatus.Failed);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+
+        var engine = CreateWorkflowEngineService();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await engine.StartAsync(cts.Token);
+                await Task.Delay(Timeout.Infinite, cts.Token);
+            }
+            catch (OperationCanceledException) { }
+        }, cts.Token);
+
+        (await WaitForStepStatusAsync(runId, failingId, WorkflowStepStatus.Running, cts.Token)).Should().BeTrue("the policy allows a second attempt");
+
+        await SetStepAsync(runId, failingId, WorkflowStepStatus.Failed, JobOccurrenceStatus.Failed);
+
+        (await WaitForStepStatusAsync(runId, onErrorId, WorkflowStepStatus.Running, cts.Token)).Should().BeTrue("the failure is handled");
+        (await WaitForStepStatusAsync(runId, onSuccessId, WorkflowStepStatus.Skipped, cts.Token)).Should().BeTrue();
+
+        await SetStepAsync(runId, onErrorId, WorkflowStepStatus.Completed, JobOccurrenceStatus.Completed);
+
+        var finished = await WaitForConditionAsync(
+            async () => (await GetDbContext().WorkflowRuns.AsNoTracking().FirstAsync(r => r.Id == runId, cts.Token)).Status == WorkflowStatus.PartiallyCompleted,
+            timeout: TimeSpan.FromSeconds(15),
+            pollInterval: TimeSpan.FromMilliseconds(300),
+            cancellationToken: cts.Token);
+
+        await engine.StopAsync(CancellationToken.None);
+
+        finished.Should().BeTrue("a handled failure does not fail the run");
+
+        var run = await GetDbContext().WorkflowRuns.AsNoTracking().FirstAsync(r => r.Id == runId);
+        run.Error.Should().BeNull();
+    }
+
     [Theory]
     [InlineData(@"{""expression"": ""nonsense""}", null, "Gate")]
     [InlineData(@"{""expression"": ""@status == 'Completed'""}", @"{""unknown:missing"": ""value""}", "Next")]

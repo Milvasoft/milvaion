@@ -8,7 +8,7 @@ using System.Text.Json.Nodes;
 namespace Milvaion.UnitTests.ApplicationTests.Workflows;
 
 /// <summary>
-/// What upgraded conditions evaluate to is covered by WorkflowEngineRulesTests.
+/// What upgraded conditions evaluate to is covered by WorkflowRunPlannerTests.
 /// </summary>
 public class WorkflowUpgraderTests
 {
