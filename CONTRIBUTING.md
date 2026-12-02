@@ -420,7 +420,7 @@ Contributors are recognized in:
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the MIT License.
+By contributing, you agree that your contributions will be licensed under the [FSL-1.1-ALv2](LICENSE), the license of this project.
 
 ---
 

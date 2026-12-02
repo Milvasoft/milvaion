@@ -23,7 +23,7 @@ maintainers:
   - name: Milvasoft
     url: https://milvasoft.com
 annotations:
-  artifacthub.io/license: Apache-2.0
+  artifacthub.io/license: FSL-1.1-ALv2
 # The three dependencies are small single-replica charts kept in charts/. They are off by default: production
 # installs should point at managed or operator-run PostgreSQL, RabbitMQ and Redis instead.
 dependencies:

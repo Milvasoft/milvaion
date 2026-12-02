@@ -14,7 +14,7 @@
     <PackageTags>dotnet-new;templates;milvaion;worker;scheduler</PackageTags>
     <PackageProjectUrl>https://github.com/Milvasoft/milvaion</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Milvasoft/milvaion</RepositoryUrl>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <IncludeContentInPack>true</IncludeContentInPack>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <ContentTargetFolders>content</ContentTargetFolders>
@@ -33,5 +33,9 @@
     <Content Include="content\**\*.*" Exclude="content\**\bin\**;content\**\obj\**;content\**\.vs\**;content\**\*.user;content\**\*.slnx" PackagePath="content\" />
     <Compile Remove="**\*" />
   </ItemGroup>
+
+	<ItemGroup>
+		<None Include="..\..\..\LICENSE" Pack="true" PackagePath="\" Visible="false" />
+	</ItemGroup>
 
 </Project>

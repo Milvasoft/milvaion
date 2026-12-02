@@ -12,7 +12,7 @@ The research and competitor comparison behind this plan: https://claude.ai/artif
 | 2 | Expression language | Small, deterministic and safe: paths, indexes, filters and a few functions. People who need real code use a worker. |
 | 3 | Integrations | Six to eight hand-built connectors on top of the HTTP worker first, then automatic generation from OpenAPI. |
 | 4 | Engine | Event driven, with several instances running at once (step claims). Breaking changes are acceptable in 2.0. |
-| 5 | License | **FSL** (Functional Source License, converts to Apache 2.0 after 2 years). Anyone can install and use it; selling it or offering it as a service is not allowed. Every feature is free. Not a SaaS. |
+| 5 | License | **FSL-1.1-ALv2**, worker SDKs included (Functional Source License, converts to Apache 2.0 after 2 years). Anyone can install and use it; selling it or offering it as a service is not allowed. Every feature is free. Not a SaaS. |
 | 6 | Notifications | Built in: dashboard, e-mail (SMTP), Slack, Teams, Telegram, Google Chat. Notifike is an optional extra channel, never a requirement. |
 | 7 | AI | Milvaion ships no model. Users connect their own AI providers in the panel. AI is in the whole product, not only in workflows. |
 | 8 | Setup | Both: (a) an all-in-one compose with a setup wizard, (b) a Postgres-only standalone mode (Postgres for queue, locks and scheduling). RabbitMQ, Redis and Kafka stay as options. |

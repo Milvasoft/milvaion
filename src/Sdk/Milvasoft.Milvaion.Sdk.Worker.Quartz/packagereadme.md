@@ -1,6 +1,6 @@
 # Milvaion Quartz Integration
 
-[![license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Milvasoft/Milvaion/blob/master/LICENSE) 
+[![license](https://img.shields.io/badge/license-FSL--1.1--ALv2-blue.svg)](https://github.com/Milvasoft/Milvaion/blob/master/LICENSE) 
 [![NuGet](https://img.shields.io/nuget/v/Milvasoft.Milvaion.Sdk.Worker.Quartz)](https://www.nuget.org/packages/Milvasoft.Milvaion.Sdk.Worker.Quartz/)   
 [![NuGet](https://img.shields.io/nuget/dt/Milvasoft.Milvaion.Sdk.Worker.Quartz)](https://www.nuget.org/packages/Milvasoft.Milvaion.Sdk.Worker.Quartz/)
 
@@ -127,4 +127,4 @@ For complete documentation, visit: [Milvaion Documentation](https://github.com/M
 
 ## License
 
-This project is licensed under the MIT License.
+This project is licensed under the [FSL-1.1-ALv2](https://github.com/Milvasoft/milvaion/blob/master/LICENSE).
