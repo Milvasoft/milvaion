@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ALL, appendRule, expressionStrings, fieldExpression, fieldName, hasExpression, insertIntoJson, insertReference,
+  ALL, appendRule, expressionStrings, fieldExpression, fieldLabel, fieldName, hasExpression, insertIntoJson, insertReference,
   isSingleExpression, literalText, readsStep, renameStepInJson, renameStepInText, renameStepInValue, ruleText,
 } from './expressions'
 
@@ -128,5 +128,15 @@ describe('comparisons', () => {
     expect(appendRule('{{ a && b }}', 'x', '||')).toBe('{{ a && b || x }}')
     expect(appendRule('{{ a ? b : c }}', 'x', '||')).toBe('{{ (a ? b : c) || x }}')
     expect(appendRule('{{ a ?? b }}', 'x', '&&')).toBe('{{ (a ?? b) && x }}')
+  })
+})
+
+describe('the run input', () => {
+  it('is read without a step', () => {
+    expect(fieldExpression({ root: 'input', path: ['order', 'id'] })).toBe('{{ input.order.id }}')
+    expect(fieldExpression({ root: 'input', path: [] })).toBe('{{ input }}')
+    expect(fieldLabel({ root: 'input', path: ['a b'] })).toBe("input['a b']")
+    expect(fieldName({ root: 'input', path: [] })).toBe('input')
+    expect(insertReference('x', 1, { root: 'input', path: ['n'] })).toBe('x{{ input.n }}')
   })
 })

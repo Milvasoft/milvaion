@@ -4,6 +4,7 @@ import Icon from './Icon'
 import DateTimePicker from './DateTimePicker'
 import workerService from '../services/workerService'
 import workflowService from '../services/workflowService'
+import RunInputForm from './RunInputForm'
 import { toLocalDateTimeInput, localDateTimeInputToIso } from '../utils/dateUtils'
 import './TriggerWorkflowModal.css'
 
@@ -97,6 +98,8 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
   const [fetchLoading, setFetchLoading] = useState(!workflowProp)
   const [workers, setWorkers] = useState([])
   const [workflow, setWorkflow] = useState(workflowProp ?? null)
+  // `{ value }` or `{ error }`; null while the workflow is loading.
+  const [input, setInput] = useState(null)
 
   const taskSteps = (workflow?.steps || [])
     .filter(s => s.nodeType === 0 || s.nodeType == null)
@@ -157,7 +160,7 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
     handleDataChange(step.id, JSON.stringify(example, null, 2))
   }
 
-  const hasErrors = Object.keys(stepErrors).length > 0
+  const hasErrors = Object.keys(stepErrors).length > 0 || !!input?.error
 
   const handleSubmit = async () => {
     if (hasErrors) return
@@ -179,7 +182,7 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
     let runId
 
     try {
-      const result = await workflowService.trigger(workflow.id, reason || 'Manual trigger', stepJobData, executeAtIso)
+      const result = await workflowService.trigger(workflow.id, reason || 'Manual trigger', stepJobData, executeAtIso, input?.value)
 
       if (!result?.isSuccess) {
         onClose(result?.message || 'Failed to trigger workflow')
@@ -261,6 +264,14 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
               Leave empty to run now. Your local time ({Intl.DateTimeFormat().resolvedOptions().timeZone}).
             </span>
             {timeError && <span className="twm-error">{timeError}</span>}
+          </div>
+
+          <div className="twm-field">
+            <label className="twm-label">
+              <Icon name="input" size={15} /> Input
+              <span className="twm-hint">{workflow?.inputSchema ? 'Checked against the input schema of the workflow' : 'Expressions read it as input'}</span>
+            </label>
+            {workflow && <RunInputForm schema={workflow.inputSchema ?? null} onChange={setInput} disabled={loading} />}
           </div>
 
           {/* Per-step data */}

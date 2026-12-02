@@ -23,13 +23,21 @@ const buildUpdatePayload = (workflowId, workflowData) => {
     'steps',
     'edges',
     'inputSchema',
-    'notes'
+    'notes',
+    'timeZoneId',
+    'overlapPolicy',
+    'maxConcurrentRuns',
+    'deadlineSeconds',
+    'scheduleInput'
   ]
 
   for (const field of fields) {
     const supplied = Object.hasOwn(workflowData, field)
     payload[field] = wrapForUpdate(supplied ? workflowData[field] : null, supplied)
   }
+
+  // False keeps steps, edges, schema and notes as a draft; the published version stays.
+  if (Object.hasOwn(workflowData, 'publish')) payload.publish = workflowData.publish
 
   return payload
 }
@@ -78,8 +86,10 @@ export const workflowService = {
   },
 
   // Trigger workflow run. With executeAt (UTC ISO string) the run starts once at that time.
-  trigger: async (workflowId, reason = 'Manual trigger', stepJobData = null, executeAt = null) => {
+  trigger: async (workflowId, reason = 'Manual trigger', stepJobData = null, executeAt = null, input = undefined) => {
     const payload = { workflowId, reason }
+    if (input !== undefined)
+      payload.input = input
     if (stepJobData && Object.keys(stepJobData).length > 0)
       payload.stepJobData = stepJobData
     if (executeAt)
@@ -96,6 +106,35 @@ export const workflowService = {
   previewExpression: async (template, context, signal) => {
     return api.post('/workflows/expressions/preview', { template, context }, { signal })
   },
+
+  // Makes the draft the published version. Answers the new version.
+  publish: async (workflowId) => api.post('/workflows/workflow/publish', { workflowId }),
+
+  // Copies an earlier version into the draft.
+  restore: async (workflowId, version) => api.post('/workflows/workflow/restore', { workflowId, version }),
+
+  discardDraft: async (workflowId) => api.delete('/workflows/workflow/draft', { params: { workflowId } }),
+
+  // `from` and `to`: a version number, 'published' or 'draft'.
+  diff: async (workflowId, from = 'published', to = 'draft') => api.get('/workflows/workflow/diff', { params: { workflowId, from, to } }),
+
+  // A finished run again; with fromStepId only from that step on.
+  rerun: async ({ runId, fromStepId = null, useOriginalVersion = null, reason = null }) =>
+    api.post('/workflows/runs/rerun', { runId, fromStepId, useOriginalVersion, reason }),
+
+  getTriggers: async (workflowId) => api.get('/workflows/workflow/triggers', { params: { workflowId } }),
+
+  // Answers the token once, with the path it is used on.
+  createTrigger: async (trigger) => api.post('/workflows/workflow/triggers', trigger),
+
+  updateTrigger: async (triggerId, changes) => api.put('/workflows/workflow/triggers', {
+    triggerId,
+    ...Object.fromEntries(Object.entries(changes).map(([key, value]) => [key, wrapForUpdate(value)])),
+  }),
+
+  rotateTrigger: async (triggerId) => api.post('/workflows/workflow/triggers/rotate', { triggerId }),
+
+  deleteTrigger: async (triggerId) => api.delete('/workflows/workflow/triggers', { params: { triggerId } }),
 
   // Cancel workflow run
   cancelRun: async (workflowRunId, reason = 'Manual cancellation') => {

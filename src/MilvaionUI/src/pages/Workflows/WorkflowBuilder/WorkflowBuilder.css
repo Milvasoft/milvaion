@@ -2126,3 +2126,24 @@
   border-radius: 2px;
   background: #eab308;
 }
+
+/* ── Draft and scheduling ───────────────────────────────────────────────────── */
+.wfb-draft-chip {
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--warning-color, #d97706);
+  border-radius: 999px;
+  color: var(--warning-color, #d97706);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.wfb-settings-row--wrap {
+  flex-wrap: wrap;
+}
+
+.wfb-schedule-input {
+  min-height: 34px;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8rem;
+  resize: vertical;
+}

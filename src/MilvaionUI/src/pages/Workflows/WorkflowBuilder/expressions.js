@@ -62,8 +62,12 @@ function segmentText(segment) {
   return `['${segment.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}']`
 }
 
-/** What a field is read as inside an expression. `root` is the result, unless it says status or error. */
-export const fieldReference = ({ key, path = [], root = 'result' }) => `steps.${key}.${root}${path.map(segmentText).join('')}`
+/**
+ * What a field is read as inside an expression. `root` is the result, unless it says status or
+ * error; `input` is the input of the run, which belongs to no step.
+ */
+export const fieldReference = ({ key, path = [], root = 'result' }) =>
+  root === 'input' ? `input${path.map(segmentText).join('')}` : `steps.${key}.${root}${path.map(segmentText).join('')}`
 
 export const fieldExpression = (field) => `{{ ${fieldReference(field)} }}`
 
