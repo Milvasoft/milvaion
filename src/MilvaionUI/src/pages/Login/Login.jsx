@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import authService from '../../services/authService'
 import settingsService from '../../services/settingsService'
-import { createOidcManager } from '../../services/oidcClient'
+import { startOidcSignIn } from '../../services/oidcClient'
 import Icon from '../../components/Icon'
 import { useBranding } from '../../contexts/BrandingContext'
 import './Login.css'
@@ -18,7 +18,8 @@ function Login() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [oidc, setOidc] = useState(null)
+  const [oidcProviders, setOidcProviders] = useState([])
+  const [directory, setDirectory] = useState(null)
 
   // Redirect authenticated users away from login page
   useEffect(() => {
@@ -31,15 +32,21 @@ function Login() {
   useEffect(() => {
     let active = true
     settingsService.getPublicSettings()
-      .then(settings => { if (active) setOidc(settings?.oidc || null) })
+      .then(settings => {
+        if (!active) return
+        setOidcProviders(settings?.oidcProviders || [])
+        setDirectory(settings?.ldap?.enabled ? settings.ldap : null)
+      })
       .catch(() => { /* SSO simply stays hidden when this fails */ })
     return () => { active = false }
   }, [])
 
-  const handleSsoLogin = async () => {
-    const manager = createOidcManager(oidc)
-    if (manager) {
-      await manager.signinRedirect()
+  const handleSsoLogin = async (provider) => {
+    try {
+      await startOidcSignIn(provider)
+    } catch (err) {
+      console.error('SSO error:', err)
+      setError(`${provider.name} could not be reached. Please try again.`)
     }
   }
 
@@ -117,7 +124,7 @@ function Login() {
           <div className="login-form-panel">
             <div className="login-form-header">
               <h2>Welcome back</h2>
-              <p>Sign in to continue</p>
+              <p>{directory ? `Sign in with your Milvaion or ${directory.name} account` : 'Sign in to continue'}</p>
             </div>
 
             <form onSubmit={handleSubmit} className="login-form">
@@ -186,13 +193,15 @@ function Login() {
               </button>
             </form>
 
-            {oidc?.enabled && (
+            {oidcProviders.length > 0 && (
               <div className="login-sso">
                 <div className="login-divider"><span>or</span></div>
-                <button type="button" className="login-sso-button" onClick={handleSsoLogin}>
-                  <Icon name="shield" size={18} />
-                  Sign in with SSO
-                </button>
+                {oidcProviders.map(provider => (
+                  <button key={provider.name} type="button" className="login-sso-button" onClick={() => handleSsoLogin(provider)}>
+                    <Icon name="shield" size={18} />
+                    Sign in with {provider.name}
+                  </button>
+                ))}
               </div>
             )}
 

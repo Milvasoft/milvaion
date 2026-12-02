@@ -296,6 +296,12 @@ const { title: brandingTitle } = useBranding()
                       <span>Activity Logs</span>
                     </Link>
                   </li>
+                  <li className={isActive('/identity-providers') ? 'active' : ''}>
+                    <Link to="/identity-providers">
+                      <Icon name="passkey" size={18} />
+                      <span>Single Sign-On</span>
+                    </Link>
+                  </li>
                 </ul>
               )}
             </li>
@@ -344,6 +350,11 @@ const { title: brandingTitle } = useBranding()
               <li className={isActive('/activity-logs') ? 'active' : ''}>
                 <Link to="/activity-logs" title="Activity Logs">
                   <Icon name="history" size={20} />
+                </Link>
+              </li>
+              <li className={isActive('/identity-providers') ? 'active' : ''}>
+                <Link to="/identity-providers" title="Single Sign-On">
+                  <Icon name="passkey" size={20} />
                 </Link>
               </li>
             </>

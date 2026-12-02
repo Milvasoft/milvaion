@@ -159,7 +159,7 @@ Both can be used together. A configured provider is listed in the panel as read-
 
 | Setting | Description |
 |---------|-------------|
-| `Enabled` | Turns OIDC on. When true the login page shows an SSO button. |
+| `Enabled` | Turns OIDC on. When true the login page shows a sign-in button for it. |
 | `Authority` | Realm/issuer URL as the browser addresses it. Handed to the SPA and, unless `MetadataAddress` overrides it, used by the API for discovery. |
 | `MetadataAddress` | Optional discovery document URL for when the API reaches the provider on a different host than the browser (e.g. a containerized API using `host.docker.internal`). |
 | `ValidIssuers` | Optional comma-separated list of issuer values to accept when browser and API reach the provider on different hosts. |

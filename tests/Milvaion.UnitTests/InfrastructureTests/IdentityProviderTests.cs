@@ -164,10 +164,8 @@ public class IdentityProviderTests
     [Fact]
     public void Settings_ShouldRoundTripEncryptedAndStayBoundToTheRow()
     {
-        var cipher = new AesGcmSecretCipher(Mock.Of<Microsoft.Extensions.Options.IOptionsMonitor<SecretsOptions>>(m => m.CurrentValue == new SecretsOptions
-        {
-            Database = new DatabaseSecretsOptions { EncryptionKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
-        }));
+        var options = new SecretsOptions { Database = new DatabaseSecretsOptions { EncryptionKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) } };
+        var cipher = new AesGcmSecretCipher(Mock.Of<Microsoft.Extensions.Options.IOptionsMonitor<SecretsOptions>>(m => m.CurrentValue == options));
 
         var provider = new IdentityProvider { Id = Guid.NewGuid(), Type = ExternalProvider.Ldap, Name = "AD" };
 
