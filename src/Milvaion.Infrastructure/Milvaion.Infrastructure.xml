@@ -849,6 +849,11 @@
             workflow has been edited since, that version is in <see cref="P:Milvasoft.Milvaion.Sdk.Domain.Workflow.Versions"/>.
             </summary>
         </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CreateExpressionContext(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,System.ValueTuple{System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition}},System.DateTime)">
+            <summary>
+            What expressions of the run can read.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.BindStepOccurrences(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.String@)">
             <summary>
             Every step occurrence must be bound to exactly one step. An occurrence that lost its binding (a partial update
@@ -875,72 +880,15 @@
             <see cref="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.BindStepOccurrences(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.String@)"/> fails a run with either before this matters.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ShouldSkipDueToPortMismatch(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStepStatus},System.Collections.Generic.Dictionary{System.Guid,System.String},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.String@)">
-            <summary>
-            Checks if step should be skipped due to port-based branching.
-            If all incoming edges with port requirements have mismatched source results, step is skipped.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.AreDependenciesSatisfied(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStepStatus},Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowFailureStrategy,System.Collections.Generic.Dictionary{System.Guid,System.String},Milvasoft.Core.Abstractions.IMilvaLogger)">
-            <summary>
-            Checks if all incoming edges are satisfied (source nodes completed/skipped with matching port).
-            </summary>
-        </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ExtractConditionExpression(System.String)">
-            <summary>
-            Extracts the condition expression from node config JSON.
-            </summary>
-            <remarks>
-            The expression grammar itself lives in <see cref="T:Milvaion.Infrastructure.Workflows.ConditionExpression"/>. A clause is
-            <c>[stepId:](@status | $.field) &lt;operator&gt; &lt;value&gt;</c>, and clauses combine with
-            <c>&amp;&amp;</c>, <c>||</c> and parentheses.
-            </remarks>
-        </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.EvaluateCondition(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence})">
-            <summary>
-            Evaluates whether the specified workflow step should execute based on its condition expression and the states of
-            its dependent steps.
-            </summary>
-            <remarks>If the condition expression is empty, missing, or an error occurs during evaluation, the
-            method defaults to allowing the step to execute. The evaluation logic supports logical AND and OR
-            operators to combine conditions on dependent steps.</remarks>
-            <param name="stepDef">The workflow step definition containing the condition expression to evaluate.</param>
-            <param name="workflowEdges">A list of workflow edges representing dependencies between workflow steps.</param>
-            <param name="stepOccurrences">A dictionary mapping step identifiers to their corresponding job occurrences, used to determine the state of
-            each dependent step.</param>
-            <returns>true if the condition expression evaluates to allow execution of the step; otherwise, false.</returns>
-        </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.EvaluateClause(System.String,System.Collections.Generic.List{System.Guid},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence})">
-            <summary>
-            Evaluates a single clause (no and/or operators).
-            Format: [stepId:](@status|$.field) operator value
-            </summary>
-        </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CompareValues(System.String,System.String,System.String)">
-            <summary>
-            Compares actual and expected values based on the operator. Supports string equality and numeric comparisons.
-            </summary>
-            <param name="actual"></param>
-            <param name="expected"></param>
-            <param name="op"></param>
-            <returns></returns>
-        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.DispatchStepsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IJobOccurrenceEventPublisher,System.Collections.Generic.List{System.ValueTuple{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition,Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.String}},System.Threading.CancellationToken)">
             <summary>
             Updates all pre-created step occurrences to Queued/Running, bulk-inserts dispatch logs,
             then publishes to RabbitMQ. Failures are bulk-saved in a single pass.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.MergeJobData(System.String,System.String)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CreateDispatchJob(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence,System.String,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepPolicy)">
             <summary>
-            Merges <paramref name="globalJobData"/> on top of <paramref name="baseJobData"/>.
-            Properties in <paramref name="globalJobData"/> overwrite matching keys in the base.
-            If <paramref name="globalJobData"/> is null/empty, <paramref name="baseJobData"/> is returned as-is.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ApplyDataMappings(System.String,System.String,System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence})">
-            <summary>
-            Applies data mappings from parent step outputs to the current step's job data.
+            The job as it is published for a step.
             </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.BackgroundServices.ZombieOccurrenceDetectorService">
@@ -1523,6 +1471,13 @@
             Data seed methods.
             </summary>
             <param name="serviceProvider"></param>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Persistence.DatabaseMigrator.UpgradeWorkflowDefinitionsAsync(System.Threading.CancellationToken)">
+            <summary>
+            Stores workflows that still hold a version 1 definition in the current shape. They are upgraded when they are read,
+            so this only has to write them back.
+            </summary>
+            <returns>Number of workflows upgraded.</returns>
         </member>
         <member name="M:Milvaion.Infrastructure.Persistence.DatabaseMigrator.ResetDatabaseAsync(System.Threading.CancellationToken)">
             <summary>
@@ -4301,73 +4256,6 @@
         </member>
         <member name="M:Milvaion.Infrastructure.Utils.OpenApi.ExampleSchemaTransformer.TransformAsync(Microsoft.OpenApi.OpenApiSchema,Microsoft.AspNetCore.OpenApi.OpenApiSchemaTransformerContext,System.Threading.CancellationToken)">
             <inheritdoc/>
-        </member>
-        <member name="T:Milvaion.Infrastructure.Workflows.ConditionExpression">
-            <summary>
-            Parses and evaluates workflow condition expressions.
-            </summary>
-            <remarks>
-            The grammar is the usual boolean one:
-            <code>
-              expression := term ( '||' term )*
-              term       := factor ( '&amp;&amp;' factor )*
-              factor     := '(' expression ')' | clause
-            </code>
-            <para>
-            This replaces an earlier implementation that split the string on <c>" || "</c> and then on <c>" &amp;&amp; "</c>.
-            That version had two problems worth naming, because both failed silently rather than loudly.
-            </para>
-            <para>
-            It could not express <c>(A || B) &amp;&amp; C</c> at all — there was no way to group, and precedence was fixed
-            at "and binds tighter". And because it matched the separators with their surrounding spaces, an expression
-            written as <c>A&amp;&amp;B</c> was not rejected: it collapsed into one unparseable clause, which evaluated to a
-            constant. A condition that always takes the same branch looks like working software until the day the branch
-            matters.
-            </para>
-            <para>
-            Parentheses are new, so no stored expression contains them. Everything written against the old rules parses
-            identically here, since the precedence is the same.
-            </para>
-            </remarks>
-        </member>
-        <member name="M:Milvaion.Infrastructure.Workflows.ConditionExpression.Evaluate(System.String,System.Func{System.String,System.Boolean})">
-            <summary>
-            Evaluates <paramref name="expression"/>, deferring each individual clause to <paramref name="evaluateClause"/>.
-            </summary>
-            <remarks>
-            Returns <see langword="true"/> for an empty or malformed expression. The caller treats a condition it
-            cannot understand as "let the step run", which matches the previous behaviour: a broken condition should
-            not silently halt a pipeline.
-            </remarks>
-        </member>
-        <member name="M:Milvaion.Infrastructure.Workflows.ConditionExpression.Tokenize(System.String)">
-            <summary>
-            Splits the expression into clauses, operators and parentheses.
-            </summary>
-            <remarks>
-            Quote aware, so a parenthesis or an operator inside a compared value - <c>$.label == '(draft)'</c> - stays
-            part of the clause instead of restructuring the expression around it.
-            </remarks>
-        </member>
-        <member name="M:Milvaion.Infrastructure.Workflows.ConditionExpression.ParseExpression(System.Collections.Generic.List{Milvaion.Infrastructure.Workflows.ConditionExpression.Token},System.Int32@,System.Func{System.String,System.Boolean})">
-            <summary>
-            expression := term ( '||' term )*
-            </summary>
-            <remarks>
-            Both levels evaluate every operand rather than short circuiting. Clause evaluation is a pure lookup
-            against already loaded occurrences, so there is nothing to save, and evaluating all of them keeps the
-            result independent of operand order.
-            </remarks>
-        </member>
-        <member name="M:Milvaion.Infrastructure.Workflows.ConditionExpression.ParseTerm(System.Collections.Generic.List{Milvaion.Infrastructure.Workflows.ConditionExpression.Token},System.Int32@,System.Func{System.String,System.Boolean})">
-            <summary>
-            term := factor ( '&amp;&amp;' factor )*
-            </summary>
-        </member>
-        <member name="M:Milvaion.Infrastructure.Workflows.ConditionExpression.ParseFactor(System.Collections.Generic.List{Milvaion.Infrastructure.Workflows.ConditionExpression.Token},System.Int32@,System.Func{System.String,System.Boolean})">
-            <summary>
-            factor := '(' expression ')' | clause
-            </summary>
         </member>
         <member name="T:System.Text.RegularExpressions.Generated.DisplayFormatRegex_0">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the DisplayFormatRegex method.</summary>
