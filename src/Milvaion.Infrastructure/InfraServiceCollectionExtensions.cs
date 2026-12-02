@@ -502,6 +502,7 @@ public static class InfraServiceCollectionExtensions
         {
             MessageTransportType.Kafka => services.AddKafka(configuration),
             MessageTransportType.Postgres => services.AddPostgresTransport(configuration),
+            MessageTransportType.Http => throw new InvalidOperationException("MilvaionConfig:Transport:Type cannot be Http. Use Postgres: HTTP workers connect to its gateway."),
             _ => services.AddRabbitMQ(configuration)
         };
     }

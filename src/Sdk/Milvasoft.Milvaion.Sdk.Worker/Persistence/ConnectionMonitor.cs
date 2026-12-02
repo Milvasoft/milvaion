@@ -40,6 +40,7 @@ public class ConnectionMonitor : IConnectionMonitor
     private readonly IMilvaLogger _logger;
     private readonly WorkerOptions _options;
     private readonly IConnectionMultiplexer _redis;
+    private Http.WorkerGatewayClient _gatewayClient;
     private IConnection _rabbitConnection;
     private Confluent.Kafka.IAdminClient _kafkaAdmin;
     private readonly Lock _lockObj = new();
@@ -199,6 +200,9 @@ public class ConnectionMonitor : IConnectionMonitor
     /// </summary>
     private async Task<bool> CheckRabbitMQHealthAsync()
     {
+        if (_options.UsesHttp)
+            return await CheckGatewayHealthAsync();
+
         // On Kafka the "RabbitMQ" state tracks the Kafka cluster: it is the message broker either way.
         if (_options.UsesKafka)
             return await CheckKafkaHealthAsync();
@@ -228,6 +232,26 @@ public class ConnectionMonitor : IConnectionMonitor
         catch (Exception ex)
         {
             _logger?.Debug(ex, "RabbitMQ health check failed");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Gateway health: the API answers and accepts the key.
+    /// </summary>
+    private async Task<bool> CheckGatewayHealthAsync()
+    {
+        try
+        {
+            _gatewayClient ??= new Http.WorkerGatewayClient(_options, _logger);
+
+            await _gatewayClient.PingAsync(CancellationToken.None);
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger?.Debug(ex, "Worker gateway health check failed");
             return false;
         }
     }
@@ -298,6 +322,8 @@ public class ConnectionMonitor : IConnectionMonitor
     {
         _kafkaAdmin?.Dispose();
         _kafkaAdmin = null;
+        _gatewayClient?.Dispose();
+        _gatewayClient = null;
 
         try
         {

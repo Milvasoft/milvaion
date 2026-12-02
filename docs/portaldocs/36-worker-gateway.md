@@ -41,3 +41,27 @@ All endpoints are under `/api/v1/worker-gateway`. Send the key in the `X-ApiKey`
 ## Delivery
 
 Delivery is at least once. A lease that is not renewed expires after `PostgresTransport:LeaseSeconds`, and the job is delivered again with `redelivered` set. After `PostgresTransport:MaxDeliveries` such deliveries the job becomes a failed occurrence.
+
+## .NET workers
+
+Set the transport of the worker SDK to `Http`. The worker then uses no broker and no Redis; other `Worker` settings stay as they are.
+
+```json
+"Worker": {
+  "WorkerId": "email-worker",
+  "Transport": { "Type": "Http" },
+  "Http": {
+    "BaseUrl": "https://milvaion.example.com",
+    "ApiKey": "<api key>"
+  }
+}
+```
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `Http:BaseUrl` | - | Address of the API, with its base path if it has one |
+| `Http:ApiKey` | - | API key. Pass it as `Worker__Http__ApiKey`, not in a committed file |
+| `Http:RequestTimeoutSeconds` | `30` | Timeout of a request, on top of the time a long poll waits |
+| `Http:LeaseWaitSeconds` | `20` | How long a request for jobs waits for one, at most 30 |
+
+Retries wait in the API, so a failed job holds no slot of the worker. Quartz and Hangfire workers publish over RabbitMQ and cannot use `Http`. The SDKs of other languages do not support it yet.

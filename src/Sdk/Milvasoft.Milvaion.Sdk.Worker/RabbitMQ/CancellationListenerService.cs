@@ -46,14 +46,9 @@ public class CancellationListenerService(IConnectionMultiplexer redis,
 
                 var correlationId = Guid.Parse(cancellationRequest.CorrelationId);
 
-                if (_activeCancellations.TryGetValue(correlationId, out var cts))
+                if (TryCancel(correlationId))
                 {
-                    _logger.Debug("Cancelling job {CorrelationId}: {Reason}", correlationId, cancellationRequest.Reason);
-
-                    cts.Cancel();
-
-                    // Remove from tracking after cancellation
-                    _activeCancellations.TryRemove(correlationId, out _);
+                    _logger.Debug("Cancelled job {CorrelationId}: {Reason}", correlationId, cancellationRequest.Reason);
                 }
                 else
                 {
@@ -81,6 +76,32 @@ public class CancellationListenerService(IConnectionMultiplexer redis,
     /// Unregisters a completed job.
     /// </summary>
     public static void UnregisterJob(Guid correlationId) => _activeCancellations.TryRemove(correlationId, out _);
+
+    /// <summary>
+    /// Cancels a job if it runs here and has not been cancelled yet.
+    /// </summary>
+    internal static bool TryCancel(Guid correlationId)
+    {
+        if (!_activeCancellations.TryRemove(correlationId, out var cts))
+            return false;
+
+        try
+        {
+            cts.Cancel();
+
+            return true;
+        }
+        catch (ObjectDisposedException)
+        {
+            // It has just finished.
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Occurrences running here that have not been cancelled.
+    /// </summary>
+    internal static ICollection<Guid> GetRunningJobs() => _activeCancellations.Keys;
 
     /// <summary>
     /// Gets the cancellation token for a job if it's registered.

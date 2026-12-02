@@ -32,7 +32,7 @@ public class WorkerListenerPublisher(IOptions<WorkerOptions> options,
     private readonly Dictionary<string, JobConsumerConfig> _jobConfigs = jobConfigs;
     private IConnection _connection;
     private IChannel _channel;
-    private IQueuePublisher _kafkaPublisher;
+    private IQueuePublisher _queuePublisher;
     private readonly SemaphoreSlim _publishLock = new(1, 1);
     private readonly string _version = (Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly()).GetName().Version?.ToString() ?? "1.0.0";
     private readonly string _hostName = Environment.MachineName;
@@ -54,9 +54,9 @@ public class WorkerListenerPublisher(IOptions<WorkerOptions> options,
     {
         _logger.Information("WorkerRegistrationPublisher starting for {Count} workers...", _jobConfigs.Count);
 
-        if (_options.UsesKafka)
+        if (_options.UsesKafka || _options.UsesHttp)
         {
-            await RunOnKafkaAsync(stoppingToken);
+            await RunOnPublisherAsync(stoppingToken);
 
             return;
         }
@@ -166,14 +166,15 @@ public class WorkerListenerPublisher(IOptions<WorkerOptions> options,
     }
 
     /// <summary>
-    /// Registers and sends heartbeats over Kafka. The producer reconnects on its own, so there is no connection to rebuild;
+    /// Registers and sends heartbeats over Kafka or HTTP. Both reconnect on their own, so there is no connection to rebuild;
     /// a failure only repeats the registration after a pause.
     /// </summary>
-    private async Task RunOnKafkaAsync(CancellationToken stoppingToken)
+    private async Task RunOnPublisherAsync(CancellationToken stoppingToken)
     {
-        var clients = _serviceProvider.GetRequiredService<KafkaWorkerClients>();
+        var transport = _options.UsesHttp ? "HTTP" : "Kafka";
+        var clients = _options.UsesHttp ? null : _serviceProvider.GetRequiredService<KafkaWorkerClients>();
 
-        _kafkaPublisher = QueuePublisherFactory.Create(_options, _logger, clients);
+        _queuePublisher = QueuePublisherFactory.Create(_options, _logger, clients);
 
         var retryCount = 0;
         const int maxRetries = 10;
@@ -184,7 +185,8 @@ public class WorkerListenerPublisher(IOptions<WorkerOptions> options,
             try
             {
                 // The job topic must exist before the API is told about this worker, or its first dispatch finds no topic.
-                await clients.EnsureWorkerTopicsAsync(stoppingToken);
+                if (clients != null)
+                    await clients.EnsureWorkerTopicsAsync(stoppingToken);
 
                 await RegisterAllWorkersAsync(stoppingToken);
 
@@ -192,7 +194,7 @@ public class WorkerListenerPublisher(IOptions<WorkerOptions> options,
 
                 var heartbeatInterval = _options.Heartbeat?.IntervalSeconds ?? 30;
 
-                _logger.Information("Starting heartbeat loop on Kafka (interval: {Interval}s)", heartbeatInterval);
+                _logger.Information("Starting heartbeat loop on {Transport} (interval: {Interval}s)", transport, heartbeatInterval);
 
                 while (!stoppingToken.IsCancellationRequested)
                 {
@@ -201,6 +203,13 @@ public class WorkerListenerPublisher(IOptions<WorkerOptions> options,
                     try
                     {
                         await SendAllHeartbeatsAsync(stoppingToken);
+                    }
+                    catch (Http.WorkerGatewayException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                    {
+                        // The API no longer knows this worker under this key, for example after its database was restored.
+                        _logger.Warning(ex, "Heartbeat refused, registering again");
+
+                        await RegisterAllWorkersAsync(stoppingToken);
                     }
                     catch (Exception ex) when (ex is not OperationCanceledException)
                     {
@@ -217,7 +226,7 @@ public class WorkerListenerPublisher(IOptions<WorkerOptions> options,
             {
                 retryCount++;
 
-                _logger.Error(ex, "Error in WorkerRegistrationPublisher on Kafka (attempt {Retry}/{MaxRetries})", retryCount, maxRetries);
+                _logger.Error(ex, "Error in WorkerRegistrationPublisher on {Transport} (attempt {Retry}/{MaxRetries})", transport, retryCount, maxRetries);
 
                 if (retryCount >= maxRetries)
                 {
@@ -326,9 +335,9 @@ public class WorkerListenerPublisher(IOptions<WorkerOptions> options,
     /// </summary>
     private async Task PublishAsync(string queue, byte[] body, CancellationToken cancellationToken)
     {
-        if (_kafkaPublisher != null)
+        if (_queuePublisher != null)
         {
-            await _kafkaPublisher.PublishAsync(queue, body, persistent: true, key: _options.InstanceId, cancellationToken);
+            await _queuePublisher.PublishAsync(queue, body, persistent: true, key: _options.InstanceId, cancellationToken);
 
             return;
         }
