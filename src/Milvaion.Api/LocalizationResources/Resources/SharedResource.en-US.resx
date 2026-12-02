@@ -1268,4 +1268,7 @@ Maximum file size:
   <data name="NotificationChannelTest.SettingsUnreadable" xml:space="preserve">
     <value>The stored settings cannot be decrypted with the configured keys. Save the channel again.</value>
   </data>
+  <data name="ApprovalLinkUnusable" xml:space="preserve">
+    <value>This link cannot be used (any more).</value>
+  </data>
 </root>

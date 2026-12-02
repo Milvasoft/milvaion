@@ -1268,4 +1268,7 @@ Maksimum dosya boyutu:
   <data name="NotificationChannelTest.SettingsUnreadable" xml:space="preserve">
     <value>Kayıtlı ayarlar yapılandırılmış anahtarlarla çözülemiyor. Kanalı yeniden kaydedin.</value>
   </data>
+  <data name="ApprovalLinkUnusable" xml:space="preserve">
+    <value>Bu bağlantı artık kullanılamıyor.</value>
+  </data>
 </root>

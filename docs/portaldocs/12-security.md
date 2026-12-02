@@ -242,6 +242,20 @@ Changing what a role grants (its permission set) or deleting a role takes effect
 
 ---
 
+## Approval Links
+
+Approval messages can carry links that answer an approval without a sign-in.
+
+- A link is signed, made for one recipient, works once, and expires with the approval.
+- It opens a confirmation page. Nothing is answered until **Approve** or **Reject** is pressed there, so link previews and mail scanners that fetch the address change nothing.
+- **Whoever holds a link can use it.** Send links only to channels whose members may answer the approval. The recorded responder is whom the link was made for, not a verified identity; the client address is recorded with the answer.
+- Approving needs a sign-in when the approval has a form. Rejecting does not.
+- Links are signed with a key derived from `MilvaionConfig__ApiKey__Secret`. Changing that secret invalidates links that were already sent.
+- `MilvaionConfig__Alerting__MilvaionAppUrl` must be set, otherwise no links are created.
+- The confirmation page shares the rate limit of the login page.
+
+---
+
 ## Password Security
 
 ### Password Policy Configuration

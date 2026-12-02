@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Milvaion.Application;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
@@ -361,6 +362,10 @@ public static class InfraServiceCollectionExtensions
         services.AddWebhookClient(nameof(TeamsAlertChannel));
         services.AddWebhookClient(nameof(CrewhallAlertChannel));
         services.AddWebhookClient(HttpNotificationChannel.HttpClientName);
+
+        // Approval links. The workflow engine registers the store that holds the approvals.
+        services.AddScoped<Application.Interfaces.Approvals.IApprovalLinkService, Services.Approvals.ApprovalLinkService>();
+        services.TryAddScoped<Application.Interfaces.Approvals.IApprovalRecordStore, Services.Approvals.NoApprovalRecordStore>();
 
         // Channels added in the panel
         services.AddSingleton<NotificationChannelFactory>();

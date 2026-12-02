@@ -124,5 +124,6 @@ public static class MessageKey
     public const string NotificationChannelPasswordRequired = nameof(NotificationChannelPasswordRequired);
     public const string NotificationChannelProjectNotFound = nameof(NotificationChannelProjectNotFound);
     public const string NotificationChannelEncryptionKeyMissing = nameof(NotificationChannelEncryptionKeyMissing);
+    public const string ApprovalLinkUnusable = nameof(ApprovalLinkUnusable);
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
 }
