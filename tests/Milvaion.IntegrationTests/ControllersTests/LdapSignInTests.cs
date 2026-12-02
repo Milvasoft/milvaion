@@ -117,6 +117,47 @@ public class LdapSignInTests(CustomWebApplicationFactory factory, OpenLdapFixtur
     }
 
     [Fact]
+    public async Task DisabledDirectory_ShouldCloseConnectionsAndRefuseNewOnes()
+    {
+        var admin = await ArrangeAsync();
+        var id = await CreateAsync(admin, Provider());
+        var token = (await LoginAsync("jane")).Data.Token.AccessToken;
+
+        using var open = await HubSocket.OpenAsync(_factory, token);
+        (await open.IsConnectedAsync()).Should().BeTrue();
+
+        (await UpdateAsync(admin, Provider(id: id, enabled: false, password: null))).IsSuccess.Should().BeTrue();
+        (await open.IsClosedWithinAsync(TimeSpan.FromSeconds(20))).Should().BeTrue();
+
+        // The token is still valid, so the hub has to refuse it itself.
+        using var again = await HubSocket.OpenAsync(_factory, token);
+        (await again.IsConnectedAsync()).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task LockedUser_ShouldNotSignInOrRenewUntilUnlocked()
+    {
+        var admin = await ArrangeAsync();
+        await CreateAsync(admin, Provider());
+        var login = await LoginAsync("jane");
+        var user = await GetDbContext().Users.AsNoTracking().SingleAsync(u => u.UserName == "jane");
+
+        await SetLockAsync(admin, user.Id, true);
+        (await LoginAsync("jane")).IsSuccess.Should().BeFalse();
+        (await RefreshAsync(login)).IsSuccess.Should().BeFalse();
+
+        await SetLockAsync(admin, user.Id, false);
+        (await LoginAsync("jane")).IsSuccess.Should().BeTrue();
+    }
+
+    private static async Task SetLockAsync(HttpClient admin, int userId, bool locked)
+    {
+        var httpResponse = await admin.PutAsJsonAsync($"{_root}/users/user", new { id = userId, lockout = new { value = locked, isUpdated = true } });
+
+        (await httpResponse.Content.ReadFromJsonAsync<Response<int>>()).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task RootLogin_WithTheDirectoryEnabled_ShouldStayLocal()
     {
         var admin = await ArrangeAsync();

@@ -2001,7 +2001,7 @@
             SignalR hub for real-time job updates to dashboard.
             </summary>
         </member>
-        <member name="M:Milvaion.Api.Hubs.JobsHub.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IProjectContext)">
+        <member name="M:Milvaion.Api.Hubs.JobsHub.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IProjectContext,Milvaion.Api.Services.HubConnectionMonitor)">
             <summary>
             SignalR hub for real-time job updates to dashboard.
             </summary>
@@ -3493,6 +3493,33 @@
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Api.Services.ExternalBearerHandler.HandleChallengeAsync(Microsoft.AspNetCore.Authentication.AuthenticationProperties)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Api.Services.HubConnectionMonitor">
+            <summary>
+            Closes the hub connections of external users who may no longer be here: their provider was disabled or removed, or
+            they were locked. A connection is authenticated only when it opens, so nothing else would end it. Every instance
+            checks its own connections.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.HubConnectionMonitor.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.IIdentityProviderRegistry,Microsoft.Extensions.Logging.ILogger{Milvaion.Api.Services.HubConnectionMonitor})">
+            <summary>
+            Closes the hub connections of external users who may no longer be here: their provider was disabled or removed, or
+            they were locked. A connection is authenticated only when it opens, so nothing else would end it. Every instance
+            checks its own connections.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.HubConnectionMonitor.TryAddAsync(Microsoft.AspNetCore.SignalR.HubCallerContext)">
+            <summary>
+            Starts watching a connection. False when its user may not connect.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.HubConnectionMonitor.Remove(System.String)">
+            <summary>
+            Stops watching a connection.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.HubConnectionMonitor.ExecuteAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="T:Milvaion.Api.Services.OidcBearerOptionsCache">

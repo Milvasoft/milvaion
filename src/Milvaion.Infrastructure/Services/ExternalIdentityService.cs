@@ -215,6 +215,9 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
         }
         else
         {
+            if (user.LockoutEnd > DateTimeOffset.UtcNow)
+                return [];
+
             await SyncIdentityAsync(user, descriptor, cancellationToken);
 
             // The local token of a directory user is built from the stored roles, and approvals check them for everybody.
@@ -370,7 +373,8 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
         UserName = u.UserName,
         Email = u.Email,
         Name = u.Name,
-        LastLoginDate = u.LastLoginDate
+        LastLoginDate = u.LastLoginDate,
+        LockoutEnd = u.LockoutEnd
     };
 
     private static readonly Expression<Func<Role, Role>> _roleWithPermissions = r => new Role

@@ -58,6 +58,7 @@ public class UserDtoTests
             Roles = u.RoleRelations.Select(rr => new NameIntNavigationDto { Id = rr.Role.Id, Name = rr.Role.Name }).ToList(),
             AllowedNotifications = u.AllowedNotifications,
             Provider = u.Provider,
+            IsLocked = u.LockoutEnd > DateTimeOffset.UtcNow,
             AuditInfo = new AuditDto<int>(u)
         };
 

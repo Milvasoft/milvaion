@@ -5956,7 +5956,12 @@
             <summary>
             Where this user is managed. <see cref="F:Milvaion.Domain.Enums.ExternalProvider.Local"/> means Milvaion owns identity,
             password and role membership; otherwise those are owned by the external provider (OIDC/LDAP) and
-            only Milvaion-owned fields (notification preferences) are editable here.
+            only Milvaion-owned fields (notification preferences and the lock) are editable here.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.UserDtos.UserDetailDto.IsLocked">
+            <summary>
+            Whether the user is locked and cannot sign in.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.UserDtos.UserDetailDto.AuditInfo">
@@ -12252,6 +12257,7 @@
             <summary>
             If the user enters the wrong password repeatedly, the account will be locked for a certain period of time. 
             If this lock is to be removed, false should be sent, if this lock is to be placed on the user for a certain period of time, true should be sent.
+            The lock of an external (OIDC or LDAP) user lasts until it is removed.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommand.NewPassword">
@@ -12282,8 +12288,9 @@
             <param name="MilvaUserManager"></param>
             <param name="MilvaPasswordHasher"></param>
             <param name="PrivilegeGuard"></param>
+            <param name="ExternalIdentityService"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserRoleRelation},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserSession},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserSessionHistory},System.Lazy{Milvasoft.Identity.Concrete.Options.MilvaIdentityOptions},System.Lazy{Milvasoft.Identity.Abstract.IMilvaUserManager{Milvaion.Domain.User,System.Int32}},System.Lazy{Milvasoft.Identity.Abstract.IMilvaPasswordHasher},Milvaion.Application.Interfaces.IPrivilegeGuard)">
+        <member name="M:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserRoleRelation},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserSession},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserSessionHistory},System.Lazy{Milvasoft.Identity.Concrete.Options.MilvaIdentityOptions},System.Lazy{Milvasoft.Identity.Abstract.IMilvaUserManager{Milvaion.Domain.User,System.Int32}},System.Lazy{Milvasoft.Identity.Abstract.IMilvaPasswordHasher},Milvaion.Application.Interfaces.IPrivilegeGuard,Milvaion.Application.Interfaces.IExternalIdentityService)">
             <summary>
             Handles the update of the user.
             </summary>
@@ -12295,6 +12302,7 @@
             <param name="MilvaUserManager"></param>
             <param name="MilvaPasswordHasher"></param>
             <param name="PrivilegeGuard"></param>
+            <param name="ExternalIdentityService"></param>
         </member>
         <member name="P:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.UserRepository">
             <summary></summary>
@@ -12319,6 +12327,12 @@
         </member>
         <member name="P:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.PrivilegeGuard">
             <summary></summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.ExternalIdentityService">
+            <summary></summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler._externalLockYears">
+            <summary>Milvaion has no other way to keep an external user out, so their lock lasts until it is removed.</summary>
         </member>
         <member name="M:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.Handle(Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommand,System.Threading.CancellationToken)">
             <inheritdoc/>

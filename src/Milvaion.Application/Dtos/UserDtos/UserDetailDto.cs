@@ -44,9 +44,14 @@ public class UserDetailDto : MilvaionBaseDto<int>
     /// <summary>
     /// Where this user is managed. <see cref="ExternalProvider.Local"/> means Milvaion owns identity,
     /// password and role membership; otherwise those are owned by the external provider (OIDC/LDAP) and
-    /// only Milvaion-owned fields (notification preferences) are editable here.
+    /// only Milvaion-owned fields (notification preferences and the lock) are editable here.
     /// </summary>
     public ExternalProvider Provider { get; set; }
+
+    /// <summary>
+    /// Whether the user is locked and cannot sign in.
+    /// </summary>
+    public bool IsLocked { get; set; }
 
     /// <summary>
     /// Information about record audit.
@@ -68,6 +73,7 @@ public class UserDetailDto : MilvaionBaseDto<int>
         Roles = u.RoleRelations.Select(rr => new NameIntNavigationDto { Id = rr.Role.Id, Name = rr.Role.Name }).ToList(),
         AllowedNotifications = u.AllowedNotifications,
         Provider = u.Provider,
+        IsLocked = u.LockoutEnd > DateTimeOffset.UtcNow,
         AuditInfo = new AuditDto<int>(u)
     };
 }

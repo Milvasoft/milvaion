@@ -73,7 +73,10 @@ public class InactiveExternalUserCleanupService(IServiceScopeFactory scopeFactor
         using var scope = _scopeFactory.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<MilvaionDbContext>();
 
+        // Locked users stay: deleting them would let them in again.
+        var now = DateTimeOffset.UtcNow;
+
         // Hard delete so a later sign-in re-provisions a fresh record. Related rows (role links, sessions) go with it through the database's cascade.
-        await dbContext.Users.Where(u => u.Provider != ExternalProvider.Local && u.LastLoginDate != null && u.LastLoginDate < cutoff).ExecuteDeleteAsync(cancellationToken);
+        await dbContext.Users.Where(u => u.Provider != ExternalProvider.Local && u.LastLoginDate != null && u.LastLoginDate < cutoff && (u.LockoutEnd == null || u.LockoutEnd <= now)).ExecuteDeleteAsync(cancellationToken);
     }
 }
