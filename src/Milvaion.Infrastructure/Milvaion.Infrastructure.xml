@@ -1970,9 +1970,14 @@
             require before the conversation can go on.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.HoldAsync(Milvaion.Infrastructure.Services.Ai.AssistantService.Run,System.Func{System.Threading.Tasks.Task},System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.HoldAsync(Milvaion.Infrastructure.Services.Ai.AssistantService.Run,System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task},System.Threading.CancellationToken)">
             <summary>
             Runs <paramref name="work"/> while no other request can work on the conversation.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.RenewAsync(System.Guid,System.Guid,System.Threading.CancellationTokenSource,System.Threading.CancellationToken)">
+            <summary>
+            Keeps the conversation held, and stops the work when that is no longer possible: another request may be working then.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Ai.AssistantService.RunAsync(System.Func{Milvaion.Infrastructure.Services.Ai.AssistantService.Run,System.Threading.CancellationToken,System.Threading.Tasks.Task},System.Threading.CancellationToken)">

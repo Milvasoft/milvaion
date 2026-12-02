@@ -174,7 +174,13 @@
         </member>
         <member name="P:Milvaion.Domain.AiConversation.BusyUntil">
             <summary>
-            Until when a request is working on it (UTC), so that two cannot at once.
+            Until when a request is working on it (UTC, by the database's clock), so that two cannot at once. The request moves it
+            forward while it works; one whose server died does not.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversation.BusyBy">
+            <summary>
+            The request that is working on it.
             </summary>
         </member>
         <member name="T:Milvaion.Domain.AiConversationMessage">
