@@ -15,8 +15,7 @@ using Xunit.Abstractions;
 namespace Milvaion.IntegrationTests.ControllersTests;
 
 /// <summary>
-/// The endpoints of approval links, and the service behind them with the real role check. The engine's store is replaced by
-/// one in memory; the service is built from the running host, because a second host is not reliable in this suite.
+/// The endpoints of approval links, with valid tokens and the real role check. The engine's store is replaced by one in memory.
 /// </summary>
 [Collection(nameof(MilvaionTestCollection))]
 [Trait("Controller Integration Tests", "Integration tests for ApprovalLinksController.")]
@@ -30,15 +29,17 @@ public class ApprovalLinksControllerTests(CustomWebApplicationFactory factory, I
         private readonly HashSet<Guid> _used = [];
 
         public Guid ApprovalId { get; } = Guid.NewGuid();
+        public bool AllowLinkDecision { get; set; }
         public List<ApprovalDecision> Decisions { get; } = [];
 
         public Task<ApprovalRecord> FindAsync(Guid approvalId, Guid tokenId, CancellationToken cancellationToken = default)
             => Task.FromResult(approvalId != ApprovalId ? null : new ApprovalRecord
             {
-                Title = "Deploy",
+                Title = "secret-title",
                 IsPending = true,
                 TokenUsed = _used.Contains(tokenId),
-                ApproverRoles = ["approverRole"]
+                ApproverRoles = ["approverRole"],
+                AllowLinkDecision = AllowLinkDecision
             });
 
         public Task<bool> TryRespondAsync(ApprovalDecision decision, CancellationToken cancellationToken = default)
@@ -53,6 +54,79 @@ public class ApprovalLinksControllerTests(CustomWebApplicationFactory factory, I
     }
 
     private readonly InMemoryStore _store = new();
+
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+        _factory.ApprovalStore = _store;
+    }
+
+    public override async Task DisposeAsync()
+    {
+        _factory.ApprovalStore = null;
+        await base.DisposeAsync();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Http_SignedInApprover_ShouldAnswerOnceAfterOpeningItSignedOut(bool approved)
+    {
+        var token = CreateToken(CreateService());
+        var anonymous = _factory.CreateClient();
+
+        (await PostAsync(anonymous, "view", token)).Should().Contain("\"signInRequired\":true").And.NotContain("secret-title");
+        (await PostAsync(anonymous, "respond/link", token, approved)).Should().Contain("\"isSuccess\":false");
+
+        var user = await SeedUserWithPermissionsAsync("approver");
+        var client = await _factory.CreateClient().LoginAsync("approver");
+
+        (await PostAsync(client, "open", token)).Should().Contain("secret-title");
+        (await PostAsync(client, "respond", token, approved)).Should().Contain("\"isSuccess\":true");
+        (await PostAsync(client, "respond", token, approved)).Should().Contain("\"isSuccess\":false");
+
+        var decision = _store.Decisions.Should().ContainSingle().Subject;
+        decision.RespondedBy.Should().Be(ApprovalResponderKind.User);
+        decision.UserId.Should().Be(user.Id);
+        decision.UserName.Should().Be("approver");
+        decision.Approved.Should().Be(approved);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Http_SignedInWithoutTheRole_ShouldBeRefused(bool approved)
+    {
+        var token = CreateToken(CreateService());
+        await SeedUserWithPermissionsAsync("somebody", permissions: PermissionCatalog.WorkflowManagement.Update);
+        var client = await _factory.CreateClient().LoginAsync("somebody");
+
+        (await PostAsync(client, "open", token)).Should().Contain("\"isSuccess\":false").And.NotContain("secret-title");
+        (await PostAsync(client, "respond", token, approved)).Should().Contain("\"isSuccess\":false");
+        (await PostAsync(client, "respond/link", token, approved)).Should().Contain("\"isSuccess\":false");
+        _store.Decisions.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Http_LinkMode_ShouldAnswerOnceWithoutASignIn(bool approved)
+    {
+        _store.AllowLinkDecision = true;
+        var token = CreateToken(CreateService());
+        var client = _factory.CreateClient();
+
+        (await PostAsync(client, "view", token)).Should().Contain("secret-title");
+        (await PostAsync(client, "respond/link", token)).Should().Contain("\"isSuccess\":false", "an answer is required");
+        (await PostAsync(client, "respond/link", token, approved)).Should().Contain("\"isSuccess\":true");
+        (await PostAsync(client, "respond/link", token, approved)).Should().Contain("\"isSuccess\":false");
+
+        var decision = _store.Decisions.Should().ContainSingle().Subject;
+        decision.RespondedBy.Should().Be(ApprovalResponderKind.Link);
+        decision.Channel.Should().Be("Ops mail");
+        decision.Address.Should().Be("jane@example.com");
+        decision.UserId.Should().BeNull();
+    }
 
     [Theory]
     [InlineData("view")]
@@ -169,6 +243,8 @@ public class ApprovalLinksControllerTests(CustomWebApplicationFactory factory, I
 
     private static ApprovalAnswer Answer(bool approved) => new(approved, "comment", "10.0.0.1");
 
-    private static async Task<string> PostAsync(HttpClient client, string path)
-        => await (await client.PostAsJsonAsync($"{_baseUrl}/{path}", new { token = "x.y", approved = true })).Content.ReadAsStringAsync();
+    private static Task<string> PostAsync(HttpClient client, string path) => PostAsync(client, path, "x.y", approved: true);
+
+    private static async Task<string> PostAsync(HttpClient client, string path, string token, bool? approved = null)
+        => await (await client.PostAsJsonAsync($"{_baseUrl}/{path}", new { token, approved })).Content.ReadAsStringAsync();
 }

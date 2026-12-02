@@ -29,7 +29,9 @@
   cursor: pointer;
 }
 
-.identity-provider-list .provider-check input {
+.identity-provider-list .form-group .provider-check input {
+  flex: none;
+  width: auto;
   accent-color: var(--accent-color);
 }
 

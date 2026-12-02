@@ -298,6 +298,61 @@ public class IdentityProvidersControllerTests(CustomWebApplicationFactory factor
     private static async Task<string> TestAsync(HttpClient client, Guid id)
         => await (await client.PostAsJsonAsync($"{_baseUrl}/provider/test", new { providerId = id })).Content.ReadAsStringAsync();
 
+    [Fact]
+    public async Task Hub_ShouldAcceptTokensOfAnEnabledProviderOnly()
+    {
+        var admin = await ArrangeAsync();
+        var id = await CreateAsync(admin, Provider());
+
+        (await NegotiateAsync(Token(), inQuery: false)).Should().Be(HttpStatusCode.OK);
+        (await NegotiateAsync(Token(), inQuery: true)).Should().Be(HttpStatusCode.OK);
+        (await NegotiateAsync(Token(audience: "another-client"), inQuery: true)).Should().Be(HttpStatusCode.Unauthorized);
+
+        await UpdateAsync(admin, id, enabled: false);
+        (await NegotiateAsync(Token(), inQuery: true)).Should().Be(HttpStatusCode.Unauthorized);
+
+        // Milvaion's own token.
+        (await admin.PostAsync("/hubs/jobs/negotiate?negotiateVersion=1", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Mcp_ShouldAcceptTokensOfAnEnabledProviderOnly()
+    {
+        var admin = await ArrangeAsync();
+        var id = await CreateAsync(admin, Provider());
+
+        (await PostToMcpAsync(Token())).Should().Be(HttpStatusCode.OK);
+        (await PostToMcpAsync(Token(issuer: "https://another-issuer.example.com"))).Should().Be(HttpStatusCode.Unauthorized);
+
+        await UpdateAsync(admin, id, enabled: false);
+        (await PostToMcpAsync(Token())).Should().Be(HttpStatusCode.Unauthorized);
+
+        (await PostToMcpAsync(admin.DefaultRequestHeaders.Authorization.Parameter)).Should().Be(HttpStatusCode.OK);
+    }
+
+    private async Task<HttpStatusCode> NegotiateAsync(string token, bool inQuery)
+    {
+        var client = _factory.CreateClient();
+
+        if (!inQuery)
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        return (await client.PostAsync($"/hubs/jobs/negotiate?negotiateVersion=1{(inQuery ? $"&access_token={token}" : string.Empty)}", null)).StatusCode;
+    }
+
+    private async Task<HttpStatusCode> PostToMcpAsync(string token)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/mcp")
+        {
+            Content = new StringContent("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}""", Encoding.UTF8, "application/json")
+        };
+
+        request.Headers.TryAddWithoutValidation("Accept", "application/json, text/event-stream");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        return (await _factory.CreateClient().SendAsync(request)).StatusCode;
+    }
+
     /// <summary>Seeds the root user and a local role "opsRole" that may list jobs, and signs root in.</summary>
     private async Task<HttpClient> ArrangeAsync()
     {
