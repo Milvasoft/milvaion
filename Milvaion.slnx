@@ -89,6 +89,7 @@
   </Folder>
   <Folder Name="/src/Scheduler/" />
   <Folder Name="/src/Scheduler/Core/">
+    <Project Path="src/Milvaion.Ai/Milvaion.Ai.csproj" />
     <Project Path="src/Milvaion.Application/Milvaion.Application.csproj" />
     <Project Path="src/Milvaion.Domain/Milvaion.Domain.csproj" />
   </Folder>

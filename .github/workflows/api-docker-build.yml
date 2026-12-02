@@ -5,6 +5,7 @@ on:
     branches: [ master ]
     paths:
       - 'src/Milvaion.Api/**'
+      - 'src/Milvaion.Ai/**'
       - 'src/Milvaion.Application/**'
       - 'src/Milvaion.Domain/**'
       - 'src/Milvaion.Infrastructure/**'

@@ -123,7 +123,32 @@ public class DatabaseMigratorTests(CustomWebApplicationFactory factory, ITestOut
         var permissionManager = _serviceProvider.GetRequiredService<Application.Interfaces.IPermissionManager>();
 
         // Act - Call InitDatabase which checks for initial migration SQL file
-        var result = await migrator.InitDatabaseAsync(permissionManager);
+        Milvasoft.Components.Rest.MilvaResponse.Response<string> result;
+
+        try
+        {
+            result = await migrator.InitDatabaseAsync(permissionManager);
+        }
+        finally
+        {
+            // The database is shared by the collection: left in place, the seed protection triggers reject the seeding of every later test.
+            await GetDbContext().Database.ExecuteSqlRawAsync("""
+                DO $$
+                DECLARE
+                    r RECORD;
+                BEGIN
+                    FOR r IN (
+                        SELECT c.relname
+                        FROM pg_trigger t
+                        JOIN pg_class c ON c.oid = t.tgrelid
+                        JOIN pg_namespace n ON n.oid = c.relnamespace
+                        WHERE n.nspname = 'public' AND t.tgname = 'prevent_seed_modification_trigger'
+                    ) LOOP
+                        EXECUTE format('DROP TRIGGER prevent_seed_modification_trigger ON %I;', r.relname);
+                    END LOOP;
+                END $$;
+                """);
+        }
 
         // Assert - Should return error since initial migration file may not exist
         // or migration is already completed

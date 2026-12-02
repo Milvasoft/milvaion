@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react'
 import PropTypes from 'prop-types'
 import Icon from './Icon'
 import NotificationPanel from './NotificationPanel'
+import Assistant from './Assistant'
 import authService from '../services/authService'
 import signalRService from '../services/signalRService'
 import { useBranding } from '../contexts/BrandingContext'
@@ -205,6 +206,18 @@ const { title: brandingTitle } = useBranding()
             <Link to="/secrets" title="Secrets">
               <Icon name="key" size={20} />
               {!isSidebarCollapsed && <span>Secrets</span>}
+            </Link>
+          </li>
+          <li className={isActive('/ai-connections') ? 'active' : ''}>
+            <Link to="/ai-connections" title="AI Connections">
+              <Icon name="smart_toy" size={20} />
+              {!isSidebarCollapsed && <span>AI Connections</span>}
+            </Link>
+          </li>
+          <li className={isActive('/ai-usage') ? 'active' : ''}>
+            <Link to="/ai-usage" title="AI Usage">
+              <Icon name="monitoring" size={20} />
+              {!isSidebarCollapsed && <span>AI Usage</span>}
             </Link>
           </li>
           <li className={isActive('/reports') ? 'active' : ''}>
@@ -465,6 +478,7 @@ const { title: brandingTitle } = useBranding()
         {children}
       </main>
       <NotificationPanel isOpen={isNotificationOpen} onClose={handleNotificationClose} />
+      <Assistant />
     </div>
   )
 }

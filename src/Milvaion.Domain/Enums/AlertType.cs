@@ -92,7 +92,12 @@ public enum AlertType : byte
     JobMisfired = 16,
 
     /// <summary>
+    /// An AI budget reached its limit for the current period.
+    /// </summary>
+    AiBudgetReached = 17,
+
+    /// <summary>
     /// A workflow run has not finished within the deadline of its workflow.
     /// </summary>
-    WorkflowDeadlineMissed = 17,
+    WorkflowDeadlineMissed = 18,
 }

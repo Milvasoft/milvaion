@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useLocation } from 'react-router-dom'
 import logService from '../../services/logService'
+import AiSummary from '../../components/AiSummary'
 import Icon from '../../components/Icon'
 import JobSelect from '../../components/JobSelect'
 import { SkeletonTable } from '../../components/Skeleton'
@@ -306,6 +307,15 @@ function LogList() {
           <span>Show data</span>
         </button>
       </TableToolbar>
+
+      {logs.length > 0 && (
+        <div className="log-summary">
+          <AiSummary
+            key={`${jobId}|${level}|${debouncedSearch}`}
+            logFilter={{ jobId: jobId || undefined, level: level || undefined, searchTerm: debouncedSearch || undefined }}
+          />
+        </div>
+      )}
 
       {loading ? (
         <SkeletonTable rows={12} columns={4} />

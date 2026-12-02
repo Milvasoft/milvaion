@@ -54,6 +54,12 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
     public DbSet<AppSetting> AppSettings { get; set; }
     public DbSet<ExclusionCalendar> ExclusionCalendars { get; set; }
     public DbSet<ProjectSecret> Secrets { get; set; }
+    public DbSet<AiConnection> AiConnections { get; set; }
+    public DbSet<AiUsage> AiUsages { get; set; }
+    public DbSet<AiBudget> AiBudgets { get; set; }
+    public DbSet<AiConversation> AiConversations { get; set; }
+    public DbSet<AiConversationMessage> AiConversationMessages { get; set; }
+    public DbSet<AiToolCall> AiToolCalls { get; set; }
     public DbSet<WorkflowTrigger> WorkflowTriggers { get; set; }
     public DbSet<WorkflowTriggerReceipt> WorkflowTriggerReceipts { get; set; }
     public DbSet<Project> Projects { get; set; }
@@ -165,6 +171,13 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
         modelBuilder.Entity<MetricReport>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ExclusionCalendar>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ProjectSecret>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AiConnection>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AiUsage>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AiBudget>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AiConversation>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AiConversation>().HasOne<User>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<AiConversationMessage>().HasOne<AiConversation>().WithMany().HasForeignKey(e => e.ConversationId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<AiToolCall>().HasOne<AiConversation>().WithMany().HasForeignKey(e => e.ConversationId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<WorkflowTrigger>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<MilvaionApiKey>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         // Unique per project, so that a taken name tells nothing about another project. Two global channels cannot share one.

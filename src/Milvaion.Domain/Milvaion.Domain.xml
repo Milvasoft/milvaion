@@ -29,6 +29,388 @@
             Date and time when the activity occurred.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.AiBudget">
+            <summary>
+            A spending limit for the AI calls of a project or of one of its workflows.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiBudget.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiBudget.Name">
+            <summary>
+            Name of the budget.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiBudget.WorkflowId">
+            <summary>
+            The workflow the budget covers. Null covers the whole project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiBudget.Period">
+            <summary>
+            How often the budget starts again.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiBudget.Limit">
+            <summary>
+            The limit, in the currency the connection prices are in.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiBudget.Action">
+            <summary>
+            What happens when the limit is reached.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiBudget.IsEnabled">
+            <summary>
+            Whether the budget is in force.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiBudget.LastAlertedPeriodStart">
+            <summary>
+            Start of the period an alert was last sent for, so that one is sent per period.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.AiConnection">
+            <summary>
+            An AI provider account of a project. Jobs and the API use it by name.
+            </summary>
+            <remarks>
+            The key is not stored here: <see cref="P:Milvaion.Domain.AiConnection.SecretName"/> names the <see cref="T:Milvaion.Domain.ProjectSecret"/> of the same project that holds it.
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.ProjectId">
+            <summary>
+            Id of the owning project. Connection names are unique within a project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.Name">
+            <summary>
+            Name jobs use. Stored lower case, so it is case-insensitive. Cannot change.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.Description">
+            <summary>
+            What the connection is for.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.Provider">
+            <summary>
+            Which API the connection talks to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.BaseUrl">
+            <summary>
+            Endpoint override. Required for <see cref="F:Milvaion.Domain.Enums.AiConnectionProvider.OpenAICompatible"/>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.DefaultModel">
+            <summary>
+            Model used when the caller names none.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.Models">
+            <summary>
+            Other models offered besides <see cref="P:Milvaion.Domain.AiConnection.DefaultModel"/>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.SecretName">
+            <summary>
+            Name of the project secret that holds the API key. Empty only for OpenAI-compatible servers without a key.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.InputPricePerMillion">
+            <summary>
+            Price of a million input tokens.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.OutputPricePerMillion">
+            <summary>
+            Price of a million output tokens.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.IsEnabled">
+            <summary>
+            A disabled connection is refused wherever it is used.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.AiConversation">
+            <summary>
+            A conversation of one user with the assistant, in one project. Nobody else can read or continue it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversation.ProjectId">
+            <summary>
+            Id of the project the tools work in.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversation.UserId">
+            <summary>
+            The user it belongs to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversation.Title">
+            <summary>
+            First words of the first message.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversation.CreatedAt">
+            <summary>
+            When it started (UTC).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversation.UpdatedAt">
+            <summary>
+            When something was last said (UTC).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversation.UsedTokens">
+            <summary>
+            Tokens used so far, estimated where the provider reported none.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversation.BusyUntil">
+            <summary>
+            Until when a request is working on it (UTC), so that two cannot at once.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.AiConversationMessage">
+            <summary>
+            One message of a conversation.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversationMessage.ProjectId">
+            <summary>
+            Id of the project of the conversation.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversationMessage.ConversationId">
+            <summary>
+            The conversation.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversationMessage.Sequence">
+            <summary>
+            Place in the conversation.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversationMessage.Role">
+            <summary>
+            Who it is from.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversationMessage.Text">
+            <summary>
+            The text.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversationMessage.ProviderContentType">
+            <summary>
+            Provider type <see cref="P:Milvaion.Domain.AiConversationMessage.ProviderContent"/> belongs to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversationMessage.ProviderContent">
+            <summary>
+            An assistant message as the provider sent it. Sent back to the same provider type only, never to the browser.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConversationMessage.CreatedAt">
+            <summary>
+            When it was said (UTC).
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.AiToolCall">
+            <summary>
+            A tool call the assistant asked for. A call that is not read-only runs only after the user who owns the conversation
+            confirmed exactly these arguments, once.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.ProjectId">
+            <summary>
+            Id of the project of the conversation.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.ConversationId">
+            <summary>
+            The conversation.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.MessageId">
+            <summary>
+            The assistant message that asked for the call.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.UserId">
+            <summary>
+            The user who may confirm it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.Position">
+            <summary>
+            Place among the calls of the message.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.CallId">
+            <summary>
+            Id the provider gave the call.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.ToolName">
+            <summary>
+            Name of the tool.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.Arguments">
+            <summary>
+            The arguments, as they are shown and run.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.ArgumentsHash">
+            <summary>
+            Hash over the tool, the arguments, the conversation, the user and the project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.NeedsConfirmation">
+            <summary>
+            Whether the call needs a confirmation. Decided from the tool alone when the call is stored.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.Status">
+            <summary>
+            State of the call.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.CreatedAt">
+            <summary>
+            When it was asked for (UTC).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.ExpiresAt">
+            <summary>
+            Until when it can be confirmed (UTC).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.DecidedAt">
+            <summary>
+            When the user decided (UTC).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.Changes">
+            <summary>
+            What the call would change, as it was shown. A JSON array, or null.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiToolCall.Result">
+            <summary>
+            What the tool answered.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.AiUsage">
+            <summary>
+            One AI call that was answered: its tokens and, when the prices were known, its cost.
+            </summary>
+            <remarks>
+            Rows stay when the connection, the occurrence or the workflow is deleted, so they hold ids without foreign keys.
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.CreatedAt">
+            <summary>
+            When the call was recorded (UTC).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.Source">
+            <summary>
+            What made the call.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.Operation">
+            <summary>
+            What the call was for, such as <c>AiPromptJob</c> or <c>connection-test</c>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.ConnectionId">
+            <summary>
+            The connection used. Null when the worker's own configuration was used.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.ConnectionName">
+            <summary>
+            Name of the connection, or of the worker's configuration.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.Provider">
+            <summary>
+            Provider that answered.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.Model">
+            <summary>
+            Model that answered.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.InputTokens">
+            <summary>
+            Input tokens, or null when the provider did not report them.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.OutputTokens">
+            <summary>
+            Output tokens, or null when the provider did not report them.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.InputPricePerMillion">
+            <summary>
+            Price of a million input tokens the cost was computed with.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.OutputPricePerMillion">
+            <summary>
+            Price of a million output tokens the cost was computed with.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.Cost">
+            <summary>
+            Cost of the call. Null means unknown, which is not the same as zero.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.OccurrenceId">
+            <summary>
+            Execution the call belongs to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.WorkflowId">
+            <summary>
+            Workflow the call belongs to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.WorkflowRunId">
+            <summary>
+            Workflow run the call belongs to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.WorkflowStepId">
+            <summary>
+            Workflow step the call belongs to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.UserName">
+            <summary>
+            User who asked for the call.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.DedupeKey">
+            <summary>
+            Keeps a worker result that is delivered twice from being counted twice.
+            </summary>
+        </member>
         <member name="T:Milvaion.Domain.AppSetting">
              <summary>
              Single-row table holding the application's runtime settings as one jsonb document.
@@ -200,6 +582,102 @@
             Navigation property to the contents.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.Enums.AiBudgetPeriod">
+            <summary>
+            How often a budget starts again. Periods are calendar periods in UTC.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiBudgetPeriod.Daily">
+            <summary>Every day.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiBudgetPeriod.Monthly">
+            <summary>On the first day of every month.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.AiBudgetAction">
+            <summary>
+            What happens when a budget is reached.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiBudgetAction.Warn">
+            <summary>An alert is sent, calls go on.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiBudgetAction.Stop">
+            <summary>An alert is sent and new calls are refused.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.AiConnectionProvider">
+            <summary>
+            Which API an AI connection talks to. The values match <c>Milvaion.Ai.AiProviderType</c>.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiConnectionProvider.Anthropic">
+            <summary>Anthropic Claude.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiConnectionProvider.OpenAI">
+            <summary>OpenAI.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiConnectionProvider.Gemini">
+            <summary>Google Gemini.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiConnectionProvider.OpenAICompatible">
+            <summary>An OpenAI-compatible API at its own base URL.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.AiConversationRole">
+            <summary>
+            Who a stored conversation message is from. The values match <c>Milvaion.Ai.AiMessageRole</c>.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiConversationRole.User">
+            <summary>The user.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiConversationRole.Assistant">
+            <summary>The model.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiConversationRole.Tool">
+            <summary>Results of tool calls.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.AiToolCallStatus">
+            <summary>
+            State of a tool call of the assistant.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiToolCallStatus.Queued">
+            <summary>A read-only call that has not run yet.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiToolCallStatus.AwaitingConfirmation">
+            <summary>Waits for the user's confirmation.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiToolCallStatus.Running">
+            <summary>Is running, or was running when the server stopped.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiToolCallStatus.Done">
+            <summary>Has run.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiToolCallStatus.Failed">
+            <summary>Ran and failed.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiToolCallStatus.Rejected">
+            <summary>The user refused it.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiToolCallStatus.Dropped">
+            <summary>Was not confirmed in time, or the conversation went on without it.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.AiUsageSource">
+            <summary>
+            What made an AI call.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiUsageSource.Worker">
+            <summary>The AI worker, for a job.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiUsageSource.Assistant">
+            <summary>The API, because a user asked for it.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiUsageSource.Agent">
+            <summary>An agent step of a workflow.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiUsageSource.Eval">
+            <summary>An evaluation run.</summary>
+        </member>
         <member name="T:Milvaion.Domain.Enums.AlertType">
             <summary>
             Defines the types of alerts that can be sent through the alerting system.
@@ -289,6 +767,11 @@
             <summary>
             A scheduled job was dispatched later than its scheduled time beyond the misfire grace
             window (for example the server was down when it was due).
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AlertType.AiBudgetReached">
+            <summary>
+            An AI budget reached its limit for the current period.
             </summary>
         </member>
         <member name="F:Milvaion.Domain.Enums.AlertType.WorkflowDeadlineMissed">

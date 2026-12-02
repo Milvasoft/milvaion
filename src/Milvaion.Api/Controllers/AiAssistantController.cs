@@ -1,0 +1,125 @@
+using Asp.Versioning;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Milvaion.Application.Dtos.AiAssistantDtos;
+using Milvaion.Application.Dtos.AiFailureAnalysisDtos;
+using Milvaion.Application.Interfaces.Ai;
+using Milvaion.Application.Utils.Attributes;
+using Milvaion.Application.Utils.Projects;
+using Milvasoft.Components.Rest.MilvaResponse;
+using System.Globalization;
+using System.Text.Json;
+
+namespace Milvaion.Api.Controllers;
+
+/// <summary>
+/// The assistant. Conversations belong to the signed-in user; API keys cannot use it.
+/// </summary>
+[ApiController]
+[Route(GlobalConstant.FullRoute)]
+[ApiVersion(GlobalConstant.CurrentApiVersion)]
+[ApiExplorerSettings(GroupName = "v1.0")]
+[Auth(PermissionCatalog.AiAssistantManagement.Use)]
+public class AiAssistantController(IAssistantService assistant, IMilvaionDbContextAccessor dbContextAccessor, IOptions<AssistantOptions> options) : ControllerBase
+{
+    private const string _signInMessage = "Sign in with a user account to use the assistant.";
+
+    private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
+
+    /// <summary>
+    /// The connections that can be picked, and limits.
+    /// </summary>
+    [HttpGet("settings")]
+    public async Task<Response<AssistantSettingsDto>> GetSettingsAsync(CancellationToken cancellation) => Response<AssistantSettingsDto>.Success(new AssistantSettingsDto
+    {
+        MaxMessageLength = options.Value.MaxMessageLength,
+        Connections = await dbContextAccessor.GetDbContext()
+                                             .Set<AiConnection>()
+                                             .AsNoTracking()
+                                             .Where(c => c.IsEnabled)
+                                             .OrderBy(c => c.Name)
+                                             .Select(c => new AiConnectionOptionDto { Id = c.Id, Name = c.Name, Provider = c.Provider, DefaultModel = c.DefaultModel })
+                                             .ToListAsync(cancellation)
+    });
+
+    /// <summary>
+    /// Lists the user's conversations in the current project.
+    /// </summary>
+    [HttpGet("conversations")]
+    public async Task<Response<List<AssistantConversationDto>>> GetConversationsAsync(CancellationToken cancellation)
+        => UserId is { } userId
+            ? Response<List<AssistantConversationDto>>.Success(await assistant.ListAsync(userId, cancellation))
+            : Response<List<AssistantConversationDto>>.Error(default, _signInMessage);
+
+    /// <summary>
+    /// Reads one of the user's conversations.
+    /// </summary>
+    [HttpGet("conversations/conversation")]
+    public async Task<Response<AssistantConversationDetailDto>> GetConversationAsync([FromQuery] Guid conversationId, CancellationToken cancellation)
+    {
+        if (UserId is not { } userId)
+            return Response<AssistantConversationDetailDto>.Error(default, _signInMessage);
+
+        var conversation = await assistant.GetAsync(userId, conversationId, cancellation);
+
+        return conversation == null ? Response<AssistantConversationDetailDto>.Error(default, "Conversation not found.") : Response<AssistantConversationDetailDto>.Success(conversation);
+    }
+
+    /// <summary>
+    /// Deletes one of the user's conversations with everything in it.
+    /// </summary>
+    [HttpDelete("conversations/conversation")]
+    public async Task<Response<Guid>> DeleteConversationAsync([FromQuery] Guid conversationId, CancellationToken cancellation)
+        => UserId is { } userId && await assistant.DeleteAsync(userId, conversationId, cancellation)
+            ? Response<Guid>.Success(conversationId)
+            : Response<Guid>.Error(conversationId, "Conversation not found.");
+
+    /// <summary>
+    /// Says something and streams the answer as server-sent events. Ending the request stops the assistant.
+    /// </summary>
+    [HttpPost("messages")]
+    public Task SendAsync(AssistantMessageRequest request, CancellationToken cancellation) => StreamAsync(userId => assistant.SendAsync(userId, request, cancellation), cancellation);
+
+    /// <summary>
+    /// Confirms or refuses a tool call and streams what follows.
+    /// </summary>
+    [HttpPost("decisions")]
+    public Task DecideAsync(AssistantDecisionRequest request, CancellationToken cancellation) => StreamAsync(userId => assistant.DecideAsync(userId, request, cancellation), cancellation);
+
+    // Only accounts have the claim. The name alone would let an API key pass for the user it shares a name with.
+    private int? UserId => int.TryParse(User.FindFirst(MilvaionClaimTypes.UserId)?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var userId) ? userId : null;
+
+    private async Task StreamAsync(Func<int, IAsyncEnumerable<AssistantEventDto>> events, CancellationToken cancellation)
+    {
+        Response.ContentType = "text/event-stream";
+        Response.Headers.CacheControl = "no-store";
+        // Tells nginx and the like to pass events on as they come.
+        Response.Headers["X-Accel-Buffering"] = "no";
+        HttpContext.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
+
+        if (UserId is not { } userId)
+        {
+            await WriteAsync(new AssistantEventDto { Type = "error", Text = _signInMessage }, cancellation);
+
+            return;
+        }
+
+        try
+        {
+            await foreach (var item in events(userId).WithCancellation(cancellation))
+                await WriteAsync(item, cancellation);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            // Stopped.
+        }
+    }
+
+    private async Task WriteAsync(AssistantEventDto item, CancellationToken cancellation)
+    {
+        await Response.WriteAsync($"data: {JsonSerializer.Serialize(item, _jsonOptions)}\n\n", cancellation);
+        await Response.Body.FlushAsync(cancellation);
+    }
+}

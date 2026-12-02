@@ -1,0 +1,83 @@
+using Microsoft.EntityFrameworkCore;
+using Milvaion.Domain.Enums;
+using Milvasoft.Core.EntityBases.Concrete.Auditing;
+using Milvasoft.Milvaion.Sdk.Domain;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace Milvaion.Domain;
+
+/// <summary>
+/// An AI provider account of a project. Jobs and the API use it by name.
+/// </summary>
+/// <remarks>
+/// The key is not stored here: <see cref="SecretName"/> names the <see cref="ProjectSecret"/> of the same project that holds it.
+/// </remarks>
+[Table(TableNames.AiConnections)]
+[Index(nameof(ProjectId), nameof(Name), IsUnique = true)]
+public class AiConnection : AuditableEntity<Guid>, IProjectScoped
+{
+    /// <summary>
+    /// Id of the owning project. Connection names are unique within a project.
+    /// </summary>
+    public int ProjectId { get; set; }
+
+    /// <summary>
+    /// Name jobs use. Stored lower case, so it is case-insensitive. Cannot change.
+    /// </summary>
+    [Required]
+    [MaxLength(100)]
+    public string Name { get; set; }
+
+    /// <summary>
+    /// What the connection is for.
+    /// </summary>
+    [MaxLength(500)]
+    public string Description { get; set; }
+
+    /// <summary>
+    /// Which API the connection talks to.
+    /// </summary>
+    public AiConnectionProvider Provider { get; set; }
+
+    /// <summary>
+    /// Endpoint override. Required for <see cref="AiConnectionProvider.OpenAICompatible"/>.
+    /// </summary>
+    [MaxLength(500)]
+    public string BaseUrl { get; set; }
+
+    /// <summary>
+    /// Model used when the caller names none.
+    /// </summary>
+    [Required]
+    [MaxLength(200)]
+    public string DefaultModel { get; set; }
+
+    /// <summary>
+    /// Other models offered besides <see cref="DefaultModel"/>.
+    /// </summary>
+    public List<string> Models { get; set; } = [];
+
+    /// <summary>
+    /// Name of the project secret that holds the API key. Empty only for OpenAI-compatible servers without a key.
+    /// </summary>
+    [MaxLength(100)]
+    public string SecretName { get; set; }
+
+    /// <summary>
+    /// Price of a million input tokens.
+    /// </summary>
+    [Precision(18, 6)]
+    public decimal? InputPricePerMillion { get; set; }
+
+    /// <summary>
+    /// Price of a million output tokens.
+    /// </summary>
+    [Precision(18, 6)]
+    public decimal? OutputPricePerMillion { get; set; }
+
+    /// <summary>
+    /// A disabled connection is refused wherever it is used.
+    /// </summary>
+    public bool IsEnabled { get; set; } = true;
+}

@@ -1,7 +1,7 @@
 using AiWorker.Jobs;
 using AiWorker.Options;
-using AiWorker.Services;
 using FluentAssertions;
+using Milvaion.Ai;
 using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
 using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
 using Moq;
@@ -23,6 +23,8 @@ public class AiPromptJobTests
 
             return Task.FromResult(answer(request));
         }
+
+        public IAsyncEnumerable<AiStreamEvent> StreamAsync(AiCompletionRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private static AiWorkerOptions Options() => new()
@@ -35,14 +37,17 @@ public class AiPromptJobTests
         }
     };
 
-    private static Task<AiJobResult> Run(AiJobData data, params IAiProvider[] providers)
+    private static Task<AiJobResult> Run(AiJobData data, params IAiProvider[] providers) => Run(data, null, providers);
+
+    private static Task<AiJobResult> Run(AiJobData data, AiProviderConfig resolvedConnection, params IAiProvider[] providers)
     {
         var context = new Mock<IJobContext>();
 
+        context.Setup(c => c.GetData<AiJobConnection>()).Returns(new AiJobConnection { Connection = data.Connection, ResolvedConnection = resolvedConnection });
         context.Setup(c => c.GetData<AiJobData>()).Returns(data);
         context.SetupGet(c => c.CancellationToken).Returns(CancellationToken.None);
 
-        var job = new AiPromptJob(providers, Microsoft.Extensions.Options.Options.Create(Options()));
+        var job = new AiPromptJob(new AiClient(providers), Microsoft.Extensions.Options.Options.Create(Options()));
 
         return job.ExecuteAsync(context.Object);
     }
@@ -162,5 +167,52 @@ public class AiPromptJobTests
         var act = () => Run(new AiJobData { ConfigName = "Claude", Model = "gpt-5", Prompt = "x" }, new FakeProvider(AiProviderType.Anthropic, _ => new AiCompletion()));
 
         await act.Should().ThrowAsync<PermanentJobException>().WithMessage("*configured under 'OpenAI', not 'Claude'*");
+    }
+
+    [Fact]
+    public async Task Execute_WithResolvedConnection_ShouldUseItInsteadOfTheWorkerConfiguration()
+    {
+        var claude = new FakeProvider(AiProviderType.Anthropic, _ => throw new InvalidOperationException("wrong provider"));
+        var gemini = new FakeProvider(AiProviderType.Gemini, _ => new AiCompletion { Text = "hi" });
+        var connection = new AiProviderConfig { Type = AiProviderType.Gemini, ApiKey = "connection-key", DefaultModel = "gemini-test" };
+
+        // The worker lists gpt-5 under OpenAI; a connection is not bound by the worker's lists.
+        var result = await Run(new AiJobData { Connection = "Claude", ConfigName = "OpenAI", Model = "gpt-5", Prompt = "x" }, connection, claude, gemini);
+
+        gemini.LastRequest.ApiKey.Should().Be("connection-key");
+        gemini.LastRequest.Model.Should().Be("gpt-5");
+        result.ConfigName.Should().Be("Claude");
+        result.Connection.Should().Be("Claude");
+        result.Provider.Should().Be("Gemini");
+    }
+
+    [Fact]
+    public async Task Execute_WithConnectionTheProjectDoesNotHave_ShouldFallBackToTheWorkerConfiguration()
+    {
+        var openAi = new FakeProvider(AiProviderType.OpenAI, _ => new AiCompletion { Text = "hi" });
+
+        var result = await Run(new AiJobData { Connection = "openai", Prompt = "x" }, openAi);
+
+        result.ConfigName.Should().Be("OpenAI");
+        result.Connection.Should().BeNull("the worker's own configuration was used");
+        openAi.LastRequest.ApiKey.Should().Be("openai-key");
+    }
+
+    [Fact]
+    public async Task Execute_WithUnknownConnection_ShouldFailWithoutRetry()
+    {
+        var act = () => Run(new AiJobData { Connection = "missing", Prompt = "x" }, new FakeProvider(AiProviderType.Anthropic, _ => new AiCompletion()));
+
+        await act.Should().ThrowAsync<PermanentJobException>().WithMessage("*connection 'missing' not found*");
+    }
+
+    [Fact]
+    public async Task Execute_ShouldIgnoreResolvedSettingsWithoutAConnectionName()
+    {
+        var claude = new FakeProvider(AiProviderType.Anthropic, _ => new AiCompletion { Text = "hi" });
+
+        await Run(new AiJobData { Prompt = "x" }, new AiProviderConfig { Type = AiProviderType.Gemini, ApiKey = "typed-in" }, claude);
+
+        claude.LastRequest.ApiKey.Should().Be("config-key");
     }
 }

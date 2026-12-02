@@ -1,0 +1,58 @@
+/* AI usage page. Tables and the form modal come from RoleList.css (.role-list). */
+
+.ai-usage .ai-usage-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.ai-usage .ai-usage-total {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.ai-usage .ai-usage-total span {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.ai-usage .ai-usage-total b {
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-usage .ai-usage-section {
+  margin-bottom: 1.25rem;
+}
+
+.ai-usage .ai-usage-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 0.6rem;
+  font-size: 1.05rem;
+}
+
+.ai-usage .ai-usage-number {
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-usage .page-header .ai-usage-range {
+  flex: 0 0 200px;
+  width: 200px;
+}
+
+.ai-usage .ai-usage-over {
+  color: var(--warning-color);
+}
+
+.ai-usage .ai-usage-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}

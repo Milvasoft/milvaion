@@ -340,6 +340,48 @@ public static partial class PermissionCatalog
         public const string Delete = "NotificationChannelManagement.Delete";
     }
 
+    [Description("AI Connection Management")]
+    [PermissionScope(PermissionScopeKind.Project)]
+    public static class AiConnectionManagement
+    {
+        [Description("AI connection list permission.")]
+        public const string List = "AiConnectionManagement.List";
+
+        [Description("AI connection create permission")]
+        public const string Create = "AiConnectionManagement.Create";
+
+        [Description("AI connection update and test permission")]
+        public const string Update = "AiConnectionManagement.Update";
+
+        [Description("AI connection delete permission")]
+        public const string Delete = "AiConnectionManagement.Delete";
+    }
+
+    [Description("AI Budget Management")]
+    [PermissionScope(PermissionScopeKind.Project)]
+    public static class AiBudgetManagement
+    {
+        [Description("AI usage and budget list permission.")]
+        public const string List = "AiBudgetManagement.List";
+
+        [Description("AI budget create permission")]
+        public const string Create = "AiBudgetManagement.Create";
+
+        [Description("AI budget update permission")]
+        public const string Update = "AiBudgetManagement.Update";
+
+        [Description("AI budget delete permission")]
+        public const string Delete = "AiBudgetManagement.Delete";
+    }
+
+    [Description("AI Assistant")]
+    [PermissionScope(PermissionScopeKind.Project)]
+    public static class AiAssistantManagement
+    {
+        [Description("Send data of the project to an AI connection, for example to analyse a failed execution")]
+        public const string Use = "AiAssistantManagement.Use";
+    }
+
     /// <summary>
     /// Gets all permissions in the system as grouped by permission group.
     /// </summary>

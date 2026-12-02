@@ -32,6 +32,12 @@ public class AiJobResult
     public string ConfigName { get; set; }
 
     /// <summary>
+    /// AI connection used, or null when the worker's own configuration was used.
+    /// </summary>
+    [Description("AI connection used. Empty when the worker's own configuration was used")]
+    public string Connection { get; set; }
+
+    /// <summary>
     /// Model that produced the answer, as the provider reports it.
     /// </summary>
     [Description("Model that answered")]

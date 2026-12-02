@@ -10,6 +10,7 @@ import { formatDateTime, formatDateShort } from '../../utils/dateUtils'
 import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
 import Select from '../../components/Select'
+import AiSummary from '../../components/AiSummary'
 
 const WORKER_COLORS = [
   '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
@@ -225,6 +226,8 @@ function WorkerUtilizationTrendReport() {
           {renderChart()}
         </>
       )}
+
+      {selectedReport && <AiSummary key={selectedReport.id} reportId={selectedReport.id} />}
 
       <Modal {...modalProps} />
     </div>

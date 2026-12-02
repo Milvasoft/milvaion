@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-namespace AiWorker.Services;
+namespace Milvaion.Ai;
 
 /// <summary>
 /// Provider-independent helpers: prompt templating, JSON answer parsing and error classification.
@@ -68,6 +68,11 @@ public static partial class AiPromptHelper
     /// Whether an HTTP status from a provider is worth retrying: timeouts, conflicts, rate limits and server errors.
     /// </summary>
     public static bool IsTransientStatus(int statusCode) => statusCode is 408 or 409 or 429 || statusCode >= 500;
+
+    /// <summary>
+    /// Tool arguments, with nothing written as an empty object.
+    /// </summary>
+    internal static string EmptyObjectIfBlank(string json) => string.IsNullOrWhiteSpace(json) ? "{}" : json;
 
     private static bool TryParse(string json, out JsonNode node)
     {

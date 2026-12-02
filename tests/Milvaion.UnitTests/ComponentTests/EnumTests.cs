@@ -64,7 +64,7 @@ public class EnumTests
         var values = Enum.GetValues<AlertType>();
 
         // Assert
-        values.Should().HaveCount(18);
+        values.Should().HaveCount(19);
     }
 
     [Theory]
@@ -95,7 +95,7 @@ public class EnumTests
         var values = Enum.GetValues<UserActivity>();
 
         // Assert
-        values.Should().HaveCount(56);
+        values.Should().HaveCount(64);
     }
 
     [Fact]

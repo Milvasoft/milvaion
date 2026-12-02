@@ -1,0 +1,47 @@
+import api from './api'
+import authService from './authService'
+
+// Reads a server-sent event stream. axios cannot stream in the browser, so this uses fetch with the same base and token.
+async function* stream(path, body, signal) {
+  const post = () => fetch(`${api.defaults.baseURL}${path}`, {
+    method: 'POST',
+    signal,
+    headers: { 'Content-Type': 'application/json', 'Accept-Language': 'en-US', Authorization: `Bearer ${authService.getAccessToken()}` },
+    body: JSON.stringify(body)
+  })
+
+  let response = await post()
+
+  // 419: the token has expired. Refresh it once, as the axios client does.
+  if (response.status === 419 && await authService.refreshToken()) response = await post()
+
+  if (!response.ok || !response.body) throw new Error(response.status === 403 ? 'You may not use the assistant.' : `The request failed (${response.status}).`)
+
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+
+  while (true) {
+    const { value, done } = await reader.read()
+    if (done) return
+
+    buffer += value
+
+    let end
+    while ((end = buffer.indexOf('\n\n')) >= 0) {
+      const line = buffer.slice(0, end)
+      buffer = buffer.slice(end + 2)
+      if (line.startsWith('data: ')) yield JSON.parse(line.slice(6))
+    }
+  }
+}
+
+export const assistantService = {
+  getSettings: async () => api.get('/aiassistant/settings'),
+  getConversations: async () => api.get('/aiassistant/conversations'),
+  getConversation: async (conversationId) => api.get('/aiassistant/conversations/conversation', { params: { conversationId } }),
+  deleteConversation: async (conversationId) => api.delete('/aiassistant/conversations/conversation', { params: { conversationId } }),
+  send: (body, signal) => stream('/aiassistant/messages', body, signal),
+  decide: (body, signal) => stream('/aiassistant/decisions', body, signal)
+}
+
+export default assistantService
