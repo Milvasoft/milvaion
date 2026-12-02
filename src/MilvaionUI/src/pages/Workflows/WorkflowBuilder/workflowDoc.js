@@ -144,6 +144,147 @@ export function toPayload({ form, steps, edges }) {
   }
 }
 
+/**
+ * A cycle in the graph as the ids of its steps in order, or null. Mirrors the check the API
+ * makes on save, so a loop is reported while it is being drawn.
+ */
+export function findCycle(edges) {
+  const next = new Map()
+
+  for (const edge of edges) {
+    if (!next.has(edge.source)) next.set(edge.source, [])
+    next.get(edge.source).push(edge.target)
+  }
+
+  const done = new Set()
+
+  for (const root of next.keys()) {
+    const path = []
+    const onPath = new Set()
+    const stack = [{ id: root, leave: false }]
+
+    while (stack.length > 0) {
+      const { id, leave } = stack.pop()
+
+      if (leave) {
+        onPath.delete(id)
+        path.pop()
+        done.add(id)
+        continue
+      }
+
+      if (onPath.has(id)) return path.slice(path.indexOf(id))
+      if (done.has(id)) continue
+
+      onPath.add(id)
+      path.push(id)
+      stack.push({ id, leave: true })
+
+      for (const child of next.get(id) ?? []) stack.push({ id: child, leave: false })
+    }
+  }
+
+  return null
+}
+
+/** Can `to` be reached from `from` along the edges? */
+function reaches(edges, from, to) {
+  const seen = new Set([from])
+  const stack = [from]
+
+  while (stack.length > 0) {
+    const current = stack.pop()
+
+    if (current === to) return true
+
+    for (const edge of edges) {
+      if (edge.source !== current || seen.has(edge.target)) continue
+
+      seen.add(edge.target)
+      stack.push(edge.target)
+    }
+  }
+
+  return false
+}
+
+/**
+ * Why a connection cannot be made, or null when it can.
+ *
+ * @param {object[]} edges Existing edges.
+ * @param {{source: string, target: string, sourceHandle: string|null}} connection
+ * @param {string|null} ignoreEdgeId The edge being moved, which must not count against itself.
+ */
+export function connectionProblem(edges, connection, ignoreEdgeId = null) {
+  if (connection.source === connection.target) return 'A step cannot be connected to itself.'
+
+  const others = edges.filter(e => e.id !== ignoreEdgeId)
+  const port = connection.sourceHandle || null
+
+  if (others.some(e => e.source === connection.source && e.target === connection.target && (e.sourceHandle || null) === port))
+    return 'These steps are already connected.'
+
+  if (reaches(others, connection.target, connection.source))
+    return 'That connection would make a loop. A workflow must not lead back to a step that already ran.'
+
+  return null
+}
+
+const TEMP_ID = /^step-\d+$/
+
+/** Has the server not given this step its id yet? */
+export const isTempId = (id) => TEMP_ID.test(id)
+
+/**
+ * Replaces step ids everywhere they occur. Used after a save, when the server has given the new
+ * steps their ids: saving again under the temporary ids would create those steps a second time.
+ */
+export function remapStepIds(doc, ids) {
+  const map = (id) => ids.get(id) ?? id
+  const mapExpression = (json) => json?.replace(/\bstep-\d+(?=:)/g, map)
+
+  return {
+    ...doc,
+    steps: doc.steps.map(s => ({
+      ...s,
+      tempId: map(s.tempId),
+      nodeConfigJson: mapExpression(s.nodeConfigJson),
+      dataMappings: s.dataMappings.map(m => ({ ...m, sourceStepTempId: map(m.sourceStepTempId) })),
+    })),
+    edges: doc.edges.map(e => ({ ...e, source: map(e.source), target: map(e.target) })),
+  }
+}
+
+/** The document after one step changed, with its connections moved to ports it still has. */
+export function withStep(doc, updated) {
+  const current = doc.steps.find(s => s.tempId === updated.tempId)
+
+  if (!current) return doc
+
+  const edges = current.nodeType === updated.nodeType ? doc.edges : doc.edges.map(edge => {
+    if (edge.source === updated.tempId) return { ...edge, sourceHandle: defaultSourceHandle(updated.nodeType) }
+    if (edge.target === updated.tempId) return { ...edge, targetHandle: defaultTargetHandle(updated.nodeType) }
+
+    return edge
+  })
+
+  return { ...doc, edges, steps: doc.steps.map(s => s.tempId === updated.tempId ? updated : s) }
+}
+
+/** The document without the given steps and edges, and without edges left hanging. */
+export function without(doc, stepIds, edgeIds) {
+  const steps = new Set(stepIds)
+  const edges = new Set(edgeIds)
+
+  const keptSteps = doc.steps.filter(s => !steps.has(s.tempId))
+  const keptEdges = doc.edges.filter(e => !edges.has(e.id) && !steps.has(e.source) && !steps.has(e.target))
+
+  // Nothing removed is not an edit.
+  return keptSteps.length === doc.steps.length && keptEdges.length === doc.edges.length
+    ? doc
+    : { ...doc, steps: keptSteps, edges: keptEdges }
+}
+
 /** The first thing that stops the workflow from being saved, or null. */
 export function findSaveError({ form, steps, edges }) {
   if (!form.name.trim()) return 'Workflow name is required.'
@@ -161,6 +302,14 @@ export function findSaveError({ form, steps, edges }) {
       if (outgoing.length > 0 && !outgoing.some(e => e.sourceHandle === 'true' || e.sourceHandle === 'false'))
         return `Condition node "${step.stepName}" must use its true or false port.`
     }
+  }
+
+  const cycle = findCycle(edges)
+
+  if (cycle) {
+    const names = [...cycle, cycle[0]].map(id => steps.find(s => s.tempId === id)?.stepName || 'Unnamed step')
+
+    return `The workflow has a loop: ${names.join(' → ')}. Remove one of these connections.`
   }
 
   return null

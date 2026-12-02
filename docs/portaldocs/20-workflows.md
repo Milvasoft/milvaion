@@ -361,6 +361,8 @@ Click **Add Node ▼** in the toolbar to add:
 
 Drag from the output on the right of one node to the input on the left of another to create an edge. For Condition nodes, drag from the `true` or `false` port. Without dragging, select a step and use **Connect to a step** in its panel.
 
+A connection that would make a loop is refused while you draw it, and saving a workflow that has one tells you which steps it runs through.
+
 Click an edge to change where it starts or ends, its port, or its **label**.
 
 ### 5. Configure Each Step
@@ -375,6 +377,19 @@ Click a node to open the **Step Config Panel**:
 ### 6. Save
 
 Click **Save** in the toolbar. The workflow version is incremented and the definition is persisted.
+
+Until then the toolbar shows **Unsaved changes**, and leaving the page asks first. Every edit can be undone and redone, including moving nodes, changes in the panels and workflow settings.
+
+| Shortcut | Action |
+|----------|--------|
+| `Ctrl+S` | Save |
+| `Ctrl+Z` | Undo |
+| `Ctrl+Shift+Z` or `Ctrl+Y` | Redo |
+| `Ctrl+K` | Add a step |
+| `Ctrl+C` / `Ctrl+V` | Copy and paste the selected step |
+| `Delete` | Delete the selected steps and edges |
+
+On macOS use `Cmd` instead of `Ctrl`.
 
 ---
 
@@ -393,7 +408,7 @@ Active runs always execute against the workflow version that was current when th
 
 | Limitation | Detail |
 |------------|--------|
-| **No cycles** | The DAG must be acyclic. Circular dependencies are not detected at save time but will cause runs to stall. |
+| **No cycles** | The DAG must be acyclic. The builder refuses a connection that would make a loop, and the API rejects a definition that has one. |
 | **Delay on virtual nodes** | Delay is only supported on Task nodes. Condition and Merge nodes execute instantly when their dependencies are satisfied. |
 | **Parallel scaling** | All runs for a workflow execute concurrently — there is no built-in workflow-level concurrency limit. |
 | **Result size** | Step results are stored in PostgreSQL as plain JSON strings. Very large results (> a few MB) may impact performance. |

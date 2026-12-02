@@ -6,7 +6,6 @@ import {
   Controls,
   MiniMap,
   applyNodeChanges,
-  applyEdgeChanges,
   MarkerType,
   Panel,
   useReactFlow,
@@ -20,6 +19,7 @@ import { parseSchemaFields } from '../DataMappingEditor'
 import Icon from '../../../components/Icon'
 import Modal from '../../../components/Modal'
 import { useModal } from '../../../hooks/useModal'
+import useUnsavedChanges from '../../../hooks/useUnsavedChanges'
 import CronExpressionInput from '../../../components/CronExpressionInput'
 import StepNode from './StepNode'
 import ConditionNode from './ConditionNode'
@@ -27,14 +27,28 @@ import MergeNode from './MergeNode'
 import CustomEdge from './CustomEdge'
 import StepConfigPanel from './StepConfigPanel'
 import EdgeConfigPanel from './EdgeConfigPanel'
+import useHistory from './useHistory'
 import { keepNodeState } from './flowNodes'
-import { stepsFromApi, edgesFromApi, formFromApi, toPayload, findSaveError, defaultTargetHandle } from './workflowDoc'
+import {
+  stepsFromApi,
+  edgesFromApi,
+  formFromApi,
+  toPayload,
+  findSaveError,
+  connectionProblem,
+  defaultTargetHandle,
+  isTempId,
+  remapStepIds,
+  withStep,
+  without,
+} from './workflowDoc'
 import { Skeleton } from '../../../components/Skeleton'
 import './WorkflowBuilder.css'
 import Select from '../../../components/Select'
 
 const nodeTypes = { stepNode: StepNode, conditionNode: ConditionNode, mergeNode: MergeNode }
 const edgeTypes = { custom: CustomEdge }
+const nodeTypeNames = ['stepNode', 'conditionNode', 'mergeNode']
 
 const failureStrategies = [
   { value: 0, label: 'Stop on First Failure' },
@@ -47,45 +61,8 @@ const defaultEdgeOptions = {
   animated: true,
 }
 
-let _tempIdSeq = 1
-const newTempId = () => `step-${_tempIdSeq++}`
-
-function stepsToNodes(steps, jobsMap, onDelete, incomingCounts = new Map()) {
-  return steps.map((s, idx) => {
-    let nodeType = 'stepNode'
-    if (s.nodeType === 1) nodeType = 'conditionNode'
-    else if (s.nodeType === 2) nodeType = 'mergeNode'
-
-    return {
-      id: s.tempId,
-      type: nodeType,
-      position: { x: s.positionX ?? idx * 240 + 40, y: s.positionY ?? 100 },
-      data: { step: s, jobsMap, onDelete, incomingCount: incomingCounts.get(s.tempId) ?? 0 },
-      connectable: true,
-    }
-  })
-}
-
-// ─── Inner component (needs useReactFlow hook) ───────────────────────────────
-function WorkflowBuilderInner() {
-  const { id } = useParams()
-  const navigate = useNavigate()
-  const isEdit = !!id
-  const { modalProps, showSuccess, showError } = useModal()
-  const { fitView } = useReactFlow()
-
-  const [jobs, setJobs] = useState([])
-  const [workers, setWorkers] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [selectedStepId, setSelectedStepId] = useState(null)
-  const [selectedEdgeId, setSelectedEdgeId] = useState(null)
-  const [showSettings, setShowSettings] = useState(false)
-  const [addMenuOpen, setAddMenuOpen] = useState(false)
-  const addMenuRef = useRef(null)
-  const [tagInput, setTagInput] = useState('')
-
-  const [form, setForm] = useState({
+const emptyDoc = {
+  form: {
     name: '',
     description: '',
     tags: [],
@@ -95,31 +72,93 @@ function WorkflowBuilderInner() {
     maxRetryAfter: 10,
     timeoutSeconds: '',
     cronExpression: '',
-  })
+  },
+  steps: [],
+  edges: [],
+}
 
-  const [steps, setSteps] = useState([])
-  const [nodes, setNodes] = useState([])
-  const [edges, setEdges] = useState([])
-  const [copiedNode, setCopiedNode] = useState(null)
-  const [history, setHistory] = useState([{ steps: [], edges: [] }])
-  const [historyIndex, setHistoryIndex] = useState(0)
+const noSelection = { nodes: [], edges: [] }
 
-  const onNodesChange = useCallback((changes) => {
-    setNodes(prev => applyNodeChanges(changes, prev))
-  }, [])
+// Typing in one of these is one undo step per pause rather than one per letter.
+const typedStepFields = new Set(['stepName', 'delaySeconds', 'jobDataOverride', 'nodeConfigJson'])
 
-  const onEdgesChange = useCallback((changes) => {
-    setEdges(prev => applyEdgeChanges(changes, prev))
-  }, [])
+// Text boxes with their own content, where Ctrl+Z belongs to the box and not to the workflow.
+const ownUndo = '.wfb-tag-input, .dm-picker-dropdown, .mv-jobselect-menu, .mv-select-panel'
 
-  const onEdgesDelete = useCallback((deletedEdges) => {
-    const edgeIds = deletedEdges.map(e => e.id)
-    setEdges(prev => prev.filter(e => !edgeIds.includes(e.id)))
-  }, [])
+let _tempIdSeq = 1
+const newTempId = () => `step-${_tempIdSeq++}`
 
-  const handleDeleteEdge = useCallback((edgeId) => {
-    setEdges(prev => prev.filter(e => e.id !== edgeId))
-  }, [])
+let _edgeSeq = 1
+const newEdge = ({ source, target, sourceHandle, targetHandle }) => ({
+  id: `e-${source}-${target}-new${_edgeSeq++}`,
+  source,
+  target,
+  sourceHandle: sourceHandle || null,
+  targetHandle: targetHandle || null,
+  label: '',
+  edgeConfigJson: null,
+})
+
+const docKey = (doc) => JSON.stringify(doc)
+
+/** Adds or removes the ids named by React Flow's selection changes. */
+function applySelection(current, changes) {
+  const next = new Set(current)
+
+  for (const change of changes) {
+    if (change.type !== 'select') continue
+
+    if (change.selected) next.add(change.id)
+    else next.delete(change.id)
+  }
+
+  return [...next]
+}
+
+// ─── Inner component (needs useReactFlow hook) ───────────────────────────────
+function WorkflowBuilderInner() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const isEdit = !!id
+  const { modalProps, showSuccess, showError, showConfirm } = useModal()
+  const { fitView } = useReactFlow()
+
+  const [jobs, setJobs] = useState([])
+  const [workers, setWorkers] = useState([])
+  const [loading, setLoading] = useState(isEdit)
+  const [saving, setSaving] = useState(false)
+  const [selection, setSelection] = useState(noSelection)
+  const [showSettings, setShowSettings] = useState(false)
+  const [addMenuOpen, setAddMenuOpen] = useState(false)
+  const addMenuRef = useRef(null)
+  const [tagInput, setTagInput] = useState('')
+  const [notice, setNotice] = useState(null)
+  const [copiedStep, setCopiedStep] = useState(null)
+  const reconnectingRef = useRef(null)
+
+  // The whole workflow being edited. Every change to it goes through `commit`, which is what
+  // makes it undoable.
+  const { value: doc, commit, undo, redo, reset, mapAll, canUndo, canRedo } = useHistory(emptyDoc)
+  const { form, steps, edges } = doc
+
+  const [savedKey, setSavedKey] = useState(() => docKey(emptyDoc))
+  const isDirty = useMemo(() => docKey(doc) !== savedKey, [doc, savedKey])
+
+  useUnsavedChanges(isDirty && !loading, () => showConfirm(
+    'This workflow has changes that have not been saved. Leave without saving them?',
+    'Unsaved Changes',
+    'Leave',
+    'Stay'
+  ))
+
+  // A short message over the canvas, for a refused connection.
+  useEffect(() => {
+    if (!notice) return
+
+    const timer = setTimeout(() => setNotice(null), 5000)
+
+    return () => clearTimeout(timer)
+  }, [notice])
 
   const jobsMap = useMemo(() => Object.fromEntries(jobs.map(j => [j.id, j])), [jobs])
 
@@ -150,44 +189,109 @@ function WorkflowBuilderInner() {
     return () => document.removeEventListener('mousedown', handleOutside)
   }, [addMenuOpen])
 
-  // ── Undo/Redo History ────────────────────────────────────────────────────────
-  const pushHistory = useCallback((newSteps, newEdges) => {
-    setHistory(prev => [...prev.slice(0, historyIndex + 1), { steps: newSteps, edges: newEdges }])
-    setHistoryIndex(prev => prev + 1)
-  }, [historyIndex])
+  // ── Edits ───────────────────────────────────────────────────────────────────
+  const setField = (field, value, typed = false) =>
+    commit(d => ({ ...d, form: { ...d.form, [field]: value } }), typed ? `form:${field}` : null)
 
-  const undo = useCallback(() => {
-    if (historyIndex > 0) {
-      const prevState = history[historyIndex - 1]
-      setSteps(prevState.steps)
-      setEdges(prevState.edges)
-      setHistoryIndex(prev => prev - 1)
-    }
-  }, [history, historyIndex])
+  const selectStep = useCallback((tempId) => setSelection({ nodes: [tempId], edges: [] }), [])
+  const selectEdge = useCallback((edgeId) => setSelection({ nodes: [], edges: [edgeId] }), [])
+  const clearSelection = useCallback(() => setSelection(noSelection), [])
 
-  const redo = useCallback(() => {
-    if (historyIndex < history.length - 1) {
-      const nextState = history[historyIndex + 1]
-      setSteps(nextState.steps)
-      setEdges(nextState.edges)
-      setHistoryIndex(prev => prev + 1)
-    }
-  }, [history, historyIndex])
+  const handleDeleteStep = useCallback((tempId) => commit(d => without(d, [tempId], [])), [commit])
+  const handleDeleteEdge = useCallback((edgeId) => commit(d => without(d, [], [edgeId])), [commit])
 
-  // ── Delete step ─────────────────────────────────────────────────────────────
-  const handleDeleteStep = useCallback((tempId) => {
-    const newSteps = steps.filter(s => s.tempId !== tempId)
-    const newEdges = edges.filter(e => e.source !== tempId && e.target !== tempId)
-    pushHistory(newSteps, newEdges)
-    setSteps(newSteps)
-    setEdges(newEdges)
-    setSelectedStepId(prev => prev === tempId ? null : prev)
-    setSelectedEdgeId(null)
-  }, [steps, edges, pushHistory])
+  const updateStep = (updated) => {
+    const current = steps.find(s => s.tempId === updated.tempId)
+    const changed = current ? Object.keys(updated).filter(key => updated[key] !== current[key]) : []
+    const typed = changed.length === 1 && typedStepFields.has(changed[0])
 
-  // Merge kartı kaç dal beklediğini yazıyor. Kenar sayısı üzerinden hesaplandığı için
-  // node'lar bağlantı değiştiğinde de yenileniyor; pozisyonlar steps'te tutulduğundan
-  // yeniden kurulmaları sürüklenen yerleşimi bozmuyor.
+    commit(d => withStep(d, updated), typed ? `step:${updated.tempId}:${changed[0]}` : null)
+  }
+
+  const updateEdge = (updated) => {
+    const current = edges.find(e => e.id === updated.id)
+    const moved = current && (current.source !== updated.source || current.target !== updated.target || current.sourceHandle !== updated.sourceHandle)
+    const problem = moved ? connectionProblem(edges, updated, updated.id) : null
+
+    if (problem) { setNotice(problem); return }
+
+    commit(d => ({ ...d, edges: d.edges.map(e => e.id === updated.id ? updated : e) }), moved ? null : `edge:${updated.id}`)
+  }
+
+  const addStep = (nodeType, stepName = '') => {
+    const tempId = newTempId()
+
+    commit(d => ({
+      ...d,
+      steps: [...d.steps, {
+        tempId,
+        nodeType,
+        jobId: '',
+        stepName,
+        nodeConfigJson: nodeType === 1 ? JSON.stringify({ expression: '' }) : '',
+        delaySeconds: 0,
+        jobDataOverride: '',
+        dataMappings: [],
+        positionX: 40 + (d.steps.length % 4) * 260,
+        positionY: 80 + Math.floor(d.steps.length / 4) * 180,
+      }],
+    }))
+    selectStep(tempId)
+  }
+
+  // ── Connections ─────────────────────────────────────────────────────────────
+  const connect = useCallback((connection) => {
+    if (!connection.source || !connection.target) return
+
+    const problem = connectionProblem(edges, connection)
+
+    if (problem) { setNotice(problem); return }
+
+    commit(d => ({ ...d, edges: [...d.edges, newEdge(connection)] }))
+  }, [edges, commit])
+
+  // Connecting from the step panel instead of by dragging.
+  const connectSteps = (source, sourceHandle, target) => {
+    const targetType = steps.find(s => s.tempId === target)?.nodeType
+
+    connect({ source, sourceHandle, target, targetHandle: defaultTargetHandle(targetType) })
+  }
+
+  const isValidConnection = useCallback(
+    (connection) => connectionProblem(edges, connection, reconnectingRef.current) === null,
+    [edges])
+
+  // A connection dropped on a handle that refused it: say why.
+  const onConnectEnd = useCallback((_event, state) => {
+    if (state?.isValid !== false || !state.fromNode || !state.toNode || state.fromHandle?.type === state.toHandle?.type) return
+
+    const forwards = state.fromHandle?.type === 'source'
+    const [from, to] = forwards ? [state.fromNode, state.toNode] : [state.toNode, state.fromNode]
+    const sourceHandle = forwards ? state.fromHandle?.id : state.toHandle?.id
+
+    setNotice(connectionProblem(edges, { source: from.id, target: to.id, sourceHandle }, reconnectingRef.current))
+  }, [edges])
+
+  const onReconnectStart = useCallback((_event, edge) => { reconnectingRef.current = edge.id }, [])
+
+  const onReconnectEnd = useCallback((event, _edge, _type, state) => {
+    onConnectEnd(event, state)
+    reconnectingRef.current = null
+  }, [onConnectEnd])
+
+  const onReconnect = useCallback((oldEdge, connection) => commit(d => ({
+    ...d,
+    edges: d.edges.map(e => e.id === oldEdge.id ? {
+      ...e,
+      source: connection.source,
+      target: connection.target,
+      sourceHandle: connection.sourceHandle || null,
+      targetHandle: connection.targetHandle || null,
+    } : e),
+  })), [commit])
+
+  // ── Canvas ──────────────────────────────────────────────────────────────────
+  // Merge kartı kaç dal beklediğini yazıyor; sayı kenarlardan geliyor.
   const incomingCounts = useMemo(() => {
     const counts = new Map()
 
@@ -197,18 +301,90 @@ function WorkflowBuilderInner() {
     return counts
   }, [edges])
 
-  // ── Sync steps → nodes ────────────────────────────────────────────────
+  const [nodes, setNodes] = useState([])
+
   useEffect(() => {
-    const newNodes = stepsToNodes(steps, jobsMap, handleDeleteStep, incomingCounts)
-    setNodes(prev => keepNodeState(newNodes, prev, ['selected']))
-  }, [steps, jobsMap, handleDeleteStep, incomingCounts])
+    const selected = new Set(selection.nodes)
+
+    setNodes(prev => keepNodeState(steps.map(step => ({
+      id: step.tempId,
+      type: nodeTypeNames[step.nodeType] ?? 'stepNode',
+      position: { x: step.positionX, y: step.positionY },
+      selected: selected.has(step.tempId),
+      data: { step, jobsMap, onDelete: handleDeleteStep, incomingCount: incomingCounts.get(step.tempId) ?? 0 },
+    })), prev))
+  }, [steps, jobsMap, handleDeleteStep, incomingCounts, selection.nodes])
+
+  const flowEdges = useMemo(() => {
+    const selected = new Set(selection.edges)
+
+    return edges.map(edge => ({
+      id: edge.id,
+      source: edge.source,
+      target: edge.target,
+      sourceHandle: edge.sourceHandle,
+      targetHandle: edge.targetHandle,
+      type: 'custom',
+      selected: selected.has(edge.id),
+      data: { onDelete: handleDeleteEdge, label: edge.label },
+      ...defaultEdgeOptions,
+    }))
+  }, [edges, selection.edges, handleDeleteEdge])
+
+  const onNodesChange = useCallback((changes) => {
+    // Sizes and positions while dragging are the canvas's own business.
+    const visual = changes.filter(c => c.type === 'dimensions' || c.type === 'position')
+
+    if (visual.length > 0) setNodes(prev => applyNodeChanges(visual, prev))
+
+    if (changes.some(c => c.type === 'select'))
+      setSelection(prev => ({ ...prev, nodes: applySelection(prev.nodes, changes) }))
+
+    // The end of a drag, or a move with the arrow keys, is an edit.
+    const moved = new Map(changes
+      .filter(c => c.type === 'position' && c.dragging === false && c.position)
+      .map(c => [c.id, { positionX: Math.round(c.position.x), positionY: Math.round(c.position.y) }]))
+
+    if (moved.size === 0) return
+
+    commit(d => {
+      const isMoved = (s) => {
+        const to = moved.get(s.tempId)
+
+        return to && (to.positionX !== s.positionX || to.positionY !== s.positionY)
+      }
+
+      return d.steps.some(isMoved)
+        ? { ...d, steps: d.steps.map(s => isMoved(s) ? { ...s, ...moved.get(s.tempId) } : s) }
+        : d
+    }, `move:${[...moved.keys()].join()}`)
+  }, [commit])
+
+  const onEdgesChange = useCallback((changes) => {
+    if (changes.some(c => c.type === 'select'))
+      setSelection(prev => ({ ...prev, edges: applySelection(prev.edges, changes) }))
+  }, [])
+
+  // The panel belongs to a single selected thing.
+  const selectedStep = selection.nodes.length === 1 && selection.edges.length === 0
+    ? steps.find(s => s.tempId === selection.nodes[0]) ?? null
+    : null
+
+  const selectedEdge = selection.edges.length === 1 && selection.nodes.length === 0
+    ? edges.find(e => e.id === selection.edges[0]) ?? null
+    : null
 
   // ── Load jobs ────────────────────────────────────────────────────────────────
   // A first page only; the step panel's picker searches the server for the rest. Loading
   // every job here meant the canvas could not open until the whole catalogue had arrived.
   useEffect(() => {
     jobService.getAll({ pageNumber: 1, rowCount: 50 })
-      .then(r => setJobs(r?.data?.data || r?.data || []))
+      .then(r => {
+        const page = r?.data?.data || r?.data || []
+
+        // Jobs the loaded workflow already brought in stay.
+        setJobs(current => [...page, ...current.filter(j => !page.some(p => p.id === j.id))])
+      })
       .catch(() => {})
     workerService.getAll().then(r => setWorkers(r?.data || [])).catch(() => {})
   }, [])
@@ -223,245 +399,173 @@ function WorkflowBuilderInner() {
   // ── Load workflow (edit mode) ─────────────────────────────────────────────────
   useEffect(() => {
     if (!isEdit) return
+
     setLoading(true)
     workflowService.getById(id)
       .then(r => {
         const d = r.data
-
-        setForm(formFromApi(d))
+        const loaded = { form: formFromApi(d), steps: stepsFromApi(d), edges: edgesFromApi(d) }
 
         // Jobs outside the first page are described by the workflow itself.
         for (const step of d.steps ?? [])
           if (step.jobId) rememberJob({ id: step.jobId, displayName: step.jobDisplayName, jobType: step.jobNameInWorker, workerId: step.workerId })
 
-        if (d.steps?.length > 0) {
-          const loadedSteps = stepsFromApi(d)
-          const loadedEdges = edgesFromApi(d).map(e => ({ ...e, type: 'custom', data: { onDelete: handleDeleteEdge, label: e.label }, ...defaultEdgeOptions }))
+        reset(loaded)
+        setSavedKey(docKey(loaded))
+        setSelection(noSelection)
 
-          setSteps(loadedSteps)
-          setEdges(loadedEdges)
-          setHistory([{ steps: loadedSteps, edges: loadedEdges }])
-          setHistoryIndex(0)
-
+        if (loaded.steps.length > 0)
           setTimeout(() => fitView({ padding: 0.2, duration: 400 }), 150)
-        }
       })
       .catch(() => showError('Failed to load workflow'))
       .finally(() => setLoading(false))
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, isEdit])
 
-  // ── Add step ─────────────────────────────────────────────────────────────────
-  const addStep = () => {
-    const tempId = newTempId()
-    const col = steps.length % 4
-    const row = Math.floor(steps.length / 4)
-    const newStep = {
-      tempId, nodeType: 0, jobId: '', stepName: '', order: steps.length + 1,
-      nodeConfigJson: '', delaySeconds: 0,
-      jobDataOverride: '', dataMappings: [],
-      positionX: 40 + col * 260,
-      positionY: 80 + row * 180,
-    }
-    const newSteps = [...steps, newStep]
-    pushHistory(newSteps, edges)
-    setSteps(newSteps)
-    setSelectedStepId(tempId)
-  }
-
-  const addCondition = () => {
-    const tempId = newTempId()
-    const col = steps.length % 4
-    const row = Math.floor(steps.length / 4)
-    const newStep = {
-      tempId, nodeType: 1, jobId: null, stepName: 'Condition', order: steps.length + 1,
-      nodeConfigJson: JSON.stringify({ expression: '' }), delaySeconds: 0,
-      jobDataOverride: '', dataMappings: [],
-      positionX: 40 + col * 260,
-      positionY: 80 + row * 180,
-    }
-    const newSteps = [...steps, newStep]
-    pushHistory(newSteps, edges)
-    setSteps(newSteps)
-    setSelectedStepId(tempId)
-  }
-
-  const addMerge = () => {
-    const tempId = newTempId()
-    const col = steps.length % 4
-    const row = Math.floor(steps.length / 4)
-    const newStep = {
-      tempId, nodeType: 2, jobId: null, stepName: 'Merge', order: steps.length + 1,
-      nodeConfigJson: '', delaySeconds: 0,
-      jobDataOverride: '', dataMappings: [],
-      positionX: 40 + col * 260,
-      positionY: 80 + row * 180,
-    }
-    const newSteps = [...steps, newStep]
-    pushHistory(newSteps, edges)
-    setSteps(newSteps)
-    setSelectedStepId(tempId)
-  }
-
-  // ── Drag stop → persist position ─────────────────────────────────────────────
-  const onNodeDragStop = useCallback((_, node) => {
-    setSteps(prev =>
-      prev.map(s => s.tempId === node.id
-        ? { ...s, positionX: Math.round(node.position.x), positionY: Math.round(node.position.y) }
-        : s
-      )
-    )
-  }, [])
-
-  // ── Connect edge → add dependency ─────────────────────────────────────────────
-  const onConnect = useCallback((params) => {
-    if (!params.source || !params.target) return
-    if (params.source === params.target) return
-
-    const newEdge = {
-      id: `e-${params.source}-${params.target}-${Date.now()}`,
-      source: params.source,
-      target: params.target,
-      sourceHandle: params.sourceHandle || null,
-      targetHandle: params.targetHandle || null,
-      label: '',
-      edgeConfigJson: null,
-      type: 'custom',
-      data: { onDelete: handleDeleteEdge },
-      ...defaultEdgeOptions,
-    }
-    const newEdges = [...edges, newEdge]
-    pushHistory(steps, newEdges)
-    setEdges(newEdges)
-  }, [steps, edges, handleDeleteEdge, pushHistory])
-
-  const onNodeClick = useCallback((_, node) => {
-    setSelectedEdgeId(null)
-    setSelectedStepId(prev => prev === node.id ? null : node.id)
-  }, [])
-
-  const selectEdge = useCallback((edgeId) => {
-    setSelectedStepId(null)
-    setSelectedEdgeId(edgeId)
-  }, [])
-
-  const onEdgeClick = useCallback((_, edge) => selectEdge(edge.id), [selectEdge])
-
-  const onPaneClick = useCallback(() => {
-    setSelectedStepId(null)
-    setSelectedEdgeId(null)
-  }, [])
-
-  // Connecting from the step panel instead of by dragging.
-  const connectSteps = (source, sourceHandle, target) => {
-    const targetType = steps.find(s => s.tempId === target)?.nodeType
-
-    onConnect({ source, sourceHandle, target, targetHandle: defaultTargetHandle(targetType) })
-  }
-
-  const updateEdge = (updated) =>
-    setEdges(prev => prev.map(e => e.id === updated.id ? { ...updated, data: { ...updated.data, label: updated.label } } : e))
-
-  const selectedEdge = edges.find(e => e.id === selectedEdgeId) ?? null
-
-  // ── Copy/Paste ────────────────────────────────────────────────────────────────
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      // Ctrl+Z or Cmd+Z - Undo
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
-        e.preventDefault()
-        undo()
-      }
-
-      // Ctrl+Shift+Z or Cmd+Shift+Z or Ctrl+Y - Redo
-      if (((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'z') || (e.ctrlKey && e.key === 'y')) {
-        e.preventDefault()
-        redo()
-      }
-
-      const activeTag = document.activeElement?.tagName?.toLowerCase()
-      const isInputFocused = activeTag === 'input' || activeTag === 'textarea'
-
-      // Delete or Backspace - Delete selected node (when no input focused)
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedStepId && !isInputFocused) {
-        e.preventDefault()
-        handleDeleteStep(selectedStepId)
-      }
-
-      // Ctrl+C or Cmd+C - Copy
-      if ((e.ctrlKey || e.metaKey) && e.key === 'c' && selectedStepId && !isInputFocused) {
-        e.preventDefault()
-        const stepToCopy = steps.find(s => s.tempId === selectedStepId)
-        if (stepToCopy) {
-          setCopiedNode({ ...stepToCopy })
-        }
-      }
-
-      // Ctrl+V or Cmd+V - Paste
-      if ((e.ctrlKey || e.metaKey) && e.key === 'v' && copiedNode && !isInputFocused) {
-        e.preventDefault()
-        const tempId = newTempId()
-        const pastedNode = {
-          ...copiedNode,
-          tempId,
-          stepName: `${copiedNode.stepName} (Copy)`,
-          order: steps.length + 1,
-          positionX: (copiedNode.positionX || 0) + 60,
-          positionY: (copiedNode.positionY || 0) + 60,
-        }
-        const newSteps = [...steps, pastedNode]
-        pushHistory(newSteps, edges)
-        setSteps(newSteps)
-        setSelectedStepId(tempId)
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [selectedStepId, steps, edges, copiedNode, undo, redo, pushHistory, handleDeleteStep])
-
-  const updateSelectedStep = (updated) =>
-    setSteps(prev => prev.map(s => s.tempId === updated.tempId ? { ...s, ...updated } : s))
-
-  const selectedStep = steps.find(s => s.tempId === selectedStepId) ?? null
-
   // ── Tags ──────────────────────────────────────────────────────────────────────
   const handleAddTag = (e) => {
     if (e.type === 'keydown' && e.key !== 'Enter') return
     e.preventDefault()
     const tag = tagInput.trim()
-    if (tag && !form.tags.includes(tag)) setForm(p => ({ ...p, tags: [...p.tags, tag] }))
+    if (tag && !form.tags.includes(tag)) setField('tags', [...form.tags, tag])
     setTagInput('')
   }
 
   // ── Save ──────────────────────────────────────────────────────────────────────
+
+  // The server gives new steps their ids, and it keeps the order they were sent in.
+  const adoptServerIds = async (sent) => {
+    if (!sent.steps.some(s => isTempId(s.tempId))) return sent
+
+    let saved
+
+    try {
+      saved = (await workflowService.getById(id)).data
+    } catch (err) {
+      // Nothing was lost, but saving again without the new ids would create the steps twice.
+      console.error(err)
+      await showError('The workflow was saved, but its new steps could not be read back. Reload the page before saving again.')
+
+      return sent
+    }
+
+    const bySavedOrder = [...(saved.steps ?? [])].sort((a, b) => a.order - b.order)
+    const ids = new Map()
+
+    sent.steps.forEach((step, index) => {
+      if (isTempId(step.tempId) && bySavedOrder[index]) ids.set(step.tempId, bySavedOrder[index].id.toString())
+    })
+
+    mapAll(d => remapStepIds(d, ids))
+    setSelection(prev => ({ ...prev, nodes: prev.nodes.map(nodeId => ids.get(nodeId) ?? nodeId) }))
+
+    return remapStepIds(sent, ids)
+  }
+
   const handleSave = async () => {
-    const problem = findSaveError({ form, steps, edges })
+    if (saving) return
+
+    const problem = findSaveError(doc)
 
     if (problem) { showError(problem); return }
 
     setSaving(true)
     try {
-      const payload = toPayload({ form, steps, edges })
-
       if (isEdit) {
-        await workflowService.update(id, payload)
+        await workflowService.update(id, toPayload(doc))
+        setSavedKey(docKey(await adoptServerIds(doc)))
         await showSuccess('Workflow saved successfully!')
       } else {
-        const res = await workflowService.create(payload)
+        const res = await workflowService.create(toPayload(doc))
+        setSavedKey(docKey(doc))
         await showSuccess('Workflow created!')
         navigate(`/workflows/${res.data}/builder`)
       }
     } catch (err) {
-      const errorMsg = err.isValidationError
-        ? err.message
-        : 'Failed to save workflow'
-      showError(errorMsg)
+      showError(err.isValidationError ? err.message : 'Failed to save workflow')
       console.error(err)
     } finally {
       setSaving(false)
     }
   }
+
+  // ── Keyboard ──────────────────────────────────────────────────────────────────
+  const handleKeyDown = (e) => {
+    if (modalProps.isOpen || document.querySelector('.modal-overlay')) return
+
+    const mod = e.ctrlKey || e.metaKey
+    const key = e.key.toLowerCase()
+    const target = e.target instanceof Element ? e.target : document.body
+
+    if (mod && key === 's') {
+      e.preventDefault()
+      handleSave()
+      return
+    }
+
+    if (mod && key === 'k') {
+      e.preventDefault()
+      setAddMenuOpen(open => !open)
+      return
+    }
+
+    if (mod && (key === 'z' || key === 'y') && !target.closest(ownUndo)) {
+      e.preventDefault()
+
+      if (key === 'y' || e.shiftKey) redo()
+      else undo()
+
+      return
+    }
+
+    // From here on the keys mean something else while typing or working in a panel.
+    if (target.closest('input, textarea, [contenteditable="true"], .wfb-config-panel, .wfb-settings-bar, .mv-select-panel')) return
+
+    if ((e.key === 'Delete' || e.key === 'Backspace') && (selection.nodes.length > 0 || selection.edges.length > 0)) {
+      e.preventDefault()
+      commit(d => without(d, selection.nodes, selection.edges))
+      clearSelection()
+      return
+    }
+
+    if (mod && key === 'c' && selectedStep && !window.getSelection()?.toString()) {
+      e.preventDefault()
+      setCopiedStep(selectedStep)
+      return
+    }
+
+    if (mod && key === 'v' && copiedStep) {
+      e.preventDefault()
+
+      const tempId = newTempId()
+
+      commit(d => ({
+        ...d,
+        steps: [...d.steps, {
+          ...copiedStep,
+          tempId,
+          stepName: `${copiedStep.stepName} (Copy)`,
+          positionX: copiedStep.positionX + 60,
+          positionY: copiedStep.positionY + 60,
+        }],
+      }))
+      selectStep(tempId)
+    }
+  }
+
+  const keyDownRef = useRef(handleKeyDown)
+
+  useEffect(() => {
+    keyDownRef.current = handleKeyDown
+  })
+
+  useEffect(() => {
+    const listener = (e) => keyDownRef.current(e)
+
+    window.addEventListener('keydown', listener)
+
+    return () => window.removeEventListener('keydown', listener)
+  }, [])
 
   // ─────────────────────────────────────────────────────────────────────────────
 
@@ -497,7 +601,7 @@ function WorkflowBuilderInner() {
             <input
               type="checkbox"
               checked={form.isActive}
-              onChange={e => setForm(p => ({ ...p, isActive: e.target.checked }))}
+              onChange={e => setField('isActive', e.target.checked)}
             />
             <span className={`wfb-active-label ${form.isActive ? 'is-active' : 'is-inactive'}`}>
               {form.isActive ? 'Active' : 'Inactive'}
@@ -507,13 +611,20 @@ function WorkflowBuilderInner() {
           <input
             className="wfb-name-input"
             value={form.name}
-            onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
+            onChange={e => setField('name', e.target.value, true)}
             placeholder="Workflow name..."
           />
         </div>
 
         <div className="wfb-toolbar-right">
+          {isDirty && <span className="wfb-unsaved">Unsaved changes</span>}
           <span className="wfb-step-count">{steps.length} step{steps.length !== 1 ? 's' : ''}</span>
+          <button className="wfb-toolbar-btn" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
+            <Icon name="undo" size={17} />
+          </button>
+          <button className="wfb-toolbar-btn" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
+            <Icon name="redo" size={17} />
+          </button>
           <button
             className={`wfb-toolbar-btn${showSettings ? ' wfb-toolbar-btn--pressed' : ''}`}
             onClick={() => setShowSettings(p => !p)}
@@ -524,27 +635,28 @@ function WorkflowBuilderInner() {
             <button
               className="wfb-toolbar-btn wfb-toolbar-btn--add"
               onClick={() => setAddMenuOpen(p => !p)}
+              title="Add a step (Ctrl+K)"
             >
               <Icon name="add" size={17} /> Add Step
               <Icon name={addMenuOpen ? 'expand_less' : 'expand_more'} size={15} />
             </button>
             {addMenuOpen && (
               <div className="wfb-add-menu-dropdown">
-                <button className="wfb-add-menu-item" onClick={() => { addStep(); setAddMenuOpen(false) }}>
+                <button className="wfb-add-menu-item" onClick={() => { addStep(0); setAddMenuOpen(false) }}>
                   <Icon name="smart_button" size={15} />
                   <div>
                     <span className="wfb-add-menu-item-label">Task Step</span>
                     <span className="wfb-add-menu-item-desc">Runs a scheduled job</span>
                   </div>
                 </button>
-                <button className="wfb-add-menu-item" onClick={() => { addCondition(); setAddMenuOpen(false) }}>
+                <button className="wfb-add-menu-item" onClick={() => { addStep(1, 'Condition'); setAddMenuOpen(false) }}>
                   <Icon name="alt_route" size={15} />
                   <div>
                     <span className="wfb-add-menu-item-label">Condition</span>
                     <span className="wfb-add-menu-item-desc">Branches on true / false</span>
                   </div>
                 </button>
-                <button className="wfb-add-menu-item" onClick={() => { addMerge(); setAddMenuOpen(false) }}>
+                <button className="wfb-add-menu-item" onClick={() => { addStep(2, 'Merge'); setAddMenuOpen(false) }}>
                   <Icon name="call_merge" size={15} />
                   <div>
                     <span className="wfb-add-menu-item-label">Merge</span>
@@ -554,7 +666,7 @@ function WorkflowBuilderInner() {
               </div>
             )}
           </div>
-          <button className="wfb-toolbar-btn wfb-toolbar-btn--save" onClick={handleSave} disabled={saving}>
+          <button className="wfb-toolbar-btn wfb-toolbar-btn--save" onClick={handleSave} disabled={saving} title="Save (Ctrl+S)">
             <Icon name={saving ? 'hourglass_empty' : 'save'} size={17} />
             {saving ? 'Saving…' : 'Save'}
           </button>
@@ -571,7 +683,7 @@ function WorkflowBuilderInner() {
                 className="wfb-input wfb-description-input"
                 rows={2}
                 value={form.description}
-                onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
+                onChange={e => setField('description', e.target.value, true)}
                 placeholder="Optional description..."
               />
             </div>
@@ -582,7 +694,7 @@ function WorkflowBuilderInner() {
                 {form.tags.map(t => (
                   <span key={t} className="wfb-tag">
                     {t}
-                    <button onClick={() => setForm(p => ({ ...p, tags: p.tags.filter(x => x !== t) }))}>×</button>
+                    <button onClick={() => setField('tags', form.tags.filter(x => x !== t))}>×</button>
                   </span>
                 ))}
                 <input
@@ -601,7 +713,7 @@ function WorkflowBuilderInner() {
               <Select
                 className="wfb-select"
                 value={form.failureStrategy}
-                onChange={e => setForm(p => ({ ...p, failureStrategy: Number(e.target.value) }))}
+                onChange={e => setField('failureStrategy', Number(e.target.value))}
               >
                 {failureStrategies.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
               </Select>
@@ -614,7 +726,7 @@ function WorkflowBuilderInner() {
                 type="number"
                 min={0}
                 value={form.maxStepRetries}
-                onChange={e => setForm(p => ({ ...p, maxStepRetries: Number(e.target.value) || 0 }))}
+                onChange={e => setField('maxStepRetries', Number(e.target.value) || 0, true)}
               />
             </div>
 
@@ -625,7 +737,7 @@ function WorkflowBuilderInner() {
                 type="number"
                 min={0}
                 value={form.maxRetryAfter}
-                onChange={e => setForm(p => ({ ...p, maxRetryAfter: Number(e.target.value) || 0 }))}
+                onChange={e => setField('maxRetryAfter', Number(e.target.value) || 0, true)}
               />
             </div>
 
@@ -636,7 +748,7 @@ function WorkflowBuilderInner() {
                 type="number"
                 min={0}
                 value={form.timeoutSeconds}
-                onChange={e => setForm(p => ({ ...p, timeoutSeconds: e.target.value }))}
+                onChange={e => setField('timeoutSeconds', e.target.value, true)}
                 placeholder="None"
               />
             </div>
@@ -647,7 +759,7 @@ function WorkflowBuilderInner() {
               <label title="Leave empty for a workflow that is only triggered manually">Cron Schedule</label>
               <CronExpressionInput
                 value={form.cronExpression}
-                onChange={e => setForm(p => ({ ...p, cronExpression: e.target.value }))}
+                onChange={e => setField('cronExpression', e.target.value, true)}
               />
             </div>
           </div>
@@ -658,23 +770,25 @@ function WorkflowBuilderInner() {
       <div className="wfb-canvas-wrapper">
         <ReactFlow
           nodes={nodes}
-          edges={edges}
+          edges={flowEdges}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
-          onEdgesDelete={onEdgesDelete}
-          onConnect={onConnect}
-          onNodeDragStop={onNodeDragStop}
-          onNodeClick={onNodeClick}
-          onEdgeClick={onEdgeClick}
-          onPaneClick={onPaneClick}
+          onConnect={connect}
+          onConnectEnd={onConnectEnd}
+          isValidConnection={isValidConnection}
+          onReconnect={onReconnect}
+          onReconnectStart={onReconnectStart}
+          onReconnectEnd={onReconnectEnd}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           defaultEdgeOptions={defaultEdgeOptions}
           proOptions={{ hideAttribution: true }}
           fitView
           fitViewOptions={{ padding: 0.2 }}
-          deleteKeyCode={['Backspace', 'Delete']}
-          edgesReconnectable={true}
+          // Deleting is handled with the other shortcuts, as a single undo step.
+          deleteKeyCode={null}
+          // Dragging a node must not open its panel.
+          selectNodesOnDrag={false}
           // Bağlantı bırakılırken bu yarıçap içindeki en yakın noktaya oturuyor.
           // Varsayılan 20px, yani imleci neredeyse noktanın üstüne getirmek gerekiyordu.
           connectionRadius={45}
@@ -691,6 +805,12 @@ function WorkflowBuilderInner() {
             maskColor="rgba(0,0,0,0.35)"
             style={{ background: 'var(--bg-secondary)' }}
           />
+
+          {notice && (
+            <Panel position="top-center" className="wfb-notice" role="status">
+              <Icon name="warning" size={16} /> {notice}
+            </Panel>
+          )}
 
           {steps.length === 0 && (
             <Panel position="top-center" className="wfb-empty-hint">
@@ -709,11 +829,11 @@ function WorkflowBuilderInner() {
             allSteps={steps}
             edges={edges}
             schemasMap={schemasMap}
-            onChange={updateSelectedStep}
+            onChange={updateStep}
             onConnect={connectSteps}
             onSelectEdge={selectEdge}
             onDeleteEdge={handleDeleteEdge}
-            onClose={() => setSelectedStepId(null)}
+            onClose={clearSelection}
           />
         )}
 
@@ -723,7 +843,7 @@ function WorkflowBuilderInner() {
             steps={steps}
             onChange={updateEdge}
             onDelete={handleDeleteEdge}
-            onClose={() => setSelectedEdgeId(null)}
+            onClose={clearSelection}
           />
         )}
       </div>

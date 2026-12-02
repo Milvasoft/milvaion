@@ -143,6 +143,31 @@
   padding: 0 0.25rem;
 }
 
+/* Yalnızca kaydedilmemiş bir değişiklik varken görünüyor. */
+.wfb-unsaved {
+  font-size: 0.8125rem;
+  color: #f59e0b;
+  white-space: nowrap;
+}
+
+.wfb-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem !important;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #f59e0b40;
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+}
+
+.wfb-toolbar-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .wfb-toolbar-btn {
   display: flex;
   align-items: center;

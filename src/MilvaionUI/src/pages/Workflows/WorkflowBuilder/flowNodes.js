@@ -5,9 +5,8 @@
  *
  * @param {object[]} next Nodes just built from the definition.
  * @param {object[]} previous Nodes currently on the canvas.
- * @param {string[]} keys Further per-node UI state to keep, such as `selected`.
  */
-export function keepNodeState(next, previous, keys = []) {
+export function keepNodeState(next, previous) {
   const byId = new Map(previous.map(node => [node.id, node]))
 
   return next.map(node => {
@@ -17,8 +16,8 @@ export function keepNodeState(next, previous, keys = []) {
 
     const kept = known.measured ? { measured: known.measured } : {}
 
-    for (const key of keys)
-      if (known[key] !== undefined) kept[key] = known[key]
+    // A node in the middle of a drag keeps the place the pointer has it in.
+    if (known.dragging) Object.assign(kept, { dragging: true, position: known.position })
 
     return { ...node, ...kept }
   })
