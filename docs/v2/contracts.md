@@ -56,9 +56,9 @@ Webhook: `POST /hooks/{token}`, HMAC or bearer, optional synchronous response.
 
 The existing interfaces are the seams and keep their members; they move from `Interfaces/Redis` to `Interfaces/Coordination` and lose the `Redis` prefix: `ILockService`, `ISchedulerStore`, `IStatsStore`, `IWorkerStore`, `ICancellationBus`. New: `IKeyValueStore` and `ISignalBus`, for what used Redis directly. Two implementations: Redis and Postgres. `MilvaionConfig:Coordination:Type` is `Redis` (default) or `Postgres`.
 
-`IJobPublisher`, `IMessageConsumerTransport` and `IMessageTransportInitializer` stay. `MessageTransportType` gains `Postgres`: a queue table, `SKIP LOCKED`, `LISTEN/NOTIFY`, dead letters. `Transport:Type` and `Coordination:Type` are independent.
+`IJobPublisher`, `IMessageConsumerTransport` and `IMessageTransportInitializer` stay. `MessageTransportType` gains `Http` (workers only) and `Postgres`: a queue table, `SKIP LOCKED`, `LISTEN/NOTIFY`, dead letters. `Transport:Type` and `Coordination:Type` are independent.
 
-Workers in standalone mode do not touch the database. They connect to the API over HTTP with an API key (`/worker-gateway`: register, heartbeat, long-poll lease, ack/nack, logs, status, cancellation). The .NET SDK gets the `Http` transport first; the other SDKs follow. RabbitMQ and Kafka workers are unchanged.
+Workers in standalone mode do not touch the database. They connect to the API over HTTP with an API key (`/worker-gateway`: register, heartbeat, long-poll lease, ack/nack, logs, status, cancellation). The key needs `WorkerGateway.Connect`, and its worker gets jobs of the key's own project only. The .NET SDK gets the `Http` transport first; the other SDKs follow. RabbitMQ and Kafka workers are unchanged.
 
 ## 5. AI (owner: ai)
 
