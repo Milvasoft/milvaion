@@ -957,6 +957,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         ExecutionTimeoutSeconds = policy?.TimeoutSeconds ?? job.ExecutionTimeoutSeconds,
         // With a policy the engine owns the retries.
         MaxWorkerRetries = policy == null ? null : 0,
+        // The occurrence keeps its id in a retry, so this tells the dispatches apart.
+        Attempt = occurrence.StepAttempt,
         Version = job.Version,
         DisplayName = job.DisplayName,
         CreatorUserName = "WorkflowEngine",

@@ -116,6 +116,12 @@ public class JobStatusUpdateMessage
     public DateTime? RetryAfter { get; set; }
 
     /// <summary>
+    /// The attempt of the dispatch, see <see cref="ScheduledJob.Attempt"/>. Null when the dispatch had none.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? Attempt { get; set; }
+
+    /// <summary>
     /// Timestamp when this message was created (UTC).
     /// </summary>
     public DateTime MessageTimestamp { get; set; } = DateTime.UtcNow;
