@@ -26,6 +26,11 @@ public class CustomWebApplicationFactory : WebApplicationFactory<IApiMarker>, IA
     /// </summary>
     protected virtual string DatabaseName => "testDb";
 
+    /// <summary>
+    /// Whether the host gets a Redis and a RabbitMQ container. Override for a host that must run without them.
+    /// </summary>
+    protected virtual bool UsesBrokers => true;
+
     private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder("postgres:16-alpine")
         .WithDatabase("testDb")
         .WithUsername("root")
@@ -75,10 +80,10 @@ public class CustomWebApplicationFactory : WebApplicationFactory<IApiMarker>, IA
         if (_dbContainer.State != TestcontainersStates.Running)
             startTasks.Add(_dbContainer.StartAsync());
 
-        if (_redisContainer.State != TestcontainersStates.Running)
+        if (UsesBrokers && _redisContainer.State != TestcontainersStates.Running)
             startTasks.Add(_redisContainer.StartAsync());
 
-        if (_rabbitMqContainer.State != TestcontainersStates.Running)
+        if (UsesBrokers && _rabbitMqContainer.State != TestcontainersStates.Running)
             startTasks.Add(_rabbitMqContainer.StartAsync());
 
         startTasks.Add(StartAdditionalContainersAsync());
@@ -207,8 +212,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<IApiMarker>, IA
             {
                 _connection?.CloseAsync() ?? Task.CompletedTask,
                 _dbContainer.StopAsync(),
-                _redisContainer.StopAsync(),
-                _rabbitMqContainer.StopAsync()
+                UsesBrokers ? _redisContainer.StopAsync() : Task.CompletedTask,
+                UsesBrokers ? _rabbitMqContainer.StopAsync() : Task.CompletedTask
             };
 
             await Task.WhenAny(Task.WhenAll(stopTasks), Task.Delay(5000));
@@ -245,17 +250,17 @@ public class CustomWebApplicationFactory : WebApplicationFactory<IApiMarker>, IA
     /// <summary>
     /// Gets Redis connection string.
     /// </summary>
-    public string GetRedisConnectionString() => _redisContainer.GetConnectionString();
+    public string GetRedisConnectionString() => UsesBrokers ? _redisContainer.GetConnectionString() : "127.0.0.1:1";
 
     /// <summary>
     /// Gets RabbitMQ host name.
     /// </summary>
-    public string GetRabbitMqHost() => _rabbitMqContainer.Hostname;
+    public string GetRabbitMqHost() => UsesBrokers ? _rabbitMqContainer.Hostname : "127.0.0.1";
 
     /// <summary>
     /// Gets RabbitMQ port.
     /// </summary>
-    public int GetRabbitMqPort() => _rabbitMqContainer.GetMappedPublicPort(5672);
+    public int GetRabbitMqPort() => UsesBrokers ? _rabbitMqContainer.GetMappedPublicPort(5672) : 1;
 
     /// <summary>
     /// Gets RabbitMQ connection string in format host:port.

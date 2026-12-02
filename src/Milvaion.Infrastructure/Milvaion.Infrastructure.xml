@@ -442,7 +442,8 @@
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.AdvanceAndPublishAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence,Milvaion.Application.Utils.Scheduling.RunDecision,System.Collections.Concurrent.ConcurrentBag{Milvasoft.Milvaion.Sdk.Domain.JobOccurrenceLog},System.Collections.Concurrent.ConcurrentBag{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Collections.Concurrent.ConcurrentBag{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Threading.CancellationToken)">
             <summary>
-            Moves one job's schedule on and, unless its run was skipped, publishes it.
+            Moves one job's schedule on and, unless its run was skipped, publishes it. A shutdown stops publishing only: the
+            occurrence then keeps a retry time, so the next dispatcher sends it.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.HandleFailedDispatchesAsync(Microsoft.Extensions.DependencyInjection.AsyncServiceScope,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Collections.Concurrent.ConcurrentBag{Milvasoft.Milvaion.Sdk.Domain.JobOccurrenceLog},System.Threading.CancellationToken)">
@@ -2524,7 +2525,7 @@
         <member name="T:Milvaion.Infrastructure.Services.Identity.IdentityProviderRegistry">
             <inheritdoc cref="T:Milvaion.Application.Interfaces.IIdentityProviderRegistry"/>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Identity.IdentityProviderRegistry.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Utils.Models.Options.MilvaionConfig,Milvaion.Application.Interfaces.Secrets.ISecretCipher,StackExchange.Redis.IConnectionMultiplexer,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Identity.IdentityProviderRegistry})">
+        <member name="M:Milvaion.Infrastructure.Services.Identity.IdentityProviderRegistry.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Utils.Models.Options.MilvaionConfig,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.Coordination.ISignalBus,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Identity.IdentityProviderRegistry})">
             <inheritdoc cref="T:Milvaion.Application.Interfaces.IIdentityProviderRegistry"/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Identity.IdentityProviderRegistry.LoadAsync(System.Threading.CancellationToken)">
@@ -2553,20 +2554,20 @@
         </member>
         <member name="T:Milvaion.Infrastructure.Services.InvalidatedCache`1">
             <summary>
-            Keeps a value that is read from the database in memory. A change is announced to the other instances over Redis
-            pub/sub. The value also expires on its own, so an instance that missed the message catches up shortly afterwards.
+            Keeps a value that is read from the database in memory. A change is announced to the other instances over
+            <see cref="T:Milvaion.Application.Interfaces.Coordination.ISignalBus"/>. The value also expires on its own, so an instance that missed the message catches up shortly afterwards.
             </summary>
-            <param name="channel">Pub/sub channel of the announcements.</param>
-            <param name="redis"></param>
+            <param name="channel">Signal channel of the announcements.</param>
+            <param name="signals"></param>
             <param name="logger"></param>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.InvalidatedCache`1.#ctor(System.String,StackExchange.Redis.IConnectionMultiplexer,Microsoft.Extensions.Logging.ILogger)">
+        <member name="M:Milvaion.Infrastructure.Services.InvalidatedCache`1.#ctor(System.String,Milvaion.Application.Interfaces.Coordination.ISignalBus,Microsoft.Extensions.Logging.ILogger)">
             <summary>
-            Keeps a value that is read from the database in memory. A change is announced to the other instances over Redis
-            pub/sub. The value also expires on its own, so an instance that missed the message catches up shortly afterwards.
+            Keeps a value that is read from the database in memory. A change is announced to the other instances over
+            <see cref="T:Milvaion.Application.Interfaces.Coordination.ISignalBus"/>. The value also expires on its own, so an instance that missed the message catches up shortly afterwards.
             </summary>
-            <param name="channel">Pub/sub channel of the announcements.</param>
-            <param name="redis"></param>
+            <param name="channel">Signal channel of the announcements.</param>
+            <param name="signals"></param>
             <param name="logger"></param>
         </member>
         <member name="P:Milvaion.Infrastructure.Services.InvalidatedCache`1.Logger">
@@ -3148,7 +3149,7 @@
         <member name="T:Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry">
             <inheritdoc cref="T:Milvaion.Application.Interfaces.INotificationChannelRegistry"/>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Infrastructure.Services.Notifications.NotificationChannelFactory,System.Collections.Generic.IEnumerable{Milvaion.Application.Interfaces.IAlertChannel},StackExchange.Redis.IConnectionMultiplexer,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry})">
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Infrastructure.Services.Notifications.NotificationChannelFactory,System.Collections.Generic.IEnumerable{Milvaion.Application.Interfaces.IAlertChannel},Milvaion.Application.Interfaces.Coordination.ISignalBus,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry})">
             <inheritdoc cref="T:Milvaion.Application.Interfaces.INotificationChannelRegistry"/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry.GetAllAsync(System.Threading.CancellationToken)">

@@ -2,8 +2,13 @@ using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Milvaion.Application.Features.IdentityProviders;
 using Milvaion.Application.Interfaces.Coordination;
+using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Application.Utils.Models.Options;
+using Milvaion.Domain;
+using Milvaion.Domain.Enums;
+using Milvaion.Infrastructure.Services.Identity;
 using Milvaion.Infrastructure.Services.Postgres;
 using Milvaion.Infrastructure.Services.Redis;
 using Milvaion.IntegrationTests.Services;
@@ -452,6 +457,48 @@ public abstract class CoordinationContractTests(ServicesWebApplicationFactory fa
         await Task.Delay(1000);
 
         received.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task IdentityProviderChange_ReachesAnotherInstance()
+    {
+        IdentityProviderRegistry Registry(CoordinationInstance instance) => new(_serviceProvider.GetRequiredService<IServiceScopeFactory>(),
+                                                                                new MilvaionConfig(),
+                                                                                _serviceProvider.GetRequiredService<ISecretCipher>(),
+                                                                                instance.Signals,
+                                                                                LoggerFactory.CreateLogger<IdentityProviderRegistry>());
+
+        var changing = Registry(New());
+        var other = Registry(New());
+
+        await changing.StartAsync(CancellationToken.None);
+        await other.StartAsync(CancellationToken.None);
+
+        (await other.GetAsync()).Providers.Should().NotContain(p => p.Name == "contract-oidc");
+
+        var provider = new IdentityProvider { Id = Guid.CreateVersion7(), Type = ExternalProvider.Oidc, Name = "contract-oidc", NormalizedName = "CONTRACT-OIDC", Enabled = true, KeyId = string.Empty, EncryptedSettings = string.Empty };
+
+        IdentityProviderSettings.Encrypt(_serviceProvider.GetRequiredService<ISecretCipher>(), provider, new OidcOptions { Authority = "https://idp.example.com", ClientId = "contract", Audience = "contract" });
+
+        var db = GetDbContext();
+
+        db.Add(provider);
+        await db.SaveChangesAsync();
+
+        // Still cached: the value itself is good for 30 seconds.
+        (await other.GetAsync()).Providers.Should().NotContain(p => p.Name == "contract-oidc");
+
+        await changing.InvalidateAsync();
+
+        var seen = false;
+
+        for (var i = 0; i < 100 && !seen; i++)
+        {
+            await Task.Delay(100);
+            seen = (await other.GetAsync()).Providers.Any(p => p.Name == "contract-oidc");
+        }
+
+        seen.Should().BeTrue("the change is announced, not left to the 30 second expiry");
     }
 
     [Fact]

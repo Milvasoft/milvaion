@@ -129,6 +129,16 @@ public class WorkerGatewayTests(PostgresWebApplicationFactory factory, ITestOutp
     }
 
     [Fact]
+    public async Task Host_StartsWithoutRedis_AndReportsHealthy()
+    {
+        _factory.Services.GetService<StackExchange.Redis.IConnectionMultiplexer>().Should().BeNull();
+
+        var response = await _factory.CreateClient().GetAsync($"{GlobalConstant.RoutePrefix}/v1.0/healthcheck/ready");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Register_DeclaresTheQueue_AndReachesTheWorkerRegistry()
     {
         (await Gateway.RegisterAsync(_alpha, Registration(), CancellationToken.None)).Should().Be(GatewayRegistration.Registered);

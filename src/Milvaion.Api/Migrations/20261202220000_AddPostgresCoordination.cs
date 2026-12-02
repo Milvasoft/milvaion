@@ -11,7 +11,7 @@ namespace Milvaion.Api.Migrations;
 /// this migration has no designer file and does not change the model snapshot.
 /// </summary>
 [DbContext(typeof(MilvaionDbContext))]
-[Migration("20261202200000_AddPostgresCoordination")]
+[Migration("20261202220000_AddPostgresCoordination")]
 public class AddPostgresCoordination : Migration
 {
     /// <inheritdoc />

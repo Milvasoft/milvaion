@@ -3,10 +3,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Milvaion.Application.Features.NotificationChannels;
 using Milvaion.Application.Interfaces;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Domain;
 using Milvaion.Infrastructure.Persistence.Context;
-using StackExchange.Redis;
 using System.Text.Json;
 
 namespace Milvaion.Infrastructure.Services.Notifications;
@@ -16,9 +16,9 @@ public sealed class NotificationChannelRegistry(IServiceScopeFactory scopeFactor
                                                 ISecretCipher cipher,
                                                 NotificationChannelFactory factory,
                                                 IEnumerable<IAlertChannel> configuredChannels,
-                                                IConnectionMultiplexer redis,
+                                                ISignalBus signals,
                                                 ILogger<NotificationChannelRegistry> logger)
-    : InvalidatedCache<IReadOnlyList<ResolvedNotificationChannel>>("milvaion:notification-channels:invalidated", redis, logger), INotificationChannelRegistry
+    : InvalidatedCache<IReadOnlyList<ResolvedNotificationChannel>>("milvaion:notification-channels:invalidated", signals, logger), INotificationChannelRegistry
 {
     /// <inheritdoc/>
     public Task<IReadOnlyList<ResolvedNotificationChannel>> GetAllAsync(CancellationToken cancellationToken = default) => GetAsync(cancellationToken);

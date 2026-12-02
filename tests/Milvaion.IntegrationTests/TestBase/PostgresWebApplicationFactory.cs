@@ -4,12 +4,14 @@ using Microsoft.Extensions.Configuration;
 namespace Milvaion.IntegrationTests.TestBase;
 
 /// <summary>
-/// API host that keeps everything in PostgreSQL: transport and coordination. The Redis and RabbitMQ settings are empty or
-/// unreachable on purpose, so a service that still needs one of them fails here.
+/// API host that keeps everything in PostgreSQL: transport and coordination. No Redis or RabbitMQ container is started and
+/// their settings point nowhere, so a service that still needs one of them fails here.
 /// </summary>
 public class PostgresWebApplicationFactory : CustomWebApplicationFactory
 {
     protected override string DatabaseName => "testDb_postgres";
+
+    protected override bool UsesBrokers => false;
 
     private static Dictionary<string, string> Settings => new()
     {
