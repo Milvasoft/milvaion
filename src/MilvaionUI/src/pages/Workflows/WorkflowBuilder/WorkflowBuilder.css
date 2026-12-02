@@ -622,7 +622,7 @@
   height: 11px;
   background-color: var(--accent-color);
   border: 2px solid var(--bg-primary);
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  transition: scale var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .react-flow__handle::before {
@@ -639,18 +639,18 @@
 /* Karta yaklaşıldığında noktalar büyüyor: nereye bağlanılacağı, bağlanmaya
    çalışmadan önce görünür oluyor. */
 .wfb-node:hover .react-flow__handle {
-  transform: scale(1.25);
+  scale: 1.25;
 }
 
 .react-flow__handle:hover {
-  transform: scale(1.6);
+  scale: 1.6;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-color) 25%, transparent);
 }
 
 /* Bağlantı sürüklenirken geçerli hedefler belirginleşiyor. */
 .react-flow__handle.connectingfrom,
 .react-flow__handle.connectingto {
-  transform: scale(1.6);
+  scale: 1.6;
 }
 
 .react-flow__handle.wfb-handle--true  { background-color: #22c55e; }

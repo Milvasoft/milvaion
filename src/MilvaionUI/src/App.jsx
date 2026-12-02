@@ -11,7 +11,7 @@ import AuthCallback from './pages/Auth/AuthCallback'
 /*
  * Pages are loaded on demand. Imported statically they all landed in one bundle,
  * and the heavy dependencies came with them - opening the dashboard downloaded
- * the workflow canvas (reactflow) and the report charts (recharts) too.
+ * the workflow canvas (@xyflow/react) and the report charts (recharts) too.
  *
  * Login and Layout stay eager: both are needed for the first paint, so deferring
  * them would only lengthen the blank screen.

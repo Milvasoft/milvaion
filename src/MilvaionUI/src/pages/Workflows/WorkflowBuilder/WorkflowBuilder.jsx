@@ -11,8 +11,8 @@ import {
   Panel,
   useReactFlow,
   ReactFlowProvider,
-} from 'reactflow'
-import 'reactflow/dist/style.css'
+} from '@xyflow/react'
+import '@xyflow/react/dist/style.css'
 import workflowService from '../../../services/workflowService'
 import jobService from '../../../services/jobService'
 import workerService from '../../../services/workerService'
@@ -26,6 +26,7 @@ import ConditionNode from './ConditionNode'
 import MergeNode from './MergeNode'
 import CustomEdge from './CustomEdge'
 import StepConfigPanel from './StepConfigPanel'
+import { keepNodeState } from './flowNodes'
 import { Skeleton } from '../../../components/Skeleton'
 import './WorkflowBuilder.css'
 import Select from '../../../components/Select'
@@ -216,7 +217,7 @@ function WorkflowBuilderInner() {
   // ── Sync steps → nodes ────────────────────────────────────────────────
   useEffect(() => {
     const newNodes = stepsToNodes(steps, jobsMap, handleDeleteStep, incomingCounts)
-    setNodes(newNodes)
+    setNodes(prev => keepNodeState(newNodes, prev, ['selected']))
   }, [steps, jobsMap, handleDeleteStep, incomingCounts])
 
   // ── Load jobs ────────────────────────────────────────────────────────────────

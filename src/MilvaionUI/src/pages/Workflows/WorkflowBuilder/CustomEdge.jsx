@@ -1,4 +1,4 @@
-import { BaseEdge, EdgeLabelRenderer, getBezierPath } from 'reactflow'
+import { BaseEdge, EdgeLabelRenderer, getBezierPath } from '@xyflow/react'
 import Icon from '../../../components/Icon'
 
  

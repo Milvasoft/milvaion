@@ -1,4 +1,4 @@
-import { useMemo, useCallback } from 'react'
+import { useMemo, useCallback, useEffect, useState } from 'react'
 import {
   ReactFlow,
   Background,
@@ -7,12 +7,14 @@ import {
   MarkerType,
   Panel,
   ReactFlowProvider,
-} from 'reactflow'
-import 'reactflow/dist/style.css'
+  applyNodeChanges,
+} from '@xyflow/react'
+import '@xyflow/react/dist/style.css'
 import Icon from '../../components/Icon'
 import StepNode from './WorkflowBuilder/StepNode'
 import ConditionNode from './WorkflowBuilder/ConditionNode'
 import MergeNode from './WorkflowBuilder/MergeNode'
+import { keepNodeState } from './WorkflowBuilder/flowNodes'
 import './WorkflowBuilder/WorkflowBuilder.css'
 import './WorkflowCanvas.css'
 
@@ -226,6 +228,20 @@ function WorkflowCanvasInner({
     })
   }, [steps, edges, selectedStepId, runsByStepId, blockedStepIds, branchesByStepId, incomingCountByStepId])
 
+  // The nodes live in state only so the sizes React Flow measures are kept when a live update
+  // rebuilds them. Everything else about them, selection included, comes from the props.
+  const [nodes, setNodes] = useState(flowNodes)
+
+  useEffect(() => {
+    setNodes(prev => keepNodeState(flowNodes, prev))
+  }, [flowNodes])
+
+  const onNodesChange = useCallback((changes) => {
+    const sizes = changes.filter(change => change.type === 'dimensions')
+
+    if (sizes.length > 0) setNodes(prev => applyNodeChanges(sizes, prev))
+  }, [])
+
   const flowEdges = useMemo(() => (edges || []).map(edge => {
     const sourceRun = runsByStepId?.get(edge.sourceStepId)
 
@@ -259,7 +275,8 @@ function WorkflowCanvasInner({
   return (
     <div className="wfc-canvas" style={{ height }}>
       <ReactFlow
-        nodes={flowNodes}
+        nodes={nodes}
+        onNodesChange={onNodesChange}
         edges={flowEdges}
         nodeTypes={nodeTypes}
         onNodeClick={onStepClick ? handleNodeClick : undefined}

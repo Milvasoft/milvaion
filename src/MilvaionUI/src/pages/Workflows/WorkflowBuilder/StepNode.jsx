@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { Handle, Position } from 'reactflow'
+import { Handle, Position } from '@xyflow/react'
 import Icon from '../../../components/Icon'
 import { RunStatusBadge, RunMetaRow, BranchLabels } from './NodeRunParts'
 
