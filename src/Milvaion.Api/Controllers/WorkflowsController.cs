@@ -17,6 +17,7 @@ using Milvaion.Application.Features.Workflows.RerunWorkflow;
 using Milvaion.Application.Features.Workflows.RestoreWorkflow;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
 using Milvaion.Application.Features.Workflows.UpdateWorkflow;
+using Milvaion.Application.Features.Workflows.WorkflowTriggers;
 using Milvaion.Application.Utils.Attributes;
 using Milvasoft.Components.Rest.MilvaResponse;
 
@@ -145,4 +146,42 @@ public class WorkflowsController(IMediator mediator) : ControllerBase
     [Auth(PermissionCatalog.WorkflowManagement.Detail)]
     [HttpPost("expressions/preview")]
     public Task<Response<ExpressionPreviewDto>> PreviewExpressionAsync(PreviewExpressionQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Lists the webhook triggers of a workflow.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Detail)]
+    [HttpGet("workflow/triggers")]
+    public Task<Response<List<WorkflowTriggerDto>>> GetWorkflowTriggersAsync([FromQuery] GetWorkflowTriggersQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Creates a webhook trigger. Its token is returned only here. Requires the update and the trigger permission.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Update)]
+    [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
+    [HttpPost("workflow/triggers")]
+    public Task<Response<WorkflowTriggerTokenDto>> AddWorkflowTriggerAsync(CreateWorkflowTriggerCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Changes a webhook trigger. Requires the update and the trigger permission.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Update)]
+    [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
+    [HttpPut("workflow/triggers")]
+    public Task<Response<bool>> UpdateWorkflowTriggerAsync(UpdateWorkflowTriggerCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Gives a webhook trigger a new token. The old one stops working. Requires the update and the trigger permission.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Update)]
+    [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
+    [HttpPost("workflow/triggers/rotate")]
+    public Task<Response<WorkflowTriggerTokenDto>> RotateWorkflowTriggerTokenAsync(RotateWorkflowTriggerTokenCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Deletes a webhook trigger.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Update)]
+    [HttpDelete("workflow/triggers")]
+    public Task<Response<bool>> RemoveWorkflowTriggerAsync([FromQuery] DeleteWorkflowTriggerCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 }

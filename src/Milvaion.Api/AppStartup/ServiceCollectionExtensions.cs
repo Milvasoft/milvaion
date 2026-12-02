@@ -532,6 +532,9 @@ public static partial class StartupExtensions
                                           .AddAspNetCoreInstrumentation(options =>
                                           {
                                               options.RecordException = true;
+
+                                              // The path of a webhook is its credential.
+                                              options.Filter = context => !context.Request.Path.StartsWithSegments(Services.Webhooks.WebhookService.Path);
                                           })
                                           .AddHttpClientInstrumentation()
                                           .AddNpgsql()

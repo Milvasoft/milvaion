@@ -385,6 +385,41 @@ The response carries the run id and `scheduledAt`. Until its time the run stays 
 
 `executeAt` more than 5 minutes in the past is rejected. Over MCP, `trigger_workflow` takes `executeAt` and `stepJobData`, and `reschedule_workflow_run` moves a scheduled run.
 
+### Webhook
+
+A webhook trigger starts a workflow with `POST /hooks/{token}`; the JSON body is the run's input. The token is the credential and decides the project. It is shown once, when the trigger is created or rotated; only its SHA-256 is stored.
+
+| Request under `/api/v1/workflows/workflow` | Permission |
+|--------------------------------------------|------------|
+| `GET triggers?workflowId=` | Detail |
+| `POST triggers` `{ workflowId, name, secretName, responseTimeoutSeconds, rateLimitPerMinute }`, returns `{ id, token, path }` | Update and Trigger |
+| `PUT triggers` `{ triggerId, name, isEnabled, secretName, responseTimeoutSeconds, rateLimitPerMinute }`, each as `{ value, isUpdated }` | Update and Trigger |
+| `POST triggers/rotate` `{ triggerId }`, returns `{ id, token, path }`. The old token stops working right away | Update and Trigger |
+| `DELETE triggers?triggerId=` | Update |
+
+**Signature.** With `secretName` (a database secret of the project) every request must be signed:
+
+- `X-Milvaion-Timestamp`: Unix time in seconds, at most 5 minutes from now.
+- `X-Milvaion-Signature`: `sha256=` and the hex HMAC-SHA256 of `{timestamp}.{body}`.
+
+A signed request is accepted once. One that started no run may be sent again.
+
+**Answer.** `202` with `{ runId, status }`. With `responseTimeoutSeconds` (1 to 60) the request waits for the run: if it finishes in time the answer is `200` with `{ runId, status, results }`, where `results` has the results of the completed Task steps that no other step follows, by step key. `status` may be `Failed`.
+
+| Status | Meaning |
+|--------|---------|
+| `400` | The body is not valid JSON. |
+| `401` | The signature is missing or wrong, or the timestamp is too old. |
+| `404` | Unknown or disabled token, or the project is archived. |
+| `409` | The signed request was already accepted. |
+| `413` | The body is larger than `MilvaionConfig:Webhooks:MaxBodyBytes` (256 KB). |
+| `415` | The body is not `application/json`. |
+| `422` | The run was not created: the input does not match the schema, the workflow is not active, or its overlap policy is Skip. |
+| `429` | More than `rateLimitPerMinute` (60) requests of the trigger, or `MilvaionConfig:RateLimiting:WebhookPermitPerMinute` (600) of the client address, in a minute. Each API instance counts on its own. |
+| `503` | The secret cannot be read. |
+
+An empty body counts as `{}`. At most `MilvaionConfig:Webhooks:MaxWaitingRequests` (50) requests wait at a time; above it the answer is `202`. The API writes no tokens, bodies or signatures to its logs and traces. A reverse proxy writes the path, and so the token, to its access log: turn that off for `/hooks/`.
+
 ### Rerun
 
 `POST /api/v1/workflows/runs/rerun` (Trigger permission; MCP tool `rerun_workflow_run`) runs a finished run again as a new run with the same input and `stepJobData`.

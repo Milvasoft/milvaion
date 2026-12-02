@@ -6571,6 +6571,66 @@
             Projection expression.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto">
+            <summary>
+            A webhook trigger. The token is never returned.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto.WorkflowId">
+            <summary>
+            The workflow it triggers.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto.Name">
+            <summary>
+            Name.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto.IsEnabled">
+            <summary>
+            A disabled trigger answers like one that does not exist.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto.SecretName">
+            <summary>
+            Secret of the project requests are signed with. Null when they are not signed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto.ResponseTimeoutSeconds">
+            <summary>
+            How long a request waits for the run to finish, in seconds. Null answers right away.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto.RateLimitPerMinute">
+            <summary>
+            Requests accepted per minute, by each API instance.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto.LastTriggeredAt">
+            <summary>
+            When it last triggered a run.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto.Projection">
+            <summary>
+            Projection.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerTokenDto">
+            <summary>
+            A new token. It cannot be read again.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerTokenDto.Token">
+            <summary>
+            The token.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerTokenDto.Path">
+            <summary>
+            Path to post to.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Account.AccountDetail.AccountDetailQuery">
             <summary>
             Data transfer object for account details.
@@ -12387,6 +12447,232 @@
             Validates that the step graph contains no cycles using Kahn's topological sort.
             Returns <see langword="true"/> if the steps form a valid DAG.
             </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.GetWorkflowTriggersQuery">
+            <summary>
+            Lists the webhook triggers of a workflow.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.GetWorkflowTriggersQuery.WorkflowId">
+            <summary>
+            Workflow id.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommand">
+            <summary>
+            Creates a webhook trigger.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommand.WorkflowId">
+            <summary>
+            The workflow it triggers.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommand.Name">
+            <summary>
+            Name.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommand.SecretName">
+            <summary>
+            Secret of the project requests are signed with. Null for requests that are not signed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommand.ResponseTimeoutSeconds">
+            <summary>
+            How long a request waits for the run to finish, in seconds (1 to 60). Null answers right away.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommand.RateLimitPerMinute">
+            <summary>
+            Requests accepted per minute, by each API instance.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand">
+            <summary>
+            Changes a webhook trigger. Fields that are not sent stay as they are.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand.TriggerId">
+            <summary>
+            Trigger id.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand.Name">
+            <summary>
+            Name.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand.IsEnabled">
+            <summary>
+            A disabled trigger answers like one that does not exist.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand.SecretName">
+            <summary>
+            Secret of the project requests are signed with. Null for requests that are not signed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand.ResponseTimeoutSeconds">
+            <summary>
+            How long a request waits for the run to finish, in seconds (1 to 60). Null answers right away.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand.RateLimitPerMinute">
+            <summary>
+            Requests accepted per minute, by each API instance.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.RotateWorkflowTriggerTokenCommand">
+            <summary>
+            Gives a webhook trigger a new token. The old one stops working right away.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.RotateWorkflowTriggerTokenCommand.TriggerId">
+            <summary>
+            Trigger id.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.DeleteWorkflowTriggerCommand">
+            <summary>
+            Deletes a webhook trigger.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.DeleteWorkflowTriggerCommand.TriggerId">
+            <summary>
+            Trigger id.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommandValidator">
+            <summary>
+            Validator for <see cref="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommandValidator">
+            <summary>
+            Validator for <see cref="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.GetWorkflowTriggersQueryHandler">
+            <summary>
+            Handles the list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.GetWorkflowTriggersQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.WorkflowTrigger})">
+            <summary>
+            Handles the list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.GetWorkflowTriggersQueryHandler.Handle(Milvaion.Application.Features.Workflows.WorkflowTriggers.GetWorkflowTriggersQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommandHandler">
+            <summary>
+            Handles creation. Without the [Log] interceptor, because the response carries the token.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.WorkflowTrigger},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectSecret})">
+            <summary>
+            Handles creation. Without the [Log] interceptor, because the response carries the token.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommandHandler.Handle(Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommandHandler">
+            <summary>
+            Handles updates.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.WorkflowTrigger},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectSecret})">
+            <summary>
+            Handles updates.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommandHandler.Handle(Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.RotateWorkflowTriggerTokenCommandHandler">
+            <summary>
+            Handles rotation. Without the [Log] interceptor, because the response carries the token.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.RotateWorkflowTriggerTokenCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.WorkflowTrigger})">
+            <summary>
+            Handles rotation. Without the [Log] interceptor, because the response carries the token.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.RotateWorkflowTriggerTokenCommandHandler.Handle(Milvaion.Application.Features.Workflows.WorkflowTriggers.RotateWorkflowTriggerTokenCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.DeleteWorkflowTriggerCommandHandler">
+            <summary>
+            Handles deletion.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.DeleteWorkflowTriggerCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.WorkflowTrigger})">
+            <summary>
+            Handles deletion.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.DeleteWorkflowTriggerCommandHandler.Handle(Milvaion.Application.Features.Workflows.WorkflowTriggers.DeleteWorkflowTriggerCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerSecret">
+            <summary>
+            The secret requests are signed with.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerSecret.Normalize(System.String)">
+            <summary>
+            Secret names are stored in lower case.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerSecret.ExistsAsync(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectSecret},System.String,System.Threading.CancellationToken)">
+            <summary>
+            Whether the current project has the secret. True when there is no name.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerToken">
+            <summary>
+            Tokens and signatures of webhook triggers.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerToken.TimestampTolerance">
+            <summary>
+            How far the timestamp of a signed request may be from now.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerToken.GetPath(System.String)">
+            <summary>
+            Path of a webhook with the token.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerToken.Create">
+            <summary>
+            A new random token, safe in a URL.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerToken.Hash(System.String)">
+            <summary>
+            SHA-256 of a text, in hex.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerToken.IsValidSignature(System.String,System.String,System.String,System.ReadOnlySpan{System.Byte},System.DateTimeOffset)">
+            <summary>
+            Checks <c>X-Milvaion-Signature: sha256=&lt;hex&gt;</c>, the HMAC-SHA256 of <c>{timestamp}.{body}</c>.
+            </summary>
+            <param name="secret">The shared secret.</param>
+            <param name="timestamp">Unix time in seconds, as sent.</param>
+            <param name="signature">The signature, as sent.</param>
+            <param name="body">The body, as sent.</param>
+            <param name="now">Current time.</param>
         </member>
         <member name="T:Milvaion.Application.Features.Workflows.WorkflowVersioning">
             <summary>

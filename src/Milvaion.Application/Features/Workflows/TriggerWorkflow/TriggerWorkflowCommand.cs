@@ -1,5 +1,6 @@
 using Milvaion.Application.Dtos.WorkflowDtos;
 using Milvasoft.Components.CQRS.Command;
+using Milvasoft.Interception.Interceptors.Logging;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
@@ -25,11 +26,13 @@ public record TriggerWorkflowCommand : ICommand<TriggerWorkflowResponse>
     /// Key is the step ID (<see cref="WorkflowStepDefinition.Id"/>), value is JSON job data.
     /// Takes highest priority — overrides base data, design-time step override, and global job data.
     /// </summary>
+    [LogMasked]
     public Dictionary<Guid, string> StepJobData { get; set; }
 
     /// <summary>
     /// Input of the run. Checked against the workflow's input schema; expressions read it as <c>input</c>.
     /// </summary>
+    [LogMasked]
     public JsonNode Input { get; set; }
 
     /// <summary>

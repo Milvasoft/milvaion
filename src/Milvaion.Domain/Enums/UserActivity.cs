@@ -57,5 +57,9 @@ public enum UserActivity : byte
     PublishWorkflow,
     RestoreWorkflow,
     DiscardWorkflowDraft,
+    CreateWorkflowTrigger,
+    UpdateWorkflowTrigger,
+    DeleteWorkflowTrigger,
+    RotateWorkflowTriggerToken,
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

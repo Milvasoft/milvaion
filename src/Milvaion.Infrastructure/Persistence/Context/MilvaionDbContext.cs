@@ -54,6 +54,8 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
     public DbSet<AppSetting> AppSettings { get; set; }
     public DbSet<ExclusionCalendar> ExclusionCalendars { get; set; }
     public DbSet<ProjectSecret> Secrets { get; set; }
+    public DbSet<WorkflowTrigger> WorkflowTriggers { get; set; }
+    public DbSet<WorkflowTriggerReceipt> WorkflowTriggerReceipts { get; set; }
     public DbSet<Project> Projects { get; set; }
     public DbSet<ProjectMembership> ProjectMemberships { get; set; }
     public DbSet<IdentityProvider> IdentityProviders { get; set; }
@@ -135,6 +137,10 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
         modelBuilder.Entity<MetricReport>().Property(x => x.Id).ValueGeneratedNever();
         modelBuilder.Entity<ExclusionCalendar>().Property(x => x.Id).ValueGeneratedNever();
 
+        modelBuilder.Entity<WorkflowTrigger>().Property(x => x.Id).ValueGeneratedNever();
+        modelBuilder.Entity<WorkflowTrigger>().HasOne<Workflow>().WithMany().HasForeignKey(t => t.WorkflowId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<WorkflowTriggerReceipt>().HasOne<WorkflowTrigger>().WithMany().HasForeignKey(r => r.TriggerId).OnDelete(DeleteBehavior.Cascade);
+
         base.OnModelCreating(modelBuilder);
 
         ConfigureProjects(modelBuilder);
@@ -159,6 +165,7 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
         modelBuilder.Entity<MetricReport>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ExclusionCalendar>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ProjectSecret>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<WorkflowTrigger>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<MilvaionApiKey>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         // Unique per project, so that a taken name tells nothing about another project. Two global channels cannot share one.
         modelBuilder.Entity<NotificationChannel>().HasIndex(e => new { e.ProjectId, e.NormalizedName }).IsUnique().AreNullsDistinct(false);

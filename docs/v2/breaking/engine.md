@@ -38,3 +38,9 @@ What changes for upgraded workflows:
 ## Scheduling
 
 - A cron expression of a workflow follows the same daylight saving rules as a job's: a time that does not exist on a day is dropped, and one that occurs twice runs once. This matters only outside UTC, which is the default.
+
+## Run detail and errors
+
+- `stepRuns` of a run also has the nodes without a job (Condition, Switch, Merge, Delay), with `port` and without `occurrenceId`. `steps` and `edges` are those of the run's version; they were the current ones.
+- `steps.<key>.error` in expressions is the message of the job's error, without the worker's prefix and the stack trace.
+- The run input and `stepJobData` are masked in the API log.

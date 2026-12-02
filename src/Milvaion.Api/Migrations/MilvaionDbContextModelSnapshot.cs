@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202220943_AddWorkflowRerun";
+    public override string LastMigrationId => "20261202224105_AddWorkflowTriggers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1219,6 +1219,84 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("UserSessionHistories");
             });
 
+        modelBuilder.Entity("Milvaion.Domain.WorkflowTrigger", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<bool>("IsEnabled")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<DateTime?>("LastTriggeredAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("RateLimitPerMinute")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("ResponseTimeoutSeconds")
+                    .HasColumnType("integer");
+
+                b.Property<string>("SecretName")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<Guid>("WorkflowId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.HasIndex("WorkflowId");
+
+                b.ToTable("WorkflowTriggers");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.WorkflowTriggerReceipt", b =>
+            {
+                b.Property<Guid>("TriggerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("SignatureHash")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTime>("ReceivedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("TriggerId", "SignatureHash");
+
+                b.ToTable("WorkflowTriggerReceipts");
+            });
+
         modelBuilder.Entity("Milvasoft.Milvaion.Sdk.Domain.FailedOccurrence", b =>
             {
                 b.Property<Guid>("Id")
@@ -1988,6 +2066,30 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.WorkflowTrigger", b =>
+            {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Milvasoft.Milvaion.Sdk.Domain.Workflow", null)
+                    .WithMany()
+                    .HasForeignKey("WorkflowId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.WorkflowTriggerReceipt", b =>
+            {
+                b.HasOne("Milvaion.Domain.WorkflowTrigger", null)
+                    .WithMany()
+                    .HasForeignKey("TriggerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Milvasoft.Milvaion.Sdk.Domain.FailedOccurrence", b =>

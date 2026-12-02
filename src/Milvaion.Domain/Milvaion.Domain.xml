@@ -1529,6 +1529,79 @@
             <remarks>The tokens are deliberately not copied: an archive has no use for them and they may still be valid.</remarks>
             <param name="session"></param>
         </member>
+        <member name="T:Milvaion.Domain.WorkflowTrigger">
+            <summary>
+            A webhook that triggers a workflow: <c>POST /hooks/{token}</c>.
+            </summary>
+            <remarks>
+            Only the hash of the token is kept; the token itself is shown once, when it is made.
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.WorkflowId">
+            <summary>
+            The workflow it triggers.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.Name">
+            <summary>
+            Name.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.IsEnabled">
+            <summary>
+            A disabled trigger answers like one that does not exist.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.TokenHash">
+            <summary>
+            SHA-256 of the token, in hex.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.SecretName">
+            <summary>
+            Secret of the project requests are signed with. Null when they are not signed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.ResponseTimeoutSeconds">
+            <summary>
+            How long a request waits for the run to finish, in seconds. Null answers right away.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.RateLimitPerMinute">
+            <summary>
+            Requests accepted per minute, by each API instance.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.LastTriggeredAt">
+            <summary>
+            When it last triggered a run.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.WorkflowTriggerReceipt">
+            <summary>
+            A signed request that was accepted, so that it is accepted only once. Kept as long as its timestamp is valid.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTriggerReceipt.TriggerId">
+            <summary>
+            The trigger.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTriggerReceipt.SignatureHash">
+            <summary>
+            SHA-256 of the signature, in hex.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTriggerReceipt.ReceivedAt">
+            <summary>
+            When it was received (UTC).
+            </summary>
+        </member>
         <member name="T:Milvaion.Domain.DomainAssembly">
             <summary>
             Static class for ease of assembly access.
