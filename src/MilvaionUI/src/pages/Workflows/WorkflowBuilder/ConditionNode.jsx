@@ -1,11 +1,12 @@
 import { memo } from 'react'
 import { Handle, Position } from '@xyflow/react'
 import Icon from '../../../components/Icon'
+import AddNextButton from './AddNextButton'
 import { RunStatusBadge, RunMetaRow } from './NodeRunParts'
 
  
 function ConditionNode({ data, selected }) {
-  const { step, onDelete, readOnly, run, dimmed } = data
+  const { step, onDelete, readOnly, run, dimmed, onAddNext, connectedOutputs } = data
 
   let expression = ''
 
@@ -83,6 +84,21 @@ function ConditionNode({ data, selected }) {
         className="wfb-handle--false"
         style={{ top: 'calc(100% - 13px)' }}
         isConnectable={!readOnly}
+      />
+
+      <AddNextButton
+        stepId={step.tempId}
+        handleId="true"
+        connected={connectedOutputs?.includes('true')}
+        onAddNext={onAddNext}
+        style={{ top: 'calc(100% - 36px)' }}
+      />
+      <AddNextButton
+        stepId={step.tempId}
+        handleId="false"
+        connected={connectedOutputs?.includes('false')}
+        onAddNext={onAddNext}
+        style={{ top: 'calc(100% - 13px)' }}
       />
     </div>
   )

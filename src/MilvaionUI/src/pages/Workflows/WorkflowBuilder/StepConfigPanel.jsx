@@ -2,37 +2,11 @@ import { useState, useMemo } from 'react'
 import Icon from '../../../components/Icon'
 import DataMappingEditor from '../DataMappingEditor'
 import ConditionBuilder from './ConditionBuilder'
+import { nodeCatalog } from './nodeCatalog'
 import StepConnections from './StepConnections'
 import JobSelect from '../../../components/JobSelect'
 
  
-
-/**
- * Node tipleri. Açıklamalar motorun gerçek davranışını anlatıyor: Condition bir iş
- * çalıştırmıyor, yalnızca true/false portlarını belirliyor; Merge de hiçbir şey
- * çalıştırmıyor, gelen dalların hepsi bitene kadar bekleyip geçiyor. Bu ikisi
- * dropdown'da yan yana yazınca ayırt edilemiyordu.
- */
-const nodeTypeOptions = [
-  {
-    value: 0,
-    icon: 'work',
-    label: 'Task',
-    description: 'Runs a scheduled job.',
-  },
-  {
-    value: 1,
-    icon: 'alt_route',
-    label: 'Condition',
-    description: 'Runs no job. Checks the steps feeding into it and sends the flow out of its true or false port.',
-  },
-  {
-    value: 2,
-    icon: 'call_merge',
-    label: 'Merge',
-    description: 'Runs no job. Waits for every incoming branch to finish, then continues as one.',
-  },
-]
 
 function SchemaSection({ label, icon, fields, color }) {
   const [open, setOpen] = useState(false)
@@ -102,7 +76,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         <div className="wfb-field">
           <label>Node Type</label>
           <div className="wfb-nodetype-options">
-            {nodeTypeOptions.map(option => {
+            {nodeCatalog.map(option => {
               const active = (step.nodeType ?? 0) === option.value
 
               return (

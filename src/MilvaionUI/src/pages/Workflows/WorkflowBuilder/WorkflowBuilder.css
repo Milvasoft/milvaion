@@ -220,62 +220,136 @@
   cursor: not-allowed;
 }
 
-/* ── Add Step Dropdown ────────────────────────────────────────────────────── */
-.wfb-add-menu {
-  position: relative;
-}
-
-.wfb-add-menu-dropdown {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  background: var(--bg-card, var(--bg-secondary));
+/* ── Node paleti ──────────────────────────────────────────────────────────── */
+.wfb-palette {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 16px);
+  max-height: min(420px, calc(100vh - 16px));
+  overflow: hidden;
   border: 1px solid var(--border-color);
   border-radius: 8px;
+  background: var(--bg-card, var(--bg-secondary));
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
-  z-index: 200;
-  min-width: 200px;
-  overflow: hidden;
+}
+
+.wfb-palette-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-muted);
+}
+
+.wfb-palette-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.875rem;
+}
+
+.wfb-palette-list {
+  overflow-y: auto;
   padding: 4px 0;
 }
 
-.wfb-add-menu-item {
+.wfb-palette-category {
+  padding: 8px 14px 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.wfb-palette-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   width: 100%;
   padding: 8px 14px;
   border: none;
   background: transparent;
   color: var(--text-primary);
-  cursor: pointer;
   text-align: left;
-  transition: background 0.1s;
+  cursor: pointer;
 }
 
-.wfb-add-menu-item:hover {
+.wfb-palette-item.is-highlighted {
   background: var(--bg-hover);
 }
 
-/* İlk span zaten ikonun kendisi; `svg` dalı bir şey eşleştirmiyor ama zararsız. */
-.wfb-add-menu-item > svg,
-.wfb-add-menu-item > span:first-child {
-  color: var(--accent-text);
+.wfb-palette-item > .icon {
   flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--accent-text);
 }
 
-.wfb-add-menu-item-label {
+.wfb-palette-label {
   display: block;
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--text-primary);
 }
 
-.wfb-add-menu-item-desc {
+.wfb-palette-desc {
   display: block;
-  font-size: 0.75rem;
-  color: var(--text-muted);
   margin-top: 1px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.wfb-palette-empty {
+  padding: 12px 14px;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+/* Çıkışın yanındaki artı. Boş çıkışta hep görünür, bağlı çıkışta üzerine gelince. */
+.wfb-add-next {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 14px);
+  translate: 0 -50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: opacity var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+/* Karttan düğmeye giderken hover kopmasın. */
+.wfb-add-next::before {
+  content: '';
+  position: absolute;
+  inset: -2px -4px -2px -7px;
+}
+
+.wfb-add-next:hover {
+  border-color: var(--accent-color);
+  color: var(--accent-text);
+}
+
+.wfb-add-next.is-connected {
+  opacity: 0;
+}
+
+.wfb-node:hover .wfb-add-next.is-connected,
+.wfb-add-next.is-connected:focus-visible {
+  opacity: 1;
 }
 
 /* ── Settings Bar ─────────────────────────────────────────────────────────── */
@@ -1394,11 +1468,5 @@
   /* Kalan dikey alan zaten az; tuval sabit 500px yerine ekranın yarısını alıyor. */
   .wfb-canvas-wrapper {
     min-height: 55vh;
-  }
-
-  .wfb-add-menu-dropdown {
-    min-width: 0;
-    width: calc(100vw - 1.5rem);
-    max-width: 320px;
   }
 }

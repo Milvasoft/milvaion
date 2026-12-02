@@ -27,8 +27,10 @@ import MergeNode from './MergeNode'
 import CustomEdge from './CustomEdge'
 import StepConfigPanel from './StepConfigPanel'
 import EdgeConfigPanel from './EdgeConfigPanel'
+import NodePalette from './NodePalette'
 import useHistory from './useHistory'
 import { keepNodeState } from './flowNodes'
+import { NODE_WIDTH, NODE_HEIGHT, H_GAP, V_GAP } from './autoLayout'
 import {
   stepsFromApi,
   edgesFromApi,
@@ -37,6 +39,7 @@ import {
   findSaveError,
   connectionProblem,
   defaultTargetHandle,
+  NODE_TYPE,
   isTempId,
   remapStepIds,
   withStep,
@@ -83,10 +86,22 @@ const noSelection = { nodes: [], edges: [] }
 const typedStepFields = new Set(['stepName', 'delaySeconds', 'jobDataOverride', 'nodeConfigJson'])
 
 // Text boxes with their own content, where Ctrl+Z belongs to the box and not to the workflow.
-const ownUndo = '.wfb-tag-input, .dm-picker-dropdown, .mv-jobselect-menu, .mv-select-panel'
+const ownUndo = '.wfb-palette, .wfb-tag-input, .dm-picker-dropdown, .mv-jobselect-menu, .mv-select-panel'
 
 let _tempIdSeq = 1
 const newTempId = () => `step-${_tempIdSeq++}`
+
+/** The nearest place at or below `wanted` where a new node covers no other. */
+function freePosition(steps, wanted) {
+  let y = wanted.y
+
+  const taken = () => steps.some(s =>
+    Math.abs(s.positionX - wanted.x) < NODE_WIDTH + 20 && Math.abs(s.positionY - y) < NODE_HEIGHT + 20)
+
+  while (taken()) y += NODE_HEIGHT + V_GAP
+
+  return { positionX: Math.round(wanted.x), positionY: Math.round(y) }
+}
 
 let _edgeSeq = 1
 const newEdge = ({ source, target, sourceHandle, targetHandle }) => ({
@@ -121,7 +136,7 @@ function WorkflowBuilderInner() {
   const navigate = useNavigate()
   const isEdit = !!id
   const { modalProps, showSuccess, showError, showConfirm } = useModal()
-  const { fitView } = useReactFlow()
+  const { fitView, screenToFlowPosition } = useReactFlow()
 
   const [jobs, setJobs] = useState([])
   const [workers, setWorkers] = useState([])
@@ -129,8 +144,11 @@ function WorkflowBuilderInner() {
   const [saving, setSaving] = useState(false)
   const [selection, setSelection] = useState(noSelection)
   const [showSettings, setShowSettings] = useState(false)
-  const [addMenuOpen, setAddMenuOpen] = useState(false)
-  const addMenuRef = useRef(null)
+
+  // Open palette: where it is, and the output the new step should be connected to, if any.
+  const [palette, setPalette] = useState(null)
+  const addButtonRef = useRef(null)
+  const canvasRef = useRef(null)
   const [tagInput, setTagInput] = useState('')
   const [notice, setNotice] = useState(null)
   const [copiedStep, setCopiedStep] = useState(null)
@@ -178,17 +196,6 @@ function WorkflowBuilderInner() {
     return map
   }, [workers])
 
-  // ── Close add-menu on outside click ─────────────────────────────────────────
-  useEffect(() => {
-    if (!addMenuOpen) return
-    const handleOutside = (e) => {
-      if (addMenuRef.current && !addMenuRef.current.contains(e.target))
-        setAddMenuOpen(false)
-    }
-    document.addEventListener('mousedown', handleOutside)
-    return () => document.removeEventListener('mousedown', handleOutside)
-  }, [addMenuOpen])
-
   // ── Edits ───────────────────────────────────────────────────────────────────
   const setField = (field, value, typed = false) =>
     commit(d => ({ ...d, form: { ...d.form, [field]: value } }), typed ? `form:${field}` : null)
@@ -218,25 +225,54 @@ function WorkflowBuilderInner() {
     commit(d => ({ ...d, edges: d.edges.map(e => e.id === updated.id ? updated : e) }), moved ? null : `edge:${updated.id}`)
   }
 
-  const addStep = (nodeType, stepName = '') => {
+  // ── Palette ─────────────────────────────────────────────────────────────────
+  const closePalette = useCallback(() => setPalette(null), [])
+
+  const togglePalette = () => {
+    const rect = addButtonRef.current?.getBoundingClientRect()
+
+    setPalette(current => current ? null : { anchor: { left: rect?.left ?? 8, top: (rect?.bottom ?? 0) + 6 }, from: null })
+  }
+
+  const handleAddNext = useCallback((stepId, handleId, anchor) => setPalette({ anchor, from: { stepId, handleId } }), [])
+
+  const addStep = (type) => {
+    const from = palette?.from
+    const source = from ? steps.find(s => s.tempId === from.stepId) : null
     const tempId = newTempId()
+
+    let wanted
+
+    if (source) {
+      wanted = { x: source.positionX + NODE_WIDTH + H_GAP, y: source.positionY }
+    } else {
+      const rect = canvasRef.current.getBoundingClientRect()
+      const center = screenToFlowPosition({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+
+      wanted = { x: center.x - NODE_WIDTH / 2, y: center.y - NODE_HEIGHT / 2 }
+    }
+
+    const step = {
+      tempId,
+      nodeType: type.value,
+      jobId: '',
+      stepName: type.defaultName,
+      nodeConfigJson: type.value === NODE_TYPE.condition ? JSON.stringify({ expression: '' }) : '',
+      delaySeconds: 0,
+      jobDataOverride: '',
+      dataMappings: [],
+      ...freePosition(steps, wanted),
+    }
 
     commit(d => ({
       ...d,
-      steps: [...d.steps, {
-        tempId,
-        nodeType,
-        jobId: '',
-        stepName,
-        nodeConfigJson: nodeType === 1 ? JSON.stringify({ expression: '' }) : '',
-        delaySeconds: 0,
-        jobDataOverride: '',
-        dataMappings: [],
-        positionX: 40 + (d.steps.length % 4) * 260,
-        positionY: 80 + Math.floor(d.steps.length / 4) * 180,
-      }],
+      steps: [...d.steps, step],
+      edges: source
+        ? [...d.edges, newEdge({ source: source.tempId, sourceHandle: from.handleId, target: tempId, targetHandle: defaultTargetHandle(type.value) })]
+        : d.edges,
     }))
     selectStep(tempId)
+    setPalette(null)
   }
 
   // ── Connections ─────────────────────────────────────────────────────────────
@@ -301,6 +337,17 @@ function WorkflowBuilderInner() {
     return counts
   }, [edges])
 
+  const outputsByStep = useMemo(() => {
+    const outputs = new Map()
+
+    for (const edge of edges) {
+      if (!outputs.has(edge.source)) outputs.set(edge.source, [])
+      outputs.get(edge.source).push(edge.sourceHandle)
+    }
+
+    return outputs
+  }, [edges])
+
   const [nodes, setNodes] = useState([])
 
   useEffect(() => {
@@ -311,9 +358,16 @@ function WorkflowBuilderInner() {
       type: nodeTypeNames[step.nodeType] ?? 'stepNode',
       position: { x: step.positionX, y: step.positionY },
       selected: selected.has(step.tempId),
-      data: { step, jobsMap, onDelete: handleDeleteStep, incomingCount: incomingCounts.get(step.tempId) ?? 0 },
+      data: {
+        step,
+        jobsMap,
+        onDelete: handleDeleteStep,
+        onAddNext: handleAddNext,
+        connectedOutputs: outputsByStep.get(step.tempId),
+        incomingCount: incomingCounts.get(step.tempId) ?? 0,
+      },
     })), prev))
-  }, [steps, jobsMap, handleDeleteStep, incomingCounts, selection.nodes])
+  }, [steps, jobsMap, handleDeleteStep, handleAddNext, outputsByStep, incomingCounts, selection.nodes])
 
   const flowEdges = useMemo(() => {
     const selected = new Set(selection.edges)
@@ -505,7 +559,7 @@ function WorkflowBuilderInner() {
 
     if (mod && key === 'k') {
       e.preventDefault()
-      setAddMenuOpen(open => !open)
+      togglePalette()
       return
     }
 
@@ -519,7 +573,7 @@ function WorkflowBuilderInner() {
     }
 
     // From here on the keys mean something else while typing or working in a panel.
-    if (target.closest('input, textarea, [contenteditable="true"], .wfb-config-panel, .wfb-settings-bar, .mv-select-panel')) return
+    if (target.closest('input, textarea, [contenteditable="true"], .wfb-config-panel, .wfb-settings-bar, .wfb-palette, .mv-select-panel')) return
 
     if ((e.key === 'Delete' || e.key === 'Backspace') && (selection.nodes.length > 0 || selection.edges.length > 0)) {
       e.preventDefault()
@@ -631,41 +685,14 @@ function WorkflowBuilderInner() {
           >
             <Icon name="settings" size={17} /> Settings
           </button>
-          <div className="wfb-add-menu" ref={addMenuRef}>
-            <button
-              className="wfb-toolbar-btn wfb-toolbar-btn--add"
-              onClick={() => setAddMenuOpen(p => !p)}
-              title="Add a step (Ctrl+K)"
-            >
-              <Icon name="add" size={17} /> Add Step
-              <Icon name={addMenuOpen ? 'expand_less' : 'expand_more'} size={15} />
-            </button>
-            {addMenuOpen && (
-              <div className="wfb-add-menu-dropdown">
-                <button className="wfb-add-menu-item" onClick={() => { addStep(0); setAddMenuOpen(false) }}>
-                  <Icon name="smart_button" size={15} />
-                  <div>
-                    <span className="wfb-add-menu-item-label">Task Step</span>
-                    <span className="wfb-add-menu-item-desc">Runs a scheduled job</span>
-                  </div>
-                </button>
-                <button className="wfb-add-menu-item" onClick={() => { addStep(1, 'Condition'); setAddMenuOpen(false) }}>
-                  <Icon name="alt_route" size={15} />
-                  <div>
-                    <span className="wfb-add-menu-item-label">Condition</span>
-                    <span className="wfb-add-menu-item-desc">Branches on true / false</span>
-                  </div>
-                </button>
-                <button className="wfb-add-menu-item" onClick={() => { addStep(2, 'Merge'); setAddMenuOpen(false) }}>
-                  <Icon name="call_merge" size={15} />
-                  <div>
-                    <span className="wfb-add-menu-item-label">Merge</span>
-                    <span className="wfb-add-menu-item-desc">Joins parallel branches</span>
-                  </div>
-                </button>
-              </div>
-            )}
-          </div>
+          <button
+            ref={addButtonRef}
+            className="wfb-toolbar-btn wfb-toolbar-btn--add"
+            onClick={togglePalette}
+            title="Add a step (Ctrl+K)"
+          >
+            <Icon name="add" size={17} /> Add Step
+          </button>
           <button className="wfb-toolbar-btn wfb-toolbar-btn--save" onClick={handleSave} disabled={saving} title="Save (Ctrl+S)">
             <Icon name={saving ? 'hourglass_empty' : 'save'} size={17} />
             {saving ? 'Saving…' : 'Save'}
@@ -767,7 +794,7 @@ function WorkflowBuilderInner() {
       )}
 
       {/* ── Canvas + Config Panel ── */}
-      <div className="wfb-canvas-wrapper">
+      <div className="wfb-canvas-wrapper" ref={canvasRef}>
         <ReactFlow
           nodes={nodes}
           edges={flowEdges}
@@ -847,6 +874,8 @@ function WorkflowBuilderInner() {
           />
         )}
       </div>
+
+      {palette && <NodePalette anchor={palette.anchor} onPick={addStep} onClose={closePalette} />}
 
       <Modal {...modalProps} />
     </div>

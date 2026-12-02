@@ -1,11 +1,12 @@
 import { memo } from 'react'
 import { Handle, Position } from '@xyflow/react'
 import Icon from '../../../components/Icon'
+import AddNextButton from './AddNextButton'
 import { RunStatusBadge, RunMetaRow, BranchLabels } from './NodeRunParts'
 
  
 function StepNode({ data, selected }) {
-  const { step, jobsMap, onDelete, readOnly, run, dimmed, branches } = data
+  const { step, jobsMap, onDelete, readOnly, run, dimmed, branches, onAddNext, connectedOutputs } = data
 
   // Builder tüm işleri zaten yüklediği için haritadan okuyor. Detay ve run ekranları
   // yalnızca ilgili adımların işlerini biliyor, orada isim adımın üzerinden geliyor.
@@ -66,6 +67,7 @@ function StepNode({ data, selected }) {
         )}
 
       <Handle type="source" position={Position.Right} isConnectable={!readOnly} />
+      <AddNextButton stepId={step.tempId} connected={connectedOutputs?.length > 0} onAddNext={onAddNext} />
     </div>
   )
 }

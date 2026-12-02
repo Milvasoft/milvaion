@@ -1,11 +1,12 @@
 import { memo } from 'react'
 import { Handle, Position } from '@xyflow/react'
 import Icon from '../../../components/Icon'
+import AddNextButton from './AddNextButton'
 import { RunStatusBadge, RunMetaRow } from './NodeRunParts'
 
  
 function MergeNode({ data, selected }) {
-  const { step, onDelete, readOnly, run, dimmed, incomingCount } = data
+  const { step, onDelete, readOnly, run, dimmed, incomingCount, onAddNext, connectedOutputs } = data
 
   const classNames = [
     'wfb-node',
@@ -69,6 +70,7 @@ function MergeNode({ data, selected }) {
       <RunMetaRow run={run} />
 
       <Handle type="source" position={Position.Right} id="output" isConnectable={!readOnly} />
+      <AddNextButton stepId={step.tempId} handleId="output" connected={connectedOutputs?.length > 0} onAddNext={onAddNext} />
     </div>
   )
 }

@@ -351,11 +351,13 @@ Fill in the name, optional cron expression, and choose a failure strategy in **S
 
 ### 3. Add Nodes
 
-Click **Add Node ▼** in the toolbar to add:
+Click **Add Step** in the toolbar (or press `Ctrl+K`) to open the node palette. Search it or pick from its categories:
 
-- **Task Step** — select the job to run
+- **Task** — select the job to run
 - **Condition** — write a branching expression
 - **Merge** — join parallel branches
+
+The **+** beside a node's output opens the same palette and connects the new node to that output.
 
 ### 4. Connect Nodes
 
@@ -385,7 +387,7 @@ Until then the toolbar shows **Unsaved changes**, and leaving the page asks firs
 | `Ctrl+S` | Save |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Shift+Z` or `Ctrl+Y` | Redo |
-| `Ctrl+K` | Add a step |
+| `Ctrl+K` | Open the node palette |
 | `Ctrl+C` / `Ctrl+V` | Copy and paste the selected step |
 | `Delete` | Delete the selected steps and edges |
 
