@@ -542,7 +542,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
                 result.CircuitBreakerUpdates[occurrence.JobId] = new CircuitBreakerUpdate(true, message.Exception ?? "Unknown error");
 
                 // Send job execution failed alert
-                result.FailedOccurrences.Add(new FailedOccurrenceInfo(occurrence.JobId, occurrence.JobName, message.OccurrenceId, message.Exception));
+                result.FailedOccurrences.Add(new FailedOccurrenceInfo(occurrence.ProjectId, occurrence.JobId, occurrence.JobName, message.OccurrenceId, message.Exception));
             }
             else if (newStatus == JobOccurrenceStatus.Completed)
             {
@@ -962,6 +962,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
                 Source = nameof(StatusTrackerService),
                 ThreadKey = $"job-auto-disabled-{job.Id}",
                 ActionLink = $"/jobs/{job.Id}",
+                ProjectId = job.ProjectId,
                 AdditionalData = new
                 {
                     JobId = job.Id,
@@ -989,6 +990,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
                 Source = nameof(StatusTrackerService),
                 ThreadKey = $"job-failed-{failed.JobId}",
                 ActionLink = $"/jobs/{failed.JobId}",
+                ProjectId = failed.ProjectId,
                 AdditionalData = new
                 {
                     failed.JobId,
@@ -1101,7 +1103,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
     /// <summary>
     /// Represents a failed occurrence for alert notification.
     /// </summary>
-    private readonly record struct FailedOccurrenceInfo(Guid JobId, string JobName, Guid CorrelationId, string Exception);
+    private readonly record struct FailedOccurrenceInfo(int ProjectId, Guid JobId, string JobName, Guid CorrelationId, string Exception);
 
     /// <summary>
     /// Represents a consumer counter update for Redis batch processing.

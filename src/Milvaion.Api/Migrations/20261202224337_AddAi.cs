@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Milvaion.Api.Migrations;
 
 /// <inheritdoc />
-public partial class _20261202223333_AddAi : Migration
+public partial class _20261202224337_AddAi : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

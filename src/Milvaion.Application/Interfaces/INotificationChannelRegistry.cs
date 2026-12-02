@@ -17,6 +17,12 @@ public interface INotificationChannelRegistry
     Task<INotificationChannel> FindAsync(string name, int? projectId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Returns the panel channels an alert of <paramref name="projectId"/> goes to: those of <paramref name="names"/> that
+    /// carry it, and every enabled channel of that project. Each channel appears once.
+    /// </summary>
+    Task<IReadOnlyList<INotificationChannel>> GetForAlertAsync(IReadOnlyCollection<string> names, int? projectId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Drops the cached channels here and on the other instances. Call after a channel changed.
     /// </summary>
     Task InvalidateAsync(CancellationToken cancellationToken = default);

@@ -6919,7 +6919,7 @@
         <member name="M:Milvaion.Application.Features.Account.Login.LoginCommandHandler.Handle(Milvaion.Application.Features.Account.Login.LoginCommand,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
-        <member name="M:Milvaion.Application.Features.Account.Login.LoginCommandHandler.HandleLdapLoginAsync(Milvaion.Application.Features.Account.Login.LoginCommand,Milvaion.Domain.User,Milvaion.Application.Utils.Models.Options.LdapOptions,System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Application.Features.Account.Login.LoginCommandHandler.HandleLdapLoginAsync(Milvaion.Application.Features.Account.Login.LoginCommand,Milvaion.Domain.User,Milvaion.Application.Interfaces.ResolvedIdentityProvider,System.Threading.CancellationToken)">
             <summary>
             Authenticates against LDAP/Active Directory, provisions or refreshes the shadow user and its
             roles, then issues Milvaion's own token exactly as a local login would. The directory owns the
@@ -13978,6 +13978,12 @@
         <member name="P:Milvaion.Application.Interfaces.ExternalIdentityDescriptor.Issuer">
             <summary>Issuer/authority that owns the identity (OIDC issuer URL, or the LDAP host).</summary>
         </member>
+        <member name="P:Milvaion.Application.Interfaces.ExternalIdentityDescriptor.RoleOwner">
+            <summary>The provider that owns the roles mirrored from <see cref="P:Milvaion.Application.Interfaces.ExternalIdentityDescriptor.RoleNames"/>. See <see cref="P:Milvaion.Domain.Role.ExternalOwner"/>.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ExternalIdentityDescriptor.OwnsUnassignedRoles">
+            <summary>True for the provider that roles without an owner belong to.</summary>
+        </member>
         <member name="P:Milvaion.Application.Interfaces.ExternalIdentityDescriptor.Subject">
             <summary>Stable per-user identifier (OIDC <c>sub</c>, or the LDAP object identifier).</summary>
         </member>
@@ -14344,6 +14350,12 @@
             <summary>
             Returns the channel named <paramref name="name"/>, from the panel or the configuration files, or null when there is
             no enabled one that carries the messages of <paramref name="projectId"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.INotificationChannelRegistry.GetForAlertAsync(System.Collections.Generic.IReadOnlyCollection{System.String},System.Nullable{System.Int32},System.Threading.CancellationToken)">
+            <summary>
+            Returns the panel channels an alert of <paramref name="projectId"/> goes to: those of <paramref name="names"/> that
+            carry it, and every enabled channel of that project. Each channel appears once.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Interfaces.INotificationChannelRegistry.InvalidateAsync(System.Threading.CancellationToken)">
@@ -16520,6 +16532,12 @@
             <summary>
             Gets or sets whether to send alerts only in production environment by default.
             Individual channels can override this setting.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.AlertingOptions.AllowPrivateAddressesForProjectChannels">
+            <summary>
+            Gets or sets whether notification channels that a project manages itself may contact loopback and private addresses.
+            Off by default, because project members could otherwise reach services inside the server's network.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.AlertingOptions.Channels">

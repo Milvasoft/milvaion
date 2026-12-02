@@ -138,6 +138,21 @@ public class NotificationChannelsControllerTests(CustomWebApplicationFactory fac
         _server.LogEntries.Should().ContainSingle();
     }
 
+    [Theory]
+    [InlineData("127.0.0.1")]
+    [InlineData("localhost")]
+    public async Task Test_OfProjectChannel_ShouldNotReachTheServersOwnNetwork(string host)
+    {
+        var admin = await ArrangeAsync();
+        var url = $"http://{host}:{_server.Port}/hook";
+
+        (await TestAsync(admin, await CreateAsync(admin, Channel(name: "project", projectId: 1, webhookUrl: url)))).Should().Contain("\"Failed\"");
+        _server.LogEntries.Should().BeEmpty();
+
+        // A global channel is a super admin's, who may.
+        (await TestAsync(admin, await CreateAsync(admin, Channel(name: "global", webhookUrl: url)))).Should().Contain("\"Sent\"");
+    }
+
     [Fact]
     public async Task Test_WithoutPermission_ShouldBeForbidden()
     {

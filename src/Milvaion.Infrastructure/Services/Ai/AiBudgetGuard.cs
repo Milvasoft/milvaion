@@ -66,6 +66,7 @@ public class AiBudgetGuard(IServiceScopeFactory scopeFactory, IAlertNotifier ale
                 Message = $"The AI budget '{budget.Name}' reached its limit: {Format(spent)} of {Format(budget.Limit)} since {periodStart:yyyy-MM-dd} UTC. {consequence}",
                 Severity = AlertSeverity.Warning,
                 Source = nameof(AiBudgetGuard),
+                ProjectId = budget.ProjectId,
                 ThreadKey = $"ai-budget-{budget.Id}",
                 ActionLink = "/ai-usage",
                 AdditionalData = new { budget.Id, budget.Name, spent, budget.Limit }

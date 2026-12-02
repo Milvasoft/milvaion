@@ -129,6 +129,8 @@ Both can be used together. A configured provider is listed in the panel as read-
 - Register `<dashboard address>/auth/callback` as the redirect URI and `<dashboard address>/login` as the post-logout redirect URI at the OIDC provider.
 - The **audience** is required, so tokens the provider issued to other applications are refused. It stays optional for a provider in the configuration files; the panel shows a warning when it is empty there.
 - Disabling or deleting an OIDC provider rejects its tokens at once. Users of an LDAP directory keep their current access token until it expires (`Milvasoft:Identity:Token:ExpirationMinute`, 90 minutes by default), but cannot renew it. Shorten that lifetime if disabling a directory has to take effect sooner. Instances that miss the change notification catch up within 30 seconds.
+- A role mirrored from a group belongs to the provider it came from. A group of the same name at another provider does not get its permissions.
+- The name a request runs under is the name of the Milvaion account, never the one claimed in the token.
 - Role mappings name existing local roles. A mapping to `SuperAdmin` makes every holder of that provider role a super admin.
 - Directory users are tied to the LDAP host name they signed in through. Changing the host stops existing directory users from signing in until it is changed back.
 

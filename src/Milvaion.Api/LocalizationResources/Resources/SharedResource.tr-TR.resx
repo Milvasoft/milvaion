@@ -1280,6 +1280,9 @@ Maksimum dosya boyutu:
   <data name="NotificationChannelProjectNotAllowed" xml:space="preserve">
     <value>Yalnızca geçerli projeye kanal ekleyebilirsiniz. Genel kanal için süper yönetici gerekir.</value>
   </data>
+  <data name="IdentityProviderInvalidIssuers" xml:space="preserve">
+    <value>Geçerli issuer değerlerinin her biri tam bir web adresi olmalıdır.</value>
+  </data>
   <data name="PG.AiConnectionManagement" xml:space="preserve">
     <value>Yapay zeka bağlantısı yönetimi yetkileri</value>
   </data>
