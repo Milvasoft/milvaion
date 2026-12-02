@@ -123,6 +123,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         yield return ("PATCH", "secrets");
         yield return ("PATCH", "aiconnections");
         yield return ("GET", "aibudgets");
+        yield return ("GET", "aiusage/summary");
         yield return ("PATCH", "metricreports");
         yield return ("GET", "metricreports/latest?MetricType=FailureRate");
         yield return ("PATCH", "apikeys");
@@ -440,6 +441,36 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         (await GetDbContext().AiBudgets.SingleAsync(b => b.Name == "bobs")).ProjectId.Should().Be(_beta.ProjectId);
         (await GetDbContext().AiBudgets.SingleAsync(b => b.Id == alpha.Id)).Limit.Should().Be(5);
+    }
+
+    [Fact]
+    public async Task AiUsageSummary_ShouldAddUpTheProjectsCalls_WithoutCountingUnknownAsZero()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        var db = GetDbContext();
+
+        // The seeded call has no known cost and belongs to the workflow run.
+        db.AiUsages.AddRange(
+            new AiUsage { Id = Guid.CreateVersion7(), ProjectId = _beta.ProjectId, CreatedAt = DateTime.UtcNow, ConnectionName = "priced", InputTokens = 10, OutputTokens = 5, Cost = 2m },
+            new AiUsage { Id = Guid.CreateVersion7(), ProjectId = _beta.ProjectId, CreatedAt = DateTime.UtcNow, ConnectionName = "priced", InputTokens = 1, OutputTokens = 1, Cost = 1m },
+            new AiUsage { Id = Guid.CreateVersion7(), ProjectId = _beta.ProjectId, CreatedAt = DateTime.UtcNow.AddDays(-60), ConnectionName = "priced", Cost = 100m },
+            new AiUsage { Id = Guid.CreateVersion7(), ProjectId = _alpha.ProjectId, CreatedAt = DateTime.UtcNow, ConnectionName = "alphas", Cost = 1000m });
+        await db.SaveChangesAsync();
+
+        var data = GetProperty(JsonDocument.Parse(await bob.GetStringAsync($"{_baseUrl}/aiusage/summary")).RootElement, "data");
+        var project = GetProperty(data, "project");
+
+        GetProperty(project, "cost").GetDecimal().Should().Be(3m);
+        GetProperty(project, "calls").GetInt32().Should().Be(3);
+        GetProperty(project, "unknownCostCalls").GetInt32().Should().Be(1);
+
+        var priced = GetProperty(data, "connections").EnumerateArray().Single(c => GetProperty(c, "name").GetString() == "priced");
+        GetProperty(priced, "inputTokens").GetInt64().Should().Be(11);
+
+        var run = GetProperty(data, "runs").EnumerateArray().Single();
+        GetProperty(run, "runId").GetGuid().Should().Be(_beta.RunId);
+        run.EnumerateObject().Where(p => p.Name.Equals("cost", StringComparison.OrdinalIgnoreCase)).Should().OnlyContain(p => p.Value.ValueKind == JsonValueKind.Null, "unknown is not zero");
+        GetProperty(data, "workflows").EnumerateArray().Single().Should().NotBeNull();
     }
 
     [Fact]
@@ -838,11 +869,13 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         var aiBudget = new AiBudget { Id = Guid.CreateVersion7(), ProjectId = projectId, Name = $"{marker}-budget", Limit = 5, WorkflowId = workflow.Id };
 
+        var aiUsage = new AiUsage { Id = Guid.CreateVersion7(), ProjectId = projectId, CreatedAt = now, ConnectionName = $"{marker}-ai", WorkflowId = workflow.Id, WorkflowRunId = run.Id };
+
         var apiKey = new MilvaionApiKey { ProjectId = projectId, Name = $"{marker}-key", Description = $"{marker}-key", MaskedKey = "mk_****", KeyVersion = 1 };
 
         var activity = new ActivityLog { ProjectId = projectId, UserName = $"{marker}-user", Activity = UserActivity.CreateUser, ActivityDate = DateTimeOffset.UtcNow };
 
-        db.AddRange(job, occurrence, log, failed, workflow, run, report, calendar, secret, aiConnection, aiBudget, apiKey, activity);
+        db.AddRange(job, occurrence, log, failed, workflow, run, report, calendar, secret, aiConnection, aiBudget, aiUsage, apiKey, activity);
 
         await db.SaveChangesAsync();
 

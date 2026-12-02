@@ -46,6 +46,8 @@ Milvaion records every answered call: the AI worker's results and the calls the 
 - Prices and costs have no currency. Use one currency for all connections.
 - Not recorded: a call that failed, and an answer the worker threw away (for example because it was not the JSON that was asked for). The provider may still charge for these.
 
+The **AI Usage** page shows calls, tokens and cost of the current project: in total, by connection, by workflow and for the 50 latest workflow runs. The API is `GET /aiusage/summary` with `from`, `to`, `workflowId` and `workflowRunId`. Usage needs the `AiBudgetManagement.List` permission.
+
 ## Budgets
 
 A budget limits what the AI calls of a project, or of one of its workflows, cost per day or month (calendar periods in UTC). One alert (`AiBudgetReached`) is sent per period when the limit is reached.
