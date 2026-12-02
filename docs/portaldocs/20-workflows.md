@@ -18,7 +18,7 @@ A workflow is a named, versionable pipeline made up of:
 | **Step** | A node in the DAG — either a Job (Task), a Condition, or a Merge point |
 | **Edge** | A directed connection from one step to another |
 | **Run** | A single execution instance of the workflow |
-| **Data Mapping** | A rule that passes an output field from one step as an input to another |
+| **Input** | The job data of a step, with expressions that read the results of earlier steps |
 
 ---
 
@@ -26,15 +26,17 @@ A workflow is a named, versionable pipeline made up of:
 
 ### Node Types
 
-Every step in a workflow is one of three node types:
+Every step in a workflow is one of these node types:
 
 | Type | Description |
 |------|-------------|
 | **Task** |  Dispatches a scheduled job. This is the primary building block. |
 | **Condition** |  Evaluates an expression and routes execution through a `true` or `false` port. Does not run a job. |
-| **Merge** | Waits for all incoming branches to complete before allowing downstream steps to proceed. Does not run a job. |
+| **Switch** | Routes execution through the port of the first case whose expression is true, or `default`. Does not run a job. |
+| **Merge** | Joins branches: waits for all of them, for any of them, or for a number of them. Does not run a job. |
+| **Delay** | Waits for a number of seconds or until a date. Does not run a job. |
 
-> **Condition** and **Merge** are *virtual nodes* — they control flow without dispatching any job.
+> **Condition**, **Switch**, **Merge** and **Delay** are *virtual nodes* — they control flow without dispatching any job.
 
 ### Edges and Ports
 
@@ -47,7 +49,16 @@ Condition ──── true  ────► Step B
            └── false ────► Step C         (conditional)
 ```
 
-Condition node outputs are named ports: `true` and `false`. Connect downstream steps to the appropriate port in the Workflow Builder.
+| Node | Ports |
+|------|-------|
+| Task | `success`, `error` |
+| Condition | `true`, `false` |
+| Switch | one per case, `default` |
+| Merge, Delay | `out` |
+
+An edge without a port follows `success` on a Task, and any outcome of the other nodes. A port that does not exist is rejected on save.
+
+A step whose incoming edges all come from branches that were not taken is skipped, and so is everything after it, up to a step that another branch also leads to.
 
 ### Runs
 
@@ -72,7 +83,7 @@ When creating or editing a workflow, the following settings are available:
 | **Active** | Whether the workflow can be triggered |
 | **Cron Expression** | 6-field cron for automatic scheduling (e.g. `0 0 9 * * *` = daily at 9:00 AM). Leave empty for manual-only. |
 | **Failure Strategy** | How the engine handles step failures (see below) |
-| **Max Step Retries** | Number of times a failed step is retried before marking it as failed |
+| **Max Step Retries** | Number of times the engine runs a failed step again before its failure counts, with either failure strategy |
 | **Max Retry-After** | Number of times a step may be rerun at the time its job asked for (see [Retry at a Specific Time](#retry-at-a-specific-time)). Default 10. Not counted against Max Step Retries. |
 | **Timeout (seconds)** | Maximum total duration. The run is cancelled if exceeded. `null` = no timeout. |
 
@@ -80,8 +91,14 @@ When creating or editing a workflow, the following settings are available:
 
 | Strategy | Behavior |
 |----------|----------|
-| **Stop on First Failure** | The entire workflow stops when any step fails. All pending steps are skipped. |
-| **Continue on Failure** | Independent parallel branches keep running. Only steps that depend on the failed step are skipped. |
+| **Stop on First Failure** | The entire workflow stops when any step fails. Running steps are cancelled, pending steps are skipped and the run is `Failed`. |
+| **Continue on Failure** | Independent parallel branches keep running. Only steps that depend on the failed step, directly or through other steps, are skipped. That includes a Merge node with a failed branch, unless it waits for any or a number of branches and has enough without it. |
+
+With both strategies a step has failed once its retries are used up: those of its [policy](#step-policy), or the workflow's **Max Step Retries**.
+
+An edge from a step's `error` port handles its failure, with either strategy: the run goes on along that edge, the steps after `success` are skipped, and the run does not fail because of this step.
+
+With **Continue on Failure**, a Condition node right after a step can handle its failure: if the expression reads that step's `status` or `error` (for example `{{ steps.load.status == 'Failed' }}`), the condition is evaluated and routes to its `true` or `false` port instead of being skipped.
 
 ---
 
@@ -94,115 +111,126 @@ Each Task step has the following configuration:
 | **Step Name** | Label shown in the DAG builder and run history |
 | **Job** | Which scheduled job this step executes |
 | **Delay (seconds)** | Wait this many seconds after dependencies complete before dispatching |
-| **Job Data Override** | A static JSON object that replaces the job's default data for this run. **Disabled when Data Mappings are active.** |
-| **Data Mappings** | Dynamic rules to forward output fields from parent steps into this step's job data (see [Data Mappings](#data-mappings)) |
+| **Key** | The name expressions use for this step |
+| **Input** | Job data of this step, merged over the job's own data (see [Step Keys and Input](#step-keys-and-input)) |
 
 Condition steps additionally have a **Condition Expression** field (see [Condition Nodes](#condition-nodes)).
 
 ---
 
-## Data Mappings
+## Step Keys and Input
 
-Data Mappings allow you to pass output fields from a completed upstream step into the job data of a downstream step, making workflows truly data-driven.
+Every step has a **key**: 1 to 50 lowercase letters, digits and underscores, starting with a letter, unique in the workflow. Expressions name steps by it. A new step sent without a key gets one made from its name; an existing step must be sent with its key.
 
-### Format
-
-Internally, mappings are stored as a JSON dictionary on the step:
+A Task step's **input** is a JSON object merged over the job's own data. Texts in it may hold [expressions](#expressions):
 
 ```json
 {
-  "sourceStepId:sourcePath": "targetPath"
+  "amount": "{{ steps.extract_prices.result.price }}",
+  "title": "Invoice for {{ steps.extract_prices.result.item.name }}",
+  "smtpPassword": "{{secret:smtp-password}}"
 }
 ```
 
-| Part | Example | Description |
-|------|---------|-------------|
-| `sourceStepId` | `019d13f6-e0d5-7286-be33-945cdb1c83f7` | ID of the upstream step whose result to read from |
-| `sourcePath` | `complexProp.title` | Dot-separated JSON path into the upstream result |
-| `targetPath` | `subject` | Key to set in this step's job data |
+A step's job data is built in this order; later entries overwrite earlier ones:
 
-> Path lookup is **case-insensitive** — `complexProp.title` matches both `complexProp.title` and `ComplexProp.Title` in the upstream result.
+1. The job's own data
+2. The step's input. Objects are merged, everything else (lists included) is replaced
+3. `stepJobData` sent when the run was triggered (top-level keys)
 
-### Schema-Assisted Selection
+`{{secret:name}}` stays in the job data and is resolved at dispatch. Data of other steps cannot bring in a secret reference: that fails the step.
 
-In the Workflow Builder, when a job is selected the **Input Schema** and **Output Schema** panels appear — generated from the job's C# types. You can pick source and target fields from the dropdowns, with nested object properties shown as dotted paths.
+Input is checked when the workflow is saved: it must be an object, every expression must parse, and it may only name steps that come before this one. At run time an input that cannot be evaluated fails the step.
 
-You can also type a **custom path** directly into the search box and press Enter.
+---
 
-### Wildcard Mapping
+## Step Policy
 
-Select `* entire result` as the source path to pass the entire JSON result object of the upstream step as-is.
+A Task step may have a policy:
 
-### Interaction with Job Data Override
-
-| Condition | Behavior |
-|-----------|----------|
-| No mappings configured | **Job Data Override** is editable and used as-is |
-| ≥1 mapping configured | **Job Data Override** is disabled and cleared. Mappings take full control of job data. |
-
-### Example
-
+```json
+{ "maxAttempts": 5, "backoff": "exponential", "backoffSeconds": 10, "maxBackoffSeconds": 300, "timeoutSeconds": 60, "retryOn": "any" }
 ```
-Step 1 (ExtractPrices) → result: { "price": 99, "item": { "name": "Widget" } }
-Step 2 (SendInvoice)   → job data: { "amount": null, "title": null }
 
-Mapping on Step 2:
-  step1Id:price      → amount
-  step1Id:item.name  → title
+| Field | Description |
+|-------|-------------|
+| `maxAttempts` | Attempts, the first one included (1 to 100) |
+| `backoff` | `fixed`, or `exponential`: doubles every time |
+| `backoffSeconds` | Wait before the second attempt. 0 = none |
+| `maxBackoffSeconds` | Longest wait of an exponential backoff (at most 7 days) |
+| `timeoutSeconds` | Time limit of one attempt. Empty uses the job's |
+| `retryOn` | `any`, or `transient`: timeouts, lost workers and failed dispatches only |
 
-Result job data for Step 2:
-  { "amount": 99, "title": "Widget" }
-```
+- With a policy the engine owns the retries and the workflow's **Max Step Retries** does not apply. The worker makes no retries of its own for the step (worker SDK versions released with Milvaion 2.0; an older worker still makes its own).
+- A permanent job error (`PermanentJobException` and its equivalents) is never retried, with or without a policy.
 
 ---
 
 ## Condition Nodes
 
-A Condition node evaluates an expression against the results and statuses of its parent steps, then routes execution through either the `true` or `false` port.
+A Condition node has one expression in its configuration and routes execution through its `true` or `false` port:
 
-### Expression Syntax
-
-```
-[stepId:](@status|$.field) operator value
+```json
+{ "expression": "{{ steps.check_stock.result.count > 0 && steps.check_stock.status == 'Completed' }}" }
 ```
 
-Expressions support:
+- The text must be exactly one `{{ … }}`.
+- The expression must give `true`, `false` or `null` (which counts as false). Anything else, or an expression that cannot be evaluated, fails the condition step, and the failure strategy applies. It never defaults to `true`. A failed condition is not retried.
 
-- `&&` (AND — higher precedence) and `||` (OR)
-- `@status` — checks a step's `WorkflowStepStatus`
-- `$.field` — checks a field in a step's JSON result
-- Optional `stepId:` prefix to target a specific parent step; otherwise all parents are checked
+## Switch, Merge and Delay Nodes
 
-### Operators
-
-| Operator | Applicable to |
-|----------|---------------|
-| `==`, `!=` | Status and string fields |
-| `>`, `<`, `>=`, `<=` | Numeric fields |
-
-### Examples
-
-```
-# All parents completed
-@status == 'Completed'
-
-# A specific parent completed
-019d...83f7:@status == 'Completed'
-
-# Result field check
-$.price > 100
-
-# Combined
-@status == 'Completed' && $.price > 50
-
-# OR branch
-$.status == 'approved' || $.status == 'auto-approved'
-
-# Mixed with step prefix
-019d...83f7:$.price > 100 && @status != 'Skipped'
+```json
+{ "cases": [ { "port": "small", "expression": "{{ steps.load.result.count < 10 }}" }, { "port": "large", "expression": "{{ steps.load.result.count >= 1000 }}" } ] }
+{ "mode": "any" }
+{ "mode": "count", "count": 2 }
+{ "seconds": 60 }
+{ "until": "{{ steps.load.result.publishAt }}" }
 ```
 
-> If the expression cannot be parsed or evaluated, it defaults to `true` (the step executes).
+- **Switch**: the cases are tried in order; expressions follow the rules of conditions. Port names have the form of step keys.
+- **Merge**: `all` (the default) waits until every branch has ended and goes on if at least one was taken. `any` and `count` go on as soon as enough branches have arrived; the others keep running.
+- **Delay**: `seconds` is a number or an expression, `until` an ISO 8601 date or an expression. The wait counts from the end of the step before. A date that has passed does not wait.
+- In the expressions of these nodes and of conditions, `now()` is the time the node became ready.
+
+---
+
+## Expressions
+
+Expressions read the results of earlier steps in a step's input and configuration. The API evaluates one against sample data:
+
+```http
+POST /api/v1/workflows/expressions/preview
+Content-Type: application/json
+
+{
+  "template": "Order {{ input.id }}: {{ sum(steps.fetch.result.items[*].price) }}",
+  "context": {
+    "input": { "id": 7 },
+    "steps": { "fetch": { "result": { "items": [ { "price": 10 }, { "price": 5 } ] }, "status": "Completed" } }
+  }
+}
+```
+
+The answer has `value`, `type` (`string`, `number`, `boolean`, `object`, `array`, `null`) and `error`. A template that is exactly one `{{ … }}` keeps the value's JSON type; otherwise the results are put into the text.
+
+| Part | Available |
+|------|-----------|
+| Roots | `input`, `steps.<key>.result`, `steps.<key>.status`, `steps.<key>.error`, `run.id`, `run.startedAt`, `item`, `index` |
+| Paths | `.name`, `["name"]`, `[0]`, `[-1]`, `[*]`, `[?(expression)]` |
+| Operators | `== != > >= < <=`, `&&`, `\|\|`, `!`, `+ - * / %`, `??`, `condition ? a : b` |
+| Text | `length`, `lower`, `upper`, `trim`, `replace`, `split`, `join`, `contains`, `startsWith`, `endsWith`, `substring` |
+| Lists and objects | `length`, `first`, `last`, `contains`, `map`, `filter`, `sum`, `min`, `max`, `avg`, `sort`, `unique`, `keys`, `values` |
+| Conversion | `toJson`, `fromJson`, `toNumber`, `toString`, `default`, `base64`, `sha256` |
+| Time and ids | `now`, `formatDate`, `addSeconds`, `uuid` |
+
+- Inside `map(list, …)`, `filter(list, …)` and `[?(…)]`, `item` and `index` are the current element and its position.
+- After `[*]` and `[?(…)]`, the rest of the path applies to each element, and elements without it are left out. Use `first(…)` or parentheses to work with the list itself.
+- A missing property or list element is `null`. Property names match exactly first, then ignoring case.
+- Conditions need `true`, `false` or `null` (which counts as false). `==` is case-sensitive and does not convert types.
+- `default(a, b)` replaces `null` and empty text; `a ?? b` replaces only `null`.
+- Dates are ISO 8601 and are handled in UTC; `formatDate` takes a .NET format.
+- `{{secret:name}}` is not an expression and stays as it is. A result that contains a secret reference the template does not have is an error.
+- Limits: 10 000 evaluation steps, a result of 1 MB, a template of 64 KB, 100 levels of nesting.
 
 ---
 
@@ -212,16 +240,19 @@ The Workflow Engine runs as a **background service** inside the Milvaion API, po
 
 ### Execution Loop
 
+With several API instances, one of them runs each pass.
+
 ```
 Every polling interval:
   1. Check cron-scheduled workflows → trigger due ones
-  2. Load all Pending/Running workflow runs from DB
+  2. Load all due Pending and all Running workflow runs from DB
   3. For each run:
-     a. Evaluate virtual nodes (Condition, Merge) in dependency order
-     b. Find Task steps whose all dependencies are satisfied
-     c. Apply data mappings to build final job data
-     d. Dispatch ready steps via RabbitMQ
-  4. Bulk-save all state changes to DB
+     a. Apply the timeout, retry-after reruns, step retries and the failure strategy
+     b. Evaluate virtual nodes (Condition, Switch, Merge, Delay) in dependency order
+     c. Skip steps that can no longer run; find Task steps whose dependencies are all satisfied
+  4. Evaluate the input of the ready steps and build their job data
+  5. Bulk-save all state changes to DB
+  6. Dispatch the ready steps to the workers
 ```
 
 ### Step Lifecycle
@@ -230,6 +261,7 @@ Every polling interval:
 Pending → (dependencies satisfied) → Delayed (if delay > 0)
                                     → Running (dispatched to worker)
                                     → Completed | Failed | Skipped | Cancelled
+Failed with retries left → Pending, or Delayed (backoff) → Running
 Failed with retry-after → Delayed (until the requested time) → Running
 ```
 
@@ -240,8 +272,8 @@ Failed with retry-after → Delayed (until the requested time) → Running
 | `Pending` | Run created, engine has not processed it yet. A run triggered for later stays here until its scheduled time. |
 | `Running` | At least one step is active |
 | `Completed` | All steps completed successfully |
-| `PartiallyCompleted` | Some steps failed or were skipped, but at least one succeeded |
-| `Failed` | All steps either failed or were never reached — no successful completions |
+| `PartiallyCompleted` | Some steps were skipped, or some failed while at least one succeeded (Continue on Failure) |
+| `Failed` | A step failed with Stop on First Failure; or, with Continue on Failure, steps failed and none succeeded; or the remaining steps can never run |
 | `Cancelled` | Run was cancelled manually or due to a timeout |
 
 ### Zombie Detection
@@ -295,7 +327,7 @@ Content-Type: application/json
 }
 ```
 
-`stepJobData` is optional: per-step job data for this run, merged on top of the job's and the step's own data.
+`stepJobData` is optional: per-step job data for this run, merged on top of the job's and the step's own data. It is applied after the step's input. Each value must be a JSON object; anything else is rejected, and fails the step if an older run still holds it.
 
 ### Scheduled Run (Once, at a Given Time)
 
@@ -368,22 +400,26 @@ Click a node to open the **Step Config Panel**:
 1. Set a **Step Name**
 2. For Task nodes: select the **Job**
 3. Optionally set a **Delay**
-4. Add **Data Mappings** to forward upstream results
+4. Add an **Input** to pass upstream results
 
 ### 6. Save
 
-Click **Save** in the toolbar. The workflow version is incremented and the definition is persisted.
+Click **Save** in the toolbar. The definition is checked and stored, and the workflow version is incremented if anything that makes up a version changed (see [Versioning](#versioning)).
 
 ---
 
 ## Versioning
 
-Every save creates a new version. Older versions are stored as snapshots in `Workflow.Versions`. This allows you to:
+The definition has a `schemaVersion`; the current one is 2. A version 1 definition (data mappings, job data overrides, `@status`/`$.field` conditions) is upgraded when it is read, and stored in the new shape when the API starts. Data mappings and overrides appear as input; until that input is edited, the step keeps their rules: a value that cannot be found fails the step, a skipped source step is left out, and the override replaces top-level keys. Older workflow versions are upgraded the same way.
+
+A save that changes the steps, the edges, the name, the cron expression, the failure strategy, the retry limits or the timeout creates a new version. Changing only the description, the tags or **Active** does not. Older versions are stored as snapshots in `Workflow.Versions`. This allows you to:
 
 - See when the DAG definition changed
 - Compare what a historical run was executing against
 
-Active runs always execute against the workflow version that was current when the run was triggered.
+A run executes the steps and edges of the workflow version that was current when it was triggered. Failure strategy, retry limits and timeout are read from the workflow as it is now, so changing them also affects runs in progress.
+
+Steps and edges cannot be changed while the workflow has a `Pending` or `Running` run, including one scheduled for later. The other settings can.
 
 ---
 
@@ -391,8 +427,8 @@ Active runs always execute against the workflow version that was current when th
 
 | Limitation | Detail |
 |------------|--------|
-| **No cycles** | The DAG must be acyclic. Circular dependencies are not detected at save time but will cause runs to stall. |
-| **Delay on virtual nodes** | Delay is only supported on Task nodes. Condition and Merge nodes execute instantly when their dependencies are satisfied. |
+| **No cycles** | The DAG must be acyclic. A workflow with circular dependencies is rejected on save. |
+| **Delay (seconds) of a step** | Only Task steps have it. Use a Delay node in front of other nodes. |
 | **Parallel scaling** | All runs for a workflow execute concurrently — there is no built-in workflow-level concurrency limit. |
 | **Result size** | Step results are stored in PostgreSQL as plain JSON strings. Very large results (> a few MB) may impact performance. |
 
@@ -400,7 +436,7 @@ Active runs always execute against the workflow version that was current when th
 
 ## Related Topics
 
-- [Implementing Jobs](05-implementing-jobs.md) — Write jobs that return typed results for use in Data Mappings
+- [Implementing Jobs](05-implementing-jobs.md) — Write jobs that return typed results for use in expressions
 - [Core Concepts](03-core-concepts.md) — Job, Occurrence, Worker fundamentals
 - [Reliability](08-reliability.md) — Retry, timeout, and zombie detection details
 - [Configuration](06-configuration.md) — `WorkflowEngine` section for polling interval and enable/disable

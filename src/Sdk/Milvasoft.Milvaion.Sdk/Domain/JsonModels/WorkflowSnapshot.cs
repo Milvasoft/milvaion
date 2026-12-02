@@ -1,4 +1,6 @@
 using Milvasoft.Milvaion.Sdk.Domain.Enums;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace Milvasoft.Milvaion.Sdk.Domain.JsonModels;
 
@@ -23,6 +25,18 @@ public class WorkflowSnapshot
     public string CreatorUserName { get; set; }
     public DateTime? LastModificationDate { get; set; }
     public string LastModifierUserName { get; set; }
+
+    /// <summary>
+    /// Version of the shape of the steps and edges. See <see cref="WorkflowDefinition.CurrentSchemaVersion"/>.
+    /// </summary>
+    public int SchemaVersion { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonObject InputSchema { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonArray Notes { get; set; }
+
     public List<WorkflowStepSnapshot> Steps { get; set; }
     public List<WorkflowEdgeSnapshot> Edges { get; set; }
 }
@@ -36,6 +50,12 @@ public class WorkflowStepSnapshot
     /// Id of step.
     /// </summary>
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Name expressions use for this step.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string Key { get; set; }
 
     /// <summary>
     /// Parent workflow ID.
@@ -73,15 +93,33 @@ public class WorkflowStepSnapshot
     public int Order { get; set; }
 
     /// <summary>
-    /// Node specific configuration stored as JSON.
+    /// Node configuration.
     /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonObject Config { get; set; }
+
+    /// <summary>
+    /// Job data of the step, with expressions.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonNode Input { get; set; }
+
+    /// <summary>
+    /// How a Task step is retried and how long it may run. Null uses the workflow's retries and the job's time limit.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WorkflowStepPolicy Policy { get; set; }
+
+    /// <summary>
+    /// Version 1 only. Upgraded to <see cref="Config"/> on read.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string NodeConfigJson { get; set; }
 
     /// <summary>
-    /// JSON mapping definition for passing data from parent steps to this step's job data.
-    /// Format: { "sourceStepId:jsonPath": "targetJsonPath", ... }
-    /// Null means use the job's default data.
+    /// Version 1 only. See <see cref="WorkflowStepDefinition.DataMappings"/>.
     /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string DataMappings { get; set; }
 
     /// <summary>
@@ -91,8 +129,9 @@ public class WorkflowStepSnapshot
     public int DelaySeconds { get; set; } = 0;
 
     /// <summary>
-    /// Override job data for this step (JSON). If null, uses the job's default data.
+    /// Version 1 only. See <see cref="WorkflowStepDefinition.DataMappings"/>.
     /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string JobDataOverride { get; set; }
 
     /// <summary>

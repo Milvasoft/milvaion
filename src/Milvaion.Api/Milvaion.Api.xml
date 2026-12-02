@@ -1653,6 +1653,11 @@
             Gets workflow run detail with step run states (for DAG visualization).
             </summary>
         </member>
+        <member name="M:Milvaion.Api.Controllers.WorkflowsController.PreviewExpressionAsync(Milvaion.Application.Features.Workflows.PreviewExpression.PreviewExpressionQuery,System.Threading.CancellationToken)">
+            <summary>
+            Evaluates an expression template against sample data.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Hubs.JobsHub">
             <summary>
             SignalR hub for real-time job updates to dashboard.
@@ -2136,7 +2141,7 @@
             as "no filtering" to every code path downstream.
             </remarks>
         </member>
-        <member name="M:Milvaion.Api.Mcp.MilvaionJobTools.ListJobsAsync(System.String,System.String,System.String,System.Nullable{System.Boolean},System.Int32,System.Int32,System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Api.Mcp.MilvaionJobTools.ListJobsAsync(System.String,System.String,System.String,System.Nullable{System.Boolean},System.Nullable{Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus},System.Int32,System.Int32,System.Threading.CancellationToken)">
             <summary>
             Gets scheduled jobs.
             </summary>

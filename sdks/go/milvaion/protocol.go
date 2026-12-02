@@ -58,6 +58,8 @@ type ScheduledJob struct {
 	ExecutionTimeoutSeconds *float64 `json:"executionTimeoutSeconds,omitempty"`
 	ZombieTimeoutMinutes    *int     `json:"zombieTimeoutMinutes,omitempty"`
 	Version                 int      `json:"version,omitempty"`
+	// MaxWorkerRetries limits the retries the worker makes itself: 0 when the workflow engine owns the retries of the step.
+	MaxWorkerRetries *int `json:"maxWorkerRetries,omitempty"`
 }
 
 type occurrenceLog struct {

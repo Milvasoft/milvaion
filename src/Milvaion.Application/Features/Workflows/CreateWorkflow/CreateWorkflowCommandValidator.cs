@@ -1,4 +1,5 @@
 using FluentValidation;
+using Milvaion.Application.Workflows;
 
 namespace Milvaion.Application.Features.Workflows.CreateWorkflow;
 
@@ -33,6 +34,11 @@ public sealed class CreateWorkflowCommandValidator : AbstractValidator<CreateWor
                 .NotEmpty()
                 .When(s => s.NodeType == WorkflowNodeType.Task)
                 .WithMessage("Task nodes must have a Job.");
+        });
+        RuleFor(x => x.Steps).Custom((steps, context) =>
+        {
+            foreach (var error in WorkflowDefinitionRules.Validate(steps, context.InstanceToValidate.Edges))
+                context.AddFailure(error);
         });
     }
 

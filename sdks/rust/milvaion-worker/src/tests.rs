@@ -335,6 +335,28 @@ async fn permanent_failure_skips_retries() {
     let dlq = h.publisher.dead_letters();
     assert!(dlq[0].body["exception"].as_str().unwrap().starts_with("[PERMANENT FAILURE] Type:"));
     assert_eq!(header(&dlq[0], "MaxRetries"), Some(&HeaderValue::Int(0)));
+    let status = h.publisher.final_status().unwrap();
+    assert!(status["exception"].as_str().unwrap().starts_with("[PERMANENT FAILURE] Type:"));
+}
+
+#[tokio::test]
+async fn message_limits_the_retries_of_the_worker() {
+    let h = harness(
+        "FlakyJob",
+        JobOptions::new().max_retries(3),
+        handler(|_| async { Err(JobError::new("still broken")) }),
+    );
+    let settled = Settled::default();
+    let mut d = delivery("FlakyJob", None, None, &settled);
+    let mut body: serde_json::Value = serde_json::from_slice(&d.body).unwrap();
+    body["maxWorkerRetries"] = json!(0);
+    d.body = serde_json::to_vec(&body).unwrap().into();
+
+    h.run(d).await;
+
+    assert_eq!(h.publisher.final_status().unwrap()["status"], 3);
+    assert!(h.publisher.to(&h.consumer.job.queue).is_empty());
+    assert_eq!(header(&h.publisher.dead_letters()[0], "MaxRetries"), Some(&HeaderValue::Int(0)));
 }
 
 #[tokio::test]
@@ -578,7 +600,7 @@ async fn unknown_job_is_dead_lettered() {
     assert_eq!(settled.get(), vec!["ack"]);
     assert_eq!(
         h.publisher.final_status().unwrap()["exception"],
-        "No IJob implementation registered for type: OtherJob"
+        "[PERMANENT FAILURE] No IJob implementation registered for type: OtherJob"
     );
     let dlq = h.publisher.dead_letters();
     assert_eq!(dlq[0].body["exception"], "[PERMANENT FAILURE] No IJob implementation registered for type: OtherJob");

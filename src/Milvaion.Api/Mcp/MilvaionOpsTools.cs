@@ -261,7 +261,7 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
     /// <returns>Workflow detail.</returns>
     /// <exception cref="McpException">Thrown when no workflow exists with the given id.</exception>
     [McpServerTool(Name = "get_workflow", ReadOnly = true)]
-    [Description("Gets one workflow in full: its steps, edges, conditions, data mappings and failure strategy. Use this to explain what a pipeline does or to work out which step is responsible for a failure.")]
+    [Description("Gets one workflow in full: its steps, edges, conditions, inputs and failure strategy. Use this to explain what a pipeline does or to work out which step is responsible for a failure.")]
     public async Task<object> GetWorkflowAsync(
         [Description("The workflow's GUID id, as returned by list_workflows.")] Guid workflowId,
         CancellationToken cancellationToken = default)
@@ -382,10 +382,10 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
     /// <returns>Id of the created workflow.</returns>
     /// <exception cref="McpException">Thrown when the workflow could not be created.</exception>
     [McpServerTool(Name = "create_workflow")]
-    [Description("Creates a workflow: a graph of job steps with directed edges between them. Each step needs a tempId; edges connect steps by referencing those tempIds. Task steps need a jobId from list_jobs. The graph must be acyclic. Condition nodes route through 'true' and 'false' source ports. Build the graph carefully and show the user the intended flow before calling - a wrong edge produces a workflow that runs but does the wrong thing.")]
+    [Description("Creates a workflow: a graph of job steps with directed edges between them. Each step needs a tempId; edges connect steps by referencing those tempIds. Task steps need a jobId from list_jobs. The graph must be acyclic. Each step gets a key (lowercase slug) that expressions use. Condition nodes have config { \"expression\": \"{{ steps.<key>.result.x > 1 }}\" } and route through 'true' and 'false' source ports; Switch nodes have config { \"cases\": [ { \"port\": \"name\", \"expression\": \"{{ ... }}\" } ] } and the case ports plus 'default'; Delay nodes have config seconds or until; Merge nodes may have config mode all, any or count. A Task step has source ports 'success' (the default) and 'error'; an edge from 'error' handles its failure. A Task step's input is a JSON object merged over the job's data; its texts may hold {{ steps.<key>.result... }} expressions of steps before it. Build the graph carefully and show the user the intended flow before calling - a wrong edge produces a workflow that runs but does the wrong thing.")]
     public async Task<object> CreateWorkflowAsync(
         [Description("Display name of the workflow.")] string name,
-        [Description("Steps in the graph. Each needs a unique tempId; Task nodes need a jobId.")] List<CreateWorkflowStepDto> steps,
+        [Description("Steps in the graph. Each needs a unique tempId and should have a unique key; Task nodes need a jobId.")] List<CreateWorkflowStepDto> steps,
         [Description("Edges connecting steps by tempId. Use sourcePort 'true' or 'false' when the source is a condition node.")] List<CreateWorkflowEdgeDto> edges,
         [Description("Description of what the workflow does.")] string description = null,
         [Description("Comma separated tags.")] string tags = null,
@@ -494,7 +494,7 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
         [Description("New maximum retries per step. Omit to leave unchanged.")] int? maxStepRetries = null,
         [Description(MaxRetryAfterDescription + " Omit to leave unchanged.")] int? maxRetryAfter = null,
         [Description("New workflow timeout in seconds. Omit to leave unchanged.")] int? timeoutSeconds = null,
-        [Description("Replacement steps. Supply together with edges to rewire the graph.")] List<CreateWorkflowStepDto> steps = null,
+        [Description("Replacement steps. Supply together with edges to rewire the graph. Send existing steps with their id as tempId and with their key.")] List<CreateWorkflowStepDto> steps = null,
         [Description("Replacement edges. Supply together with steps to rewire the graph.")] List<CreateWorkflowEdgeDto> edges = null,
         CancellationToken cancellationToken = default)
     {

@@ -1,0 +1,415 @@
+using Milvaion.Application.Workflows.Expressions;
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Milvaion.Application.Workflows;
+
+/// <summary>
+/// State of a Task step of a run.
+/// </summary>
+/// <param name="Status">Step status.</param>
+/// <param name="EndTime">When it ended.</param>
+/// <param name="Result">What it returned.</param>
+/// <param name="Error">Why it failed.</param>
+public sealed record WorkflowTaskState(WorkflowStepStatus? Status, DateTime? EndTime = null, string Result = null, string Error = null);
+
+/// <summary>
+/// Where a node of a run stands.
+/// </summary>
+/// <param name="Status">Status.</param>
+/// <param name="Port">The output port a completed node took.</param>
+/// <param name="At">When it got there.</param>
+/// <param name="Blocked">It was skipped because a step it depends on failed.</param>
+/// <param name="Error">Why it failed.</param>
+public sealed record WorkflowNodeOutcome(WorkflowStepStatus Status, string Port = null, DateTime? At = null, bool Blocked = false, string Error = null);
+
+/// <summary>
+/// What a run can do next.
+/// </summary>
+public sealed class WorkflowRunPlan
+{
+    /// <summary>
+    /// Nodes that run no job (Condition, Switch, Merge, Delay).
+    /// </summary>
+    public Dictionary<Guid, WorkflowNodeOutcome> Nodes { get; } = [];
+
+    /// <summary>
+    /// Pending Task steps that can start.
+    /// </summary>
+    public HashSet<Guid> Ready { get; } = [];
+
+    /// <summary>
+    /// Pending Task steps that will never start, with the reason.
+    /// </summary>
+    public Dictionary<Guid, string> Skipped { get; } = [];
+
+    /// <summary>
+    /// Failed Task steps whose <c>error</c> port is connected.
+    /// </summary>
+    public HashSet<Guid> HandledFailures { get; } = [];
+
+    /// <summary>
+    /// When the next Delay node is due; null when none is waiting.
+    /// </summary>
+    public DateTime? WaitingUntil { get; internal set; }
+}
+
+/// <summary>
+/// Works out what a run can do next from its definition and the states of its Task steps.
+/// </summary>
+/// <remarks>
+/// Has no state and no side effects: the same input gives the same plan, so it can be called on every change of a run. For
+/// that reason the expressions of a node are evaluated with the time the node became ready as <c>now()</c>.
+/// </remarks>
+public sealed class WorkflowRunPlanner
+{
+    /// <summary>Output port of a Task step that completed.</summary>
+    public const string SuccessPort = "success";
+
+    /// <summary>Output port of a Task step that failed.</summary>
+    public const string ErrorPort = "error";
+
+    /// <summary>Output port of Merge and Delay nodes.</summary>
+    public const string OutPort = "out";
+
+    /// <summary>Output port of a Switch node when no case matches.</summary>
+    public const string DefaultPort = "default";
+
+    private enum EdgeState
+    {
+        Pending,
+        Active,
+        Inactive,
+        Blocked
+    }
+
+    private readonly IReadOnlyDictionary<Guid, WorkflowStepDefinition> _steps;
+    private readonly IReadOnlyDictionary<Guid, WorkflowTaskState> _tasks;
+    private readonly ILookup<Guid, WorkflowEdgeDefinition> _incoming;
+    private readonly ILookup<Guid, WorkflowEdgeDefinition> _outgoing;
+    private readonly DateTime? _startedAt;
+    private readonly DateTime _now;
+    private readonly WorkflowExpressionContext _context;
+    private readonly Dictionary<Guid, WorkflowNodeOutcome> _outcomes = [];
+    private readonly HashSet<Guid> _resolving = [];
+    private readonly WorkflowRunPlan _plan = new();
+
+    private WorkflowRunPlanner(Guid runId, DateTime? startedAt, IReadOnlyDictionary<Guid, WorkflowStepDefinition> steps, List<WorkflowEdgeDefinition> edges, IReadOnlyDictionary<Guid, WorkflowTaskState> tasks, DateTime now)
+    {
+        _steps = steps;
+        _tasks = tasks;
+        _incoming = edges.ToLookup(e => e.TargetStepId);
+        _outgoing = edges.ToLookup(e => e.SourceStepId);
+        _startedAt = startedAt;
+        _now = now;
+        _context = CreateContext(runId, startedAt, steps, tasks, id => Resolve(id)?.Status);
+    }
+
+    /// <summary>
+    /// Plans a run.
+    /// </summary>
+    /// <param name="runId">Id of the run.</param>
+    /// <param name="startedAt">When the run started.</param>
+    /// <param name="steps">Steps of the run's version of the workflow.</param>
+    /// <param name="edges">Edges of the run's version of the workflow.</param>
+    /// <param name="tasks">States of the Task steps. A failed step that will be retried must not be Failed here.</param>
+    /// <param name="now">Current time (UTC).</param>
+    public static WorkflowRunPlan Plan(Guid runId,
+                                       DateTime? startedAt,
+                                       IReadOnlyDictionary<Guid, WorkflowStepDefinition> steps,
+                                       List<WorkflowEdgeDefinition> edges,
+                                       IReadOnlyDictionary<Guid, WorkflowTaskState> tasks,
+                                       DateTime now)
+    {
+        var planner = new WorkflowRunPlanner(runId, startedAt, steps, edges, tasks, now);
+
+        foreach (var step in steps.Values)
+        {
+            var outcome = planner.Resolve(step.Id);
+
+            if (step.NodeType != WorkflowNodeType.Task)
+                planner._plan.Nodes[step.Id] = outcome;
+            else if (outcome.Status == WorkflowStepStatus.Failed && planner.HasErrorEdge(step.Id))
+                planner._plan.HandledFailures.Add(step.Id);
+        }
+
+        return planner._plan;
+    }
+
+    /// <summary>
+    /// What expressions of a run can read.
+    /// </summary>
+    /// <param name="runId">Id of the run.</param>
+    /// <param name="startedAt">When the run started.</param>
+    /// <param name="steps">Steps of the run's version of the workflow.</param>
+    /// <param name="tasks">States of the Task steps.</param>
+    /// <param name="nodeStatus">Status of a node that runs no job.</param>
+    public static WorkflowExpressionContext CreateContext(Guid runId,
+                                                          DateTime? startedAt,
+                                                          IReadOnlyDictionary<Guid, WorkflowStepDefinition> steps,
+                                                          IReadOnlyDictionary<Guid, WorkflowTaskState> tasks,
+                                                          Func<Guid, WorkflowStepStatus?> nodeStatus)
+    {
+        var stepsByKey = steps.Values.Where(s => s.Key != null).DistinctBy(s => s.Key, StringComparer.Ordinal).ToDictionary(s => s.Key, StringComparer.Ordinal);
+
+        return new WorkflowExpressionContext(runId, startedAt, key =>
+        {
+            if (!stepsByKey.TryGetValue(key, out var step))
+                return null;
+
+            return tasks.TryGetValue(step.Id, out var task)
+                ? new WorkflowStepData(task.Status, task.Result, task.Error)
+                : new WorkflowStepData(nodeStatus(step.Id));
+        });
+    }
+
+    /// <summary>
+    /// Whether the node is a condition that reads the status or the error of the step with <paramref name="key"/>. Such a
+    /// condition handles the failure of that step.
+    /// </summary>
+    public static bool ChecksFailureOf(WorkflowStepDefinition step, string key)
+    {
+        if (step.NodeType is not (WorkflowNodeType.Condition or WorkflowNodeType.Switch))
+            return false;
+
+        try
+        {
+            return WorkflowTemplates.Find(step.Config, "Config").Any(t => t.Template.StepReferences.Any(r => r.Key == key && (r.Field is "status" or "error")));
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
+    private WorkflowNodeOutcome Resolve(Guid stepId)
+    {
+        if (_outcomes.TryGetValue(stepId, out var known))
+            return known;
+
+        if (!_steps.TryGetValue(stepId, out var step))
+            return null;
+
+        // A cycle, or an expression that reads a step after its own. It can only wait.
+        if (!_resolving.Add(stepId))
+            return new WorkflowNodeOutcome(WorkflowStepStatus.Pending);
+
+        var (state, readyAt) = ResolveInput(step);
+        var outcome = step.NodeType == WorkflowNodeType.Task ? ResolveTask(step, state) : ResolveNode(step, state, readyAt);
+
+        _resolving.Remove(stepId);
+        _outcomes[stepId] = outcome;
+
+        return outcome;
+    }
+
+    private WorkflowNodeOutcome ResolveTask(WorkflowStepDefinition step, EdgeState state)
+    {
+        if (!_tasks.TryGetValue(step.Id, out var task) || task.Status == null)
+            return new WorkflowNodeOutcome(WorkflowStepStatus.Pending);
+
+        if (task.Status != WorkflowStepStatus.Pending)
+            return new WorkflowNodeOutcome(task.Status.Value, SuccessPort, task.EndTime, task.Status == WorkflowStepStatus.Skipped && state == EdgeState.Blocked, task.Error);
+
+        switch (state)
+        {
+            case EdgeState.Active:
+                _plan.Ready.Add(step.Id);
+                return new WorkflowNodeOutcome(WorkflowStepStatus.Pending);
+
+            case EdgeState.Inactive:
+                _plan.Skipped[step.Id] = "Skipped because its branch was not taken.";
+                return new WorkflowNodeOutcome(WorkflowStepStatus.Skipped, At: _now);
+
+            case EdgeState.Blocked:
+                _plan.Skipped[step.Id] = "Skipped because a step it depends on failed.";
+                return new WorkflowNodeOutcome(WorkflowStepStatus.Skipped, At: _now, Blocked: true);
+
+            default:
+                return new WorkflowNodeOutcome(WorkflowStepStatus.Pending);
+        }
+    }
+
+    private WorkflowNodeOutcome ResolveNode(WorkflowStepDefinition step, EdgeState state, DateTime? readyAt)
+    {
+        if (state != EdgeState.Active)
+            return new WorkflowNodeOutcome(state == EdgeState.Pending ? WorkflowStepStatus.Pending : WorkflowStepStatus.Skipped, At: readyAt, Blocked: state == EdgeState.Blocked);
+
+        var at = readyAt ?? _now;
+
+        try
+        {
+            switch (step.NodeType)
+            {
+                case WorkflowNodeType.Condition:
+                    return Completed(EvaluateCondition(step.Config?["expression"], "Config.expression", at) ? "true" : "false", at);
+
+                case WorkflowNodeType.Switch:
+                    return Completed(EvaluateSwitch(step, at), at);
+
+                case WorkflowNodeType.Merge:
+                    return Completed(OutPort, at);
+
+                case WorkflowNodeType.Delay:
+                    var due = EvaluateDelay(step, at);
+
+                    if (due <= _now)
+                        return Completed(OutPort, due);
+
+                    if (_plan.WaitingUntil == null || due < _plan.WaitingUntil)
+                        _plan.WaitingUntil = due;
+
+                    return new WorkflowNodeOutcome(WorkflowStepStatus.Pending);
+
+                default:
+                    throw new FormatException($"NodeType: {step.NodeType} is not supported.");
+            }
+        }
+        catch (Exception ex) when (ex is FormatException or InvalidOperationException)
+        {
+            // InvalidOperationException: text in the data that is not valid Unicode.
+            return new WorkflowNodeOutcome(WorkflowStepStatus.Failed, At: at, Error: $"Step '{step.StepName}' failed: {ex.Message}");
+        }
+
+        static WorkflowNodeOutcome Completed(string port, DateTime at) => new(WorkflowStepStatus.Completed, port, at);
+    }
+
+    #region Edges
+
+    /// <summary>
+    /// What the incoming edges of a step add up to, and since when.
+    /// </summary>
+    private (EdgeState State, DateTime? At) ResolveInput(WorkflowStepDefinition step)
+    {
+        var edges = _incoming[step.Id].Select(e => ResolveEdge(e, step)).ToList();
+
+        if (edges.Count == 0)
+            return (EdgeState.Active, _startedAt);
+
+        var activeTimes = edges.Where(e => e.State == EdgeState.Active).Select(e => e.At ?? _now).Order().ToList();
+        var pending = edges.Count(e => e.State == EdgeState.Pending);
+
+        // Merge nodes that do not wait for every branch: a failed branch is only one that will not arrive.
+        if (step.NodeType == WorkflowNodeType.Merge && ReadMergeCount(step.Config) is int required)
+        {
+            if (activeTimes.Count >= required)
+                return (EdgeState.Active, activeTimes[required - 1]);
+
+            if (activeTimes.Count + pending >= required)
+                return (EdgeState.Pending, null);
+
+            return (edges.Any(e => e.State == EdgeState.Blocked) ? EdgeState.Blocked : EdgeState.Inactive, null);
+        }
+
+        if (edges.Any(e => e.State == EdgeState.Blocked))
+            return (EdgeState.Blocked, null);
+
+        if (pending > 0)
+            return (EdgeState.Pending, null);
+
+        return activeTimes.Count > 0 ? (EdgeState.Active, activeTimes[^1]) : (EdgeState.Inactive, null);
+    }
+
+    private (EdgeState State, DateTime? At) ResolveEdge(WorkflowEdgeDefinition edge, WorkflowStepDefinition target)
+    {
+        var source = Resolve(edge.SourceStepId);
+
+        switch (source?.Status)
+        {
+            case WorkflowStepStatus.Completed:
+                var taken = string.IsNullOrWhiteSpace(edge.SourcePort) || edge.SourcePort == source.Port;
+
+                return (taken ? EdgeState.Active : EdgeState.Inactive, source.At);
+
+            case WorkflowStepStatus.Skipped:
+                return (source.Blocked ? EdgeState.Blocked : EdgeState.Inactive, source.At);
+
+            case WorkflowStepStatus.Failed:
+                var sourceStep = _steps[edge.SourceStepId];
+
+                if (edge.SourcePort == ErrorPort || ChecksFailureOf(target, sourceStep.Key))
+                    return (EdgeState.Active, source.At);
+
+                return (HasErrorEdge(sourceStep.Id) ? EdgeState.Inactive : EdgeState.Blocked, source.At);
+
+            default:
+                return (EdgeState.Pending, null);
+        }
+    }
+
+    private bool HasErrorEdge(Guid stepId) => _steps[stepId].NodeType == WorkflowNodeType.Task && _outgoing[stepId].Any(e => e.SourcePort == ErrorPort);
+
+    #endregion
+
+    #region Nodes
+
+    /// <summary>
+    /// How many branches a Merge node waits for; null when it waits for all of them.
+    /// </summary>
+    private static int? ReadMergeCount(JsonObject config) => (config?["mode"] as JsonValue)?.ToString() switch
+    {
+        "any" => 1,
+        "count" when config["count"] is JsonValue count && count.GetValueKind() == JsonValueKind.Number && count.TryGetValue<int>(out var number) && number > 0 => number,
+        _ => null,
+    };
+
+    private bool EvaluateCondition(JsonNode expression, string path, DateTime at)
+    {
+        var value = WorkflowTemplates.Evaluate(WorkflowDefinitionRules.ReadCondition(expression, path), path, _context, at);
+
+        return value?.GetValueKind() switch
+        {
+            null or JsonValueKind.False => false,
+            JsonValueKind.True => true,
+            _ => throw new FormatException($"{path}: The expression gave a value that is not true or false."),
+        };
+    }
+
+    private string EvaluateSwitch(WorkflowStepDefinition step, DateTime at)
+    {
+        if (step.Config?["cases"] is not JsonArray cases)
+            throw new FormatException("Config.cases: It must be a list.");
+
+        for (var i = 0; i < cases.Count; i++)
+        {
+            if (cases[i] is not JsonObject item || (item["port"] as JsonValue)?.ToString() is not string port)
+                throw new FormatException($"Config.cases[{i}]: It must have a port and an expression.");
+
+            if (EvaluateCondition(item["expression"], $"Config.cases[{i}].expression", at))
+                return port;
+        }
+
+        return DefaultPort;
+    }
+
+    private DateTime EvaluateDelay(WorkflowStepDefinition step, DateTime at)
+    {
+        try
+        {
+            if (step.Config?["until"] is JsonNode until)
+            {
+                var value = WorkflowTemplates.Evaluate(until, "Config.until", _context, at);
+
+                return ExpressionEvaluator.ParseDate(value is JsonValue text && text.GetValueKind() == JsonValueKind.String ? text.GetValue<string>() : null, 0).UtcDateTime;
+            }
+
+            var seconds = WorkflowTemplates.Evaluate(step.Config?["seconds"], "Config.seconds", _context, at);
+
+            if (seconds is not JsonValue || !double.TryParse(seconds.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) || !double.IsFinite(number) || number < 0)
+                throw new FormatException("Config.seconds: It must be a number that is not negative.");
+
+            return at.AddSeconds(number);
+        }
+        catch (ExpressionException)
+        {
+            throw new FormatException("Config.until: It must be an ISO 8601 date.");
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            throw new FormatException("Config.seconds: The time is out of range.");
+        }
+    }
+
+    #endregion
+}

@@ -15,6 +15,7 @@ using Milvasoft.Types.Structs;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Xunit.Abstractions;
 
 namespace Milvaion.IntegrationTests.ControllersTests;
@@ -432,6 +433,7 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
         await InitializeAsync();
         var client = await GetClient();
 
+        var sourceJob = await SeedScheduledJobAsync($"SourceJob_{Guid.CreateVersion7():N}");
         var job1 = await SeedScheduledJobAsync($"TruePathJob_{Guid.CreateVersion7():N}");
         var job2 = await SeedScheduledJobAsync($"FalsePathJob_{Guid.CreateVersion7():N}");
 
@@ -443,10 +445,19 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
             [
                 new CreateWorkflowStepDto
                 {
+                    TempId = "source",
+                    Key = "source",
+                    StepName = "Source",
+                    NodeType = WorkflowNodeType.Task,
+                    JobId = sourceJob.Id,
+                    Order = 0
+                },
+                new CreateWorkflowStepDto
+                {
                     TempId = "condition",
                     StepName = "Check Condition",
                     NodeType = WorkflowNodeType.Condition,
-                    NodeConfigJson = @"{""expression"": ""result.status == 'success'""}",
+                    Config = new JsonObject { ["expression"] = "{{ steps.source.result.status == 'success' }}" },
                     Order = 1
                 },
                 new CreateWorkflowStepDto
@@ -468,6 +479,13 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
             ],
             Edges =
             [
+                new CreateWorkflowEdgeDto
+                {
+                    TempId = "edgeSource",
+                    SourceTempId = "source",
+                    TargetTempId = "condition",
+                    Order = 0
+                },
                 new CreateWorkflowEdgeDto
                 {
                     TempId = "edgeTrue",
@@ -503,13 +521,13 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
         createdWorkflow!.Name.Should().Be("Conditional Workflow");
 
         createdWorkflow.Definition.Should().NotBeNull();
-        createdWorkflow.Definition!.Steps.Should().HaveCount(3);
+        createdWorkflow.Definition!.Steps.Should().HaveCount(4);
 
         // Verify condition node
         var conditionStep = createdWorkflow.Definition.Steps.Single(s => s.StepName == "Check Condition");
         conditionStep.NodeType.Should().Be(WorkflowNodeType.Condition);
         conditionStep.JobId.Should().BeNull();
-        conditionStep.NodeConfigJson.Should().Contain("expression");
+        conditionStep.Config["expression"].GetValue<string>().Should().Be("{{ steps.source.result.status == 'success' }}");
         conditionStep.Order.Should().Be(1);
 
         // Verify task nodes
@@ -522,7 +540,7 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
         falseStep.JobId.Should().Be(job2.Id);
 
         // Verify edges with source ports
-        createdWorkflow.Definition.Edges.Should().HaveCount(2);
+        createdWorkflow.Definition.Edges.Should().HaveCount(3);
 
         var trueEdge = createdWorkflow.Definition.Edges.Single(e => e.SourcePort == "true");
         trueEdge.SourceStepId.Should().Be(conditionStep.Id);
@@ -536,7 +554,7 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
     }
 
     [Fact]
-    public async Task CreateWorkflow_WithDataMapping_ShouldCreateSuccessfully()
+    public async Task CreateWorkflow_WithInput_ShouldCreateSuccessfully()
     {
         // Arrange
         await InitializeAsync();
@@ -554,6 +572,7 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
                 new CreateWorkflowStepDto
                 {
                     TempId = "extract",
+                    Key = "extract",
                     StepName = "Extract Data",
                     NodeType = WorkflowNodeType.Task,
                     JobId = job1.Id,
@@ -566,7 +585,7 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
                     NodeType = WorkflowNodeType.Task,
                     JobId = job2.Id,
                     Order = 2,
-                    DataMappings = @"{""extract:result.userId"": ""inputUserId"", ""extract:result.data"": ""inputData""}"
+                    Input = new JsonObject { ["inputUserId"] = "{{ steps.extract.result.userId }}", ["inputData"] = "{{ steps.extract.result.data }}" }
                 }
             ],
             Edges =
@@ -602,21 +621,14 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
         // Verify extract step has no mappings
         var extractStep = createdWorkflow.Definition.Steps.Single(s => s.StepName == "Extract Data");
         extractStep.NodeType.Should().Be(WorkflowNodeType.Task);
-        extractStep.DataMappings.Should().BeNull();
+        extractStep.Input.Should().BeNull();
 
         // Verify transform step has data mappings
         var transformStep = createdWorkflow.Definition.Steps.Single(s => s.StepName == "Transform Data");
         transformStep.NodeType.Should().Be(WorkflowNodeType.Task);
-        transformStep.DataMappings.Should().NotBeNullOrEmpty();
-        transformStep.DataMappings.Should().Contain("inputUserId");
-        transformStep.DataMappings.Should().Contain("inputData");
-
-        // The source of a mapping is addressed by the temporary id in the request, which only means something
-        // for the duration of that request. Persisting it verbatim leaves a reference the engine cannot resolve,
-        // and it fails silently rather than erroring, so assert the translation explicitly.
-        transformStep.DataMappings.Should().NotContain("extract:", "temporary ids must not survive into the stored definition");
-        transformStep.DataMappings.Should().Contain($"{extractStep.Id}:result.userId");
-        transformStep.DataMappings.Should().Contain($"{extractStep.Id}:result.data");
+        transformStep.Input["inputUserId"].GetValue<string>().Should().Be("{{ steps.extract.result.userId }}");
+        transformStep.Input["inputData"].GetValue<string>().Should().Be("{{ steps.extract.result.data }}");
+        transformStep.Key.Should().Be("transform_data", "a step without a key gets one from its name");
 
         // Verify edge
         createdWorkflow.Definition.Edges.Should().HaveCount(1);
@@ -625,84 +637,59 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
         edge.TargetStepId.Should().Be(transformStep.Id);
     }
 
-    /// <summary>
-    /// A condition can target one specific incoming step by prefixing the clause with its id. In the request that
-    /// id is the temporary one, and it has to be translated on the way in.
-    /// </summary>
-    [Fact]
-    public async Task CreateWorkflow_WithConditionTargetingAStep_ShouldRemapTemporaryId()
+    [Theory]
+    [InlineData("result.status == 'success'", null, "Step 'Gate', Config.expression")]
+    [InlineData("{{ true }}", "{{ steps.unknown.result }}", "Step 'Next', Input.x")]
+    public async Task CreateWorkflow_WithBadConditionOrInput_ShouldBeRejected(string expression, string input, string expectedMessage)
     {
-        // Arrange
         await InitializeAsync();
         var client = await GetClient();
 
-        var job = await SeedScheduledJobAsync($"SourceJob_{Guid.CreateVersion7():N}");
+        var job = await SeedScheduledJobAsync($"BadDefinitionJob_{Guid.CreateVersion7():N}");
 
         var command = new CreateWorkflowCommand
         {
-            Name = "Targeted Condition Workflow",
+            Name = "Bad Definition Workflow",
             Steps =
             [
-                new CreateWorkflowStepDto
-                {
-                    TempId = "source",
-                    StepName = "Source",
-                    NodeType = WorkflowNodeType.Task,
-                    JobId = job.Id,
-                    Order = 1
-                },
-                new CreateWorkflowStepDto
-                {
-                    TempId = "gate",
-                    StepName = "Gate",
-                    NodeType = WorkflowNodeType.Condition,
-                    Order = 2,
-                    NodeConfigJson = @"{""expression"": ""source:@status == 'Completed' && $.count > 0""}"
-                }
+                new CreateWorkflowStepDto { TempId = "source", StepName = "Source", NodeType = WorkflowNodeType.Task, JobId = job.Id, Order = 1 },
+                new CreateWorkflowStepDto { TempId = "gate", StepName = "Gate", NodeType = WorkflowNodeType.Condition, Config = new JsonObject { ["expression"] = expression }, Order = 2 },
+                new CreateWorkflowStepDto { TempId = "next", StepName = "Next", NodeType = WorkflowNodeType.Task, JobId = job.Id, Input = new JsonObject { ["x"] = input }, Order = 3 },
             ],
             Edges =
             [
-                new CreateWorkflowEdgeDto
-                {
-                    TempId = "edge1",
-                    SourceTempId = "source",
-                    TargetTempId = "gate",
-                    Order = 1
-                }
+                new CreateWorkflowEdgeDto { TempId = "e1", SourceTempId = "source", TargetTempId = "gate", Order = 1 },
+                new CreateWorkflowEdgeDto { TempId = "e2", SourceTempId = "gate", TargetTempId = "next", SourcePort = "true", Order = 2 },
             ]
         };
 
-        // Act
         var response = await client.PostAsJsonAsync("/api/v1/workflows/workflow", command);
 
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-
         var result = await response.Content.ReadFromJsonAsync<Response<Guid>>();
-        result.Should().NotBeNull();
-        result!.IsSuccess.Should().BeTrue();
+        result!.IsSuccess.Should().BeFalse();
+        result.Messages.Should().Contain(m => m.Message.StartsWith(expectedMessage));
+    }
 
-        var dbContext = GetDbContext();
-        var createdWorkflow = await dbContext.Workflows.FindAsync(result.Data);
-        createdWorkflow.Should().NotBeNull();
+    [Fact]
+    public async Task PreviewExpression_ShouldReturnValueTypeOrError()
+    {
+        await InitializeAsync();
+        var client = await GetClient();
 
-        var sourceStep = createdWorkflow!.Definition!.Steps.Single(s => s.StepName == "Source");
-        var gateStep = createdWorkflow.Definition.Steps.Single(s => s.StepName == "Gate");
+        async Task<JsonElement> PreviewAsync(string template)
+        {
+            var response = await client.PostAsJsonAsync("/api/v1/workflows/expressions/preview", new { template, context = new { input = new { items = new[] { 1, 2 } } } });
 
-        // Asserting on the parsed expression rather than the raw column. System.Text.Json's
-        // default encoder escapes apostrophes and comparison operators - the stored text holds
-        // ' and > - so matching the clause against the raw JSON would fail on the
-        // encoding rather than on the behaviour under test.
-        using var nodeConfig = JsonDocument.Parse(gateStep.NodeConfigJson);
-        var expression = nodeConfig.RootElement.GetProperty("expression").GetString();
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        // The engine resolves the prefix with Guid.TryParse, so an unmapped temporary id does not error - the
-        // clause just stops matching anything and the condition quietly becomes a constant.
-        expression.Should().NotContain("source:", "temporary ids must not survive into the stored definition");
-        expression.Should().Contain($"{sourceStep.Id}:@status == 'Completed'");
+            return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("data");
+        }
 
-        // Clauses without a prefix are left exactly as they were.
-        expression.Should().Contain("$.count > 0");
+        var preview = await PreviewAsync("{{ input.items }}");
+        preview.GetProperty("value").GetRawText().Should().Be("[1,2]");
+        preview.GetProperty("type").GetString().Should().Be("array");
+
+        (await PreviewAsync("{{ nope }}")).GetProperty("error").GetString().Should().Contain("nope");
     }
 
     [Fact]
@@ -727,10 +714,11 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
                     JobId = job.Id,
                     Order = 1,
                     DelaySeconds = 30,
-                    JobDataOverride = @"{""key"": ""value""}",
+                    Key = "full_step",
+                    Input = new JsonObject { ["key"] = "value" },
                     PositionX = 100.5,
                     PositionY = 200.75,
-                    NodeConfigJson = @"{""timeout"": 60}"
+                    Config = new JsonObject { ["timeout"] = 60 }
                 }
             ],
             Edges = []
@@ -754,10 +742,11 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
         step.StepName.Should().Be("Full Step");
         step.Order.Should().Be(1);
         step.DelaySeconds.Should().Be(30);
-        step.JobDataOverride.Should().Contain("key");
+        step.Key.Should().Be("full_step");
+        step.Input["key"].GetValue<string>().Should().Be("value");
         step.PositionX.Should().Be(100.5);
         step.PositionY.Should().Be(200.75);
-        step.NodeConfigJson.Should().Contain("timeout");
+        step.Config["timeout"].GetValue<int>().Should().Be(60);
     }
 
     [Fact]
@@ -835,7 +824,7 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
                     TempId = "e1",
                     SourceTempId = "s1",
                     TargetTempId = "s2",
-                    SourcePort = "output",
+                    SourcePort = "success",
                     TargetPort = "input",
                     Label = "data-flow",
                     Order = 1,
@@ -854,7 +843,7 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
         var dbContext = GetDbContext();
         var workflow = await dbContext.Workflows.FindAsync(result.Data);
         var edge = workflow!.Definition!.Edges.Single();
-        edge.SourcePort.Should().Be("output");
+        edge.SourcePort.Should().Be("success");
         edge.TargetPort.Should().Be("input");
         edge.Label.Should().Be("data-flow");
         edge.EdgeConfigJson.Should().Contain("weight");
@@ -1013,7 +1002,7 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
         var workflow = await SeedWorkflowAsync("NodeType Change Workflow");
         var job = await SeedScheduledJobAsync($"NTJob_{Guid.CreateVersion7():N}");
 
-        // Update: replace the single Task step with a Condition + two Task steps
+        // Update: replace the single Task step with a Task + Condition + Task
         var command = new UpdateWorkflowCommand
         {
             WorkflowId = workflow.Id,
@@ -1028,10 +1017,19 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
             [
                 new CreateWorkflowStepDto
                 {
+                    TempId = "source",
+                    Key = "source",
+                    StepName = "Source Step",
+                    NodeType = WorkflowNodeType.Task,
+                    JobId = job.Id,
+                    Order = 0
+                },
+                new CreateWorkflowStepDto
+                {
                     TempId = "cond",
                     StepName = "Condition Step",
                     NodeType = WorkflowNodeType.Condition,
-                    NodeConfigJson = @"{""expression"": ""$.count > 0""}",
+                    Config = new JsonObject { ["expression"] = "{{ steps.source.result.count > 0 }}" },
                     Order = 1
                 },
                 new CreateWorkflowStepDto
@@ -1045,6 +1043,7 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
             ]),
             Edges = Updated<List<CreateWorkflowEdgeDto>>(
             [
+                new CreateWorkflowEdgeDto { TempId = "e0", SourceTempId = "source", TargetTempId = "cond", Order = 0 },
                 new CreateWorkflowEdgeDto { TempId = "e1", SourceTempId = "cond", TargetTempId = "task", SourcePort = "true", Order = 1 }
             ])
         };
@@ -1059,20 +1058,20 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
         var dbContext = GetDbContext();
         var updated = await dbContext.Workflows.FindAsync(workflow.Id);
 
-        updated!.Definition!.Steps.Should().HaveCount(2);
+        updated!.Definition!.Steps.Should().HaveCount(3);
 
         var condStep = updated.Definition.Steps.Single(s => s.StepName == "Condition Step");
         condStep.NodeType.Should().Be(WorkflowNodeType.Condition);
         condStep.JobId.Should().BeNull();
-        condStep.NodeConfigJson.Should().Contain("$.count > 0");
+        condStep.Config["expression"].GetValue<string>().Should().Contain("result.count > 0");
 
         var taskStep = updated.Definition.Steps.Single(s => s.StepName == "Task Step");
         taskStep.NodeType.Should().Be(WorkflowNodeType.Task);
         taskStep.JobId.Should().Be(job.Id);
 
         // Verify edge with source port
-        updated.Definition.Edges.Should().HaveCount(1);
-        updated.Definition.Edges[0].SourcePort.Should().Be("true");
+        updated.Definition.Edges.Should().HaveCount(2);
+        updated.Definition.Edges.Should().ContainSingle(e => e.SourcePort == "true" && e.TargetStepId == taskStep.Id);
     }
 
     /// <summary>

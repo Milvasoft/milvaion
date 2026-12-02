@@ -194,6 +194,19 @@ async def test_permanent_failure_skips_retries() -> None:
     [dlq] = h.pub.dead_lettered()
     assert dlq["body"]["exception"].startswith("[PERMANENT FAILURE] Type: milvaion.errors.PermanentJobError")
     assert dlq["headers"]["MaxRetries"] == 0
+    assert h.pub.last_status()["exception"].startswith("[PERMANENT FAILURE] Type: milvaion.errors.PermanentJobError")
+
+
+async def test_message_limits_the_retries_of_the_worker() -> None:
+    async def handler(ctx):
+        raise RuntimeError("still broken")
+
+    h = Harness({"TestJob": handler}, max_retries=3)
+    await h.handle(FakeDelivery({"maxWorkerRetries": 0}))
+
+    assert h.sleeps == []
+    assert h.pub.statuses() == [S.RUNNING, S.FAILED]
+    assert h.pub.dead_lettered()[0]["headers"]["MaxRetries"] == 0
 
 
 async def test_retry_after_reports_time_without_retrying_or_dead_lettering() -> None:

@@ -236,6 +236,17 @@ final class ProcessorTest extends TestCase
         $this->assertSame(0, $dlq[0]['headers']['MaxRetries']);
     }
 
+    public function testMessageLimitsTheRetriesOfTheWorker(): void
+    {
+        $this->setUpProcessor(['TestJob' => fn () => throw new \RuntimeException('still broken')]);
+
+        $this->handle($this->delivery(['maxWorkerRetries' => 0]));
+
+        $this->assertSame([], $this->sleeps);
+        $this->assertSame(self::codes(JobStatus::Running, JobStatus::Failed), $this->pub->statuses());
+        $this->assertSame(0, $this->pub->deadLettered()[0]['headers']['MaxRetries']);
+    }
+
     public function testRetryAfterEndsAsFailedWithoutRetryOrDeadLetter(): void
     {
         $at = new \DateTimeImmutable('2026-11-15T11:00:00+03:00');

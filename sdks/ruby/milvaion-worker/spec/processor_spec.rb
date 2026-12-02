@@ -100,6 +100,15 @@ RSpec.describe Milvaion::Processor do
     expect(dlq.first[:headers]).to eq({ "CorrelationId" => OCCURRENCE_ID, "x-retry-count" => 3, "MaxRetries" => 3 })
   end
 
+  it "limits its own retries to what the message says" do
+    h = Harness.new({ "TestJob" => ->(_ctx) { raise "still broken" } })
+    h.handle(FakeDelivery.new(job: { "maxWorkerRetries" => 0 }))
+
+    expect(h.sleeps).to be_empty
+    expect(h.pub.statuses).to eq([s::RUNNING, s::FAILED])
+    expect(h.pub.dead_lettered.first[:headers]["MaxRetries"]).to eq(0)
+  end
+
   it "does not retry a permanent failure" do
     h = Harness.new({ "TestJob" => ->(_ctx) { raise Milvaion::PermanentJobError, "bad input" } })
     d = FakeDelivery.new
