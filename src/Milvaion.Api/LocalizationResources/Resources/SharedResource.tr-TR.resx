@@ -1301,4 +1301,7 @@ Maksimum dosya boyutu:
   <data name="Global.AiUsage" xml:space="preserve">
     <value>Yapay Zeka Kullanımı</value>
   </data>
+  <data name="PG.AiEvalManagement" xml:space="preserve">
+    <value>Yapay zeka değerlendirme yetkileri</value>
+  </data>
 </root>

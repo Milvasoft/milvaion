@@ -45,5 +45,8 @@ public static class TableNames
     public const string AiConversations = nameof(AiConversations);
     public const string AiConversationMessages = nameof(AiConversationMessages);
     public const string AiToolCalls = nameof(AiToolCalls);
+    public const string AiEvalDatasets = nameof(AiEvalDatasets);
+    public const string AiEvalRuns = nameof(AiEvalRuns);
+    public const string AiEvalResults = nameof(AiEvalResults);
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

@@ -15,8 +15,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Milvaion.Api.Migrations;
 
 [DbContext(typeof(MilvaionDbContext))]
-[Migration("20261202225349_AddAiEvals")]
-partial class _20261202225349_AddAiEvals
+[Migration("20261202231100_AddAiEvals")]
+partial class _20261202231100_AddAiEvals
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -259,6 +259,164 @@ partial class _20261202225349_AddAiEvals
                     .IsUnique();
 
                 b.ToTable("AiConversationMessages");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiEvalDataset", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<List<AiEvalCase>>("Cases")
+                    .HasColumnType("jsonb");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<List<AiEvalMetric>>("Metrics")
+                    .HasColumnType("jsonb");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId");
+
+                b.ToTable("AiEvalDatasets");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiEvalResult", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("CaseIndex")
+                    .HasColumnType("integer");
+
+                b.Property<decimal?>("Cost")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)");
+
+                b.Property<int>("DurationMs")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Error")
+                    .HasColumnType("text");
+
+                b.Property<long?>("InputTokens")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Model")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("Output")
+                    .HasColumnType("text");
+
+                b.Property<long?>("OutputTokens")
+                    .HasColumnType("bigint");
+
+                b.Property<bool>("Passed")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("RunId")
+                    .HasColumnType("uuid");
+
+                b.Property<List<AiEvalScore>>("Scores")
+                    .HasColumnType("jsonb");
+
+                b.Property<int>("VariantIndex")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RunId", "VariantIndex", "CaseIndex")
+                    .IsUnique();
+
+                b.ToTable("AiEvalResults");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiEvalRun", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<List<AiEvalCase>>("Cases")
+                    .HasColumnType("jsonb");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<Guid>("DatasetId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Error")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<DateTime?>("FinishedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("HeldBy")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("HeldUntil")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<List<AiEvalMetric>>("Metrics")
+                    .HasColumnType("jsonb");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.Property<List<AiEvalVariant>>("Variants")
+                    .HasColumnType("jsonb");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId");
+
+                b.HasIndex("Status");
+
+                b.HasIndex("DatasetId", "CreatedAt");
+
+                b.ToTable("AiEvalRuns");
             });
 
         modelBuilder.Entity("Milvaion.Domain.AiToolCall", b =>
@@ -2154,6 +2312,39 @@ partial class _20261202225349_AddAiEvals
                     .WithMany()
                     .HasForeignKey("ConversationId")
                     .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiEvalDataset", b =>
+            {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiEvalResult", b =>
+            {
+                b.HasOne("Milvaion.Domain.AiEvalRun", null)
+                    .WithMany()
+                    .HasForeignKey("RunId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiEvalRun", b =>
+            {
+                b.HasOne("Milvaion.Domain.AiEvalDataset", null)
+                    .WithMany()
+                    .HasForeignKey("DatasetId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 

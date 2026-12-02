@@ -207,6 +207,7 @@ public static class InfraServiceCollectionExtensions
         services.AddScoped<SummarySource>();
         services.AddScoped<IAssistantService, AssistantService>();
         services.AddAgents(configuration);
+        services.AddHostedService<AiEvalRunService>();
 
         services.AddSecretReferences(configuration)
                 .AddRedisStorage(configuration)

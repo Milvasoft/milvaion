@@ -314,6 +314,176 @@
             What the tool answered.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.AiEvalDataset">
+            <summary>
+            Cases to try prompts and models on, and how answers are judged.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalDataset.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalDataset.Name">
+            <summary>
+            Name of the dataset.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalDataset.Description">
+            <summary>
+            What it is for.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalDataset.Cases">
+            <summary>
+            The cases.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalDataset.Metrics">
+            <summary>
+            How answers are judged.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.AiEvalRun">
+            <summary>
+            One comparison of prompts and models on a dataset. Keeps the cases and metrics it was started with.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalRun.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalRun.DatasetId">
+            <summary>
+            The dataset.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalRun.Name">
+            <summary>
+            Name of the run.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalRun.Status">
+            <summary>
+            State.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalRun.Error">
+            <summary>
+            Why it stopped early.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalRun.Variants">
+            <summary>
+            What is compared.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalRun.Cases">
+            <summary>
+            The cases as they were.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalRun.Metrics">
+            <summary>
+            The metrics as they were.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalRun.CreatedAt">
+            <summary>
+            When it was started by the user (UTC).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalRun.CreatedBy">
+            <summary>
+            Who started it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalRun.FinishedAt">
+            <summary>
+            When it ended (UTC).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalRun.HeldBy">
+            <summary>
+            The API instance that works on it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalRun.HeldUntil">
+            <summary>
+            Until when (UTC, by the database's clock). Another instance goes on with the run after that.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.AiEvalResult">
+            <summary>
+            The answer of one variant to one case.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalResult.ProjectId">
+            <summary>
+            Id of the project of the run.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalResult.RunId">
+            <summary>
+            The run.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalResult.VariantIndex">
+            <summary>
+            Place of the variant in the run.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalResult.CaseIndex">
+            <summary>
+            Place of the case in the run.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalResult.Output">
+            <summary>
+            The answer.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalResult.Error">
+            <summary>
+            Why there is no answer.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalResult.Passed">
+            <summary>
+            Whether every metric passed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalResult.Scores">
+            <summary>
+            One entry per metric.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalResult.Model">
+            <summary>
+            Model that answered.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalResult.InputTokens">
+            <summary>
+            Input tokens of the answer, without the judge.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalResult.OutputTokens">
+            <summary>
+            Output tokens of the answer, without the judge.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalResult.Cost">
+            <summary>
+            Cost of the answer, without the judge. Null means unknown.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalResult.DurationMs">
+            <summary>
+            How long the answer took.
+            </summary>
+        </member>
         <member name="T:Milvaion.Domain.AiUsage">
             <summary>
             One AI call that was answered: its tokens and, when the prices were known, its cost.
@@ -667,6 +837,46 @@
         <member name="F:Milvaion.Domain.Enums.AiToolCallStatus.Dropped">
             <summary>Was not confirmed in time, or the conversation went on without it.</summary>
         </member>
+        <member name="T:Milvaion.Domain.Enums.AiEvalRunStatus">
+            <summary>
+            State of an evaluation run.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiEvalRunStatus.Queued">
+            <summary>Waits for an API instance.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiEvalRunStatus.Running">
+            <summary>Is running.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiEvalRunStatus.Completed">
+            <summary>Every variant answered every case.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiEvalRunStatus.Failed">
+            <summary>Stopped early, for example by a budget.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiEvalRunStatus.Cancelled">
+            <summary>Was cancelled.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.AiEvalMetricType">
+            <summary>
+            How an answer is judged.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiEvalMetricType.Contains">
+            <summary>The answer contains a text.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiEvalMetricType.Regex">
+            <summary>The answer matches a regular expression.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiEvalMetricType.Length">
+            <summary>The length of the answer is within limits.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiEvalMetricType.Schema">
+            <summary>The answer is JSON that fits a schema.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiEvalMetricType.Judge">
+            <summary>Another model rates the answer.</summary>
+        </member>
         <member name="T:Milvaion.Domain.Enums.AiUsageSource">
             <summary>
             What made an AI call.
@@ -1006,6 +1216,83 @@
             <summary>
             Client-side URL/route to navigate when the notification is clicked.
             </summary>
+        </member>
+        <member name="T:Milvaion.Domain.JsonModels.AiEvalCase">
+            <summary>
+            One case of a dataset.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalCase.Name">
+            <summary>Name of the case.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalCase.Input">
+            <summary>Put into the prompt in place of <c>{{input}}</c>.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalCase.Expected">
+            <summary>What the answer should be or contain. Used by the metrics that ask for it.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.JsonModels.AiEvalMetric">
+            <summary>
+            How an answer is judged.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalMetric.Type">
+            <summary>What is checked.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalMetric.Value">
+            <summary>The text, the pattern, the JSON Schema or the criteria of the judge. Contains without one uses the expected text of the case.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalMetric.IgnoreCase">
+            <summary>Ignores upper and lower case in Contains and Regex.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalMetric.Min">
+            <summary>Shortest length, or the lowest rating (1 to 5) that passes.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalMetric.Max">
+            <summary>Longest length.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalMetric.ConnectionId">
+            <summary>Connection of the judge.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalMetric.Model">
+            <summary>Model of the judge; the default model of the connection when empty.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.JsonModels.AiEvalVariant">
+            <summary>
+            A prompt with a model.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalVariant.Name">
+            <summary>Name of the variant.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalVariant.ConnectionId">
+            <summary>Connection to use.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalVariant.Model">
+            <summary>Model; the default model of the connection when empty.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalVariant.SystemPrompt">
+            <summary>System prompt.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalVariant.Prompt">
+            <summary>Prompt with <c>{{input}}</c> where the input of the case goes.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalVariant.MaxTokens">
+            <summary>Output tokens at most.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.JsonModels.AiEvalScore">
+            <summary>
+            How a metric judged an answer.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalScore.Passed">
+            <summary>Whether it passed.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalScore.Rating">
+            <summary>Rating of the judge, 1 to 5.</summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.AiEvalScore.Detail">
+            <summary>Why.</summary>
         </member>
         <member name="T:Milvaion.Domain.JsonModels.AppSettingsDocument">
              <summary>

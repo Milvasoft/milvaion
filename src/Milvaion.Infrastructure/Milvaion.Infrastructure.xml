@@ -4,6 +4,31 @@
         <name>Milvaion.Infrastructure</name>
     </assembly>
     <members>
+        <member name="T:Milvaion.Infrastructure.BackgroundServices.AiEvalRunService">
+            <summary>
+            Makes the calls of evaluation runs. Any number of API instances may do it: a run is held by one, and goes on at another when
+            that one is gone. Stored answers are not asked for again.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.AiEvalRunService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Ai.IAiConnectionClient,Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            Makes the calls of evaluation runs. Any number of API instances may do it: a run is held by one, and goes on at another when
+            that one is gone. Stored answers are not asked for again.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.AiEvalRunService.ExecuteAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.AiEvalRunService.RunAsync(Milvaion.Domain.AiEvalRun,System.Threading.CancellationTokenSource)">
+            <summary>
+            Asks for every missing answer. Returns why the run cannot go on, or null.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.AiEvalRunService.RenewAsync(System.Guid,System.Guid,System.Threading.CancellationTokenSource,System.Threading.CancellationToken)">
+            <summary>
+            Keeps the run held, and stops the work when it was cancelled, deleted or taken over.
+            </summary>
+        </member>
         <member name="T:Milvaion.Infrastructure.BackgroundServices.ApiKeyExpiryMonitorService">
              <summary>
              Periodically scans API keys and raises an alert as each one approaches, then passes, its

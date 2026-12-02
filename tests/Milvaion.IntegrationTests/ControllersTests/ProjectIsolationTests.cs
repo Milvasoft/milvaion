@@ -93,6 +93,11 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         PermissionCatalog.AiBudgetManagement.Update,
         PermissionCatalog.AiBudgetManagement.Delete,
         PermissionCatalog.AiAssistantManagement.Use,
+        PermissionCatalog.AiEvalManagement.List,
+        PermissionCatalog.AiEvalManagement.Create,
+        PermissionCatalog.AiEvalManagement.Update,
+        PermissionCatalog.AiEvalManagement.Delete,
+        PermissionCatalog.AiEvalManagement.Run,
     ];
 
     private sealed record ProjectData(int ProjectId, Guid JobId, Guid OccurrenceId, Guid FailedOccurrenceId, Guid WorkflowId, Guid RunId, Guid CalendarId, Guid ReportId, int ApiKeyId)
@@ -164,6 +169,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         yield return ("PATCH", "aiconnections");
         yield return ("GET", "aibudgets");
         yield return ("GET", "aiusage/summary");
+        yield return ("GET", "aievals/datasets");
         yield return ("PATCH", "metricreports");
         yield return ("GET", "metricreports/latest?MetricType=FailureRate");
         yield return ("PATCH", "apikeys");
@@ -742,6 +748,39 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         (await GetDbContext().AiBudgets.SingleAsync(b => b.Name == "bobs")).ProjectId.Should().Be(_beta.ProjectId);
         (await GetDbContext().AiBudgets.SingleAsync(b => b.Id == alpha.Id)).Limit.Should().Be(5);
+    }
+
+    [Fact]
+    public async Task AiEval_OfAnotherProject_CannotBeReadRunOrChanged_NorUseItsConnections()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        var alpha = await GetDbContext().AiEvalDatasets.SingleAsync(d => d.ProjectId == _alpha.ProjectId);
+        var beta = await GetDbContext().AiEvalDatasets.SingleAsync(d => d.ProjectId == _beta.ProjectId);
+        var alphaRun = await GetDbContext().AiEvalRuns.SingleAsync(r => r.ProjectId == _alpha.ProjectId);
+        var alphaConnection = await GetDbContext().AiConnections.SingleAsync(c => c.ProjectId == _alpha.ProjectId);
+
+        object Dataset(object metric) => new { alpha.Id, Name = "x", Cases = new[] { new { Input = "x" } }, Metrics = new[] { metric } };
+
+        foreach (var refused in new[]
+        {
+            await bob.GetAsync($"{_baseUrl}/aievals/datasets/dataset?DatasetId={alpha.Id}"),
+            await bob.GetAsync($"{_baseUrl}/aievals/runs/run?RunId={alphaRun.Id}"),
+            await bob.PutAsJsonAsync($"{_baseUrl}/aievals/datasets/dataset", Dataset(new { Type = 2, Max = 1 })),
+            await bob.DeleteAsync($"{_baseUrl}/aievals/datasets/dataset?DatasetId={alpha.Id}"),
+            await bob.PostAsJsonAsync($"{_baseUrl}/aievals/datasets/dataset", Dataset(new { Type = 4, Value = "x", ConnectionId = alphaConnection.Id })),
+            await bob.PostAsJsonAsync($"{_baseUrl}/aievals/runs/run", new { DatasetId = alpha.Id, Name = "x", Variants = new[] { new { Name = "a", ConnectionId = alphaConnection.Id, Prompt = "{{input}}" } } }),
+            await bob.PostAsJsonAsync($"{_baseUrl}/aievals/runs/run", new { DatasetId = beta.Id, Name = "x", Variants = new[] { new { Name = "a", ConnectionId = alphaConnection.Id, Prompt = "{{input}}" } } }),
+            await bob.PostAsJsonAsync($"{_baseUrl}/aievals/runs/run/cancel", new { RunId = alphaRun.Id }),
+            await bob.DeleteAsync($"{_baseUrl}/aievals/runs/run?RunId={alphaRun.Id}"),
+        })
+        {
+            (await IsSuccessAsync(refused)).Should().BeFalse(refused.RequestMessage!.RequestUri!.ToString());
+            (await refused.Content.ReadAsStringAsync()).Should().NotContain("ALPHA", "nothing of the other project is told");
+        }
+
+        (await bob.GetStringAsync($"{_baseUrl}/aievals/runs?DatasetId={alpha.Id}")).Should().NotContain(alphaRun.Id.ToString());
+        (await GetDbContext().AiEvalRuns.CountAsync()).Should().Be(2);
+        (await GetDbContext().AiEvalDatasets.CountAsync()).Should().Be(2);
     }
 
     [Fact]
@@ -1326,11 +1365,15 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         var aiUsage = new AiUsage { Id = Guid.CreateVersion7(), ProjectId = projectId, CreatedAt = now, ConnectionName = $"{marker}-ai", WorkflowId = workflow.Id, WorkflowRunId = run.Id };
 
+        var aiEvalDataset = new AiEvalDataset { Id = Guid.CreateVersion7(), ProjectId = projectId, Name = $"{marker}-dataset", Cases = [new() { Input = $"{marker}-input" }], Metrics = [new() { Type = AiEvalMetricType.Length, Max = 5 }] };
+
+        var aiEvalRun = new AiEvalRun { Id = Guid.CreateVersion7(), ProjectId = projectId, DatasetId = aiEvalDataset.Id, Name = $"{marker}-evalrun", Status = AiEvalRunStatus.Completed, CreatedAt = now };
+
         var apiKey = new MilvaionApiKey { ProjectId = projectId, Name = $"{marker}-key", Description = $"{marker}-key", MaskedKey = "mk_****", KeyVersion = 1 };
 
         var activity = new ActivityLog { ProjectId = projectId, UserName = $"{marker}-user", Activity = UserActivity.CreateUser, ActivityDate = DateTimeOffset.UtcNow };
 
-        db.AddRange(job, occurrence, log, failed, workflow, run, report, calendar, secret, aiConnection, aiBudget, aiUsage, apiKey, activity);
+        db.AddRange(job, occurrence, log, failed, workflow, run, report, calendar, secret, aiConnection, aiBudget, aiUsage, aiEvalDataset, aiEvalRun, apiKey, activity);
 
         await db.SaveChangesAsync();
 

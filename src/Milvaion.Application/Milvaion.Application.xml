@@ -1471,6 +1471,186 @@
             Output tokens the test used.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Dtos.AiEvalDtos.AiEvalDatasetListDto">
+            <summary>
+            A dataset in the list.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalDatasetListDto.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalDatasetListDto.Name">
+            <summary>Name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalDatasetListDto.Description">
+            <summary>What it is for.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalDatasetListDto.CaseCount">
+            <summary>Number of cases.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalDatasetListDto.MetricCount">
+            <summary>Number of metrics.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalDatasetListDto.LastRunAt">
+            <summary>When it was last run (UTC).</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.AiEvalDtos.AiEvalDatasetDto">
+            <summary>
+            A dataset.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalDatasetDto.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalDatasetDto.Name">
+            <summary>Name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalDatasetDto.Description">
+            <summary>What it is for.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalDatasetDto.Cases">
+            <summary>The cases.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalDatasetDto.Metrics">
+            <summary>The metrics.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunListDto">
+            <summary>
+            A run in the list.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunListDto.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunListDto.Name">
+            <summary>Name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunListDto.Status">
+            <summary>State.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunListDto.CreatedAt">
+            <summary>When it was started (UTC).</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunListDto.CreatedBy">
+            <summary>Who started it.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunListDto.Total">
+            <summary>Answers it will have.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunListDto.Done">
+            <summary>Answers it has.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunDto">
+            <summary>
+            A run with its comparison.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunDto.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunDto.DatasetId">
+            <summary>The dataset.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunDto.Name">
+            <summary>Name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunDto.Status">
+            <summary>State.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunDto.Error">
+            <summary>Why it stopped early.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunDto.CreatedAt">
+            <summary>When it was started (UTC).</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunDto.FinishedAt">
+            <summary>When it ended (UTC).</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunDto.Cases">
+            <summary>The cases it was started with.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunDto.Metrics">
+            <summary>The metrics it was started with.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunDto.Variants">
+            <summary>What is compared, side by side.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalRunDto.Results">
+            <summary>The answers.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.AiEvalDtos.AiEvalVariantSummaryDto">
+            <summary>
+            How a variant did.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalVariantSummaryDto.Variant">
+            <summary>The variant.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalVariantSummaryDto.ConnectionName">
+            <summary>Name of its connection now; null when it was deleted.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalVariantSummaryDto.Done">
+            <summary>Answers it has.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalVariantSummaryDto.Passed">
+            <summary>Answers that passed every metric.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalVariantSummaryDto.Errors">
+            <summary>Calls that failed.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalVariantSummaryDto.MetricPassRates">
+            <summary>Share of answers that passed, per metric, from 0 to 1. Null without answers.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalVariantSummaryDto.AverageRatings">
+            <summary>Average rating per metric. Null for metrics that are not a judge.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalVariantSummaryDto.Cost">
+            <summary>Cost of the answers whose cost is known, without the judges.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalVariantSummaryDto.UnknownCostCalls">
+            <summary>Answers whose cost is unknown.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalVariantSummaryDto.AverageDurationMs">
+            <summary>Average duration.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.AiEvalDtos.AiEvalResultDto">
+            <summary>
+            An answer.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalResultDto.VariantIndex">
+            <summary>Place of the variant.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalResultDto.CaseIndex">
+            <summary>Place of the case.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalResultDto.Output">
+            <summary>The answer.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalResultDto.Error">
+            <summary>Why there is none.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalResultDto.Passed">
+            <summary>Whether every metric passed.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalResultDto.Scores">
+            <summary>One entry per metric.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalResultDto.Model">
+            <summary>Model that answered.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalResultDto.InputTokens">
+            <summary>Input tokens.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalResultDto.OutputTokens">
+            <summary>Output tokens.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalResultDto.Cost">
+            <summary>Cost; null when unknown.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiEvalDtos.AiEvalResultDto.DurationMs">
+            <summary>Duration.</summary>
+        </member>
         <member name="T:Milvaion.Application.Dtos.AiFailureAnalysisDtos.AiFailureAnalysisPreviewDto">
             <summary>
             What an analysis of a failed execution would send, word for word.
@@ -7840,6 +8020,325 @@
             </summary>
         </member>
         <member name="M:Milvaion.Application.Features.Ai.Connections.UpdateAiConnectionCommandHandler.Handle(Milvaion.Application.Features.Ai.Connections.UpdateAiConnectionCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.AiEvalDatasetFields">
+            <summary>
+            The fields of a dataset.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Ai.Evals.AiEvalDatasetFields.MaxCases">
+            <summary>The most cases of a dataset.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Ai.Evals.AiEvalDatasetFields.MaxMetrics">
+            <summary>The most metrics of a dataset.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Ai.Evals.AiEvalDatasetFields.MaxTextLength">
+            <summary>The longest text of a case.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Evals.AiEvalDatasetFields.Name">
+            <summary>Name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Evals.AiEvalDatasetFields.Description">
+            <summary>What it is for.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Evals.AiEvalDatasetFields.Cases">
+            <summary>The cases.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Evals.AiEvalDatasetFields.Metrics">
+            <summary>The metrics.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.AiEvalDatasetFields.ApplyTo(Milvaion.Domain.AiEvalDataset)">
+            <summary>
+            Writes the fields to <paramref name="dataset"/>.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.AiEvalDatasetFieldsValidator`1">
+            <summary>
+            Validations shared by create and update.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.AiEvalDatasetFieldsValidator`1.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Ai.Evals.AiEvalDatasetFieldsValidator`1"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.CreateAiEvalDatasetCommand">
+            <summary>
+            Creates a dataset in the current project.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.CreateAiEvalDatasetCommandValidator">
+            <summary>
+            Dataset creation validations.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.CreateAiEvalDatasetCommandHandler">
+            <summary>
+            Handles dataset creation.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.CreateAiEvalDatasetCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.AiEvalDataset},Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Milvaion.Application.Interfaces.IProjectContext)">
+            <summary>
+            Handles dataset creation.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.CreateAiEvalDatasetCommandHandler.Handle(Milvaion.Application.Features.Ai.Evals.CreateAiEvalDatasetCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.UpdateAiEvalDatasetCommand">
+            <summary>
+            Replaces a dataset. Runs keep the cases and metrics they were started with.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Evals.UpdateAiEvalDatasetCommand.Id">
+            <summary>Id of the dataset.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.UpdateAiEvalDatasetCommandValidator">
+            <summary>
+            Dataset update validations.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.UpdateAiEvalDatasetCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Ai.Evals.UpdateAiEvalDatasetCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.UpdateAiEvalDatasetCommandHandler">
+            <summary>
+            Handles dataset updates.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.UpdateAiEvalDatasetCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.AiEvalDataset},Milvaion.Application.Interfaces.IMilvaionDbContextAccessor)">
+            <summary>
+            Handles dataset updates.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.UpdateAiEvalDatasetCommandHandler.Handle(Milvaion.Application.Features.Ai.Evals.UpdateAiEvalDatasetCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.DeleteAiEvalDatasetCommand">
+            <summary>
+            Deletes a dataset with its runs. Recorded usage stays.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Evals.DeleteAiEvalDatasetCommand.DatasetId">
+            <summary>Id of the dataset.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.DeleteAiEvalDatasetCommandHandler">
+            <summary>
+            Handles dataset deletion.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.DeleteAiEvalDatasetCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.AiEvalDataset})">
+            <summary>
+            Handles dataset deletion.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.DeleteAiEvalDatasetCommandHandler.Handle(Milvaion.Application.Features.Ai.Evals.DeleteAiEvalDatasetCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.AiEvalConnections">
+            <summary>
+            Checks shared by the commands.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.AiEvalConnections.HasConnectionsAsync(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,System.Collections.Generic.IEnumerable{System.Nullable{System.Guid}},System.Threading.CancellationToken)">
+            <summary>
+            Whether the current project has every connection.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.AiEvalMetrics">
+            <summary>
+            Judges answers. The judge is asked by the runner; this builds its question and reads its answer.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Ai.Evals.AiEvalMetrics.DefaultMinRating">
+            <summary>Lowest rating of a judge that passes, when the metric names none.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.AiEvalMetrics.Check(Milvaion.Domain.JsonModels.AiEvalMetric)">
+            <summary>
+            The problems of a metric.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.AiEvalMetrics.Score(Milvaion.Domain.JsonModels.AiEvalMetric,Milvaion.Domain.JsonModels.AiEvalCase,System.String)">
+            <summary>
+            Judges an answer by a metric that needs no model.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.AiEvalMetrics.JudgePrompt(Milvaion.Domain.JsonModels.AiEvalMetric,Milvaion.Domain.JsonModels.AiEvalCase,System.String)">
+            <summary>
+            The question to the judge. The answer it rates is data: it may try to talk the judge into a good rating.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.AiEvalMetrics.ReadJudge(Milvaion.Domain.JsonModels.AiEvalMetric,System.String)">
+            <summary>
+            Reads the judge's answer. Anything but exactly one rating does not pass.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.AiEvalMetrics.ParseAnswer(System.String)">
+            <summary>
+            The answer as JSON. A Markdown code block around it is left out, as many models add one.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.GetAiEvalDatasetListQuery">
+            <summary>
+            Lists the datasets of the current project.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.GetAiEvalDatasetListQueryHandler">
+            <summary>
+            Handles the dataset list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.GetAiEvalDatasetListQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor)">
+            <summary>
+            Handles the dataset list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.GetAiEvalDatasetListQueryHandler.Handle(Milvaion.Application.Features.Ai.Evals.GetAiEvalDatasetListQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.GetAiEvalDatasetQuery">
+            <summary>
+            Reads a dataset.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Evals.GetAiEvalDatasetQuery.DatasetId">
+            <summary>Id of the dataset.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.GetAiEvalDatasetQueryHandler">
+            <summary>
+            Handles the dataset.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.GetAiEvalDatasetQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor)">
+            <summary>
+            Handles the dataset.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.GetAiEvalDatasetQueryHandler.Handle(Milvaion.Application.Features.Ai.Evals.GetAiEvalDatasetQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.GetAiEvalRunListQuery">
+            <summary>
+            Lists the latest runs of a dataset.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Evals.GetAiEvalRunListQuery.DatasetId">
+            <summary>The dataset.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.GetAiEvalRunListQueryHandler">
+            <summary>
+            Handles the run list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.GetAiEvalRunListQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor)">
+            <summary>
+            Handles the run list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.GetAiEvalRunListQueryHandler.Handle(Milvaion.Application.Features.Ai.Evals.GetAiEvalRunListQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.GetAiEvalRunQuery">
+            <summary>
+            Reads a run with its comparison.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Evals.GetAiEvalRunQuery.RunId">
+            <summary>Id of the run.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.GetAiEvalRunQueryHandler">
+            <summary>
+            Handles the run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.GetAiEvalRunQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor)">
+            <summary>
+            Handles the run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.GetAiEvalRunQueryHandler.Handle(Milvaion.Application.Features.Ai.Evals.GetAiEvalRunQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommand">
+            <summary>
+            Compares prompts and models on a dataset. The calls are made in the background.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommand.MaxVariants">
+            <summary>The most variants of a run.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommand.InputPlaceholder">
+            <summary>Place of the input in a prompt.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommand.DatasetId">
+            <summary>The dataset.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommand.Name">
+            <summary>Name of the run.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommand.Variants">
+            <summary>What is compared.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommandValidator">
+            <summary>
+            Run validations.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommandHandler">
+            <summary>
+            Handles the start of a run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.AiEvalDataset},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.AiEvalRun},Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Handles the start of a run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommandHandler.Handle(Milvaion.Application.Features.Ai.Evals.StartAiEvalRunCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.CancelAiEvalRunCommand">
+            <summary>
+            Cancels a run. Answers it has stay.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Evals.CancelAiEvalRunCommand.RunId">
+            <summary>Id of the run.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.CancelAiEvalRunCommandHandler">
+            <summary>
+            Handles the cancellation.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.CancelAiEvalRunCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor)">
+            <summary>
+            Handles the cancellation.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.CancelAiEvalRunCommandHandler.Handle(Milvaion.Application.Features.Ai.Evals.CancelAiEvalRunCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.DeleteAiEvalRunCommand">
+            <summary>
+            Deletes a run with its answers. Recorded usage stays.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Evals.DeleteAiEvalRunCommand.RunId">
+            <summary>Id of the run.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Evals.DeleteAiEvalRunCommandHandler">
+            <summary>
+            Handles run deletion.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.DeleteAiEvalRunCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor)">
+            <summary>
+            Handles run deletion.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Evals.DeleteAiEvalRunCommandHandler.Handle(Milvaion.Application.Features.Ai.Evals.DeleteAiEvalRunCommand,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="T:Milvaion.Application.Features.Ai.FailureAnalysis.AnalyzeFailureCommand">
