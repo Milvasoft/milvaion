@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Milvaion.Ai;
 using Milvaion.Application;
 using Milvaion.Application.Interfaces;
+using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Interfaces.RabbitMQ;
 using Milvaion.Application.Interfaces.Redis;
@@ -20,6 +21,7 @@ using Milvaion.Infrastructure.LazyImpl;
 using Milvaion.Infrastructure.Persistence.Context;
 using Milvaion.Infrastructure.Persistence.Repository;
 using Milvaion.Infrastructure.Services;
+using Milvaion.Infrastructure.Services.Ai;
 using Milvaion.Infrastructure.Services.Alerting;
 using Milvaion.Infrastructure.Services.Alerting.Channels;
 using Milvaion.Infrastructure.Services.Monitoring;
@@ -182,6 +184,7 @@ public static class InfraServiceCollectionExtensions
         services.AddSingleton<BackgroundServiceMetrics>();
 
         services.AddMilvaionAi();
+        services.AddSingleton<IAiJobConnectionExpander, AiJobConnectionExpander>();
 
         services.AddSecretReferences(configuration)
                 .AddRedisStorage(configuration)

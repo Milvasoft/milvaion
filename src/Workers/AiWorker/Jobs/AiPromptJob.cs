@@ -24,25 +24,12 @@ public class AiPromptJob(IAiClient client, IOptions<AiWorkerOptions> options) : 
         if (string.IsNullOrWhiteSpace(jobData.Prompt))
             throw new PermanentJobException("Prompt is required");
 
-        var config = _options.Resolve(jobData.ConfigName, out var configName, jobData.Model);
-
-        if (config == null)
-        {
-            var available = _options.Providers.Count == 0 ? "none configured" : string.Join(", ", _options.Providers.Keys);
-
-            throw new PermanentJobException($"AI provider configuration '{jobData.ConfigName ?? _options.DefaultConfigName}' not found. Available: {available}");
-        }
-
-        // A model picked from the dashboard list belongs to a configuration; sending it to another provider only fails there.
-        if (!string.IsNullOrWhiteSpace(jobData.Model)
-            && !config.GetModels().Contains(jobData.Model.Trim(), StringComparer.OrdinalIgnoreCase)
-            && _options.Providers.FirstOrDefault(p => p.Value.GetModels().Contains(jobData.Model.Trim(), StringComparer.OrdinalIgnoreCase)).Key is { } owner)
-            throw new PermanentJobException($"Model '{jobData.Model}' is configured under '{owner}', not '{configName}'. Set ConfigName to '{owner}' or leave it empty");
+        var config = ResolveConfig(context, jobData, out var configName);
 
         var apiKey = string.IsNullOrWhiteSpace(jobData.ApiKey) ? config.ApiKey : jobData.ApiKey;
 
         if (string.IsNullOrWhiteSpace(apiKey) && !config.AllowsMissingKey)
-            throw new PermanentJobException($"No API key for '{configName}': set AiConfig:Providers:{configName}:ApiKey on the worker or ApiKey in the job data");
+            throw new PermanentJobException($"No API key for '{configName}': set the secret of the AI connection, AiConfig:Providers:{configName}:ApiKey on the worker or ApiKey in the job data");
 
         var request = new AiCompletionRequest
         {
@@ -124,5 +111,40 @@ public class AiPromptJob(IAiClient client, IOptions<AiWorkerOptions> options) : 
             OutputTokens = completion.OutputTokens,
             DurationMs = stopwatch.ElapsedMilliseconds
         };
+    }
+
+    /// <summary>
+    /// The connection the API resolved at dispatch, or a configuration of this worker.
+    /// </summary>
+    private AiProviderConfig ResolveConfig(IJobContext context, AiJobData jobData, out string configName)
+    {
+        var connectionName = string.IsNullOrWhiteSpace(jobData.Connection) ? null : jobData.Connection.Trim();
+
+        if (connectionName != null && context.GetData<AiJobConnection>()?.ResolvedConnection is { } connection)
+        {
+            configName = connectionName;
+
+            return connection;
+        }
+
+        var requestedName = connectionName ?? jobData.ConfigName;
+        var config = _options.Resolve(requestedName, out configName, jobData.Model);
+
+        if (config == null)
+        {
+            var available = _options.Providers.Count == 0 ? "none configured" : string.Join(", ", _options.Providers.Keys);
+
+            throw new PermanentJobException(connectionName != null
+                ? $"AI connection '{connectionName}' not found in the job's project or in the worker's configuration. Available on the worker: {available}"
+                : $"AI provider configuration '{requestedName ?? _options.DefaultConfigName}' not found. Available: {available}");
+        }
+
+        // A model picked from the dashboard list belongs to a configuration; sending it to another provider only fails there.
+        if (!string.IsNullOrWhiteSpace(jobData.Model)
+            && !config.GetModels().Contains(jobData.Model.Trim(), StringComparer.OrdinalIgnoreCase)
+            && _options.Providers.FirstOrDefault(p => p.Value.GetModels().Contains(jobData.Model.Trim(), StringComparer.OrdinalIgnoreCase)).Key is { } owner)
+            throw new PermanentJobException($"Model '{jobData.Model}' is configured under '{owner}', not '{configName}'. Set ConfigName to '{owner}' or leave it empty");
+
+        return config;
     }
 }

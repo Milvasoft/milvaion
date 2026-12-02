@@ -59,7 +59,7 @@ if (aiWorkerConfig?.Providers?.Count > 0)
 }
 else
 {
-    Console.WriteLine("WARNING: No AI provider configurations found in AiConfig:Providers");
+    Console.WriteLine("No AI provider configurations found in AiConfig:Providers; only jobs that name an AI connection can run");
 }
 
 // Register AI providers

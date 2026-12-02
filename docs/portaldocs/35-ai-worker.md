@@ -20,7 +20,26 @@ The AI Worker sends a prompt to an AI model and stores the answer as the job's r
 
 You can configure several providers, and several accounts of the same provider, each under its own name. A job picks one by name.
 
+## AI Connections
+
+The **AI Connections** page of the dashboard keeps the providers of a project. Jobs use a connection by name, and the worker needs no provider settings of its own.
+
+1. Put the provider's key on the **Secrets** page.
+2. Create a connection: name, provider (`Anthropic`, `OpenAI`, `OpenAICompatible` or `Gemini`), default model and the name of that secret. An `OpenAICompatible` connection needs a base URL and may have no key.
+3. Name it in the job data: `"connection": "claude"`.
+
+- **Per project.** Only jobs of the project the connection was created in can use it. The name cannot change after creation.
+- **The key stays a secret.** The connection holds the name of the secret. The key is read when the job is sent to the worker, goes into that message only, and is never in the stored job data, the logs or an API response.
+- **Test** sends one short prompt to the provider, which may charge for it. Nothing else on the page calls the provider.
+- **Disabled** connections are refused: a job that names one fails before it is sent.
+- **Fallback.** When the project has no connection with that name, the worker uses its own `AiConfig:Providers` entry of that name, and fails the job when it has none. `connection` wins over `configName`.
+- **Permissions:** `AiConnectionManagement.List`, `.Create`, `.Update` (also needed to test) and `.Delete`. The key is sent to the connection's base URL, so whoever can create or change a connection can send any secret of the project to an address they choose. Grant these as carefully as `SecretManagement`.
+
+Only the job named `AiPromptJob` is given connection settings. An AI worker older than 2.0 ignores `connection` and uses its default configuration, so update the worker first.
+
 ## Worker Configuration
+
+The worker's own providers are the fallback for jobs without a connection.
 
 ```json
 {
@@ -88,6 +107,7 @@ To change the list, edit `Models` in the worker configuration and restart the wo
 
 | Property | Default | Description |
 |----------|---------|-------------|
+| `connection` | | AI connection of the project, or a provider configuration of that name on the worker |
 | `configName` | `DefaultConfigName` | Provider configuration to use |
 | `model` | provider's `DefaultModel` | Model name. Pick it from the list in the job form or type another. |
 | `systemPrompt` | | Instructions. Supports `{{variable}}` placeholders. |

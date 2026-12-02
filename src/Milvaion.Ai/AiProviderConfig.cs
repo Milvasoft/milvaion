@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Milvaion.Ai;
 
 /// <summary>
@@ -48,6 +50,7 @@ public class AiProviderConfig
     /// <summary>
     /// Whether the API can be called without a key: a local OpenAI-compatible server usually needs none.
     /// </summary>
+    [JsonIgnore]
     public bool AllowsMissingKey => Type is AiProviderType.OpenAI or AiProviderType.OpenAICompatible && !string.IsNullOrWhiteSpace(BaseUrl);
 }
 
