@@ -1,0 +1,18 @@
+# PostgreSQL only: the queue and the coordination state are in the database, the workers connect over HTTP.
+transport: postgres
+coordination: postgres
+
+externalDatabase:
+  host: postgres.example.internal
+  existingSecret: milvaion-external
+  existingSecretPasswordKey: db-password
+
+workerGateway:
+  existingSecret: milvaion-external
+  existingSecretKey: worker-gateway-api-key
+
+workers:
+  http:
+    enabled: true
+  maintenance:
+    enabled: true

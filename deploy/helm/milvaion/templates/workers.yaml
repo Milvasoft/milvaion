@@ -65,6 +65,7 @@ spec:
             - name: Worker__WorkerId
               value: {{ default (printf "%s-worker" $key) $w.workerId | quote }}
             {{- include "milvaion.env.transport" (dict "root" $ "prefix" "Worker") | trim | nindent 12 }}
+            {{- if not (include "milvaion.usesGateway" $) }}
             - name: Worker__Redis__ConnectionString
               value: {{ printf "%s:%s" (include "milvaion.redis.host" $) (include "milvaion.redis.port" $) | quote }}
             - name: Worker__Redis__Database
@@ -72,6 +73,7 @@ spec:
             {{- if include "milvaion.redis.authEnabled" $ }}
             - name: Worker__Redis__Password
               value: "$(MILVAION_REDIS_PASSWORD)"
+            {{- end }}
             {{- end }}
             - name: Worker__OfflineResilience__LocalStoragePath
               value: /app/worker_data
@@ -84,9 +86,11 @@ spec:
             - name: {{ . }}
               value: {{ include "milvaion.database.connectionString" (dict "root" $ "parameters" $w.databaseConnectionParameters) | quote }}
             {{- end }}
+            {{- if include "milvaion.usesRedis" $ }}
             {{- range $w.redisConnectionStringEnv }}
             - name: {{ . }}
               value: {{ include "milvaion.redis.connectionString" $ | quote }}
+            {{- end }}
             {{- end }}
             {{- with $w.extraEnv }}
             {{- tpl (toYaml .) $ | nindent 12 }}
@@ -96,7 +100,7 @@ spec:
             {{- tpl (toYaml .) $ | nindent 12 }}
           {{- end }}
           {{- /* The SDK rewrites /tmp/live every Worker:HealthCheck:IntervalSeconds (30s) while it is healthy, and
-                 keeps /tmp/ready only while the message broker and Redis are reachable. */}}
+                 keeps /tmp/ready only while the message broker and Redis, or the API's gateway, are reachable. */}}
           {{- if $w.startupProbe.enabled }}
           startupProbe:
             exec:
