@@ -1,0 +1,245 @@
+# Milvaion all-in-one: PostgreSQL, Redis, RabbitMQ, the API and the built-in workers.
+#
+#   docker compose -f all-in-one.yml up -d
+#   docker compose -f all-in-one.yml exec api cat /run/milvaion/root-password
+#
+# Every secret is generated on the first start and kept in Docker volumes. No password has a default.
+# Deleting the *secrets* volumes while keeping the data volumes locks the services out of their data.
+# The command worker runs shell commands and only starts with: --profile command
+
+name: milvaion-all-in-one
+
+x-secrets-script: &secrets-script
+  - |
+    set -eu
+    umask 077
+    master=/secrets/master
+    mkdir -p "$$master"
+    generate() { # name, command that prints the value
+      if [ ! -s "$$master/$$1" ]; then
+        sh -c "$$2" > "$$master/$$1.tmp"
+        mv "$$master/$$1.tmp" "$$master/$$1"
+      fi
+    }
+    hex='head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n"'
+    short='head -c 12 /dev/urandom | od -An -tx1 | tr -d " \n"'
+    key16='head -c 8 /dev/urandom | od -An -tx1 | tr -d " \n"'
+    b64='head -c 32 /dev/urandom | base64 | tr -d "\n"'
+    generate postgres "$$hex"
+    generate root "$$short"
+    generate jwt "$$hex"
+    generate apikey "$$hex"
+    generate encryption "$$b64"
+    generate file "$$key16"
+    generate redis "$$hex"
+    generate rabbitmq "$$hex"
+    value() { cat "$$master/$$1"; }
+    publish() { # file; content on stdin
+      cat > "$$1.tmp"
+      chmod 0444 "$$1.tmp"
+      mv -f "$$1.tmp" "$$1"
+    }
+    value postgres | publish /secrets/postgres/password
+    value redis | publish /secrets/redis/password
+    value rabbitmq | publish /secrets/rabbitmq/password
+    value root | publish /secrets/api/root-password
+    publish /secrets/api/api.env <<EOF
+    MILVAION_ROOT_PASSWORD='$$(value root)'
+    ConnectionStrings__DefaultConnectionString='Host=postgres;Port=5432;Database=MilvaionDb;Username=postgres;Password=$$(value postgres);Pooling=true;Maximum Pool Size=80;Command Timeout=30'
+    Milvasoft__Identity__Token__SymmetricPublicKey='$$(value jwt)'
+    MilvaionConfig__ApiKey__Secret='$$(value apikey)'
+    MilvaionConfig__Secrets__Database__EncryptionKey='$$(value encryption)'
+    Milvasoft__FileOperations__Json__EncryptionKey='$$(value file)'
+    MilvaionConfig__Redis__Password='$$(value redis)'
+    MilvaionConfig__RabbitMQ__Password='$$(value rabbitmq)'
+    Milvasoft__Caching__Redis__ConnectionString='redis:6379,password=$$(value redis)'
+    EOF
+    publish /secrets/worker/worker.env <<EOF
+    Worker__RabbitMQ__Password='$$(value rabbitmq)'
+    Worker__Redis__Password='$$(value redis)'
+    EOF
+    publish /secrets/worker-db/worker.env <<EOF
+    Worker__RabbitMQ__Password='$$(value rabbitmq)'
+    Worker__Redis__Password='$$(value redis)'
+    MaintenanceConfig__DatabaseConnectionString='Host=postgres;Port=5432;Database=MilvaionDb;Username=postgres;Password=$$(value postgres);Command Timeout=300'
+    MaintenanceConfig__RedisConnectionString='redis:6379,password=$$(value redis)'
+    Reporter__DatabaseConnectionString='Host=postgres;Port=5432;Database=MilvaionDb;Username=postgres;Password=$$(value postgres);Command Timeout=300'
+    EOF
+    chmod 0755 /secrets/postgres /secrets/redis /secrets/rabbitmq /secrets/api /secrets/worker /secrets/worker-db
+
+x-worker: &worker
+  depends_on:
+    api:
+      condition: service_started
+    rabbitmq:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  environment: &worker-environment
+    Worker__RabbitMQ__Host: rabbitmq
+    Worker__RabbitMQ__Port: "5672"
+    Worker__RabbitMQ__Username: milvaion
+    Worker__Redis__ConnectionString: redis:6379
+    Logging__Seq__Enabled: "false"
+  volumes:
+    - secrets_worker:/run/milvaion:ro
+  restart: unless-stopped
+  stop_grace_period: 60s
+
+services:
+  secrets:
+    image: postgres:16-alpine
+    entrypoint: ["sh", "-c"]
+    command: *secrets-script
+    network_mode: none
+    volumes:
+      - secrets_master:/secrets/master
+      - secrets_postgres:/secrets/postgres
+      - secrets_redis:/secrets/redis
+      - secrets_rabbitmq:/secrets/rabbitmq
+      - secrets_api:/secrets/api
+      - secrets_worker:/secrets/worker
+      - secrets_worker_db:/secrets/worker-db
+    restart: "no"
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: MilvaionDb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/milvaion/password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - secrets_postgres:/run/milvaion:ro
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d MilvaionDb"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    # The password goes through a file, not the command line, where every process on the host could read it.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        printf 'requirepass %s\nappendonly yes\ndir /data\n' "$$(cat /run/milvaion/password)" > /tmp/redis.conf
+        chmod 0644 /tmp/redis.conf
+        exec docker-entrypoint.sh redis-server /tmp/redis.conf
+    volumes:
+      - redis_data:/data
+      - secrets_redis:/run/milvaion:ro
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/milvaion/password)\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    # The data directory is named after the host.
+    hostname: rabbitmq
+    entrypoint: ["sh", "-c", "RABBITMQ_DEFAULT_PASS=\"$$(cat /run/milvaion/password)\"; export RABBITMQ_DEFAULT_PASS; exec docker-entrypoint.sh rabbitmq-server"]
+    environment:
+      RABBITMQ_DEFAULT_USER: milvaion
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - secrets_rabbitmq:/run/milvaion:ro
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  api:
+    image: milvasoft/milvaion-api:${MILVAION_VERSION:-2.0.0}
+    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/api.env; set +a; exec dotnet Milvaion.Api.dll"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5000
+      MILVA_ENV: prod
+      MilvaionConfig__Redis__ConnectionString: redis:6379
+      MilvaionConfig__RabbitMQ__Host: rabbitmq
+      MilvaionConfig__RabbitMQ__Port: "5672"
+      MilvaionConfig__RabbitMQ__Username: milvaion
+      MilvaionConfig__Logging__Seq__Enabled: "false"
+    ports:
+      # Loopback only. Put a TLS reverse proxy in front before opening it to a network.
+      - "${MILVAION_BIND:-127.0.0.1}:${MILVAION_PORT:-5000}:5000"
+    volumes:
+      - secrets_api:/run/milvaion:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  http-worker:
+    <<: *worker
+    image: milvasoft/milvaion-http-worker:${MILVAION_VERSION:-2.0.0}
+    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet HttpWorker.dll"]
+
+  sql-worker:
+    <<: *worker
+    image: milvasoft/milvaion-sql-worker:${MILVAION_VERSION:-2.0.0}
+    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet SqlWorker.dll"]
+
+  email-worker:
+    <<: *worker
+    image: milvasoft/milvaion-email-worker:${MILVAION_VERSION:-2.0.0}
+    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet EmailWorker.dll"]
+
+  ai-worker:
+    <<: *worker
+    image: milvasoft/milvaion-ai-worker:${MILVAION_VERSION:-2.0.0}
+    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet AiWorker.dll"]
+
+  maintenance-worker:
+    <<: *worker
+    image: milvasoft/milvaion-maintenance-worker:${MILVAION_VERSION:-2.0.0}
+    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet MilvaionMaintenanceWorker.dll"]
+    volumes:
+      - secrets_worker_db:/run/milvaion:ro
+
+  reporter-worker:
+    <<: *worker
+    image: milvasoft/milvaion-reporter-worker:${MILVAION_VERSION:-2.0.0}
+    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet ReporterWorker.dll"]
+    volumes:
+      - secrets_worker_db:/run/milvaion:ro
+
+  command-worker:
+    <<: *worker
+    image: milvasoft/milvaion-command-worker:${MILVAION_VERSION:-2.0.0}
+    entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet CommandWorker.dll"]
+    profiles: ["command"]
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+  secrets_master:
+  secrets_postgres:
+  secrets_redis:
+  secrets_rabbitmq:
+  secrets_api:
+  secrets_worker:
+  secrets_worker_db:
