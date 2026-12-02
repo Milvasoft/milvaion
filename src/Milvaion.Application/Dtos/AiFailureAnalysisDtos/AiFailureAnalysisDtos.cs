@@ -22,6 +22,18 @@ public class AiFailureAnalysisPreviewDto
 }
 
 /// <summary>
+/// What a summary would send, with the time range it covers.
+/// </summary>
+public class AiSummaryPreviewDto : AiFailureAnalysisPreviewDto
+{
+    /// <summary>Start of the logs (UTC). Send it back with the summary.</summary>
+    public DateTime Since { get; set; }
+
+    /// <summary>End of the logs (UTC). Send it back with the summary.</summary>
+    public DateTime Until { get; set; }
+}
+
+/// <summary>
 /// A connection that can be picked.
 /// </summary>
 public class AiConnectionOptionDto

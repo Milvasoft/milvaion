@@ -1474,6 +1474,17 @@
         <member name="P:Milvaion.Application.Dtos.AiFailureAnalysisDtos.AiFailureAnalysisPreviewDto.Connections">
             <summary>The connections that can be picked.</summary>
         </member>
+        <member name="T:Milvaion.Application.Dtos.AiFailureAnalysisDtos.AiSummaryPreviewDto">
+            <summary>
+            What a summary would send, with the time range it covers.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiFailureAnalysisDtos.AiSummaryPreviewDto.Since">
+            <summary>Start of the logs (UTC). Send it back with the summary.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiFailureAnalysisDtos.AiSummaryPreviewDto.Until">
+            <summary>End of the logs (UTC). Send it back with the summary.</summary>
+        </member>
         <member name="T:Milvaion.Application.Dtos.AiFailureAnalysisDtos.AiConnectionOptionDto">
             <summary>
             A connection that can be picked.
@@ -7013,6 +7024,16 @@
         <member name="M:Milvaion.Application.Features.ActivityLogs.GetActivityLogList.GetActivityLogListQueryValidator.#ctor">
             <inheritdoc cref="T:Milvaion.Application.Features.ActivityLogs.GetActivityLogList.GetActivityLogListQueryValidator"/>
         </member>
+        <member name="T:Milvaion.Application.Features.Ai.AiPreviews">
+            <summary>
+            Previews of what a call would send.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.AiPreviews.ToPreviewAsync(Milvaion.Application.Features.Ai.UntrustedDataPrompt,Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,System.Threading.CancellationToken)">
+            <summary>
+            The preview of <paramref name="prompt"/> with the connections of the current project that can be picked.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Ai.Assistant.AssistantPrompt">
             <summary>
             Instructions to the model.
@@ -7488,42 +7509,12 @@
         </member>
         <member name="T:Milvaion.Application.Features.Ai.FailureAnalysis.FailureAnalysisPrompt">
             <summary>
-            The text an analysis sends.
-            </summary>
-            <remarks>
-            Logs, results and job data are written by jobs and whoever feeds them, so they are treated as hostile: they go in as
-            delimited data, the model is told not to follow anything in them, and the call has no tools it could be talked into using.
-            </remarks>
-        </member>
-        <member name="M:Milvaion.Application.Features.Ai.FailureAnalysis.FailureAnalysisPrompt.#ctor(System.String,System.Boolean)">
-            <summary>
-            The text an analysis sends.
-            </summary>
-            <remarks>
-            Logs, results and job data are written by jobs and whoever feeds them, so they are treated as hostile: they go in as
-            delimited data, the model is told not to follow anything in them, and the call has no tools it could be talked into using.
-            </remarks>
-        </member>
-        <member name="F:Milvaion.Application.Features.Ai.FailureAnalysis.FailureAnalysisPrompt.Instructions">
-            <summary>
-            Instructions to the model.
+            What an analysis asks.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Features.Ai.FailureAnalysis.FailureAnalysisPrompt.Build(System.Collections.Generic.IReadOnlyList{System.ValueTuple{System.String,System.String,System.Int32,System.Boolean}})">
             <summary>
-            Builds the message. Sections must already be masked: cutting one off first could leave part of a secret that no longer
-            matches.
-            </summary>
-            <param name="sections">Name, text, longest length, and whether the end of the text matters more than its start.</param>
-        </member>
-        <member name="P:Milvaion.Application.Features.Ai.FailureAnalysis.FailureAnalysisPrompt.Hash">
-            <summary>
-            Identifies what is sent.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Features.Ai.FailureAnalysis.FailureAnalysisPrompt.Boundary(System.Collections.Generic.List{System.ValueTuple{System.String,System.String}})">
-            <summary>
-            Derived from the data, so the same data gives the same text, and data cannot contain its own id to fake the end of a block.
+            Builds the text from masked sections.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Features.Ai.FailureAnalysis.FailureAnalysisSource">
@@ -7610,6 +7601,158 @@
         <member name="M:Milvaion.Application.Features.Ai.ProjectSecretMasking.Mask(System.String)">
             <summary>
             <paramref name="text"/> with known secret values replaced by their names.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Summaries.AiSummaryKind">
+            <summary>
+            What to summarize.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Ai.Summaries.AiSummaryKind.Logs">
+            <summary>Log lines of a time range.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Ai.Summaries.AiSummaryKind.Report">
+            <summary>A metric report.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Summaries.AiSummaryRequest">
+            <summary>
+            What to summarize, with the filters of the page it is asked from.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Summaries.AiSummaryRequest.Kind">
+            <summary>Logs or a report.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Summaries.AiSummaryRequest.ReportId">
+            <summary>The report.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Summaries.AiSummaryRequest.JobId">
+            <summary>Only logs of this job.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Summaries.AiSummaryRequest.Level">
+            <summary>Only logs of this level.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Summaries.AiSummaryRequest.SearchTerm">
+            <summary>Only logs with this text.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Summaries.AiSummaryRequest.Since">
+            <summary>Start of the logs (UTC). A day before the end when empty.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Summaries.AiSummaryRequest.Until">
+            <summary>End of the logs (UTC). Half a minute ago when empty, so that lines still on their way do not change it.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Summaries.AiSummaryRequestValidator`1">
+            <summary>
+            Validations shared by the preview and the summary.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Summaries.AiSummaryRequestValidator`1.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Ai.Summaries.AiSummaryRequestValidator`1"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Summaries.PreviewSummaryQuery">
+            <summary>
+            Shows what a summary would send. Sends nothing.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Summaries.PreviewSummaryQueryValidator">
+            <summary>
+            Preview validations.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Summaries.PreviewSummaryQueryHandler">
+            <summary>
+            Handles the preview.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Summaries.PreviewSummaryQueryHandler.#ctor(Milvaion.Application.Features.Ai.Summaries.SummarySource,Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Handles the preview.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Summaries.PreviewSummaryQueryHandler.Handle(Milvaion.Application.Features.Ai.Summaries.PreviewSummaryQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Summaries.SummarizeCommand">
+            <summary>
+            Sends the previewed data to the connection the user picked and returns the summary.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Summaries.SummarizeCommand.ConnectionId">
+            <summary>Id of the connection to use.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.Summaries.SummarizeCommand.PreviewHash">
+            <summary>Hash of the preview the user saw.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Summaries.SummarizeCommandValidator">
+            <summary>
+            Summary validations.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Summaries.SummarizeCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Ai.Summaries.SummarizeCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Summaries.SummarizeCommandHandler">
+            <summary>
+            Handles the summary.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Summaries.SummarizeCommandHandler.#ctor(Milvaion.Application.Features.Ai.Summaries.SummarySource,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.AiConnection},Milvaion.Application.Interfaces.Ai.IAiConnectionClient,Milvaion.Application.Interfaces.Secrets.ISecretMasker,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Handles the summary.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Summaries.SummarizeCommandHandler.Handle(Milvaion.Application.Features.Ai.Summaries.SummarizeCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.Summaries.SummarySource">
+            <summary>
+            Collects and masks what is to be summarized, through the queries the pages use.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Summaries.SummarySource.#ctor(MediatR.ISender,Milvaion.Application.Features.Ai.ProjectSecretMasking,Milvaion.Application.Interfaces.IProjectContext)">
+            <summary>
+            Collects and masks what is to be summarized, through the queries the pages use.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Summaries.SummarySource.CollectAsync(Milvaion.Application.Features.Ai.Summaries.AiSummaryRequest,System.Threading.CancellationToken)">
+            <summary>
+            The text to send, or null when there is nothing to summarize.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Ai.UntrustedDataPrompt">
+            <summary>
+            The text of a call about data of a project.
+            </summary>
+            <remarks>
+            Logs, results and job data are written by jobs and whoever feeds them, so they are treated as hostile: they go in as
+            delimited data, the model is told not to follow anything in them, and the call has no tools it could be talked into using.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.UntrustedDataPrompt.#ctor(System.String,System.String,System.Boolean)">
+            <summary>
+            The text of a call about data of a project.
+            </summary>
+            <remarks>
+            Logs, results and job data are written by jobs and whoever feeds them, so they are treated as hostile: they go in as
+            delimited data, the model is told not to follow anything in them, and the call has no tools it could be talked into using.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.UntrustedDataPrompt.Build(System.String,System.String,System.Collections.Generic.IReadOnlyList{System.ValueTuple{System.String,System.String,System.Int32,System.Boolean}})">
+            <summary>
+            Builds the message. Sections must already be masked: cutting one off first could leave part of a secret that no longer
+            matches.
+            </summary>
+            <param name="task">What the model should do.</param>
+            <param name="question">The question at the end.</param>
+            <param name="sections">Name, text, longest length, and whether the end of the text matters more than its start.</param>
+        </member>
+        <member name="P:Milvaion.Application.Features.Ai.UntrustedDataPrompt.Hash">
+            <summary>
+            Identifies what is sent.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.UntrustedDataPrompt.Boundary(System.Collections.Generic.List{System.ValueTuple{System.String,System.String}})">
+            <summary>
+            Derived from the data, so the same data gives the same text, and data cannot contain its own id to fake the end of a block.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Features.Ai.Usage.AiCost">

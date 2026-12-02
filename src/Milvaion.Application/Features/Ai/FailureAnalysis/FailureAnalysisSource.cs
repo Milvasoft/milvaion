@@ -112,5 +112,5 @@ public sealed record FailureAnalysisData
     public Guid? WorkflowStepId { get; init; }
 
     /// <summary>The text to send, or null when the execution did not fail.</summary>
-    public FailureAnalysisPrompt Prompt { get; init; }
+    public UntrustedDataPrompt Prompt { get; init; }
 }

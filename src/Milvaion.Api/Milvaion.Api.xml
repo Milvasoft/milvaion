@@ -767,6 +767,26 @@
             Sends the previewed data to the picked connection. The provider may charge for it.
             </summary>
         </member>
+        <member name="T:Milvaion.Api.Controllers.AiSummariesController">
+            <summary>
+            AI summaries of logs and reports. Also needs the permission to see them.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiSummariesController.#ctor(MediatR.IMediator)">
+            <summary>
+            AI summaries of logs and reports. Also needs the permission to see them.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiSummariesController.PreviewAsync(Milvaion.Application.Features.Ai.Summaries.PreviewSummaryQuery,System.Threading.CancellationToken)">
+            <summary>
+            Shows what a summary would send, word for word. Sends nothing.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiSummariesController.SummarizeAsync(Milvaion.Application.Features.Ai.Summaries.SummarizeCommand,System.Threading.CancellationToken)">
+            <summary>
+            Sends the previewed data to the picked connection. The provider may charge for it.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.AiUsageController">
             <summary>
             AI usage endpoints.

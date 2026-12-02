@@ -79,7 +79,7 @@ public record AnalyzeFailureCommandHandler(FailureAnalysisSource Source,
         try
         {
             var completion = await AiConnectionClient.CompleteAsync(connection,
-                                                                    new AiCompletionRequest { SystemPrompt = FailureAnalysisPrompt.Instructions, Prompt = data.Prompt.Prompt, MaxTokens = _maxTokens },
+                                                                    new AiCompletionRequest { SystemPrompt = data.Prompt.Instructions, Prompt = data.Prompt.Prompt, MaxTokens = _maxTokens },
                                                                     new AiCallContext
                                                                     {
                                                                         Operation = "failure-analysis",

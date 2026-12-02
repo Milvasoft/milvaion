@@ -1,6 +1,5 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 using Milvaion.Application.Dtos.AiFailureAnalysisDtos;
 using Milvaion.Application.Features.Ai.Connections;
 using Milvasoft.Components.CQRS.Query;
@@ -49,21 +48,6 @@ public class PreviewFailureAnalysisQueryHandler(FailureAnalysisSource source, IM
         if (data.Prompt is null)
             return Response<AiFailureAnalysisPreviewDto>.Error(default, NotFailedMessage);
 
-        var connections = await dbContextAccessor.GetDbContext()
-                                                 .Set<AiConnection>()
-                                                 .AsNoTracking()
-                                                 .Where(c => c.IsEnabled)
-                                                 .OrderBy(c => c.Name)
-                                                 .Select(c => new AiConnectionOptionDto { Id = c.Id, Name = c.Name, Provider = c.Provider, DefaultModel = c.DefaultModel })
-                                                 .ToListAsync(cancellationToken);
-
-        return Response<AiFailureAnalysisPreviewDto>.Success(new AiFailureAnalysisPreviewDto
-        {
-            SystemPrompt = FailureAnalysisPrompt.Instructions,
-            Prompt = data.Prompt.Prompt,
-            Hash = data.Prompt.Hash,
-            Truncated = data.Prompt.Truncated,
-            Connections = connections
-        });
+        return Response<AiFailureAnalysisPreviewDto>.Success(await data.Prompt.ToPreviewAsync(dbContextAccessor, cancellationToken));
     }
 }

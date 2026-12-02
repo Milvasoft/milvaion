@@ -8,6 +8,7 @@ using Milvaion.Ai;
 using Milvaion.Application;
 using Milvaion.Application.Features.Ai;
 using Milvaion.Application.Features.Ai.FailureAnalysis;
+using Milvaion.Application.Features.Ai.Summaries;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces.Messaging;
@@ -202,6 +203,7 @@ public static class InfraServiceCollectionExtensions
         services.AddOptions<AssistantOptions>().Bind(configuration.GetSection(AssistantOptions.SectionKey));
         services.AddScoped<ProjectSecretMasking>();
         services.AddScoped<FailureAnalysisSource>();
+        services.AddScoped<SummarySource>();
         services.AddScoped<IAssistantService, AssistantService>();
 
         services.AddSecretReferences(configuration)

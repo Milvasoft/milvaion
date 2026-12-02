@@ -10,6 +10,7 @@ import { formatDateTime, formatDateShort } from '../../utils/dateUtils'
 import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
 import Select from '../../components/Select'
+import AiSummary from '../../components/AiSummary'
 
 function WorkerThroughputReport() {
   const navigate = useNavigate()
@@ -209,6 +210,8 @@ function WorkerThroughputReport() {
           {renderChart()}
         </>
       )}
+
+      {selectedReport && <AiSummary key={selectedReport.id} reportId={selectedReport.id} />}
 
       <Modal {...modalProps} />
     </div>

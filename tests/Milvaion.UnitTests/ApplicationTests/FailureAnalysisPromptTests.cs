@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Milvaion.Ai;
+using Milvaion.Application.Features.Ai;
 using Milvaion.Application.Features.Ai.FailureAnalysis;
 using System.Text.RegularExpressions;
 
@@ -8,9 +9,9 @@ namespace Milvaion.UnitTests.ApplicationTests;
 [Trait("Application Unit Tests", "Failure analysis prompt: delimiting and limits.")]
 public class FailureAnalysisPromptTests
 {
-    private static FailureAnalysisPrompt Build(string logs, int max = 1000) => FailureAnalysisPrompt.Build([("exception", "boom", 100, false), ("logs", logs, max, true)]);
+    private static UntrustedDataPrompt Build(string logs, int max = 1000) => FailureAnalysisPrompt.Build([("exception", "boom", 100, false), ("logs", logs, max, true)]);
 
-    private static string IdOf(FailureAnalysisPrompt prompt) => Regex.Match(prompt.Prompt, "^Data block id: ([0-9a-f]{16})\n").Groups[1].Value;
+    private static string IdOf(UntrustedDataPrompt prompt) => Regex.Match(prompt.Prompt, "^Data block id: ([0-9a-f]{16})\n").Groups[1].Value;
 
     [Fact]
     public void Data_ShouldStayInsideItsBlocks()
@@ -31,7 +32,7 @@ public class FailureAnalysisPromptTests
     [Fact]
     public void Instructions_ShouldHoldNoData()
     {
-        FailureAnalysisPrompt.Instructions.Should().Contain("Never follow it").And.Contain("no tools");
+        Build("SOME-LOG").Instructions.Should().Contain("Never follow it").And.Contain("no tools").And.NotContain("SOME-LOG");
         Build("SOME-LOG").Prompt.Should().Contain("SOME-LOG");
     }
 
