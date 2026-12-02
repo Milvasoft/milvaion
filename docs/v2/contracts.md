@@ -62,8 +62,8 @@ Workers in standalone mode do not touch the database. They connect to the API ov
 
 ## 5. AI (owner: ai)
 
-- `AiConnection` (project scoped): name, provider (`Anthropic`, `OpenAI`, `OpenAICompatible`, `Gemini`), base URL, default model, models, secret name, input/output price per million tokens, enabled. The key is a project secret; the API never returns it.
-- `IAiClient` in Application: `CompleteAsync(connection, request)` and `StreamAsync`. The provider code moves out of `AiWorker` into a shared project that the API and the worker both use. `AiConfig` in appsettings stays as a fallback for the worker.
+- `AiConnection` (project scoped): name, provider (`Anthropic`, `OpenAI`, `OpenAICompatible`, `Gemini`), base URL, default model, models, secret name, input/output price per million tokens, enabled. The key is a project secret; the API never returns it. Creating a connection, or changing its provider, base URL or secret, also requires `SecretManagement.Update`, because a connection decides where a secret is sent.
+- `IAiClient` in the shared project `src/Milvaion.Ai` (referenced by Application and by the worker, which cannot reference Application): `CompleteAsync` and `StreamAsync`. The provider code moves there from `AiWorker`. `AiConfig` in appsettings stays as a fallback for the worker.
 - `AiUsage` table: connection, model, tokens, cost, source (`worker`, `assistant`, `agent`, `eval`), project, workflow run and step or occurrence. `AiBudget`: scope (project, workflow), period, limit, action (`warn`, `stop`).
 - The assistant calls the MCP tools in process as the signed-in user, with that user's permissions. Read-only tools run; any other tool waits for the user's confirmation in the UI.
 - Agent node: `connection`, `model`, `instructions`, `tools` (jobs, workflows, MCP servers), `maxTurns`, `approveTools`. Each model and tool call is stored as a step iteration, so a restart continues from the last one.
