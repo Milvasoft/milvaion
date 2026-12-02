@@ -21,6 +21,13 @@ public class AiJobData
     public const string ModelsKey = "AiConfig:Models";
 
     /// <summary>
+    /// Name of an AI connection of the job's project (the dashboard's AI Connections page). Without such a connection the
+    /// worker's AiConfig:Providers entry of that name is used. Wins over ConfigName.
+    /// </summary>
+    [Description("AI connection from the dashboard's AI Connections page. Falls back to the worker configuration of that name")]
+    public string Connection { get; set; }
+
+    /// <summary>
     /// Provider configuration alias from the worker's AiConfig:Providers. Uses the default when empty.
     /// </summary>
     [Description("AI provider configuration (configured in the worker's appsettings.json)")]

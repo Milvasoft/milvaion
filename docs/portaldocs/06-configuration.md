@@ -179,7 +179,7 @@ never publishes to and silently stops honouring cancellations.
 
 #### PostgreSQL transport
 
-With `Transport:Type` set to `Postgres`, messages are kept in a queue table of the application database and no broker is needed. The `MilvaionConfig:RabbitMQ` and `MilvaionConfig:Kafka` sections are ignored. Workers never connect to the database: they use the [worker gateway](36-worker-gateway.md). RabbitMQ and Kafka workers cannot receive jobs on this transport.
+With `Transport:Type` set to `Postgres`, messages are kept in a queue table of the application database and no broker is needed. The `MilvaionConfig:RabbitMQ` and `MilvaionConfig:Kafka` sections are ignored. Workers never connect to the database: they use the [worker gateway](37-worker-gateway.md). RabbitMQ and Kafka workers cannot receive jobs on this transport.
 
 | Setting | Default | Description |
 |---------|---------|-------------|

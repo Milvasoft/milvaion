@@ -10,6 +10,7 @@ import { formatDateTime, formatDateShort } from '../../utils/dateUtils'
 import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
 import Select from '../../components/Select'
+import AiSummary from '../../components/AiSummary'
 
 const COLORS = ['#802020', '#f59e0b', '#f97316', '#fbbf24', '#fcd34d', '#fde047', '#facc15', '#a3e635', '#86efac', '#6ee7b7']
 
@@ -222,6 +223,8 @@ function TopSlowJobsReport() {
           {renderChart()}
         </>
       )}
+
+      {selectedReport && <AiSummary key={selectedReport.id} reportId={selectedReport.id} />}
 
       <Modal {...modalProps} />
     </div>

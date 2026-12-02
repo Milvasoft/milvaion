@@ -18,7 +18,7 @@ Two files in `deploy/compose` start Milvaion without any configuration. Each is 
 
 | File | Services |
 |------|----------|
-| `standalone.yml` | PostgreSQL and the API. Workers connect over HTTP, see [Worker Gateway](36-worker-gateway.md) |
+| `standalone.yml` | PostgreSQL and the API. Workers connect over HTTP, see [Worker Gateway](37-worker-gateway.md) |
 | `all-in-one.yml` | PostgreSQL, Redis, RabbitMQ, the API and the built-in workers. The command worker runs shell commands and only starts with `--profile command` |
 
 ```bash

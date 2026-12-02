@@ -1,0 +1,35 @@
+/* AI connections page. The table and form modal come from RoleList.css, banners from SecretList.css. */
+
+.ai-connection-list .ai-connection-form-modal {
+  max-width: 620px;
+}
+
+.ai-connection-list .ai-connection-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.ai-connection-list .ai-connection-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.ai-connection-list .ai-connection-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent-color);
+}
+
+.ai-connection-list .ai-connection-disabled {
+  color: var(--warning-color);
+}
+
+@media (max-width: 640px) {
+  .ai-connection-list .ai-connection-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

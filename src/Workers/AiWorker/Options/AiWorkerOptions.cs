@@ -1,3 +1,5 @@
+using Milvaion.Ai;
+
 namespace AiWorker.Options;
 
 /// <summary>
@@ -49,65 +51,4 @@ public class AiWorkerOptions
 
         return resolvedName == null ? null : Providers[resolvedName];
     }
-}
-
-/// <summary>
-/// One AI provider account.
-/// </summary>
-public class AiProviderConfig
-{
-    /// <summary>
-    /// Which API this configuration talks to.
-    /// </summary>
-    public AiProviderType Type { get; set; }
-
-    /// <summary>
-    /// API key. Prefer an environment variable (AiConfig__Providers__Claude__ApiKey) over writing it into appsettings.json.
-    /// </summary>
-    public string ApiKey { get; set; }
-
-    /// <summary>
-    /// Optional endpoint override. For <see cref="AiProviderType.OpenAI"/> this points the worker at any OpenAI-compatible API
-    /// (Azure OpenAI, OpenRouter, Groq, DeepSeek, a local Ollama at http://ollama:11434/v1, ...).
-    /// </summary>
-    public string BaseUrl { get; set; }
-
-    /// <summary>
-    /// Model used when job data does not name one.
-    /// </summary>
-    public string DefaultModel { get; set; }
-
-    /// <summary>
-    /// Models offered as choices in the dashboard's job form. A job that picks one of them without naming a configuration
-    /// runs on this configuration. Jobs may still name any other model the provider accepts.
-    /// </summary>
-    public List<string> Models { get; set; } = [];
-
-    /// <summary>
-    /// DefaultModel followed by Models, without blanks or duplicates.
-    /// </summary>
-    public IEnumerable<string> GetModels() => new[] { DefaultModel }.Concat(Models ?? [])
-                                                                     .Where(m => !string.IsNullOrWhiteSpace(m))
-                                                                     .Select(m => m.Trim())
-                                                                     .Distinct(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// Request timeout in seconds.
-    /// </summary>
-    public int TimeoutSeconds { get; set; } = 300;
-}
-
-/// <summary>
-/// Supported provider APIs.
-/// </summary>
-public enum AiProviderType
-{
-    /// <summary>Anthropic Claude (Messages API).</summary>
-    Anthropic,
-
-    /// <summary>OpenAI Chat Completions, and any OpenAI-compatible endpoint through <see cref="AiProviderConfig.BaseUrl"/>.</summary>
-    OpenAI,
-
-    /// <summary>Google Gemini (Generative Language API).</summary>
-    Gemini
 }

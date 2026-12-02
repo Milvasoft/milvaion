@@ -122,29 +122,37 @@ public class DatabaseMigratorTests(CustomWebApplicationFactory factory, ITestOut
         var migrator = new DatabaseMigrator(_serviceProvider);
         var permissionManager = _serviceProvider.GetRequiredService<Application.Interfaces.IPermissionManager>();
 
+        // Act - Call InitDatabase which checks for initial migration SQL file
+        Milvasoft.Components.Rest.MilvaResponse.Response<string> result;
+
         try
         {
-            // Act - Call InitDatabase which checks for initial migration SQL file
-            var result = await migrator.InitDatabaseAsync(permissionManager);
-
-            // Assert - Should return error since initial migration file may not exist
-            // or migration is already completed
-            result.Should().NotBeNull();
+            result = await migrator.InitDatabaseAsync(permissionManager);
         }
         finally
         {
-            // A successful initialization installs the seed protection triggers. The database is shared by the collection, and
-            // resetting it between tests empties tables but keeps triggers, so every later test that seeds would fail.
+            // The database is shared by the collection: left in place, the seed protection triggers reject the seeding of every later test.
             await GetDbContext().Database.ExecuteSqlRawAsync("""
                 DO $$
-                DECLARE r RECORD;
+                DECLARE
+                    r RECORD;
                 BEGIN
-                    FOR r IN SELECT tgrelid::regclass AS table_name FROM pg_trigger WHERE tgname = 'prevent_seed_modification_trigger' LOOP
-                        EXECUTE format('DROP TRIGGER prevent_seed_modification_trigger ON %s', r.table_name);
+                    FOR r IN (
+                        SELECT c.relname
+                        FROM pg_trigger t
+                        JOIN pg_class c ON c.oid = t.tgrelid
+                        JOIN pg_namespace n ON n.oid = c.relnamespace
+                        WHERE n.nspname = 'public' AND t.tgname = 'prevent_seed_modification_trigger'
+                    ) LOOP
+                        EXECUTE format('DROP TRIGGER prevent_seed_modification_trigger ON %I;', r.relname);
                     END LOOP;
                 END $$;
                 """);
         }
+
+        // Assert - Should return error since initial migration file may not exist
+        // or migration is already completed
+        result.Should().NotBeNull();
     }
 
     [Fact]

@@ -1283,6 +1283,24 @@ Maksimum dosya boyutu:
   <data name="IdentityProviderInvalidIssuers" xml:space="preserve">
     <value>Geçerli issuer değerlerinin her biri tam bir web adresi olmalıdır.</value>
   </data>
+  <data name="PG.AiConnectionManagement" xml:space="preserve">
+    <value>Yapay zeka bağlantısı yönetimi yetkileri</value>
+  </data>
+  <data name="Global.AiConnection" xml:space="preserve">
+    <value>Yapay Zeka Bağlantısı</value>
+  </data>
+  <data name="PG.AiBudgetManagement" xml:space="preserve">
+    <value>Yapay zeka kullanım ve bütçe yetkileri</value>
+  </data>
+  <data name="Global.AiBudget" xml:space="preserve">
+    <value>Yapay Zeka Bütçesi</value>
+  </data>
+  <data name="PG.AiAssistantManagement" xml:space="preserve">
+    <value>Yapay zeka asistanı yetkileri</value>
+  </data>
+  <data name="Global.AiUsage" xml:space="preserve">
+    <value>Yapay Zeka Kullanımı</value>
+  </data>
   <data name="PG.WorkerGateway" xml:space="preserve">
     <value>Worker ağ geçidi yetkileri</value>
   </data>

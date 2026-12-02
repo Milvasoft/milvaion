@@ -10,6 +10,7 @@ import Modal from '../../components/Modal'
 import { SkeletonDetail } from '../../components/Skeleton'
 import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import FailureAnalysis from './FailureAnalysis'
 import './OccurrenceDetail.css'
 import './OccurrenceView.css'
 
@@ -906,6 +907,10 @@ const { modalProps, showModal } = useModal()
               <pre className="ox-exception">{occurrence.exception}</pre>
             )}
           </section>
+
+          {(occurrence.status === 3 || occurrence.status === 5 || occurrence.status === 6) && (
+            <FailureAnalysis key={occurrence.id} occurrenceId={occurrence.id} />
+          )}
 
           <section className="ox-card">
             <div className="ox-card-head">

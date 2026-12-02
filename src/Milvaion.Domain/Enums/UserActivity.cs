@@ -54,5 +54,13 @@ public enum UserActivity : byte
     UpdateNotificationChannel,
     DeleteNotificationChannel,
     TestNotificationChannel,
+    CreateAiConnection,
+    UpdateAiConnection,
+    DeleteAiConnection,
+    CreateAiBudget,
+    UpdateAiBudget,
+    DeleteAiBudget,
+    AnalyzeFailureWithAi,
+    SummarizeWithAi,
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
