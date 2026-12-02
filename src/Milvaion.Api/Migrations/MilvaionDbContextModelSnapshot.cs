@@ -793,6 +793,10 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("DeletionDate")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<string>("ExternalOwner")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
                 b.Property<bool>("IsDeleted")
                     .HasColumnType("boolean");
 

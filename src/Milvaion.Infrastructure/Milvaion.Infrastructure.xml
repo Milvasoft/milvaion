@@ -734,7 +734,7 @@
             Represents a failed occurrence for alert notification.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.StatusTrackerService.FailedOccurrenceInfo.#ctor(System.Guid,System.String,System.Guid,System.String)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.StatusTrackerService.FailedOccurrenceInfo.#ctor(System.Int32,System.Guid,System.String,System.Guid,System.String)">
             <summary>
             Represents a failed occurrence for alert notification.
             </summary>
@@ -1205,7 +1205,8 @@
         </member>
         <member name="M:Milvaion.Infrastructure.InfraServiceCollectionExtensions.AddWebhookClient(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String)">
             <summary>
-            Adds the HTTP client of a channel: short timeout, no redirects, limited answer size. The addresses carry keys, so
+            Adds the HTTP clients of a channel: short timeout, no redirects, limited answer size, no link-local addresses, and
+            for channels of a project no private ones. The addresses carry keys, so
             the requests are kept out of the HttpClient logs.
             </summary>
         </member>
@@ -1985,7 +1986,12 @@
             The routes of the alert plus the panel, which shows every enabled alert.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Alerting.AlertNotifier.SendToPanelChannelAsync(System.String,Milvaion.Domain.Enums.AlertType,Milvaion.Application.Dtos.AlertingDtos.AlertPayload,System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.Services.Alerting.AlertNotifier.GetPanelChannelsAsync(System.Collections.Generic.List{System.String},System.Nullable{System.Int32},System.Threading.CancellationToken)">
+            <summary>
+            The panel channels for the alert. Without the database the others still deliver.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Alerting.AlertNotifier.SendToPanelChannelAsync(Milvaion.Application.Interfaces.INotificationChannel,Milvaion.Domain.Enums.AlertType,Milvaion.Application.Dtos.AlertingDtos.AlertPayload,System.Threading.CancellationToken)">
             <summary>
             Sends through a channel added in the panel.
             </summary>
@@ -2416,8 +2422,8 @@
         <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.IsFresh(Milvaion.Infrastructure.Services.ExternalIdentityService.CachedIdentity,System.String)">
             <summary>A cached entry is usable only if it carries claims and was built for the same provider role set.</summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.ComputeRolesHash(System.Collections.Generic.IReadOnlyCollection{System.String})">
-            <summary>Order-insensitive fingerprint of the provider's role names, used to detect membership changes.</summary>
+        <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.ComputeRolesHash(Milvaion.Application.Interfaces.ExternalIdentityDescriptor)">
+            <summary>Order-insensitive fingerprint of what decides the roles, used to detect membership changes.</summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.ResolveAndBuildClaimsAsync(Milvaion.Application.Interfaces.ExternalIdentityDescriptor,System.Threading.CancellationToken)">
             <inheritdoc/>
@@ -2440,11 +2446,11 @@
             name that matches nothing grants nothing.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.EnsureRolesAsync(System.Collections.Generic.IReadOnlyCollection{System.String},Milvaion.Domain.Enums.ExternalProvider,System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.EnsureRolesAsync(Milvaion.Application.Interfaces.ExternalIdentityDescriptor,System.Threading.CancellationToken)">
             <summary>
             Loads the provider's roles with their permissions, creating any that do not exist yet (with an
             empty permission set for an admin to fill in). Only roles owned by this provider can match: a group
-            named after a local role, or after one mirrored from another provider, is dropped instead of inheriting it.
+            named after a local role, or after one mirrored from another provider, also of the same kind, is dropped instead of inheriting it.
             </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.ExternalIdentityService.CachedIdentity">
@@ -3073,14 +3079,15 @@
             Builds the channel for the settings of a panel channel. The types that exist as alert channels use those.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelFactory.#ctor(System.Net.Http.IHttpClientFactory,System.Lazy{Milvasoft.Core.Abstractions.IMilvaLogger})">
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelFactory.#ctor(System.Net.Http.IHttpClientFactory,System.Lazy{Milvasoft.Core.Abstractions.IMilvaLogger},Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AlertingOptions})">
             <summary>
             Builds the channel for the settings of a panel channel. The types that exist as alert channels use those.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelFactory.Create(Milvaion.Domain.Enums.NotificationChannelType,System.String,Milvaion.Application.Utils.Models.Options.NotificationChannelSettings)">
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelFactory.Create(Milvaion.Domain.Enums.NotificationChannelType,System.String,Milvaion.Application.Utils.Models.Options.NotificationChannelSettings,System.Nullable{System.Int32})">
             <summary>
-            Builds the channel.
+            Builds the channel. One that a project manages itself does not reach private addresses, unless the configuration
+            allows it: its managers are not trusted with the network the server is in.
             </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry">
@@ -3095,7 +3102,64 @@
         <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry.FindAsync(System.String,System.Nullable{System.Int32},System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry.GetForAlertAsync(System.Collections.Generic.IReadOnlyCollection{System.String},System.Nullable{System.Int32},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry.LoadAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Notifications.OutboundAddressGuard">
+            <summary>
+            Decides which addresses a request that a user configured may go to. The check is made on the address that is connected
+            to, not on the name, so a name that resolves differently a moment later does not get around it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.OutboundAddressGuard.IsBlocked(System.Net.IPAddress,System.Boolean)">
+            <summary>
+            True for an address that must not be contacted. Link-local addresses, where cloud metadata services live, always;
+            loopback and private ones unless <paramref name="allowPrivate"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.OutboundAddressGuard.ResolveAsync(System.String,System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            The addresses of <paramref name="host"/> that may be contacted.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.OutboundAddressGuard.CreateHandler(System.Boolean)">
+            <summary>
+            A handler that connects only to addresses that may be contacted, and follows no redirects.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Notifications.ProjectHttpClientFactory">
+            <summary>
+            Hands out the HTTP clients that do not reach private addresses, for channels a project manages itself.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.ProjectHttpClientFactory.#ctor(System.Net.Http.IHttpClientFactory)">
+            <summary>
+            Hands out the HTTP clients that do not reach private addresses, for channels a project manages itself.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Notifications.ProjectHttpClientFactory.Suffix">
+            <summary>Added to the name of a channel's HTTP client.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.ProjectHttpClientFactory.CreateClient(System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Notifications.HostCheckedChannel">
+            <summary>
+            Sends through a channel only while its host is not a private address. For channels that do not use HTTP.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.HostCheckedChannel.#ctor(Milvaion.Application.Interfaces.INotificationChannel,System.String)">
+            <summary>
+            Sends through a channel only while its host is not a private address. For channels that do not use HTTP.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Notifications.HostCheckedChannel.Name">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.HostCheckedChannel.SendAsync(Milvaion.Application.Interfaces.NotificationMessage,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Notifications.TelegramNotificationChannel">
