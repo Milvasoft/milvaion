@@ -2,9 +2,9 @@ name: CI - Build & Test
 
 on:
   push:
-    branches: [ master, develop ]
+    branches: [ master, develop, v2 ]
   pull_request:
-    branches: [ master, develop ]
+    branches: [ master, develop, v2 ]
   workflow_dispatch:
 
 permissions:
