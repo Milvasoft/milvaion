@@ -16,6 +16,9 @@ public sealed record StepDataMapping(string StepRef, string SourcePath, string T
     /// </summary>
     public const string WholeResult = "*";
 
+    // A JsonObject with a repeated property throws when it is first read. Treat such text as not being JSON.
+    private static readonly JsonDocumentOptions _documentOptions = new() { AllowDuplicateProperties = false };
+
     /// <summary>
     /// Parses a step's data mappings.
     /// </summary>
@@ -119,7 +122,7 @@ public sealed record StepDataMapping(string StepRef, string SourcePath, string T
 
         try
         {
-            json = JsonNode.Parse(result);
+            json = JsonNode.Parse(result, documentOptions: _documentOptions);
         }
         catch (JsonException)
         {
@@ -144,7 +147,7 @@ public sealed record StepDataMapping(string StepRef, string SourcePath, string T
 
         try
         {
-            return JsonNode.Parse(jobData) switch
+            return JsonNode.Parse(jobData, documentOptions: _documentOptions) switch
             {
                 null => [],
                 JsonObject obj => obj,

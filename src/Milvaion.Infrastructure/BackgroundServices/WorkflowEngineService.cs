@@ -323,7 +323,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 {
                     jobData = StepDataMapping.Apply(jobData, stepDef.DataMappings, GetUpstreamTasks(stepDef.Id, runSteps, runEdges), MapByStep(run.StepOccurrences));
                 }
-                catch (FormatException ex)
+                // InvalidOperationException: text in the result that is not valid Unicode.
+                catch (Exception ex) when (ex is FormatException or InvalidOperationException)
                 {
                     occurrence.JobName ??= job.JobNameInWorker;
                     FailBeforeDispatch(occurrence, ex.Message);

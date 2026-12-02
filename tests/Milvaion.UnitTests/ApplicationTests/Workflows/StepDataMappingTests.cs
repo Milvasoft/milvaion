@@ -58,6 +58,8 @@ public class StepDataMappingTests
     [InlineData("{\"ID:x\":\"v\"}", null, null)]
     [InlineData("{\"ID:x\":\"v\"}", "{\"x\":1}", "[1]")]
     [InlineData("{\"ID:x\":\"v\"}", "{\"x\":1}", "not json")]
+    [InlineData("{\"ID:x\":\"v\"}", "{\"x\":1,\"x\":2}", null)]
+    [InlineData("{\"ID:x\":\"v\"}", "{\"x\":1}", "{\"a\":1,\"a\":2}")]
     [InlineData("not json", "{\"x\":1}", null)]
     [InlineData("{\"step-1:x\":\"v\"}", "{\"x\":1}", null)]
     public void Apply_ShouldFailInsteadOfSkippingAMapping(string mappings, string result, string jobData)
