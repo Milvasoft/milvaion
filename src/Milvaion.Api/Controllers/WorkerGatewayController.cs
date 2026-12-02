@@ -1,0 +1,164 @@
+using Asp.Versioning;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Milvaion.Api.Utils;
+using Milvaion.Application.Utils.Attributes;
+using Milvaion.Infrastructure.Services.Postgres;
+using Milvasoft.Milvaion.Sdk.Domain.JsonModels;
+using Milvasoft.Milvaion.Sdk.Models;
+using System.Globalization;
+using System.Text.Json;
+
+namespace Milvaion.Api.Controllers;
+
+/// <summary>
+/// Gateway for workers that connect over HTTP with an API key. Available when the transport is PostgreSQL.
+/// </summary>
+[ApiController]
+[Route($"{GlobalConstant.RouteBase}/worker-gateway")]
+[ApiVersion(GlobalConstant.CurrentApiVersion)]
+[ApiExplorerSettings(GroupName = "v1.0")]
+[Auth(PermissionCatalog.WorkerGateway.Connect)]
+public class WorkerGatewayController(IServiceProvider serviceProvider) : ControllerBase, IAsyncActionFilter
+{
+    private const int _maxLogs = 1000;
+    private const int _maxIds = 1000;
+
+    // Registered only with the PostgreSQL transport.
+    private readonly WorkerGatewayService _gateway = serviceProvider.GetService<WorkerGatewayService>();
+    private GatewayCaller _caller;
+
+    /// <summary>
+    /// Accepts API keys only, and only while the gateway is available.
+    /// </summary>
+    [NonAction]
+    public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        if (!int.TryParse(User.FindFirst(ApiKeyAuthenticationDefaults.ApiKeyIdClaimName)?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var apiKeyId)
+            || !int.TryParse(User.FindFirst(ApiKeyAuthenticationDefaults.ApiKeyProjectIdClaimName)?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var projectId))
+        {
+            context.Result = Error(StatusCodes.Status403Forbidden, "The worker gateway accepts API keys only.");
+            return;
+        }
+
+        if (_gateway == null)
+        {
+            context.Result = Error(StatusCodes.Status503ServiceUnavailable, "The worker gateway needs MilvaionConfig:Transport:Type=Postgres.");
+            return;
+        }
+
+        _caller = new GatewayCaller(apiKeyId, projectId);
+
+        await next();
+    }
+
+    /// <summary>
+    /// Checks the key and the gateway.
+    /// </summary>
+    [HttpGet("ping")]
+    public IActionResult Ping() => Json(new GatewayAcceptedResponse());
+
+    /// <summary>
+    /// Registers a worker instance and declares its queue.
+    /// </summary>
+    [HttpPost("register")]
+    public async Task<IActionResult> RegisterAsync([FromBody] WorkerDiscoveryRequest request, CancellationToken cancellationToken)
+        => await _gateway.RegisterAsync(_caller, request, cancellationToken) switch
+        {
+            GatewayRegistration.Registered => Json(new GatewayAcceptedResponse { Accepted = 1 }),
+            GatewayRegistration.TakenByAnotherProject => Error(StatusCodes.Status409Conflict, "The worker id is used by another project."),
+            _ => Error(StatusCodes.Status400BadRequest, "WorkerId must be 1 to 100 letters, digits, '.', '_' or '-', start with a letter or digit and not end with '.dead'. InstanceId is required.")
+        };
+
+    /// <summary>
+    /// Receives a heartbeat.
+    /// </summary>
+    [HttpPost("heartbeat")]
+    public async Task<IActionResult> HeartbeatAsync([FromBody] WorkerHeartbeatMessage request, CancellationToken cancellationToken)
+    {
+        if (await RefuseAsync(request.WorkerId, cancellationToken) is { } refusal)
+            return refusal;
+
+        await _gateway.HeartbeatAsync(request, cancellationToken);
+
+        return Json(new GatewayAcceptedResponse { Accepted = 1 });
+    }
+
+    /// <summary>
+    /// Hands out jobs of the worker's queue, waiting up to 30 seconds for one.
+    /// </summary>
+    [HttpPost("lease")]
+    public async Task<IActionResult> LeaseAsync([FromBody] GatewayLeaseRequest request, CancellationToken cancellationToken)
+        => await RefuseAsync(request.WorkerId, cancellationToken) ?? Json(await _gateway.LeaseAsync(_caller, request, cancellationToken));
+
+    /// <summary>
+    /// Renews leases of running jobs.
+    /// </summary>
+    [HttpPost("renew")]
+    public async Task<IActionResult> RenewAsync([FromBody] GatewayRenewRequest request, CancellationToken cancellationToken)
+    {
+        if (request.Leases is null || request.Leases.Count > _maxIds)
+            return Error(StatusCodes.Status400BadRequest, $"Between 0 and {_maxIds} leases are allowed.");
+
+        return await RefuseAsync(request.WorkerId, cancellationToken)
+               ?? Json(new GatewayRenewResponse { Renewed = await _gateway.RenewAsync(_caller, request, cancellationToken) });
+    }
+
+    /// <summary>
+    /// Settles a leased job: ack, requeue, retry or dead letter.
+    /// </summary>
+    [HttpPost("settle")]
+    public async Task<IActionResult> SettleAsync([FromBody] GatewaySettleRequest request, CancellationToken cancellationToken)
+    {
+        if (await RefuseAsync(request.WorkerId, cancellationToken) is { } refusal)
+            return refusal;
+
+        return await _gateway.SettleAsync(_caller, request, cancellationToken)
+            ? Json(new GatewayAcceptedResponse { Accepted = 1 })
+            : Error(StatusCodes.Status409Conflict, "The lease is not held. The job has been or will be delivered again.");
+    }
+
+    /// <summary>
+    /// Receives a status update.
+    /// </summary>
+    [HttpPost("status")]
+    public async Task<IActionResult> StatusAsync([FromBody] JobStatusUpdateMessage request, CancellationToken cancellationToken)
+        => await RefuseAsync(request.WorkerId, cancellationToken)
+           ?? Json(new GatewayAcceptedResponse { Accepted = await _gateway.StatusAsync(_caller, request, cancellationToken) });
+
+    /// <summary>
+    /// Receives occurrence logs.
+    /// </summary>
+    [HttpPost("logs")]
+    public async Task<IActionResult> LogsAsync([FromQuery] string workerId, [FromBody] WorkerLogBatchMessage request, CancellationToken cancellationToken)
+    {
+        if (request.Logs is null || request.Logs.Count > _maxLogs)
+            return Error(StatusCodes.Status400BadRequest, $"Between 0 and {_maxLogs} log entries are allowed.");
+
+        return await RefuseAsync(workerId, cancellationToken)
+               ?? Json(new GatewayAcceptedResponse { Accepted = await _gateway.LogsAsync(_caller, workerId, request.Logs, cancellationToken) });
+    }
+
+    /// <summary>
+    /// Returns cancelled occurrences of the worker, waiting up to 30 seconds for one.
+    /// </summary>
+    [HttpPost("cancellations")]
+    public async Task<IActionResult> CancellationsAsync([FromBody] GatewayCancellationRequest request, CancellationToken cancellationToken)
+    {
+        if (request.OccurrenceIds?.Count > _maxIds)
+            return Error(StatusCodes.Status400BadRequest, $"At most {_maxIds} occurrences are allowed.");
+
+        return await RefuseAsync(request.WorkerId, cancellationToken) ?? Json(await _gateway.CancellationsAsync(_caller, request, cancellationToken));
+    }
+
+    private async Task<IActionResult> RefuseAsync(string workerId, CancellationToken cancellationToken)
+        => await _gateway.IsRegisteredAsync(_caller, workerId, cancellationToken)
+            ? null
+            : Error(StatusCodes.Status403Forbidden, "This API key has not registered this worker.");
+
+    // Its own JSON settings: the workers of every language read this, so it must not follow the dashboard's.
+    private static ContentResult Json<T>(T value) => new() { Content = JsonSerializer.Serialize(value, GatewayJson.Options), ContentType = "application/json" };
+
+    private static ContentResult Error(int statusCode, string message)
+        => new() { StatusCode = statusCode, Content = JsonSerializer.Serialize(new { message }, GatewayJson.Options), ContentType = "application/json" };
+}

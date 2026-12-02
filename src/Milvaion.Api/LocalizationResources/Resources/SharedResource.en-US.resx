@@ -1121,4 +1121,7 @@ Maximum file size:
   <data name="Global.ProjectSecret" xml:space="preserve">
     <value>Secret</value>
   </data>
+  <data name="PG.WorkerGateway" xml:space="preserve">
+    <value>Worker gateway permissions</value>
+  </data>
 </root>

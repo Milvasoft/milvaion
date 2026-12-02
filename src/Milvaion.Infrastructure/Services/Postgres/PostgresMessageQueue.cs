@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using Milvasoft.Milvaion.Sdk.Utils;
 using Npgsql;
+using System.Globalization;
 using System.Text.Json;
 
 namespace Milvaion.Infrastructure.Services.Postgres;
@@ -62,9 +63,9 @@ public class PostgresMessageQueue(NpgsqlDataSource dataSource, IOptions<Postgres
         => _entries.DeleteAsync($"{_consumerPrefix}{consumerId}", cancellationToken);
 
     /// <summary>
-    /// Queue that holds the jobs of a worker.
+    /// Queue that holds one project's jobs of a worker. Projects never share a queue, so a worker cannot receive another project's jobs.
     /// </summary>
-    public static string JobQueue(string workerId) => $"{WorkerConstant.Queues.Jobs}.{workerId.ToLowerInvariant()}";
+    public static string JobQueue(int projectId, string workerId) => $"{WorkerConstant.Queues.Jobs}.{projectId.ToString(CultureInfo.InvariantCulture)}.{workerId.ToLowerInvariant()}";
 
     /// <summary>
     /// Makes queues known. Publishing to an unknown queue is refused.
@@ -91,7 +92,11 @@ public class PostgresMessageQueue(NpgsqlDataSource dataSource, IOptions<Postgres
     /// <summary>
     /// Leases up to <paramref name="limit"/> messages, highest priority first. Concurrent callers never get the same message.
     /// </summary>
-    public async Task<List<PostgresMessage>> ClaimAsync(string queue, int limit, CancellationToken cancellationToken)
+    /// <param name="queue">Queue name.</param>
+    /// <param name="limit">Most messages to lease.</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <param name="excludedJobTypes">Values of the <c>JobType</c> header to leave in the queue.</param>
+    public async Task<List<PostgresMessage>> ClaimAsync(string queue, int limit, CancellationToken cancellationToken, IReadOnlyCollection<string> excludedJobTypes = null)
     {
         var leaseId = Guid.CreateVersion7();
 
@@ -99,6 +104,7 @@ public class PostgresMessageQueue(NpgsqlDataSource dataSource, IOptions<Postgres
             WITH next AS (
                 SELECT "Id" FROM "TransportMessages"
                 WHERE "Queue" = @queue AND "VisibleAt" <= clock_timestamp() AND "DeliveryCount" < @max
+                  AND COALESCE("Headers" ->> 'JobType', '') <> ALL(@excluded)
                 ORDER BY "Priority" DESC, "Id" LIMIT @limit
                 FOR UPDATE SKIP LOCKED)
             UPDATE "TransportMessages" m SET "LeaseId" = @lease, "VisibleAt" = clock_timestamp() + @duration, "DeliveryCount" = m."DeliveryCount" + 1
@@ -106,7 +112,8 @@ public class PostgresMessageQueue(NpgsqlDataSource dataSource, IOptions<Postgres
             RETURNING m."Id", m."Body", m."Headers"::text, m."MessageId", m."CorrelationId", m."DeliveryCount", m."Priority"
             """, r => (Priority: r.GetInt16(6), Message: new PostgresMessage(r.GetInt64(0), leaseId, queue, r.GetFieldValue<byte[]>(1), ReadHeaders(r.GetString(2)),
                                                                              r.IsDBNull(3) ? null : r.GetString(3), r.IsDBNull(4) ? null : r.GetString(4), r.GetInt32(5))),
-            cancellationToken, ("queue", queue), ("max", _options.MaxDeliveries), ("limit", limit), ("lease", leaseId), ("duration", Lease));
+            cancellationToken, ("queue", queue), ("max", _options.MaxDeliveries), ("limit", limit), ("lease", leaseId), ("duration", Lease),
+            ("excluded", excludedJobTypes?.ToArray() ?? []));
 
         // UPDATE ... RETURNING does not keep the order.
         return [.. claimed.OrderByDescending(c => c.Priority).ThenBy(c => c.Message.Id).Select(c => c.Message)];
@@ -129,6 +136,37 @@ public class PostgresMessageQueue(NpgsqlDataSource dataSource, IOptions<Postgres
             """, cancellationToken, ("ids", messages.Select(m => m.Id).ToArray()), ("leases", messages.Select(m => m.LeaseId).ToArray()), ("delay", delay));
 
     /// <summary>
+    /// Schedules the next attempt of a leased message: new headers, visible after <paramref name="delay"/>, and a fresh delivery count.
+    /// </summary>
+    public async Task<bool> RetryAsync(PostgresMessage message, IReadOnlyDictionary<string, string> headers, TimeSpan delay, CancellationToken cancellationToken)
+        => await dataSource.ExecuteAsync("""
+            UPDATE "TransportMessages" SET "LeaseId" = NULL, "VisibleAt" = clock_timestamp() + @delay, "DeliveryCount" = 0, "Headers" = "Headers" || @headers::jsonb
+            WHERE "Id" = @id AND "LeaseId" = @lease
+            """, cancellationToken, ("id", message.Id), ("lease", message.LeaseId), ("delay", delay), ("headers", JsonSerializer.Serialize(headers))) == 1;
+
+    /// <summary>
+    /// Dead-letters a leased message with the failure added to its JSON body and headers.
+    /// </summary>
+    public async Task<bool> DeadLetterAsync(PostgresMessage message, string exception, int status, IReadOnlyDictionary<string, string> headers, CancellationToken cancellationToken)
+        => await dataSource.ExecuteAsync($"""
+            UPDATE "TransportMessages" SET {_deadLetterSetSql} || @headers::jsonb,
+                "Body" = convert_to((convert_from("Body", 'UTF8')::jsonb || jsonb_build_object('exception', @exception::text, 'status', @status::integer))::text, 'UTF8')
+            WHERE "Id" = @id AND "LeaseId" = @lease
+            """, cancellationToken, ("id", message.Id), ("lease", message.LeaseId), ("reason", "Failed"), ("headers", JsonSerializer.Serialize(headers)),
+            ("exception", exception), ("status", status)) == 1;
+
+    /// <summary>
+    /// Reads a leased message of a queue, or null when the lease is not held (any more).
+    /// </summary>
+    public async Task<PostgresMessage> GetLeasedAsync(string queue, long id, Guid leaseId, CancellationToken cancellationToken)
+        => (await dataSource.QueryAsync("""
+            SELECT "Body", "Headers"::text, "MessageId", "CorrelationId", "DeliveryCount" FROM "TransportMessages"
+            WHERE "Id" = @id AND "LeaseId" = @lease AND "Queue" = @queue
+            """, r => new PostgresMessage(id, leaseId, queue, r.GetFieldValue<byte[]>(0), ReadHeaders(r.GetString(1)), r.IsDBNull(2) ? null : r.GetString(2),
+                                          r.IsDBNull(3) ? null : r.GetString(3), r.GetInt32(4)),
+            cancellationToken, ("id", id), ("lease", leaseId), ("queue", queue))).FirstOrDefault();
+
+    /// <summary>
     /// Dead-letters a leased message.
     /// </summary>
     public async Task<bool> DeadLetterAsync(PostgresMessage message, string reason, CancellationToken cancellationToken)
@@ -140,10 +178,17 @@ public class PostgresMessageQueue(NpgsqlDataSource dataSource, IOptions<Postgres
     /// </summary>
     /// <returns>How many leases were still held.</returns>
     public Task<int> RenewAsync(IReadOnlyCollection<PostgresMessage> messages, CancellationToken cancellationToken)
+        => RenewAsync([.. messages.Select(m => (m.Id, m.LeaseId))], null, cancellationToken);
+
+    /// <summary>
+    /// Extends leases, optionally only those of one queue.
+    /// </summary>
+    /// <returns>How many leases were still held.</returns>
+    public Task<int> RenewAsync((long Id, Guid LeaseId)[] leases, string queue, CancellationToken cancellationToken)
         => dataSource.ExecuteAsync("""
             UPDATE "TransportMessages" m SET "VisibleAt" = clock_timestamp() + @duration
-            FROM unnest(@ids, @leases) AS held(id, lease) WHERE m."Id" = held.id AND m."LeaseId" = held.lease
-            """, cancellationToken, ("ids", messages.Select(m => m.Id).ToArray()), ("leases", messages.Select(m => m.LeaseId).ToArray()), ("duration", Lease));
+            FROM unnest(@ids, @leases) AS held(id, lease) WHERE m."Id" = held.id AND m."LeaseId" = held.lease AND (@queue::text IS NULL OR m."Queue" = @queue::text)
+            """, cancellationToken, ("ids", leases.Select(l => l.Id).ToArray()), ("leases", leases.Select(l => l.LeaseId).ToArray()), ("queue", queue), ("duration", Lease));
 
     /// <summary>
     /// Dead-letters messages whose consumers kept disappearing, and deletes old entries of the <c>.dead</c> queues.

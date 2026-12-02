@@ -522,6 +522,7 @@ public static class InfraServiceCollectionExtensions
         services.AddSingleton<IMessageConsumerTransport, PostgresConsumerTransport>();
         services.AddSingleton<IMessageTransportInitializer, PostgresTransportInitializer>();
         services.AddSingleton<IQueueDepthMonitor, PostgresQueueDepthMonitor>();
+        services.AddSingleton<WorkerGatewayService>();
         services.AddHostedService<PostgresTransportMaintenanceService>();
 
         return services;

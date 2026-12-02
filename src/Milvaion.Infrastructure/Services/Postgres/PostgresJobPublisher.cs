@@ -57,7 +57,7 @@ public sealed class PostgresJobPublisher(PostgresMessageQueue queue, ILoggerFact
 
             var priority = Math.Clamp(job.Priority, ScheduledJob.MinPriority, ScheduledJob.MaxPriority);
 
-            if (await queue.PublishAsync(PostgresMessageQueue.JobQueue(workerId), body, headers, job.Id.ToString(), occurrence, priority, cancellationToken))
+            if (await queue.PublishAsync(PostgresMessageQueue.JobQueue(job.ProjectId, workerId), body, headers, job.Id.ToString(), occurrence, priority, cancellationToken))
                 return true;
 
             _logger.Warning("Job {JobId} ({JobType}) could not be routed: worker '{WorkerId}' has no queue. It may never have connected.", job.Id, job.JobNameInWorker, workerId);
@@ -103,9 +103,12 @@ public sealed class PostgresJobPublisher(PostgresMessageQueue queue, ILoggerFact
             if (workerId == null)
                 return 0;
 
-            var depths = await queue.GetDepthsAsync(PostgresMessageQueue.JobQueue(workerId), cancellationToken);
+            // Every project has its own queue for the worker.
+            var suffix = $".{workerId.ToLowerInvariant()}";
+            var depths = await queue.GetDepthsAsync(null, cancellationToken);
+            var ready = depths.Where(d => d.Queue.StartsWith(WorkerConstant.Queues.Jobs, StringComparison.Ordinal) && d.Queue.EndsWith(suffix, StringComparison.Ordinal)).Sum(d => d.Ready);
 
-            return depths.Count == 0 ? 0 : (uint)Math.Min(depths[0].Ready, uint.MaxValue);
+            return (uint)Math.Min(ready, uint.MaxValue);
         }
         catch (Exception ex)
         {
@@ -119,7 +122,7 @@ public sealed class PostgresJobPublisher(PostgresMessageQueue queue, ILoggerFact
     /// Job message body with its secret references resolved, for the component that hands the message to a worker.
     /// </summary>
     /// <exception cref="SecretResolutionException">A referenced secret could not be resolved.</exception>
-    public static async Task<byte[]> ResolveSecretsAsync(byte[] body, ISecretResolver resolver, CancellationToken cancellationToken)
+    public static async Task<byte[]> ResolveSecretsAsync(byte[] body, int projectId, ISecretResolver resolver, CancellationToken cancellationToken)
     {
         var node = JsonNode.Parse(body)!.AsObject();
         var jobData = (string)node["jobData"];
@@ -127,7 +130,7 @@ public sealed class PostgresJobPublisher(PostgresMessageQueue queue, ILoggerFact
         if (!SecretReferences.ContainsReference(jobData))
             return body;
 
-        node["jobData"] = await resolver.ResolveAsync(jobData, (int?)node["projectId"] ?? ProjectDefaults.DefaultProjectId, cancellationToken);
+        node["jobData"] = await resolver.ResolveAsync(jobData, projectId, cancellationToken);
 
         return JsonSerializer.SerializeToUtf8Bytes(node, JobMessageBodyBuilder.JsonOptions);
     }

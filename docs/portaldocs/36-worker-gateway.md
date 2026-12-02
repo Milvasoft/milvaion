@@ -1,0 +1,43 @@
+---
+id: worker-gateway
+title: "Worker Gateway"
+sidebar_label: "Worker Gateway"
+sidebar_position: 128
+description: "Connect Milvaion workers over HTTP with an API key, without RabbitMQ, Kafka or Redis."
+keywords: [milvaion worker gateway, http worker, standalone, postgres only, job lease api]
+---
+
+# Worker Gateway
+
+With `MilvaionConfig:Transport:Type` set to `Postgres`, workers connect to the API over HTTP instead of to a broker. They need the API's address and an API key, and no access to the database. On every other transport the gateway answers `503`.
+
+## API key
+
+Create an API key with the `WorkerGateway.Connect` permission.
+
+- The key receives jobs of its own project only, and only for workers it has registered.
+- A worker id belongs to the project that registered it first. Another project gets `409` until the keys of the first one are revoked.
+- Status updates and logs about other projects' occurrences are ignored.
+- `{{secret:name}}` references are resolved when a job is handed out. Serve the API over HTTPS.
+
+## Endpoints
+
+All endpoints are under `/api/v1/worker-gateway`. Send the key in the `X-ApiKey` header, the same one the rest of the API uses. Bodies are JSON. Message bodies are those of the worker protocol.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET ping` | Checks the key and the gateway |
+| `POST register` | Registers a worker instance and declares its queue. Repeat it on every start |
+| `POST heartbeat` | Instance heartbeat |
+| `POST lease` | `{ workerId, maxJobs, waitSeconds, excludedJobTypes }`. Waits up to 30 seconds for a job |
+| `POST renew` | `{ workerId, leases: [{ id, leaseId }] }`. Call it every third of `leaseSeconds` while jobs run |
+| `POST settle` | `{ workerId, id, leaseId, settlement, retryCount, maxRetries, delaySeconds, exception, status }` |
+| `POST status` | Status update of an occurrence |
+| `POST logs?workerId=` | Up to 1000 log entries |
+| `POST cancellations` | `{ workerId, occurrenceIds, waitSeconds }`. Returns occurrences to stop, waiting up to 30 seconds |
+
+`settlement` is `0` (ack), `1` (requeue), `2` (retry after `delaySeconds`) or `3` (dead letter). `409` means the lease is not held any more: the job is delivered again.
+
+## Delivery
+
+Delivery is at least once. A lease that is not renewed expires after `PostgresTransport:LeaseSeconds`, and the job is delivered again with `redelivered` set. After `PostgresTransport:MaxDeliveries` such deliveries the job becomes a failed occurrence.

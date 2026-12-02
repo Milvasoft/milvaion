@@ -307,7 +307,7 @@ public class PostgresTransportTests(ServicesWebApplicationFactory factory, ITest
     public async Task Sweep_DeadLettersAJobThatKeepsCrashingItsConsumer()
     {
         var x = New(leaseSeconds: 1, maxDeliveries: 2);
-        var queue = PostgresMessageQueue.JobQueue("w1");
+        var queue = PostgresMessageQueue.JobQueue(1, "w1");
 
         await x.Queue.DeclareAsync([queue], CancellationToken.None);
         await PublishAsync(x, "poison", queue: queue);
@@ -372,6 +372,7 @@ public class PostgresTransportTests(ServicesWebApplicationFactory factory, ITest
         var job = new ScheduledJob
         {
             Id = Guid.CreateVersion7(),
+            ProjectId = 1,
             JobNameInWorker = "SendEmailJob",
             WorkerId = "Email-Worker",
             RoutingPattern = "email-worker.sendemail.*",
@@ -383,12 +384,12 @@ public class PostgresTransportTests(ServicesWebApplicationFactory factory, ITest
 
         (await x.Publisher.PublishJobAsync(job, occurrenceId)).Should().BeFalse("the worker has no queue yet");
 
-        await x.Queue.DeclareAsync([PostgresMessageQueue.JobQueue("email-worker")], CancellationToken.None);
+        await x.Queue.DeclareAsync([PostgresMessageQueue.JobQueue(1, "email-worker")], CancellationToken.None);
 
         (await x.Publisher.PublishJobAsync(job, occurrenceId)).Should().BeTrue();
         (await x.Publisher.GetQueueMessageCountAsync(job.RoutingPattern)).Should().Be(1);
 
-        var message = (await x.Queue.ClaimAsync(PostgresMessageQueue.JobQueue("email-worker"), 1, CancellationToken.None)).Single();
+        var message = (await x.Queue.ClaimAsync(PostgresMessageQueue.JobQueue(1, "email-worker"), 1, CancellationToken.None)).Single();
 
         message.CorrelationId.Should().Be(occurrenceId.ToString());
         message.MessageId.Should().Be(job.Id.ToString());
