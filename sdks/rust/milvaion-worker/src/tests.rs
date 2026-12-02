@@ -1302,6 +1302,119 @@ fn kafka_transport_needs_the_feature() {
     assert!(error.to_string().contains("\"kafka\" feature"), "{error}");
 }
 
+#[test]
+fn http_options_resolve() {
+    let h = resolve_http(HttpOptions {
+        base_url: " https://milvaion.example.com/base/ ".into(),
+        api_key: " key-1 ".into(),
+        ..Default::default()
+    })
+    .unwrap();
+    assert_eq!(h.gateway_url, "https://milvaion.example.com/base/api/v1/worker-gateway/");
+    assert_eq!(h.api_key, "key-1");
+    assert_eq!(h.request_timeout, Duration::from_secs(30));
+    assert_eq!(h.lease_wait_seconds, 20);
+
+    let capped = HttpOptions {
+        base_url: "http://api:8080".into(),
+        api_key: "k".into(),
+        lease_wait: Duration::from_secs(90),
+        ..Default::default()
+    };
+    assert_eq!(resolve_http(capped).unwrap().lease_wait_seconds, 30);
+
+    let invalid = |base_url: &str, api_key: &str| {
+        resolve_http(HttpOptions { base_url: base_url.into(), api_key: api_key.into(), ..Default::default() }).is_err()
+    };
+    assert!(invalid("", "k"));
+    assert!(invalid("ftp://api", "k"));
+    assert!(invalid("api.example.com", "k"));
+    assert!(invalid("https://api", " "));
+
+    assert_eq!(http_host_port("https://api.example.com/api/v1/"), Some(("api.example.com".into(), 443)));
+    assert_eq!(http_host_port("http://u@[::1]:5000/x"), Some(("::1".into(), 5000)));
+    assert_eq!(http_host_port("http://api:8080"), Some(("api".into(), 8080)));
+}
+
+#[test]
+fn http_api_key_is_not_in_debug_output() {
+    let options = WorkerOptions {
+        http: HttpOptions { base_url: "https://api".into(), api_key: "s3cr3t-key".into(), ..Default::default() },
+        ..WorkerOptions::new("w")
+    };
+    assert!(!format!("{options:?}").contains("s3cr3t-key"));
+
+    let resolved = resolve_http(options.http).unwrap();
+    assert!(!format!("{resolved:?}").contains("s3cr3t-key"));
+}
+
+#[test]
+fn http_options_from_env() {
+    let env: HashMap<&str, &str> = [
+        ("MILVAION_WORKER_ID", "env-worker"),
+        ("MILVAION_TRANSPORT", "HTTP"),
+        ("MILVAION_BASE_URL", "https://short.example.com"),
+        ("MILVAION_HTTP_BASE_URL", "https://api.example.com"),
+        ("MILVAION_API_KEY", "short-key"),
+        ("MILVAION_HTTP_REQUEST_TIMEOUT_SECONDS", "45"),
+        ("MILVAION_HTTP_LEASE_WAIT_SECONDS", "99"),
+    ]
+    .into_iter()
+    .collect();
+
+    let o = WorkerOptions::from_lookup(|k| env.get(k).map(|v| v.to_string())).unwrap();
+    assert_eq!(o.transport, Transport::Http);
+    assert_eq!(o.http.base_url, "https://api.example.com");
+    assert_eq!(o.http.api_key, "short-key");
+    assert_eq!(o.http.request_timeout, Duration::from_secs(45));
+    assert_eq!(o.http.lease_wait, Duration::from_secs(30));
+
+    // The three variables the examples use are enough.
+    let short: HashMap<&str, &str> =
+        [("MILVAION_WORKER_ID", "w"), ("MILVAION_BASE_URL", "http://localhost:5000"), ("MILVAION_API_KEY", "k")]
+            .into_iter()
+            .collect();
+    let o = WorkerOptions::from_lookup(|k| short.get(k).map(|v| v.to_string())).unwrap();
+    assert_eq!((o.http.base_url.as_str(), o.http.api_key.as_str()), ("http://localhost:5000", "k"));
+
+    assert!(WorkerOptions::from_lookup(|k| (k == "MILVAION_TRANSPORT").then(|| "grpc".to_string())).is_err());
+}
+
+#[cfg(feature = "http")]
+#[test]
+fn http_transport_needs_no_redis() {
+    let options = WorkerOptions {
+        transport: Transport::Http,
+        http: HttpOptions { base_url: "http://api".into(), api_key: "k".into(), ..Default::default() },
+        redis_url: Some("redis://localhost:6379".into()),
+        ..WorkerOptions::new("w")
+    };
+    let resolved = resolve_options(options).unwrap();
+    assert_eq!(resolved.redis_url, None);
+    assert!(resolved.kafka.is_none());
+    assert_eq!(resolved.http.unwrap().gateway_url, "http://api/api/v1/worker-gateway/");
+}
+
+#[cfg(feature = "http")]
+#[test]
+fn http_transport_needs_its_settings() {
+    let options = WorkerOptions { transport: Transport::Http, ..WorkerOptions::new("w") };
+    let error = Worker::new(options).err().expect("an HTTP worker needs a base URL");
+    assert!(error.to_string().contains("base_url"), "{error}");
+}
+
+#[cfg(not(feature = "http"))]
+#[test]
+fn http_transport_needs_the_feature() {
+    let options = WorkerOptions {
+        transport: Transport::Http,
+        http: HttpOptions { base_url: "http://api".into(), api_key: "k".into(), ..Default::default() },
+        ..WorkerOptions::new("w")
+    };
+    let error = Worker::new(options).err().expect("Http must be rejected without the http feature");
+    assert!(error.to_string().contains("\"http\" feature"), "{error}");
+}
+
 #[cfg(feature = "kafka")]
 mod kafka_wire {
     use super::*;

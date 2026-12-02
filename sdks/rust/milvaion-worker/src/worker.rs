@@ -1,5 +1,6 @@
 //! The worker: connections, consumers, registration, heartbeats and graceful shutdown.
-//! RabbitMQ is driven from here; the Kafka transport lives in `crate::kafka`.
+//! RabbitMQ is driven from here; the Kafka transport lives in `crate::kafka` and the HTTP
+//! transport in `crate::gateway`.
 
 use crate::broker::amqp::{self, AmqpPublisher};
 use crate::broker::{PublishOptions, Publisher};
@@ -158,12 +159,22 @@ impl Worker {
         #[cfg(feature = "kafka")]
         let kafka = (opts.transport == Transport::Kafka).then(|| crate::kafka::KafkaTransport::new(opts.clone()));
 
+        #[cfg(feature = "http")]
+        let http = match opts.transport {
+            Transport::Http => Some(crate::gateway::HttpTransport::new(opts.clone(), &self.jobs)?),
+            _ => None,
+        };
+
         let publisher: Arc<dyn Publisher> = match opts.transport {
             Transport::RabbitMq => amqp_publisher.clone(),
             #[cfg(feature = "kafka")]
             Transport::Kafka => kafka.clone().expect("created above"),
             #[cfg(not(feature = "kafka"))]
             Transport::Kafka => unreachable!("resolve_options rejects Kafka without the kafka feature"),
+            #[cfg(feature = "http")]
+            Transport::Http => http.clone().expect("created above"),
+            #[cfg(not(feature = "http"))]
+            Transport::Http => unreachable!("resolve_options rejects Http without the http feature"),
         };
         let logs = Arc::new(LogBuffer::new(publisher.clone()));
         let cancels = Arc::new(CancelRegistry::default());
@@ -181,6 +192,11 @@ impl Worker {
         #[cfg(feature = "kafka")]
         if let Some(kafka) = &kafka {
             kafka.set_processor(&processor);
+        }
+
+        #[cfg(feature = "http")]
+        if let Some(http) = &http {
+            http.set_processor(&processor);
         }
 
         let stop_background = CancellationToken::new();
@@ -220,7 +236,7 @@ impl Worker {
                     }
                 },
             }
-        } else {
+        } else if opts.transport != Transport::Http {
             tracing::warn!("Redis is disabled: jobs cannot be cancelled from the dashboard");
         }
 
@@ -287,6 +303,29 @@ impl Worker {
             }
             #[cfg(not(feature = "kafka"))]
             Transport::Kafka => unreachable!("resolve_options rejects Kafka without the kafka feature"),
+            #[cfg(feature = "http")]
+            Transport::Http => {
+                let http = http.clone().expect("created above");
+
+                let started = tokio::select! {
+                    _ = &mut shutdown => None,
+                    started = start_http(&http, &opts, &self.jobs, &heartbeats, deadline, stop_background.clone()) => Some(started),
+                };
+
+                match started {
+                    Some(Ok(())) => Broker::Http(http),
+                    Some(Err(error)) => {
+                        http.close().await;
+                        return Err(error);
+                    }
+                    None => {
+                        http.close().await;
+                        return Ok(());
+                    }
+                }
+            }
+            #[cfg(not(feature = "http"))]
+            Transport::Http => unreachable!("resolve_options rejects Http without the http feature"),
         };
 
         heartbeats.enabled.store(true, Ordering::SeqCst);
@@ -342,6 +381,8 @@ enum Broker {
     },
     #[cfg(feature = "kafka")]
     Kafka(Arc<crate::kafka::KafkaTransport>),
+    #[cfg(feature = "http")]
+    Http(Arc<crate::gateway::HttpTransport>),
 }
 
 impl Broker {
@@ -351,6 +392,8 @@ impl Broker {
             Broker::RabbitMq { link, .. } => link.stop_consuming().await,
             #[cfg(feature = "kafka")]
             Broker::Kafka(kafka) => kafka.stop_consuming().await,
+            #[cfg(feature = "http")]
+            Broker::Http(http) => http.stop_consuming().await,
         }
     }
 
@@ -361,6 +404,9 @@ impl Broker {
             Broker::RabbitMq { .. } => {}
             #[cfg(feature = "kafka")]
             Broker::Kafka(kafka) => kafka.drained().await,
+            // Interrupted jobs were already requeued; their leases are renewed until close.
+            #[cfg(feature = "http")]
+            Broker::Http(_) => {}
         }
     }
 
@@ -373,6 +419,8 @@ impl Broker {
             }
             #[cfg(feature = "kafka")]
             Broker::Kafka(kafka) => kafka.close().await,
+            #[cfg(feature = "http")]
+            Broker::Http(http) => http.close().await,
         }
     }
 }
@@ -396,6 +444,26 @@ async fn start_kafka(
     tracing::info!(worker = %opts.worker_id, transport = "kafka", "registered");
 
     kafka.consume()
+}
+
+/// Checks the gateway and the key, registers the instance and starts leasing jobs.
+#[cfg(feature = "http")]
+async fn start_http(
+    http: &Arc<crate::gateway::HttpTransport>,
+    opts: &ResolvedOptions,
+    jobs: &[Arc<Registered>],
+    heartbeats: &Heartbeats,
+    deadline: tokio::time::Instant,
+    stop_background: CancellationToken,
+) -> Result<(), WorkerError> {
+    http.connect(deadline).await?;
+    http.register(registration_body(opts, jobs), deadline).await?;
+
+    heartbeats.send(false).await;
+    tracing::info!(worker = %opts.worker_id, transport = "http", "registered");
+
+    http.consume(stop_background);
+    Ok(())
 }
 
 /// Lets running jobs finish for up to `shutdown_timeout`, then stops the rest, which go back to

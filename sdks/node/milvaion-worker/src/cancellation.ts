@@ -15,6 +15,11 @@ export class CancellationRegistry {
     this.running.delete(occurrenceId.toLowerCase());
   }
 
+  /** Occurrence ids of the jobs running on this instance, in lower case. */
+  runningIds(): string[] {
+    return [...this.running.keys()];
+  }
+
   /** Returns false when the job is not running on this instance. */
   cancel(occurrenceId: string, reason?: string): boolean {
     const controller = this.running.get(occurrenceId.toLowerCase());

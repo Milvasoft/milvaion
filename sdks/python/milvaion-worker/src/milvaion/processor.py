@@ -77,6 +77,10 @@ class CancellationRegistry:
     def unregister(self, occurrence_id: str) -> None:
         self._running.pop(occurrence_id.lower(), None)
 
+    def running_ids(self) -> list[str]:
+        """Occurrence ids of the jobs running on this instance, in lower case."""
+        return list(self._running)
+
     def cancel(self, occurrence_id: str, reason: str | None = None) -> bool:
         """Returns False when the job is not running on this instance."""
         abort = self._running.get(occurrence_id.lower())

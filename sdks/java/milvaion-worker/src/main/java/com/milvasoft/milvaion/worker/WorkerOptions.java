@@ -12,6 +12,7 @@ public final class WorkerOptions {
     private String workerId;
     private TransportType transport = TransportType.RABBITMQ;
     private KafkaOptions kafka = new KafkaOptions();
+    private HttpOptions http = new HttpOptions();
     private String rabbitMqUri = "amqp://guest:guest@localhost:5672/";
     private String queueType = "classic";
     private String redisUri = "redis://localhost:6379";
@@ -31,7 +32,10 @@ public final class WorkerOptions {
         return this;
     }
 
-    /** The broker to use: {@link TransportType#RABBITMQ} (default) or {@link TransportType#KAFKA}. Must match the API. */
+    /**
+     * The transport to use: {@link TransportType#RABBITMQ} (default), {@link TransportType#KAFKA}, or {@link TransportType#HTTP}
+     * for the API's worker gateway in PostgreSQL-only mode. Must match the API.
+     */
     public WorkerOptions transport(TransportType transport) {
         this.transport = transport;
         return this;
@@ -40,6 +44,12 @@ public final class WorkerOptions {
     /** Kafka settings, used when the transport is {@link TransportType#KAFKA}. */
     public WorkerOptions kafka(KafkaOptions kafka) {
         this.kafka = kafka;
+        return this;
+    }
+
+    /** Worker gateway settings, used when the transport is {@link TransportType#HTTP}. */
+    public WorkerOptions http(HttpOptions http) {
+        this.http = http;
         return this;
     }
 
@@ -55,7 +65,7 @@ public final class WorkerOptions {
         return this;
     }
 
-    /** Redis only carries cancellation requests. {@code null} disables them. */
+    /** Redis only carries cancellation requests. {@code null} disables them. Not used by the HTTP transport. */
     public WorkerOptions redisUri(String redisUri) {
         this.redisUri = redisUri;
         return this;
@@ -118,7 +128,8 @@ public final class WorkerOptions {
      * Reads MILVAION_WORKER_ID, MILVAION_RABBITMQ_URL, MILVAION_RABBITMQ_QUEUE_TYPE, MILVAION_REDIS_URL
      * ("false" disables Redis), MILVAION_REDIS_KEY_PREFIX, MILVAION_MAX_PARALLEL_JOBS,
      * MILVAION_EXECUTION_TIMEOUT_SECONDS, MILVAION_HEARTBEAT_INTERVAL_SECONDS and MILVAION_TRANSPORT
-     * ("rabbitmq" or "kafka"), plus the MILVAION_KAFKA_* variables listed on {@link KafkaOptions#fromEnv()}.
+     * ("rabbitmq", "kafka" or "http"), plus the MILVAION_KAFKA_* variables listed on {@link KafkaOptions#fromEnv()}
+     * and the HTTP variables listed on {@link HttpOptions#fromEnv()}.
      */
     public static WorkerOptions fromEnv() {
         return fromEnv(System.getenv());
@@ -132,6 +143,7 @@ public final class WorkerOptions {
         if (!(value = get(env, "MILVAION_TRANSPORT")).isEmpty()) options.transport(TransportType.parse(value));
 
         options.kafka(KafkaOptions.fromEnv(env));
+        options.http(HttpOptions.fromEnv(env));
 
         if (!(value = get(env, "MILVAION_RABBITMQ_URL")).isEmpty()) options.rabbitMqUri(value);
         if (!(value = get(env, "MILVAION_RABBITMQ_QUEUE_TYPE")).isEmpty()) options.queueType(value);
@@ -176,8 +188,11 @@ public final class WorkerOptions {
 
         if (transport == null) transport = TransportType.RABBITMQ;
 
-        if (transport == TransportType.KAFKA) Objects.requireNonNull(kafka, "kafka").resolve(maxParallelJobs);
-        else Objects.requireNonNull(rabbitMqUri, "rabbitMqUri");
+        switch (transport) {
+            case KAFKA -> Objects.requireNonNull(kafka, "kafka").resolve(maxParallelJobs);
+            case HTTP -> Objects.requireNonNull(http, "http").resolve();
+            default -> Objects.requireNonNull(rabbitMqUri, "rabbitMqUri");
+        }
 
         if (instanceId == null || instanceId.isBlank()) {
             byte[] bytes = new byte[4];
@@ -191,6 +206,7 @@ public final class WorkerOptions {
     String workerId() { return workerId; }
     TransportType transport() { return transport; }
     KafkaOptions kafka() { return kafka; }
+    HttpOptions http() { return http; }
     String rabbitMqUri() { return rabbitMqUri; }
     boolean quorum() { return "quorum".equals(queueType); }
     String redisUri() { return redisUri; }

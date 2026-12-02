@@ -65,4 +65,8 @@ Set the transport of the worker SDK to `Http`. The worker then uses no broker an
 | `Http:RequestTimeoutSeconds` | `30` | Timeout of a request, on top of the time a long poll waits |
 | `Http:LeaseWaitSeconds` | `20` | How long a request for jobs waits for one, at most 30 |
 
-Retries wait in the API, so a failed job holds no slot of the worker. Quartz and Hangfire workers publish over RabbitMQ and cannot use `Http`. The SDKs of other languages do not support it yet.
+Retries wait in the API, so a failed job holds no slot of the worker. Quartz and Hangfire workers publish over RabbitMQ and cannot use `Http`.
+
+## Other languages
+
+The Node.js, Python, Go, Java and Rust SDKs have the same transport. Set it to `http` and give the base URL and the API key; each SDK's README lists its option names. They also read `MILVAION_BASE_URL` and `MILVAION_API_KEY` from the environment. In Rust it is behind the `http` cargo feature. The PHP and Ruby SDKs do not support it yet.
