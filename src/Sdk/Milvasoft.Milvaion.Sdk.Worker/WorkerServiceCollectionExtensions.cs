@@ -227,6 +227,9 @@ public static class WorkerServiceCollectionExtensions
         // Register interface for ConnectionMonitor
         services.AddSingleton<IConnectionMonitor>(sp => sp.GetRequiredService<ConnectionMonitor>());
 
+        if (workerOptions?.Transport?.Type == MessageTransportType.Postgres)
+            throw new InvalidOperationException("Worker:Transport:Type cannot be Postgres. Workers do not connect to the API's database.");
+
         // Kafka producer and admin client, shared by the publishers and the job consumer
         if (workerOptions?.UsesKafka == true)
         {

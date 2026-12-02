@@ -1,7 +1,7 @@
 namespace Milvaion.Application.Interfaces.Messaging;
 
 /// <summary>
-/// Dispatches jobs to workers over the configured transport (RabbitMQ or Kafka).
+/// Dispatches jobs to workers over the configured transport (RabbitMQ, Kafka or PostgreSQL).
 /// </summary>
 public interface IJobPublisher
 {

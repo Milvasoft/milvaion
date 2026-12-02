@@ -1,0 +1,134 @@
+using Microsoft.Extensions.Logging;
+using Milvaion.Application.Interfaces.Messaging;
+using Milvaion.Application.Interfaces.Secrets;
+using Milvaion.Infrastructure.Services.Messaging;
+using Milvasoft.Core.Abstractions;
+using Milvasoft.Milvaion.Sdk.Utils;
+using Milvasoft.Milvaion.Sdk.Utils.Kafka;
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Milvaion.Infrastructure.Services.Postgres;
+
+/// <summary>
+/// Dispatches jobs to the queue of their worker.
+/// </summary>
+/// <remarks>
+/// The queue lives in the application database, so a message holds the job data with its <c>{{secret:name}}</c> references.
+/// They are resolved here only to reject a missing secret early, and again by <see cref="ResolveSecretsAsync"/> when the
+/// message is handed to a worker.
+/// </remarks>
+public sealed class PostgresJobPublisher(PostgresMessageQueue queue, ILoggerFactory loggerFactory, ISecretResolver secretResolver = null) : IJobPublisher
+{
+    private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<PostgresJobPublisher>();
+
+    private readonly JobMessageBodyBuilder _bodyBuilder = new();
+
+    /// <inheritdoc/>
+    public async Task<bool> PublishJobAsync(ScheduledJob job, Guid occurrenceId, CancellationToken cancellationToken = default)
+    {
+        // Outside the try below on purpose: a missing secret is not a transport problem and must reach the caller.
+        if (secretResolver != null && SecretReferences.ContainsReference(job.JobData))
+            await secretResolver.ResolveAsync(job.JobData, job.ProjectId, cancellationToken);
+
+        var body = await _bodyBuilder.BuildAsync(job, occurrenceId, cancellationToken);
+
+        try
+        {
+            var workerId = KafkaTopicNames.ResolveWorkerId(job.WorkerId, job.RoutingPattern);
+
+            if (workerId == null)
+            {
+                _logger.Warning("Job {JobId} ({JobType}) has neither a worker id nor a routing pattern to derive one from. It cannot be dispatched.", job.Id, job.JobNameInWorker);
+
+                return false;
+            }
+
+            var occurrence = occurrenceId.ToString();
+            var headers = new Dictionary<string, string>
+            {
+                [KafkaHeaderNames.OccurrenceId] = occurrence,
+                [KafkaHeaderNames.CorrelationId] = occurrence,
+                [KafkaHeaderNames.JobType] = job.JobNameInWorker ?? string.Empty,
+                [KafkaHeaderNames.WorkerId] = workerId,
+                [KafkaHeaderNames.ExecuteAt] = job.ExecuteAt.ToString("O", CultureInfo.InvariantCulture)
+            };
+
+            var priority = Math.Clamp(job.Priority, ScheduledJob.MinPriority, ScheduledJob.MaxPriority);
+
+            if (await queue.PublishAsync(PostgresMessageQueue.JobQueue(workerId), body, headers, job.Id.ToString(), occurrence, priority, cancellationToken))
+                return true;
+
+            _logger.Warning("Job {JobId} ({JobType}) could not be routed: worker '{WorkerId}' has no queue. It may never have connected.", job.Id, job.JobNameInWorker, workerId);
+
+            return false;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to publish job {JobId} with OccurrenceId {OccurrenceId} to PostgreSQL", job.Id, occurrenceId);
+
+            return false;
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task<int> PublishBatchAsync(Dictionary<ScheduledJob, Guid> jobsWithOccurrence, CancellationToken cancellationToken = default)
+    {
+        var publishedCount = 0;
+
+        foreach (var (job, occurrenceId) in jobsWithOccurrence ?? [])
+        {
+            try
+            {
+                if (await PublishJobAsync(job, occurrenceId, cancellationToken))
+                    publishedCount++;
+            }
+            catch (SecretResolutionException ex)
+            {
+                _logger.Warning("Job {JobId} was not published: {Reason}", job.Id, ex.Message);
+            }
+        }
+
+        return publishedCount;
+    }
+
+    /// <inheritdoc/>
+    public async Task<uint> GetQueueMessageCountAsync(string routingPattern, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var workerId = KafkaTopicNames.ResolveWorkerId(null, routingPattern);
+
+            if (workerId == null)
+                return 0;
+
+            var depths = await queue.GetDepthsAsync(PostgresMessageQueue.JobQueue(workerId), cancellationToken);
+
+            return depths.Count == 0 ? 0 : (uint)Math.Min(depths[0].Ready, uint.MaxValue);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to read the queue depth for routing pattern {RoutingPattern}", routingPattern);
+
+            return 0;
+        }
+    }
+
+    /// <summary>
+    /// Job message body with its secret references resolved, for the component that hands the message to a worker.
+    /// </summary>
+    /// <exception cref="SecretResolutionException">A referenced secret could not be resolved.</exception>
+    public static async Task<byte[]> ResolveSecretsAsync(byte[] body, ISecretResolver resolver, CancellationToken cancellationToken)
+    {
+        var node = JsonNode.Parse(body)!.AsObject();
+        var jobData = (string)node["jobData"];
+
+        if (!SecretReferences.ContainsReference(jobData))
+            return body;
+
+        node["jobData"] = await resolver.ResolveAsync(jobData, (int?)node["projectId"] ?? ProjectDefaults.DefaultProjectId, cancellationToken);
+
+        return JsonSerializer.SerializeToUtf8Bytes(node, JobMessageBodyBuilder.JsonOptions);
+    }
+}

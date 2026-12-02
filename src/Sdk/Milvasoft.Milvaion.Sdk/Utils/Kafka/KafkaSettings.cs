@@ -9,7 +9,10 @@ public enum MessageTransportType
     RabbitMQ,
 
     /// <summary>Apache Kafka.</summary>
-    Kafka
+    Kafka,
+
+    /// <summary>The API's PostgreSQL database. API side only: workers do not connect to the database.</summary>
+    Postgres
 }
 
 /// <summary>

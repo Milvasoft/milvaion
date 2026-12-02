@@ -58,7 +58,7 @@ public class GetSystemConfigurationQueryHandler(IConfiguration configuration, Mi
             },
             Transport = (_milvaionConfig.Transport?.Type ?? MessageTransportType.RabbitMQ).ToString(),
             Kafka = _milvaionConfig.Transport?.Type == MessageTransportType.Kafka ? BuildKafkaConfig(_milvaionConfig.Kafka ?? new KafkaOptions()) : null,
-            RabbitMQ = _milvaionConfig.Transport?.Type == MessageTransportType.Kafka || _milvaionConfig.RabbitMQ == null ? null : new RabbitMQConfigDto
+            RabbitMQ = (_milvaionConfig.Transport?.Type ?? MessageTransportType.RabbitMQ) != MessageTransportType.RabbitMQ || _milvaionConfig.RabbitMQ == null ? null : new RabbitMQConfigDto
             {
                 Host = _milvaionConfig.RabbitMQ.Host,
                 Port = _milvaionConfig.RabbitMQ.Port,

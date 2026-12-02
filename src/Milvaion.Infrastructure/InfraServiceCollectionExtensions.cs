@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Milvaion.Application;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
@@ -179,10 +180,16 @@ public static class InfraServiceCollectionExtensions
         if (GetCoordinationType(configuration) == CoordinationType.Redis)
             healthChecks.AddCheck<RedisHealthCheck>("Redis", tags: ["redis", "cache"]);
 
-        if (GetTransportType(configuration) == MessageTransportType.Kafka)
-            healthChecks.AddCheck<KafkaHealthCheck>("Kafka", tags: ["kafka", "messaging"]);
-        else
-            healthChecks.AddCheck<RabbitMQHealthCheck>("RabbitMQ", tags: ["rabbitmq", "messaging"]);
+        // The PostgreSQL transport is covered by the database check.
+        switch (GetTransportType(configuration))
+        {
+            case MessageTransportType.Kafka:
+                healthChecks.AddCheck<KafkaHealthCheck>("Kafka", tags: ["kafka", "messaging"]);
+                break;
+            case MessageTransportType.RabbitMQ:
+                healthChecks.AddCheck<RabbitMQHealthCheck>("RabbitMQ", tags: ["rabbitmq", "messaging"]);
+                break;
+        }
 
         services.AddOptions<MilvaionConfig>().Bind(configuration.GetSection(nameof(MilvaionConfig))).ValidateDataAnnotations();
 
@@ -411,7 +418,8 @@ public static class InfraServiceCollectionExtensions
     public static IServiceCollection AddPostgresCoordination(this IServiceCollection services)
     {
         services.AddSingleton<IKeyValueStore, PostgresKeyValueStore>();
-        services.AddSingleton<ISignalBus, PostgresSignalBus>();
+        services.TryAddSingleton<PostgresSignalBus>();
+        services.AddSingleton<ISignalBus>(sp => sp.GetRequiredService<PostgresSignalBus>());
         services.AddSingleton<IWorkerStore, PostgresWorkerStore>();
         services.AddSingleton<ISchedulerStore, PostgresSchedulerStore>();
         services.AddSingleton<ILockService, PostgresLockService>();
@@ -480,7 +488,7 @@ public static class InfraServiceCollectionExtensions
         => configuration.GetSection(TransportOptions.SectionKey).Get<TransportOptions>()?.Type ?? MessageTransportType.RabbitMQ;
 
     /// <summary>
-    /// Registers the message transport selected by <c>MilvaionConfig:Transport:Type</c>: RabbitMQ (default) or Kafka.
+    /// Registers the message transport selected by <c>MilvaionConfig:Transport:Type</c>: RabbitMQ (default), Kafka or PostgreSQL.
     /// </summary>
     /// <param name="services">Service collection</param>
     /// <param name="configuration">Configuration</param>
@@ -489,9 +497,33 @@ public static class InfraServiceCollectionExtensions
     {
         services.AddOptions<TransportOptions>().Bind(configuration.GetSection(TransportOptions.SectionKey));
 
-        return GetTransportType(configuration) == MessageTransportType.Kafka
-            ? services.AddKafka(configuration)
-            : services.AddRabbitMQ(configuration);
+        return GetTransportType(configuration) switch
+        {
+            MessageTransportType.Kafka => services.AddKafka(configuration),
+            MessageTransportType.Postgres => services.AddPostgresTransport(configuration),
+            _ => services.AddRabbitMQ(configuration)
+        };
+    }
+
+    /// <summary>
+    /// Registers the PostgreSQL message transport on the application database.
+    /// </summary>
+    /// <param name="services">Service collection</param>
+    /// <param name="configuration">Configuration</param>
+    /// <returns>Service collection for chaining</returns>
+    public static IServiceCollection AddPostgresTransport(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<PostgresTransportOptions>().Bind(configuration.GetSection(PostgresTransportOptions.SectionKey));
+
+        services.TryAddSingleton<PostgresSignalBus>();
+        services.AddSingleton<PostgresMessageQueue>();
+        services.AddSingleton<IJobPublisher, PostgresJobPublisher>();
+        services.AddSingleton<IMessageConsumerTransport, PostgresConsumerTransport>();
+        services.AddSingleton<IMessageTransportInitializer, PostgresTransportInitializer>();
+        services.AddSingleton<IQueueDepthMonitor, PostgresQueueDepthMonitor>();
+        services.AddHostedService<PostgresTransportMaintenanceService>();
+
+        return services;
     }
 
     /// <summary>
