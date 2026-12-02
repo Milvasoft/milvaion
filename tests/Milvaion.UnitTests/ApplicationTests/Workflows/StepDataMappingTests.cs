@@ -80,5 +80,5 @@ public class StepDataMappingTests
 
     private static JobOccurrence Done(string result) => new() { StepStatus = WorkflowStepStatus.Completed, Result = result };
 
-    private static void ShouldBe(string actual, string expected) => JsonNode.DeepEquals(JsonNode.Parse(actual), JsonNode.Parse(expected)).Should().BeTrue($"{actual} should equal {expected}");
+    private static void ShouldBe(string actual, string expected) => Assert.True(JsonNode.DeepEquals(JsonNode.Parse(actual), JsonNode.Parse(expected)), $"{actual} should equal {expected}");
 }

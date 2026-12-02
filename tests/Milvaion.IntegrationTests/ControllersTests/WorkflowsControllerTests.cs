@@ -755,6 +755,28 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
     }
 
     [Fact]
+    public async Task PreviewExpression_ShouldReturnValueTypeOrError()
+    {
+        await InitializeAsync();
+        var client = await GetClient();
+
+        async Task<JsonElement> PreviewAsync(string template)
+        {
+            var response = await client.PostAsJsonAsync("/api/v1/workflows/expressions/preview", new { template, context = new { input = new { items = new[] { 1, 2 } } } });
+
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+            return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("data");
+        }
+
+        var preview = await PreviewAsync("{{ input.items }}");
+        preview.GetProperty("value").GetRawText().Should().Be("[1,2]");
+        preview.GetProperty("type").GetString().Should().Be("array");
+
+        (await PreviewAsync("{{ nope }}")).GetProperty("error").GetString().Should().Contain("nope");
+    }
+
+    [Fact]
     public async Task CreateWorkflow_WithAllStepProperties_ShouldPersistAllFields()
     {
         // Arrange

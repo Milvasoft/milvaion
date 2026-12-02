@@ -229,6 +229,46 @@ $.status == 'approved' || $.status == 'auto-approved'
 
 ---
 
+## Expressions (preview)
+
+Expressions are the new way to pass data between steps in 2.0. Steps don't use them yet: for now the API can evaluate one against sample data, and steps keep using data mappings and conditions.
+
+```http
+POST /api/v1/workflows/expressions/preview
+Content-Type: application/json
+
+{
+  "template": "Order {{ input.id }}: {{ sum(steps.fetch.result.items[*].price) }}",
+  "context": {
+    "input": { "id": 7 },
+    "steps": { "fetch": { "result": { "items": [ { "price": 10 }, { "price": 5 } ] }, "status": "Completed" } }
+  }
+}
+```
+
+The answer has `value`, `type` (`string`, `number`, `boolean`, `object`, `array`, `null`) and `error`. A template that is exactly one `{{ … }}` keeps the value's JSON type; otherwise the results are put into the text.
+
+| Part | Available |
+|------|-----------|
+| Roots | `input`, `steps.<key>.result`, `steps.<key>.status`, `steps.<key>.error`, `run.id`, `run.startedAt`, `item`, `index` |
+| Paths | `.name`, `["name"]`, `[0]`, `[-1]`, `[*]`, `[?(expression)]` |
+| Operators | `== != > >= < <=`, `&&`, `\|\|`, `!`, `+ - * / %`, `??`, `condition ? a : b` |
+| Text | `length`, `lower`, `upper`, `trim`, `replace`, `split`, `join`, `contains`, `startsWith`, `endsWith`, `substring` |
+| Lists and objects | `length`, `first`, `last`, `contains`, `map`, `filter`, `sum`, `min`, `max`, `avg`, `sort`, `unique`, `keys`, `values` |
+| Conversion | `toJson`, `fromJson`, `toNumber`, `toString`, `default`, `base64`, `sha256` |
+| Time and ids | `now`, `formatDate`, `addSeconds`, `uuid` |
+
+- Inside `map(list, …)`, `filter(list, …)` and `[?(…)]`, `item` and `index` are the current element and its position.
+- After `[*]` and `[?(…)]`, the rest of the path applies to each element, and elements without it are left out. Use `first(…)` or parentheses to work with the list itself.
+- A missing property or list element is `null`. Property names match exactly first, then ignoring case.
+- Conditions need `true`, `false` or `null` (which counts as false). `==` is case-sensitive and does not convert types.
+- `default(a, b)` replaces `null` and empty text; `a ?? b` replaces only `null`.
+- Dates are ISO 8601 and are handled in UTC; `formatDate` takes a .NET format.
+- `{{secret:name}}` is not an expression and stays as it is. A result that contains a secret reference the template does not have is an error.
+- Limits: 10 000 evaluation steps, a result of 1 MB, a template of 64 KB, 100 levels of nesting.
+
+---
+
 ## Execution Engine
 
 The Workflow Engine runs as a **background service** inside the Milvaion API, polling at a configurable interval (`WorkflowEngine:PollingIntervalSeconds`).
