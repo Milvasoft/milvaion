@@ -2293,7 +2293,7 @@
             permission claims the authorization stack matches on.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},Milvasoft.Caching.Redis.Accessor.IRedisAccessor,StackExchange.Redis.IConnectionMultiplexer)">
+        <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserRoleRelation},Milvasoft.Caching.Redis.Accessor.IRedisAccessor,StackExchange.Redis.IConnectionMultiplexer)">
             <summary>
             Maps an externally authenticated identity onto the local model. Identity and role membership come
             from the provider; the permission set of each role is owned in Milvaion. On sign-in this ensures
@@ -2340,7 +2340,7 @@
         <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.IsFresh(Milvaion.Infrastructure.Services.ExternalIdentityService.CachedIdentity,System.String)">
             <summary>A cached entry is usable only if it carries claims and was built for the same provider role set.</summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.ComputeRolesHash(System.Collections.Generic.IReadOnlyCollection{System.String})">
+        <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.ComputeRolesHash(Milvaion.Application.Interfaces.ExternalIdentityDescriptor)">
             <summary>Order-insensitive fingerprint of the provider's role names, used to detect membership changes.</summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.ResolveAndBuildClaimsAsync(Milvaion.Application.Interfaces.ExternalIdentityDescriptor,System.Threading.CancellationToken)">
@@ -2350,6 +2350,11 @@
             <summary>
             Refreshes the shadow record from the provider, which owns the identity. A sign-in that arrived without a user name
             claim stored the subject as the name, so a later token carrying the real one has to replace it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.SyncRolesAsync(System.Int32,System.Collections.Generic.List{Milvaion.Domain.Role},System.Threading.CancellationToken)">
+            <summary>
+            Makes the stored roles of a user match the ones resolved for this sign-in, so a group the user left stops granting anything.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.GetMappedLocalRolesAsync(System.Collections.Generic.IReadOnlyCollection{System.String},System.Threading.CancellationToken)">

@@ -154,6 +154,9 @@
             accepted from, and therefore not put in, the URL of any other endpoint.
             </summary>
         </member>
+        <member name="F:Milvaion.Api.AppStartup.StartupExtensions._reservedClaimTypes">
+            <summary>Claim types only Milvaion may set.</summary>
+        </member>
         <member name="M:Milvaion.Api.AppStartup.StartupExtensions.AddOidcScheme(Microsoft.AspNetCore.Authentication.AuthenticationBuilder,System.String,Milvaion.Application.Utils.Models.Options.OidcOptions)">
             <summary>
             Registers the external OIDC bearer scheme. Tokens are validated against the provider's metadata

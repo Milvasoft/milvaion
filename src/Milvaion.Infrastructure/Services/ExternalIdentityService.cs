@@ -6,6 +6,8 @@ using Milvaion.Domain;
 using Milvasoft.Caching.Redis.Accessor;
 using System.Linq.Expressions;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text.Json;
 
 namespace Milvaion.Infrastructure.Services;
 
@@ -17,11 +19,13 @@ namespace Milvaion.Infrastructure.Services;
 /// </summary>
 public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepository,
                                      IMilvaionRepositoryBase<Role> roleRepository,
+                                     IMilvaionRepositoryBase<UserRoleRelation> userRoleRepository,
                                      IRedisAccessor cache,
                                      StackExchange.Redis.IConnectionMultiplexer redis) : IExternalIdentityService
 {
     private readonly IMilvaionRepositoryBase<User> _userRepository = userRepository;
     private readonly IMilvaionRepositoryBase<Role> _roleRepository = roleRepository;
+    private readonly IMilvaionRepositoryBase<UserRoleRelation> _userRoleRepository = userRoleRepository;
     private readonly IRedisAccessor _cache = cache;
     private readonly StackExchange.Redis.IConnectionMultiplexer _redis = redis;
 
@@ -59,7 +63,7 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
     {
         // The role set the provider asserted is folded into the cached payload, so a membership change on the
         // provider (new token, same subject) is detected and re-resolved even without an explicit invalidation.
-        var rolesHash = ComputeRolesHash([.. descriptor.RoleNames ?? [], .. descriptor.LocalRoleNames ?? []]);
+        var rolesHash = ComputeRolesHash(descriptor);
         var cacheKey = await BuildCacheKeyAsync(descriptor);
 
         var cached = await _cache.GetAsync<CachedIdentity>(cacheKey);
@@ -134,7 +138,8 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
             _versionMemoExpiresUtc = DateTime.UtcNow.Add(_versionMemoTtl);
         }
 
-        return $"oidc-identity:{_versionMemo}:{descriptor.Issuer}:{descriptor.Subject}";
+        // Hashed as a structure: joined with a separator, the issuer and subject of one identity could read as another's.
+        return $"oidc-identity:{_versionMemo}:{Fingerprint(descriptor.Provider, descriptor.Issuer, descriptor.Subject)}";
     }
 
     /// <summary>Reads the current claim-cache version from Redis, defaulting to 0 when it has never been set.</summary>
@@ -150,10 +155,12 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
         => cached is { Claims.Count: > 0 } && string.Equals(cached.RolesHash, rolesHash, StringComparison.Ordinal);
 
     /// <summary>Order-insensitive fingerprint of the provider's role names, used to detect membership changes.</summary>
-    private static string ComputeRolesHash(IReadOnlyCollection<string> roleNames)
-        => string.Join(",", (roleNames ?? []).Where(n => !string.IsNullOrWhiteSpace(n))
-                                             .Select(n => n.Trim())
-                                             .OrderBy(n => n, StringComparer.OrdinalIgnoreCase));
+    private static string ComputeRolesHash(ExternalIdentityDescriptor descriptor) => Fingerprint(Sorted(descriptor.RoleNames), Sorted(descriptor.LocalRoleNames));
+
+    private static List<string> Sorted(IReadOnlyCollection<string> names)
+        => [.. (names ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()).OrderBy(n => n, StringComparer.Ordinal)];
+
+    private static string Fingerprint(params object[] parts) => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(parts)));
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<Claim>> ResolveAndBuildClaimsAsync(ExternalIdentityDescriptor descriptor, CancellationToken cancellationToken = default)
@@ -162,7 +169,7 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
 
         roles.AddRange(await GetMappedLocalRolesAsync(descriptor.LocalRoleNames, cancellationToken));
 
-        var user = await _userRepository.GetFirstOrDefaultAsync(u => u.Issuer == descriptor.Issuer && u.ExternalSubject == descriptor.Subject,
+        var user = await _userRepository.GetFirstOrDefaultAsync(u => u.Provider == descriptor.Provider && u.Issuer == descriptor.Issuer && u.ExternalSubject == descriptor.Subject,
                                                                 projection: _externalLookup,
                                                                 cancellationToken: cancellationToken);
 
@@ -192,7 +199,7 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
             {
                 // A concurrent first sign-in for the same identity may have created it (the burst of parallel
                 // requests a browser fires). The unique index rejects the duplicate; re-read instead of failing.
-                var created = await _userRepository.GetFirstOrDefaultAsync(u => u.Issuer == descriptor.Issuer && u.ExternalSubject == descriptor.Subject,
+                var created = await _userRepository.GetFirstOrDefaultAsync(u => u.Provider == descriptor.Provider && u.Issuer == descriptor.Issuer && u.ExternalSubject == descriptor.Subject,
                                                                           projection: _externalLookup,
                                                                           cancellationToken: cancellationToken);
 
@@ -205,6 +212,10 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
         else
         {
             await SyncIdentityAsync(user, descriptor, cancellationToken);
+
+            // A directory user gets a local token, which is built from the stored roles.
+            if (descriptor.Provider == ExternalProvider.Ldap)
+                await SyncRolesAsync(user.Id, roles, cancellationToken);
 
             if (user.LastLoginDate is null || DateTime.UtcNow - user.LastLoginDate.Value > _lastLoginThrottle)
             {
@@ -259,6 +270,27 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
         user.Name = name;
 
         await _userRepository.UpdateAsync(user, cancellationToken, u => u.UserName, u => u.NormalizedUserName, u => u.Email, u => u.NormalizedEmail, u => u.Name);
+    }
+
+    /// <summary>
+    /// Makes the stored roles of a user match the ones resolved for this sign-in, so a group the user left stops granting anything.
+    /// </summary>
+    private async Task SyncRolesAsync(int userId, List<Role> roles, CancellationToken cancellationToken)
+    {
+        var current = (await _userRoleRepository.GetAllAsync(condition: relation => relation.UserId == userId,
+                                                             projection: relation => new UserRoleRelation { Id = relation.Id, UserId = relation.UserId, RoleId = relation.RoleId },
+                                                             cancellationToken: cancellationToken)).ToList();
+
+        var wanted = roles.Select(role => role.Id).ToHashSet();
+
+        var removed = current.Where(relation => !wanted.Contains(relation.RoleId)).ToList();
+        var added = wanted.Except(current.Select(relation => relation.RoleId)).Select(roleId => new UserRoleRelation { UserId = userId, RoleId = roleId }).ToList();
+
+        if (removed.Count > 0)
+            await _userRoleRepository.BulkDeleteAsync(removed, cancellationToken: cancellationToken);
+
+        if (added.Count > 0)
+            await _userRoleRepository.BulkAddAsync(added, cancellationToken: cancellationToken);
     }
 
     /// <summary>

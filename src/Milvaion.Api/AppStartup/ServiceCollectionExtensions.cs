@@ -226,6 +226,16 @@ public static partial class StartupExtensions
         return validIssuers.Any(candidate => string.Equals(candidate, issuer, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>Claim types only Milvaion may set.</summary>
+    private static readonly HashSet<string> _reservedClaimTypes = new(StringComparer.Ordinal)
+    {
+        ClaimTypes.Role,
+        ClaimTypes.Name,
+        MilvaionClaimTypes.UserId,
+        ApiKeyAuthenticationDefaults.ApiKeyIdClaimName,
+        ApiKeyAuthenticationDefaults.ApiKeyProjectIdClaimName
+    };
+
     /// <summary>
     /// Registers the external OIDC bearer scheme. Tokens are validated against the provider's metadata
     /// and, on validation, the user is provisioned locally and the request principal is enriched with
@@ -257,7 +267,8 @@ public static partial class StartupExtensions
 
             options.TokenValidationParameters = new TokenValidationParameters
             {
-                NameClaimType = oidc.NameClaim,
+                // The name of the request is the one of the account, added below. The one in the token may be somebody else's.
+                NameClaimType = ClaimTypes.Name,
                 RoleClaimType = ClaimTypes.Role,
                 ValidateAudience = !string.IsNullOrWhiteSpace(oidc.Audience),
                 ValidateIssuer = true,
@@ -287,8 +298,12 @@ public static partial class StartupExtensions
 
                     var subject = First(oidc.SubjectClaim) ?? First("sub");
 
+                    // Accepting it would keep whatever role claims the token itself carries.
                     if (string.IsNullOrWhiteSpace(subject))
+                    {
+                        context.Fail("The token has no subject.");
                         return;
+                    }
 
                     var (roleNames, localRoleNames) = oidc.ResolveRoles(principal.FindAll(oidc.RolesClaim).Select(c => c.Value));
 
@@ -312,14 +327,10 @@ public static partial class StartupExtensions
 
                     var claims = await externalIdentityService.GetOrBuildClaimsAsync(descriptor, context.HttpContext.RequestAborted);
 
-                    // Permissions are owned by Milvaion. A role claim the provider put in the token itself would
-                    // otherwise be read as one, so only what was resolved above may remain.
-                    foreach (var providerRoleClaim in identity.FindAll(ClaimTypes.Role).ToList())
-                        identity.TryRemoveClaim(providerRoleClaim);
-
-                    // The same goes for the user id that project resolution trusts.
-                    foreach (var providerUserIdClaim in identity.FindAll(MilvaionClaimTypes.UserId).ToList())
-                        identity.TryRemoveClaim(providerUserIdClaim);
+                    // Permissions, the account and the project are decided by Milvaion. Claims of the types it trusts for
+                    // them may only be the ones resolved above, not what the provider put in the token.
+                    foreach (var claim in identity.Claims.Where(c => _reservedClaimTypes.Contains(c.Type)).ToList())
+                        identity.TryRemoveClaim(claim);
 
                     identity.AddClaims(claims);
                 }

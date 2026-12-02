@@ -175,7 +175,7 @@ public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
 
         await _externalIdentityService.ResolveAndBuildClaimsAsync(descriptor, cancellationToken);
 
-        var user = await _userRepository.GetFirstOrDefaultAsync(u => u.Issuer == descriptor.Issuer && u.ExternalSubject == descriptor.Subject,
+        var user = await _userRepository.GetFirstOrDefaultAsync(u => u.Provider == ExternalProvider.Ldap && u.Issuer == descriptor.Issuer && u.ExternalSubject == descriptor.Subject,
                                                                 User.Projections.Login,
                                                                 cancellationToken: cancellationToken);
 
