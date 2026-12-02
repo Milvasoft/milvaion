@@ -16,7 +16,7 @@ Step fields: `Id`, `Key` (unique slug, `^[a-z][a-z0-9_]{0,49}$`, the name expres
 | Merge | `mode: all / any / count`, `count` | `out` |
 | Delay | `seconds` or `until` (expression) | `out` |
 | WaitForEvent | `eventName`, `correlation` (expression), `timeoutSeconds` | `received`, `timeout` |
-| Approval | `title`, `message`, `form` (JSON Schema), `approverRoles`, `channels`, `timeoutSeconds` | `approved`, `rejected`, `timeout` |
+| Approval | `title`, `message`, `form` (JSON Schema), `approverRoles`, `allowLinkDecision`, `channels`, `timeoutSeconds` | `approved`, `rejected`, `timeout` |
 | ForEach | `items` (expression), `workflowId` or `steps`, `maxParallelism`, `onItemError: fail / continue` | `done`, `error` |
 | SubWorkflow | `workflowId`, `version` (optional) | `success`, `error` |
 | Agent | defined by the AI stream in section 5 | `success`, `error` |
@@ -73,7 +73,7 @@ Workers in standalone mode do not touch the database. They connect to the API ov
 
 - `IdentityProvider` table: type (`Oidc`, `Ldap`), name, enabled, settings as encrypted JSON (uses `ISecretCipher`), role mappings. Settings shapes are today's `OidcOptions` and `LdapOptions`. Several OIDC providers may be active. A provider in config shows in the UI as read-only; a database provider with the same name wins. Changes apply without a restart. A `test` action checks a provider before it is enabled. Password login for the root user always works.
 - `NotificationChannel` table: type (`Email`, `Slack`, `Teams`, `Telegram`, `GoogleChat`, `Crewhall`, `Notifike`, `Webhook`), name, encrypted settings, enabled, project or global. Config channels work as today. `INotificationChannel.SendAsync(NotificationMessage)` is used by alerting and approvals; `NotificationMessage` has title, body, severity, link and actions. The panel is always on. Notifike is never required.
-- Approval links: signed, single use, expire with the approval, and open a confirmation page. A GET never approves anything, because link previews fetch URLs.
+- Approval links: signed, single use, expire with the approval, and open a confirmation page. A GET never approves anything, because link previews fetch URLs. Deciding needs a signed-in user with an approver role, unless the Approval node sets `allowLinkDecision` (default off), in which case the audit records the link and where it was sent.
 
 ## 7. Job search (owner: main)
 
