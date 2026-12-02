@@ -92,6 +92,26 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
             });
         }
 
+        foreach (var (stepId, node) in WorkflowRunNodes.Get(run, definition, stepOccurrences ?? []))
+        {
+            var step = definition.Steps.Find(s => s.Id == stepId);
+
+            stepDtos.Add(new WorkflowStepRunDto
+            {
+                Id = stepId,
+                WorkflowStepId = stepId,
+                StepName = step.StepName,
+                Status = node.Status,
+                Port = node.Port,
+                Error = node.Error,
+                StartTime = node.At,
+                EndTime = node.At,
+                Order = step.Order,
+                PositionX = step.PositionX,
+                PositionY = step.PositionY,
+            });
+        }
+
         stepDtos.Sort((a, b) => a.Order.CompareTo(b.Order));
 
         var jobIds = (definition?.Steps ?? []).Where(s => s.JobId.HasValue).Select(s => s.JobId!.Value).Distinct().ToList();

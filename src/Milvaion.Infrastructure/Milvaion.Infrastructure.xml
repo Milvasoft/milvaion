@@ -652,7 +652,7 @@
             <summary>
             Persists occurrence changes. The status read for this batch may be out of date by now (another instance,
             or the zombie detector), so a late non-final update is checked against the locked row: it must never
-            overwrite a final status. Rows rejected that way are removed from <paramref name="occurrences"/>.
+            overwrite a final status, and an update of an attempt must not overwrite the next one. Rows rejected that way are removed from <paramref name="occurrences"/>.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.StatusTrackerService.DrainPendingRedisCompletionsAsync(System.Threading.CancellationToken)">
@@ -1601,6 +1601,9 @@
         </member>
         <member name="P:Milvaion.Infrastructure.Persistence.JobOccurrenceConcurrencyExtensions.LockedOccurrenceRow.LastHeartbeat">
             <summary>Heartbeat currently stored in the database.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Persistence.JobOccurrenceConcurrencyExtensions.LockedOccurrenceRow.StepAttempt">
+            <summary><see cref="P:Milvasoft.Milvaion.Sdk.Domain.JobOccurrence.StepAttempt"/> currently stored in the database.</summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Persistence.JobOccurrenceConcurrencyExtensions.BulkUpdateGuardedAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Func{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence,Milvaion.Infrastructure.Persistence.JobOccurrenceConcurrencyExtensions.LockedOccurrenceRow,System.Boolean},System.Action{Milvasoft.BulkExtensions.BulkConfig},System.Threading.CancellationToken)">
             <summary>

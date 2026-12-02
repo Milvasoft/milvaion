@@ -12,7 +12,14 @@ namespace Milvaion.Application.Workflows;
 /// <param name="EndTime">When it ended.</param>
 /// <param name="Result">What it returned.</param>
 /// <param name="Error">Why it failed.</param>
-public sealed record WorkflowTaskState(WorkflowStepStatus? Status, DateTime? EndTime = null, string Result = null, string Error = null);
+public sealed record WorkflowTaskState(WorkflowStepStatus? Status, DateTime? EndTime = null, string Result = null, string Error = null)
+{
+    /// <summary>
+    /// State of the step of an occurrence.
+    /// </summary>
+    public static WorkflowTaskState From(JobOccurrence occurrence)
+        => new(occurrence.StepStatus, occurrence.EndTime ?? occurrence.LastHeartbeat ?? occurrence.CreatedAt, occurrence.Result, occurrence.Exception);
+}
 
 /// <summary>
 /// Where a node of a run stands.
@@ -163,7 +170,7 @@ public sealed class WorkflowRunPlanner
                 return null;
 
             return tasks.TryGetValue(step.Id, out var task)
-                ? new WorkflowStepData(task.Status, task.Result, task.Error)
+                ? new WorkflowStepData(task.Status, task.Result, WorkflowStepError.GetMessage(task.Error))
                 : new WorkflowStepData(nodeStatus(step.Id));
         }, input);
     }

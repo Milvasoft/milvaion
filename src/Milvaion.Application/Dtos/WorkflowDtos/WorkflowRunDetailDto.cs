@@ -167,6 +167,11 @@ public class WorkflowStepRunDto
     public int RetryCount { get; set; }
 
     /// <summary>
+    /// Output port a node without a job (Condition, Switch, Merge, Delay) took. Such a node has no occurrence.
+    /// </summary>
+    public string Port { get; set; }
+
+    /// <summary>
     /// The occurrence whose result this step of a rerun keeps.
     /// </summary>
     public Guid? ReusedFromOccurrenceId { get; set; }

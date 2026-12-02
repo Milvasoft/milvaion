@@ -717,7 +717,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     }
 
     private static Dictionary<Guid, WorkflowTaskState> GetTaskStates(WorkflowRun run)
-        => MapByStep(run.StepOccurrences).ToDictionary(o => o.Key, o => new WorkflowTaskState(o.Value.StepStatus, o.Value.EndTime ?? o.Value.LastHeartbeat ?? o.Value.CreatedAt, o.Value.Result, o.Value.Exception));
+        => MapByStep(run.StepOccurrences).ToDictionary(o => o.Key, o => WorkflowTaskState.From(o.Value));
 
     /// <summary>
     /// Every step occurrence must be bound to exactly one step. An occurrence that lost its binding (a partial update

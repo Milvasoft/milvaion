@@ -6471,6 +6471,11 @@
             Retry count.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.Port">
+            <summary>
+            Output port a node without a job (Condition, Switch, Merge, Delay) took. Such a node has no occurrence.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.ReusedFromOccurrenceId">
             <summary>
             The occurrence whose result this step of a rerun keeps.
@@ -12362,6 +12367,16 @@
             <param name="fromStepId">Step to start again from.</param>
             <returns>Completed and skipped steps that depend neither on that step nor on a step that has to run.</returns>
         </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowRunNodes">
+            <summary>
+            Nodes of a run that have no job, and so no occurrence.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunNodes.Get(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence})">
+            <summary>
+            Where the Condition, Switch, Merge and Delay nodes of a run stand. Empty before the run has started.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.WorkflowStepExtensions">
             <summary>
             Extension methods for workflow step collections.
@@ -17990,6 +18005,11 @@
         <member name="P:Milvaion.Application.Workflows.WorkflowTaskState.Error">
             <summary>Why it failed.</summary>
         </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowTaskState.From(Milvasoft.Milvaion.Sdk.Domain.JobOccurrence)">
+            <summary>
+            State of the step of an occurrence.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowNodeOutcome">
             <summary>
             Where a node of a run stands.
@@ -18113,6 +18133,47 @@
         <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.ReadMergeCount(System.Text.Json.Nodes.JsonObject)">
             <summary>
             How many branches a Merge node waits for; null when it waits for all of them.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowStepError">
+            <summary>
+            What expressions read as the error of a step.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowStepError.Pattern">
+            <remarks>
+            Pattern:<br/>
+            <code>\A(?:Max retries \(\d+\) exceeded\. Original exception: )?(?:\[PERMANENT FAILURE\] )?(?:Type: [^\n]*\nMessage: (?&lt;message&gt;.*?)\r?\nStackTrace:|(?&lt;message&gt;.*)\z)</code><br/>
+            Options:<br/>
+            <code>RegexOptions.Singleline</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Optional (greedy).<br/>
+                ○ Match the string "Max retries (".<br/>
+                ○ Match a Unicode digit atomically at least once.<br/>
+                ○ Match the string ") exceeded. Original exception: ".<br/>
+            ○ Optional (greedy).<br/>
+                ○ Match the string "[PERMANENT FAILURE] ".<br/>
+            ○ Match with 2 alternative expressions, atomically.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match the string "Type: ".<br/>
+                    ○ Match a character other than '\n' atomically any number of times.<br/>
+                    ○ Match the string "\nMessage: ".<br/>
+                    ○ "message" capture group.<br/>
+                        ○ Match any character lazily any number of times.<br/>
+                    ○ Match '\r' atomically, optionally.<br/>
+                    ○ Match the string "\nStackTrace:".<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ "message" capture group.<br/>
+                        ○ Match any character atomically any number of times.<br/>
+                    ○ Match if at the end of the string.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowStepError.GetMessage(System.String)">
+            <summary>
+            The error of the job itself, without the worker's additions and the stack trace.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowStepKey">
@@ -18599,34 +18660,66 @@
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_10">
-            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the PermanentFailure method.</summary>
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_10">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the Pattern method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.PermanentFailure_10.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.Pattern_10.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_10.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_10.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_10.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_10.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_10.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_10.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_10.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_10.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_10.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_10.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_10.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_10.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_10.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_10.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_11">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the PermanentFailure method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.PermanentFailure_11.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_11.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_11.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_11.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_11.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_11.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_11.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_11.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
