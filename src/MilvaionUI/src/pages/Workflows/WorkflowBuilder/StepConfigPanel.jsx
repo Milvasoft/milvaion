@@ -6,12 +6,17 @@ import ConditionBuilder from './ConditionBuilder'
 import { nodeCatalog } from './nodeCatalog'
 import NodeDataColumn from './NodeDataColumn'
 import StepDataView from './StepDataView'
+import ExpressionPreview from './ExpressionPreview'
+import { parseResult } from './useSampleRun'
 import { upstreamTasks } from './workflowDoc'
 import { stepKeys, fieldExpression, hasExpression, insertIntoJson, allowFieldDrop, readFieldDrop, dropPosition } from './fieldRefs'
 import StepConnections from './StepConnections'
 import JobSelect from '../../../components/JobSelect'
 
  
+
+// The names the engine uses, in the order of WorkflowStepStatus.
+const stepStatusNames = ['Pending', 'Running', 'Completed', 'Failed', 'Skipped', 'Cancelled', 'Delayed']
 
 function SchemaSection({ label, icon, fields, color }) {
   const [open, setOpen] = useState(false)
@@ -56,6 +61,26 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
 
   const upstream = useMemo(() => step ? upstreamTasks(allSteps, edges, step.tempId) : [], [allSteps, edges, step])
   const keys = useMemo(() => stepKeys(allSteps), [allSteps])
+
+  // What the expressions of this step can read: the results of the steps before it in the last
+  // run, and that run. Steps that did not run are left out, so nothing stands in for them.
+  const previewContext = useMemo(() => {
+    const steps = {}
+
+    for (const other of upstream) {
+      const stepRun = sample.results.get(other.tempId)
+
+      if (!stepRun) continue
+
+      steps[keys.get(other.tempId)] = {
+        result: parseResult(stepRun.outputData).value,
+        status: stepStatusNames[stepRun.status],
+        error: stepRun.error ?? null,
+      }
+    }
+
+    return { ...(sample.run ? { run: { id: sample.run.id, startedAt: sample.run.startTime } } : {}), steps }
+  }, [upstream, keys, sample.results, sample.run])
 
   const [inputOpen, setInputOpen] = useLocalStorageState('milvaion.workflowBuilder.inputOpen', true)
   const [outputOpen, setOutputOpen] = useLocalStorageState('milvaion.workflowBuilder.outputOpen', true)
@@ -298,6 +323,10 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
               onDrop={dropOnOverride}
               placeholder={step.dataMappings?.length > 0 ? 'Disabled — data mappings are active' : '{"key": "value"}'}
             />
+
+            {hasExpression(step.jobDataOverride) && (
+              <ExpressionPreview text={step.jobDataOverride} context={previewContext} hasSample={!!sample.run} />
+            )}
 
             {hasExpression(step.jobDataOverride) && (
               <div className="wfb-note wfb-note--warn">

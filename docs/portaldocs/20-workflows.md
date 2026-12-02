@@ -388,6 +388,8 @@ Drag a field from the schema or table into a parameter:
 | A condition | A rule on that field; in the raw view, its `stepId:$.field` |
 | Job Data Override | An expression, `{{ steps.<key>.result.<field> }}` |
 
+Under the override, each expression is previewed while you type, evaluated by the API with the data of the last run. A server without the preview endpoint is named as such.
+
 > Steps do not evaluate expressions yet: the job receives the text as it is written, and the builder asks before saving one. Use a data mapping to pass data. Until steps have a key of their own, the key in an expression is made from the step's name.
 
 ### 6. Save

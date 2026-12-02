@@ -1060,6 +1060,51 @@
   color: var(--text-secondary);
 }
 
+/* İfade önizlemeleri: alanın altında, her ifade kendi yoluyla. */
+.wfb-previews {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wfb-preview {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-primary);
+  font-size: 0.75rem;
+}
+
+.wfb-preview-path {
+  flex-shrink: 0;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+}
+
+.wfb-preview-value {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono, monospace);
+  color: var(--text-success);
+}
+
+.wfb-preview-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+}
+
+.wfb-preview--error .wfb-preview-note {
+  color: var(--text-danger);
+}
+
 /* Üç sütun sığmayınca panel tek sütuna iniyor; parametreler önde. */
 @media (max-width: 1280px) {
   .wfb-config-panel--node,

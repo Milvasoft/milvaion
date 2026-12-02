@@ -121,6 +121,15 @@ export function insertIntoJson(text, position, expression, path) {
   return text.slice(0, position) + (inString ? escaped : `"${escaped}"`) + text.slice(position)
 }
 
+/** Every string in a JSON value that holds an expression, with a readable path to it. */
+export function expressionStrings(value, path = '') {
+  if (typeof value === 'string') return hasExpression(value) ? [{ path: path || 'value', template: value }] : []
+  if (value === null || typeof value !== 'object') return []
+
+  return Object.entries(value).flatMap(([key, child]) =>
+    expressionStrings(child, Array.isArray(value) ? `${path}[${key}]` : path ? `${path}.${key}` : key))
+}
+
 /* ── Mappings and conditions ─────────────────────────────────────────────── */
 
 /**

@@ -90,6 +90,11 @@ export const workflowService = {
     return api.put('/workflows/workflow/run/schedule', { workflowRunId, executeAt })
   },
 
+  // What an expression template evaluates to with the given data. The API evaluates it.
+  previewExpression: async (template, context, signal) => {
+    return api.post('/workflows/expressions/preview', { template, context }, { signal })
+  },
+
   // Cancel workflow run
   cancelRun: async (workflowRunId, reason = 'Manual cancellation') => {
     return api.post('/workflows/workflow/cancel', { workflowRunId, reason })
