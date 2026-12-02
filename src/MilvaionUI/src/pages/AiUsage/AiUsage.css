@@ -42,8 +42,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ai-usage .ai-usage-range {
-  min-width: 170px;
+.ai-usage .page-header .ai-usage-range {
+  flex: 0 0 200px;
+  width: 200px;
 }
 
 .ai-usage .ai-usage-over {
