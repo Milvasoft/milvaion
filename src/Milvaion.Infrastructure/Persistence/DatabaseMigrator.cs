@@ -349,6 +349,38 @@ public class DatabaseMigrator(IServiceProvider serviceProvider)
     public static Task<Response<string>> MigratePermissionsAsync(IPermissionManager permissionManager, CancellationToken cancellationToken = default) => permissionManager.MigratePermissionsAsync(cancellationToken);
 
     /// <summary>
+    /// Adds the permissions declared in <c>PermissionCatalog</c> that the database does not have yet. Runs on every startup:
+    /// <see cref="InitDatabaseAsync"/> only migrates permissions on a fresh database, so a permission group introduced by an
+    /// upgrade (e.g. SecretManagement) never reached existing installations and could not be granted to any role.
+    /// Nothing is removed here; removing obsolete permissions stays with the explicit migrate endpoint.
+    /// A session-level advisory lock keeps several API replicas starting together from inserting the same rows twice.
+    /// </summary>
+    public async Task<Response<string>> SyncPermissionsOnStartupAsync(IPermissionManager permissionManager, CancellationToken cancellationToken = default)
+    {
+        const long lockKey = 0x4D696C76_5065726D; // "MilvPerm"
+
+        await _dbContext.Database.OpenConnectionAsync(cancellationToken);
+
+        try
+        {
+            await _dbContext.Database.ExecuteSqlRawAsync($"SELECT pg_advisory_lock({lockKey})", cancellationToken);
+
+            try
+            {
+                return await permissionManager.MigratePermissionsAsync(cancellationToken, removeObsolete: false);
+            }
+            finally
+            {
+                await _dbContext.Database.ExecuteSqlRawAsync($"SELECT pg_advisory_unlock({lockKey})", CancellationToken.None);
+            }
+        }
+        finally
+        {
+            await _dbContext.Database.CloseConnectionAsync();
+        }
+    }
+
+    /// <summary>
     /// Initial data seed and migration operation for production.
     /// </summary>
     /// <returns></returns>

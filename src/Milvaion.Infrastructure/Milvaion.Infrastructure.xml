@@ -1563,6 +1563,15 @@
             <param name="cancellationToken"></param>
             <returns></returns>
         </member>
+        <member name="M:Milvaion.Infrastructure.Persistence.DatabaseMigrator.SyncPermissionsOnStartupAsync(Milvaion.Application.Interfaces.IPermissionManager,System.Threading.CancellationToken)">
+            <summary>
+            Adds the permissions declared in <c>PermissionCatalog</c> that the database does not have yet. Runs on every startup:
+            <see cref="M:Milvaion.Infrastructure.Persistence.DatabaseMigrator.InitDatabaseAsync(Milvaion.Application.Interfaces.IPermissionManager,System.String,System.Threading.CancellationToken)"/> only migrates permissions on a fresh database, so a permission group introduced by an
+            upgrade (e.g. SecretManagement) never reached existing installations and could not be granted to any role.
+            Nothing is removed here; removing obsolete permissions stays with the explicit migrate endpoint.
+            A session-level advisory lock keeps several API replicas starting together from inserting the same rows twice.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.Persistence.DatabaseMigrator.InitDatabaseAsync(Milvaion.Application.Interfaces.IPermissionManager,System.String,System.Threading.CancellationToken)">
             <summary>
             Initial data seed and migration operation for production.
@@ -2910,7 +2919,7 @@
             </summary>
             <returns></returns>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.PermissionManager.MigratePermissionsAsync(System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.Services.PermissionManager.MigratePermissionsAsync(System.Threading.CancellationToken,System.Boolean)">
             <summary>
             Migrate permissions to the database.
             </summary>

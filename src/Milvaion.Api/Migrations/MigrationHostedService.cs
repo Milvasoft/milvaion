@@ -69,6 +69,10 @@ public class MigrationHostedService(IServiceScopeFactory scopeFactory) : IHosted
                 var result = await migrator.InitDatabaseAsync(permissionManager, rootPassword, cancellationToken);
 
                 Console.WriteLine("Database initialization result: " + string.Join('/', result.Messages.Select(i => i.Message)));
+
+                var permissionSync = await migrator.SyncPermissionsOnStartupAsync(permissionManager, cancellationToken);
+
+                Log.Logger.Information("Permission sync: {Result}", permissionSync.Data);
             }
         }
         catch (Exception ex)

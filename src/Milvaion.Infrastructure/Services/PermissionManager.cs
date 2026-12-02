@@ -40,7 +40,7 @@ public class PermissionManager(IMilvaionRepositoryBase<Permission> permissionRep
     /// </summary>
     /// <returns></returns>
     [Transaction]
-    public async Task<Response<string>> MigratePermissionsAsync(CancellationToken cancellationToken)
+    public async Task<Response<string>> MigratePermissionsAsync(CancellationToken cancellationToken, bool removeObsolete = true)
     {
         var permissions = await GetAllPermissionsAsync(cancellationToken);
 
@@ -79,6 +79,9 @@ public class PermissionManager(IMilvaionRepositoryBase<Permission> permissionRep
         // Add the permissions to the database
         if (permissionsToAdd.Count > 0)
             await _permissionRepository.BulkAddAsync(permissionsToAdd, cancellationToken: cancellationToken);
+
+        if (!removeObsolete)
+            permissionsToRemove.Clear();
 
         if (permissionsToRemove.Count > 0)
         {

@@ -131,6 +131,57 @@ public class DatabaseMigratorTests(CustomWebApplicationFactory factory, ITestOut
     }
 
     [Fact]
+    public async Task SyncPermissionsOnStartupAsync_ShouldAddMissingPermissions_AndKeepUnknownOnes()
+    {
+        // Arrange: an upgraded database that lacks the SecretManagement group and still has a permission no longer in the catalog.
+        await InitializeAsync();
+
+        var migrator = new DatabaseMigrator(_serviceProvider);
+        var permissionManager = _serviceProvider.GetRequiredService<Application.Interfaces.IPermissionManager>();
+
+        await migrator.SyncPermissionsOnStartupAsync(permissionManager);
+
+        var dbContext = GetDbContext();
+
+        await dbContext.Permissions.Where(p => p.PermissionGroup == nameof(Application.Utils.PermissionManager.PermissionCatalog.SecretManagement)).ExecuteDeleteAsync();
+
+        dbContext.Permissions.Add(new Domain.Permission
+        {
+            Name = "Old",
+            NormalizedName = "OLD",
+            PermissionGroup = "LegacyManagement",
+            PermissionGroupDescription = "Legacy"
+        });
+
+        await dbContext.SaveChangesAsync();
+
+        var expectedCount = Application.Utils.PermissionManager.PermissionCatalog.GetPermissionsAndGroups().Sum(g => g.Value.Count);
+
+        // Act
+        var first = await migrator.SyncPermissionsOnStartupAsync(permissionManager);
+        var second = await migrator.SyncPermissionsOnStartupAsync(permissionManager);
+
+        // Assert
+        first.IsSuccess.Should().BeTrue();
+
+        var verifyContext = GetDbContext();
+        var secretPermissions = await verifyContext.Permissions.AsNoTracking()
+                                                   .Where(p => p.PermissionGroup == nameof(Application.Utils.PermissionManager.PermissionCatalog.SecretManagement))
+                                                   .Select(p => p.Name)
+                                                   .ToListAsync();
+
+        secretPermissions.Should().BeEquivalentTo(["List", "Create", "Update", "Delete"]);
+
+        (await verifyContext.Permissions.AnyAsync(p => p.PermissionGroup == "LegacyManagement"))
+            .Should().BeTrue("startup sync must never remove permissions; an older replica could otherwise delete newer ones");
+
+        (await verifyContext.Permissions.CountAsync(p => p.PermissionGroup != "LegacyManagement"))
+            .Should().Be(expectedCount, "a second run must not insert anything twice");
+
+        second.Data.Should().StartWith("Added : 0");
+    }
+
+    [Fact]
     public async Task SeedFakeDataAsync_ShouldInsertRolesAndUsers()
     {
         // Arrange

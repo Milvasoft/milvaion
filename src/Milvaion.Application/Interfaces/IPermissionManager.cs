@@ -17,6 +17,11 @@ public interface IPermissionManager : IInterceptable
     /// <summary>
     /// Migrate permissions to the database.
     /// </summary>
+    /// <param name="cancellationToken"></param>
+    /// <param name="removeObsolete">
+    /// When false, only permissions missing from the database are added and nothing is removed. Startup uses this, so an older
+    /// instance still running during a rolling deploy cannot delete permissions (and their role assignments) a newer one added.
+    /// </param>
     /// <returns></returns>
-    Task<Response<string>> MigratePermissionsAsync(CancellationToken cancellationToken);
+    Task<Response<string>> MigratePermissionsAsync(CancellationToken cancellationToken, bool removeObsolete = true);
 }
