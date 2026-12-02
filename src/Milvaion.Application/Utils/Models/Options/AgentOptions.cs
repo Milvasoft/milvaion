@@ -22,6 +22,11 @@ public class AgentOptions
     public bool AllowPrivateMcpAddresses { get; set; }
 
     /// <summary>
+    /// Bytes the answers of an MCP server may have together, per use. Reading stops there.
+    /// </summary>
+    public long MaxMcpAnswerBytes { get; set; } = 4 * 1024 * 1024;
+
+    /// <summary>
     /// Timeout of a model call.
     /// </summary>
     public int ModelTimeoutSeconds { get; set; } = 300;
