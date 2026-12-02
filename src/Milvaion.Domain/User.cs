@@ -195,6 +195,7 @@ public class User : MilvaUser<int>, IFullAuditable<int>
             Id = u.Id,
             UserName = u.UserName,
             Provider = u.Provider,
+            Issuer = u.Issuer,
             PasswordHash = u.PasswordHash,
             AccessFailedCount = u.AccessFailedCount,
             LockoutEnabled = u.LockoutEnabled,

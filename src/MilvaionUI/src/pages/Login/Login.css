@@ -379,6 +379,10 @@
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
+.login-sso-button + .login-sso-button {
+  margin-top: 8px;
+}
+
 .login-sso-button:hover {
   background: var(--hover-bg, #f1f5f9);
   border-color: var(--primary-color, #10b981);

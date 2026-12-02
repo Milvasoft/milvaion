@@ -1121,4 +1121,163 @@ Maksimum dosya boyutu:
   <data name="Global.ProjectSecret" xml:space="preserve">
     <value>Gizli Değer</value>
   </data>
+  <data name="IdentityProviderNotFound" xml:space="preserve">
+    <value>Kimlik sağlayıcı bulunamadı.</value>
+  </data>
+  <data name="IdentityProviderNameTaken" xml:space="preserve">
+    <value>Bu adda bir kimlik sağlayıcı zaten var.</value>
+  </data>
+  <data name="IdentityProviderInvalidName" xml:space="preserve">
+    <value>Ad yalnızca harf, rakam, boşluk, '.', '-' ve '_' içerebilir, harf veya rakamla başlamalı ve en fazla 100 karakter olmalıdır.</value>
+  </data>
+  <data name="IdentityProviderInvalidType" xml:space="preserve">
+    <value>Sağlayıcı türü OIDC veya LDAP olmalıdır.</value>
+  </data>
+  <data name="IdentityProviderSettingsRequired" xml:space="preserve">
+    <value>Sağlayıcı ayarları eksik.</value>
+  </data>
+  <data name="IdentityProviderInvalidAuthority" xml:space="preserve">
+    <value>Authority ve metadata adresi tam HTTPS adresi olmalıdır. HTTP yalnızca HTTPS zorunlu değilken kullanılabilir.</value>
+  </data>
+  <data name="IdentityProviderClientIdRequired" xml:space="preserve">
+    <value>İstemci kimliği (client id) zorunludur.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapHost" xml:space="preserve">
+    <value>LDAP sunucusu, şema veya yol içermeyen tek bir sunucu adı ya da adres olmalıdır.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapPort" xml:space="preserve">
+    <value>Port 1 ile 65535 arasında olmalıdır.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapFormat" xml:space="preserve">
+    <value>Kullanıcı DN biçimi ve kullanıcı arama filtresi, kullanıcı adının yerinde {0} içermelidir.</value>
+  </data>
+  <data name="IdentityProviderInvalidRoleMapping" xml:space="preserve">
+    <value>Her rol eşlemesinde bir kez kullanılan bir sağlayıcı rolü ve en az bir yerel rol olmalıdır.</value>
+  </data>
+  <data name="IdentityProviderUnknownLocalRole" xml:space="preserve">
+    <value>'{0}' adında bir yerel rol yok.</value>
+  </data>
+  <data name="IdentityProviderEncryptionKeyMissing" xml:space="preserve">
+    <value>Kimlik sağlayıcı kaydedilemiyor: sunucuda şifreleme anahtarı yok (MilvaionConfig:Secrets:Database:EncryptionKey).</value>
+  </data>
+  <data name="IdentityProviderBindPasswordRequired" xml:space="preserve">
+    <value>Bağlanma parolasını yeniden girin: kayıtlı parola farklı bir sunucuya gönderilmez.</value>
+  </data>
+  <data name="IdentityProviderIssuerInUse" xml:space="preserve">
+    <value>Bu issuer etkin başka bir sağlayıcı tarafından kullanılıyor.</value>
+  </data>
+  <data name="IdentityProviderIssuerIsLocal" xml:space="preserve">
+    <value>Bu issuer Milvaion'un kendi token'ları tarafından kullanılıyor.</value>
+  </data>
+  <data name="IdentityProviderLdapAlreadyEnabled" xml:space="preserve">
+    <value>Başka bir LDAP sağlayıcı zaten etkin. Önce onu kapatın ya da yapılandırma dosyasındakinin yerine geçmesi için aynı adı verin.</value>
+  </data>
+  <data name="PG.IdentityProviderManagement" xml:space="preserve">
+    <value>Kimlik sağlayıcı yetkileri</value>
+  </data>
+  <data name="Global.IdentityProvider" xml:space="preserve">
+    <value>Kimlik sağlayıcı</value>
+  </data>
+  <data name="TestIdentityProvider" xml:space="preserve">
+    <value>Kimlik sağlayıcı testi</value>
+  </data>
+  <data name="IdentityProviderTest.Success" xml:space="preserve">
+    <value>Sağlayıcı çalışıyor.</value>
+  </data>
+  <data name="IdentityProviderTest.Unreachable" xml:space="preserve">
+    <value>Sağlayıcıdan geçerli bir yanıt alınamadı. Adresi ve sunucunun oraya erişebildiğini kontrol edin.</value>
+  </data>
+  <data name="IdentityProviderTest.InvalidMetadata" xml:space="preserve">
+    <value>Adreste geçerli bir OIDC keşif belgesi yok.</value>
+  </data>
+  <data name="IdentityProviderTest.IssuerMismatch" xml:space="preserve">
+    <value>Sağlayıcının bildirdiği issuer bu ayarlarla kabul edilmiyor. Authority değerini birebir aynı yapın veya geçerli issuer listesine ekleyin.</value>
+  </data>
+  <data name="IdentityProviderTest.KeysUnavailable" xml:space="preserve">
+    <value>Sağlayıcının imza anahtarları okunamadı.</value>
+  </data>
+  <data name="IdentityProviderTest.BindRefused" xml:space="preserve">
+    <value>Dizin sunucusu servis hesabını reddetti.</value>
+  </data>
+  <data name="IdentityProviderTest.SearchBaseUnavailable" xml:space="preserve">
+    <value>Dizin sunucusu yanıt verdi ancak arama kökü okunamadı.</value>
+  </data>
+  <data name="IdentityProviderTest.ReachableOnly" xml:space="preserve">
+    <value>Dizin sunucusu yanıt verdi. Servis hesabı olmadan daha fazlası kontrol edilemez.</value>
+  </data>
+  <data name="IdentityProviderTest.SettingsUnreadable" xml:space="preserve">
+    <value>Kayıtlı ayarlar yapılandırılmış anahtarlarla çözülemiyor. Sağlayıcıyı yeniden kaydedin.</value>
+  </data>
+  <data name="IdentityProviderAudienceRequired" xml:space="preserve">
+    <value>Audience zorunludur. Genellikle istemci kimliğiyle (client id) aynıdır.</value>
+  </data>
+  <data name="NotificationChannelNotFound" xml:space="preserve">
+    <value>Bildirim kanalı bulunamadı.</value>
+  </data>
+  <data name="NotificationChannelNameTaken" xml:space="preserve">
+    <value>Bu adda bir bildirim kanalı zaten var.</value>
+  </data>
+  <data name="NotificationChannelNameReserved" xml:space="preserve">
+    <value>Bu ad yapılandırma dosyasındaki bir kanala ait. Başka bir ad seçin.</value>
+  </data>
+  <data name="NotificationChannelInvalidName" xml:space="preserve">
+    <value>Ad yalnızca harf, rakam, boşluk, '.', '-' ve '_' içerebilir, harf veya rakamla başlamalı ve en fazla 100 karakter olmalıdır.</value>
+  </data>
+  <data name="NotificationChannelInvalidType" xml:space="preserve">
+    <value>Bilinmeyen kanal türü.</value>
+  </data>
+  <data name="NotificationChannelSettingsRequired" xml:space="preserve">
+    <value>Kanal ayarları eksik.</value>
+  </data>
+  <data name="NotificationChannelInvalidWebhook" xml:space="preserve">
+    <value>Webhook adresi tam bir HTTPS adresi olmalıdır. Genel webhook HTTP de kullanabilir.</value>
+  </data>
+  <data name="NotificationChannelInvalidTelegram" xml:space="preserve">
+    <value>Geçerli bir bot token ve sohbet kimliği (sayı veya herkese açık kanalın @adı) zorunludur.</value>
+  </data>
+  <data name="NotificationChannelInvalidEmail" xml:space="preserve">
+    <value>SMTP sunucusu, port, gönderen adresi ve en az bir geçerli alıcı zorunludur.</value>
+  </data>
+  <data name="NotificationChannelInvalidNotifike" xml:space="preserve">
+    <value>HTTPS temel adresi, API anahtarı ve en az bir geçerli alıcı zorunludur. Adres değişince API anahtarını yeniden girin.</value>
+  </data>
+  <data name="NotificationChannelPasswordRequired" xml:space="preserve">
+    <value>SMTP parolasını yeniden girin: kayıtlı parola farklı bir sunucuya gönderilmez.</value>
+  </data>
+  <data name="NotificationChannelProjectNotFound" xml:space="preserve">
+    <value>Proje bulunamadı.</value>
+  </data>
+  <data name="NotificationChannelEncryptionKeyMissing" xml:space="preserve">
+    <value>Bildirim kanalı kaydedilemiyor: sunucuda şifreleme anahtarı yok (MilvaionConfig:Secrets:Database:EncryptionKey).</value>
+  </data>
+  <data name="PG.NotificationChannelManagement" xml:space="preserve">
+    <value>Bildirim kanalı yetkileri</value>
+  </data>
+  <data name="Global.NotificationChannel" xml:space="preserve">
+    <value>Bildirim kanalı</value>
+  </data>
+  <data name="TestNotificationChannel" xml:space="preserve">
+    <value>Bildirim kanalı testi</value>
+  </data>
+  <data name="NotificationChannelTest.Sent" xml:space="preserve">
+    <value>Test mesajı gönderildi.</value>
+  </data>
+  <data name="NotificationChannelTest.Failed" xml:space="preserve">
+    <value>Test mesajı gönderilemedi. Ayarları ve sunucunun adrese erişebildiğini kontrol edin.</value>
+  </data>
+  <data name="NotificationChannelTest.SettingsUnreadable" xml:space="preserve">
+    <value>Kayıtlı ayarlar yapılandırılmış anahtarlarla çözülemiyor. Kanalı yeniden kaydedin.</value>
+  </data>
+  <data name="ApprovalLinkUnusable" xml:space="preserve">
+    <value>Bu bağlantı artık kullanılamıyor.</value>
+  </data>
+  <data name="ApprovalLinkNotAllowed" xml:space="preserve">
+    <value>Bu onayı yanıtlayabilecek bir rolünüz yok.</value>
+  </data>
+  <data name="ApprovalLinkSignInRequired" xml:space="preserve">
+    <value>Bu onayı yanıtlamak için oturum açın.</value>
+  </data>
+  <data name="NotificationChannelProjectNotAllowed" xml:space="preserve">
+    <value>Yalnızca geçerli projeye kanal ekleyebilirsiniz. Genel kanal için süper yönetici gerekir.</value>
+  </data>
 </root>

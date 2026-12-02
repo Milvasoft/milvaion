@@ -1,0 +1,98 @@
+/* Single sign-on page. The table and form modal come from RoleList.css (.role-list), the banner from SecretList.css. */
+
+.identity-provider-list .provider-form-modal {
+  max-width: 680px;
+}
+
+.identity-provider-list .provider-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.identity-provider-list .field-hint {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.identity-provider-list .field-hint.is-warning {
+  color: var(--warning-color);
+}
+
+.identity-provider-list .field-hint code {
+  overflow-wrap: anywhere;
+}
+
+.identity-provider-list .form-group .provider-check {
+  cursor: pointer;
+}
+
+.identity-provider-list .form-group .provider-check input {
+  flex: none;
+  width: auto;
+  accent-color: var(--accent-color);
+}
+
+.identity-provider-list .provider-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1rem;
+}
+
+.identity-provider-list .provider-section {
+  margin: 0.5rem 0 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.identity-provider-list .role-mapping {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+}
+
+.identity-provider-list .role-mapping > .form-input,
+.identity-provider-list .role-mapping-roles {
+  flex: 1;
+  min-width: 0;
+}
+
+.identity-provider-list .role-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.identity-provider-list .role-chip,
+.identity-provider-list .link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.identity-provider-list .role-chip:hover,
+.identity-provider-list .link-btn:hover {
+  border-color: var(--accent-color);
+}
+
+@media (max-width: 620px) {
+  .identity-provider-list .provider-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .identity-provider-list .role-mapping {
+    flex-wrap: wrap;
+  }
+}

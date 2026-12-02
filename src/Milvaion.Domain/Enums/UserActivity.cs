@@ -46,5 +46,13 @@ public enum UserActivity : byte
     CreateSecret,
     UpdateSecret,
     DeleteSecret,
+    CreateIdentityProvider,
+    UpdateIdentityProvider,
+    DeleteIdentityProvider,
+    TestIdentityProvider,
+    CreateNotificationChannel,
+    UpdateNotificationChannel,
+    DeleteNotificationChannel,
+    TestNotificationChannel,
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

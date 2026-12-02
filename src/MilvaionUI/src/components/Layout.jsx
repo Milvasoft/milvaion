@@ -253,6 +253,12 @@ const { title: brandingTitle } = useBranding()
                       <span>Settings</span>
                     </Link>
                   </li>
+                  <li className={isActive('/notification-channels') ? 'active' : ''}>
+                    <Link to="/notification-channels">
+                      <Icon name="campaign" size={18} />
+                      <span>Notification Channels</span>
+                    </Link>
+                  </li>
                 </ul>
               )}
             </li>
@@ -294,6 +300,12 @@ const { title: brandingTitle } = useBranding()
                     <Link to="/activity-logs">
                       <Icon name="history" size={18} />
                       <span>Activity Logs</span>
+                    </Link>
+                  </li>
+                  <li className={isActive('/identity-providers') ? 'active' : ''}>
+                    <Link to="/identity-providers">
+                      <Icon name="passkey" size={18} />
+                      <span>Single Sign-On</span>
                     </Link>
                   </li>
                 </ul>
@@ -344,6 +356,11 @@ const { title: brandingTitle } = useBranding()
               <li className={isActive('/activity-logs') ? 'active' : ''}>
                 <Link to="/activity-logs" title="Activity Logs">
                   <Icon name="history" size={20} />
+                </Link>
+              </li>
+              <li className={isActive('/identity-providers') ? 'active' : ''}>
+                <Link to="/identity-providers" title="Single Sign-On">
+                  <Icon name="passkey" size={20} />
                 </Link>
               </li>
             </>

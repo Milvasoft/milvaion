@@ -21,6 +21,14 @@ public class InternalNotificationAlertChannel(IOptions<AlertingOptions> alerting
     private readonly IServiceProvider _serviceProvider = serviceProvider;
     private readonly Lazy<IMilvaLogger> _logger = logger;
 
+    /// <summary>
+    /// The panel is always on, whatever the configuration says.
+    /// </summary>
+    public override bool IsEnabled => true;
+
+    /// <inheritdoc/>
+    public override bool CanSend() => true;
+
     /// <inheritdoc/>
     public override string ChannelName => nameof(AlertChannelType.InternalNotification);
 
@@ -41,7 +49,7 @@ public class InternalNotificationAlertChannel(IOptions<AlertingOptions> alerting
             ActionLink = payload.ActionLink,
             Data = new
             {
-                AlertType = alertType.ToString(),
+                AlertType = TypeName(alertType, payload),
                 payload.Severity,
                 payload.Source,
                 payload.Timestamp,

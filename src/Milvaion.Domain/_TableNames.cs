@@ -37,5 +37,7 @@ public static class TableNames
     public const string Projects = nameof(Projects);
     public const string ProjectMemberships = nameof(ProjectMemberships);
     public const string Secrets = nameof(Secrets);
+    public const string IdentityProviders = nameof(IdentityProviders);
+    public const string NotificationChannels = nameof(NotificationChannels);
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

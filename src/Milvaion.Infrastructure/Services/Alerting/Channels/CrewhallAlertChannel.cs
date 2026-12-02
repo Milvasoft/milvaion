@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Dtos.AlertingDtos;
+using Milvaion.Application.Interfaces;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Utils.Constants;
 using System.Text;
@@ -123,25 +124,22 @@ public class CrewhallAlertChannel(IOptions<AlertingOptions> alertingOptions,
                 AlertSeverity.Warning => "warning",
                 _ => "info"
             },
-            Title = TruncateMessage(payload.Title ?? alertType.ToString(), _titleMaxLength),
-            Subtitle = TruncateMessage(alertType.ToString(), _subtitleMaxLength),
+            Title = TruncateMessage(payload.Title ?? TypeName(alertType, payload), _titleMaxLength),
+            Subtitle = TruncateMessage(TypeName(alertType, payload), _subtitleMaxLength),
             Source = TruncateMessage(string.IsNullOrWhiteSpace(payload.Source) ? "Milvaion" : payload.Source, _sourceMaxLength),
             Text = string.IsNullOrWhiteSpace(payload.Message) ? null : TruncateMessage(payload.Message, _textMaxLength),
             Fields = fields,
-            Buttons = CreateButtons(payload.ActionLink)
+            Buttons = CreateButtons(payload)
         };
     }
 
     /// <summary>
     /// Crewhall accepts only absolute button addresses; a relative link (no MilvaionAppUrl configured) is left out.
     /// </summary>
-    private static List<CrewhallCardButton> CreateButtons(string actionLink)
-    {
-        if (!Uri.TryCreate(actionLink, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-            return [];
-
-        return [new CrewhallCardButton { Text = "View Details", Url = actionLink }];
-    }
+    private static List<CrewhallCardButton> CreateButtons(AlertPayload payload)
+        => [.. (payload.Actions ?? []).Prepend(new NotificationAction("View Details", payload.ActionLink))
+                                      .Where(action => IsWebAddress(action.Url))
+                                      .Select(action => new CrewhallCardButton { Text = action.Text, Url = action.Url })];
 
     private static string TruncateMessage(string message, int maxLength)
     {
