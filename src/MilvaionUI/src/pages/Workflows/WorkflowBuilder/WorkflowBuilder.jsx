@@ -22,6 +22,9 @@ import { useModal } from '../../../hooks/useModal'
 import useUnsavedChanges from '../../../hooks/useUnsavedChanges'
 import CronExpressionInput from '../../../components/CronExpressionInput'
 import FlowNode from './FlowNode'
+import NoteNode from './NoteNode'
+import InputSchemaEditor from './InputSchemaEditor'
+import { NOTE_HEIGHT, NOTE_WIDTH, miniMapColor, newNoteId, noteNodes, withNote } from './notes'
 import CustomEdge from './CustomEdge'
 import StepConfigPanel from './StepConfigPanel'
 import EdgeConfigPanel from './EdgeConfigPanel'
@@ -31,9 +34,7 @@ import useSampleRun from './useSampleRun'
 import { keepNodeState } from './flowNodes'
 import { autoLayout, NODE_WIDTH, NODE_HEIGHT, H_GAP, V_GAP } from './autoLayout'
 import {
-  stepsFromApi,
-  edgesFromApi,
-  formFromApi,
+  docFromApi,
   toPayload,
   findSaveError,
   connectionProblem,
@@ -55,7 +56,7 @@ import { Skeleton } from '../../../components/Skeleton'
 import './WorkflowBuilder.css'
 import Select from '../../../components/Select'
 
-const nodeTypes = { flow: FlowNode }
+const nodeTypes = { flow: FlowNode, note: NoteNode }
 const edgeTypes = { custom: CustomEdge }
 
 const failureStrategies = [
@@ -83,6 +84,8 @@ const emptyDoc = {
   },
   steps: [],
   edges: [],
+  schemaText: '',
+  notes: [],
 }
 
 const noSelection = { nodes: [], edges: [] }
@@ -150,6 +153,7 @@ function WorkflowBuilderInner() {
   const [saving, setSaving] = useState(false)
   const [selection, setSelection] = useState(noSelection)
   const [showSettings, setShowSettings] = useState(false)
+  const [editingNote, setEditingNote] = useState(null)
 
   // Open palette: where it is, and the output the new step should be connected to, if any.
   const [palette, setPalette] = useState(null)
@@ -163,7 +167,7 @@ function WorkflowBuilderInner() {
   // The whole workflow being edited. Every change to it goes through `commit`, which is what
   // makes it undoable.
   const { value: doc, commit, undo, redo, reset, mapAll, canUndo, canRedo } = useHistory(emptyDoc)
-  const { form, steps, edges } = doc
+  const { form, steps, edges, schemaText, notes } = doc
 
   const [savedKey, setSavedKey] = useState(() => docKey(emptyDoc))
   const isDirty = useMemo(() => docKey(doc) !== savedKey, [doc, savedKey])
@@ -235,6 +239,35 @@ function WorkflowBuilderInner() {
     if (problem) { setNotice(problem); return }
 
     commit(d => ({ ...d, edges: d.edges.map(e => e.id === updated.id ? updated : e) }), moved ? null : `edge:${updated.id}`)
+  }
+
+  // ── Notes ───────────────────────────────────────────────────────────────────
+  const handleNoteText = useCallback((noteId, text) => commit(d => withNote(d, noteId, { text }), `note:${noteId}`), [commit])
+  const handleNoteEditEnd = useCallback(() => setEditingNote(null), [])
+
+  const handleNoteResize = useCallback((noteId, width, height) =>
+    commit(d => withNote(d, noteId, { width: Math.round(width), height: Math.round(height) })), [commit])
+
+  const addNote = () => {
+    const rect = canvasRef.current.getBoundingClientRect()
+    const center = screenToFlowPosition({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+    const noteId = newNoteId()
+
+    commit(d => ({
+      ...d,
+      notes: [...d.notes, {
+        id: noteId,
+        value: {
+          text: '',
+          x: Math.round(center.x - NOTE_WIDTH / 2),
+          y: Math.round(center.y - NOTE_HEIGHT / 2),
+          width: NOTE_WIDTH,
+          height: NOTE_HEIGHT,
+        },
+      }],
+    }))
+    selectStep(noteId)
+    setEditingNote(noteId)
   }
 
   // ── Palette ─────────────────────────────────────────────────────────────────
@@ -394,7 +427,19 @@ function WorkflowBuilderInner() {
   useEffect(() => {
     const selected = new Set(selection.nodes)
 
-    setNodes(prev => keepNodeState(steps.map(step => ({
+    const noteList = noteNodes(notes, noteId => ({
+      selected: selected.has(noteId),
+      data: {
+        editing: noteId === editingNote,
+        onEdit: setEditingNote,
+        onEditEnd: handleNoteEditEnd,
+        onText: handleNoteText,
+        onResize: handleNoteResize,
+        onDelete: handleDeleteStep,
+      },
+    }))
+
+    setNodes(prev => keepNodeState([...noteList, ...steps.map(step => ({
       id: step.tempId,
       type: 'flow',
       position: { x: step.positionX, y: step.positionY },
@@ -408,8 +453,8 @@ function WorkflowBuilderInner() {
         connectedPorts: (outputsByStep.get(step.tempId) ?? []).map(port => drawnPort(step, port)),
         incomingCount: incomingCounts.get(step.tempId) ?? 0,
       },
-    })), prev))
-  }, [steps, jobsMap, handleDeleteStep, handleAddNext, outputsByStep, incomingCounts, selection.nodes])
+    }))], prev))
+  }, [steps, notes, editingNote, jobsMap, handleDeleteStep, handleAddNext, handleNoteEditEnd, handleNoteText, handleNoteResize, outputsByStep, incomingCounts, selection.nodes])
 
   const flowEdges = useMemo(() => {
     const selected = new Set(selection.edges)
@@ -451,9 +496,15 @@ function WorkflowBuilderInner() {
         return to && (to.positionX !== s.positionX || to.positionY !== s.positionY)
       }
 
-      return d.steps.some(isMoved)
+      const withSteps = d.steps.some(isMoved)
         ? { ...d, steps: d.steps.map(s => isMoved(s) ? { ...s, ...moved.get(s.tempId) } : s) }
         : d
+
+      return d.notes.reduce((result, note) => {
+        const to = moved.get(note.id)
+
+        return to ? withNote(result, note.id, { x: to.positionX, y: to.positionY }) : result
+      }, withSteps)
     }, `move:${[...moved.keys()].join()}`)
   }, [commit])
 
@@ -529,7 +580,7 @@ function WorkflowBuilderInner() {
     workflowService.getById(id)
       .then(r => {
         const d = r.data
-        const loaded = { form: formFromApi(d), steps: stepsFromApi(d), edges: edgesFromApi(d) }
+        const loaded = docFromApi(d)
 
         // Jobs outside the first page are described by the workflow itself.
         for (const step of d.steps ?? [])
@@ -595,6 +646,7 @@ function WorkflowBuilderInner() {
 
     if (problem) {
       if (problem.stepId) selectStep(problem.stepId)
+      if (problem.inSettings) setShowSettings(true)
       showError(problem.message)
       return
     }
@@ -655,6 +707,12 @@ function WorkflowBuilderInner() {
       e.preventDefault()
       commit(d => without(d, selection.nodes, selection.edges))
       clearSelection()
+      return
+    }
+
+    if (e.key === 'Enter' && selection.nodes.length === 1 && notes.some(n => n.id === selection.nodes[0]) && !target.closest('button, a')) {
+      e.preventDefault()
+      setEditingNote(selection.nodes[0])
       return
     }
 
@@ -772,6 +830,9 @@ function WorkflowBuilderInner() {
           >
             <Icon name="settings" size={17} /> Settings
           </button>
+          <button className="wfb-toolbar-btn" onClick={addNote} title="Add a note to the canvas">
+            <Icon name="sticky_note_2" size={17} /> Note
+          </button>
           <button
             ref={addButtonRef}
             className="wfb-toolbar-btn wfb-toolbar-btn--add"
@@ -877,6 +938,13 @@ function WorkflowBuilderInner() {
               />
             </div>
           </div>
+
+          <div className="wfb-settings-row">
+            <InputSchemaEditor
+              text={schemaText}
+              onChange={(text, mergeKey = null) => commit(d => d.schemaText === text ? d : { ...d, schemaText: text }, mergeKey)}
+            />
+          </div>
         </div>
       )}
 
@@ -915,7 +983,7 @@ function WorkflowBuilderInner() {
             nodeStrokeWidth={3}
             pannable
             zoomable
-            nodeColor="var(--accent-color)"
+            nodeColor={miniMapColor}
             maskColor="rgba(0,0,0,0.35)"
             style={{ background: 'var(--bg-secondary)' }}
           />

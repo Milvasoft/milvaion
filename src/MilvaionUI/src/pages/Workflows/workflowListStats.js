@@ -1,0 +1,78 @@
+/** What the workflow list shows about the recent runs of a workflow and its next one. */
+
+import { parseApiInstant } from '../../utils/dateUtils'
+import { isScheduledForLater } from './runSchedule'
+
+export const RECENT_RUNS = 20
+
+/** How far ahead the API is asked for the next runs; the most it accepts. */
+export const UPCOMING_HOURS = 720
+export const UPCOMING_LIMIT = 500
+
+const RUN_STATUS = {
+  0: { label: 'Pending', tone: 'pending' },
+  1: { label: 'Running', tone: 'running' },
+  2: { label: 'Completed', tone: 'completed' },
+  3: { label: 'Failed', tone: 'failed' },
+  4: { label: 'Cancelled', tone: 'cancelled' },
+  5: { label: 'Partially completed', tone: 'partial' },
+}
+
+export const runStatus = (status) => RUN_STATUS[status] ?? { label: 'Unknown', tone: 'pending' }
+
+/**
+ * @param {object[]} runs Runs from the API, the newest first.
+ * @returns {{runs: object[], scheduled: object[], averageMs: number|null, averagedOver: number}}
+ *   `runs` has the oldest first and leaves out those that wait for their time, which are in `scheduled`.
+ */
+export function summarizeRuns(runs) {
+  const scheduled = runs.filter(isScheduledForLater)
+  const started = runs.filter(run => !isScheduledForLater(run)).slice(0, RECENT_RUNS)
+
+  // A failed or cancelled run stopped early, so its duration says nothing about a whole one.
+  const durations = started.filter(r => (r.status === 2 || r.status === 5) && r.durationMs != null).map(r => r.durationMs)
+
+  return {
+    runs: started.reverse(),
+    scheduled,
+    averageMs: durations.length > 0 ? durations.reduce((sum, ms) => sum + ms, 0) / durations.length : null,
+    averagedOver: durations.length,
+  }
+}
+
+/** "3 completed, 1 failed", for a strip that otherwise says it with colours only. */
+export function describeRuns(runs) {
+  const counts = new Map()
+
+  for (const run of runs) {
+    const { label } = runStatus(run.status)
+
+    counts.set(label, (counts.get(label) ?? 0) + 1)
+  }
+
+  return [...counts].map(([label, count]) => `${count} ${label.toLowerCase()}`).join(', ')
+}
+
+/**
+ * When a workflow runs next.
+ *
+ * @param {object} workflow
+ * @param {object[]|undefined} scheduled Runs already triggered for later, when known.
+ * @param {{byId: Map<string, object>, complete: boolean}|null} upcoming What the API projects from
+ *   the schedules; null when it is not known.
+ * @returns {{at: Date}|{text: string}}
+ */
+export function nextRun(workflow, scheduled, upcoming) {
+  const entry = workflow.cronExpression && workflow.isActive ? upcoming?.byId.get(workflow.id) : null
+
+  const times = (scheduled ?? []).map(run => parseApiInstant(run.scheduledAt))
+
+  if (entry?.scheduledAt) times.push(parseApiInstant(entry.scheduledAt))
+  if (times.length > 0) return { at: new Date(Math.min(...times)) }
+
+  if (!workflow.cronExpression) return { text: 'Manual' }
+  if (!workflow.isActive) return { text: 'Paused' }
+  if (entry) return { text: 'Invalid schedule' }
+
+  return { text: upcoming?.complete ? `Not within ${UPCOMING_HOURS / 24} days` : '–' }
+}

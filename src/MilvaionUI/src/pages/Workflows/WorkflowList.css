@@ -258,3 +258,63 @@
     display: none;
   }
 }
+
+/* ── Last runs ─────────────────────────────────────────────────────────────── */
+.wfl-runs {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 12px;
+}
+
+.wfl-strip {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  width: 158px;
+  height: 22px;
+}
+
+.wfl-strip--loading {
+  border-radius: 3px;
+  background: var(--bg-secondary);
+}
+
+.wfl-strip-note {
+  display: inline-block;
+  width: 158px;
+  font-size: 12px;
+  line-height: 22px;
+  color: var(--text-muted);
+}
+
+.wfl-bar {
+  flex: 1;
+  border-radius: 2px;
+  background: var(--wfl-bar, #94a3b8);
+}
+
+a.wfl-bar:hover {
+  outline: 2px solid color-mix(in srgb, var(--wfl-bar, #94a3b8) 45%, transparent);
+}
+
+.wfl-bar--none      { background: var(--border-color); opacity: 0.5; }
+.wfl-bar--pending   { --wfl-bar: #94a3b8; }
+.wfl-bar--running   { --wfl-bar: #3b82f6; }
+.wfl-bar--completed { --wfl-bar: #22c55e; }
+.wfl-bar--failed    { --wfl-bar: #ef4444; }
+.wfl-bar--cancelled { --wfl-bar: #6b7280; }
+.wfl-bar--partial   { --wfl-bar: #14b8a6; }
+
+.wfl-fact {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.wfl-fact > label {
+  font-size: 11px;
+  color: var(--text-muted);
+}

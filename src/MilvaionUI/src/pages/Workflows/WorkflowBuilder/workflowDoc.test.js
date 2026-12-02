@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  NODE_TYPE, connectionProblem, defaultConfig, drawnPort, drawnPorts, drawnTarget, edgesFromApi, findCycle, findSaveError,
-  formFromApi, isTempId, isValidKey, makeKey, nextOrder, parseInput, remapStepIds, stepsFromApi, storedPort, toPayload,
+  NODE_TYPE, connectionProblem, defaultConfig, drawnPort, drawnPorts, drawnTarget, docFromApi, findCycle, findSaveError,
+  formFromApi, isTempId, isValidKey, makeKey, nextOrder, parseInput, remapStepIds, storedPort, toPayload,
   upstreamTasks, withKey, withStep, without,
 } from './workflowDoc'
 
@@ -15,7 +15,7 @@ const edge = (source, target, sourceHandle = null, more = {}) => ({
 })
 
 const form = formFromApi({ name: 'W', isActive: true })
-const doc = (steps, edges = []) => ({ form, steps, edges })
+const doc = (steps, edges = [], more = {}) => ({ form, steps, edges, schemaText: '', notes: [], ...more })
 const condition = (id, more) => step(id, { nodeType: NODE_TYPE.condition, jobId: '', config: { expression: "{{ steps.a.status == 'Completed' }}" }, ...more })
 const switchStep = (id, ports) => step(id, { nodeType: NODE_TYPE.switch, jobId: '', config: { cases: ports.map(port => ({ port, expression: '{{ true }}' })) } })
 
@@ -243,7 +243,7 @@ function store(payload, steps) {
   }
 }
 
-const open = (workflow) => ({ form: formFromApi(workflow), steps: stepsFromApi(workflow), edges: edgesFromApi(workflow) })
+const open = docFromApi
 
 const ids = [1, 2, 3, 4, 5, 6].map(n => `019d13f6-e0d5-7286-be33-945cdb1c83f${n}`)
 
@@ -260,7 +260,7 @@ const apiEdge = (from, to, more = {}) => ({
 const v2 = {
   id: 'wf', name: 'Nightly export', description: 'Line one\nline two', tags: 'etl,nightly', isActive: true, failureStrategy: 1,
   maxStepRetries: 2, maxRetryAfter: 10, timeoutSeconds: 600, cronExpression: '0 0 2 * * *',
-  inputSchema: { type: 'object', properties: { id: { type: 'string' } } }, notes: [{ text: 'note' }],
+  inputSchema: { type: 'object', properties: { id: { type: 'string' } } }, notes: [{ text: 'note', color: 'kept' }, 'not one of ours', { text: 'placed', x: 1.5, y: -3, width: 300, height: 90 }],
   steps: [
     apiStep(0, {
       key: 'load',
@@ -317,6 +317,12 @@ const upgradedV1 = {
   ],
 }
 
+describe('a save', () => {
+  it('is refused with an input schema that is not one', () => {
+    expect(findSaveError(doc([], [], { schemaText: '[1]' })).inSettings).toBe(true)
+  })
+})
+
 describe.each([['a version 2 definition', v2], ['an upgraded version 1 definition', upgradedV1]])('opening and saving %s', (_name, workflow) => {
   const payload = toPayload(open(workflow))
 
@@ -335,9 +341,9 @@ describe.each([['a version 2 definition', v2], ['an upgraded version 1 definitio
     expect(payload.tags).toBe(workflow.tags ?? '')
   })
 
-  it('does not send what the API keeps on its own', () => {
-    expect(payload).not.toHaveProperty('inputSchema')
-    expect(payload).not.toHaveProperty('notes')
+  it('loses nothing of its input schema and notes', () => {
+    expect(payload.inputSchema).toEqual(workflow.inputSchema)
+    expect(payload.notes).toEqual(workflow.notes)
   })
 
   it('sends every existing step with its key', () => {
