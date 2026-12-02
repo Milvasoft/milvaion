@@ -1,0 +1,77 @@
+using Microsoft.Extensions.Logging;
+using Milvaion.Ai;
+using Milvaion.Application.Features.Ai.Connections;
+using Milvaion.Application.Features.Ai.Usage;
+using Milvaion.Application.Interfaces.Ai;
+using Milvaion.Application.Interfaces.Secrets;
+using Milvaion.Domain;
+using Milvasoft.Core.Abstractions;
+using Milvasoft.Milvaion.Sdk.Utils;
+using System.Text.Json;
+
+namespace Milvaion.Infrastructure.Services.Ai;
+
+/// <inheritdoc cref="IAiConnectionClient"/>
+public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver, IAiUsageRecorder usageRecorder, ILoggerFactory loggerFactory) : IAiConnectionClient
+{
+    private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<AiConnectionClient>();
+
+    /// <inheritdoc/>
+    public async Task<AiCompletion> CompleteAsync(AiConnection connection, AiCompletionRequest request, AiCallContext context, CancellationToken cancellationToken = default)
+    {
+        if (!connection.IsEnabled && !context.AllowDisabled)
+            throw new AiConnectionException($"The AI connection '{connection.Name}' is disabled.");
+
+        var config = connection.ToProviderConfig(await ResolveKeyAsync(connection, cancellationToken));
+
+        config.TimeoutSeconds = context.TimeoutSeconds;
+
+        var completion = await client.CompleteAsync(config, request, cancellationToken);
+
+        try
+        {
+            // The call is paid for: a caller that goes away now must not stop it from being counted.
+            await usageRecorder.RecordAsync(ToUsage(connection, request, completion, context), CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Usage of an AI call through connection {Connection} could not be stored", connection.Name);
+        }
+
+        return completion;
+    }
+
+    private static AiUsage ToUsage(AiConnection connection, AiCompletionRequest request, AiCompletion completion, AiCallContext context) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        ProjectId = connection.ProjectId,
+        CreatedAt = DateTime.UtcNow,
+        Source = context.Source,
+        Operation = context.Operation,
+        ConnectionId = connection.Id,
+        ConnectionName = connection.Name,
+        Provider = connection.Provider.ToString(),
+        Model = AiUsageRecorder.Limit(completion.Model ?? request.Model ?? connection.DefaultModel, 200),
+        InputTokens = completion.InputTokens,
+        OutputTokens = completion.OutputTokens,
+        InputPricePerMillion = connection.InputPricePerMillion,
+        OutputPricePerMillion = connection.OutputPricePerMillion,
+        Cost = AiCost.Calculate(completion.InputTokens, completion.OutputTokens, connection.InputPricePerMillion, connection.OutputPricePerMillion),
+        OccurrenceId = context.OccurrenceId,
+        WorkflowId = context.WorkflowId,
+        WorkflowRunId = context.WorkflowRunId,
+        WorkflowStepId = context.WorkflowStepId,
+        UserName = AiUsageRecorder.Limit(context.UserName, 100)
+    };
+
+    private async Task<string> ResolveKeyAsync(AiConnection connection, CancellationToken cancellationToken)
+    {
+        if (connection.KeyReference() is not { } reference)
+            return null;
+
+        // Resolved values are JSON-escaped, so the reference is resolved as a JSON string and read back.
+        var resolved = JsonSerializer.Deserialize<string>(await secretResolver.ResolveAsync($"\"{reference}\"", connection.ProjectId, cancellationToken));
+
+        return resolved == reference ? throw new AiConnectionException("Secret references are disabled on this server, so the key cannot be read.") : resolved;
+    }
+}

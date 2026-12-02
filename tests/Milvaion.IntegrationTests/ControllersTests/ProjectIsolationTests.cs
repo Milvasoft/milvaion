@@ -349,6 +349,11 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
             ok.Should().NotContain(key);
             _factory.AiClient.Calls.Should().ContainSingle(c => c.Connection.ApiKey == key);
 
+            var usage = await GetDbContext().AiUsages.SingleAsync(u => u.ConnectionId == id);
+            usage.ProjectId.Should().Be(_beta.ProjectId);
+            usage.Operation.Should().Be("connection-test");
+            usage.Cost.Should().BeNull("the connection has no prices");
+
             _factory.AiClient.Answer = (_, _) => throw new AiProviderException($"invalid key {key}", false);
 
             var failed = await (await bob.PostAsJsonAsync($"{_baseUrl}/aiconnections/connection/test", new { ConnectionId = id })).Content.ReadAsStringAsync();

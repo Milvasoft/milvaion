@@ -182,6 +182,7 @@ public class AiPromptJobTests
         gemini.LastRequest.ApiKey.Should().Be("connection-key");
         gemini.LastRequest.Model.Should().Be("gpt-5");
         result.ConfigName.Should().Be("Claude");
+        result.Connection.Should().Be("Claude");
         result.Provider.Should().Be("Gemini");
     }
 
@@ -193,6 +194,7 @@ public class AiPromptJobTests
         var result = await Run(new AiJobData { Connection = "openai", Prompt = "x" }, openAi);
 
         result.ConfigName.Should().Be("OpenAI");
+        result.Connection.Should().BeNull("the worker's own configuration was used");
         openAi.LastRequest.ApiKey.Should().Be("openai-key");
     }
 

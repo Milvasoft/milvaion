@@ -1,12 +1,13 @@
 using FluentValidation;
+using Microsoft.AspNetCore.Http;
 using Milvaion.Ai;
 using Milvaion.Application.Dtos.AiConnectionDtos;
+using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
 using System.Diagnostics;
-using System.Text.Json;
 
 namespace Milvaion.Application.Features.Ai.Connections;
 
@@ -32,9 +33,9 @@ public sealed class TestAiConnectionCommandValidator : AbstractValidator<TestAiC
 /// Handles the connection test. A disabled connection can be tested, so it can be checked before it is enabled.
 /// </summary>
 public record TestAiConnectionCommandHandler(IMilvaionRepositoryBase<AiConnection> ConnectionRepository,
-                                             ISecretResolver SecretResolver,
                                              ISecretMasker SecretMasker,
-                                             IAiClient AiClient) : IInterceptable, ICommandHandler<TestAiConnectionCommand, AiConnectionTestResultDto>
+                                             IAiConnectionClient AiConnectionClient,
+                                             IHttpContextAccessor HttpContextAccessor) : IInterceptable, ICommandHandler<TestAiConnectionCommand, AiConnectionTestResultDto>
 {
     private const int _timeoutSeconds = 30;
 
@@ -53,13 +54,16 @@ public record TestAiConnectionCommandHandler(IMilvaionRepositoryBase<AiConnectio
 
         try
         {
-            var config = connection.ToProviderConfig(await ResolveKeyAsync(connection, cancellationToken));
-
-            config.TimeoutSeconds = _timeoutSeconds;
-
-            stopwatch.Restart();
-
-            var completion = await AiClient.CompleteAsync(config, new AiCompletionRequest { Prompt = "Reply with the single word OK.", MaxTokens = _maxTokens }, cancellationToken);
+            var completion = await AiConnectionClient.CompleteAsync(connection,
+                                                                    new AiCompletionRequest { Prompt = "Reply with the single word OK.", MaxTokens = _maxTokens },
+                                                                    new AiCallContext
+                                                                    {
+                                                                        Operation = "connection-test",
+                                                                        UserName = HttpContextAccessor.HttpContext?.User?.Identity?.Name,
+                                                                        TimeoutSeconds = _timeoutSeconds,
+                                                                        AllowDisabled = true
+                                                                    },
+                                                                    cancellationToken);
 
             return Response<AiConnectionTestResultDto>.Success(new AiConnectionTestResultDto
             {
@@ -80,16 +84,5 @@ public record TestAiConnectionCommandHandler(IMilvaionRepositoryBase<AiConnectio
                 DurationMs = stopwatch.ElapsedMilliseconds
             });
         }
-    }
-
-    private async Task<string> ResolveKeyAsync(AiConnection connection, CancellationToken cancellationToken)
-    {
-        if (connection.KeyReference() is not { } reference)
-            return null;
-
-        // Resolved values are JSON-escaped, so the reference is resolved as a JSON string and read back.
-        var resolved = JsonSerializer.Deserialize<string>(await SecretResolver.ResolveAsync($"\"{reference}\"", connection.ProjectId, cancellationToken));
-
-        return resolved == reference ? throw new AiProviderException("Secret references are disabled on this server, so the key cannot be read.", false) : resolved;
     }
 }

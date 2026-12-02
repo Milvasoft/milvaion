@@ -24,7 +24,7 @@ public class AiPromptJob(IAiClient client, IOptions<AiWorkerOptions> options) : 
         if (string.IsNullOrWhiteSpace(jobData.Prompt))
             throw new PermanentJobException("Prompt is required");
 
-        var config = ResolveConfig(context, jobData, out var configName);
+        var config = ResolveConfig(context, jobData, out var configName, out var connectionName);
 
         var apiKey = string.IsNullOrWhiteSpace(jobData.ApiKey) ? config.ApiKey : jobData.ApiKey;
 
@@ -105,6 +105,7 @@ public class AiPromptJob(IAiClient client, IOptions<AiWorkerOptions> options) : 
             Json = parsedJson,
             Provider = config.Type.ToString(),
             ConfigName = configName,
+            Connection = connectionName,
             Model = completion.Model ?? request.Model,
             StopReason = completion.StopReason,
             InputTokens = completion.InputTokens,
@@ -116,13 +117,15 @@ public class AiPromptJob(IAiClient client, IOptions<AiWorkerOptions> options) : 
     /// <summary>
     /// The connection the API resolved at dispatch, or a configuration of this worker.
     /// </summary>
-    private AiProviderConfig ResolveConfig(IJobContext context, AiJobData jobData, out string configName)
+    private AiProviderConfig ResolveConfig(IJobContext context, AiJobData jobData, out string configName, out string usedConnection)
     {
+        usedConnection = null;
+
         var connectionName = string.IsNullOrWhiteSpace(jobData.Connection) ? null : jobData.Connection.Trim();
 
         if (connectionName != null && context.GetData<AiJobConnection>()?.ResolvedConnection is { } connection)
         {
-            configName = connectionName;
+            configName = usedConnection = connectionName;
 
             return connection;
         }

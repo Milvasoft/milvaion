@@ -1,0 +1,155 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Milvaion.Ai;
+using Milvaion.Application.Features.Ai.Usage;
+using Milvaion.Application.Interfaces.Ai;
+using Milvaion.Domain;
+using Milvaion.Infrastructure.Persistence.Context;
+using Npgsql;
+using System.Text.Json;
+
+namespace Milvaion.Infrastructure.Services.Ai;
+
+/// <inheritdoc cref="IAiUsageRecorder"/>
+public class AiUsageRecorder(IServiceScopeFactory scopeFactory) : IAiUsageRecorder
+{
+    private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
+
+    /// <inheritdoc/>
+    public async Task RecordAsync(AiUsage usage, CancellationToken cancellationToken = default)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+
+        var dbContext = scope.ServiceProvider.GetRequiredService<MilvaionDbContext>();
+
+        dbContext.AiUsages.Add(usage);
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task RecordWorkerResultsAsync(IReadOnlyDictionary<Guid, string> resultsByOccurrence, CancellationToken cancellationToken = default)
+    {
+        var results = resultsByOccurrence.Select(r => (OccurrenceId: r.Key, Result: ParseResult(r.Value))).Where(r => r.Result != null).ToList();
+
+        if (results.Count == 0)
+            return;
+
+        await using var scope = scopeFactory.CreateAsyncScope();
+
+        var dbContext = scope.ServiceProvider.GetRequiredService<MilvaionDbContext>();
+
+        var occurrenceIds = results.Select(r => r.OccurrenceId).ToList();
+        var keys = results.Select(r => DedupeKey(r.OccurrenceId, r.Result)).ToList();
+
+        // Results are processed outside any request; every row carries the project of its occurrence.
+        var occurrences = await dbContext.JobOccurrences
+                                         .IgnoreQueryFilters([MilvaionDbContext.ProjectFilterName])
+                                         .AsNoTracking()
+                                         .Where(o => occurrenceIds.Contains(o.Id) && o.JobName == AiJobConnection.JobName)
+                                         .Select(o => new { o.Id, o.ProjectId, o.WorkflowRunId, o.WorkflowStepId, WorkflowId = (Guid?)o.WorkflowRun.WorkflowId })
+                                         .ToDictionaryAsync(o => o.Id, cancellationToken);
+
+        var projectIds = occurrences.Values.Select(o => o.ProjectId).Distinct().ToList();
+        var names = results.Where(r => r.Result.Connection != null).Select(r => r.Result.Connection.ToLowerInvariant()).Distinct().ToList();
+
+        var connections = await dbContext.AiConnections
+                                         .IgnoreQueryFilters([MilvaionDbContext.ProjectFilterName])
+                                         .AsNoTracking()
+                                         .Where(c => projectIds.Contains(c.ProjectId) && names.Contains(c.Name))
+                                         .ToListAsync(cancellationToken);
+
+        var stored = await dbContext.AiUsages
+                                    .IgnoreQueryFilters([MilvaionDbContext.ProjectFilterName])
+                                    .Where(u => keys.Contains(u.DedupeKey))
+                                    .Select(u => u.DedupeKey)
+                                    .ToListAsync(cancellationToken);
+
+        foreach (var (occurrenceId, result) in results)
+        {
+            var key = DedupeKey(occurrenceId, result);
+
+            if (stored.Contains(key) || !occurrences.TryGetValue(occurrenceId, out var occurrence))
+                continue;
+
+            var connection = result.Connection == null
+                ? null
+                : connections.FirstOrDefault(c => c.ProjectId == occurrence.ProjectId && string.Equals(c.Name, result.Connection, StringComparison.OrdinalIgnoreCase));
+
+            dbContext.ChangeTracker.Clear();
+            dbContext.AiUsages.Add(new AiUsage
+            {
+                Id = Guid.CreateVersion7(),
+                ProjectId = occurrence.ProjectId,
+                CreatedAt = DateTime.UtcNow,
+                Source = AiUsageSource.Worker,
+                Operation = AiJobConnection.JobName,
+                ConnectionId = connection?.Id,
+                ConnectionName = Limit(connection?.Name ?? result.Connection ?? result.ConfigName, 100),
+                Provider = Limit(result.Provider, 50),
+                Model = Limit(result.Model, 200),
+                InputTokens = result.InputTokens,
+                OutputTokens = result.OutputTokens,
+                InputPricePerMillion = connection?.InputPricePerMillion,
+                OutputPricePerMillion = connection?.OutputPricePerMillion,
+                Cost = AiCost.Calculate(result.InputTokens, result.OutputTokens, connection?.InputPricePerMillion, connection?.OutputPricePerMillion),
+                OccurrenceId = occurrenceId,
+                WorkflowId = occurrence.WorkflowId,
+                WorkflowRunId = occurrence.WorkflowRunId,
+                WorkflowStepId = occurrence.WorkflowStepId,
+                DedupeKey = key
+            });
+
+            try
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            {
+                // Another API instance stored the same delivery.
+            }
+        }
+    }
+
+    /// <summary>
+    /// The usage part of an AI job's result, or null when the text is not one. The text comes from a worker, so nothing in it
+    /// is taken for granted.
+    /// </summary>
+    internal static WorkerResult ParseResult(string result)
+    {
+        if (string.IsNullOrWhiteSpace(result) || !result.TrimStart().StartsWith('{'))
+            return null;
+
+        try
+        {
+            var parsed = JsonSerializer.Deserialize<WorkerResult>(result, _jsonOptions);
+
+            if (string.IsNullOrWhiteSpace(parsed?.Provider) || parsed.InputTokens < 0 || parsed.OutputTokens < 0)
+                return null;
+
+            return parsed with { Connection = string.IsNullOrWhiteSpace(parsed.Connection) ? null : parsed.Connection.Trim() };
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The same delivery gives the same key; a rerun of the occurrence, which is another call, gives another one.
+    /// </summary>
+    internal static string DedupeKey(Guid occurrenceId, WorkerResult result) => $"{occurrenceId:N}:{result.DurationMs}:{result.InputTokens}:{result.OutputTokens}";
+
+    internal static string Limit(string text, int length) => text?.Length > length ? text[..length] : text;
+
+    internal sealed record WorkerResult
+    {
+        public string Provider { get; init; }
+        public string ConfigName { get; init; }
+        public string Connection { get; init; }
+        public string Model { get; init; }
+        public long? InputTokens { get; init; }
+        public long? OutputTokens { get; init; }
+        public long? DurationMs { get; init; }
+    }
+}

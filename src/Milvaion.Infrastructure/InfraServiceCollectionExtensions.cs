@@ -185,6 +185,8 @@ public static class InfraServiceCollectionExtensions
 
         services.AddMilvaionAi();
         services.AddSingleton<IAiJobConnectionExpander, AiJobConnectionExpander>();
+        services.AddSingleton<IAiUsageRecorder, AiUsageRecorder>();
+        services.AddSingleton<IAiConnectionClient, AiConnectionClient>();
 
         services.AddSecretReferences(configuration)
                 .AddRedisStorage(configuration)

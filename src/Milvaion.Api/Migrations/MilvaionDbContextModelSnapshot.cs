@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202160000_AddAiConnections";
+    public override string LastMigrationId => "20261202170000_AddAiUsage";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -131,6 +131,92 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("AiConnections");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiUsage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("ConnectionId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ConnectionName")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<decimal?>("Cost")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("DedupeKey")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<decimal?>("InputPricePerMillion")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)");
+
+                b.Property<long?>("InputTokens")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Model")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<Guid?>("OccurrenceId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Operation")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<decimal?>("OutputPricePerMillion")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)");
+
+                b.Property<long?>("OutputTokens")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Provider")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<int>("Source")
+                    .HasColumnType("integer");
+
+                b.Property<string>("UserName")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<Guid?>("WorkflowId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("WorkflowRunId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("WorkflowStepId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DedupeKey")
+                    .IsUnique();
+
+                b.HasIndex("WorkflowRunId");
+
+                b.HasIndex("ProjectId", "CreatedAt");
+
+                b.HasIndex("WorkflowId", "CreatedAt");
+
+                b.ToTable("AiUsages");
             });
 
         modelBuilder.Entity("Milvaion.Domain.AppSetting", b =>
@@ -1720,6 +1806,15 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Milvaion.Domain.AiConnection", b =>
+            {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiUsage", b =>
             {
                 b.HasOne("Milvaion.Domain.Project", null)
                     .WithMany()

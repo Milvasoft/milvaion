@@ -37,6 +37,15 @@ The **AI Connections** page of the dashboard keeps the providers of a project. J
 
 Only the job named `AiPromptJob` is given connection settings. Connections work with AI Worker 2.0.0 and later; earlier versions ignore `connection` and use their default configuration, so update the worker first.
 
+## Usage and Cost
+
+Milvaion records every answered call: the AI worker's results and the calls the API makes itself (for now, connection tests). A record holds the connection, model, token counts, the job execution or workflow run it belongs to, and the prices the cost was computed with.
+
+- **Prices** come from the connection at the time of the call. Changing a price later does not change earlier records.
+- **Unknown is not zero.** Without both prices, without token counts from the provider, or with the worker's own `AiConfig`, the cost is unknown. Unknown costs are counted separately and never added as zero.
+- Prices and costs have no currency. Use one currency for all connections.
+- Not recorded: a call that failed, and an answer the worker threw away (for example because it was not the JSON that was asked for). The provider may still charge for these.
+
 ## Worker Configuration
 
 The worker's own providers are the fallback for jobs without a connection.
