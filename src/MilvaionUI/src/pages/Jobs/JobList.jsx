@@ -12,7 +12,7 @@ import { ActionButton } from '../../components/TableActions'
 import { TableFooter } from '../../components/TableParts'
 import JsonEditor from '../../components/JsonEditor'
 import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
-import { SkeletonJobList } from '../../components/Skeleton'
+import { SkeletonGrid, SkeletonJobList } from '../../components/Skeleton'
 import { useModal } from '../../hooks/useModal'
 import { useTriggerJob } from '../../hooks/useTriggerJob'
 import { getApiErrorMessage } from '../../utils/errorUtils'
@@ -155,12 +155,10 @@ function JobList() {
     // by equality - filtering "billing" must also find a job tagged "billing,nightly".
     if (filterTag) criterias.push({ filterBy: 'Tags', value: filterTag, type: 1 })
 
-    // filterBy names the entity property, not the DTO field: filtering runs against
-    // ScheduledJob before the list projection. The type column is JobNameInWorker there,
-    // even though the grid labels it Type.
+    // filterBy names a property of the list DTO; the API refuses others.
     if (filterIsActive !== null) criterias.push({ filterBy: 'IsActive', value: filterIsActive, type: 5 })
     if (filterIsExternal !== null) criterias.push({ filterBy: 'IsExternal', value: filterIsExternal, type: 5 })
-    if (filterJobType) criterias.push({ filterBy: 'JobNameInWorker', value: filterJobType, type: 5 })
+    if (filterJobType) criterias.push({ filterBy: 'JobType', value: filterJobType, type: 5 })
     if (filterWorkerId) criterias.push({ filterBy: 'WorkerId', value: filterWorkerId, type: 5 })
 
     // A job is one-time exactly when it has no cron expression, so the schedule kind is a
@@ -256,12 +254,19 @@ function JobList() {
     setCurrentPage(1)
   }
 
+  // Only the answer to the latest request counts: an earlier search may answer later.
+  const latestRequest = useRef(0)
+
   const loadJobs = useCallback(async (showLoading = false) => {
+    const request = ++latestRequest.current
+
     try {
       if (showLoading) setLoading(true)
       setError(null)
 
       const response = await jobService.getAll(buildRequestBody(currentPage, pageSize))
+
+      if (request !== latestRequest.current) return
 
       const data = response?.data?.data || response?.data || []
       const total = response?.data?.totalDataCount || response?.totalDataCount || 0
@@ -270,20 +275,26 @@ function JobList() {
       setTotalCount(total)
       setLastRefreshTime(new Date())
     } catch (err) {
+      if (request !== latestRequest.current) return
+
       setError(getApiErrorMessage(err, 'Failed to load jobs'))
       console.error(err)
     } finally {
-      setLoading(false)
+      if (request === latestRequest.current) setLoading(false)
     }
   }, [buildRequestBody, currentPage, pageSize])
 
   const loadCardJobs = useCallback(async (page, append = false) => {
+    const request = ++latestRequest.current
+
     try {
       if (page === 1 && !append) setLoading(true)
       else setLoadingMore(true)
       setError(null)
 
       const response = await jobService.getAll(buildRequestBody(page, 20))
+
+      if (request !== latestRequest.current) return
 
       const data = response?.data?.data || response?.data || []
       const total = response?.data?.totalDataCount || response?.totalDataCount || 0
@@ -293,19 +304,27 @@ function JobList() {
       setCardHasMore(page * 20 < total)
       setLastRefreshTime(new Date())
     } catch (err) {
+      if (request !== latestRequest.current) return
+
       setError(getApiErrorMessage(err, 'Failed to load jobs'))
       console.error(err)
     } finally {
-      setLoading(false)
-      setLoadingMore(false)
+      if (request === latestRequest.current) {
+        setLoading(false)
+        setLoadingMore(false)
+      }
     }
   }, [buildRequestBody])
 
   // Refresh already-loaded card pages without collapsing back to page 1
   const loadCardJobsRefresh = useCallback(async (pagesLoaded) => {
+    const request = latestRequest.current
+
     try {
       const rowCount = Math.max(pagesLoaded, 1) * 20
       const response = await jobService.getAll(buildRequestBody(1, rowCount))
+
+      if (request !== latestRequest.current) return
 
       const data = response?.data?.data || response?.data || []
       const total = response?.data?.totalDataCount || response?.totalDataCount || 0
@@ -498,8 +517,8 @@ function JobList() {
 
   const displayJobs = viewMode === 'list' ? cardJobs : jobs
 
-  if (loading && displayJobs.length === 0) return <SkeletonJobList rows={pageSize} />
-  if (error) return <div className="error">{error}</div>
+  // Only before anything was shown: later the page stays, so that the search box keeps its focus.
+  if (loading && lastRefreshTime === null && !error) return <SkeletonJobList rows={pageSize} />
 
   return (
     <div className="page job-list">
@@ -770,7 +789,11 @@ function JobList() {
         )}
       </div>
 
-      {displayJobs.length === 0 && !loading ? (
+      {error ? (
+        <div className="error">{error}</div>
+      ) : loading && displayJobs.length === 0 ? (
+        <SkeletonGrid cards={6} lines={3} />
+      ) : displayJobs.length === 0 ? (
         <div className="empty-state-card">
           <div className="empty-icon">
             <Icon name="assignment" size={64} />
@@ -811,6 +834,7 @@ function JobList() {
                       <Link
                         to={`/jobs/${job.id}`}
                         className="job-name"
+                        onClick={(e) => e.stopPropagation()}
                         style={{ textDecoration: 'none', color: 'inherit' }}
                       >
                         {job.displayName || job.name}

@@ -4,6 +4,7 @@ import assistantService from '../services/assistantService'
 import Icon from './Icon'
 import Select from './Select'
 import { getApiErrorMessage } from '../utils/errorUtils'
+import { diffLines, visible } from '../utils/assistantText'
 import './Assistant.css'
 
 // AiToolCallStatus on the API.
@@ -29,35 +30,6 @@ const STARTS = [
   { label: 'Draft a workflow', text: 'Create a workflow that ' },
   { label: 'What failed today?', text: 'Which jobs failed today, and why?' }
 ]
-
-/** Control and formatting characters can hide or reorder text, so they are shown as escapes. */
-const visible = (text) => (text || '').replace(/[\p{Cf}\p{Co}\p{Cn}\p{Zl}\p{Zp}]|(?![\n\t])\p{Cc}/gu, c => `\\u{${c.codePointAt(0).toString(16)}}`)
-
-/** Lines of two texts side by side: kept, removed and added ones. */
-function diffLines(before, after) {
-  const a = before ? before.split('\n') : []
-  const b = after ? after.split('\n') : []
-
-  // The table grows with both lengths; beyond this the texts are shown one after the other.
-  if (a.length * b.length > 250000) return [...a.map(text => ({ kind: 'removed', text })), ...b.map(text => ({ kind: 'added', text }))]
-
-  const length = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1))
-  for (let i = a.length - 1; i >= 0; i--) {
-    for (let j = b.length - 1; j >= 0; j--) {
-      length[i][j] = a[i] === b[j] ? length[i + 1][j + 1] + 1 : Math.max(length[i + 1][j], length[i][j + 1])
-    }
-  }
-
-  const lines = []
-  let i = 0
-  let j = 0
-  while (i < a.length || j < b.length) {
-    if (i < a.length && j < b.length && a[i] === b[j]) { lines.push({ kind: 'kept', text: a[i] }); i++; j++ }
-    else if (j >= b.length || (i < a.length && length[i + 1][j] >= length[i][j + 1])) { lines.push({ kind: 'removed', text: a[i] }); i++ }
-    else { lines.push({ kind: 'added', text: b[j] }); j++ }
-  }
-  return lines
-}
 
 const SIGN = { kept: ' ', removed: '-', added: '+' }
 
@@ -129,19 +101,23 @@ function Assistant() {
   const abortRef = useRef(null)
   const listRef = useRef(null)
 
+  const loadSettings = useCallback(() => (
+    assistantService.getSettings().then(response => {
+      const data = response?.data
+      if (!data) return
+
+      const connections = data.connections || []
+      setSettings(data)
+      setConnectionId(current => (connections.some(c => c.id === current) ? current : connections[0]?.id ?? ''))
+    })
+  ), [])
+
   useEffect(() => {
     // Without the permission the panel is not there.
-    assistantService.getSettings()
-      .then(response => {
-        const data = response?.data
-        if (!data) return
-        setSettings(data)
-        if (data.connections?.length > 0) setConnectionId(data.connections[0].id)
-      })
-      .catch(() => setSettings(null))
+    loadSettings().catch(() => setSettings(null))
 
     return () => abortRef.current?.abort()
-  }, [])
+  }, [loadSettings])
 
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
@@ -179,18 +155,30 @@ function Assistant() {
   const run = async (start) => {
     const controller = new AbortController()
     abortRef.current = controller
+    setShowHistory(false)
     setBusy(true)
     setError('')
     setNote('')
 
     try {
-      for await (const event of start(controller.signal)) apply(event)
+      for await (const event of start(controller.signal)) {
+        if (abortRef.current !== controller) return
+        apply(event)
+      }
     } catch (err) {
-      if (controller.signal.aborted) setNote('Stopped.')
+      // Aborted by opening another conversation: that one was not stopped.
+      if (controller.signal.aborted) { if (abortRef.current === controller) setNote('Stopped.') }
       else setError(err.message || 'The assistant failed.')
     } finally {
-      setBusy(false)
+      if (abortRef.current === controller) setBusy(false)
     }
+  }
+
+  // Ends a running answer for good: nothing that still arrives belongs to what is shown next.
+  const leave = () => {
+    abortRef.current?.abort()
+    abortRef.current = null
+    setBusy(false)
   }
 
   const send = () => {
@@ -211,7 +199,7 @@ function Assistant() {
   }
 
   const startNew = () => {
-    abortRef.current?.abort()
+    leave()
     setConversationId(null)
     setMessages([])
     setNote('')
@@ -220,7 +208,7 @@ function Assistant() {
   }
 
   const openConversation = async (id) => {
-    abortRef.current?.abort()
+    leave()
     try {
       const response = await assistantService.getConversation(id)
       setConversationId(id)
@@ -248,7 +236,7 @@ function Assistant() {
 
   if (!open) {
     return (
-      <button type="button" className="as-open" onClick={() => setOpen(true)} title="Assistant" aria-label="Open the assistant">
+      <button type="button" className="as-open" onClick={() => { setOpen(true); loadSettings().catch(() => {}) }} title="Assistant" aria-label="Open the assistant">
         <Icon name="smart_toy" size={24} />
       </button>
     )

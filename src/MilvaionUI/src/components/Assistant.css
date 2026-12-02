@@ -17,6 +17,11 @@
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
 }
 
+/* The builder fills the window, so there the map moves out of the button's way. */
+.main-content:has(~ .as-open) .wfb-page .react-flow__minimap {
+  margin-bottom: 64px;
+}
+
 .as-panel {
   position: fixed;
   top: 0;
@@ -282,6 +287,6 @@
 }
 
 /* Room below a page, so the button never covers its last controls. */
-.main-content:has(~ .as-open) {
+.main-content:has(~ .as-open):not(:has(.wfb-page)) {
   padding-bottom: 5.5rem;
 }
