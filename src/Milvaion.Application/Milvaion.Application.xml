@@ -5549,6 +5549,11 @@
             Last time the workflow was triggered by cron scheduler.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.Draft">
+            <summary>
+            The draft, when there is one that is not published.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.AuditInfo">
             <summary>
             Information about record audit.
@@ -5578,6 +5583,31 @@
             <summary>
             Workflow versions history (serialized workflow snapshots with steps).
             Each entry is a JSON snapshot of the workflow definition before it was updated.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDraftDto">
+            <summary>
+            An edited definition that is not published.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDraftDto.Steps">
+            <summary>
+            Steps.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDraftDto.Edges">
+            <summary>
+            Edges.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDraftDto.InputSchema">
+            <summary>
+            JSON Schema of the run input.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDraftDto.Notes">
+            <summary>
+            Notes on the canvas.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDto">
@@ -5700,6 +5730,101 @@
             Edge specific configuration stored as JSON.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDiffDto">
+            <summary>
+            What changed between two versions of a workflow.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDiffDto.Settings">
+            <summary>
+            Settings that changed. A draft has none of its own.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDiffDto.Steps">
+            <summary>
+            Steps that were added, removed or changed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDiffDto.Edges">
+            <summary>
+            Edges that were added or removed.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowFieldDiffDto">
+            <summary>
+            A field that changed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowFieldDiffDto.Field">
+            <summary>
+            Name of the field.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowFieldDiffDto.From">
+            <summary>
+            Value before.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowFieldDiffDto.To">
+            <summary>
+            Value after.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDiffDto">
+            <summary>
+            A step that changed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDiffDto.StepId">
+            <summary>
+            Step id.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDiffDto.Key">
+            <summary>
+            Step key.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDiffDto.StepName">
+            <summary>
+            Step name.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDiffDto.Change">
+            <summary>
+            added, removed or changed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDiffDto.Fields">
+            <summary>
+            Fields that changed, of a changed step.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowEdgeDiffDto">
+            <summary>
+            An edge that was added or removed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowEdgeDiffDto.Change">
+            <summary>
+            added or removed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowEdgeDiffDto.SourceKey">
+            <summary>
+            Key of the source step.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowEdgeDiffDto.SourcePort">
+            <summary>
+            Output port of the source step.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowEdgeDiffDto.TargetKey">
+            <summary>
+            Key of the target step.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto">
             <summary>
             Data transfer object for workflow list.
@@ -5733,6 +5858,11 @@
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.Version">
             <summary>
             Version of the workflow.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.HasDraft">
+            <summary>
+            Whether there is a draft that is not published.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.StepCount">
@@ -10655,6 +10785,47 @@
         <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowDetail.GetWorkflowDetailQueryValidator.#ctor">
             <inheritdoc cref="T:Milvaion.Application.Features.Workflows.GetWorkflowDetail.GetWorkflowDetailQueryValidator"/>
         </member>
+        <member name="T:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQuery">
+            <summary>
+            Compares two versions of a workflow.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQuery.WorkflowId">
+            <summary>
+            Workflow id.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQuery.From">
+            <summary>
+            A version number, <c>published</c> (the default) or <c>draft</c>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQuery.To">
+            <summary>
+            A version number, <c>published</c> or <c>draft</c> (the default).
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQueryValidator">
+            <summary>
+            Validator for <see cref="T:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQueryValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQueryValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQueryHandler">
+            <summary>
+            Handles the comparison.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow})">
+            <summary>
+            Handles the comparison.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQueryHandler.Handle(Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.GetWorkflowList.GetWorkflowListQuery">
             <summary>
             Query to get the list of workflows.
@@ -10838,6 +11009,37 @@
         <member name="M:Milvaion.Application.Features.Workflows.PreviewExpression.PreviewExpressionQueryHandler.Handle(Milvaion.Application.Features.Workflows.PreviewExpression.PreviewExpressionQuery,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="T:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommand">
+            <summary>
+            Makes the draft of a workflow the version new runs use.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommand.WorkflowId">
+            <summary>
+            Workflow id.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommandValidator">
+            <summary>
+            Validator for <see cref="T:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommandHandler">
+            <summary>
+            Handles publishing. Returns the version that is published now.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob})">
+            <summary>
+            Handles publishing. Returns the version that is published now.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommandHandler.Handle(Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.RescheduleWorkflowRun.RescheduleWorkflowRunCommand">
             <summary>
             Moves a workflow run that was triggered for later (<see cref="P:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.ExecuteAt"/>) to another time.
@@ -10874,6 +11076,73 @@
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.RescheduleWorkflowRun.RescheduleWorkflowRunCommandValidator.#ctor">
             <inheritdoc cref="T:Milvaion.Application.Features.Workflows.RescheduleWorkflowRun.RescheduleWorkflowRunCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommand">
+            <summary>
+            Copies the definition of an earlier version into the draft. It takes effect when it is published.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommand.WorkflowId">
+            <summary>
+            Workflow id.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommand.Version">
+            <summary>
+            Version to restore.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommand">
+            <summary>
+            Throws the draft of a workflow away.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommand.WorkflowId">
+            <summary>
+            Workflow id.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommandValidator">
+            <summary>
+            Validator for <see cref="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommandValidator">
+            <summary>
+            Validator for <see cref="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommandHandler">
+            <summary>
+            Handles restoring. Settings such as the schedule are not part of the definition and stay.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow})">
+            <summary>
+            Handles restoring. Settings such as the schedule are not part of the definition and stay.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommandHandler.Handle(Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommandHandler">
+            <summary>
+            Handles discarding the draft.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow})">
+            <summary>
+            Handles discarding the draft.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommandHandler.Handle(Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
         </member>
         <member name="T:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand">
             <summary>
@@ -11035,6 +11304,12 @@
             Input of the runs the cron schedule starts.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.Publish">
+            <summary>
+            Whether steps, edges, input schema and notes take effect right away. With false they are saved as a draft, which is
+            not checked until it is published. Settings always take effect.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.Steps">
             <summary>
             Steps of this workflow. When sent with <c>isUpdated</c> true, replaces all existing steps, and
@@ -11064,20 +11339,18 @@
             </summary>
             <remarks>
             Fields are only read when their <c>IsUpdated</c> flag is set, so a caller can rename a workflow or pause it
-            without resending the definition. The graph is only rebuilt - and the active-run guard only applies - when
-            steps and edges are actually supplied. That is what allows a running workflow to be paused, which the previous
-            full-replace shape made impossible.
+            without resending the definition. Runs keep the version they were started with, so a workflow can be edited while
+            runs are active.
             </remarks>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob})">
+        <member name="M:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob})">
             <summary>
             Handles workflow settings update.
             </summary>
             <remarks>
             Fields are only read when their <c>IsUpdated</c> flag is set, so a caller can rename a workflow or pause it
-            without resending the definition. The graph is only rebuilt - and the active-run guard only applies - when
-            steps and edges are actually supplied. That is what allows a running workflow to be paused, which the previous
-            full-replace shape made impossible.
+            without resending the definition. Runs keep the version they were started with, so a workflow can be edited while
+            runs are active.
             </remarks>
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommandHandler.Handle(Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand,System.Threading.CancellationToken)">
@@ -11110,6 +11383,16 @@
             Whether two definitions are the same, whatever the order of their steps, edges and JSON properties.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowDiff">
+            <summary>
+            Compares two versions of a workflow.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowDiff.Compare(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowSnapshot,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowSnapshot)">
+            <summary>
+            What changed from one version to another. Positions on the canvas are left out.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.WorkflowStepExtensions">
             <summary>
             Extension methods for workflow step collections.
@@ -11120,6 +11403,39 @@
             Validates that the step graph contains no cycles using Kahn's topological sort.
             Returns <see langword="true"/> if the steps form a valid DAG.
             </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowVersioning">
+            <summary>
+            Versions of a workflow and what it takes to publish a definition.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowVersioning.CreateSnapshot(Milvasoft.Milvaion.Sdk.Domain.Workflow)">
+            <summary>
+            The workflow as it is now, to be stored as a version. Call before changing it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowVersioning.AddVersion(Milvasoft.Milvaion.Sdk.Domain.Workflow,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowSnapshot,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob})">
+            <summary>
+            Stores the previous state of the workflow as a version and moves on to the next one. Runs that are active keep
+            using their version.
+            </summary>
+            <param name="workflow">Workflow with the new state.</param>
+            <param name="previous">Its state before the change.</param>
+            <param name="jobs">Jobs of the previous steps, for their names.</param>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowVersioning.Validate(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Collections.Generic.IEnumerable{System.Guid})">
+            <summary>
+            Why a stored definition cannot be published; empty when it can.
+            </summary>
+            <param name="definition">The definition.</param>
+            <param name="existingJobIds">Jobs that exist.</param>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowVersioning.Find(Milvasoft.Milvaion.Sdk.Domain.Workflow,System.String)">
+            <summary>
+            The definition of a version, or null when there is none.
+            </summary>
+            <param name="workflow">Workflow.</param>
+            <param name="version">A version number, <c>published</c> or <c>draft</c>.</param>
         </member>
         <member name="T:Milvaion.Application.Interfaces.IAccountManager">
             <summary>

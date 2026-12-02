@@ -480,8 +480,8 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
     /// Updates a workflow. Only the arguments that are supplied are changed.
     /// </summary>
     /// <remarks>
-    /// Steps and edges are replaced as a unit: supply both or neither. Supplying a definition is rejected while
-    /// runs are in progress, whereas metadata-only changes are always allowed.
+    /// Steps and edges are replaced as a unit: supply both or neither. Runs that are in progress keep
+    /// the version they were started with.
     /// </remarks>
     /// <param name="workflowId">Workflow id to update.</param>
     /// <param name="name">New name, or null to leave unchanged.</param>
@@ -498,7 +498,7 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
     /// <returns>Id of the updated workflow.</returns>
     /// <exception cref="McpException">Thrown when the workflow could not be updated.</exception>
     [McpServerTool(Name = "update_workflow", Idempotent = true)]
-    [Description("Updates a workflow. Only the arguments you supply are changed. To rewire the graph, supply both steps and edges - they replace the existing definition as a unit and cannot be changed while runs are in progress. Call get_workflow first so you are editing from the current definition rather than guessing it. To pause a workflow use set_workflow_active instead.")]
+    [Description("Updates a workflow. Only the arguments you supply are changed. To rewire the graph, supply both steps and edges - they replace the existing definition as a unit and take effect for new runs; active runs keep their version. Call get_workflow first so you are editing from the current definition rather than guessing it. To pause a workflow use set_workflow_active instead.")]
     public async Task<object> UpdateWorkflowAsync(
         [Description("The workflow's GUID id.")] Guid workflowId,
         [Description("New display name. Omit to leave unchanged.")] string name = null,

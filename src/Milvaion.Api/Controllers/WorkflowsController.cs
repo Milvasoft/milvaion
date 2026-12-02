@@ -7,10 +7,13 @@ using Milvaion.Application.Features.Workflows.RescheduleWorkflowRun;
 using Milvaion.Application.Features.Workflows.CreateWorkflow;
 using Milvaion.Application.Features.Workflows.DeleteWorkflow;
 using Milvaion.Application.Features.Workflows.GetWorkflowDetail;
+using Milvaion.Application.Features.Workflows.GetWorkflowDiff;
 using Milvaion.Application.Features.Workflows.GetWorkflowList;
 using Milvaion.Application.Features.Workflows.GetWorkflowRunDetail;
 using Milvaion.Application.Features.Workflows.GetWorkflowRunList;
 using Milvaion.Application.Features.Workflows.PreviewExpression;
+using Milvaion.Application.Features.Workflows.PublishWorkflow;
+using Milvaion.Application.Features.Workflows.RestoreWorkflow;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
 using Milvaion.Application.Features.Workflows.UpdateWorkflow;
 using Milvaion.Application.Utils.Attributes;
@@ -64,6 +67,34 @@ public class WorkflowsController(IMediator mediator) : ControllerBase
     [Auth(PermissionCatalog.WorkflowManagement.Delete)]
     [HttpDelete("workflow")]
     public Task<Response<Guid>> DeleteWorkflowAsync([FromQuery] DeleteWorkflowCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Makes the draft the version new runs use. Runs that are active keep theirs.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Update)]
+    [HttpPost("workflow/publish")]
+    public Task<Response<int>> PublishWorkflowAsync(PublishWorkflowCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Copies the definition of an earlier version into the draft.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Update)]
+    [HttpPost("workflow/restore")]
+    public Task<Response<bool>> RestoreWorkflowAsync(RestoreWorkflowCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Throws the draft away.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Update)]
+    [HttpDelete("workflow/draft")]
+    public Task<Response<bool>> DiscardWorkflowDraftAsync([FromQuery] DiscardWorkflowDraftCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Compares two versions of a workflow, by default the published one with the draft.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Detail)]
+    [HttpGet("workflow/diff")]
+    public Task<Response<WorkflowDiffDto>> GetWorkflowDiffAsync([FromQuery] GetWorkflowDiffQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
     /// Triggers a workflow run (creates a WorkflowRun and dispatches root steps).

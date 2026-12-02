@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202215657_AddWorkflowScheduling";
+    public override string LastMigrationId => "20261202220444_AddWorkflowDraft";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1538,6 +1538,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Description")
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)");
+
+                b.Property<WorkflowDefinition>("DraftDefinition")
+                    .HasColumnType("jsonb");
 
                 b.Property<int>("FailureStrategy")
                     .HasColumnType("integer");

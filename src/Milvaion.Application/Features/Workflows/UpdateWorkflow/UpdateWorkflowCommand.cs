@@ -96,6 +96,12 @@ public record UpdateWorkflowCommand : ICommand<Guid>
     public UpdateProperty<JsonNode> ScheduleInput { get; set; }
 
     /// <summary>
+    /// Whether steps, edges, input schema and notes take effect right away. With false they are saved as a draft, which is
+    /// not checked until it is published. Settings always take effect.
+    /// </summary>
+    public bool Publish { get; set; } = true;
+
+    /// <summary>
     /// Steps of this workflow. When sent with <c>isUpdated</c> true, replaces all existing steps, and
     /// <see cref="Edges"/> must be sent as well.
     /// TempId can be an existing step's real GUID (preserved) or a temporary string (new step gets a new GUID).

@@ -73,7 +73,7 @@ public sealed class UpdateWorkflowCommandValidator : AbstractValidator<UpdateWor
 
         RuleFor(x => x.InputSchema.Value)
             .Custom((schema, context) => WorkflowInputSchema.CheckSchema(schema).ForEach(context.AddFailure))
-            .When(x => x.InputSchema.IsUpdated);
+            .When(x => x.InputSchema.IsUpdated && x.Publish);
 
         RuleFor(x => x.Steps.Value)
             .NotEmpty()
@@ -95,12 +95,19 @@ public sealed class UpdateWorkflowCommandValidator : AbstractValidator<UpdateWor
             {
                 step.RuleFor(s => s.StepName).NotEmpty().MaximumLength(200);
                 step.RuleFor(s => s.TempId).NotEmpty().WithMessage("Each step must have a TempId for edge referencing.");
+            })
+            .When(x => x.Steps.IsUpdated);
+
+        // A draft may be incomplete. It is checked when it is published.
+        RuleForEach(x => x.Steps.Value)
+            .ChildRules(step =>
+            {
                 step.RuleFor(s => s.JobId)
                     .NotEmpty()
                     .When(s => s.NodeType == WorkflowNodeType.Task)
                     .WithMessage("Task nodes must have a JobId.");
             })
-            .When(x => x.Steps.IsUpdated);
+            .When(x => x.Steps.IsUpdated && x.Publish);
 
         RuleFor(x => x.Steps.Value)
             .Custom((steps, context) =>
@@ -108,6 +115,6 @@ public sealed class UpdateWorkflowCommandValidator : AbstractValidator<UpdateWor
                 foreach (var error in WorkflowDefinitionRules.Validate(steps, context.InstanceToValidate.Edges.Value))
                     context.AddFailure(error);
             })
-            .When(x => x.Steps.IsUpdated);
+            .When(x => x.Steps.IsUpdated && x.Publish);
     }
 }

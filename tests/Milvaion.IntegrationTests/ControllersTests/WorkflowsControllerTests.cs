@@ -1222,10 +1222,10 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
     }
 
     /// <summary>
-    /// The counterpart to the test above: changing the definition while a run is active is still refused.
+    /// The definition can be changed while a run is active, too: the run keeps its version.
     /// </summary>
     [Fact]
-    public async Task UpdateWorkflow_ChangingDefinitionWhileRunActive_ShouldFail()
+    public async Task UpdateWorkflow_ChangingDefinitionWhileRunActive_ShouldKeepTheVersionOfTheRun()
     {
         // Arrange
         await InitializeAsync();
@@ -1261,7 +1261,86 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
 
         // Assert
         var result = await response.Content.ReadFromJsonAsync<Response<Guid>>();
-        result!.IsSuccess.Should().BeFalse();
+        result!.IsSuccess.Should().BeTrue();
+
+        var updated = await GetDbContext().Workflows.FindAsync(workflow.Id);
+        updated!.Version.Should().Be(2);
+        updated.Definition.Steps.Should().ContainSingle(s => s.StepName == "New Step");
+        updated.Versions.Should().ContainSingle(v => v.Version == 1).Which.Steps.Should().ContainSingle(s => s.StepName == "Test Step");
+    }
+
+    [Fact]
+    public async Task Draft_ShouldBePublishedComparedRestoredAndDiscarded()
+    {
+        await InitializeAsync();
+        var client = await GetClient();
+        var job = await SeedScheduledJobAsync($"DraftJob_{Guid.CreateVersion7():N}");
+
+        var created = await (await client.PostAsJsonAsync("/api/v1/workflows/workflow", new CreateWorkflowCommand
+        {
+            Name = "Draft Workflow",
+            Steps = [new CreateWorkflowStepDto { TempId = "a", Key = "a", StepName = "A", NodeType = WorkflowNodeType.Task, JobId = job.Id }],
+        })).Content.ReadFromJsonAsync<Response<Guid>>();
+
+        var stepId = (await GetDbContext().Workflows.FindAsync(created!.Data))!.Definition.Steps[0].Id.ToString();
+
+        async Task<JsonElement> DataAsync(string url) => JsonDocument.Parse(await client.GetStringAsync(url)).RootElement.GetProperty("data");
+        Task<JsonElement> DetailAsync() => DataAsync($"/api/v1/workflows/workflow?WorkflowId={created.Data}");
+        Task<JsonElement> DiffAsync(string query = null) => DataAsync($"/api/v1/workflows/workflow/diff?WorkflowId={created.Data}{query}");
+
+        async Task SaveDraftAsync(Guid? jobId)
+        {
+            var saved = await (await client.PutAsJsonAsync("/api/v1/workflows/workflow", new UpdateWorkflowCommand
+            {
+                WorkflowId = created.Data,
+                Publish = false,
+                Steps = Updated<List<CreateWorkflowStepDto>>(
+                [
+                    new() { TempId = stepId, Key = "a", StepName = "A2", NodeType = WorkflowNodeType.Task, JobId = job.Id },
+                    new() { TempId = "b", Key = "b", StepName = "B", NodeType = WorkflowNodeType.Task, JobId = jobId },
+                ]),
+                Edges = Updated<List<CreateWorkflowEdgeDto>>([new() { SourceTempId = stepId, TargetTempId = "b" }]),
+            })).Content.ReadFromJsonAsync<Response<Guid>>();
+
+            saved!.IsSuccess.Should().BeTrue();
+        }
+
+        async Task<bool> PostAsync(string action, object body) => JsonDocument.Parse(await (await client.PostAsJsonAsync($"/api/v1/workflows/workflow/{action}", body)).Content.ReadAsStringAsync()).RootElement.GetProperty("isSuccess").GetBoolean();
+
+        // A draft without a job can be saved, but not published.
+        await SaveDraftAsync(null);
+        (await PostAsync("publish", new { workflowId = created.Data })).Should().BeFalse();
+
+        var detail = await DetailAsync();
+        detail.GetProperty("version").GetInt32().Should().Be(1);
+        detail.GetProperty("steps").GetArrayLength().Should().Be(1);
+        detail.GetProperty("draft").GetProperty("steps").GetArrayLength().Should().Be(2);
+
+        await SaveDraftAsync(job.Id);
+
+        var diff = await DiffAsync();
+        diff.GetProperty("steps").EnumerateArray().Select(s => $"{s.GetProperty("key")} {s.GetProperty("change")}").Should().BeEquivalentTo("a changed", "b added");
+        diff.GetProperty("edges").EnumerateArray().Should().ContainSingle().Which.GetProperty("change").GetString().Should().Be("added");
+
+        (await PostAsync("publish", new { workflowId = created.Data })).Should().BeTrue();
+
+        detail = await DetailAsync();
+        detail.GetProperty("version").GetInt32().Should().Be(2);
+        detail.GetProperty("steps").GetArrayLength().Should().Be(2);
+        detail.GetProperty("draft").ValueKind.Should().Be(JsonValueKind.Null);
+
+        (await PostAsync("publish", new { workflowId = created.Data })).Should().BeFalse("there is no draft");
+
+        // Version 1 goes to the draft; the published version stays until it is published.
+        (await PostAsync("restore", new { workflowId = created.Data, version = 9 })).Should().BeFalse();
+        (await PostAsync("restore", new { workflowId = created.Data, version = 1 })).Should().BeTrue();
+
+        diff = await DiffAsync("&From=1&To=draft");
+        diff.GetProperty("steps").GetArrayLength().Should().Be(0);
+        (await DetailAsync()).GetProperty("version").GetInt32().Should().Be(2);
+
+        (await client.DeleteAsync($"/api/v1/workflows/workflow/draft?WorkflowId={created.Data}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await DetailAsync()).GetProperty("draft").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
     private async Task<HttpClient> GetClient()

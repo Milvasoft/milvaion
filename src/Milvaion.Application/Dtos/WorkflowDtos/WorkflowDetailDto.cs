@@ -91,6 +91,11 @@ public class WorkflowDetailDto : MilvaionBaseDto<Guid>
     public DateTime? LastScheduledRunAt { get; set; }
 
     /// <summary>
+    /// The draft, when there is one that is not published.
+    /// </summary>
+    public WorkflowDraftDto Draft { get; set; }
+
+    /// <summary>
     /// Information about record audit.
     /// </summary>
     public AuditDto<Guid> AuditInfo { get; set; }
@@ -120,6 +125,33 @@ public class WorkflowDetailDto : MilvaionBaseDto<Guid>
     /// Each entry is a JSON snapshot of the workflow definition before it was updated.
     /// </summary>
     public List<WorkflowSnapshot> WorkflowVersions { get; set; } = [];
+}
+
+/// <summary>
+/// An edited definition that is not published.
+/// </summary>
+[ExcludeFromMetadata]
+public class WorkflowDraftDto
+{
+    /// <summary>
+    /// Steps.
+    /// </summary>
+    public List<WorkflowStepDto> Steps { get; set; } = [];
+
+    /// <summary>
+    /// Edges.
+    /// </summary>
+    public List<WorkflowEdgeDto> Edges { get; set; } = [];
+
+    /// <summary>
+    /// JSON Schema of the run input.
+    /// </summary>
+    public JsonObject InputSchema { get; set; }
+
+    /// <summary>
+    /// Notes on the canvas.
+    /// </summary>
+    public JsonArray Notes { get; set; }
 }
 
 /// <summary>

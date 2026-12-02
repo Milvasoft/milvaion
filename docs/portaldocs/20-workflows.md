@@ -478,7 +478,19 @@ A save that changes the steps, the edges, the name, the cron expression, the fai
 
 A run executes the steps and edges of the workflow version that was current when it was triggered. Failure strategy, retry limits and timeout are read from the workflow as it is now, so changing them also affects runs in progress.
 
-Steps and edges cannot be changed while the workflow has a `Pending` or `Running` run, including one scheduled for later. The other settings can.
+Steps and edges can be changed at any time. Runs that are pending or running, including one scheduled for later, keep their version.
+
+### Draft and Publish
+
+| Request (permission) | What it does |
+|----------------------|--------------|
+| `PUT /api/v1/workflows/workflow` with `publish: false` (Update) | Saves steps, edges, `inputSchema` and notes as a draft. A draft may be incomplete: only names, temp ids and cycles are checked. Other fields, such as the schedule, take effect right away. Without `publish`, or with `true`, the definition takes effect for new runs; a draft stays as it is. |
+| `POST /api/v1/workflows/workflow/publish` `{ workflowId }` (Update) | Checks the draft like a save and makes it the published version. A draft that equals the published definition makes no version. |
+| `DELETE /api/v1/workflows/workflow/draft?workflowId=` (Update) | Throws the draft away. |
+| `POST /api/v1/workflows/workflow/restore` `{ workflowId, version }` (Update) | Copies the definition of an earlier version into the draft, replacing it. Settings stay. |
+| `GET /api/v1/workflows/workflow/diff?workflowId=&from=&to=` (Detail) | Settings, steps and edges that differ. `from` and `to` are a version number, `published` (default of `from`) or `draft` (default of `to`). |
+
+The published version is the workflow's `version`. The draft is in the `draft` field of the workflow detail, and `hasDraft` of the list says whether there is one.
 
 ---
 

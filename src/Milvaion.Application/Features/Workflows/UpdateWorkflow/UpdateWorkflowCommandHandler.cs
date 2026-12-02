@@ -3,7 +3,6 @@ using Milvaion.Application.Workflows;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
-using Milvasoft.Core.Helpers;
 using Milvasoft.Interception.Ef.Transaction;
 using Milvasoft.Interception.Interceptors.Logging;
 using System.Text.Json.Nodes;
@@ -15,19 +14,16 @@ namespace Milvaion.Application.Features.Workflows.UpdateWorkflow;
 /// </summary>
 /// <remarks>
 /// Fields are only read when their <c>IsUpdated</c> flag is set, so a caller can rename a workflow or pause it
-/// without resending the definition. The graph is only rebuilt - and the active-run guard only applies - when
-/// steps and edges are actually supplied. That is what allows a running workflow to be paused, which the previous
-/// full-replace shape made impossible.
+/// without resending the definition. Runs keep the version they were started with, so a workflow can be edited while
+/// runs are active.
 /// </remarks>
 [Log]
 [UserActivityTrack(UserActivity.UpdateWorkflow)]
 [Transaction]
 public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> WorkflowRepository,
-                                            IMilvaionRepositoryBase<WorkflowRun> RunRepository,
                                             IMilvaionRepositoryBase<ScheduledJob> JobRepository) : IInterceptable, ICommandHandler<UpdateWorkflowCommand, Guid>
 {
     private readonly IMilvaionRepositoryBase<Workflow> _workflowRepository = WorkflowRepository;
-    private readonly IMilvaionRepositoryBase<WorkflowRun> _runRepository = RunRepository;
     private readonly IMilvaionRepositoryBase<ScheduledJob> _jobRepository = JobRepository;
 
     /// <inheritdoc/>
@@ -45,41 +41,17 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
 
         var definitionSupplied = request.Steps.IsUpdated;
 
-        // Snapshot of the workflow as it is now, taken before any mutation.
-        WorkflowSnapshot workflowSnapshot = new()
-        {
-            Id = workflow.Id,
-            Name = workflow.Name,
-            Description = workflow.Description,
-            Tags = workflow.Tags,
-            IsActive = workflow.IsActive,
-            FailureStrategy = workflow.FailureStrategy,
-            MaxStepRetries = workflow.MaxStepRetries,
-            MaxRetryAfter = workflow.MaxRetryAfter,
-            TimeoutSeconds = workflow.TimeoutSeconds,
-            Version = workflow.Version,
-            CronExpression = workflow.CronExpression,
-            TimeZoneId = workflow.TimeZoneId,
-            OverlapPolicy = workflow.OverlapPolicy,
-            MaxConcurrentRuns = workflow.MaxConcurrentRuns,
-            DeadlineSeconds = workflow.DeadlineSeconds,
-            LastScheduledRunAt = workflow.LastScheduledRunAt,
-            CreationDate = workflow.CreationDate,
-            CreatorUserName = workflow.CreatorUserName,
-            LastModificationDate = workflow.LastModificationDate,
-            LastModifierUserName = workflow.LastModifierUserName,
-            SchemaVersion = WorkflowDefinition.CurrentSchemaVersion,
-            InputSchema = workflow.Definition?.InputSchema,
-            Notes = workflow.Definition?.Notes,
-            Steps = [],
-        };
-
         // A no-op for what was read from the database.
         WorkflowUpgrader.Upgrade(workflow.Definition);
 
-        var existingDefinition = workflow.Definition;
+        // The workflow as it is now, before any change.
+        var workflowSnapshot = WorkflowVersioning.CreateSnapshot(workflow);
+
+        // What this update edits: the published definition, or the draft, which starts as a copy of it.
+        var existingDefinition = request.Publish ? workflow.Definition : workflow.DraftDefinition ?? workflow.Definition;
+        var definition = existingDefinition;
         var existingSteps = workflow.Definition?.Steps ?? [];
-        var existingEdges = workflow.Definition?.Edges ?? [];
+        var editedSteps = existingDefinition?.Steps ?? [];
 
         // Description and tags are metadata: they are applied but, as before, do not on their own constitute a
         // definition change worth a new version.
@@ -182,8 +154,6 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
         if (request.ScheduleInput.IsUpdated)
             workflow.ScheduleInput = request.ScheduleInput.Value?.ToJsonString();
 
-        workflow.Versions ??= [];
-
         // Jobs are needed both to validate a supplied definition and to label the snapshot's steps. Loading the
         // union covers a gap in the previous implementation, where a step whose job had been dropped from the new
         // definition was snapshotted without its job name.
@@ -211,30 +181,18 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
 
         if (definitionSupplied)
         {
-            // Block definition changes while runs are in flight. Metadata-only updates deliberately skip this,
-            // so a misbehaving workflow can still be paused mid-run.
-            var activeRuns = await _runRepository.GetAllAsync<WorkflowRun>(condition: r => r.WorkflowId == request.WorkflowId && (r.Status == WorkflowStatus.Pending || r.Status == WorkflowStatus.Running),
-                                                                          projection: r => new() { Id = r.Id },
-                                                                          conditionAfterProjection: null,
-                                                                          tracking: false,
-                                                                          splitQuery: false,
-                                                                          cancellationToken: cancellationToken);
-
-            if (!activeRuns.IsNullOrEmpty())
-                return Response<Guid>.Error(default, "Cannot update steps while there are active workflow runs. Please wait for them to complete.");
-
             var existingJobIds = jobs.Where(j => j != null).Select(j => j.Id).ToHashSet();
 
             var missingJobs = requestJobIds.Except(existingJobIds).ToList();
 
-            if (missingJobs.Count > 0)
+            if (missingJobs.Count > 0 && request.Publish)
                 return Response<Guid>.Error(default, $"Jobs not found: {string.Join(", ", missingJobs)}");
 
             // Validate DAG (no cycles)
             if (!requestedSteps.ValidateDAG(requestedEdges))
                 return Response<Guid>.Error(default, "Workflow contains circular dependencies. Steps must form a Directed Acyclic Graph (DAG).");
 
-            var existingStepIdSet = existingSteps.Select(s => s.Id.ToString()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var existingStepIdSet = existingSteps.Concat(editedSteps).Select(s => s.Id.ToString()).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             var tempIdToRealId = new Dictionary<string, Guid>();
 
@@ -247,26 +205,31 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
             if (stepWithoutKey != null)
                 return Response<Guid>.Error(default, $"Step '{stepWithoutKey.StepName}', Key: An existing step must be sent with its key.");
 
-            workflow.Definition = WorkflowDefinitionBuilder.Build(requestedSteps, requestedEdges, tempIdToRealId, existingDefinition?.InputSchema, existingDefinition?.Notes);
+            definition = WorkflowDefinitionBuilder.Build(requestedSteps, requestedEdges, tempIdToRealId, existingDefinition?.InputSchema, existingDefinition?.Notes);
 
-            WorkflowUpgrader.KeepVersion1Input(workflow.Definition, existingSteps);
+            WorkflowUpgrader.KeepVersion1Input(definition, editedSteps);
         }
 
         // A copy, so that the definition it is compared with below stays as it was.
         if (request.InputSchema.IsUpdated || request.Notes.IsUpdated)
         {
-            workflow.Definition = new WorkflowDefinition
+            definition = new WorkflowDefinition
             {
                 SchemaVersion = WorkflowDefinition.CurrentSchemaVersion,
-                InputSchema = request.InputSchema.IsUpdated ? request.InputSchema.Value : workflow.Definition?.InputSchema,
-                Notes = request.Notes.IsUpdated ? request.Notes.Value : workflow.Definition?.Notes,
-                Steps = workflow.Definition?.Steps ?? [],
-                Edges = workflow.Definition?.Edges ?? [],
+                InputSchema = request.InputSchema.IsUpdated ? request.InputSchema.Value : definition?.InputSchema,
+                Notes = request.Notes.IsUpdated ? request.Notes.Value : definition?.Notes,
+                Steps = definition?.Steps ?? [],
+                Edges = definition?.Edges ?? [],
             };
         }
 
+        if (request.Publish)
+            workflow.Definition = definition;
+        else if (definitionSupplied || request.InputSchema.IsUpdated || request.Notes.IsUpdated)
+            workflow.DraftDefinition = definition;
+
         // Checked when the schedule, its input or the schema changes; other edits must not fail because of it.
-        if (workflow.CronExpression != null && (request.CronExpression.IsUpdated || request.ScheduleInput.IsUpdated || request.InputSchema.IsUpdated))
+        if (workflow.CronExpression != null && (request.CronExpression.IsUpdated || request.ScheduleInput.IsUpdated || (request.InputSchema.IsUpdated && request.Publish)))
         {
             var inputErrors = WorkflowInputSchema.Validate(workflow.Definition?.InputSchema, workflow.ScheduleInput == null ? null : JsonNode.Parse(workflow.ScheduleInput));
 
@@ -275,28 +238,11 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
         }
 
         // Occurrences of removed steps stay: they are the history of past runs.
-        var stepsActuallyChanged = !WorkflowDefinitionBuilder.AreEqual(existingDefinition, workflow.Definition);
+        var definitionChanged = request.Publish && !WorkflowDefinitionBuilder.AreEqual(existingDefinition, definition);
 
         // Create version snapshot only if something actually changed
-        if (workflowDefinitionChanged || stepsActuallyChanged)
-        {
-            // Create snapshot of current workflow before changes
-            workflowSnapshot.Steps = existingSteps.ConvertAll(s =>
-            {
-                var step = WorkflowUpgrader.ToSnapshot(s, workflow.Id);
-                var job = s.JobId.HasValue ? jobs.FirstOrDefault(j => j.Id == s.JobId.Value) : null;
-
-                step.JobName = job?.DisplayName;
-                step.JobVersion = s.JobId.HasValue ? job?.Version ?? 1 : 0;
-
-                return step;
-            });
-
-            workflowSnapshot.Edges = existingEdges.ConvertAll(e => WorkflowUpgrader.ToSnapshot(e, workflow.Id));
-
-            workflow.Versions.Add(workflowSnapshot);
-            workflow.Version++;
-        }
+        if (workflowDefinitionChanged || definitionChanged)
+            WorkflowVersioning.AddVersion(workflow, workflowSnapshot, [.. jobs]);
 
         // Update workflow with new JSONB definition
         await _workflowRepository.UpdateAsync(workflow, cancellationToken: cancellationToken);

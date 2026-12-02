@@ -124,6 +124,12 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
     public WorkflowDefinition Definition { get; set; } = new();
 
     /// <summary>
+    /// Edited definition that is not published yet. Runs do not use it. Null when there is none.
+    /// </summary>
+    [Column(TypeName = "jsonb")]
+    public WorkflowDefinition DraftDefinition { get; set; }
+
+    /// <summary>
     /// Workflow versions history (serialized workflow snapshots with steps).
     /// Each entry is a JSON snapshot of the workflow definition before it was updated.
     /// </summary>
@@ -176,6 +182,7 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
             CreationDate = w.CreationDate,
             CreatorUserName = w.CreatorUserName,
             Definition = w.Definition,
+            DraftDefinition = w.DraftDefinition,
             Versions = w.Versions,
         };
 

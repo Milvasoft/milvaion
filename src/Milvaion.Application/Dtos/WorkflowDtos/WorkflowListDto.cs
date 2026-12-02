@@ -41,6 +41,11 @@ public class WorkflowListDto : MilvaionBaseDto<Guid>
     public int Version { get; set; }
 
     /// <summary>
+    /// Whether there is a draft that is not published.
+    /// </summary>
+    public bool HasDraft { get; set; }
+
+    /// <summary>
     /// Number of steps in the workflow.
     /// </summary>
     public int StepCount { get; set; }
@@ -69,6 +74,7 @@ public class WorkflowListDto : MilvaionBaseDto<Guid>
         IsActive = w.IsActive,
         FailureStrategy = w.FailureStrategy,
         Version = w.Version,
+        HasDraft = w.DraftDefinition != null,
         StepCount = w.Definition.Steps.Count,
         CronExpression = w.CronExpression,
         MaxRetryAfter = w.MaxRetryAfter,

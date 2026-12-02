@@ -23,6 +23,10 @@ What changes for upgraded workflows:
 - Steps that depend on a failed step, directly or through other steps, are skipped. They ran before. A Condition node that reads the failed step's status or error still runs.
 - `MaxStepRetries` applies. It was ignored with this strategy before.
 
+## Versions
+
+- Steps and edges can be changed while runs are active; they keep their version. The update was rejected before.
+
 ## Branches, ports and retries
 
 - A branch that is not taken is skipped to its end. Before, only the steps on the port were skipped; a step after a skipped step ran, and a nested condition was evaluated.

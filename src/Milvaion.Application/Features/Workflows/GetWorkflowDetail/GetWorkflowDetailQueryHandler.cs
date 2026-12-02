@@ -24,7 +24,7 @@ public class GetWorkflowDetailQueryHandler(IMilvaionRepositoryBase<Workflow> wor
             return Response<WorkflowDetailDto>.Success(null, "Workflow not found");
 
         // Get job info for steps (display name, workerId, jobNameInWorker for schema lookup)
-        var jobIds = workflow.Definition?.Steps?.Where(s => s.JobId.HasValue).Select(s => s.JobId.Value).Distinct().ToList() ?? [];
+        var jobIds = (workflow.Definition?.Steps ?? []).Concat(workflow.DraftDefinition?.Steps ?? []).Where(s => s.JobId.HasValue).Select(s => s.JobId.Value).Distinct().ToList();
         var jobInfoById = new Dictionary<Guid, (string DisplayName, string WorkerId, string JobNameInWorker)>();
 
         var jobs = await _jobRepository.GetAllAsync(j => jobIds.Contains(j.Id),
@@ -57,40 +57,52 @@ public class GetWorkflowDetailQueryHandler(IMilvaionRepositoryBase<Workflow> wor
             AuditInfo = new AuditDto<Guid>(workflow),
             InputSchema = workflow.Definition?.InputSchema,
             Notes = workflow.Definition?.Notes,
-            Steps = workflow.Definition?.Steps?.Select(s =>
+            Steps = ToSteps(workflow.Definition),
+            Edges = ToEdges(workflow.Definition),
+            Draft = workflow.DraftDefinition == null ? null : new WorkflowDraftDto
             {
-                jobInfoById.TryGetValue(s.JobId ?? Guid.Empty, out var ji);
-                return new WorkflowStepDto
-                {
-                    Id = s.Id,
-                    NodeType = s.NodeType,
-                    JobId = s.JobId,
-                    JobDisplayName = ji.DisplayName,
-                    WorkerId = ji.WorkerId,
-                    JobNameInWorker = ji.JobNameInWorker,
-                    StepName = s.StepName,
-                    Order = s.Order,
-                    Key = s.Key,
-                    Config = s.Config,
-                    Input = s.Input,
-                    Policy = s.Policy,
-                    DelaySeconds = s.DelaySeconds,
-                    PositionX = s.PositionX,
-                    PositionY = s.PositionY,
-                };
-            }).OrderBy(s => s.Order).ToList(),
-            Edges = workflow.Definition?.Edges?.Select(e => new WorkflowEdgeDto
-            {
-                SourceStepId = e.SourceStepId,
-                TargetStepId = e.TargetStepId,
-                SourcePort = e.SourcePort,
-                TargetPort = e.TargetPort,
-                Label = e.Label,
-                Order = e.Order,
-                EdgeConfigJson = e.EdgeConfigJson,
-            }).OrderBy(e => e.Order).ToList() ?? []
+                Steps = ToSteps(workflow.DraftDefinition),
+                Edges = ToEdges(workflow.DraftDefinition),
+                InputSchema = workflow.DraftDefinition.InputSchema,
+                Notes = workflow.DraftDefinition.Notes,
+            },
         };
 
         return Response<WorkflowDetailDto>.Success(dto);
+
+        List<WorkflowStepDto> ToSteps(WorkflowDefinition definition) => [.. (definition?.Steps ?? []).Select(s =>
+        {
+            jobInfoById.TryGetValue(s.JobId ?? Guid.Empty, out var ji);
+
+            return new WorkflowStepDto
+            {
+                Id = s.Id,
+                NodeType = s.NodeType,
+                JobId = s.JobId,
+                JobDisplayName = ji.DisplayName,
+                WorkerId = ji.WorkerId,
+                JobNameInWorker = ji.JobNameInWorker,
+                StepName = s.StepName,
+                Order = s.Order,
+                Key = s.Key,
+                Config = s.Config,
+                Input = s.Input,
+                Policy = s.Policy,
+                DelaySeconds = s.DelaySeconds,
+                PositionX = s.PositionX,
+                PositionY = s.PositionY,
+            };
+        }).OrderBy(s => s.Order)];
+
+        static List<WorkflowEdgeDto> ToEdges(WorkflowDefinition definition) => [.. (definition?.Edges ?? []).Select(e => new WorkflowEdgeDto
+        {
+            SourceStepId = e.SourceStepId,
+            TargetStepId = e.TargetStepId,
+            SourcePort = e.SourcePort,
+            TargetPort = e.TargetPort,
+            Label = e.Label,
+            Order = e.Order,
+            EdgeConfigJson = e.EdgeConfigJson,
+        }).OrderBy(e => e.Order)];
     }
 }

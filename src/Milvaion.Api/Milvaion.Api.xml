@@ -1628,6 +1628,26 @@
             Deletes a workflow.
             </summary>
         </member>
+        <member name="M:Milvaion.Api.Controllers.WorkflowsController.PublishWorkflowAsync(Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommand,System.Threading.CancellationToken)">
+            <summary>
+            Makes the draft the version new runs use. Runs that are active keep theirs.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkflowsController.RestoreWorkflowAsync(Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommand,System.Threading.CancellationToken)">
+            <summary>
+            Copies the definition of an earlier version into the draft.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkflowsController.DiscardWorkflowDraftAsync(Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommand,System.Threading.CancellationToken)">
+            <summary>
+            Throws the draft away.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkflowsController.GetWorkflowDiffAsync(Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQuery,System.Threading.CancellationToken)">
+            <summary>
+            Compares two versions of a workflow, by default the published one with the draft.
+            </summary>
+        </member>
         <member name="M:Milvaion.Api.Controllers.WorkflowsController.TriggerWorkflowAsync(Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand,System.Threading.CancellationToken)">
             <summary>
             Triggers a workflow run (creates a WorkflowRun and dispatches root steps).
@@ -2486,8 +2506,8 @@
             Updates a workflow. Only the arguments that are supplied are changed.
             </summary>
             <remarks>
-            Steps and edges are replaced as a unit: supply both or neither. Supplying a definition is rejected while
-            runs are in progress, whereas metadata-only changes are always allowed.
+            Steps and edges are replaced as a unit: supply both or neither. Runs that are in progress keep
+            the version they were started with.
             </remarks>
             <param name="workflowId">Workflow id to update.</param>
             <param name="name">New name, or null to leave unchanged.</param>
@@ -2930,6 +2950,18 @@
             <inheritdoc />
         </member>
         <member name="M:Milvaion.Api.Migrations._20261202215657_AddWorkflowScheduling.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261202220444_AddWorkflowDraft">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202220444_AddWorkflowDraft.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202220444_AddWorkflowDraft.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202220444_AddWorkflowDraft.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">
