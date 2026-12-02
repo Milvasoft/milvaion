@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Milvaion.Infrastructure.Workflows;
+namespace Milvaion.Application.Workflows;
 
 /// <summary>
 /// Parses and evaluates workflow condition expressions.
@@ -28,7 +28,7 @@ namespace Milvaion.Infrastructure.Workflows;
 /// identically here, since the precedence is the same.
 /// </para>
 /// </remarks>
-internal static class ConditionExpression
+public static class ConditionExpression
 {
     private enum TokenType
     {
@@ -39,39 +39,58 @@ internal static class ConditionExpression
         CloseParen
     }
 
-    private readonly record struct Token(TokenType Type, string Text);
+    private readonly record struct Token(TokenType Type, string Text, int Start);
 
     /// <summary>
     /// Evaluates <paramref name="expression"/>, deferring each individual clause to <paramref name="evaluateClause"/>.
     /// </summary>
-    /// <remarks>
-    /// Returns <see langword="true"/> for an empty or malformed expression. The caller treats a condition it
-    /// cannot understand as "let the step run", which matches the previous behaviour: a broken condition should
-    /// not silently halt a pipeline.
-    /// </remarks>
+    /// <exception cref="FormatException">The expression is empty or malformed.</exception>
     public static bool Evaluate(string expression, Func<string, bool> evaluateClause)
     {
-        if (string.IsNullOrWhiteSpace(expression))
-            return true;
+        var tokens = Tokenize(expression ?? string.Empty);
 
-        try
+        if (tokens.Count == 0)
+            throw new FormatException("The condition has no expression.");
+
+        var position = 0;
+        var result = ParseExpression(tokens, ref position, evaluateClause);
+
+        // Not fully consumed: an unbalanced closing parenthesis, or two clauses without an operator between them.
+        if (position != tokens.Count)
+            throw new FormatException($"Unexpected '{tokens[position].Text}' in condition expression.");
+
+        return result;
+    }
+
+    /// <summary>
+    /// The parsed clauses of the expression.
+    /// </summary>
+    /// <exception cref="FormatException">The expression or one of its clauses is malformed.</exception>
+    public static List<ConditionClause> ParseClauses(string expression)
+    {
+        var clauses = new List<ConditionClause>();
+
+        Evaluate(expression, text =>
         {
-            var tokens = Tokenize(expression);
-
-            if (tokens.Count == 0)
-                return true;
-
-            var position = 0;
-            var result = ParseExpression(tokens, ref position, evaluateClause);
-
-            // Trailing tokens mean the expression was not fully consumed - an unbalanced closing parenthesis,
-            // for instance. Treated as malformed rather than silently ignoring the remainder.
-            return position != tokens.Count || result;
-        }
-        catch
-        {
+            clauses.Add(ConditionClause.Parse(text));
             return true;
-        }
+        });
+
+        return clauses;
+    }
+
+    /// <summary>
+    /// Replaces the text of each clause, leaving operators, parentheses and spacing as they are. A malformed
+    /// expression is not an error here; it is rejected where the expression is validated.
+    /// </summary>
+    public static string RewriteClauses(string expression, Func<string, string> rewrite)
+    {
+        var result = new StringBuilder(expression);
+
+        foreach (var token in Tokenize(expression, strict: false).Where(t => t.Type == TokenType.Clause).Reverse())
+            result.Remove(token.Start, token.Text.Length).Insert(token.Start, rewrite(token.Text));
+
+        return result.ToString();
     }
 
     /// <summary>
@@ -81,18 +100,20 @@ internal static class ConditionExpression
     /// Quote aware, so a parenthesis or an operator inside a compared value - <c>$.label == '(draft)'</c> - stays
     /// part of the clause instead of restructuring the expression around it.
     /// </remarks>
-    private static List<Token> Tokenize(string input)
+    private static List<Token> Tokenize(string input, bool strict = true)
     {
         var tokens = new List<Token>();
         var buffer = new StringBuilder();
         var quote = '\0';
 
-        void FlushClause()
+        // The buffer is always the contiguous input up to "end", so the clause's position follows from its length.
+        void FlushClause(int end)
         {
-            var text = buffer.ToString().Trim();
+            var raw = buffer.ToString();
+            var text = raw.Trim();
 
             if (text.Length > 0)
-                tokens.Add(new Token(TokenType.Clause, text));
+                tokens.Add(new Token(TokenType.Clause, text, end - raw.TrimStart().Length));
 
             buffer.Clear();
         }
@@ -120,24 +141,24 @@ internal static class ConditionExpression
                     continue;
 
                 case '(':
-                    FlushClause();
-                    tokens.Add(new Token(TokenType.OpenParen, "("));
+                    FlushClause(i);
+                    tokens.Add(new Token(TokenType.OpenParen, "(", i));
                     continue;
 
                 case ')':
-                    FlushClause();
-                    tokens.Add(new Token(TokenType.CloseParen, ")"));
+                    FlushClause(i);
+                    tokens.Add(new Token(TokenType.CloseParen, ")", i));
                     continue;
 
                 case '&' when i + 1 < input.Length && input[i + 1] == '&':
-                    FlushClause();
-                    tokens.Add(new Token(TokenType.And, "&&"));
+                    FlushClause(i);
+                    tokens.Add(new Token(TokenType.And, "&&", i));
                     i++;
                     continue;
 
                 case '|' when i + 1 < input.Length && input[i + 1] == '|':
-                    FlushClause();
-                    tokens.Add(new Token(TokenType.Or, "||"));
+                    FlushClause(i);
+                    tokens.Add(new Token(TokenType.Or, "||", i));
                     i++;
                     continue;
 
@@ -147,7 +168,10 @@ internal static class ConditionExpression
             }
         }
 
-        FlushClause();
+        if (strict && quote != '\0')
+            throw new FormatException("Unterminated quote in condition expression.");
+
+        FlushClause(input.Length);
 
         return tokens;
     }

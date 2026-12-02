@@ -10,16 +10,15 @@ using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Interfaces.Redis;
 using Milvaion.Application.Interfaces.Secrets;
+using Milvaion.Application.Workflows;
 using Milvaion.Infrastructure.BackgroundServices.Base;
 using Milvaion.Infrastructure.Persistence;
 using Milvaion.Infrastructure.Persistence.Context;
 using Milvaion.Infrastructure.Services.Redis;
 using Milvaion.Infrastructure.Telemetry;
-using Milvaion.Infrastructure.Workflows;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Helpers;
 using Milvasoft.Milvaion.Sdk.Utils;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace Milvaion.Infrastructure.BackgroundServices;
@@ -303,9 +302,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
             if (!jobsById.TryGetValue(stepDef.JobId.Value, out var job))
             {
-                occurrence.StepStatus = WorkflowStepStatus.Failed;
-                occurrence.Exception = $"Job {stepDef.JobId} not found.";
-                occurrencesToUpdate.Add(occurrence);
+                FailBeforeDispatch(occurrence, $"Job {stepDef.JobId} not found.");
                 continue;
             }
 
@@ -319,9 +316,35 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 jobData = MergeJobData(jobData, runtimeStepData);
 
             if (!string.IsNullOrWhiteSpace(stepDef.DataMappings))
-                jobData = ApplyDataMappings(jobData, stepDef.DataMappings, MapByStep(run.StepOccurrences));
+            {
+                var (runSteps, runEdges) = ResolveRunDefinition(run);
+
+                try
+                {
+                    jobData = StepDataMapping.Apply(jobData, stepDef.DataMappings, GetUpstreamTasks(stepDef.Id, runSteps, runEdges), MapByStep(run.StepOccurrences));
+                }
+                catch (FormatException ex)
+                {
+                    occurrence.JobName ??= job.JobNameInWorker;
+                    FailBeforeDispatch(occurrence, ex.Message);
+                    continue;
+                }
+            }
 
             validDispatches.Add((run, occurrence, stepDef, job, jobData));
+        }
+
+        // The failure strategy handles the step on the next pass, like any other failed step.
+        void FailBeforeDispatch(JobOccurrence occurrence, string error)
+        {
+            occurrence.StepStatus = WorkflowStepStatus.Failed;
+            occurrence.Status = JobOccurrenceStatus.Failed;
+            occurrence.EndTime = now;
+            occurrence.Exception = error;
+
+            // A retried step is already in the list.
+            if (!occurrencesToUpdate.Contains(occurrence))
+                occurrencesToUpdate.Add(occurrence);
         }
 
         // A run cancelled (or otherwise finished) while this pass worked on it keeps that outcome: nothing of it is written
@@ -457,39 +480,36 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         }
 
         // Check for failures
+        var failureStrategy = run.Workflow?.FailureStrategy ?? WorkflowFailureStrategy.StopOnFirstFailure;
         var failedOccs = run.StepOccurrences.Where(o => o.StepStatus == WorkflowStepStatus.Failed).ToList();
 
         if (failedOccs.Count > 0)
         {
-            var failureStrategy = run.Workflow?.FailureStrategy ?? WorkflowFailureStrategy.StopOnFirstFailure;
+            var maxRetries = run.Workflow?.MaxStepRetries ?? 0;
+            var exhaustedOccs = failedOccs.Where(o => o.StepRetryCount >= maxRetries).ToList();
 
-            if (failureStrategy == WorkflowFailureStrategy.StopOnFirstFailure)
+            if (exhaustedOccs.Count > 0 && failureStrategy == WorkflowFailureStrategy.StopOnFirstFailure)
             {
-                var maxRetries = run.Workflow?.MaxStepRetries ?? 0;
-                var exhaustedOccs = failedOccs.Where(o => o.StepRetryCount >= maxRetries).ToList();
+                FailRun(run, now, $"Step(s) failed: {string.Join(", ", exhaustedOccs.Select(o => stepDefinitions.GetValueOrDefault(o.WorkflowStepId!.Value)?.StepName ?? o.WorkflowStepId.ToString()))}", runsToUpdate, occurrencesToUpdate, runningOccurrencesToCancel);
+                return;
+            }
 
-                if (exhaustedOccs.Count > 0 || maxRetries == 0)
-                {
-                    FailRun(run, now, $"Step(s) failed: {string.Join(", ", exhaustedOccs.Select(o => stepDefinitions.GetValueOrDefault(o.WorkflowStepId!.Value)?.StepName ?? o.WorkflowStepId.ToString()))}", runsToUpdate, occurrencesToUpdate, runningOccurrencesToCancel);
-                    return;
-                }
+            foreach (var occ in failedOccs.Where(o => o.StepRetryCount < maxRetries))
+            {
+                occ.StepStatus = WorkflowStepStatus.Pending;
+                occ.StepRetryCount++;
+                occ.Exception = null;
+                occ.Result = null;
+                occ.Status = JobOccurrenceStatus.Queued;
+                occ.EndTime = null;
+                occ.DurationMs = null;
 
-                var occsToRetry = failedOccs.Where(o => o.StepRetryCount < maxRetries).ToList();
-
-                foreach (var occ in occsToRetry)
-                {
-                    occ.StepStatus = WorkflowStepStatus.Pending;
-                    occ.StepRetryCount++;
-                    occ.Exception = null;
-                    occ.Result = null;
-                    occ.Status = JobOccurrenceStatus.Queued;
-                    occ.EndTime = null;
-                    occ.DurationMs = null;
-                }
-
-                occurrencesToUpdate.AddRange(occsToRetry);
+                occurrencesToUpdate.Add(occ);
             }
         }
+
+        // Condition nodes that could not be evaluated. Like the other virtual node state, this is not stored.
+        var conditionErrors = new Dictionary<Guid, string>();
 
         // Process virtual nodes first so their results are available for downstream task steps. Their state is not
         // stored, so it is worked out again on every pass; repeat until nothing changes, or a virtual node that
@@ -505,13 +525,40 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 var stepId = kvp.Key;
                 var stepDef = stepDefinitions[stepId];
 
-                if (!AreDependenciesSatisfied(stepDef, workflowEdges, stepOccurrences, virtualNodeStates, run.Workflow?.FailureStrategy ?? WorkflowFailureStrategy.StopOnFirstFailure, conditionResults, _logger))
+                if (GetStepsBlockedByFailure(stepDefinitions, workflowEdges, stepOccurrences, virtualNodeStates).Contains(stepId))
+                {
+                    virtualNodeStates[stepId] = WorkflowStepStatus.Skipped;
+                    virtualNodeResolved = true;
+                    continue;
+                }
+
+                if (!AreDependenciesSatisfied(stepDef, workflowEdges, stepOccurrences, virtualNodeStates, failureStrategy, conditionResults, _logger))
                     continue;
 
                 // Condition nodes: evaluate expression
                 if (stepDef.NodeType == WorkflowNodeType.Condition)
                 {
-                    var result = EvaluateCondition(stepDef, workflowEdges, stepOccurrences);
+                    bool result;
+
+                    try
+                    {
+                        result = EvaluateCondition(stepDef, stepDefinitions, workflowEdges, stepOccurrences);
+                    }
+                    catch (FormatException ex)
+                    {
+                        var error = $"Step '{stepDef.StepName}' failed: {ex.Message}";
+
+                        if (failureStrategy == WorkflowFailureStrategy.StopOnFirstFailure)
+                        {
+                            FailRun(run, now, error, runsToUpdate, occurrencesToUpdate, runningOccurrencesToCancel);
+                            return;
+                        }
+
+                        virtualNodeStates[stepId] = WorkflowStepStatus.Failed;
+                        conditionErrors[stepId] = error;
+                        virtualNodeResolved = true;
+                        continue;
+                    }
 
                     virtualNodeStates[stepId] = WorkflowStepStatus.Completed;
                     conditionResults[stepId] = result ? "true" : "false";
@@ -534,6 +581,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         // Find steps that are ready to execute
         var stepsToSkipDueToPort = new List<JobOccurrence>();
+        var blockedSteps = GetStepsBlockedByFailure(stepDefinitions, workflowEdges, stepOccurrences, virtualNodeStates);
 
         foreach (var occ in run.StepOccurrences.Where(o => o.StepStatus == WorkflowStepStatus.Pending))
         {
@@ -551,6 +599,16 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 continue;
             }
 
+            if (blockedSteps.Contains(stepDef.Id))
+            {
+                occ.StepStatus = WorkflowStepStatus.Skipped;
+                occ.Status = JobOccurrenceStatus.Skipped;
+                occ.EndTime = now;
+                occ.Exception = "Skipped because a step it depends on failed.";
+                stepsToSkipDueToPort.Add(occ);
+                continue;
+            }
+
             // Check if this step should be skipped due to port-based branching
             if (ShouldSkipDueToPortMismatch(stepDef, workflowEdges, stepOccurrences, virtualNodeStates, conditionResults, stepDefinitions, out var skipReason))
             {
@@ -564,7 +622,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 continue;
             }
 
-            if (!AreDependenciesSatisfied(stepDef, workflowEdges, stepOccurrences, virtualNodeStates, run.Workflow?.FailureStrategy ?? WorkflowFailureStrategy.StopOnFirstFailure, conditionResults, _logger))
+            if (!AreDependenciesSatisfied(stepDef, workflowEdges, stepOccurrences, virtualNodeStates, failureStrategy, conditionResults, _logger))
                 continue;
 
             if (stepDef.DelaySeconds > 0 && occ.StepScheduledAt == null)
@@ -604,7 +662,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         if (allTasksComplete && allVirtualNodesComplete)
         {
-            var hasFailures = run.StepOccurrences.Any(o => o.StepStatus == WorkflowStepStatus.Failed);
+            var hasFailures = conditionErrors.Count > 0 || run.StepOccurrences.Any(o => o.StepStatus == WorkflowStepStatus.Failed);
             var hasSkipped = run.StepOccurrences.Any(o => o.StepStatus == WorkflowStepStatus.Skipped);
             var hasCompleted = run.StepOccurrences.Any(o => o.StepStatus == WorkflowStepStatus.Completed);
 
@@ -616,7 +674,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                     : WorkflowStatus.Completed;
 
             if (hasFailures)
-                run.Error = "One or more steps failed.";
+                run.Error = string.Join(' ', conditionErrors.Values.Prepend("One or more steps failed."));
 
             run.EndTime = now;
 
@@ -929,6 +987,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             if (sourceStatus is WorkflowStepStatus.Completed or WorkflowStepStatus.Skipped)
                 continue;
 
+            // Only a condition that checks the failed step's status gets here; every other dependent is skipped.
             if (failureStrategy == WorkflowFailureStrategy.ContinueOnFailure && sourceStatus == WorkflowStepStatus.Failed)
                 continue;
 
@@ -939,185 +998,126 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     }
 
     /// <summary>
-    /// Extracts the condition expression from node config JSON.
+    /// The steps that can no longer run because a step they depend on failed, directly or through other steps.
     /// </summary>
     /// <remarks>
-    /// The expression grammar itself lives in <see cref="ConditionExpression"/>. A clause is
-    /// <c>[stepId:](@status | $.field) &lt;operator&gt; &lt;value&gt;</c>, and clauses combine with
-    /// <c>&amp;&amp;</c>, <c>||</c> and parentheses.
+    /// A Condition node that checks the status of a failed step it follows is not blocked: that check is how a workflow
+    /// handles the failure.
     /// </remarks>
-    private static string ExtractConditionExpression(string nodeConfigJson)
+    internal static HashSet<Guid> GetStepsBlockedByFailure(Dictionary<Guid, WorkflowStepDefinition> stepDefinitions,
+                                                           List<WorkflowEdgeDefinition> workflowEdges,
+                                                           Dictionary<Guid, JobOccurrence> stepOccurrences,
+                                                           Dictionary<Guid, WorkflowStepStatus> virtualNodeStates)
     {
-        if (string.IsNullOrWhiteSpace(nodeConfigJson))
-            return null;
+        var blocked = new HashSet<Guid>();
+        var failed = stepOccurrences.Where(o => o.Value.StepStatus == WorkflowStepStatus.Failed).Select(o => o.Key)
+                                    .Concat(virtualNodeStates.Where(v => v.Value == WorkflowStepStatus.Failed).Select(v => v.Key))
+                                    .ToHashSet();
+
+        var queue = new Queue<Guid>(failed);
+
+        while (queue.TryDequeue(out var sourceId))
+        {
+            foreach (var edge in workflowEdges.Where(e => e.SourceStepId == sourceId))
+            {
+                if (!stepDefinitions.TryGetValue(edge.TargetStepId, out var target) || (failed.Contains(sourceId) && ChecksStatusOf(target, sourceId)))
+                    continue;
+
+                if (blocked.Add(target.Id))
+                    queue.Enqueue(target.Id);
+            }
+        }
+
+        return blocked;
+    }
+
+    private static bool ChecksStatusOf(WorkflowStepDefinition stepDef, Guid sourceId)
+    {
+        if (stepDef.NodeType != WorkflowNodeType.Condition)
+            return false;
 
         try
         {
-            var json = JsonNode.Parse(nodeConfigJson);
-            return json?["expression"]?.GetValue<string>();
+            return ConditionExpression.ParseClauses(WorkflowDefinitionRules.ReadExpression(stepDef.NodeConfigJson))
+                                      .Any(c => c.ChecksStatus && (c.StepRef == null || (Guid.TryParse(c.StepRef, out var id) && id == sourceId)));
         }
-        catch
+        catch (FormatException)
         {
-            return null;
+            return false;
         }
     }
 
     /// <summary>
-    /// Evaluates whether the specified workflow step should execute based on its condition expression and the states of
-    /// its dependent steps.
+    /// The closest Task steps before a step, in edge order. Condition and Merge nodes have no result or stored status of
+    /// their own, so they are looked through.
     /// </summary>
-    /// <remarks>If the condition expression is empty, missing, or an error occurs during evaluation, the
-    /// method defaults to allowing the step to execute. The evaluation logic supports logical AND and OR
-    /// operators to combine conditions on dependent steps.</remarks>
-    /// <param name="stepDef">The workflow step definition containing the condition expression to evaluate.</param>
-    /// <param name="workflowEdges">A list of workflow edges representing dependencies between workflow steps.</param>
-    /// <param name="stepOccurrences">A dictionary mapping step identifiers to their corresponding job occurrences, used to determine the state of
-    /// each dependent step.</param>
-    /// <returns>true if the condition expression evaluates to allow execution of the step; otherwise, false.</returns>
-    private static bool EvaluateCondition(WorkflowStepDefinition stepDef, List<WorkflowEdgeDefinition> workflowEdges, Dictionary<Guid, JobOccurrence> stepOccurrences)
+    internal static List<Guid> GetUpstreamTasks(Guid stepId, Dictionary<Guid, WorkflowStepDefinition> stepDefinitions, List<WorkflowEdgeDefinition> workflowEdges)
     {
-        try
+        var tasks = new List<Guid>();
+        var visited = new HashSet<Guid>();
+
+        Visit(stepId);
+
+        return tasks;
+
+        void Visit(Guid targetId)
         {
-            var condition = ExtractConditionExpression(stepDef.NodeConfigJson);
+            foreach (var edge in workflowEdges.Where(e => e.TargetStepId == targetId).OrderBy(e => e.Order))
+            {
+                if (!visited.Add(edge.SourceStepId) || !stepDefinitions.TryGetValue(edge.SourceStepId, out var source))
+                    continue;
 
-            if (string.IsNullOrWhiteSpace(condition))
-                return true;
-
-            var allDepIds = workflowEdges.Where(e => e.TargetStepId == stepDef.Id)
-                                         .Select(e => e.SourceStepId)
-                                         .Distinct()
-                                         .ToList();
-
-            if (allDepIds.Count == 0)
-                return true;
-
-            return ConditionExpression.Evaluate(condition, clause => EvaluateClause(clause, allDepIds, stepOccurrences));
-        }
-        catch
-        {
-            // On error, default to executing
-            return true;
+                if (source.NodeType == WorkflowNodeType.Task)
+                    tasks.Add(source.Id);
+                else
+                    Visit(source.Id);
+            }
         }
     }
 
     /// <summary>
-    /// Evaluates a single clause (no and/or operators).
-    /// Format: [stepId:](@status|$.field) operator value
+    /// Evaluates a Condition node's expression against the results and statuses of the steps before it. The grammar lives
+    /// in <see cref="ConditionExpression"/> and <see cref="ConditionClause"/>.
     /// </summary>
-    private static bool EvaluateClause(string clause, List<Guid> allDepIds, Dictionary<Guid, JobOccurrence> stepOccurrences)
+    /// <exception cref="FormatException">The expression is empty, malformed or cannot be evaluated.</exception>
+    internal static bool EvaluateCondition(WorkflowStepDefinition stepDef,
+                                           Dictionary<Guid, WorkflowStepDefinition> stepDefinitions,
+                                           List<WorkflowEdgeDefinition> workflowEdges,
+                                           Dictionary<Guid, JobOccurrence> stepOccurrences)
     {
-        try
-        {
-            List<Guid> targetIds;
-            string expression;
+        var parents = GetUpstreamTasks(stepDef.Id, stepDefinitions, workflowEdges);
 
-            var colonIdx = clause.IndexOf(':');
-
-            if (colonIdx > 0 && Guid.TryParse(clause[..colonIdx], out var specificId))
-            {
-                targetIds = [specificId];
-                expression = clause[(colonIdx + 1)..].Trim();
-            }
-            else
-            {
-                targetIds = allDepIds;
-                expression = clause;
-            }
-
-            // @status — checks WorkflowStepStatus of target parent(s); All must satisfy
-            if (expression.StartsWith("@status"))
-            {
-                var opAndValue = expression[7..].Trim();
-                var op = opAndValue.StartsWith("!=") ? "!=" : "==";
-                var expectedValue = opAndValue[op.Length..].Trim().Trim('\'', '"');
-
-                foreach (var depId in targetIds)
-                {
-                    if (!stepOccurrences.TryGetValue(depId, out var depOcc))
-                        return false;
-
-                    var statusStr = depOcc.StepStatus.ToString();
-
-                    if (op == "==" && !string.Equals(statusStr, expectedValue, StringComparison.OrdinalIgnoreCase))
-                        return false;
-
-                    if (op == "!=" && string.Equals(statusStr, expectedValue, StringComparison.OrdinalIgnoreCase))
-                        return false;
-                }
-
-                return true;
-            }
-
-            // $.field — checks result JSON of target parent(s); ALL parents that have a result must satisfy
-            if (expression.StartsWith("$."))
-            {
-                string matchedOp = null;
-                string[] parts = null;
-
-                foreach (var candidate in (ReadOnlySpan<string>)[" >= ", " <= ", " == ", " != ", " > ", " < "])
-                {
-                    parts = expression[2..].Split([candidate], 2, StringSplitOptions.TrimEntries);
-
-                    if (parts.Length == 2)
-                    {
-                        matchedOp = candidate.Trim();
-                        break;
-                    }
-                }
-
-                if (matchedOp == null)
-                    return true;
-
-                var fieldPath = parts[0];
-                var expectedValue = parts[1].Trim('\'', '"');
-
-                foreach (var depId in targetIds)
-                {
-                    if (!stepOccurrences.TryGetValue(depId, out var depOcc) || string.IsNullOrWhiteSpace(depOcc.Result))
-                        continue;
-
-                    try
-                    {
-                        var json = JsonNode.Parse(depOcc.Result);
-
-                        if (json == null)
-                            continue;
-
-                        if (!CompareValues(GetJsonValue(json, fieldPath)?.ToString(), expectedValue, matchedOp))
-                            return false;
-                    }
-                    catch (JsonException) { }
-                }
-
-                return true;
-            }
-
-            // Unknown format → default execute
-            return true;
-        }
-        catch
-        {
-            return true;
-        }
+        return ConditionExpression.Evaluate(WorkflowDefinitionRules.ReadExpression(stepDef.NodeConfigJson),
+                                            clause => EvaluateClause(ConditionClause.Parse(clause), parents, stepOccurrences));
     }
 
-    /// <summary>
-    /// Compares actual and expected values based on the operator. Supports string equality and numeric comparisons.
-    /// </summary>
-    /// <param name="actual"></param>
-    /// <param name="expected"></param>
-    /// <param name="op"></param>
-    /// <returns></returns>
-    private static bool CompareValues(string actual, string expected, string op) => op switch
+    private static bool EvaluateClause(ConditionClause clause, List<Guid> parents, Dictionary<Guid, JobOccurrence> stepOccurrences)
     {
-        "==" => string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase),
-        "!=" => !string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase),
-        ">" when double.TryParse(actual, out var a) && double.TryParse(expected, out var e) => a > e,
-        "<" when double.TryParse(actual, out var a) && double.TryParse(expected, out var e) => a < e,
-        ">=" when double.TryParse(actual, out var a) && double.TryParse(expected, out var e) => a >= e,
-        "<=" when double.TryParse(actual, out var a) && double.TryParse(expected, out var e) => a <= e,
-        _ => true
-    };
+        List<JobOccurrence> targets;
+
+        if (clause.StepRef != null)
+        {
+            if (!Guid.TryParse(clause.StepRef, out var stepId) || !stepOccurrences.TryGetValue(stepId, out var target))
+                throw new FormatException($"The condition refers to step '{clause.StepRef}', which is not part of this run.");
+
+            targets = [target];
+        }
+        else
+        {
+            targets = [.. parents.Where(stepOccurrences.ContainsKey).Select(id => stepOccurrences[id])];
+
+            if (targets.Count == 0)
+                throw new FormatException("The condition has no task step before it to check.");
+        }
+
+        if (clause.ChecksStatus)
+            return targets.All(t => clause.MatchesStatus(t.StepStatus));
+
+        // Every parent that has a result must match. Without any, there is no value to compare.
+        var withResult = targets.Where(t => !string.IsNullOrWhiteSpace(t.Result)).ToList();
+
+        return withResult.Count > 0 ? withResult.All(t => clause.MatchesResult(t.Result)) : clause.MatchesResult(null);
+    }
 
     /// <summary>
     /// Updates all pre-created step occurrences to Queued/Running, bulk-inserts dispatch logs,
@@ -1281,123 +1281,6 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         {
             return baseJobData;
         }
-    }
-
-    /// <summary>
-    /// Applies data mappings from parent step outputs to the current step's job data.
-    /// </summary>
-    private static string ApplyDataMappings(string jobData, string dataMappingsJson, Dictionary<Guid, JobOccurrence> stepOccurrences)
-    {
-        try
-        {
-            var mappings = JsonSerializer.Deserialize<Dictionary<string, string>>(dataMappingsJson);
-
-            if (mappings == null || mappings.Count == 0)
-                return jobData;
-
-            var targetJson = !string.IsNullOrWhiteSpace(jobData) ? JsonNode.Parse(jobData)?.AsObject() : [];
-
-            targetJson ??= [];
-
-            foreach (var (source, target) in mappings)
-            {
-                // Source format: "stepId:jsonPath" or just "jsonPath" (from first parent)
-                var sourceParts = source.Split(':', 2);
-
-                string sourceOutput = null;
-
-                if (sourceParts.Length == 2 && Guid.TryParse(sourceParts[0], out var sourceStepId))
-                {
-                    if (stepOccurrences.TryGetValue(sourceStepId, out var sourceOcc))
-                        sourceOutput = sourceOcc.Result;
-                }
-                else
-                {
-                    // Use first completed parent's output
-                    foreach (var occ in stepOccurrences.Values.Where(o => o.StepStatus == WorkflowStepStatus.Completed && !string.IsNullOrWhiteSpace(o.Result)))
-                    {
-                        sourceOutput = occ.Result;
-                        break;
-                    }
-                }
-
-                if (string.IsNullOrWhiteSpace(sourceOutput))
-                    continue;
-
-                try
-                {
-                    var sourceJson = JsonNode.Parse(sourceOutput);
-                    var jsonPath = sourceParts.Length == 2 ? sourceParts[1] : sourceParts[0];
-
-                    // Traverse dot-separated path (e.g., "ComplexProp.Title")
-                    var value = GetJsonValue(sourceJson, jsonPath)?.DeepClone();
-
-                    if (value != null)
-                        SetJsonValue(targetJson, target, value);
-                }
-                catch
-                {
-                    // Skip invalid mappings
-                }
-            }
-
-            return targetJson.ToJsonString();
-        }
-        catch
-        {
-            return jobData;
-        }
-    }
-
-    private static JsonNode GetJsonValue(JsonNode json, string path)
-    {
-        var segments = path.TrimStart('$', '.').Split('.');
-        var current = json;
-
-        foreach (var segment in segments)
-        {
-            if (current == null)
-                return null;
-
-            if (current is JsonObject obj)
-            {
-                // Try exact match first, then case-insensitive fallback
-                if (!obj.TryGetPropertyValue(segment, out var exactMatch))
-                {
-                    var ciKey = obj.Select(p => p.Key).FirstOrDefault(k => string.Equals(k, segment, StringComparison.OrdinalIgnoreCase));
-                    current = ciKey != null ? obj[ciKey] : null;
-                }
-                else
-                {
-                    current = exactMatch;
-                }
-            }
-            else
-            {
-                current = current[segment];
-            }
-        }
-
-        return current;
-    }
-
-    private static void SetJsonValue(JsonObject target, string path, JsonNode value)
-    {
-        var segments = path.TrimStart('$', '.').Split('.');
-        var current = target;
-
-        for (var i = 0; i < segments.Length - 1; i++)
-        {
-            if (current[segments[i]] is not JsonObject nested)
-            {
-                nested = [];
-                current[segments[i]] = nested;
-            }
-
-            current = nested;
-        }
-
-        current[segments[^1]] = value;
     }
 
     private void CancelRun(WorkflowRun run, DateTime now, string reason, List<WorkflowRun> runsToUpdate, List<JobOccurrence> occurrencesToUpdate, List<JobOccurrence> runningOccurrencesToCancel)

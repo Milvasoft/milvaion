@@ -59,6 +59,17 @@ public class WorkflowStepExtensionsTests
             $"{_extractId}:@status == 'Completed' && $.count > 1 || {_transformId}:$.name == 'a'");
     }
 
+    [Fact]
+    public void RemapConditionExpression_ShouldRewriteClausesInParenthesesAndWithoutSpaces()
+    {
+        var result = WorkflowStepExtensions.RemapConditionExpression(
+            Config("(step-1:@status == 'Completed'||step-11:@status == 'Skipped') && $.count > 1"),
+            _map);
+
+        Expression(result).Should().Be(
+            $"({_extractId}:@status == 'Completed'||{_transformId}:@status == 'Skipped') && $.count > 1");
+    }
+
     /// <summary>
     /// A colon inside a compared value must not be mistaken for a step id prefix.
     /// </summary>

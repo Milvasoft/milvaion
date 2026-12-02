@@ -1,4 +1,5 @@
 using Milvaion.Application.Features.Workflows.CreateWorkflow;
+using Milvaion.Application.Workflows;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -57,9 +58,9 @@ public static class WorkflowStepExtensions
             if (string.IsNullOrWhiteSpace(expression))
                 return nodeConfigJson;
 
-            // Clause by clause rather than a blind string replace, for the reason above.
-            var rewritten = string.Join(" || ", expression.Split(" || ").Select(orGroup
-                => string.Join(" && ", orGroup.Split(" && ").Select(RemapClause))));
+            // Clause by clause rather than a blind string replace, for the reason above. The clauses come from the real
+            // tokenizer: splitting on " || " and " && " missed clauses inside parentheses or without surrounding spaces.
+            var rewritten = ConditionExpression.RewriteClauses(expression, RemapClause);
 
             // Returning the original string when nothing moved is deliberate: the update handler compares this
             // value against the stored one to decide whether to cut a new version, and a re-serialised but

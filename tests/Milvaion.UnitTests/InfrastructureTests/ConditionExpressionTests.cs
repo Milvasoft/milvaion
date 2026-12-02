@@ -1,5 +1,5 @@
 using FluentAssertions;
-using Milvaion.Infrastructure.Workflows;
+using Milvaion.Application.Workflows;
 
 namespace Milvaion.UnitTests.InfrastructureTests;
 
@@ -113,8 +113,7 @@ public class ConditionExpressionTests
     }
 
     /// <summary>
-    /// A condition the engine cannot understand must not stop the pipeline, so anything malformed evaluates to
-    /// true rather than throwing or returning false.
+    /// A condition that cannot be read must not pick a branch, so it is an error rather than a constant.
     /// </summary>
     [Theory]
     [InlineData(null)]
@@ -126,15 +125,27 @@ public class ConditionExpressionTests
     [InlineData("A &&")]
     [InlineData("&& A")]
     [InlineData("(((")]
-    public void Evaluate_ShouldReturnTrueForEmptyOrMalformedExpressions(string expression)
-        => ConditionExpression.Evaluate(expression, _evaluate).Should().BeTrue();
+    [InlineData("A (B)")]
+    [InlineData("A)")]
+    [InlineData("$.x == 'open")]
+    public void Evaluate_ShouldThrowForEmptyOrMalformedExpressions(string expression)
+    {
+        var act = () => ConditionExpression.Evaluate(expression, _ => true);
 
-    /// <summary>
-    /// A clause that throws is treated the same way as a malformed expression.
-    /// </summary>
+        act.Should().Throw<FormatException>();
+    }
+
     [Fact]
-    public void Evaluate_ShouldReturnTrueWhenClauseEvaluationThrows()
-        => ConditionExpression.Evaluate("A && B", _ => throw new InvalidOperationException()).Should().BeTrue();
+    public void Evaluate_ShouldNotHideAClauseError()
+    {
+        var act = () => ConditionExpression.Evaluate("A || B", _ => throw new FormatException("bad clause"));
+
+        act.Should().Throw<FormatException>().WithMessage("bad clause");
+    }
+
+    [Fact]
+    public void RewriteClauses_ShouldKeepOperatorsParenthesesAndSpacing()
+        => ConditionExpression.RewriteClauses(" (A&&B)  ||  C ", c => c + c).Should().Be(" (AA&&BB)  ||  CC ");
 
     /// <summary>
     /// Expressions stored before parentheses existed must keep evaluating exactly as they did, since precedence
