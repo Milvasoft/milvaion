@@ -19,11 +19,13 @@ public sealed record WorkflowStepData(WorkflowStepStatus? Status, string Result 
 /// <param name="runId">Id of the run.</param>
 /// <param name="startedAt">When the run started.</param>
 /// <param name="steps">Data of a step by its key; null for a key that does not exist.</param>
-public sealed class WorkflowExpressionContext(Guid runId, DateTime? startedAt, Func<string, WorkflowStepData> steps)
+/// <param name="input">Input of the run as JSON; null when it has none.</param>
+public sealed class WorkflowExpressionContext(Guid runId, DateTime? startedAt, Func<string, WorkflowStepData> steps, string input = null)
 {
     private readonly Guid _runId = runId;
     private readonly DateTime? _startedAt = startedAt;
     private readonly Func<string, WorkflowStepData> _steps = steps;
+    private readonly string _input = input;
 
     /// <summary>
     /// The context for a template, with the steps it refers to.
@@ -35,6 +37,13 @@ public sealed class WorkflowExpressionContext(Guid runId, DateTime? startedAt, F
         using (var writer = new Utf8JsonWriter(buffer))
         {
             writer.WriteStartObject();
+
+            if (!string.IsNullOrWhiteSpace(_input))
+            {
+                writer.WritePropertyName("input");
+                writer.WriteRawValue(_input);
+            }
+
             writer.WriteStartObject("run");
             writer.WriteString("id", _runId.ToString());
 

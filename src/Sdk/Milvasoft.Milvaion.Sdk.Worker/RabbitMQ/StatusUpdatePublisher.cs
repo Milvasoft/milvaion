@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Milvaion.Sdk.Models;
 using Milvasoft.Milvaion.Sdk.Utils;
+using Milvasoft.Milvaion.Sdk.Worker.Core;
 using Milvasoft.Milvaion.Sdk.Worker.Kafka;
 using Milvasoft.Milvaion.Sdk.Worker.Options;
 using System.Text;
@@ -74,6 +75,7 @@ public class StatusUpdatePublisher(WorkerOptions options, ILoggerFactory loggerF
                 Result = result,
                 Exception = exception,
                 RetryAfter = retryAfter?.ToUniversalTime(),
+                Attempt = OccurrenceAttempt.Current,
                 MessageTimestamp = DateTime.UtcNow
             };
 

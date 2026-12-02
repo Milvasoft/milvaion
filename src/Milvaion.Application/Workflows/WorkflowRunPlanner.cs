@@ -12,7 +12,14 @@ namespace Milvaion.Application.Workflows;
 /// <param name="EndTime">When it ended.</param>
 /// <param name="Result">What it returned.</param>
 /// <param name="Error">Why it failed.</param>
-public sealed record WorkflowTaskState(WorkflowStepStatus? Status, DateTime? EndTime = null, string Result = null, string Error = null);
+public sealed record WorkflowTaskState(WorkflowStepStatus? Status, DateTime? EndTime = null, string Result = null, string Error = null)
+{
+    /// <summary>
+    /// State of the step of an occurrence.
+    /// </summary>
+    public static WorkflowTaskState From(JobOccurrence occurrence)
+        => new(occurrence.StepStatus, occurrence.EndTime ?? occurrence.LastHeartbeat ?? occurrence.CreatedAt, occurrence.Result, occurrence.Exception);
+}
 
 /// <summary>
 /// Where a node of a run stands.
@@ -95,7 +102,7 @@ public sealed class WorkflowRunPlanner
     private readonly HashSet<Guid> _resolving = [];
     private readonly WorkflowRunPlan _plan = new();
 
-    private WorkflowRunPlanner(Guid runId, DateTime? startedAt, IReadOnlyDictionary<Guid, WorkflowStepDefinition> steps, List<WorkflowEdgeDefinition> edges, IReadOnlyDictionary<Guid, WorkflowTaskState> tasks, DateTime now)
+    private WorkflowRunPlanner(Guid runId, DateTime? startedAt, IReadOnlyDictionary<Guid, WorkflowStepDefinition> steps, List<WorkflowEdgeDefinition> edges, IReadOnlyDictionary<Guid, WorkflowTaskState> tasks, DateTime now, string input)
     {
         _steps = steps;
         _tasks = tasks;
@@ -103,7 +110,7 @@ public sealed class WorkflowRunPlanner
         _outgoing = edges.ToLookup(e => e.SourceStepId);
         _startedAt = startedAt;
         _now = now;
-        _context = CreateContext(runId, startedAt, steps, tasks, id => Resolve(id)?.Status);
+        _context = CreateContext(runId, startedAt, steps, tasks, id => Resolve(id)?.Status, input);
     }
 
     /// <summary>
@@ -115,14 +122,16 @@ public sealed class WorkflowRunPlanner
     /// <param name="edges">Edges of the run's version of the workflow.</param>
     /// <param name="tasks">States of the Task steps. A failed step that will be retried must not be Failed here.</param>
     /// <param name="now">Current time (UTC).</param>
+    /// <param name="input">Input of the run as JSON; null when it has none.</param>
     public static WorkflowRunPlan Plan(Guid runId,
                                        DateTime? startedAt,
                                        IReadOnlyDictionary<Guid, WorkflowStepDefinition> steps,
                                        List<WorkflowEdgeDefinition> edges,
                                        IReadOnlyDictionary<Guid, WorkflowTaskState> tasks,
-                                       DateTime now)
+                                       DateTime now,
+                                       string input = null)
     {
-        var planner = new WorkflowRunPlanner(runId, startedAt, steps, edges, tasks, now);
+        var planner = new WorkflowRunPlanner(runId, startedAt, steps, edges, tasks, now, input);
 
         foreach (var step in steps.Values)
         {
@@ -145,11 +154,13 @@ public sealed class WorkflowRunPlanner
     /// <param name="steps">Steps of the run's version of the workflow.</param>
     /// <param name="tasks">States of the Task steps.</param>
     /// <param name="nodeStatus">Status of a node that runs no job.</param>
+    /// <param name="input">Input of the run as JSON; null when it has none.</param>
     public static WorkflowExpressionContext CreateContext(Guid runId,
                                                           DateTime? startedAt,
                                                           IReadOnlyDictionary<Guid, WorkflowStepDefinition> steps,
                                                           IReadOnlyDictionary<Guid, WorkflowTaskState> tasks,
-                                                          Func<Guid, WorkflowStepStatus?> nodeStatus)
+                                                          Func<Guid, WorkflowStepStatus?> nodeStatus,
+                                                          string input = null)
     {
         var stepsByKey = steps.Values.Where(s => s.Key != null).DistinctBy(s => s.Key, StringComparer.Ordinal).ToDictionary(s => s.Key, StringComparer.Ordinal);
 
@@ -159,9 +170,9 @@ public sealed class WorkflowRunPlanner
                 return null;
 
             return tasks.TryGetValue(step.Id, out var task)
-                ? new WorkflowStepData(task.Status, task.Result, task.Error)
+                ? new WorkflowStepData(task.Status, task.Result, WorkflowStepError.GetMessage(task.Error))
                 : new WorkflowStepData(nodeStatus(step.Id));
-        });
+        }, input);
     }
 
     /// <summary>

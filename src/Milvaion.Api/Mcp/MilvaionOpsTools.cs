@@ -4,6 +4,7 @@ using Milvaion.Application.Features.Workers.DeleteWorker;
 using Milvaion.Application.Features.Workers.GetWorkerDetail;
 using Milvaion.Application.Features.Workers.GetWorkerList;
 using Milvaion.Application.Features.Workflows.CancelWorkflow;
+using Milvaion.Application.Features.Workflows.RerunWorkflow;
 using Milvaion.Application.Features.Workflows.RescheduleWorkflowRun;
 using Milvaion.Application.Features.Workflows.CreateWorkflow;
 using Milvaion.Application.Features.Workflows.DeleteWorkflow;
@@ -18,6 +19,7 @@ using Milvasoft.Types.Structs;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using System.ComponentModel;
+using System.Text.Json.Nodes;
 
 namespace Milvaion.Api.Mcp;
 
@@ -153,6 +155,7 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
         [Description("Why the workflow is being triggered. Recorded against the run.")] string reason = null,
         [Description("UTC time to start the run at, ISO 8601. Omit to start it right away. A scheduled run can be moved with reschedule_workflow_run or cancelled with cancel_workflow_run until it starts.")] DateTime? executeAt = null,
         [Description("Per-step job data for this run: step id (GUID) to a JSON object string. Overrides the step's and job's data.")] Dictionary<Guid, string> stepJobData = null,
+        [Description("Input of the run. Must match the workflow's inputSchema (see get_workflow).")] JsonNode input = null,
         CancellationToken cancellationToken = default)
     {
         _guard.Require(PermissionCatalog.WorkflowManagement.Trigger);
@@ -162,6 +165,7 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
             WorkflowId = workflowId,
             ExecuteAt = executeAt,
             StepJobData = stepJobData,
+            Input = input,
             // Attributing the trigger matters: someone reading the history later needs to know a machine did it.
             Reason = string.IsNullOrWhiteSpace(reason)
                 ? $"Triggered via MCP by {_guard.CallerName}"
@@ -178,6 +182,36 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
                 ? $"Workflow run scheduled for {scheduledAt:O}. Use reschedule_workflow_run to move it or cancel_workflow_run to drop it."
                 : "Workflow triggered. Use list_workflow_runs to follow its progress."
         };
+    }
+
+    /// <summary>
+    /// Runs a finished workflow run again.
+    /// </summary>
+    [McpServerTool(Name = "rerun_workflow_run")]
+    [Description("Runs a finished workflow run again with the same input, from the start or from a step (fromStepId) with the results of completed steps that do not depend on it kept. This has real side effects in production - confirm with the user before calling it. Requires the workflow trigger permission.")]
+    public async Task<object> RerunWorkflowRunAsync(
+        [Description("The finished run's GUID id.")] Guid workflowRunId,
+        [Description("Id (GUID) of the step to start again from. Omit to run every step.")] Guid? fromStepId = null,
+        [Description("true uses the workflow version of the run, false the published one. By default the run's version with fromStepId, the published one without.")] bool? useOriginalVersion = null,
+        [Description("Why it is run again. Recorded against the run.")] string reason = null,
+        CancellationToken cancellationToken = default)
+    {
+        _guard.Require(PermissionCatalog.WorkflowManagement.Trigger);
+
+        var response = await _mediator.Send(new RerunWorkflowCommand
+        {
+            RunId = workflowRunId,
+            FromStepId = fromStepId,
+            UseOriginalVersion = useOriginalVersion,
+            Reason = string.IsNullOrWhiteSpace(reason)
+                ? $"Rerun of {workflowRunId} via MCP by {_guard.CallerName}"
+                : $"{reason} (via MCP by {_guard.CallerName})"
+        }, cancellationToken);
+
+        if (!response.IsSuccess)
+            throw new McpException(response.Messages?.FirstOrDefault()?.Message ?? "Failed to run the workflow again.");
+
+        return new { run = response.Data, message = "Workflow triggered. Use list_workflow_runs to follow its progress." };
     }
 
     /// <summary>
@@ -395,6 +429,12 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
         [Description(MaxRetryAfterDescription + " Defaults to 10.")] int maxRetryAfter = 10,
         [Description("Timeout for the whole workflow in seconds.")] int? timeoutSeconds = null,
         [Description("Whether the workflow is scheduled straight away. Pass false to create it paused.")] bool isActive = true,
+        [Description("IANA time zone of the cron expression, for example Europe/Istanbul. UTC when omitted.")] string timeZoneId = null,
+        [Description("What happens to a run that is due while as many runs as allowed are active: Allow, Skip or Queue.")] WorkflowOverlapPolicy overlapPolicy = WorkflowOverlapPolicy.Allow,
+        [Description("How many runs may be active at once, with Skip and Queue. One when omitted.")] int? maxConcurrentRuns = null,
+        [Description("Raise an alert when a run has not finished this many seconds after it was due.")] int? deadlineSeconds = null,
+        [Description("JSON Schema of the run input. Optional.")] JsonObject inputSchema = null,
+        [Description("Input of the runs the cron schedule starts. Must match inputSchema.")] JsonNode scheduleInput = null,
         CancellationToken cancellationToken = default)
     {
         _guard.Require(PermissionCatalog.WorkflowManagement.Create);
@@ -410,6 +450,12 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
             MaxRetryAfter = maxRetryAfter,
             TimeoutSeconds = timeoutSeconds,
             CronExpression = cronExpression,
+            TimeZoneId = timeZoneId,
+            OverlapPolicy = overlapPolicy,
+            MaxConcurrentRuns = maxConcurrentRuns,
+            DeadlineSeconds = deadlineSeconds,
+            InputSchema = inputSchema,
+            ScheduleInput = scheduleInput,
             Steps = steps ?? [],
             Edges = edges ?? []
         }, cancellationToken);
@@ -465,8 +511,8 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
     /// Updates a workflow. Only the arguments that are supplied are changed.
     /// </summary>
     /// <remarks>
-    /// Steps and edges are replaced as a unit: supply both or neither. Supplying a definition is rejected while
-    /// runs are in progress, whereas metadata-only changes are always allowed.
+    /// Steps and edges are replaced as a unit: supply both or neither. Runs that are in progress keep
+    /// the version they were started with.
     /// </remarks>
     /// <param name="workflowId">Workflow id to update.</param>
     /// <param name="name">New name, or null to leave unchanged.</param>
@@ -483,7 +529,7 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
     /// <returns>Id of the updated workflow.</returns>
     /// <exception cref="McpException">Thrown when the workflow could not be updated.</exception>
     [McpServerTool(Name = "update_workflow", Idempotent = true)]
-    [Description("Updates a workflow. Only the arguments you supply are changed. To rewire the graph, supply both steps and edges - they replace the existing definition as a unit and cannot be changed while runs are in progress. Call get_workflow first so you are editing from the current definition rather than guessing it. To pause a workflow use set_workflow_active instead.")]
+    [Description("Updates a workflow. Only the arguments you supply are changed. To rewire the graph, supply both steps and edges - they replace the existing definition as a unit and take effect for new runs; active runs keep their version. Call get_workflow first so you are editing from the current definition rather than guessing it. To pause a workflow use set_workflow_active instead.")]
     public async Task<object> UpdateWorkflowAsync(
         [Description("The workflow's GUID id.")] Guid workflowId,
         [Description("New display name. Omit to leave unchanged.")] string name = null,
@@ -494,6 +540,12 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
         [Description("New maximum retries per step. Omit to leave unchanged.")] int? maxStepRetries = null,
         [Description(MaxRetryAfterDescription + " Omit to leave unchanged.")] int? maxRetryAfter = null,
         [Description("New workflow timeout in seconds. Omit to leave unchanged.")] int? timeoutSeconds = null,
+        [Description("New IANA time zone of the cron expression. Omit to leave unchanged.")] string timeZoneId = null,
+        [Description("New overlap policy. Omit to leave unchanged.")] WorkflowOverlapPolicy? overlapPolicy = null,
+        [Description("New limit of active runs, with Skip and Queue. Omit to leave unchanged.")] int? maxConcurrentRuns = null,
+        [Description("New deadline in seconds. Omit to leave unchanged.")] int? deadlineSeconds = null,
+        [Description("New JSON Schema of the run input. Omit to leave unchanged.")] JsonObject inputSchema = null,
+        [Description("New input of scheduled runs. Omit to leave unchanged.")] JsonNode scheduleInput = null,
         [Description("Replacement steps. Supply together with edges to rewire the graph. Send existing steps with their id as tempId and with their key.")] List<CreateWorkflowStepDto> steps = null,
         [Description("Replacement edges. Supply together with steps to rewire the graph.")] List<CreateWorkflowEdgeDto> edges = null,
         CancellationToken cancellationToken = default)
@@ -528,6 +580,24 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
 
         if (timeoutSeconds is not null)
             command.TimeoutSeconds = new UpdateProperty<int?> { Value = timeoutSeconds, IsUpdated = true };
+
+        if (timeZoneId is not null)
+            command.TimeZoneId = new UpdateProperty<string> { Value = timeZoneId, IsUpdated = true };
+
+        if (overlapPolicy is not null)
+            command.OverlapPolicy = new UpdateProperty<WorkflowOverlapPolicy> { Value = overlapPolicy.Value, IsUpdated = true };
+
+        if (maxConcurrentRuns is not null)
+            command.MaxConcurrentRuns = new UpdateProperty<int?> { Value = maxConcurrentRuns, IsUpdated = true };
+
+        if (deadlineSeconds is not null)
+            command.DeadlineSeconds = new UpdateProperty<int?> { Value = deadlineSeconds, IsUpdated = true };
+
+        if (inputSchema is not null)
+            command.InputSchema = new UpdateProperty<JsonObject> { Value = inputSchema, IsUpdated = true };
+
+        if (scheduleInput is not null)
+            command.ScheduleInput = new UpdateProperty<JsonNode> { Value = scheduleInput, IsUpdated = true };
 
         if (steps is not null)
         {

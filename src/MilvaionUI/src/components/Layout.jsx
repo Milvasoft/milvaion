@@ -220,6 +220,12 @@ const { title: brandingTitle } = useBranding()
               {!isSidebarCollapsed && <span>AI Usage</span>}
             </Link>
           </li>
+          <li className={isActive('/ai-evals') ? 'active' : ''}>
+            <Link to="/ai-evals" title="AI Evaluations">
+              <Icon name="fact_check" size={20} />
+              {!isSidebarCollapsed && <span>AI Evaluations</span>}
+            </Link>
+          </li>
           <li className={isActive('/reports') ? 'active' : ''}>
             <Link to="/reports" title="Reports">
               <Icon name="analytics" size={20} />

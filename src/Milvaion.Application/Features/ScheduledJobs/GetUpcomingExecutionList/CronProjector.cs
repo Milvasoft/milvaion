@@ -29,7 +29,8 @@ internal static class CronProjector
     /// <param name="lastScheduledRunAt">When the engine last triggered it, if ever.</param>
     /// <param name="now">Current time, UTC.</param>
     /// <param name="pollingIntervalSeconds">Engine poll interval, used for the never-run case.</param>
-    public static DateTime? GetNextOccurrence(string cronExpression, DateTime? lastScheduledRunAt, DateTime now, int pollingIntervalSeconds)
+    /// <param name="timeZoneId">Time zone of the expression; null means UTC.</param>
+    public static DateTime? GetNextOccurrence(string cronExpression, DateTime? lastScheduledRunAt, DateTime now, int pollingIntervalSeconds, string timeZoneId = null)
     {
         if (string.IsNullOrWhiteSpace(cronExpression))
             return null;
@@ -43,7 +44,7 @@ internal static class CronProjector
             // same fallback the engine uses, for the same reason.
             var fromTime = lastScheduledRunAt ?? now.AddSeconds(-pollingIntervalSeconds * 2);
 
-            return expression.GetNextOccurrence(fromTime, TimeZoneInfo.Utc);
+            return ZonedCron.GetNextOccurrence(expression, fromTime, ZonedCron.ResolveTimeZone(timeZoneId));
         }
         catch (CronFormatException)
         {

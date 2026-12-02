@@ -2,6 +2,7 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Milvasoft.Milvaion.Sdk.Domain.Enums;
 using Milvasoft.Milvaion.Sdk.Domain.JsonModels;
+using Milvasoft.Milvaion.Sdk.Worker.Core;
 using Milvasoft.Milvaion.Sdk.Worker.Persistence;
 using Moq;
 
@@ -324,6 +325,80 @@ public class LocalStateStoreTests : IAsyncDisposable
         // Assert
         pendingStatuses.Should().ContainSingle(u => u.OccurrenceId == correlationId && u.Status == JobOccurrenceStatus.Completed);
         pendingLogs.Should().ContainSingle(l => l.OccurrenceId == correlationId);
+    }
+
+    [Fact]
+    public async Task IsJobFinalizedAsync_ShouldTellAttemptsApart()
+    {
+        var id = Guid.CreateVersion7();
+
+        async Task<bool> IsFinalizedAsync(int? attempt)
+        {
+            OccurrenceAttempt.Current = attempt;
+
+            return await _localStateStore.IsJobFinalizedAsync(id);
+        }
+
+        async Task StartAsync(int? attempt)
+        {
+            OccurrenceAttempt.Current = attempt;
+
+            await _localStateStore.RecordJobStartAsync(id, Guid.CreateVersion7(), "TestJob", "worker");
+        }
+
+        async Task FinalizeAsync(int? attempt)
+        {
+            OccurrenceAttempt.Current = attempt;
+
+            await _localStateStore.FinalizeJobAsync(id, JobOccurrenceStatus.Failed);
+        }
+
+        await StartAsync(0);
+        await FinalizeAsync(0);
+
+        (await IsFinalizedAsync(0)).Should().BeTrue("a redelivery of the same attempt is skipped");
+        (await IsFinalizedAsync(null)).Should().BeTrue("an older server sends no attempt");
+        (await IsFinalizedAsync(1)).Should().BeFalse("a new attempt runs");
+
+        await StartAsync(1);
+
+        (await IsFinalizedAsync(1)).Should().BeFalse("it was interrupted, not finished");
+        (await IsFinalizedAsync(0)).Should().BeTrue("a later attempt has started");
+
+        // The first attempt is still running somewhere and ends now.
+        await FinalizeAsync(0);
+        (await IsFinalizedAsync(1)).Should().BeFalse();
+
+        await FinalizeAsync(1);
+        (await IsFinalizedAsync(1)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task StoreOfAnOlderSdk_ShouldBeUpgraded_AndKeepTheAttemptOfStoredUpdates()
+    {
+        var id = Guid.CreateVersion7();
+
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Combine(_testDatabasePath, "worker.db")}"))
+        {
+            await connection.OpenAsync();
+            await using var cmd = connection.CreateCommand();
+
+            cmd.CommandText = $"""
+                CREATE TABLE StatusUpdates (Id INTEGER PRIMARY KEY AUTOINCREMENT, OccurrenceId TEXT NOT NULL, JobId TEXT NOT NULL, WorkerId TEXT NOT NULL, InstanceId TEXT, Status INTEGER NOT NULL, StartTime TEXT, EndTime TEXT, DurationMs INTEGER, Result TEXT, Exception TEXT, CreatedAt TEXT NOT NULL, RetryCount INTEGER DEFAULT 0, LastRetryAt TEXT, IsSynced INTEGER DEFAULT 0, SyncedAt TEXT);
+                CREATE TABLE JobExecutions (OccurrenceId TEXT PRIMARY KEY, JobId TEXT NOT NULL, JobType TEXT NOT NULL, WorkerId TEXT NOT NULL, StartedAt TEXT NOT NULL, LastHeartbeatAt TEXT, CompletedAt TEXT, FinalStatus INTEGER, IsFinalized INTEGER DEFAULT 0);
+                INSERT INTO StatusUpdates (OccurrenceId, JobId, WorkerId, Status, CreatedAt) VALUES ('{id}', '{id}', 'w', 2, '2026-01-01T00:00:00.0000000Z');
+                INSERT INTO JobExecutions (OccurrenceId, JobId, JobType, WorkerId, StartedAt, IsFinalized) VALUES ('{id}', '{id}', 'T', 'w', '2026-01-01T00:00:00.0000000Z', 1);
+                """;
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        (await _localStateStore.IsJobFinalizedAsync(id)).Should().BeTrue();
+
+        OccurrenceAttempt.Current = 1;
+        (await _localStateStore.IsJobFinalizedAsync(id)).Should().BeFalse();
+        await _localStateStore.StoreStatusUpdateAsync(id, id, "w", "i", JobOccurrenceStatus.Completed);
+
+        (await _localStateStore.GetPendingStatusUpdatesAsync()).Select(u => u.Attempt).Should().Equal(null, 1);
     }
 
     [Fact]

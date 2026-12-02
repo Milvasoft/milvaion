@@ -126,7 +126,10 @@ public class AiBudgetTests(ServicesWebApplicationFactory factory, ITestOutputHel
         await guard.AlertReachedAsync(projectId, null);
         await guard.AlertReachedAsync(projectId, null);
 
-        notifier.Sent.Should().ContainSingle().Which.Message.Should().Contain("cap");
+        var alert = notifier.Sent.Should().ContainSingle().Subject;
+
+        alert.Message.Should().Contain("cap");
+        alert.ProjectId.Should().Be(projectId, "the alert goes to the channels of the project of the budget");
     }
 
     [Fact]
