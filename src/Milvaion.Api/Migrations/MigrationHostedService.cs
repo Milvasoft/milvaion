@@ -4,6 +4,7 @@ using Milvaion.Infrastructure.Persistence.Context;
 using Milvasoft.Core.Helpers;
 using Milvasoft.Core.MultiLanguage.EntityBases.Abstract;
 using Milvasoft.Core.MultiLanguage.Manager;
+using Milvasoft.Milvaion.Sdk.Domain.JsonModels;
 using Serilog;
 
 namespace Milvaion.Api.Migrations;
@@ -57,6 +58,11 @@ public class MigrationHostedService(IServiceScopeFactory scopeFactory) : IHosted
                 await context.Database.MigrateAsync(cancellationToken);
 
             var migrator = new DatabaseMigrator(scope.ServiceProvider);
+
+            var upgradedWorkflows = await migrator.UpgradeWorkflowDefinitionsAsync(cancellationToken);
+
+            if (upgradedWorkflows > 0)
+                Log.Logger.Information("Upgraded {Count} workflows to definition version {Version}", upgradedWorkflows, WorkflowDefinition.CurrentSchemaVersion);
 
             var rootPassword = Environment.GetEnvironmentVariable("MILVAION_ROOT_PASSWORD");
 

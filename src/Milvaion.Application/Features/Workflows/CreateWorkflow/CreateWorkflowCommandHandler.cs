@@ -54,52 +54,8 @@ public record CreateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
             TimeoutSeconds = request.TimeoutSeconds,
             CronExpression = request.CronExpression,
             Version = 1,
-            Definition = new WorkflowDefinition
-            {
-                Steps = [],
-                Edges = []
-            }
+            Definition = WorkflowDefinitionBuilder.Build(request.Steps, request.Edges, tempIdToRealId, request.InputSchema, request.Notes),
         };
-
-        foreach (var stepCmd in request.Steps)
-        {
-            var stepId = tempIdToRealId[stepCmd.TempId];
-
-            workflow.Definition.Steps.Add(new WorkflowStepDefinition
-            {
-                Id = stepId,
-                NodeType = stepCmd.NodeType,
-                JobId = stepCmd.NodeType == WorkflowNodeType.Task && stepCmd.JobId.HasValue && stepCmd.JobId.Value != Guid.Empty ? stepCmd.JobId : null,
-                StepName = stepCmd.StepName,
-                Order = stepCmd.Order,
-                // Both carry temporary step ids that only mean something in the request. Mapping them here
-                // keeps the definition self-consistent; see WorkflowStepExtensions for why it fails silently
-                // when they are left alone.
-                NodeConfigJson = WorkflowStepExtensions.RemapConditionExpression(stepCmd.NodeConfigJson, tempIdToRealId),
-                DataMappings = WorkflowStepExtensions.RemapDataMappings(stepCmd.DataMappings, tempIdToRealId),
-                DelaySeconds = stepCmd.DelaySeconds,
-                JobDataOverride = ScheduledJob.FixJobData(stepCmd.JobDataOverride),
-                PositionX = stepCmd.PositionX,
-                PositionY = stepCmd.PositionY,
-            });
-        }
-
-        foreach (var edgeCmd in request.Edges ?? [])
-        {
-            if (!tempIdToRealId.TryGetValue(edgeCmd.SourceTempId, out var sourceId) || !tempIdToRealId.TryGetValue(edgeCmd.TargetTempId, out var targetId))
-                continue;
-
-            workflow.Definition.Edges.Add(new WorkflowEdgeDefinition
-            {
-                SourceStepId = sourceId,
-                TargetStepId = targetId,
-                SourcePort = edgeCmd.SourcePort,
-                TargetPort = edgeCmd.TargetPort,
-                Label = edgeCmd.Label,
-                Order = edgeCmd.Order,
-                EdgeConfigJson = edgeCmd.EdgeConfigJson,
-            });
-        }
 
         await _workflowRepository.AddAsync(workflow, cancellationToken: cancellationToken);
 

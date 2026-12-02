@@ -237,6 +237,19 @@ class JobProcessorTest {
     }
 
     @Test
+    void messageLimitsTheRetriesOfTheWorker() {
+        Harness h = new Harness(ctx -> { throw new IllegalStateException("still broken"); });
+        FakeDelivery d = new FakeDelivery(Map.of("maxWorkerRetries", 0), Map.of(), false);
+
+        h.handle(d);
+
+        assertEquals(List.of("ack"), d.settled);
+        assertTrue(h.sleeps.isEmpty());
+        assertEquals(codes(JobStatus.RUNNING, JobStatus.FAILED), h.pub.statuses());
+        assertEquals(0, h.pub.deadLettered().get(0).headers.get("MaxRetries"));
+    }
+
+    @Test
     void permanentFailureSkipsRetries() {
         Harness h = new Harness(ctx -> { throw new PermanentJobException("bad input"); });
         FakeDelivery d = new FakeDelivery();

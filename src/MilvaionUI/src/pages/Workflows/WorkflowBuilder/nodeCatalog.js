@@ -1,0 +1,61 @@
+/**
+ * Every kind of node the builder can add. The palette and the step panel both read this, so a
+ * new node type is described in one place.
+ *
+ * The descriptions say what the engine really does: a condition runs no job and only picks a
+ * port, a merge runs nothing and waits.
+ */
+export const nodeCatalog = [
+  {
+    value: 0,
+    category: 'Actions',
+    className: 'step',
+    icon: 'work',
+    label: 'Task',
+    description: 'Runs a scheduled job.',
+    keywords: 'job step run execute worker',
+    defaultName: '',
+  },
+  {
+    value: 1,
+    category: 'Flow control',
+    className: 'condition',
+    icon: 'alt_route',
+    label: 'Condition',
+    description: 'Runs no job. Sends the flow out of its true or false port.',
+    keywords: 'if else branch rule true false',
+    defaultName: 'Condition',
+  },
+  {
+    value: 3,
+    category: 'Flow control',
+    className: 'switch',
+    icon: 'call_split',
+    label: 'Switch',
+    description: 'Runs no job. Sends the flow out of the port of the first case that is true, or default.',
+    keywords: 'case branch route cases else if',
+    defaultName: 'Switch',
+  },
+  {
+    value: 2,
+    category: 'Flow control',
+    className: 'merge',
+    icon: 'call_merge',
+    label: 'Merge',
+    description: 'Runs no job. Joins branches: waits for all of them, for any, or for a number of them.',
+    keywords: 'join wait parallel branches',
+    defaultName: 'Merge',
+  },
+  {
+    value: 4,
+    category: 'Flow control',
+    className: 'delay',
+    icon: 'hourglass_empty',
+    label: 'Delay',
+    description: 'Runs no job. Waits for a number of seconds or until a date.',
+    keywords: 'wait sleep until time date pause',
+    defaultName: 'Delay',
+  },
+]
+
+export const nodeTypeOf = (nodeType) => nodeCatalog.find(t => t.value === nodeType) ?? nodeCatalog[0]

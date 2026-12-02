@@ -847,7 +847,7 @@ public class JobConsumer : BackgroundService
                                                                       _options.InstanceId,
                                                                       JobOccurrenceStatus.Failed,
                                                                       endTime: DateTime.UtcNow,
-                                                                      exception: $"No IJob implementation registered for type: {job.JobNameInWorker}",
+                                                                      exception: $"[PERMANENT FAILURE] No IJob implementation registered for type: {job.JobNameInWorker}",
                                                                       cancellationToken: CancellationToken.None);
                     }
                     catch (Exception ex)
@@ -935,6 +935,9 @@ public class JobConsumer : BackgroundService
                     maxRetries = retryConfig.MaxRetries;
                     baseDelaySeconds = retryConfig.BaseRetryDelaySeconds;
                 }
+
+                if (job.MaxWorkerRetries is int limit)
+                    maxRetries = Math.Min(maxRetries, limit);
 
                 if (retryCount < maxRetries)
                 {
@@ -1072,7 +1075,8 @@ public class JobConsumer : BackgroundService
                     }
                     catch { /* Ignore log failure */ }
 
-                    await PublishFinalStatusAndFinalizeAsync(correlationId, job.Id, result, logger);
+                    // The workflow engine recognises a permanent failure by the prefix and does not retry the step.
+                    await PublishFinalStatusAndFinalizeAsync(correlationId, job.Id, result with { Exception = $"[PERMANENT FAILURE] {result.Exception}" }, logger);
                 }
 
                 // Publish to DLQ

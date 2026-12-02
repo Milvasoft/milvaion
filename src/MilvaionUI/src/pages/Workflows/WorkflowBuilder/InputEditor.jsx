@@ -1,0 +1,242 @@
+import { useEffect, useState } from 'react'
+import Icon from '../../../components/Icon'
+import Select from '../../../components/Select'
+import { useLocalStorageState } from '../../../hooks/useLocalStorageState'
+import ValuePreviews from './ExpressionPreview'
+import { TemplateInput } from './ExpressionField'
+import DraftInput from './DraftInput'
+import { parseInput } from './workflowDoc'
+import { allowFieldDrop, readFieldDrop, dropPosition, fieldExpression, fieldName, insertIntoJson } from './expressions'
+
+/** A value that is not a text, edited as JSON. Half-typed JSON stays here until it parses. */
+function JsonValueInput({ name, value, context, onChange }) {
+  const [json, setJson] = useState(() => JSON.stringify(value, null, 2))
+  const [problem, setProblem] = useState(null)
+
+  // Undo, or another editor of the same value. The user's own formatting is left alone.
+  useEffect(() => {
+    setJson(prev => {
+      try {
+        if (JSON.stringify(JSON.parse(prev)) === JSON.stringify(value)) return prev
+      } catch {
+        // Half-typed text gives way to a value that changed from outside.
+      }
+
+      return JSON.stringify(value, null, 2)
+    })
+    setProblem(null)
+  }, [value])
+
+  const change = (text) => {
+    setJson(text)
+
+    let parsed
+
+    try {
+      parsed = JSON.parse(text)
+    } catch (err) {
+      setProblem(err.message)
+      return
+    }
+
+    setProblem(null)
+    onChange(parsed)
+  }
+
+  return (
+    <>
+      <textarea
+        className="wfb-textarea"
+        rows={Math.min(8, json.split('\n').length)}
+        value={json}
+        onChange={e => change(e.target.value)}
+        aria-label={`Value of ${name}`}
+        spellCheck={false}
+      />
+      {problem
+        ? <span className="wfb-data-note wfb-data-note--problem">Not taken over: {problem}</span>
+        : <ValuePreviews value={value} context={context} />}
+    </>
+  )
+}
+
+function InputRow({ name, value, taken, context, onRename, onChange, onRemove }) {
+  const isText = typeof value === 'string'
+
+  const changeKind = (kind) => {
+    if (kind === 'text') {
+      onChange(JSON.stringify(value))
+      return
+    }
+
+    let parsed
+
+    try {
+      parsed = JSON.parse(value)
+    } catch {
+      parsed = value === '' ? {} : [value]
+    }
+
+    onChange(typeof parsed === 'string' ? [parsed] : parsed)
+  }
+
+  return (
+    <div className="wfb-input-row">
+      <div className="wfb-input-row-head">
+        <DraftInput
+          value={name}
+          aria-label="Field name"
+          check={next => !next ? 'A name is needed.' : taken.includes(next) ? 'This name is used already.' : null}
+          onCommit={onRename}
+        />
+        <Select className="wfb-select" value={isText ? 'text' : 'json'} onChange={e => changeKind(e.target.value)} aria-label={`Kind of ${name}`}>
+          <option value="text">Text</option>
+          <option value="json">JSON</option>
+        </Select>
+        <button type="button" className="wfb-connection-remove" onClick={onRemove} title={`Remove ${name}`} aria-label={`Remove ${name}`}>
+          <Icon name="close" size={14} />
+        </button>
+      </div>
+
+      {isText
+        ? <TemplateInput value={value} onChange={onChange} context={context} ariaLabel={`Value of ${name}`} />
+        : <JsonValueInput name={name} value={value} context={context} onChange={onChange} />}
+    </div>
+  )
+}
+
+function FieldRows({ value, context, schemaFields, onChange }) {
+  const entries = Object.entries(value ?? {})
+  const names = entries.map(([name]) => name)
+  const missing = schemaFields.filter(f => !f.name.includes('.') && !names.includes(f.name))
+
+  const write = (next) => onChange(next.length > 0 ? JSON.stringify(Object.fromEntries(next), null, 2) : '')
+
+  const add = (name, initial) => {
+    let unique = name
+
+    for (let n = 2; names.includes(unique); n++) unique = `${name}_${n}`
+
+    write([...entries, [unique, initial]])
+  }
+
+  const onDrop = (event) => {
+    const field = readFieldDrop(event)
+
+    if (field) add(fieldName(field.path), fieldExpression(field.key, field.path))
+  }
+
+  return (
+    <div className="wfb-input-rows" onDragOver={allowFieldDrop} onDrop={onDrop}>
+      {entries.map(([name, child], index) => (
+        <InputRow
+          key={name}
+          name={name}
+          value={child}
+          taken={names.filter(n => n !== name)}
+          context={context}
+          onRename={next => write(entries.map((entry, i) => i === index ? [next, entry[1]] : entry))}
+          onChange={next => write(entries.map((entry, i) => i === index ? [name, next] : entry))}
+          onRemove={() => write(entries.filter((_, i) => i !== index))}
+        />
+      ))}
+
+      {entries.length === 0 && (
+        <span className="wfb-data-note">Nothing yet: the job runs with its own data. Drop a field here, or add one.</span>
+      )}
+
+      <div className="wfb-input-add">
+        <button type="button" className="wfb-btn-xs" onClick={() => add('field', '')}>
+          <Icon name="add" size={13} /> Field
+        </button>
+        {missing.map(f => (
+          <button
+            key={f.name}
+            type="button"
+            className="wfb-btn-xs"
+            onClick={() => add(f.name, '')}
+            title={f.description || `${f.type} field of the job's data`}
+          >
+            <Icon name="add" size={13} /> {f.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The input of a Task step: a JSON object merged over the job's own data, edited field by field
+ * or as JSON.
+ *
+ * @param {string} text The input as JSON text; empty for none.
+ * @param {object} context Data the previews are evaluated against.
+ * @param {object[]} schemaFields Fields of the job's data, from the worker.
+ */
+function InputEditor({ text, onChange, context, schemaFields = [] }) {
+  const [mode, setMode] = useLocalStorageState('milvaion.workflowBuilder.inputMode', 'fields')
+
+  const parsed = parseInput(text)
+  const showing = parsed.error ? 'json' : mode
+
+  const onDrop = (event) => {
+    const position = dropPosition(event)
+    const field = readFieldDrop(event)
+
+    if (field) onChange(insertIntoJson(text, position, field.key, field.path))
+  }
+
+  return (
+    <div className="wfb-field">
+      <div className="wfb-field-header">
+        <label>Input</label>
+        <div className="wfb-data-views wfb-data-views--inline" role="group" aria-label="Input editor">
+          <button
+            type="button"
+            className={showing === 'fields' ? 'is-active' : ''}
+            aria-pressed={showing === 'fields'}
+            disabled={!!parsed.error}
+            onClick={() => setMode('fields')}
+          >
+            Fields
+          </button>
+          <button
+            type="button"
+            className={showing === 'json' ? 'is-active' : ''}
+            aria-pressed={showing === 'json'}
+            onClick={() => setMode('json')}
+          >
+            JSON
+          </button>
+        </div>
+      </div>
+
+      {showing === 'fields'
+        ? <FieldRows value={parsed.value} context={context} schemaFields={schemaFields} onChange={onChange} />
+        : (
+          <>
+            <textarea
+              className="wfb-textarea"
+              rows={Math.min(16, Math.max(5, text.split('\n').length))}
+              value={text}
+              onChange={e => onChange(e.target.value)}
+              onDragOver={allowFieldDrop}
+              onDrop={onDrop}
+              placeholder={'{"key": "value"}'}
+              aria-label="Input as JSON"
+              spellCheck={false}
+            />
+            {parsed.error
+              ? <span className="wfb-data-note wfb-data-note--problem">{parsed.error}</span>
+              : <ValuePreviews value={parsed.value} context={context} />}
+          </>
+        )}
+
+      <span className="wfb-hint">
+        Merged over the job&apos;s own data. Texts may hold expressions such as {'{{ steps.load.result.id }}'}.
+      </span>
+    </div>
+  )
+}
+
+export default InputEditor

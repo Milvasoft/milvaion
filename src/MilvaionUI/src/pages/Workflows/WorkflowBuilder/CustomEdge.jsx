@@ -1,4 +1,4 @@
-import { BaseEdge, EdgeLabelRenderer, getBezierPath } from 'reactflow'
+import { BaseEdge, EdgeLabelRenderer, getBezierPath } from '@xyflow/react'
 import Icon from '../../../components/Icon'
 
  
@@ -30,6 +30,7 @@ export default function CustomEdge({ id, sourceX, sourceY, targetX, targetY, sou
           className={`wfb-edge-btn-wrapper ${selected ? 'wfb-edge-btn-wrapper--selected' : ''}`}
           title="Delete connection"
         >
+          {data?.label && <span className="wfb-edge-label">{data.label}</span>}
           <button
             className="wfb-edge-delete-btn"
             onClick={onEdgeClick}

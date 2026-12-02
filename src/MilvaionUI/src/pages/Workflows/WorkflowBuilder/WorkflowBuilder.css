@@ -2,9 +2,13 @@
 .wfb-page {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  /* Pencere kadar, sayfanın kendi iç boşluğu düşülmüş. %100 olsaydı uzun bir panel sayfayı
+     uzatır, kaydırma panelin içinde değil sayfada olurdu. */
+  height: calc(100vh - 3rem);
   background: var(--bg-primary);
   overflow: hidden;
+  /* Ortalı metin sayfa kökünden geliyor; paneller ve kartlar diğer ekranlardaki gibi sola yaslı. */
+  text-align: left;
 }
 
 .wfb-loading {
@@ -26,9 +30,10 @@
   background: var(--bg-secondary);
   border-radius: 8px 8px 8px 8px;
   border-bottom: 1px solid var(--border-color);
-  gap: 1rem;
+  gap: 0.375rem 1rem;
   flex-shrink: 0;
-  height: 52px;
+  flex-wrap: wrap;
+  min-height: 52px;
 }
 
 .wfb-toolbar-left,
@@ -143,6 +148,36 @@
   padding: 0 0.25rem;
 }
 
+/* Yalnızca kaydedilmemiş bir değişiklik varken görünüyor. */
+.wfb-unsaved {
+  font-size: 0.8125rem;
+  color: #f59e0b;
+  white-space: nowrap;
+}
+
+.wfb-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem !important;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #f59e0b40;
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+}
+
+.wfb-toolbar-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wfb-toolbar-btn,
+.wfb-step-count {
+  white-space: nowrap;
+}
+
 .wfb-toolbar-btn {
   display: flex;
   align-items: center;
@@ -195,62 +230,136 @@
   cursor: not-allowed;
 }
 
-/* ── Add Step Dropdown ────────────────────────────────────────────────────── */
-.wfb-add-menu {
-  position: relative;
-}
-
-.wfb-add-menu-dropdown {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  background: var(--bg-card, var(--bg-secondary));
+/* ── Node paleti ──────────────────────────────────────────────────────────── */
+.wfb-palette {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 16px);
+  max-height: min(420px, calc(100vh - 16px));
+  overflow: hidden;
   border: 1px solid var(--border-color);
   border-radius: 8px;
+  background: var(--bg-card, var(--bg-secondary));
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
-  z-index: 200;
-  min-width: 200px;
-  overflow: hidden;
+}
+
+.wfb-palette-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-muted);
+}
+
+.wfb-palette-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.875rem;
+}
+
+.wfb-palette-list {
+  overflow-y: auto;
   padding: 4px 0;
 }
 
-.wfb-add-menu-item {
+.wfb-palette-category {
+  padding: 8px 14px 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.wfb-palette-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   width: 100%;
   padding: 8px 14px;
   border: none;
   background: transparent;
   color: var(--text-primary);
-  cursor: pointer;
   text-align: left;
-  transition: background 0.1s;
+  cursor: pointer;
 }
 
-.wfb-add-menu-item:hover {
+.wfb-palette-item.is-highlighted {
   background: var(--bg-hover);
 }
 
-/* İlk span zaten ikonun kendisi; `svg` dalı bir şey eşleştirmiyor ama zararsız. */
-.wfb-add-menu-item > svg,
-.wfb-add-menu-item > span:first-child {
-  color: var(--accent-text);
+.wfb-palette-item > .icon {
   flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--accent-text);
 }
 
-.wfb-add-menu-item-label {
+.wfb-palette-label {
   display: block;
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--text-primary);
 }
 
-.wfb-add-menu-item-desc {
+.wfb-palette-desc {
   display: block;
-  font-size: 0.75rem;
-  color: var(--text-muted);
   margin-top: 1px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.wfb-palette-empty {
+  padding: 12px 14px;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+/* Çıkışın yanındaki artı. Boş çıkışta hep görünür, bağlı çıkışta üzerine gelince. */
+.wfb-add-next {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 14px);
+  translate: 0 -50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: opacity var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+/* Karttan düğmeye giderken hover kopmasın. */
+.wfb-add-next::before {
+  content: '';
+  position: absolute;
+  inset: -2px -4px -2px -7px;
+}
+
+.wfb-add-next:hover {
+  border-color: var(--accent-color);
+  color: var(--accent-text);
+}
+
+.wfb-add-next.is-connected {
+  opacity: 0;
+}
+
+.wfb-node:hover .wfb-add-next.is-connected,
+.wfb-add-next.is-connected:focus-visible {
+  opacity: 1;
 }
 
 /* ── Settings Bar ─────────────────────────────────────────────────────────── */
@@ -284,7 +393,7 @@
 }
 
 .wfb-setting-field--xs {
-  flex: 0 0 96px;
+  flex: 0 0 128px;
 }
 
 .wfb-setting-field--full {
@@ -317,6 +426,11 @@
 .wfb-textarea:focus {
   outline: none;
   border-color: var(--accent-color);
+}
+
+.wfb-description-input {
+  resize: vertical;
+  font-family: inherit;
 }
 
 .wfb-tags-row {
@@ -372,14 +486,24 @@
   flex: 1;
   overflow: hidden;
   position: relative;
-  min-height: 500px;
-  height: 100%;
+  min-height: 0;
 }
 
 .wfb-reactflow {
   flex: 1;
   width: 100%;
   height: 100%;
+}
+
+/* Panel açıkken tuval dar kalabiliyor; küçük harita onun yarısını kaplardı. */
+.wfb-reactflow {
+  container-type: inline-size;
+}
+
+@container (max-width: 480px) {
+  .wfb-reactflow .react-flow__minimap {
+    display: none;
+  }
 }
 
 /* ReactFlow background dot color */
@@ -438,6 +562,8 @@
 .wfb-step-node      { --wfb-node-accent: var(--accent-color); }
 .wfb-condition-node { --wfb-node-accent: #f59e0b; }
 .wfb-merge-node     { --wfb-node-accent: #10b981; }
+.wfb-switch-node    { --wfb-node-accent: #f97316; }
+.wfb-delay-node     { --wfb-node-accent: #0ea5e9; }
 
 .wfb-node:hover {
   border-color: var(--wfb-node-accent);
@@ -609,6 +735,17 @@
 
 .wfb-node-port--true  { color: #22c55e; background: #22c55e1a; }
 .wfb-node-port--false { color: #ef4444; background: #ef44441a; }
+.wfb-node-port--neutral { color: var(--text-secondary); background: var(--bg-tertiary); }
+.wfb-node-port--missing { color: #ef4444; text-decoration: line-through; }
+
+/* Case portları kullanıcının verdiği adlar; büyük harf onları değiştirirdi. */
+.wfb-node-port--neutral,
+.wfb-node-port--missing {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: none;
+}
 
 /* ── Handle'lar ─────────────────────────────────────────────────────────────
    Üç tip de soldan girip sağdan çıkıyor, böylece grafik tek yönde okunuyor.
@@ -625,6 +762,15 @@
   transition: transform var(--transition-fast), box-shadow var(--transition-fast);
 }
 
+/* React Flow noktayı transform ile yerine koyuyor; büyütme onun yanına yazılmazsa nokta kayıyor. */
+.react-flow__handle-left {
+  transform: translate(-50%, -50%) scale(var(--wfb-handle-scale, 1));
+}
+
+.react-flow__handle-right {
+  transform: translate(50%, -50%) scale(var(--wfb-handle-scale, 1));
+}
+
 .react-flow__handle::before {
   content: '';
   position: absolute;
@@ -639,18 +785,18 @@
 /* Karta yaklaşıldığında noktalar büyüyor: nereye bağlanılacağı, bağlanmaya
    çalışmadan önce görünür oluyor. */
 .wfb-node:hover .react-flow__handle {
-  transform: scale(1.25);
+  --wfb-handle-scale: 1.25;
 }
 
 .react-flow__handle:hover {
-  transform: scale(1.6);
+  --wfb-handle-scale: 1.6;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-color) 25%, transparent);
 }
 
 /* Bağlantı sürüklenirken geçerli hedefler belirginleşiyor. */
 .react-flow__handle.connectingfrom,
 .react-flow__handle.connectingto {
-  transform: scale(1.6);
+  --wfb-handle-scale: 1.6;
 }
 
 .react-flow__handle.wfb-handle--true  { background-color: #22c55e; }
@@ -757,6 +903,420 @@
   border-left: 1px solid var(--border-color);
   border-radius: 0 0 8px 8px;
   overflow: hidden;
+}
+
+/* Adım paneli üç sütun: gelen veri, parametreler, dönen veri. Yan sütunlar kapanınca
+   yalnızca başlıklarını taşıyan dar bir şeride iniyor. Tuvale her zaman yer kalıyor. */
+.wfb-config-panel--node {
+  display: grid;
+  grid-template-columns: 34px minmax(320px, calc(35rem + 20px)) 34px;
+  grid-template-rows: minmax(0, 1fr);
+  width: auto;
+  max-width: calc(100% - 200px);
+}
+
+.wfb-config-panel--node.has-input {
+  grid-template-columns: minmax(190px, 17rem) minmax(320px, calc(35rem + 20px)) 34px;
+}
+
+.wfb-config-panel--node.has-output {
+  grid-template-columns: 34px minmax(320px, calc(35rem + 20px)) minmax(190px, 17rem);
+}
+
+.wfb-config-panel--node.has-input.has-output {
+  grid-template-columns: minmax(190px, 17rem) minmax(320px, calc(35rem + 20px)) minmax(190px, 17rem);
+}
+
+.wfb-node-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.wfb-node-col--input {
+  border-right: 1px solid var(--border-color);
+}
+
+.wfb-node-col--output {
+  border-left: 1px solid var(--border-color);
+}
+
+.wfb-node-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 0;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.wfb-node-rail--input {
+  border-right: 1px solid var(--border-color);
+}
+
+.wfb-node-rail--output {
+  border-left: 1px solid var(--border-color);
+}
+
+.wfb-node-rail > span:last-child {
+  writing-mode: vertical-rl;
+}
+
+.wfb-node-rail:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.wfb-data-views {
+  display: flex;
+  gap: 2px;
+  padding: 0.5rem 1rem 0;
+}
+
+.wfb-data-views button {
+  flex: 1;
+  padding: 0.25rem 0;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.wfb-data-views button.is-active {
+  border-color: var(--accent-color);
+  color: var(--accent-text);
+}
+
+.wfb-sample-source {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.wfb-sample-source a {
+  color: var(--accent-text);
+}
+
+.wfb-sample-source button {
+  display: flex;
+  padding: 2px;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.wfb-data-step h4 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--text-primary);
+}
+
+.wfb-data-step h4 > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wfb-data-step h4 code {
+  flex-shrink: 0;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+}
+
+.wfb-data-schema {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wfb-data-field {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.75rem;
+  color: var(--text-primary);
+}
+
+.wfb-data-field.is-draggable {
+  cursor: grab;
+}
+
+.wfb-data-field.is-draggable:hover {
+  background: var(--bg-tertiary);
+}
+
+.wfb-data-schema .wfb-data-field > em {
+  margin-left: auto;
+  font-style: normal;
+}
+
+.wfb-data-note {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.wfb-data-table-wrap {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+
+.wfb-data-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+
+/* Sayfanın genel tablo kuralları başlığı büyük harfe çeviriyor; alan adları öyle okunmaz. */
+.wfb-data-table th {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 500;
+}
+
+.wfb-data-table th,
+.wfb-data-table td {
+  padding: 2px 4px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+/* İfade önizlemeleri: alanın altında, her ifade kendi yoluyla. */
+.wfb-previews {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wfb-preview {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-primary);
+  font-size: 0.75rem;
+}
+
+.wfb-preview-path {
+  flex-shrink: 0;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+}
+
+.wfb-preview-value {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono, monospace);
+  color: var(--text-success);
+}
+
+.wfb-preview-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+}
+
+.wfb-preview--error .wfb-preview-note {
+  color: var(--text-danger);
+}
+
+.wfb-data-note--problem {
+  color: var(--text-danger);
+}
+
+.wfb-data-views--inline {
+  padding: 0;
+}
+
+.wfb-data-views--inline button {
+  padding: 2px 10px;
+}
+
+.wfb-data-views button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wfb-expression,
+.wfb-input-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.wfb-input-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+
+.wfb-input-row-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+}
+
+.wfb-input-row-head .wfb-select {
+  flex: 0 0 84px;
+}
+
+.wfb-draft {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wfb-input.is-invalid {
+  border-color: var(--border-danger);
+}
+
+.wfb-input-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.wfb-btn-xs:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wfb-rule-toggle {
+  align-self: flex-start;
+}
+
+.wfb-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.5rem;
+  border: 1px dashed var(--border-color);
+  border-radius: 6px;
+}
+
+.wfb-rule-row {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.wfb-rule-row > .mv-select > .wfb-select,
+.wfb-rule-row > .wfb-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.wfb-rule-text {
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.wfb-field > .wfb-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8125rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.wfb-policy {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.wfb-policy > label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* Üç sütun sığmayınca panel tek sütuna iniyor; parametreler önde. */
+@media (max-width: 1280px) {
+  .wfb-config-panel--node,
+  .wfb-config-panel--node.has-input,
+  .wfb-config-panel--node.has-output,
+  .wfb-config-panel--node.has-input.has-output {
+    display: flex;
+    width: calc(35rem + 20px);
+    max-width: 100%;
+    overflow-y: auto;
+  }
+
+  .wfb-config-panel--node > * {
+    flex-shrink: 0;
+  }
+
+  .wfb-node-col--params {
+    order: -1;
+  }
+
+  .wfb-node-col .wfb-config-body {
+    overflow: visible;
+  }
+
+  .wfb-node-rail {
+    flex-direction: row;
+    padding: 0.5rem 1rem;
+    border: none;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .wfb-node-rail > span:last-child {
+    writing-mode: horizontal-tb;
+  }
+
+  .wfb-node-col--input,
+  .wfb-node-col--output {
+    border: none;
+    border-top: 1px solid var(--border-color);
+  }
 }
 
 .wfb-config-header {
@@ -1078,6 +1638,97 @@
   min-width: 0;
 }
 
+/* ── Connections ──────────────────────────────────────────────────────────── */
+.wfb-connection {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-primary);
+}
+
+.wfb-connection-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.375rem 0.625rem;
+  border: none;
+  background: none;
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wfb-connection-name > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wfb-connection-name em {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.wfb-connection-remove {
+  display: flex;
+  padding: 0.375rem;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.wfb-connection-remove:hover {
+  color: var(--text-danger);
+}
+
+.wfb-connection-add {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.wfb-connection-add > .mv-select:last-child > .wfb-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.wfb-connection-delete {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--border-danger);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-danger);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.wfb-connection-delete:hover {
+  background: var(--bg-danger);
+}
+
+.wfb-edge-label {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* ── Edge Delete Button ───────────────────────────────────────────────────── */
 .wfb-edge-btn-wrapper {
 }
@@ -1112,8 +1763,8 @@
    Condition ile Merge arasındaki fark. */
 
 .wfb-nodetype-options {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
   gap: 5px;
 }
 
@@ -1215,6 +1866,11 @@
  */
 
 @media (max-width: 768px) {
+  .wfb-page {
+    height: auto;
+    min-height: calc(100vh - 5.5rem);
+  }
+
   /* Sabit 52px'lik tek satır, içindekiler sığmadığı için taşıyordu. Sarmalı bir
      çubuk yüksekliğini içeriğinden alıyor. */
   .wfb-toolbar {
@@ -1273,11 +1929,5 @@
   /* Kalan dikey alan zaten az; tuval sabit 500px yerine ekranın yarısını alıyor. */
   .wfb-canvas-wrapper {
     min-height: 55vh;
-  }
-
-  .wfb-add-menu-dropdown {
-    min-width: 0;
-    width: calc(100vw - 1.5rem);
-    max-width: 320px;
   }
 }
