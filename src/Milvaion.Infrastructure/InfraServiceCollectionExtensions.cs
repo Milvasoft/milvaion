@@ -22,6 +22,7 @@ using Milvaion.Infrastructure.Services;
 using Milvaion.Infrastructure.Services.Alerting;
 using Milvaion.Infrastructure.Services.Alerting.Channels;
 using Milvaion.Infrastructure.Services.Monitoring;
+using Milvaion.Infrastructure.Services.Postgres;
 using Milvaion.Infrastructure.Services.Projects;
 using Milvaion.Infrastructure.Services.Kafka;
 using Milvaion.Infrastructure.Services.Messaging;
@@ -30,6 +31,8 @@ using Milvaion.Infrastructure.Services.Redis;
 using Milvaion.Infrastructure.Services.Secrets;
 using Milvaion.Infrastructure.Telemetry;
 using Milvasoft.Caching.Builder;
+using Milvasoft.Caching.InMemory;
+using Milvasoft.Caching.InMemory.Accessor;
 using Milvasoft.Caching.Redis;
 using Milvasoft.Caching.Redis.Accessor;
 using Milvasoft.Core.Abstractions;
@@ -81,8 +84,14 @@ public static class InfraServiceCollectionExtensions
 
         services.AddMilvaion(configurationManager);
 
-        services.AddMilvaCaching(configurationManager)
-                .WithRedisAccessor();
+        var usesRedis = GetCoordinationType(configurationManager) == CoordinationType.Redis;
+        var caching = services.AddMilvaCaching(configurationManager);
+
+        // The response cache only holds database statistics, so without Redis each instance keeps its own.
+        if (usesRedis)
+            caching.WithRedisAccessor();
+        else
+            caching.WithInMemoryAccessor();
 
         services.AddMilvaInterception(ApplicationAssembly.Assembly, configurationManager)
                 .WithLogInterceptor()
@@ -94,7 +103,7 @@ public static class InfraServiceCollectionExtensions
                 .PostConfigureInterceptionOptions(opt =>
                 {
                     opt.Response.GenerateMetadataFunc = MilvaionExtensions.GenerateMetadata;
-                    opt.Cache.CacheAccessorType = typeof(IRedisAccessor);
+                    opt.Cache.CacheAccessorType = usesRedis ? typeof(IRedisAccessor) : typeof(IMemoryCacheAccessor);
                 })
                 .PostConfigureTransactionInterceptionOptions(opt =>
                 {
@@ -130,6 +139,9 @@ public static class InfraServiceCollectionExtensions
 
         var dataSource = new NpgsqlDataSourceBuilder(connectionString).EnableDynamicJson().Build();
 
+        // Shared with the PostgreSQL coordination store and transport, so the application has one connection pool.
+        services.AddSingleton(dataSource);
+
         services.AddPooledDbContextFactory<MilvaionDbContext>((provider, options) =>
         {
             options.ConfigureWarnings(warnings => { warnings.Log(RelationalEventId.PendingModelChangesWarning); });
@@ -162,8 +174,10 @@ public static class InfraServiceCollectionExtensions
     {
         // Add health checks
         var healthChecks = services.AddHealthChecks()
-                                   .AddCheck<DbContextHealthCheck>("PostgreSQL", tags: ["database", "sql"])
-                                   .AddCheck<RedisHealthCheck>("Redis", tags: ["redis", "cache"]);
+                                   .AddCheck<DbContextHealthCheck>("PostgreSQL", tags: ["database", "sql"]);
+
+        if (GetCoordinationType(configuration) == CoordinationType.Redis)
+            healthChecks.AddCheck<RedisHealthCheck>("Redis", tags: ["redis", "cache"]);
 
         if (GetTransportType(configuration) == MessageTransportType.Kafka)
             healthChecks.AddCheck<KafkaHealthCheck>("Kafka", tags: ["kafka", "messaging"]);
@@ -172,8 +186,6 @@ public static class InfraServiceCollectionExtensions
 
         services.AddOptions<MilvaionConfig>().Bind(configuration.GetSection(nameof(MilvaionConfig))).ValidateDataAnnotations();
 
-        // Register job cancellation service
-        services.AddSingleton<IJobCancellationService, JobCancellationService>();
         services.AddScoped<IAdminService, AdminService>();
         services.AddSingleton<IMemoryStatsRegistry, MemoryStatsRegistry>();
 
@@ -181,7 +193,7 @@ public static class InfraServiceCollectionExtensions
         services.AddSingleton<BackgroundServiceMetrics>();
 
         services.AddSecretReferences(configuration)
-                .AddRedisStorage(configuration)
+                .AddCoordination(configuration)
                 .AddMessageTransport(configuration)
                 .AddAlerting(configuration)
                 .AddJobDispatcher(configuration)
@@ -371,6 +383,47 @@ public static class InfraServiceCollectionExtensions
     }
 
     /// <summary>
+    /// The configured coordination store (<c>MilvaionConfig:Coordination:Type</c>), Redis when unset.
+    /// </summary>
+    public static CoordinationType GetCoordinationType(IConfiguration configuration)
+        => configuration.GetSection(CoordinationOptions.SectionKey).Get<CoordinationOptions>()?.Type ?? CoordinationType.Redis;
+
+    /// <summary>
+    /// Registers the coordination store selected by <c>MilvaionConfig:Coordination:Type</c>: Redis (default) or PostgreSQL.
+    /// </summary>
+    /// <param name="services">Service collection</param>
+    /// <param name="configuration">Configuration</param>
+    /// <returns>Service collection for chaining</returns>
+    public static IServiceCollection AddCoordination(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<CoordinationOptions>().Bind(configuration.GetSection(CoordinationOptions.SectionKey));
+
+        return GetCoordinationType(configuration) == CoordinationType.Postgres
+            ? services.AddPostgresCoordination()
+            : services.AddRedisStorage(configuration);
+    }
+
+    /// <summary>
+    /// Registers the coordination services on the application database.
+    /// </summary>
+    /// <param name="services">Service collection</param>
+    /// <returns>Service collection for chaining</returns>
+    public static IServiceCollection AddPostgresCoordination(this IServiceCollection services)
+    {
+        services.AddSingleton<IKeyValueStore, PostgresKeyValueStore>();
+        services.AddSingleton<ISignalBus, PostgresSignalBus>();
+        services.AddSingleton<IWorkerStore, PostgresWorkerStore>();
+        services.AddSingleton<ISchedulerStore, PostgresSchedulerStore>();
+        services.AddSingleton<ILockService, PostgresLockService>();
+        services.AddSingleton<ICancellationBus, PostgresCancellationBus>();
+        services.AddSingleton<IJobCancellationService, PostgresJobCancellationService>();
+        services.AddSingleton<IStatsStore, PostgresStatsStore>();
+        services.AddHostedService<PostgresCoordinationCleanupService>();
+
+        return services;
+    }
+
+    /// <summary>
     /// Registers Redis services for job scheduling.
     /// </summary>
     /// <param name="services">Service collection</param>
@@ -413,6 +466,9 @@ public static class InfraServiceCollectionExtensions
         services.AddSingleton<ILockService, RedisLockService>();
         services.AddSingleton<ICancellationBus, RedisCancellationService>();
         services.AddSingleton<IStatsStore, RedisStatsService>();
+        services.AddSingleton<IJobCancellationService, JobCancellationService>();
+        services.AddSingleton<IKeyValueStore, RedisKeyValueStore>();
+        services.AddSingleton<ISignalBus, RedisSignalBus>();
 
         return services;
     }

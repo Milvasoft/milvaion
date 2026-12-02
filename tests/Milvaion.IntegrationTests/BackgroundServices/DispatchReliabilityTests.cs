@@ -225,8 +225,7 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
 
         DispatcherControlService CreateControl() => new(_serviceProvider.GetRequiredService<ILoggerFactory>(),
                                                         Options.Create(new JobDispatcherOptions { Enabled = true }),
-                                                        _serviceProvider.GetRequiredService<RedisConnectionService>(),
-                                                        _serviceProvider.GetRequiredService<IOptions<RedisOptions>>());
+                                                        _serviceProvider.GetRequiredService<IKeyValueStore>());
 
         var instanceA = CreateControl();
         var instanceB = CreateControl();

@@ -34,7 +34,7 @@ public static class SecretsServiceCollectionExtensions
 
         services.TryAddSingleton<ISecretMasker, SecretMasker>();
         services.TryAddSingleton<ISecretResolver, SecretResolver>();
-        services.TryAddSingleton<ISecretTemplateStore, RedisSecretTemplateStore>();
+        services.TryAddSingleton<ISecretTemplateStore, SecretTemplateStore>();
 
         return services;
     }

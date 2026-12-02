@@ -49,7 +49,12 @@ public class SystemConfigurationDto
     public DatabaseConfigDto Database { get; set; }
 
     /// <summary>
-    /// Redis configuration.
+    /// Coordination store in use: "Redis" or "Postgres".
+    /// </summary>
+    public string Coordination { get; set; }
+
+    /// <summary>
+    /// Redis configuration. Null when the coordination store is PostgreSQL.
     /// </summary>
     public RedisConfigDto Redis { get; set; }
 

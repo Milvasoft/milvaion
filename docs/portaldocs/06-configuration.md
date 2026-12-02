@@ -116,7 +116,25 @@ This page documents all configuration options for Milvaion API and Workers.
 
 Open telemetry configurations. Set null or empty via environment variables if you don't want export telemetry.
 
+### Coordination
+
+API instances share locks, the schedule, dashboard counters and the worker registry through a coordination store.
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `Coordination:Type` | `Redis` | `Redis` or `Postgres`. With `Postgres` this state is kept in the application database (`DefaultConnectionString`), the `MilvaionConfig:Redis` section is not needed and the Redis health check is not registered. Independent of `Transport:Type`. |
+
+With `Postgres`:
+
+- Use a direct or session-pooled connection. Instances notify each other with `LISTEN/NOTIFY`, which a transaction-pooling proxy (PgBouncer in `transaction` mode) does not deliver. Each instance keeps one connection open for it.
+- Cached database statistics are kept per instance.
+- Workers on RabbitMQ or Kafka listen for cancellations on Redis, so cancelling a running job does not reach them yet.
+- Switching the store does not move existing state. The schedule and the counters are rebuilt from the database at startup; workers appear again when they register, so restart them after the switch.
+
 ### Redis Configuration
+
+Used when `Coordination:Type` is `Redis`.
+
 
 | Setting | Default | Description |
 |---------|---------|-------------|

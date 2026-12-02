@@ -46,7 +46,8 @@ public class GetSystemConfigurationQueryHandler(IConfiguration configuration, Mi
                 DatabaseName = ExtractFromConnectionString(_configuration.GetConnectionString("DefaultConnectionString"), "Database") ?? "Unknown",
                 Host = ExtractFromConnectionString(_configuration.GetConnectionString("DefaultConnectionString"), "Host") ?? "Unknown"
             },
-            Redis = new RedisConfigDto
+            Coordination = (_milvaionConfig.Coordination?.Type ?? CoordinationType.Redis).ToString(),
+            Redis = _milvaionConfig.Coordination?.Type == CoordinationType.Postgres || _milvaionConfig.Redis == null ? null : new RedisConfigDto
             {
                 ConnectionString = GetRedisEndpoints(_milvaionConfig.Redis.ConnectionString),
                 Database = _milvaionConfig.Redis.Database,

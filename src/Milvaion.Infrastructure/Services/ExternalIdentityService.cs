@@ -1,11 +1,12 @@
 using System.Globalization;
 using Milvaion.Application.Utils.Projects;
 using Milvaion.Application.Interfaces;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.PermissionManager;
 using Milvaion.Domain;
-using Milvasoft.Caching.Redis.Accessor;
 using System.Linq.Expressions;
 using System.Security.Claims;
+using System.Text.Json;
 
 namespace Milvaion.Infrastructure.Services;
 
@@ -17,18 +18,16 @@ namespace Milvaion.Infrastructure.Services;
 /// </summary>
 public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepository,
                                      IMilvaionRepositoryBase<Role> roleRepository,
-                                     IRedisAccessor cache,
-                                     StackExchange.Redis.IConnectionMultiplexer redis) : IExternalIdentityService
+                                     IKeyValueStore cache) : IExternalIdentityService
 {
     private readonly IMilvaionRepositoryBase<User> _userRepository = userRepository;
     private readonly IMilvaionRepositoryBase<Role> _roleRepository = roleRepository;
-    private readonly IRedisAccessor _cache = cache;
-    private readonly StackExchange.Redis.IConnectionMultiplexer _redis = redis;
+    private readonly IKeyValueStore _cache = cache;
 
     /// <summary>Skip the LastLoginDate write when it was refreshed this recently, to keep hot-path writes rare.</summary>
     private static readonly TimeSpan _lastLoginThrottle = TimeSpan.FromMinutes(10);
 
-    /// <summary>How long a resolved claim set is served from Redis before the next sign-in re-resolves it.</summary>
+    /// <summary>How long a resolved claim set is served from the shared cache before the next sign-in re-resolves it.</summary>
     private static readonly TimeSpan _claimsCacheTtl = TimeSpan.FromMinutes(5);
 
     /// <summary>Lifetime of the per-identity provisioning lock: long enough to cover a first-sight insert, short enough to self-heal if the holder dies.</summary>
@@ -40,17 +39,17 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
     /// <summary>Give up taking the lock after this many attempts (~5s) and resolve directly; the unique indexes stay the final guard.</summary>
     private const int _provisionLockMaxAttempts = 50;
 
-    /// <summary>Redis key holding the claim-cache version. Bumping it invalidates every cached identity at once.</summary>
+    /// <summary>Key holding the claim-cache version. Bumping it invalidates every cached identity at once.</summary>
     private const string _claimsCacheVersionKey = "oidc-identity:version";
 
     /// <summary>Version key lifetime. Long-lived so it survives idle periods; only ever overwritten by an invalidation.</summary>
     private static readonly TimeSpan _claimsCacheVersionTtl = TimeSpan.FromDays(30);
 
-    /// <summary>How long the version is trusted from process memory before re-reading Redis, so the hot path stays free of an extra round-trip while an invalidation still propagates within seconds.</summary>
+    /// <summary>How long the version is trusted from process memory before re-reading the shared store, so the hot path stays free of an extra round-trip while an invalidation still propagates within seconds.</summary>
     private static readonly TimeSpan _versionMemoTtl = TimeSpan.FromSeconds(10);
 
-    // Process-wide memo of the cache version. Benign races only cost an extra Redis read; correctness comes from
-    // the value in Redis, which every instance converges on within _versionMemoTtl.
+    // Process-wide memo of the cache version. Benign races only cost an extra read; correctness comes from
+    // the shared value, which every instance converges on within _versionMemoTtl.
     private static int _versionMemo;
     private static DateTime _versionMemoExpiresUtc;
 
@@ -62,12 +61,11 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
         var rolesHash = ComputeRolesHash([.. descriptor.RoleNames ?? [], .. descriptor.LocalRoleNames ?? []]);
         var cacheKey = await BuildCacheKeyAsync(descriptor);
 
-        var cached = await _cache.GetAsync<CachedIdentity>(cacheKey);
+        var cached = await ReadCacheAsync(cacheKey, cancellationToken);
 
         if (IsFresh(cached, rolesHash))
             return ToClaims(cached.Claims);
 
-        var database = _redis.GetDatabase();
         var lockKey = $"lock:{cacheKey}";
         var lockToken = Guid.NewGuid().ToString("N");
         var lockAcquired = false;
@@ -79,12 +77,12 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
             // of every request racing to insert the same user and roles.
             for (var attempt = 0; attempt < _provisionLockMaxAttempts && !lockAcquired; attempt++)
             {
-                lockAcquired = await database.LockTakeAsync(lockKey, lockToken, _provisionLockTtl);
+                lockAcquired = await _cache.TrySetAsync(lockKey, lockToken, _provisionLockTtl, cancellationToken);
 
                 if (lockAcquired)
                     break;
 
-                var raced = await _cache.GetAsync<CachedIdentity>(cacheKey);
+                var raced = await ReadCacheAsync(cacheKey, cancellationToken);
                 if (IsFresh(raced, rolesHash))
                     return ToClaims(raced.Claims);
 
@@ -92,7 +90,7 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
             }
 
             // Re-check under the lock: the winner may have finished between our miss and acquiring it.
-            var afterLock = await _cache.GetAsync<CachedIdentity>(cacheKey);
+            var afterLock = await ReadCacheAsync(cacheKey, cancellationToken);
 
             if (IsFresh(afterLock, rolesHash))
                 return ToClaims(afterLock.Claims);
@@ -101,14 +99,14 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
 
             var payload = new CachedIdentity(rolesHash, [.. claims.Select(c => new CachedClaim(c.Type, c.Value))]);
 
-            await _cache.SetAsync(cacheKey, payload, _claimsCacheTtl);
+            await _cache.SetAsync(cacheKey, JsonSerializer.Serialize(payload), _claimsCacheTtl, cancellationToken);
 
             return claims;
         }
         finally
         {
             if (lockAcquired)
-                await database.LockReleaseAsync(lockKey, lockToken);
+                await _cache.DeleteIfEqualsAsync(lockKey, lockToken, CancellationToken.None);
         }
     }
 
@@ -117,8 +115,7 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
     {
         var version = await GetCurrentVersionAsync() + 1;
 
-        // Stored as a string: the cache accessor's GetAsync<T> is reference-typed, so a plain int can't round-trip.
-        await _cache.SetAsync(_claimsCacheVersionKey, version.ToString(), _claimsCacheVersionTtl);
+        await _cache.SetAsync(_claimsCacheVersionKey, version.ToString(CultureInfo.InvariantCulture), _claimsCacheVersionTtl, cancellationToken);
 
         // Make the bump effective immediately on this instance; others pick it up when their memo expires.
         _versionMemo = version;
@@ -137,12 +134,19 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
         return $"oidc-identity:{_versionMemo}:{descriptor.Issuer}:{descriptor.Subject}";
     }
 
-    /// <summary>Reads the current claim-cache version from Redis, defaulting to 0 when it has never been set.</summary>
+    /// <summary>Reads the current claim-cache version, defaulting to 0 when it has never been set.</summary>
     private async Task<int> GetCurrentVersionAsync()
     {
-        var raw = await _cache.GetAsync<string>(_claimsCacheVersionKey);
+        var raw = await _cache.GetAsync(_claimsCacheVersionKey);
 
         return int.TryParse(raw, out var version) ? version : 0;
+    }
+
+    private async Task<CachedIdentity> ReadCacheAsync(string cacheKey, CancellationToken cancellationToken)
+    {
+        var value = await _cache.GetAsync(cacheKey, cancellationToken);
+
+        return value == null ? null : JsonSerializer.Deserialize<CachedIdentity>(value);
     }
 
     /// <summary>A cached entry is usable only if it carries claims and was built for the same provider role set.</summary>

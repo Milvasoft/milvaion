@@ -1,26 +1,25 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Interfaces;
-using Milvaion.Infrastructure.Services.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Milvaion.Sdk.Utils;
-using StackExchange.Redis;
 using System.Text.Json;
 
 namespace Milvaion.Infrastructure.Services;
 
 /// <summary>
-/// Implementation of dispatcher control service. The stop state lives in Redis so that an emergency stop
+/// Implementation of dispatcher control service. The stop state is shared so that an emergency stop
 /// reaches every API instance and survives a restart; each instance keeps a local copy to read cheaply.
 /// </summary>
 public class DispatcherControlService(ILoggerFactory loggerFactory,
                                       IOptions<JobDispatcherOptions> dispatcherOptions,
-                                      RedisConnectionService redisConnection = null,
-                                      IOptions<RedisOptions> redisOptions = null) : IDispatcherControlService
+                                      IKeyValueStore keyValues = null) : IDispatcherControlService
 {
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<DispatcherControlService>();
-    private readonly RedisConnectionService _redisConnection = redisConnection;
-    private readonly string _stateKey = $"{redisOptions?.Value.KeyPrefix}dispatcher:emergency_stop";
+    private const string _stateKey = "dispatcher:emergency_stop";
+
+    private readonly IKeyValueStore _keyValues = keyValues;
     private readonly Lock _stateLock = new();
     private readonly bool _enabledByConfiguration = dispatcherOptions.Value.Enabled;
     private volatile bool _enabled = dispatcherOptions.Value.Enabled;
@@ -28,7 +27,7 @@ public class DispatcherControlService(ILoggerFactory loggerFactory,
     private DateTime? _stoppedAt;
     private string _stoppedBy;
 
-    // Set while a local stop or resume has not reached Redis yet. Until it does, Redis is out of date
+    // Set while a local stop or resume has not been stored yet. Until it is, the shared state is out of date
     // and must not overwrite the local decision.
     private volatile bool _pendingPersist;
 
@@ -102,7 +101,7 @@ public class DispatcherControlService(ILoggerFactory loggerFactory,
     /// <inheritdoc/>
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
-        if (_redisConnection == null)
+        if (_keyValues == null)
             return;
 
         if (_pendingPersist)
@@ -114,14 +113,14 @@ public class DispatcherControlService(ILoggerFactory loggerFactory,
 
         try
         {
-            var value = await _redisConnection.Database.StringGetAsync(_stateKey);
-            var state = value.HasValue ? JsonSerializer.Deserialize<StopState>(value.ToString()) : null;
+            var value = await _keyValues.GetAsync(_stateKey, cancellationToken);
+            var state = value != null ? JsonSerializer.Deserialize<StopState>(value) : null;
 
             ApplySharedState(state);
         }
-        catch (Exception ex) when (ex is RedisException or TimeoutException or JsonException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.Warning(ex, "Could not read the emergency stop state from Redis. Keeping the last known state.");
+            _logger.Warning(ex, "Could not read the shared emergency stop state. Keeping the last known state.");
         }
     }
 
@@ -150,7 +149,7 @@ public class DispatcherControlService(ILoggerFactory loggerFactory,
 
     private void TryPersist()
     {
-        if (_redisConnection == null)
+        if (_keyValues == null)
         {
             _pendingPersist = false;
             return;
@@ -167,15 +166,15 @@ public class DispatcherControlService(ILoggerFactory loggerFactory,
 
             // Synchronous on purpose: this runs from the admin endpoint and the operator should learn right away if it failed.
             if (state == null)
-                _redisConnection.Database.KeyDelete(_stateKey);
+                _keyValues.DeleteAsync(_stateKey).GetAwaiter().GetResult();
             else
-                _redisConnection.Database.StringSet(_stateKey, JsonSerializer.Serialize(state));
+                _keyValues.SetAsync(_stateKey, JsonSerializer.Serialize(state)).GetAwaiter().GetResult();
 
             _pendingPersist = false;
         }
-        catch (Exception ex) when (ex is RedisException or TimeoutException)
+        catch (Exception ex)
         {
-            _logger.Error(ex, "Could not store the emergency stop state in Redis. Other instances are not affected until it is stored; retrying on the next dispatcher cycle.");
+            _logger.Error(ex, "Could not store the shared emergency stop state. Other instances are not affected until it is stored; retrying on the next dispatcher cycle.");
         }
     }
 

@@ -3,15 +3,15 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Interfaces;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Domain;
 using Milvaion.Domain.JsonModels;
-using StackExchange.Redis;
 
 namespace Milvaion.Infrastructure.Services.Settings;
 
 /// <summary>
 /// In-memory settings cache backed by the single <see cref="AppSetting"/> row, kept in sync
-/// across instances with Redis pub/sub.
+/// across instances with <see cref="ISignalBus"/>.
 ///
 /// Registered once and exposed both as <see cref="ISettingsProvider"/> and as an
 /// <see cref="IHostedService"/>: on startup it loads the row (seeding defaults if the table is
@@ -20,14 +20,14 @@ namespace Milvaion.Infrastructure.Services.Settings;
 /// and a runtime change propagates immediately without a restart.
 /// </summary>
 /// <inheritdoc cref="SettingsProvider"/>
-public class SettingsProvider(IServiceScopeFactory scopeFactory, IConnectionMultiplexer redis, ILogger<SettingsProvider> logger, IOptions<AlertingOptions> alertingOptions) : ISettingsProvider, IHostedService
+public class SettingsProvider(IServiceScopeFactory scopeFactory, ISignalBus signals, ILogger<SettingsProvider> logger, IOptions<AlertingOptions> alertingOptions) : ISettingsProvider, IHostedService
 {
     /// <summary>
     /// Pub/sub channel used to tell every instance that the settings row changed. A literal name is fine: the message carries no data, it is only a "reload now" signal.
     /// </summary>
     private const string _invalidationChannel = "milvaion:settings:invalidated";
     private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
-    private readonly IConnectionMultiplexer _redis = redis;
+    private readonly ISignalBus _signals = signals;
     private readonly ILogger<SettingsProvider> _logger = logger;
     private readonly AlertingOptions _alertingOptions = alertingOptions.Value;
     private readonly SemaphoreSlim _loadLock = new(1, 1);
@@ -74,12 +74,12 @@ public class SettingsProvider(IServiceScopeFactory scopeFactory, IConnectionMult
 
         try
         {
-            await _redis.GetSubscriber().PublishAsync(RedisChannel.Literal(_invalidationChannel), "reload");
+            await _signals.PublishAsync(_invalidationChannel, "reload", cancellationToken);
         }
         catch (Exception ex)
         {
             // A failed publish only means peers refresh a little later (on their next restart); it must not fail the update the admin just made.
-            _logger.LogWarning(ex, "Failed to publish settings invalidation to Redis.");
+            _logger.LogWarning(ex, "Failed to publish settings invalidation.");
         }
     }
 
@@ -187,11 +187,11 @@ public class SettingsProvider(IServiceScopeFactory scopeFactory, IConnectionMult
 
         try
         {
-            await _redis.GetSubscriber().SubscribeAsync(RedisChannel.Literal(_invalidationChannel), (_, _) =>
+            await _signals.SubscribeAsync(_invalidationChannel, _ =>
             {
                 // Fire-and-forget: the subscription callback is synchronous, so reload off it.
                 _ = ReloadFromInvalidationAsync();
-            });
+            }, cancellationToken);
         }
         catch (Exception ex)
         {
