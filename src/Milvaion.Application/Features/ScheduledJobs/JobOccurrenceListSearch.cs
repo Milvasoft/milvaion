@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvasoft.Components.Rest.Enums;
 using Milvasoft.Components.Rest.Request;
 using System.Linq.Expressions;
@@ -35,7 +35,7 @@ internal static class JobOccurrenceListSearch
     /// <remarks>
     /// The counters cover every project, so they are used only while the project filter is bypassed (projects disabled).
     /// </remarks>
-    public static async Task<int?> GetCountFromStatsAsync(FilterRequest filtering, string searchTerm, IRedisStatsService statsService, CancellationToken cancellationToken, IProjectContext projectContext = null)
+    public static async Task<int?> GetCountFromStatsAsync(FilterRequest filtering, string searchTerm, IStatsStore statsService, CancellationToken cancellationToken, IProjectContext projectContext = null)
     {
         if (!string.IsNullOrWhiteSpace(searchTerm) || projectContext?.BypassFilter == false)
             return null;

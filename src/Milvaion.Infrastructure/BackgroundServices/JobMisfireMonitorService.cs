@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Dtos.AlertingDtos;
 using Milvaion.Application.Interfaces;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Scheduling;
 using Milvaion.Infrastructure.Persistence.Context;
 using StackExchange.Redis;
@@ -26,7 +26,7 @@ namespace Milvaion.Infrastructure.BackgroundServices;
 /// dispatch flow, is not part of any monitoring/metrics registry, and swallows its own failures.
 /// </summary>
 public class JobMisfireMonitorService(IServiceScopeFactory scopeFactory,
-                                      IRedisSchedulerService redisScheduler,
+                                      ISchedulerStore redisScheduler,
                                       IAlertNotifier alertNotifier,
                                       IConnectionMultiplexer redis,
                                       IOptions<RedisOptions> redisOptions,
@@ -36,7 +36,7 @@ public class JobMisfireMonitorService(IServiceScopeFactory scopeFactory,
     private static readonly TimeSpan _dedupTtl = TimeSpan.FromMinutes(15);
 
     private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
-    private readonly IRedisSchedulerService _redisScheduler = redisScheduler;
+    private readonly ISchedulerStore _redisScheduler = redisScheduler;
     private readonly IAlertNotifier _alertNotifier = alertNotifier;
     private readonly IConnectionMultiplexer _redis = redis;
     private readonly RedisOptions _redisOptions = redisOptions.Value;

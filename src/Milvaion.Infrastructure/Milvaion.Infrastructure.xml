@@ -189,7 +189,7 @@
             Handles job upsert from Quartz/Hangfire and creates/updates occurrences.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.ExternalJobTrackerService.#ctor(System.IServiceProvider,Milvaion.Application.Interfaces.Messaging.IMessageConsumerTransport,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.ExternalJobTrackerOptions},Milvaion.Application.Interfaces.Redis.IRedisSchedulerService,Milvaion.Application.Interfaces.Redis.IRedisStatsService,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Infrastructure.Telemetry.BackgroundServiceMetrics,Milvaion.Infrastructure.BackgroundServices.Base.IMemoryStatsRegistry)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.ExternalJobTrackerService.#ctor(System.IServiceProvider,Milvaion.Application.Interfaces.Messaging.IMessageConsumerTransport,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.ExternalJobTrackerOptions},Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Milvaion.Application.Interfaces.Coordination.IStatsStore,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Infrastructure.Telemetry.BackgroundServiceMetrics,Milvaion.Infrastructure.BackgroundServices.Base.IMemoryStatsRegistry)">
             <summary>
             Consumes external job registration and occurrence messages from the message transport.
             Handles job upsert from Quartz/Hangfire and creates/updates occurrences.
@@ -318,7 +318,7 @@
             Initializes a new instance of the <see cref="T:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService"/> class.
             </remarks>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.#ctor(System.IServiceProvider,Milvaion.Application.Interfaces.Redis.IRedisSchedulerService,Milvaion.Application.Interfaces.Redis.IRedisLockService,Milvaion.Application.Interfaces.Redis.IRedisWorkerService,Milvaion.Application.Interfaces.Redis.IRedisStatsService,Milvaion.Application.Interfaces.Messaging.IJobPublisher,Milvaion.Application.Interfaces.IAlertNotifier,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.JobDispatcherOptions},Milvaion.Application.Interfaces.IDispatcherControlService,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Infrastructure.Telemetry.BackgroundServiceMetrics,Milvaion.Infrastructure.BackgroundServices.Base.IMemoryStatsRegistry)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.#ctor(System.IServiceProvider,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Milvaion.Application.Interfaces.Coordination.ILockService,Milvaion.Application.Interfaces.Coordination.IWorkerStore,Milvaion.Application.Interfaces.Coordination.IStatsStore,Milvaion.Application.Interfaces.Messaging.IJobPublisher,Milvaion.Application.Interfaces.IAlertNotifier,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.JobDispatcherOptions},Milvaion.Application.Interfaces.IDispatcherControlService,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Infrastructure.Telemetry.BackgroundServiceMetrics,Milvaion.Infrastructure.BackgroundServices.Base.IMemoryStatsRegistry)">
             <summary>
             Background service that dispatches scheduled jobs from Redis to RabbitMQ.
             </summary>
@@ -518,7 +518,7 @@
              dispatch flow, is not part of any monitoring/metrics registry, and swallows its own failures.
              </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobMisfireMonitorService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Redis.IRedisSchedulerService,Milvaion.Application.Interfaces.IAlertNotifier,StackExchange.Redis.IConnectionMultiplexer,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions},Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.BackgroundServices.JobMisfireMonitorService})">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobMisfireMonitorService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Milvaion.Application.Interfaces.IAlertNotifier,StackExchange.Redis.IConnectionMultiplexer,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions},Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.BackgroundServices.JobMisfireMonitorService})">
              <summary>
              Detects misfired jobs and raises <see cref="F:Milvaion.Domain.Enums.AlertType.JobMisfired"/>.
             
@@ -595,7 +595,7 @@
             Consumes job status updates from the message transport and updates JobOccurrence records.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.StatusTrackerService.#ctor(System.IServiceProvider,Milvaion.Application.Interfaces.Redis.IRedisSchedulerService,Milvaion.Application.Interfaces.Redis.IRedisStatsService,Milvaion.Application.Interfaces.IAlertNotifier,Milvaion.Application.Interfaces.Messaging.IMessageConsumerTransport,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.StatusTrackerOptions},Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.JobAutoDisableOptions},Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Infrastructure.Telemetry.BackgroundServiceMetrics,Milvaion.Infrastructure.BackgroundServices.Base.IMemoryStatsRegistry)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.StatusTrackerService.#ctor(System.IServiceProvider,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Milvaion.Application.Interfaces.Coordination.IStatsStore,Milvaion.Application.Interfaces.IAlertNotifier,Milvaion.Application.Interfaces.Messaging.IMessageConsumerTransport,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.StatusTrackerOptions},Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.JobAutoDisableOptions},Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Infrastructure.Telemetry.BackgroundServiceMetrics,Milvaion.Infrastructure.BackgroundServices.Base.IMemoryStatsRegistry)">
             <summary>
             Consumes job status updates from the message transport and updates JobOccurrence records.
             </summary>
@@ -760,7 +760,7 @@
             Stores runtime state in Redis for high performance.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkerAutoDiscoveryService.#ctor(Milvaion.Application.Interfaces.Redis.IRedisWorkerService,Milvaion.Application.Interfaces.Messaging.IMessageConsumerTransport,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.WorkerAutoDiscoveryOptions},Milvaion.Application.Interfaces.IAlertNotifier,Microsoft.Extensions.Logging.ILoggerFactory,System.IServiceProvider,Milvaion.Infrastructure.Telemetry.BackgroundServiceMetrics,Milvaion.Infrastructure.BackgroundServices.Base.IMemoryStatsRegistry)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkerAutoDiscoveryService.#ctor(Milvaion.Application.Interfaces.Coordination.IWorkerStore,Milvaion.Application.Interfaces.Messaging.IMessageConsumerTransport,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.WorkerAutoDiscoveryOptions},Milvaion.Application.Interfaces.IAlertNotifier,Microsoft.Extensions.Logging.ILoggerFactory,System.IServiceProvider,Milvaion.Infrastructure.Telemetry.BackgroundServiceMetrics,Milvaion.Infrastructure.BackgroundServices.Base.IMemoryStatsRegistry)">
             <summary>
             Consumes worker registration and heartbeat messages from the message transport.
             Stores runtime state in Redis for high performance.
@@ -949,7 +949,7 @@
             Prevents job blocking when occurrences are created but never consumed by workers.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.ZombieOccurrenceDetectorService.#ctor(System.IServiceProvider,Milvaion.Application.Interfaces.Redis.IRedisSchedulerService,Milvaion.Application.Interfaces.Redis.IRedisWorkerService,Milvaion.Application.Interfaces.Redis.IRedisStatsService,Milvaion.Application.Interfaces.IAlertNotifier,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.ZombieOccurrenceDetectorOptions},Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Infrastructure.Telemetry.BackgroundServiceMetrics,Milvaion.Infrastructure.BackgroundServices.Base.IMemoryStatsRegistry)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.ZombieOccurrenceDetectorService.#ctor(System.IServiceProvider,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Milvaion.Application.Interfaces.Coordination.IWorkerStore,Milvaion.Application.Interfaces.Coordination.IStatsStore,Milvaion.Application.Interfaces.IAlertNotifier,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.ZombieOccurrenceDetectorOptions},Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Infrastructure.Telemetry.BackgroundServiceMetrics,Milvaion.Infrastructure.BackgroundServices.Base.IMemoryStatsRegistry)">
             <summary>
             Background service that detects and cleans up zombie occurrences (Queued status for too long).
             Prevents job blocking when occurrences are created but never consumed by workers.
@@ -3162,7 +3162,7 @@
             Runs periodic work on a single instance at a time.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Redis.NamedLockExtensions.RunExclusiveAsync(Milvaion.Application.Interfaces.Redis.IRedisLockService,System.String,System.String,System.TimeSpan,System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task},Milvasoft.Core.Abstractions.IMilvaLogger,System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.Services.Redis.NamedLockExtensions.RunExclusiveAsync(Milvaion.Application.Interfaces.Coordination.ILockService,System.String,System.String,System.TimeSpan,System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task},Milvasoft.Core.Abstractions.IMilvaLogger,System.Threading.CancellationToken)">
             <summary>
             Runs <paramref name="work"/> if the named lock is free, renewing the lock until the work ends.
             The TTL can stay short because of the renewal, so a crashed instance only blocks the others for a moment.

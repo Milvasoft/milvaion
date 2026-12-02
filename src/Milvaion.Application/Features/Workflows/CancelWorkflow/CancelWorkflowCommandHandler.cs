@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
@@ -18,12 +18,12 @@ namespace Milvaion.Application.Features.Workflows.CancelWorkflow;
 public record CancelWorkflowCommandHandler(IMilvaionRepositoryBase<WorkflowRun> WorkflowRunRepository,
                                             IMilvaionRepositoryBase<JobOccurrence> OccurrenceRepository,
                                             IJobCancellationService CancellationService,
-                                            IRedisSchedulerService RedisScheduler) : IInterceptable, ICommandHandler<CancelWorkflowCommand, bool>
+                                            ISchedulerStore RedisScheduler) : IInterceptable, ICommandHandler<CancelWorkflowCommand, bool>
 {
     private readonly IMilvaionRepositoryBase<WorkflowRun> _workflowRunRepository = WorkflowRunRepository;
     private readonly IMilvaionRepositoryBase<JobOccurrence> _occurrenceRepository = OccurrenceRepository;
     private readonly IJobCancellationService _cancellationService = CancellationService;
-    private readonly IRedisSchedulerService _redisScheduler = RedisScheduler;
+    private readonly ISchedulerStore _redisScheduler = RedisScheduler;
 
     /// <inheritdoc/>
     public async Task<Response<bool>> Handle(CancelWorkflowCommand request, CancellationToken cancellationToken)

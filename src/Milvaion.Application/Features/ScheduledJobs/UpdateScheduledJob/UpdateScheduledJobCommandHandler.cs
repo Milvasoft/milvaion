@@ -1,4 +1,4 @@
-﻿using Milvaion.Application.Interfaces.Redis;
+﻿using Milvaion.Application.Interfaces.Coordination;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
@@ -20,13 +20,13 @@ namespace Milvaion.Application.Features.ScheduledJobs.UpdateScheduledJob;
 [UserActivityTrack(UserActivity.UpdateScheduledJob)]
 public record UpdateScheduledJobCommandHandler(IMilvaionRepositoryBase<ScheduledJob> ScheduledJobRepository,
                                                IMilvaionRepositoryBase<ExclusionCalendar> ExclusionCalendarRepository,
-                                               IRedisSchedulerService RedisSchedulerService,
-                                               IRedisWorkerService RedisWorkerService) : IInterceptable, ICommandHandler<UpdateScheduledJobCommand, Guid>
+                                               ISchedulerStore RedisSchedulerService,
+                                               IWorkerStore RedisWorkerService) : IInterceptable, ICommandHandler<UpdateScheduledJobCommand, Guid>
 {
     private readonly IMilvaionRepositoryBase<ScheduledJob> _scheduledjobRepository = ScheduledJobRepository;
     private readonly IMilvaionRepositoryBase<ExclusionCalendar> _exclusionCalendarRepository = ExclusionCalendarRepository;
-    private readonly IRedisSchedulerService _redisSchedulerService = RedisSchedulerService;
-    private readonly IRedisWorkerService _redisWorkerService = RedisWorkerService;
+    private readonly ISchedulerStore _redisSchedulerService = RedisSchedulerService;
+    private readonly IWorkerStore _redisWorkerService = RedisWorkerService;
 
     /// <inheritdoc/>
     public async Task<Response<Guid>> Handle(UpdateScheduledJobCommand request, CancellationToken cancellationToken)

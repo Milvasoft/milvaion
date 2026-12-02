@@ -1,9 +1,9 @@
-namespace Milvaion.Application.Interfaces.Redis;
+namespace Milvaion.Application.Interfaces.Coordination;
 
 /// <summary>
-/// Redis Pub/Sub service for job cancellation signals.
+/// Pub/sub service for job cancellation signals.
 /// </summary>
-public interface IRedisCancellationService
+public interface ICancellationBus
 {
     /// <summary>
     /// Publishes a cancellation signal for a job.

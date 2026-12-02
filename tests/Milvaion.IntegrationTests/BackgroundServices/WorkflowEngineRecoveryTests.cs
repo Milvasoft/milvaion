@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Application.Utils.Models.Options;
 using Milvaion.Infrastructure.BackgroundServices;
@@ -410,8 +410,8 @@ public class WorkflowEngineRecoveryTests(ServicesWebApplicationFactory factory, 
                                                                        null);
 
     private StatusTrackerService CreateStatusTrackerService() => new(_serviceProvider,
-                                                                     _serviceProvider.GetRequiredService<IRedisSchedulerService>(),
-                                                                     _serviceProvider.GetRequiredService<IRedisStatsService>(),
+                                                                     _serviceProvider.GetRequiredService<ISchedulerStore>(),
+                                                                     _serviceProvider.GetRequiredService<IStatsStore>(),
                                                                      _serviceProvider.GetRequiredService<IAlertNotifier>(),
                                                                      _serviceProvider.GetRequiredService<IMessageConsumerTransport>(),
                                                                      Options.Create(new StatusTrackerOptions { Enabled = true, BatchSize = 10, BatchIntervalMs = 300 }),

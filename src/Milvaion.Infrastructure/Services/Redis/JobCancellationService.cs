@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Options;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using StackExchange.Redis;
 using System.Text.Json;
 

@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Helpers;
 using Milvasoft.DataAccess.EfCore.Bulk;
@@ -18,7 +18,7 @@ namespace Milvaion.Infrastructure.Services.Redis;
 public class RedisStatsService(IConnectionMultiplexer redis,
                                IRedisCircuitBreaker circuitBreaker,
                                IOptions<RedisOptions> options,
-                               ILoggerFactory loggerFactory) : IRedisStatsService
+                               ILoggerFactory loggerFactory) : IStatsStore
 {
     private readonly IDatabase _db = redis.GetDatabase();
     private readonly IRedisCircuitBreaker _circuitBreaker = circuitBreaker;

@@ -1,4 +1,4 @@
-﻿using Milvaion.Application.Interfaces.Redis;
+﻿using Milvaion.Application.Interfaces.Coordination;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
@@ -11,9 +11,9 @@ namespace Milvaion.Application.Features.Workers.DeleteWorker;
 /// </summary>
 [Log]
 [UserActivityTrack(UserActivity.DeleteWorker)]
-public record DeleteWorkerCommandHandler(IRedisWorkerService RedisWorkerService) : IInterceptable, ICommandHandler<DeleteWorkerCommand, string>
+public record DeleteWorkerCommandHandler(IWorkerStore RedisWorkerService) : IInterceptable, ICommandHandler<DeleteWorkerCommand, string>
 {
-    private readonly IRedisWorkerService _redisWorkerService = RedisWorkerService;
+    private readonly IWorkerStore _redisWorkerService = RedisWorkerService;
 
     /// <inheritdoc/>
     public async Task<Response<string>> Handle(DeleteWorkerCommand request, CancellationToken cancellationToken)

@@ -1,6 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Helpers;
 using Milvasoft.Milvaion.Sdk.Utils;
@@ -13,7 +13,7 @@ namespace Milvaion.Infrastructure.Services.Redis;
 /// <summary>
 /// Redis-based job scheduler implementation using ZSET.
 /// </summary>
-public class RedisSchedulerService : IRedisSchedulerService
+public class RedisSchedulerService : ISchedulerStore
 {
     private readonly RedisConnectionService _redisConnection;
     private readonly RedisOptions _options;

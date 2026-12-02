@@ -1,4 +1,4 @@
-﻿using Milvaion.Application.Interfaces.Redis;
+﻿using Milvaion.Application.Interfaces.Coordination;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
@@ -13,8 +13,8 @@ namespace Milvaion.Application.Features.ScheduledJobs.DeleteScheduledJob;
 [UserActivityTrack(UserActivity.DeleteScheduledJob)]
 public record DeleteScheduledJobCommandHandler(IMilvaionRepositoryBase<ScheduledJob> ScheduledJobRepository,
                                                IMilvaionRepositoryBase<JobOccurrence> OccurrenceRepository,
-                                               IRedisSchedulerService RedisSchedulerService,
-                                               IRedisCancellationService RedisCancellationService,
+                                               ISchedulerStore RedisSchedulerService,
+                                               ICancellationBus RedisCancellationService,
                                                IJobOccurrenceEventPublisher EventPublisher) : IInterceptable, ICommandHandler<DeleteScheduledJobCommand, Guid>
 {
     /// <inheritdoc/>

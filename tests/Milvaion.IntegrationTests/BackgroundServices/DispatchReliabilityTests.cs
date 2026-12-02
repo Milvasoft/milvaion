@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.RabbitMQ;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Models.Options;
 using Milvaion.Infrastructure.BackgroundServices;
 using Milvaion.Infrastructure.Persistence;
@@ -43,10 +43,10 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
 
     private JobDispatcherService CreateDispatcher(IRabbitMQPublisher publisher = null) => new(
         _serviceProvider,
-        _serviceProvider.GetRequiredService<IRedisSchedulerService>(),
-        _serviceProvider.GetRequiredService<IRedisLockService>(),
-        _serviceProvider.GetRequiredService<IRedisWorkerService>(),
-        _serviceProvider.GetRequiredService<IRedisStatsService>(),
+        _serviceProvider.GetRequiredService<ISchedulerStore>(),
+        _serviceProvider.GetRequiredService<ILockService>(),
+        _serviceProvider.GetRequiredService<IWorkerStore>(),
+        _serviceProvider.GetRequiredService<IStatsStore>(),
         publisher ?? _serviceProvider.GetRequiredService<IRabbitMQPublisher>(),
         _serviceProvider.GetRequiredService<IAlertNotifier>(),
         Options.Create(new JobDispatcherOptions
@@ -70,7 +70,7 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
         // Fires once a year, so a second occurrence can only come from a double dispatch.
         var job = await SeedScheduledJobAsync($"RaceJob_{Guid.CreateVersion7():N}", cronExpression: "0 0 0 1 1 *", executeAt: DateTime.UtcNow.AddMinutes(-1));
 
-        var scheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var scheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
 
         await scheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await scheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
@@ -109,7 +109,7 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
 
         var failingPublisher = new FakePublisher(publishResult: false);
 
-        var scheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var scheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
 
         await scheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await scheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));

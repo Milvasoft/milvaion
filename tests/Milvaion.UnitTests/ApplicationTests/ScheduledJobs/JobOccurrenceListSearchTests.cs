@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Milvaion.Application.Features.ScheduledJobs;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvasoft.Components.Rest.Enums;
 using Milvasoft.Components.Rest.Request;
 using Milvasoft.Milvaion.Sdk.Domain;
@@ -11,7 +11,7 @@ namespace Milvaion.UnitTests.ApplicationTests.ScheduledJobs;
 
 public class JobOccurrenceListSearchTests
 {
-    private readonly Mock<IRedisStatsService> _stats = new();
+    private readonly Mock<IStatsStore> _stats = new();
 
     public JobOccurrenceListSearchTests()
         => _stats.Setup(s => s.GetStatisticsAsync(It.IsAny<CancellationToken>()))

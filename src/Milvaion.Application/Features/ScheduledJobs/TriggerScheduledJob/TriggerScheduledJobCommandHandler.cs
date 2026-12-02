@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Milvaion.Application.Interfaces.Messaging;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
@@ -19,8 +19,8 @@ public record TriggerScheduledJobCommandHandler(IMilvaionRepositoryBase<Schedule
                                                 IMilvaionRepositoryBase<JobOccurrence> OccurrenceRepository,
                                                 IMilvaionRepositoryBase<JobOccurrenceLog> OccurrenceLogRepository,
                                                 IJobPublisher RabbitMQPublisher,
-                                                IRedisSchedulerService RedisScheduler,
-                                                IRedisStatsService StatsService,
+                                                ISchedulerStore RedisScheduler,
+                                                IStatsStore StatsService,
                                                 IJobOccurrenceEventPublisher EventPublisher,
                                                 IMilvaLogger Logger,
                                                 IHttpContextAccessor HttpContextAccessor) : IInterceptable, ICommandHandler<TriggerScheduledJobCommand, Guid>
@@ -29,8 +29,8 @@ public record TriggerScheduledJobCommandHandler(IMilvaionRepositoryBase<Schedule
     private readonly IMilvaionRepositoryBase<JobOccurrence> _occurrenceRepository = OccurrenceRepository;
     private readonly IMilvaionRepositoryBase<JobOccurrenceLog> _occurrenceLogRepository = OccurrenceLogRepository;
     private readonly IJobPublisher _rabbitMQPublisher = RabbitMQPublisher;
-    private readonly IRedisSchedulerService _redisScheduler = RedisScheduler;
-    private readonly IRedisStatsService _statsService = StatsService;
+    private readonly ISchedulerStore _redisScheduler = RedisScheduler;
+    private readonly IStatsStore _statsService = StatsService;
     private readonly IJobOccurrenceEventPublisher _eventPublisher = EventPublisher;
     private readonly IMilvaLogger _logger = Logger;
     private readonly IHttpContextAccessor _httpContextAccessor = HttpContextAccessor;

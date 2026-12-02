@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Interfaces;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Application.Utils.Models.Options;
 using Milvaion.Infrastructure.BackgroundServices;
@@ -1314,8 +1314,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
     private StatusTrackerService CreateStatusTrackerService() => new(
             _serviceProvider,
-            _serviceProvider.GetRequiredService<IRedisSchedulerService>(),
-            _serviceProvider.GetRequiredService<IRedisStatsService>(),
+            _serviceProvider.GetRequiredService<ISchedulerStore>(),
+            _serviceProvider.GetRequiredService<IStatsStore>(),
             _serviceProvider.GetRequiredService<IAlertNotifier>(),
             _serviceProvider.GetRequiredService<IMessageConsumerTransport>(),
             Options.Create(new StatusTrackerOptions
@@ -1336,8 +1336,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
     private StatusTrackerService CreateDisabledStatusTrackerService() => new(
             _serviceProvider,
-            _serviceProvider.GetRequiredService<IRedisSchedulerService>(),
-            _serviceProvider.GetRequiredService<IRedisStatsService>(),
+            _serviceProvider.GetRequiredService<ISchedulerStore>(),
+            _serviceProvider.GetRequiredService<IStatsStore>(),
             _serviceProvider.GetRequiredService<IAlertNotifier>(),
             _serviceProvider.GetRequiredService<IMessageConsumerTransport>(),
             Options.Create(new StatusTrackerOptions
@@ -1358,8 +1358,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
     private StatusTrackerService CreateStatusTrackerServiceWithAutoDisable(int threshold = 3) => new(
             _serviceProvider,
-            _serviceProvider.GetRequiredService<IRedisSchedulerService>(),
-            _serviceProvider.GetRequiredService<IRedisStatsService>(),
+            _serviceProvider.GetRequiredService<ISchedulerStore>(),
+            _serviceProvider.GetRequiredService<IStatsStore>(),
             _serviceProvider.GetRequiredService<IAlertNotifier>(),
             _serviceProvider.GetRequiredService<IMessageConsumerTransport>(),
             Options.Create(new StatusTrackerOptions
@@ -1713,7 +1713,7 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
         await dbContext.ScheduledJobs.AddAsync(job);
         await dbContext.SaveChangesAsync();
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 

@@ -1,15 +1,15 @@
 using Milvasoft.Milvaion.Sdk.Models;
 
-namespace Milvaion.Application.Interfaces.Redis;
+namespace Milvaion.Application.Interfaces.Coordination;
 
 /// <summary>
-/// Redis-based worker tracking service for runtime state management.
+/// Worker tracking service for runtime state management.
 /// Handles worker registration, heartbeats, and capacity tracking.
 /// </summary>
-public interface IRedisWorkerService
+public interface IWorkerStore
 {
     /// <summary>
-    /// Registers or updates a worker in Redis.
+    /// Registers or updates a worker.
     /// </summary>
     Task<bool> RegisterWorkerAsync(WorkerDiscoveryRequest registration, CancellationToken cancellationToken = default);
 
@@ -28,12 +28,12 @@ public interface IRedisWorkerService
     Task<int> BulkUpdateHeartbeatsAsync(List<(string WorkerId, string InstanceId, int CurrentJobs, long MemoryBytes, double CpuUsagePercent, DateTime Timestamp)> updates, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets worker information by WorkerId from Redis.
+    /// Gets worker information by WorkerId.
     /// </summary>
     Task<CachedWorker> GetWorkerAsync(string workerId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets all active workers with their instances from Redis.
+    /// Gets all active workers with their instances.
     /// </summary>
     Task<List<CachedWorker>> GetAllWorkersAsync(CancellationToken cancellationToken = default);
 
@@ -83,7 +83,7 @@ public interface IRedisWorkerService
     Task<List<string>> DetectZombieWorkersAsync(TimeSpan threshold, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Removes worker from Redis (cleanup on graceful shutdown).
+    /// Removes worker (cleanup on graceful shutdown).
     /// </summary>
     Task<bool> RemoveWorkerAsync(string workerId, CancellationToken cancellationToken = default);
 

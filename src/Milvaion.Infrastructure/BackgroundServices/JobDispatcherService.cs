@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 using Milvaion.Application.Dtos.AlertingDtos;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Infrastructure.BackgroundServices.Base;
@@ -33,10 +33,10 @@ namespace Milvaion.Infrastructure.BackgroundServices;
 /// Initializes a new instance of the <see cref="JobDispatcherService"/> class.
 /// </remarks>
 public class JobDispatcherService(IServiceProvider serviceProvider,
-                                  IRedisSchedulerService redisScheduler,
-                                  IRedisLockService redisLock,
-                                  IRedisWorkerService redisWorkerService,
-                                  IRedisStatsService redisStatsService,
+                                  ISchedulerStore redisScheduler,
+                                  ILockService redisLock,
+                                  IWorkerStore redisWorkerService,
+                                  IStatsStore redisStatsService,
                                   IJobPublisher rabbitMQPublisher,
                                   IAlertNotifier alertNotifier,
                                   IOptions<JobDispatcherOptions> options,
@@ -46,10 +46,10 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                                   IMemoryStatsRegistry memoryStatsRegistry = null) : MemoryTrackedBackgroundService(loggerFactory, options.Value, memoryStatsRegistry)
 {
     private readonly IServiceProvider _serviceProvider = serviceProvider;
-    private readonly IRedisSchedulerService _redisScheduler = redisScheduler;
-    private readonly IRedisLockService _redisLock = redisLock;
-    private readonly IRedisWorkerService _redisWorkerService = redisWorkerService;
-    private readonly IRedisStatsService _redisStatsService = redisStatsService;
+    private readonly ISchedulerStore _redisScheduler = redisScheduler;
+    private readonly ILockService _redisLock = redisLock;
+    private readonly IWorkerStore _redisWorkerService = redisWorkerService;
+    private readonly IStatsStore _redisStatsService = redisStatsService;
     private readonly IJobPublisher _rabbitMQPublisher = rabbitMQPublisher;
     private readonly IAlertNotifier _alertNotifier = alertNotifier;
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<JobDispatcherService>();
@@ -1310,7 +1310,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             // Always release the lock when done (or on failure)
             await _redisLock.ReleaseNamedLockAsync(recoveryLockName, instanceId, cancellationToken);
 
-            var redisStatsService = _serviceProvider.GetRequiredService<IRedisStatsService>();
+            var redisStatsService = _serviceProvider.GetRequiredService<IStatsStore>();
 
             _ = Task.Run(async () =>
             {

@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Infrastructure.BackgroundServices.Base;
 using Milvaion.Infrastructure.Persistence;
@@ -35,8 +35,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 {
     private readonly IServiceProvider _serviceProvider = serviceProvider;
     private readonly IJobPublisher _rabbitMQPublisher = serviceProvider.GetRequiredService<IJobPublisher>();
-    private readonly IRedisSchedulerService _redisScheduler = serviceProvider.GetRequiredService<IRedisSchedulerService>();
-    private readonly IRedisStatsService _redisStatsService = serviceProvider.GetRequiredService<IRedisStatsService>();
+    private readonly ISchedulerStore _redisScheduler = serviceProvider.GetRequiredService<ISchedulerStore>();
+    private readonly IStatsStore _redisStatsService = serviceProvider.GetRequiredService<IStatsStore>();
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<WorkflowEngineService>();
     private readonly WorkflowEngineOptions _options = options.Value;
     private readonly BackgroundServiceMetrics _metrics = serviceProvider.GetRequiredService<BackgroundServiceMetrics>();
@@ -113,7 +113,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             try
             {
                 // One instance per pass: there is no claim on a pending step, so two engines would both publish it.
-                await _serviceProvider.GetRequiredService<IRedisLockService>().RunExclusiveAsync(_engineLockName, _instanceId, _engineLockTtl, async ct =>
+                await _serviceProvider.GetRequiredService<ILockService>().RunExclusiveAsync(_engineLockName, _instanceId, _engineLockTtl, async ct =>
                 {
                     await CheckCronWorkflowsAsync(ct);
                     await ProcessWorkflowRunsAsync(ct);

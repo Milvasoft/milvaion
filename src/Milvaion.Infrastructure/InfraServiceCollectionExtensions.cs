@@ -7,7 +7,7 @@ using Milvaion.Application;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Interfaces.RabbitMQ;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Aspects.UserActivityLogAspect;
 using Milvaion.Application.Utils.Extensions;
 using Milvaion.Domain;
@@ -408,11 +408,11 @@ public static class InfraServiceCollectionExtensions
 
         // Register Redis services as singletons (stateless, thread-safe)
         // Register Redis-based worker tracking service
-        services.AddSingleton<IRedisWorkerService, RedisWorkerService>();
-        services.AddSingleton<IRedisSchedulerService, RedisSchedulerService>();
-        services.AddSingleton<IRedisLockService, RedisLockService>();
-        services.AddSingleton<IRedisCancellationService, RedisCancellationService>();
-        services.AddSingleton<IRedisStatsService, RedisStatsService>();
+        services.AddSingleton<IWorkerStore, RedisWorkerService>();
+        services.AddSingleton<ISchedulerStore, RedisSchedulerService>();
+        services.AddSingleton<ILockService, RedisLockService>();
+        services.AddSingleton<ICancellationBus, RedisCancellationService>();
+        services.AddSingleton<IStatsStore, RedisStatsService>();
 
         return services;
     }

@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 using Milvaion.Application.Dtos.AlertingDtos;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Infrastructure.BackgroundServices.Base;
 using Milvaion.Infrastructure.Extensions;
@@ -24,7 +24,7 @@ namespace Milvaion.Infrastructure.BackgroundServices;
 /// Consumes worker registration and heartbeat messages from the message transport.
 /// Stores runtime state in Redis for high performance.
 /// </summary>
-public class WorkerAutoDiscoveryService(IRedisWorkerService redisWorkerService,
+public class WorkerAutoDiscoveryService(IWorkerStore redisWorkerService,
                                         IMessageConsumerTransport transport,
                                         IOptions<WorkerAutoDiscoveryOptions> options,
                                         IAlertNotifier alertNotifier,
@@ -33,7 +33,7 @@ public class WorkerAutoDiscoveryService(IRedisWorkerService redisWorkerService,
                                         BackgroundServiceMetrics metrics,
                                         IMemoryStatsRegistry memoryStatsRegistry = null) : MemoryTrackedBackgroundService(loggerFactory, options.Value, memoryStatsRegistry)
 {
-    private readonly IRedisWorkerService _redisWorkerService = redisWorkerService;
+    private readonly IWorkerStore _redisWorkerService = redisWorkerService;
     private readonly IMessageConsumerTransport _transport = transport;
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<WorkerAutoDiscoveryService>();
     private readonly WorkerAutoDiscoveryOptions _options = options.Value;
