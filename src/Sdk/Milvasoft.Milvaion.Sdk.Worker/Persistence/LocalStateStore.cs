@@ -2,6 +2,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Milvaion.Sdk.Utils;
+using Milvasoft.Milvaion.Sdk.Worker.Core;
 using System.Text.Json;
 
 namespace Milvasoft.Milvaion.Sdk.Worker.Persistence;
@@ -91,19 +92,6 @@ public class LocalStateStore : ILocalStateStore
             cmdStatus.CommandText = SqlQueries.CreateStatusUpdatesTable;
             await cmdStatus.ExecuteNonQueryAsync(cancellationToken);
 
-            // Stores created by an older SDK lack the RetryAfter column.
-            await using (var columnsCmd = connection.CreateCommand())
-            {
-                columnsCmd.CommandText = "SELECT COUNT(*) FROM pragma_table_info('StatusUpdates') WHERE name = 'RetryAfter';";
-
-                if (Convert.ToInt64(await columnsCmd.ExecuteScalarAsync(cancellationToken)) == 0)
-                {
-                    await using var alterCmd = connection.CreateCommand();
-                    alterCmd.CommandText = "ALTER TABLE StatusUpdates ADD COLUMN RetryAfter TEXT;";
-                    await alterCmd.ExecuteNonQueryAsync(cancellationToken);
-                }
-            }
-
             await using var cmdLogs = connection.CreateCommand();
             cmdLogs.CommandText = SqlQueries.CreateLogsTable;
             await cmdLogs.ExecuteNonQueryAsync(cancellationToken);
@@ -112,12 +100,30 @@ public class LocalStateStore : ILocalStateStore
             cmdMeta.CommandText = SqlQueries.CreateJobExecutionsTable;
             await cmdMeta.ExecuteNonQueryAsync(cancellationToken);
 
+            // Stores created by an older SDK lack these columns.
+            await AddColumnIfMissingAsync(connection, "StatusUpdates", "RetryAfter", "TEXT", cancellationToken);
+            await AddColumnIfMissingAsync(connection, "StatusUpdates", "Attempt", "INTEGER", cancellationToken);
+            await AddColumnIfMissingAsync(connection, "JobExecutions", "Attempt", "INTEGER NOT NULL DEFAULT 0", cancellationToken);
+
             _initialized = true;
         }
         finally
         {
             _lock.Release();
         }
+    }
+
+    private static async Task AddColumnIfMissingAsync(SqliteConnection connection, string table, string column, string type, CancellationToken cancellationToken)
+    {
+        await using var columnsCmd = connection.CreateCommand();
+        columnsCmd.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name = '{column}';";
+
+        if (Convert.ToInt64(await columnsCmd.ExecuteScalarAsync(cancellationToken)) > 0)
+            return;
+
+        await using var alterCmd = connection.CreateCommand();
+        alterCmd.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {type};";
+        await alterCmd.ExecuteNonQueryAsync(cancellationToken);
     }
 
     #region Status Updates
@@ -159,6 +165,7 @@ public class LocalStateStore : ILocalStateStore
             cmd.Parameters.AddWithValue("@Result", result ?? (object)DBNull.Value);
             cmd.Parameters.AddWithValue("@Exception", exception ?? (object)DBNull.Value);
             cmd.Parameters.AddWithValue("@RetryAfter", retryAfter?.ToUniversalTime().ToString("O") ?? (object)DBNull.Value);
+            cmd.Parameters.AddWithValue("@Attempt", OccurrenceAttempt.Current ?? (object)DBNull.Value);
             cmd.Parameters.AddWithValue("@CreatedAt", DateTime.UtcNow.ToString("O"));
 
             await cmd.ExecuteNonQueryAsync(cancellationToken);
@@ -210,7 +217,8 @@ public class LocalStateStore : ILocalStateStore
                 Exception = reader.IsDBNull(10) ? null : reader.GetString(10),
                 CreatedAt = DateTime.Parse(reader.GetString(11)),
                 RetryCount = reader.GetInt32(12),
-                RetryAfter = reader.IsDBNull(13) ? null : DateTime.Parse(reader.GetString(13), null, System.Globalization.DateTimeStyles.RoundtripKind)
+                RetryAfter = reader.IsDBNull(13) ? null : DateTime.Parse(reader.GetString(13), null, System.Globalization.DateTimeStyles.RoundtripKind),
+                Attempt = reader.IsDBNull(14) ? null : reader.GetInt32(14)
             });
         }
 
@@ -403,7 +411,7 @@ public class LocalStateStore : ILocalStateStore
     #region Job Execution Tracking
 
     /// <summary>
-    /// Record job execution start (for recovery scenarios).
+    /// Record the start of the current attempt of a job (for recovery scenarios).
     /// </summary>
     public async Task RecordJobStartAsync(Guid occurrenceId, Guid jobId, string jobType, string workerId, CancellationToken cancellationToken = default)
     {
@@ -422,6 +430,7 @@ public class LocalStateStore : ILocalStateStore
         cmd.Parameters.AddWithValue("@JobType", jobType);
         cmd.Parameters.AddWithValue("@WorkerId", workerId);
         cmd.Parameters.AddWithValue("@StartedAt", DateTime.UtcNow.ToString("O"));
+        cmd.Parameters.AddWithValue("@Attempt", OccurrenceAttempt.Current ?? 0);
         cmd.Parameters.AddWithValue("@LastHeartbeatAt", DateTime.UtcNow.ToString("O"));
 
         await cmd.ExecuteNonQueryAsync(cancellationToken);
@@ -465,6 +474,7 @@ public class LocalStateStore : ILocalStateStore
             cmd.Parameters.AddWithValue("@OccurrenceId", occurrenceId.ToString());
             cmd.Parameters.AddWithValue("@CompletedAt", DateTime.UtcNow.ToString("O"));
             cmd.Parameters.AddWithValue("@FinalStatus", (int)finalStatus);
+            cmd.Parameters.AddWithValue("@Attempt", OccurrenceAttempt.Current ?? 0);
 
             await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
@@ -485,7 +495,7 @@ public class LocalStateStore : ILocalStateStore
     }
 
     /// <summary>
-    /// Check if a job has been finalized (to prevent redelivery from re-executing).
+    /// Check if the current attempt of a job has been finalized, or a later one was started (to prevent redelivery from re-executing).
     /// </summary>
     public async Task<bool> IsJobFinalizedAsync(Guid occurrenceId, CancellationToken cancellationToken = default)
     {
@@ -500,6 +510,7 @@ public class LocalStateStore : ILocalStateStore
         cmd.CommandText = SqlQueries.IsJobFinalized;
 
         cmd.Parameters.AddWithValue("@OccurrenceId", occurrenceId.ToString());
+        cmd.Parameters.AddWithValue("@Attempt", OccurrenceAttempt.Current ?? 0);
 
         var result = await cmd.ExecuteScalarAsync(cancellationToken);
 
@@ -698,6 +709,7 @@ public class StoredStatusUpdate
     public DateTime CreatedAt { get; set; }
     public int RetryCount { get; set; }
     public DateTime? RetryAfter { get; set; }
+    public int? Attempt { get; set; }
 }
 
 /// <summary>
@@ -747,7 +759,8 @@ public static class SqlQueries
             LastRetryAt TEXT,
             IsSynced INTEGER DEFAULT 0,
             SyncedAt TEXT,
-            RetryAfter TEXT
+            RetryAfter TEXT,
+            Attempt INTEGER
         );
         CREATE INDEX IF NOT EXISTS idx_status_synced ON StatusUpdates(IsSynced, CreatedAt);
         CREATE INDEX IF NOT EXISTS idx_status_occurrence ON StatusUpdates(OccurrenceId);
@@ -784,7 +797,8 @@ public static class SqlQueries
             LastHeartbeatAt TEXT,
             CompletedAt TEXT,
             FinalStatus INTEGER,
-            IsFinalized INTEGER DEFAULT 0
+            IsFinalized INTEGER DEFAULT 0,
+            Attempt INTEGER NOT NULL DEFAULT 0
         );
         CREATE INDEX IF NOT EXISTS idx_executions_finalized ON JobExecutions(IsFinalized, StartedAt);
     ";
@@ -792,17 +806,17 @@ public static class SqlQueries
     public const string InsertStatusUpdate = @"
         INSERT INTO StatusUpdates (
             OccurrenceId, JobId, WorkerId, InstanceId, Status, StartTime, EndTime, 
-            DurationMs, Result, Exception, CreatedAt, RetryAfter
+            DurationMs, Result, Exception, CreatedAt, RetryAfter, Attempt
         ) VALUES (
             @OccurrenceId, @JobId, @WorkerId, @InstanceId, @Status, @StartTime, @EndTime,
-            @DurationMs, @Result, @Exception, @CreatedAt, @RetryAfter
+            @DurationMs, @Result, @Exception, @CreatedAt, @RetryAfter, @Attempt
         );
     ";
 
     public const string GetNotSyncedStatusUpdates = @"
             SELECT 
                 s.Id, s.OccurrenceId, s.JobId, s.WorkerId, s.InstanceId, s.Status, s.StartTime, s.EndTime,
-                s.DurationMs, s.Result, s.Exception, s.CreatedAt, s.RetryCount, s.RetryAfter
+                s.DurationMs, s.Result, s.Exception, s.CreatedAt, s.RetryCount, s.RetryAfter, s.Attempt
             FROM StatusUpdates s
             WHERE s.IsSynced = 0
             ORDER BY s.CreatedAt ASC, s.Id ASC
@@ -843,9 +857,9 @@ public static class SqlQueries
 
     public const string InsertJobExecution = @"
             INSERT OR REPLACE INTO JobExecutions (
-                OccurrenceId, JobId, JobType, WorkerId, StartedAt, LastHeartbeatAt
+                OccurrenceId, JobId, JobType, WorkerId, StartedAt, LastHeartbeatAt, Attempt
             ) VALUES (
-                @OccurrenceId, @JobId, @JobType, @WorkerId, @StartedAt, @LastHeartbeatAt
+                @OccurrenceId, @JobId, @JobType, @WorkerId, @StartedAt, @LastHeartbeatAt, @Attempt
             )
     ";
 
@@ -858,14 +872,14 @@ public static class SqlQueries
     public const string SetJobFinalized = @"
             UPDATE JobExecutions
             SET CompletedAt = @CompletedAt, FinalStatus = @FinalStatus, IsFinalized = 1
-            WHERE OccurrenceId = @OccurrenceId
+            WHERE OccurrenceId = @OccurrenceId AND Attempt = @Attempt
     ";
 
     public const string IsJobFinalized = @"
-            SELECT IsFinalized 
+            SELECT 1
             FROM JobExecutions 
             WHERE OccurrenceId = @OccurrenceId 
-            AND IsFinalized = 1
+            AND (Attempt > @Attempt OR (Attempt = @Attempt AND IsFinalized = 1))
             LIMIT 1
     ";
 }

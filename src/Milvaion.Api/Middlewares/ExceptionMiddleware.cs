@@ -131,6 +131,9 @@ public class ExceptionMiddleware(RequestDelegate next, ILoggerFactory loggerFact
         if (!_logger.IsEnabled(LogLevel.Error))
             return;
 
+        // The path of a webhook is its credential.
+        var path = context.Request.Path.StartsWithSegments(Services.Webhooks.WebhookService.Path) ? new PathString(Services.Webhooks.WebhookService.Path) : context.Request.Path;
+
         // The SignalR client sends its token in the query string.
         var queryString = new QueryBuilder(context.Request.Query.Where(q => !q.Key.Equals("access_token", StringComparison.OrdinalIgnoreCase))).ToQueryString().ToUriComponent();
 
@@ -143,7 +146,7 @@ public class ExceptionMiddleware(RequestDelegate next, ILoggerFactory loggerFact
                                     GlobalConstant.UrlStartSegment,
                                     context.Request.Host.ToUriComponent(),
                                     context.Request.PathBase.ToUriComponent(),
-                                    context.Request.Path.ToUriComponent(),
+                                    path.ToUriComponent(),
                                     queryString),
             QueryString = queryString
         };
@@ -154,7 +157,7 @@ public class ExceptionMiddleware(RequestDelegate next, ILoggerFactory loggerFact
                          LogLevel.Information.ToString(),
                          DateTimeOffset.UtcNow,
                          context.Request.Method,
-                         context.Request.Path,
+                         path,
                          requestInfo,
                          User.GetCurrentUser(context.RequestServices.GetService<IServiceProvider>()),
                          ex.ToJson());

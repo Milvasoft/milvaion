@@ -83,6 +83,33 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
     public string CronExpression { get; set; }
 
     /// <summary>
+    /// IANA time zone of the cron expression. Null means UTC.
+    /// </summary>
+    [MaxLength(64)]
+    public string TimeZoneId { get; set; } = ScheduledJob.DefaultTimeZoneId;
+
+    /// <summary>
+    /// What happens to a run that is due while as many runs as allowed are active.
+    /// </summary>
+    public WorkflowOverlapPolicy OverlapPolicy { get; set; }
+
+    /// <summary>
+    /// How many runs may be active at once. Null means one, unless <see cref="OverlapPolicy"/> allows any number.
+    /// </summary>
+    public int? MaxConcurrentRuns { get; set; }
+
+    /// <summary>
+    /// A run that has not finished this many seconds after it was due raises an alert. Null means no alert.
+    /// </summary>
+    public int? DeadlineSeconds { get; set; }
+
+    /// <summary>
+    /// Input of the runs the cron scheduler starts, as JSON. Null when they have none.
+    /// </summary>
+    [Column(TypeName = "jsonb")]
+    public string ScheduleInput { get; set; }
+
+    /// <summary>
     /// Timestamp of the last time the workflow was triggered by the cron scheduler.
     /// Used to calculate the next scheduled run.
     /// </summary>
@@ -95,6 +122,12 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
     [Required]
     [Column(TypeName = "jsonb")]
     public WorkflowDefinition Definition { get; set; } = new();
+
+    /// <summary>
+    /// Edited definition that is not published yet. Runs do not use it. Null when there is none.
+    /// </summary>
+    [Column(TypeName = "jsonb")]
+    public WorkflowDefinition DraftDefinition { get; set; }
 
     /// <summary>
     /// Workflow versions history (serialized workflow snapshots with steps).
@@ -140,10 +173,16 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
             TimeoutSeconds = w.TimeoutSeconds,
             Version = w.Version,
             CronExpression = w.CronExpression,
+            TimeZoneId = w.TimeZoneId,
+            OverlapPolicy = w.OverlapPolicy,
+            MaxConcurrentRuns = w.MaxConcurrentRuns,
+            DeadlineSeconds = w.DeadlineSeconds,
+            ScheduleInput = w.ScheduleInput,
             LastScheduledRunAt = w.LastScheduledRunAt,
             CreationDate = w.CreationDate,
             CreatorUserName = w.CreatorUserName,
             Definition = w.Definition,
+            DraftDefinition = w.DraftDefinition,
             Versions = w.Versions,
         };
 
@@ -161,6 +200,11 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
             TimeoutSeconds = w.TimeoutSeconds,
             Version = w.Version,
             CronExpression = w.CronExpression,
+            TimeZoneId = w.TimeZoneId,
+            OverlapPolicy = w.OverlapPolicy,
+            MaxConcurrentRuns = w.MaxConcurrentRuns,
+            DeadlineSeconds = w.DeadlineSeconds,
+            ScheduleInput = w.ScheduleInput,
             LastScheduledRunAt = w.LastScheduledRunAt,
             CreationDate = w.CreationDate,
             CreatorUserName = w.CreatorUserName,
@@ -172,6 +216,8 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
             Id = w.Id,
             ProjectId = w.ProjectId,
             CronExpression = w.CronExpression,
+            TimeZoneId = w.TimeZoneId,
+            ScheduleInput = w.ScheduleInput,
             LastScheduledRunAt = w.LastScheduledRunAt,
         };
     }

@@ -53,6 +53,11 @@ public record CreateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
             MaxRetryAfter = request.MaxRetryAfter,
             TimeoutSeconds = request.TimeoutSeconds,
             CronExpression = request.CronExpression,
+            TimeZoneId = string.IsNullOrWhiteSpace(request.TimeZoneId) ? ScheduledJob.DefaultTimeZoneId : request.TimeZoneId,
+            OverlapPolicy = request.OverlapPolicy,
+            MaxConcurrentRuns = request.MaxConcurrentRuns,
+            DeadlineSeconds = request.DeadlineSeconds,
+            ScheduleInput = request.ScheduleInput?.ToJsonString(),
             Version = 1,
             Definition = WorkflowDefinitionBuilder.Build(request.Steps, request.Edges, tempIdToRealId, request.InputSchema, request.Notes),
         };

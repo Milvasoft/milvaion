@@ -40,6 +40,11 @@ public class CronProjectorTests
     }
 
     [Fact]
+    public void GetNextOccurrence_ShouldUseTheTimeZoneOfTheWorkflow()
+        => CronProjector.GetNextOccurrence("0 0 9 * * *", new DateTime(2026, 12, 3, 0, 0, 0, DateTimeKind.Utc), _now, _pollingIntervalSeconds, "Europe/Istanbul")
+                        .Should().Be(new DateTime(2026, 12, 3, 6, 0, 0, DateTimeKind.Utc));
+
+    [Fact]
     public void GetNextOccurrence_ShouldRollOverTheYearAndHonourLeapDays()
     {
         var newYear = CronProjector.GetNextOccurrence("0 0 0 1 1 *", new DateTime(2026, 12, 31, 23, 59, 59, DateTimeKind.Utc), _now, _pollingIntervalSeconds);

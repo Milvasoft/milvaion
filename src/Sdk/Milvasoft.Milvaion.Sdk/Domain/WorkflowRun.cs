@@ -71,6 +71,22 @@ public class WorkflowRun : CreationAuditableEntity<Guid>, IProjectScoped
     public string TriggerReason { get; set; }
 
     /// <summary>
+    /// Input of the run, as JSON. Expressions read it as <c>input</c>. Null when the run has none.
+    /// </summary>
+    [Column(TypeName = "jsonb")]
+    public string Input { get; set; }
+
+    /// <summary>
+    /// The run this one repeats. Null for a run that is not a rerun.
+    /// </summary>
+    public Guid? RerunOfRunId { get; set; }
+
+    /// <summary>
+    /// When the alert about the missed deadline was raised. See <see cref="Workflow.DeadlineSeconds"/>.
+    /// </summary>
+    public DateTime? DeadlineAlertedAt { get; set; }
+
+    /// <summary>
     /// Error message if the workflow failed.
     /// </summary>
     public string Error { get; set; }
@@ -117,6 +133,7 @@ public class WorkflowRun : CreationAuditableEntity<Guid>, IProjectScoped
             EndTime = r.EndTime,
             DurationMs = r.DurationMs,
             TriggerReason = r.TriggerReason,
+            RerunOfRunId = r.RerunOfRunId,
             CreatedAt = r.CreatedAt,
         };
     }

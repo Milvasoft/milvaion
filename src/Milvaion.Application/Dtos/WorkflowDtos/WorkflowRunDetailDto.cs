@@ -1,4 +1,5 @@
 using Milvasoft.Attributes.Annotations;
+using System.Text.Json.Nodes;
 
 namespace Milvaion.Application.Dtos.WorkflowDtos;
 
@@ -60,6 +61,16 @@ public class WorkflowRunDetailDto : MilvaionBaseDto<Guid>
     public DateTime? ScheduledAt { get; set; }
 
     /// <summary>
+    /// Input of the run; null when it has none.
+    /// </summary>
+    public JsonNode Input { get; set; }
+
+    /// <summary>
+    /// The run this one repeats.
+    /// </summary>
+    public Guid? RerunOfRunId { get; set; }
+
+    /// <summary>
     /// Error message.
     /// </summary>
     public string Error { get; set; }
@@ -78,6 +89,11 @@ public class WorkflowRunDetailDto : MilvaionBaseDto<Guid>
     /// Workflow edges (for DAG visualization).
     /// </summary>
     public List<WorkflowEdgeDto> Edges { get; set; } = [];
+
+    /// <summary>
+    /// Notes on the canvas of the run's version.
+    /// </summary>
+    public JsonArray Notes { get; set; }
 }
 
 /// <summary>
@@ -154,6 +170,16 @@ public class WorkflowStepRunDto
     /// Retry count.
     /// </summary>
     public int RetryCount { get; set; }
+
+    /// <summary>
+    /// Output port a node without a job (Condition, Switch, Merge, Delay) took. Such a node has no occurrence.
+    /// </summary>
+    public string Port { get; set; }
+
+    /// <summary>
+    /// The occurrence whose result this step of a rerun keeps.
+    /// </summary>
+    public Guid? ReusedFromOccurrenceId { get; set; }
 
     /// <summary>
     /// Dependencies (step IDs).

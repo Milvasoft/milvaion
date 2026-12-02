@@ -87,7 +87,20 @@ When creating or editing a workflow, the following settings are available:
 | **Failure Strategy** | How the engine handles step failures (see below) |
 | **Max Step Retries** | Number of times the engine runs a failed step again before its failure counts, with either failure strategy |
 | **Max Retry-After** | Number of times a step may be rerun at the time its job asked for (see [Retry at a Specific Time](#retry-at-a-specific-time)). Default 10. Not counted against Max Step Retries. |
+| **Time Zone** | IANA time zone of the cron expression, for example `Europe/Istanbul`. Default UTC. |
+| **Schedule Input** | The [input](#run-input) of scheduled runs |
+| **Overlap Policy** | What happens to a run that is due while as many runs as allowed are active (see [Overlapping Runs](#overlapping-runs)). Default `Allow`. |
+| **Max Concurrent Runs** | How many runs may be active at once, with `Skip` and `Queue`. Empty = 1 |
+| **Deadline (seconds)** | A run that has not finished this long after it was due raises the alert `WorkflowDeadlineMissed`, once. The run goes on. |
 | **Timeout (seconds)** | Maximum total duration. The run is cancelled if exceeded. `null` = no timeout. |
+
+### Overlapping Runs
+
+| Policy | Behavior when the limit is reached |
+|--------|-----------------------------------|
+| `Allow` | Runs overlap freely. There is no limit. |
+| `Skip` | The run does not start. A manual, MCP or webhook trigger is rejected; a scheduled run appears in the history as `Cancelled` with the reason. |
+| `Queue` | The run stays `Pending` and starts when another one has finished, in the order the runs were due. |
 
 ### Failure Strategies
 
@@ -117,6 +130,18 @@ Each Task step has the following configuration:
 | **Input** | Job data of this step, merged over the job's own data (see [Step Keys and Input](#step-keys-and-input)) |
 
 Condition steps additionally have a **Condition Expression** field (see [Condition Nodes](#condition-nodes)).
+
+---
+
+## Run Input
+
+A run can have an **input**: JSON that is passed when it is triggered and that expressions read as `input`. It is stored with the run.
+
+The workflow's `inputSchema` is a JSON Schema the input must match. Supported keywords: `type`, `properties`, `required`, `additionalProperties`, `items`, `enum`, `const`, `pattern`, `minLength`, `maxLength`, `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `minItems`, `maxItems`, `uniqueItems`, `minProperties`, `maxProperties`, and annotations such as `title` and `default` (which is not applied). Any other keyword is rejected on save. Without a schema every JSON value is accepted.
+
+- **Manual trigger and MCP:** `input` of the trigger request, also with `executeAt`.
+- **Cron schedule:** the workflow's `scheduleInput`. It is checked when the schedule, its input or the schema is saved.
+- An input that does not match is rejected; the message names the fields, never the values. The largest input is 256 KB. A missing input counts as `{}` for the check.
 
 ---
 
@@ -325,11 +350,12 @@ Content-Type: application/json
 {
   "workflowId": "0195f0c2-...",
   "reason": "Publish post 42",
+  "input": { "postId": 42 },
   "stepJobData": { "<stepId>": "{\"postId\": 42}" }
 }
 ```
 
-`stepJobData` is optional: per-step job data for this run, merged on top of the job's and the step's own data. It is applied after the step's input. Each value must be a JSON object; anything else is rejected, and fails the step if an older run still holds it.
+`input` is the [run input](#run-input). `stepJobData` is optional: per-step job data for this run, merged on top of the job's and the step's own data. It is applied after the step's input. Each value must be a JSON object; anything else is rejected, and fails the step if an older run still holds it.
 
 ### Scheduled Run (Once, at a Given Time)
 
@@ -359,6 +385,54 @@ The response carries the run id and `scheduledAt`. Until its time the run stays 
 
 `executeAt` more than 5 minutes in the past is rejected. Over MCP, `trigger_workflow` takes `executeAt` and `stepJobData`, and `reschedule_workflow_run` moves a scheduled run.
 
+### Webhook
+
+A webhook trigger starts a workflow with `POST /hooks/{token}`; the JSON body is the run's input. The token is the credential and decides the project. It is shown once, when the trigger is created or rotated; only its SHA-256 is stored.
+
+| Request under `/api/v1/workflows/workflow` | Permission |
+|--------------------------------------------|------------|
+| `GET triggers?workflowId=` | Detail |
+| `POST triggers` `{ workflowId, name, secretName, responseTimeoutSeconds, rateLimitPerMinute }`, returns `{ id, token, path }` | Update and Trigger |
+| `PUT triggers` `{ triggerId, name, isEnabled, secretName, responseTimeoutSeconds, rateLimitPerMinute }`, each as `{ value, isUpdated }` | Update and Trigger |
+| `POST triggers/rotate` `{ triggerId }`, returns `{ id, token, path }`. The old token stops working right away | Update and Trigger |
+| `DELETE triggers?triggerId=` | Update |
+
+**Signature.** With `secretName` (a database secret of the project) every request must be signed:
+
+- `X-Milvaion-Timestamp`: Unix time in seconds, at most 5 minutes from now.
+- `X-Milvaion-Signature`: `sha256=` and the hex HMAC-SHA256 of `{timestamp}.{body}`.
+
+A signed request is accepted once. One that started no run may be sent again.
+
+**Answer.** `202` with `{ runId, status }`. With `responseTimeoutSeconds` (1 to 60) the request waits for the run: if it finishes in time the answer is `200` with `{ runId, status, results }`, where `results` has the results of the completed Task steps that no other step follows, by step key. `status` may be `Failed`.
+
+| Status | Meaning |
+|--------|---------|
+| `400` | The body is not valid JSON. |
+| `401` | The signature is missing or wrong, or the timestamp is too old. |
+| `404` | Unknown or disabled token, or the project is archived. |
+| `409` | The signed request was already accepted. |
+| `413` | The body is larger than `MilvaionConfig:Webhooks:MaxBodyBytes` (256 KB). |
+| `415` | The body is not `application/json`. |
+| `422` | The run was not created: the input does not match the schema, the workflow is not active, or its overlap policy is Skip. |
+| `429` | More than `rateLimitPerMinute` (60) requests of the trigger, or `MilvaionConfig:RateLimiting:WebhookPermitPerMinute` (600) of the client address, in a minute. Each API instance counts on its own. |
+| `503` | The secret cannot be read. |
+
+An empty body counts as `{}`. At most `MilvaionConfig:Webhooks:MaxWaitingRequests` (50) requests wait at a time; above it the answer is `202`. The API writes no tokens, bodies or signatures to its logs and traces. A reverse proxy writes the path, and so the token, to its access log: turn that off for `/hooks/`.
+
+### Rerun
+
+`POST /api/v1/workflows/runs/rerun` (Trigger permission; MCP tool `rerun_workflow_run`) runs a finished run again as a new run with the same input and `stepJobData`.
+
+| Field | Meaning |
+|-------|---------|
+| `runId` | The finished run. |
+| `fromStepId` | Step to start again from. Completed and skipped steps keep their result unless they depend on this step or on one that did not complete. Without it every step runs. |
+| `useOriginalVersion` | `true` uses the workflow version of the run, `false` the published one. Default: `true` with `fromStepId`, otherwise `false`. |
+| `reason` | Trigger reason. |
+
+Kept steps are copied into the new run with their times, so a Delay after a kept step may already be over. Their `reusedFromOccurrenceId` is the occurrence that ran; the new run's `rerunOfRunId` is the run it repeats. The workflow must be active, the input must match the schema of the version that is used, and the overlap policy applies.
+
 ### Workflow List
 
 The list shows the last 20 runs of each workflow as a strip, the newest on the right, the average duration of the completed ones among them, and when the workflow runs next: the earlier of its schedule and a run triggered for later. Schedules are looked up 30 days ahead.
@@ -368,7 +442,7 @@ The list shows the last 20 runs of each workflow as a strip, the newest on the r
 Set a **Cron Expression** on the workflow. The engine automatically triggers the workflow when the cron schedule fires:
 
 ```
-0 0 9 * * *       → Every day at 09:00 UTC
+0 0 9 * * *       → Every day at 09:00 in the workflow's time zone
 0 */30 * * * *    → Every 30 minutes
 0 0 0 * * MON     → Every Monday at midnight
 ```
@@ -461,7 +535,19 @@ A save that changes the steps, the edges, the name, the cron expression, the fai
 
 A run executes the steps and edges of the workflow version that was current when it was triggered. Failure strategy, retry limits and timeout are read from the workflow as it is now, so changing them also affects runs in progress.
 
-Steps and edges cannot be changed while the workflow has a `Pending` or `Running` run, including one scheduled for later. The other settings can.
+Steps and edges can be changed at any time. Runs that are pending or running, including one scheduled for later, keep their version.
+
+### Draft and Publish
+
+| Request (permission) | What it does |
+|----------------------|--------------|
+| `PUT /api/v1/workflows/workflow` with `publish: false` (Update) | Saves steps, edges, `inputSchema` and notes as a draft. A draft may be incomplete: only names, temp ids and cycles are checked. Other fields, such as the schedule, take effect right away. Without `publish`, or with `true`, the definition takes effect for new runs; a draft stays as it is. |
+| `POST /api/v1/workflows/workflow/publish` `{ workflowId }` (Update) | Checks the draft like a save and makes it the published version. A draft that equals the published definition makes no version. |
+| `DELETE /api/v1/workflows/workflow/draft?workflowId=` (Update) | Throws the draft away. |
+| `POST /api/v1/workflows/workflow/restore` `{ workflowId, version }` (Update) | Copies the definition of an earlier version into the draft, replacing it. Settings stay. |
+| `GET /api/v1/workflows/workflow/diff?workflowId=&from=&to=` (Detail) | Settings, steps and edges that differ. `from` and `to` are a version number, `published` (default of `from`) or `draft` (default of `to`). |
+
+The published version is the workflow's `version`. The draft is in the `draft` field of the workflow detail, and `hasDraft` of the list says whether there is one.
 
 ---
 
@@ -471,7 +557,6 @@ Steps and edges cannot be changed while the workflow has a `Pending` or `Running
 |------------|--------|
 | **No cycles** | The DAG must be acyclic. The builder refuses a connection that would make a loop, and the API rejects a definition that has one. |
 | **Delay (seconds) of a step** | Only Task steps have it. Use a Delay node in front of other nodes. |
-| **Parallel scaling** | All runs for a workflow execute concurrently — there is no built-in workflow-level concurrency limit. |
 | **Result size** | Step results are stored in PostgreSQL as plain JSON strings. Very large results (> a few MB) may impact performance. |
 
 ---
