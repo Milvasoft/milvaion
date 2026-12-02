@@ -1256,4 +1256,16 @@ Maksimum dosya boyutu:
   <data name="Global.NotificationChannel" xml:space="preserve">
     <value>Bildirim kanalı</value>
   </data>
+  <data name="TestNotificationChannel" xml:space="preserve">
+    <value>Bildirim kanalı testi</value>
+  </data>
+  <data name="NotificationChannelTest.Sent" xml:space="preserve">
+    <value>Test mesajı gönderildi.</value>
+  </data>
+  <data name="NotificationChannelTest.Failed" xml:space="preserve">
+    <value>Test mesajı gönderilemedi. Ayarları ve sunucunun adrese erişebildiğini kontrol edin.</value>
+  </data>
+  <data name="NotificationChannelTest.SettingsUnreadable" xml:space="preserve">
+    <value>Kayıtlı ayarlar yapılandırılmış anahtarlarla çözülemiyor. Kanalı yeniden kaydedin.</value>
+  </data>
 </root>

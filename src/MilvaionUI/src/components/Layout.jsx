@@ -253,6 +253,12 @@ const { title: brandingTitle } = useBranding()
                       <span>Settings</span>
                     </Link>
                   </li>
+                  <li className={isActive('/notification-channels') ? 'active' : ''}>
+                    <Link to="/notification-channels">
+                      <Icon name="campaign" size={18} />
+                      <span>Notification Channels</span>
+                    </Link>
+                  </li>
                 </ul>
               )}
             </li>

@@ -44,6 +44,13 @@ public class NotificationChannelsController(IMediator mediator) : ControllerBase
     public Task<Response<Guid>> UpdateNotificationChannelAsync(UpdateNotificationChannelCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
+    /// Sends a test message through a saved channel. Returns a fixed outcome, never what the other side answered.
+    /// </summary>
+    [Auth(PermissionCatalog.NotificationChannelManagement.Update)]
+    [HttpPost("channel/test")]
+    public Task<Response<NotificationChannelTestResultDto>> TestNotificationChannelAsync(TestNotificationChannelCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
     /// Deletes a channel.
     /// </summary>
     [Auth(PermissionCatalog.NotificationChannelManagement.Delete)]

@@ -109,6 +109,7 @@ Channels can also be added in the panel, under **Admin → Notification Channels
 - The channels in the configuration file keep working as described below. A panel channel cannot use one of their names (`Email`, `Slack`, `Teams`, `GoogleChat`, `Crewhall`, `InternalNotification`).
 - Alert rules pick panel channels by name on the **Settings** page. A rule that names a deleted or renamed channel skips it.
 - The server needs the encryption key of [database secrets](./30-secret-references.md). Webhook addresses, passwords, tokens and keys are stored encrypted and never shown again; leave a field empty to keep the stored value. The SMTP password and the Notifike key have to be entered again when their server changes.
+- **Send test message** sends a fixed text through a saved channel, enabled or not. It needs the update permission, times out after 15 seconds, does not follow redirects and reports only whether it worked.
 - A panel channel sends in every environment while it is enabled; `SendOnlyInProduction` does not apply to it.
 - A channel can be limited to one project. It then carries only messages that belong to that project, and alert rules cannot pick it, because they apply to the whole installation.
 - Managing channels needs the `NotificationChannelManagement` permissions. Api keys are refused.

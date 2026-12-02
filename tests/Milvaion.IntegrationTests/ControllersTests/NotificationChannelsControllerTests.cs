@@ -94,6 +94,47 @@ public class NotificationChannelsControllerTests(CustomWebApplicationFactory fac
         (await client.DeleteAsync($"{_baseUrl}/channel?channelId={Guid.NewGuid()}")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    [Fact]
+    public async Task Test_OfDisabledChannel_ShouldSendWithoutEchoingTheAnswer()
+    {
+        var admin = await ArrangeAsync();
+        var id = await CreateAsync(admin, Channel(enabled: false));
+
+        var body = await TestAsync(admin, id);
+
+        body.Should().Contain("\"Sent\"").And.NotContain("top-secret").And.NotContain(_key);
+        _server.LogEntries.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(500)]
+    [InlineData(302)]
+    public async Task Test_ThatFails_ShouldReturnAFixedOutcome(int status)
+    {
+        var admin = await ArrangeAsync();
+
+        _server.Given(Request.Create().WithPath("/other").UsingPost())
+               .RespondWith(WireResponse.Create().WithStatusCode(status).WithHeader("Location", $"{_server.Url}/hook").WithBody("top-secret-answer"));
+
+        var body = await TestAsync(admin, await CreateAsync(admin, Channel(path: "other")));
+
+        // One request: a redirect is not followed.
+        body.Should().Contain("\"Failed\"").And.NotContain("top-secret");
+        _server.LogEntries.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Test_WithoutPermission_ShouldBeForbidden()
+    {
+        await SeedUserWithPermissionsAsync("channeltester", permissions: PermissionCatalog.NotificationChannelManagement.List);
+        var client = await _factory.CreateClient().LoginAsync("channeltester");
+
+        (await client.PostAsJsonAsync($"{_baseUrl}/channel/test", new { channelId = Guid.NewGuid() })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    private static async Task<string> TestAsync(HttpClient client, Guid id)
+        => await (await client.PostAsJsonAsync($"{_baseUrl}/channel/test", new { channelId = id })).Content.ReadAsStringAsync();
+
     private async Task<HttpClient> ArrangeAsync()
     {
         await SeedRootUserAndSuperAdminRoleAsync();

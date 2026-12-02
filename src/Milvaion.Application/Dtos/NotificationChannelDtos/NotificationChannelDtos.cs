@@ -17,6 +17,21 @@ public class NotificationChannelListDto
 }
 
 /// <summary>
+/// Result of a test message. Holds nothing the other side answered.
+/// </summary>
+public class NotificationChannelTestResultDto
+{
+    /// <summary>True when the message was accepted.</summary>
+    public bool Success { get; set; }
+
+    /// <summary>Sent, Failed or SettingsUnreadable.</summary>
+    public string Outcome { get; set; }
+
+    /// <summary>The outcome in words.</summary>
+    public string Message { get; set; }
+}
+
+/// <summary>
 /// A panel channel without its secrets.
 /// </summary>
 public class NotificationChannelDto

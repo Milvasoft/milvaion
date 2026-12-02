@@ -1256,4 +1256,16 @@ Maximum file size:
   <data name="Global.NotificationChannel" xml:space="preserve">
     <value>Notification channel</value>
   </data>
+  <data name="TestNotificationChannel" xml:space="preserve">
+    <value>Notification channel test</value>
+  </data>
+  <data name="NotificationChannelTest.Sent" xml:space="preserve">
+    <value>The test message was sent.</value>
+  </data>
+  <data name="NotificationChannelTest.Failed" xml:space="preserve">
+    <value>The test message could not be sent. Check the settings and that the server can reach the address.</value>
+  </data>
+  <data name="NotificationChannelTest.SettingsUnreadable" xml:space="preserve">
+    <value>The stored settings cannot be decrypted with the configured keys. Save the channel again.</value>
+  </data>
 </root>

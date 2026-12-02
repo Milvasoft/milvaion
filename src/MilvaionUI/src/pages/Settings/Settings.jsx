@@ -18,7 +18,7 @@ function humanize(name) {
 
 /**
  * Application settings: branding text and per-notification routing. The logo and favicon are
- * static files and not managed here. Channel availability is read-only (from appsettings).
+ * static files and not managed here. Channel availability is read-only here: it comes from the configuration file and the Notification Channels page.
  */
 function Settings() {
   const { refresh: refreshBranding } = useBranding()
@@ -167,7 +167,7 @@ function Settings() {
 
           {open.notifications && (
             <div className="settings-card-body">
-              {/* Channel status (read-only, from appsettings) */}
+              {/* Channel status (read-only) */}
               <div className="settings-channels" role="list" aria-label="Channel status">
                 {channels.map(ch => (
                   <span key={ch.name} role="listitem" className={'settings-channel ' + (ch.enabled ? 'is-on' : 'is-off')}
@@ -177,7 +177,7 @@ function Settings() {
                   </span>
                 ))}
               </div>
-              <p className="settings-hint">Channel availability is configured in appsettings and shown here for reference. Routing an alert to a channel that is off will not deliver until that channel is enabled.</p>
+              <p className="settings-hint">Channels come from the configuration file and the Notification Channels page and are shown here for reference. Dashboard notifications are always on. Routing an alert to a channel that is off will not deliver until that channel is enabled.</p>
 
               {/* Per-alert rules - name on top, channels below, uniform for every alert. */}
               <div className="settings-notif-list">
@@ -200,7 +200,7 @@ function Settings() {
                             className={'settings-chip' + (active ? ' is-active' : '') + (off ? ' is-muted' : '')}
                             onClick={() => toggleChannel(n.alertType, c)}
                             disabled={!n.enabled || loading || saving}
-                            title={off ? `${c} is not enabled in configuration` : c}>
+                            title={off ? `${c} is not enabled` : c}>
                             {active && <Icon name="check" size={14} />}
                             {c}
                           </button>

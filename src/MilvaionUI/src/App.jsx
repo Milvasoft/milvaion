@@ -41,6 +41,7 @@ const Tags = lazy(() => import('./pages/Tags'))
 const CalendarList = lazy(() => import('./pages/Calendars/CalendarList'))
 const SecretList = lazy(() => import('./pages/Secrets/SecretList'))
 const IdentityProviderList = lazy(() => import('./pages/IdentityProviders/IdentityProviderList'))
+const NotificationChannelList = lazy(() => import('./pages/NotificationChannels/NotificationChannelList'))
 const TopSlowJobsReport = lazy(() => import('./pages/Reports/TopSlowJobsReport'))
 const UpcomingExecutions = lazy(() => import('./pages/UpcomingExecutions/UpcomingExecutions'))
 const UserList = lazy(() => import('./pages/UserManagement/UserList'))
@@ -111,6 +112,7 @@ function App() {
                       <Route path="/api-keys" element={<ApiKeyList />} />
                       <Route path="/activity-logs" element={<ActivityLogList />} />
                       <Route path="/identity-providers" element={<IdentityProviderList />} />
+                      <Route path="/notification-channels" element={<NotificationChannelList />} />
                       <Route path="/profile" element={<Profile />} />
                       <Route path="/workflows" element={<WorkflowList />} />
                       <Route path="/workflows/new" element={<WorkflowForm />} />
