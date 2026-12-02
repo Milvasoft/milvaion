@@ -214,10 +214,11 @@ public class NotificationChannelTests
     public async Task AlertNotifier_ShouldUsePanelChannelsAndAlwaysThePanel()
     {
         var panelChannel = new Mock<INotificationChannel>();
+        panelChannel.Setup(c => c.Name).Returns("ops");
         panelChannel.Setup(c => c.SendAsync(It.IsAny<NotificationMessage>(), It.IsAny<CancellationToken>())).ReturnsAsync(ChannelResult.Successful("ops"));
 
         var registry = new Mock<INotificationChannelRegistry>();
-        registry.Setup(r => r.FindAsync("ops", null, It.IsAny<CancellationToken>())).ReturnsAsync(panelChannel.Object);
+        registry.Setup(r => r.GetForAlertAsync(It.Is<IReadOnlyCollection<string>>(n => n.Contains("ops") && n.Contains("missing")), null, It.IsAny<CancellationToken>())).ReturnsAsync([panelChannel.Object]);
 
         var panel = new Mock<IAlertChannel>();
         panel.Setup(c => c.ChannelName).Returns(nameof(AlertChannelType.InternalNotification));

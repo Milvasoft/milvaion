@@ -474,6 +474,9 @@ public class WorkerAutoDiscoveryService(IRedisWorkerService redisWorkerService,
                                     Source = nameof(WorkerAutoDiscoveryService),
                                     ThreadKey = $"worker-disconnected-{deadInstance.InstanceId}",
                                     ActionLink = "/workers",
+
+                                    // Workers do not declare a project yet; they all belong to the Default one.
+                                    ProjectId = ProjectDefaults.DefaultProjectId,
                                     AdditionalData = new
                                     {
                                         worker.WorkerId,

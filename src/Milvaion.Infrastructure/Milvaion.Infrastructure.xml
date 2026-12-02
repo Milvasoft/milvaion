@@ -734,7 +734,7 @@
             Represents a failed occurrence for alert notification.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.StatusTrackerService.FailedOccurrenceInfo.#ctor(System.Guid,System.String,System.Guid,System.String)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.StatusTrackerService.FailedOccurrenceInfo.#ctor(System.Int32,System.Guid,System.String,System.Guid,System.String)">
             <summary>
             Represents a failed occurrence for alert notification.
             </summary>
@@ -1971,7 +1971,12 @@
             The routes of the alert plus the panel, which shows every enabled alert.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Alerting.AlertNotifier.SendToPanelChannelAsync(System.String,Milvaion.Domain.Enums.AlertType,Milvaion.Application.Dtos.AlertingDtos.AlertPayload,System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.Services.Alerting.AlertNotifier.GetPanelChannelsAsync(System.Collections.Generic.List{System.String},System.Nullable{System.Int32},System.Threading.CancellationToken)">
+            <summary>
+            The panel channels for the alert. Without the database the others still deliver.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Alerting.AlertNotifier.SendToPanelChannelAsync(Milvaion.Application.Interfaces.INotificationChannel,Milvaion.Domain.Enums.AlertType,Milvaion.Application.Dtos.AlertingDtos.AlertPayload,System.Threading.CancellationToken)">
             <summary>
             Sends through a channel added in the panel.
             </summary>
@@ -3079,6 +3084,9 @@
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry.FindAsync(System.String,System.Nullable{System.Int32},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry.GetForAlertAsync(System.Collections.Generic.IReadOnlyCollection{System.String},System.Nullable{System.Int32},System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Notifications.NotificationChannelRegistry.LoadAsync(System.Threading.CancellationToken)">

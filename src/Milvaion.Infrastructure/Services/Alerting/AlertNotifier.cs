@@ -39,7 +39,8 @@ public class AlertNotifier(IOptions<AlertingOptions> options,
 
         var routes = GetDeliveryRoutes(alertType);
 
-        if (routes.Count == 0)
+        // Channels of a project get every enabled alert of it, also without a route.
+        if (routes.Count == 0 && payload.ProjectId is null)
             return AlertResult.Skipped($"No routes configured for alert type '{alertType}'");
 
         // Build full action URL if relative path is provided
@@ -61,15 +62,15 @@ public class AlertNotifier(IOptions<AlertingOptions> options,
                 {
                     tasks.Add(SendToChannelWithTimeoutAsync(channel, alertType, payload, timeoutCts.Token));
                 }
-                else if (_channelRegistry is not null)
-                {
-                    tasks.Add(SendToPanelChannelAsync(route, alertType, payload, timeoutCts.Token));
-                }
-                else
-                {
-                    channelResults.Add(ChannelResult.Skipped(route, $"Channel '{route}' not registered"));
-                }
             }
+
+            var otherRoutes = routes.Where(route => !_channelMap.ContainsKey(route)).ToList();
+            var panelChannels = await GetPanelChannelsAsync(otherRoutes, payload.ProjectId, timeoutCts.Token).ConfigureAwait(false);
+
+            tasks.AddRange(panelChannels.Select(channel => SendToPanelChannelAsync(channel, alertType, payload, timeoutCts.Token)));
+
+            channelResults.AddRange(otherRoutes.Where(route => !panelChannels.Any(channel => string.Equals(channel.Name, route, StringComparison.OrdinalIgnoreCase)))
+                                               .Select(route => ChannelResult.Skipped(route, $"Channel '{route}' not registered")));
 
             if (tasks.Count > 0)
             {
@@ -97,7 +98,7 @@ public class AlertNotifier(IOptions<AlertingOptions> options,
 
         var routes = GetDeliveryRoutes(alertType);
 
-        if (routes.Count == 0)
+        if (routes.Count == 0 && payload.ProjectId is null)
             return;
 
         // Fire and forget - spawn task without awaiting
@@ -171,17 +172,31 @@ public class AlertNotifier(IOptions<AlertingOptions> options,
     }
 
     /// <summary>
+    /// The panel channels for the alert. Without the database the others still deliver.
+    /// </summary>
+    private async Task<IReadOnlyList<INotificationChannel>> GetPanelChannelsAsync(List<string> names, int? projectId, CancellationToken cancellationToken)
+    {
+        if (_channelRegistry is null || (names.Count == 0 && projectId is null))
+            return [];
+
+        try
+        {
+            return await _channelRegistry.GetForAlertAsync(names, projectId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Value.Warning(ex, "Failed to read the notification channels: {Message}", ex.Message);
+            return [];
+        }
+    }
+
+    /// <summary>
     /// Sends through a channel added in the panel.
     /// </summary>
-    private async Task<ChannelResult> SendToPanelChannelAsync(string route, AlertType alertType, AlertPayload payload, CancellationToken cancellationToken)
+    private async Task<ChannelResult> SendToPanelChannelAsync(INotificationChannel channel, AlertType alertType, AlertPayload payload, CancellationToken cancellationToken)
     {
         try
         {
-            var channel = await _channelRegistry.FindAsync(route, payload.ProjectId, cancellationToken).ConfigureAwait(false);
-
-            if (channel is null)
-                return ChannelResult.Skipped(route, $"Channel '{route}' not registered");
-
             return await channel.SendAsync(new NotificationMessage
             {
                 Title = payload.Title ?? alertType.ToString(),
@@ -196,8 +211,8 @@ public class AlertNotifier(IOptions<AlertingOptions> options,
         }
         catch (Exception ex)
         {
-            _logger.Value.Warning(ex, "Failed to send alert through channel {ChannelName}: {Message}", route, ex.Message);
-            return ChannelResult.Failed(route, ex.Message, ex);
+            _logger.Value.Warning(ex, "Failed to send alert through channel {ChannelName}: {Message}", channel.Name, ex.Message);
+            return ChannelResult.Failed(channel.Name, ex.Message, ex);
         }
     }
 

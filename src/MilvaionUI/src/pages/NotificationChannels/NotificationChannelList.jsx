@@ -375,7 +375,7 @@ function NotificationChannelList() {
                   {(canManageAll || formData.projectId === null) && <option value="">All projects</option>}
                   {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
                 </Select>
-                <span className="field-hint">A channel of one project carries only that project&apos;s messages, and alert rules cannot pick it. Fixed after creation.</span>
+                <span className="field-hint">A channel of one project gets every enabled alert of that project and nothing else. Alert rules cannot pick it. Fixed after creation.</span>
               </div>
 
               <div className="form-group">

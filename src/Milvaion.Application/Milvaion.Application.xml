@@ -12860,6 +12860,12 @@
             no enabled one that carries the messages of <paramref name="projectId"/>.
             </summary>
         </member>
+        <member name="M:Milvaion.Application.Interfaces.INotificationChannelRegistry.GetForAlertAsync(System.Collections.Generic.IReadOnlyCollection{System.String},System.Nullable{System.Int32},System.Threading.CancellationToken)">
+            <summary>
+            Returns the panel channels an alert of <paramref name="projectId"/> goes to: those of <paramref name="names"/> that
+            carry it, and every enabled channel of that project. Each channel appears once.
+            </summary>
+        </member>
         <member name="M:Milvaion.Application.Interfaces.INotificationChannelRegistry.InvalidateAsync(System.Threading.CancellationToken)">
             <summary>
             Drops the cached channels here and on the other instances. Call after a channel changed.

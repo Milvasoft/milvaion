@@ -13,6 +13,7 @@ using Milvaion.Application.Utils.Projects;
 using Milvaion.Domain;
 using Milvaion.Domain.Enums;
 using Milvaion.Domain.JsonModels;
+using Milvaion.Infrastructure.BackgroundServices;
 using Milvaion.Infrastructure.Persistence.Context;
 using Milvaion.Infrastructure.Services.Alerting;
 using Milvaion.IntegrationTests.TestBase;
@@ -360,9 +361,72 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
             return _hooks.LogEntries.Select(e => e.RequestMessage.Path.TrimStart('/'));
         }
 
+        // Routed by name, and only once although the project channel would get it anyway.
         (await SendAsync(_beta.ProjectId)).Should().BeEquivalentTo([_betaMarker, _globalMarker]);
         (await SendAsync(_alpha.ProjectId)).Should().BeEquivalentTo([_alphaMarker, _globalMarker]);
         (await SendAsync(null)).Should().BeEquivalentTo([_globalMarker]);
+    }
+
+    [Fact]
+    public async Task Alerts_WithoutARoute_ShouldStillReachTheChannelsOfTheirProject()
+    {
+        var options = new AlertingOptions { DefaultChannel = null };
+        var notifier = ActivatorUtilities.CreateInstance<AlertNotifier>(_serviceProvider, Options.Create(options), Array.Empty<IAlertChannel>(), new NoRuntimeRules());
+
+        await notifier.SendAsync(AlertType.JobMisfired, new AlertPayload { Title = "T", Message = "M", ProjectId = _beta.ProjectId });
+        _hooks.LogEntries.Should().ContainSingle().Which.RequestMessage.Path.Should().Be($"/{_betaMarker}");
+
+        _hooks.ResetLogEntries();
+        await notifier.SendAsync(AlertType.JobMisfired, new AlertPayload { Title = "T", Message = "M" });
+        _hooks.LogEntries.Should().BeEmpty();
+
+        options.Alerts[AlertType.JobMisfired] = new AlertConfig { Enabled = false };
+        await notifier.SendAsync(AlertType.JobMisfired, new AlertPayload { Title = "T", Message = "M", ProjectId = _beta.ProjectId });
+        _hooks.LogEntries.Should().BeEmpty("a disabled alert is sent nowhere");
+    }
+
+    [Fact]
+    public async Task ZombieAlerts_ShouldBeSplitByProject()
+    {
+        // Both projects have an occurrence that is stuck in the queue.
+        await GetDbContext().JobOccurrences.IgnoreQueryFilters().ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, JobOccurrenceStatus.Queued)
+                                                                                         .SetProperty(o => o.WorkflowRunId, (Guid?)null)
+                                                                                         .SetProperty(o => o.LastHeartbeat, (DateTime?)null)
+                                                                                         .SetProperty(o => o.CreatedAt, DateTime.UtcNow.AddDays(-1)));
+
+        var payloads = new System.Collections.Concurrent.ConcurrentBag<AlertPayload>();
+        var detector = ActivatorUtilities.CreateInstance<ZombieOccurrenceDetectorService>(_serviceProvider,
+                                                                                         Options.Create(new ZombieOccurrenceDetectorOptions { Enabled = true, CheckIntervalSeconds = 300, ZombieTimeoutMinutes = 1 }),
+                                                                                         new RecordingNotifier(payloads));
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        await detector.StartAsync(cts.Token);
+
+        while (payloads.Count < 2 && !cts.IsCancellationRequested)
+            await Task.Delay(200, CancellationToken.None);
+
+        await detector.StopAsync(CancellationToken.None);
+
+        payloads.Select(p => p.ProjectId).Should().BeEquivalentTo(new int?[] { _alpha.ProjectId, _beta.ProjectId });
+
+        var beta = JsonSerializer.Serialize(payloads.Single(p => p.ProjectId == _beta.ProjectId).AdditionalData);
+        beta.Should().Contain(_beta.OccurrenceId.ToString()).And.NotContain(_alpha.OccurrenceId.ToString());
+    }
+
+    private sealed class RecordingNotifier(System.Collections.Concurrent.ConcurrentBag<AlertPayload> payloads) : IAlertNotifier
+    {
+        public Task<AlertResult> SendAsync(AlertType alertType, AlertPayload payload, CancellationToken cancellationToken = default)
+        {
+            payloads.Add(payload);
+
+            return Task.FromResult(AlertResult.Successful());
+        }
+
+        public void SendFireAndForget(AlertType alertType, AlertPayload payload) => payloads.Add(payload);
+
+        public bool IsAlertEnabled(AlertType alertType) => true;
+
+        public IReadOnlyList<string> GetRoutesForAlert(AlertType alertType) => [];
     }
 
     [Fact]

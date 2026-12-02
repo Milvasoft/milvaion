@@ -32,8 +32,22 @@ public sealed class NotificationChannelRegistry(IServiceScopeFactory scopeFactor
         if (configured is not null)
             return configured.CanSend() ? new AlertChannelAdapter(configured.ChannelName, configured) : null;
 
+        return Pick(await GetAsync(cancellationToken), name, projectId);
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<INotificationChannel>> GetForAlertAsync(IReadOnlyCollection<string> names, int? projectId, CancellationToken cancellationToken = default)
+    {
         var channels = await GetAsync(cancellationToken);
 
+        var named = names.Select(name => Pick(channels, name, projectId)).Where(channel => channel is not null);
+        var ofProject = channels.Where(c => projectId is not null && c.ProjectId == projectId && c.Carries(projectId)).Select(c => c.Channel);
+
+        return [.. named.Concat(ofProject).Distinct()];
+    }
+
+    private static INotificationChannel Pick(IReadOnlyList<ResolvedNotificationChannel> channels, string name, int? projectId)
+    {
         // The global channel first: a project must not be able to take over messages meant for it by using its name.
         return channels.Where(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase) && c.Carries(projectId))
                        .OrderBy(c => c.ProjectId is not null)
