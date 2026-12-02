@@ -335,6 +335,9 @@
         <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.ExecuteWithMemoryTrackingAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.WaitAsync(System.TimeSpan,System.Threading.CancellationToken)">
+            <returns>False when the dispatcher is stopping.</returns>
+        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.StopAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>

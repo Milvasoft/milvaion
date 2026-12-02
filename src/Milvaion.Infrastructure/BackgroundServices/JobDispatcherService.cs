@@ -160,7 +160,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                     consecutiveFailures = 0;
                 }
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
                 // Expected during shutdown
                 _logger.Information("Job dispatcher shutting down gracefully");
@@ -187,7 +187,8 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                         ThreadKey = "service-degraded-dispatcher"
                     });
 
-                    await Task.Delay(TimeSpan.FromSeconds(backoffSeconds), stoppingToken);
+                    if (!await WaitAsync(TimeSpan.FromSeconds(backoffSeconds), stoppingToken))
+                        break;
 
                     // Reset after backoff
                     consecutiveFailures = 0;
@@ -195,10 +196,26 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             }
 
             // Wait before next poll
-            await Task.Delay(TimeSpan.FromSeconds(_options.PollingIntervalSeconds), stoppingToken);
+            if (!await WaitAsync(TimeSpan.FromSeconds(_options.PollingIntervalSeconds), stoppingToken))
+                break;
         }
 
         _logger.Information("Job dispatcher polling stopped.");
+    }
+
+    /// <returns>False when the dispatcher is stopping.</returns>
+    private static async Task<bool> WaitAsync(TimeSpan delay, CancellationToken stoppingToken)
+    {
+        try
+        {
+            await Task.Delay(delay, stoppingToken);
+
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
     }
 
     /// <inheritdoc/>

@@ -127,6 +127,24 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
     }
 
     [Fact]
+    public async Task Stop_BetweenPolls_ShouldEndTheLoopWithoutAnException()
+    {
+        // Arrange
+        await InitializeAsync();
+
+        var dispatcher = CreateDispatcher();
+
+        await dispatcher.StartAsync(CancellationToken.None);
+        await Task.Delay(1500);
+
+        // Act
+        await dispatcher.StopAsync(CancellationToken.None);
+
+        // Assert: an exception here would stop the host when only this service is stopped.
+        dispatcher.ExecuteTask.Status.Should().Be(TaskStatus.RanToCompletion);
+    }
+
+    [Fact]
     public async Task Shutdown_DuringARetryPublish_ShouldRecordIt()
     {
         // Arrange
