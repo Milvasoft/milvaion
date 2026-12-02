@@ -292,7 +292,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         }
 
         // Resolve job data for each dispatch; mark as failed if job not found
-        var validDispatches = new List<(WorkflowRun Run, JobOccurrence Occurrence, WorkflowStepDefinition StepDef, ScheduledJob Job, string JobData)>();
+        var validDispatches = new List<StepDispatch>();
 
         foreach (var (run, occurrence, stepDef) in pendingDispatches)
         {
@@ -326,7 +326,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 continue;
             }
 
-            validDispatches.Add((run, occurrence, stepDef, job, jobData));
+            validDispatches.Add(new StepDispatch(run, occurrence, stepDef, job, jobData));
         }
 
         // The failure strategy handles the step on the next pass, like any other failed step.
@@ -358,22 +358,38 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             runningOccurrencesToCancel.RemoveAll(o => o.WorkflowRunId is Guid runId && finishedRunIds.Contains(runId));
         }
 
-        // Repairs first: the guarded update below writes the same in-memory rows and must not be undone by them.
-        if (repairedOccurrences.Count > 0)
-            await dbContext.BulkUpdateAsync(repairedOccurrences.Distinct().ToList(), bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _stepOccurrenceRepairProps, cancellationToken: cancellationToken);
+        // Runs, steps and logs of the pass in one transaction. Otherwise a run could be seen - or, when the engine stops in
+        // between, stay - Failed while its steps are still Pending. Nothing is published before it is committed.
+        var dispatches = new List<StepDispatch>();
 
-        // Single bulk save for all run/step status changes
-        if (runsToUpdate.Count > 0)
-            await dbContext.BulkUpdateAsync(runsToUpdate, bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _workflowRunUpdateProps, cancellationToken: cancellationToken);
+        if (repairedOccurrences.Count + runsToUpdate.Count + occurrencesToUpdate.Count + validDispatches.Count == 0)
+            return activeRuns.Count;
 
-        if (occurrencesToUpdate.Count > 0)
-            await dbContext.BulkUpdateGuardedAsync(occurrencesToUpdate, static (_, row) => IsStepRowWritable(row), bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _stepOccurrenceUpdateProps, cancellationToken);
+        await dbContext.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
+        {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
 
-        // Batch dispatch all ready steps
-        if (validDispatches.Count > 0)
+            await dbContext.LockOccurrencesAsync(repairedOccurrences.Concat(occurrencesToUpdate).Concat(validDispatches.Select(d => d.Occurrence)).Select(o => o.Id), ct);
+
+            // Repairs first: the guarded update below writes the same in-memory rows and must not be undone by them.
+            if (repairedOccurrences.Count > 0)
+                await dbContext.BulkUpdateAsync(repairedOccurrences.Distinct().ToList(), bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _stepOccurrenceRepairProps, cancellationToken: ct);
+
+            if (runsToUpdate.Count > 0)
+                await dbContext.BulkUpdateAsync(runsToUpdate, bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _workflowRunUpdateProps, cancellationToken: ct);
+
+            if (occurrencesToUpdate.Count > 0)
+                await dbContext.BulkUpdateGuardedAsync(occurrencesToUpdate, static (_, row) => IsStepRowWritable(row), bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _stepOccurrenceUpdateProps, ct);
+
+            dispatches = validDispatches.Count > 0 ? await SaveDispatchesAsync(dbContext, validDispatches, ct) : [];
+
+            await transaction.CommitAsync(ct);
+        }, cancellationToken);
+
+        if (dispatches.Count > 0)
         {
             var eventPublisher = scope.ServiceProvider.GetService<IJobOccurrenceEventPublisher>();
-            await DispatchStepsAsync(dbContext, eventPublisher, validDispatches, cancellationToken);
+            await PublishStepsAsync(dbContext, eventPublisher, dispatches, cancellationToken);
         }
 
         // Send Redis cancellation signals for Running steps that were cancelled due to workflow failure/timeout
@@ -767,14 +783,13 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         return map;
     }
 
+    private sealed record StepDispatch(WorkflowRun Run, JobOccurrence Occurrence, WorkflowStepDefinition StepDef, ScheduledJob Job, string JobData);
+
     /// <summary>
-    /// Updates all pre-created step occurrences to Queued/Running, bulk-inserts dispatch logs,
-    /// then publishes to RabbitMQ. Failures are bulk-saved in a single pass.
+    /// Sets the step occurrences to Queued/Running and stores their dispatch logs, in the caller's transaction.
     /// </summary>
-    private async Task DispatchStepsAsync(MilvaionDbContext dbContext,
-                                          IJobOccurrenceEventPublisher eventPublisher,
-                                          List<(WorkflowRun Run, JobOccurrence Occurrence, WorkflowStepDefinition StepDef, ScheduledJob Job, string JobData)> dispatches,
-                                          CancellationToken cancellationToken)
+    /// <returns>The dispatches to publish once the transaction is committed.</returns>
+    private static async Task<List<StepDispatch>> SaveDispatchesAsync(MilvaionDbContext dbContext, List<StepDispatch> dispatches, CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
         var logs = new List<JobOccurrenceLog>(dispatches.Count);
@@ -813,7 +828,6 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             });
         }
 
-        // Atomically persist all occurrence status changes and logs before any RabbitMQ publish
         // A step that completed in the meantime must not be set back to Queued or published again.
         var rejected = (await dbContext.BulkUpdateGuardedAsync(dispatches.Select(d => d.Occurrence).ToList(),
                                                                static (_, row) => IsStepRowWritable(row),
@@ -828,7 +842,14 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         await dbContext.BulkInsertAsync(logs, cancellationToken: cancellationToken);
 
-        // Publish to RabbitMQ and collect results
+        return dispatches;
+    }
+
+    /// <summary>
+    /// Publishes committed dispatches. Steps that could not be published are set to Failed in a single pass.
+    /// </summary>
+    private async Task PublishStepsAsync(MilvaionDbContext dbContext, IJobOccurrenceEventPublisher eventPublisher, List<StepDispatch> dispatches, CancellationToken cancellationToken)
+    {
         var failedOccurrences = new List<JobOccurrence>();
         var succeededOccurrences = new List<JobOccurrence>();
 
