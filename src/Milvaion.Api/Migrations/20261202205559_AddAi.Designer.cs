@@ -15,8 +15,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Milvaion.Api.Migrations;
 
 [DbContext(typeof(MilvaionDbContext))]
-[Migration("20261202180000_AddAiBudgets")]
-partial class _20261202180000_AddAiBudgets
+[Migration("20261202205559_AddAi")]
+partial class _20261202205559_AddAi
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

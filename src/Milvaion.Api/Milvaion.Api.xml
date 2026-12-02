@@ -631,6 +631,112 @@
             reads the current process and nothing else, so it is cheap enough to poll.
             </remarks>
         </member>
+        <member name="T:Milvaion.Api.Controllers.AiBudgetsController">
+            <summary>
+            AI budget endpoints.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiBudgetsController.#ctor(MediatR.IMediator)">
+            <summary>
+            AI budget endpoints.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiBudgetsController.GetAiBudgetsAsync(System.Threading.CancellationToken)">
+            <summary>
+            Lists the AI budgets of the current project with what is used of them.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiBudgetsController.AddAiBudgetAsync(Milvaion.Application.Features.Ai.Budgets.CreateAiBudgetCommand,System.Threading.CancellationToken)">
+            <summary>
+            Creates an AI budget in the current project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiBudgetsController.UpdateAiBudgetAsync(Milvaion.Application.Features.Ai.Budgets.UpdateAiBudgetCommand,System.Threading.CancellationToken)">
+            <summary>
+            Replaces the settings of an AI budget.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiBudgetsController.RemoveAiBudgetAsync(Milvaion.Application.Features.Ai.Budgets.DeleteAiBudgetCommand,System.Threading.CancellationToken)">
+            <summary>
+            Deletes an AI budget. Recorded usage stays.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Api.Controllers.AiConnectionsController">
+            <summary>
+            AI connection endpoints. A connection names the project secret that holds its key; the key is never returned.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiConnectionsController.#ctor(MediatR.IMediator)">
+            <summary>
+            AI connection endpoints. A connection names the project secret that holds its key; the key is never returned.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiConnectionsController.GetAiConnectionsAsync(Milvaion.Application.Features.Ai.Connections.GetAiConnectionListQuery,System.Threading.CancellationToken)">
+            <summary>
+            Lists the AI connections of the current project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiConnectionsController.GetAiConnectionSettingsAsync(System.Threading.CancellationToken)">
+            <summary>
+            What the caller may change on the connections page.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiConnectionsController.AddAiConnectionAsync(Milvaion.Application.Features.Ai.Connections.CreateAiConnectionCommand,System.Threading.CancellationToken)">
+            <summary>
+            Creates an AI connection in the current project. Needs the SecretManagement.Update permission too.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiConnectionsController.UpdateAiConnectionAsync(Milvaion.Application.Features.Ai.Connections.UpdateAiConnectionCommand,System.Threading.CancellationToken)">
+            <summary>
+            Replaces the settings of an AI connection. The name cannot change. Changing the provider, base URL or
+            secret needs the SecretManagement.Update permission too.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiConnectionsController.RemoveAiConnectionAsync(Milvaion.Application.Features.Ai.Connections.DeleteAiConnectionCommand,System.Threading.CancellationToken)">
+            <summary>
+            Deletes an AI connection. The secret that holds its key stays.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiConnectionsController.TestAiConnectionAsync(Milvaion.Application.Features.Ai.Connections.TestAiConnectionCommand,System.Threading.CancellationToken)">
+            <summary>
+            Sends one short prompt through a saved connection. The provider may charge for it.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Api.Controllers.AiFailureAnalysisController">
+            <summary>
+            AI analysis of failed executions. Also needs the permission to see executions.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiFailureAnalysisController.#ctor(MediatR.IMediator)">
+            <summary>
+            AI analysis of failed executions. Also needs the permission to see executions.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiFailureAnalysisController.PreviewAsync(Milvaion.Application.Features.Ai.FailureAnalysis.PreviewFailureAnalysisQuery,System.Threading.CancellationToken)">
+            <summary>
+            Shows what an analysis would send, word for word. Sends nothing.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiFailureAnalysisController.AnalyzeAsync(Milvaion.Application.Features.Ai.FailureAnalysis.AnalyzeFailureCommand,System.Threading.CancellationToken)">
+            <summary>
+            Sends the previewed data to the picked connection. The provider may charge for it.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Api.Controllers.AiUsageController">
+            <summary>
+            AI usage endpoints.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiUsageController.#ctor(MediatR.IMediator)">
+            <summary>
+            AI usage endpoints.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AiUsageController.GetAiUsageSummaryAsync(Milvaion.Application.Features.Ai.Usage.GetAiUsageSummaryQuery,System.Threading.CancellationToken)">
+            <summary>
+            AI usage of the current project, added up by connection, workflow and workflow run.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.ApiKeysController">
             <summary>
             Api key endpoints.
@@ -2901,6 +3007,18 @@
             <remarks>Intentionally empty: putting the trigger back on tables without seed data would reintroduce the bug.</remarks>
         </member>
         <member name="M:Milvaion.Api.Migrations._20261202125222_LimitSeedProtectionToSeededTables.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261202205559_AddAi">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202205559_AddAi.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202205559_AddAi.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202205559_AddAi.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

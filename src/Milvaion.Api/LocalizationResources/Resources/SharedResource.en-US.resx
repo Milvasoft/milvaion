@@ -1136,4 +1136,7 @@ Maximum file size:
   <data name="PG.AiAssistantManagement" xml:space="preserve">
     <value>AI assistant permissions</value>
   </data>
+  <data name="Global.AiUsage" xml:space="preserve">
+    <value>AI Usage</value>
+  </data>
 </root>

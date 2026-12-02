@@ -29,6 +29,217 @@
             Date and time when the activity occurred.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.AiBudget">
+            <summary>
+            A spending limit for the AI calls of a project or of one of its workflows.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiBudget.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiBudget.Name">
+            <summary>
+            Name of the budget.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiBudget.WorkflowId">
+            <summary>
+            The workflow the budget covers. Null covers the whole project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiBudget.Period">
+            <summary>
+            How often the budget starts again.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiBudget.Limit">
+            <summary>
+            The limit, in the currency the connection prices are in.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiBudget.Action">
+            <summary>
+            What happens when the limit is reached.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiBudget.IsEnabled">
+            <summary>
+            Whether the budget is in force.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiBudget.LastAlertedPeriodStart">
+            <summary>
+            Start of the period an alert was last sent for, so that one is sent per period.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.AiConnection">
+            <summary>
+            An AI provider account of a project. Jobs and the API use it by name.
+            </summary>
+            <remarks>
+            The key is not stored here: <see cref="P:Milvaion.Domain.AiConnection.SecretName"/> names the <see cref="T:Milvaion.Domain.ProjectSecret"/> of the same project that holds it.
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.ProjectId">
+            <summary>
+            Id of the owning project. Connection names are unique within a project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.Name">
+            <summary>
+            Name jobs use. Stored lower case, so it is case-insensitive. Cannot change.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.Description">
+            <summary>
+            What the connection is for.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.Provider">
+            <summary>
+            Which API the connection talks to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.BaseUrl">
+            <summary>
+            Endpoint override. Required for <see cref="F:Milvaion.Domain.Enums.AiConnectionProvider.OpenAICompatible"/>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.DefaultModel">
+            <summary>
+            Model used when the caller names none.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.Models">
+            <summary>
+            Other models offered besides <see cref="P:Milvaion.Domain.AiConnection.DefaultModel"/>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.SecretName">
+            <summary>
+            Name of the project secret that holds the API key. Empty only for OpenAI-compatible servers without a key.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.InputPricePerMillion">
+            <summary>
+            Price of a million input tokens.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.OutputPricePerMillion">
+            <summary>
+            Price of a million output tokens.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiConnection.IsEnabled">
+            <summary>
+            A disabled connection is refused wherever it is used.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.AiUsage">
+            <summary>
+            One AI call that was answered: its tokens and, when the prices were known, its cost.
+            </summary>
+            <remarks>
+            Rows stay when the connection, the occurrence or the workflow is deleted, so they hold ids without foreign keys.
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.CreatedAt">
+            <summary>
+            When the call was recorded (UTC).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.Source">
+            <summary>
+            What made the call.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.Operation">
+            <summary>
+            What the call was for, such as <c>AiPromptJob</c> or <c>connection-test</c>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.ConnectionId">
+            <summary>
+            The connection used. Null when the worker's own configuration was used.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.ConnectionName">
+            <summary>
+            Name of the connection, or of the worker's configuration.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.Provider">
+            <summary>
+            Provider that answered.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.Model">
+            <summary>
+            Model that answered.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.InputTokens">
+            <summary>
+            Input tokens, or null when the provider did not report them.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.OutputTokens">
+            <summary>
+            Output tokens, or null when the provider did not report them.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.InputPricePerMillion">
+            <summary>
+            Price of a million input tokens the cost was computed with.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.OutputPricePerMillion">
+            <summary>
+            Price of a million output tokens the cost was computed with.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.Cost">
+            <summary>
+            Cost of the call. Null means unknown, which is not the same as zero.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.OccurrenceId">
+            <summary>
+            Execution the call belongs to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.WorkflowId">
+            <summary>
+            Workflow the call belongs to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.WorkflowRunId">
+            <summary>
+            Workflow run the call belongs to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.WorkflowStepId">
+            <summary>
+            Workflow step the call belongs to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.UserName">
+            <summary>
+            User who asked for the call.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.DedupeKey">
+            <summary>
+            Keeps a worker result that is delivered twice from being counted twice.
+            </summary>
+        </member>
         <member name="T:Milvaion.Domain.AppSetting">
              <summary>
              Single-row table holding the application's runtime settings as one jsonb document.
@@ -200,6 +411,62 @@
             Navigation property to the contents.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.Enums.AiBudgetPeriod">
+            <summary>
+            How often a budget starts again. Periods are calendar periods in UTC.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiBudgetPeriod.Daily">
+            <summary>Every day.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiBudgetPeriod.Monthly">
+            <summary>On the first day of every month.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.AiBudgetAction">
+            <summary>
+            What happens when a budget is reached.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiBudgetAction.Warn">
+            <summary>An alert is sent, calls go on.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiBudgetAction.Stop">
+            <summary>An alert is sent and new calls are refused.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.AiConnectionProvider">
+            <summary>
+            Which API an AI connection talks to. The values match <c>Milvaion.Ai.AiProviderType</c>.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiConnectionProvider.Anthropic">
+            <summary>Anthropic Claude.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiConnectionProvider.OpenAI">
+            <summary>OpenAI.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiConnectionProvider.Gemini">
+            <summary>Google Gemini.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiConnectionProvider.OpenAICompatible">
+            <summary>An OpenAI-compatible API at its own base URL.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.AiUsageSource">
+            <summary>
+            What made an AI call.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiUsageSource.Worker">
+            <summary>The AI worker, for a job.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiUsageSource.Assistant">
+            <summary>The API, because a user asked for it.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiUsageSource.Agent">
+            <summary>An agent step of a workflow.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AiUsageSource.Eval">
+            <summary>An evaluation run.</summary>
+        </member>
         <member name="T:Milvaion.Domain.Enums.AlertType">
             <summary>
             Defines the types of alerts that can be sent through the alerting system.
@@ -289,6 +556,11 @@
             <summary>
             A scheduled job was dispatched later than its scheduled time beyond the misfire grace
             window (for example the server was down when it was due).
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.AlertType.AiBudgetReached">
+            <summary>
+            An AI budget reached its limit for the current period.
             </summary>
         </member>
         <member name="T:Milvaion.Domain.Enums.ExternalProvider">

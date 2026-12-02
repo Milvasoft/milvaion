@@ -1136,4 +1136,7 @@ Maksimum dosya boyutu:
   <data name="PG.AiAssistantManagement" xml:space="preserve">
     <value>Yapay zeka asistanı yetkileri</value>
   </data>
+  <data name="Global.AiUsage" xml:space="preserve">
+    <value>Yapay Zeka Kullanımı</value>
+  </data>
 </root>
