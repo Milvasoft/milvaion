@@ -100,6 +100,20 @@ public static class WorkflowVersioning
     }
 
     /// <summary>
+    /// The definition a run of the given version executes. Falls back to the current one when the version is not known.
+    /// </summary>
+    public static WorkflowDefinition GetRunDefinition(Workflow workflow, int version)
+    {
+        var snapshot = workflow.Version != version ? workflow.Versions?.FirstOrDefault(v => v.Version == version && v.Steps != null) : null;
+        var definition = snapshot == null ? workflow.Definition : WorkflowUpgrader.ToDefinition(snapshot);
+
+        // A no-op for what was read from the database.
+        WorkflowUpgrader.Upgrade(definition);
+
+        return definition;
+    }
+
+    /// <summary>
     /// The definition of a version, or null when there is none.
     /// </summary>
     /// <param name="workflow">Workflow.</param>

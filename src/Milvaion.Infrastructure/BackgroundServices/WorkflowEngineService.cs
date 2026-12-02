@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Milvaion.Application.Features.Workflows;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
@@ -681,12 +682,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         if (workflow == null)
             return ([], []);
 
-        var snapshot = workflow.Version != run.WorkflowVersion ? workflow.Versions?.FirstOrDefault(v => v.Version == run.WorkflowVersion && v.Steps != null) : null;
-
-        var definition = snapshot == null ? workflow.Definition : WorkflowUpgrader.ToDefinition(snapshot);
-
-        // A no-op for what was read from the database.
-        WorkflowUpgrader.Upgrade(definition);
+        var definition = WorkflowVersioning.GetRunDefinition(workflow, run.WorkflowVersion);
 
         return (definition?.Steps?.ToDictionary(s => s.Id) ?? [], definition?.Edges ?? []);
     }
