@@ -452,6 +452,10 @@
   line-height: 1.6;
 }
 
+.wfr-step-inspector-output {
+  padding: 8px 14px 12px;
+}
+
 .wfr-step-inspector-empty {
   display: block;
   padding: 12px 14px;

@@ -58,6 +58,8 @@ Each time a workflow is triggered (manually or by cron), a **WorkflowRun** is cr
 - Individual step statuses (one `JobOccurrence` per Task step)
 - Trigger reason
 
+The run page follows a running workflow live. Click a step in its graph to see the step's logs and output; large outputs open in chunks.
+
 ---
 
 ## Workflow Settings
