@@ -3549,12 +3549,8 @@
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresTransportInitializer">
             <summary>
-            Declares the shared queues the API consumes. A worker's job queue is declared when the worker connects.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresTransportInitializer.#ctor(Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue)">
-            <summary>
-            Declares the shared queues the API consumes. A worker's job queue is declared when the worker connects.
+            Prepares the PostgreSQL transport. Nothing to do before the application starts: the tables come from a migration, which a
+            hosted service applies, so <see cref="T:Milvaion.Infrastructure.Services.Postgres.PostgresTransportMaintenanceService"/> declares the queues afterwards.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresTransportInitializer.InitializeAsync(System.Threading.CancellationToken)">
@@ -3562,12 +3558,19 @@
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresTransportMaintenanceService">
             <summary>
-            Dead-letters messages that were delivered too often without an answer.
+            Declares the shared queues the API consumes, and dead-letters messages that were delivered too often without an answer.
+            A worker's job queue is declared when the worker connects.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresTransportMaintenanceService.#ctor(Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Postgres.PostgresTransportMaintenanceService})">
             <summary>
-            Dead-letters messages that were delivered too often without an answer.
+            Declares the shared queues the API consumes, and dead-letters messages that were delivered too often without an answer.
+            A worker's job queue is declared when the worker connects.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresTransportMaintenanceService.DeclareQueuesAsync(System.Threading.CancellationToken)">
+            <summary>
+            Declares the shared queues.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresTransportMaintenanceService.ExecuteAsync(System.Threading.CancellationToken)">

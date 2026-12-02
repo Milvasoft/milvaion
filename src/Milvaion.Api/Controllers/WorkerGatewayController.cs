@@ -18,7 +18,7 @@ namespace Milvaion.Api.Controllers;
 [Route($"{GlobalConstant.RouteBase}/worker-gateway")]
 [ApiVersion(GlobalConstant.CurrentApiVersion)]
 [ApiExplorerSettings(GroupName = "v1.0")]
-[Auth(PermissionCatalog.WorkerGateway.Connect)]
+[Auth(PermissionCatalog.WorkerGateway.Connect, AuthenticationSchemes = ApiKeyAuthenticationDefaults.AuthenticationScheme)]
 public class WorkerGatewayController(IServiceProvider serviceProvider) : ControllerBase, IAsyncActionFilter
 {
     private const int _maxLogs = 1000;

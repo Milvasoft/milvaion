@@ -1,4 +1,4 @@
-﻿using Cronos;
+using Cronos;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
@@ -524,7 +524,8 @@ public static class InfraServiceCollectionExtensions
         services.AddSingleton<IMessageTransportInitializer, PostgresTransportInitializer>();
         services.AddSingleton<IQueueDepthMonitor, PostgresQueueDepthMonitor>();
         services.AddSingleton<WorkerGatewayService>();
-        services.AddHostedService<PostgresTransportMaintenanceService>();
+        services.AddSingleton<PostgresTransportMaintenanceService>();
+        services.AddHostedService(sp => sp.GetRequiredService<PostgresTransportMaintenanceService>());
 
         return services;
     }

@@ -11,12 +11,27 @@ using Milvasoft.Milvaion.Sdk.Utils;
 namespace Milvaion.Infrastructure.Services.Postgres;
 
 /// <summary>
-/// Declares the shared queues the API consumes. A worker's job queue is declared when the worker connects.
+/// Prepares the PostgreSQL transport. Nothing to do before the application starts: the tables come from a migration, which a
+/// hosted service applies, so <see cref="PostgresTransportMaintenanceService"/> declares the queues afterwards.
 /// </summary>
-public sealed class PostgresTransportInitializer(PostgresMessageQueue queue) : IMessageTransportInitializer
+public sealed class PostgresTransportInitializer : IMessageTransportInitializer
 {
     /// <inheritdoc/>
-    public Task InitializeAsync(CancellationToken cancellationToken = default) => queue.DeclareAsync(
+    public Task InitializeAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+}
+
+/// <summary>
+/// Declares the shared queues the API consumes, and dead-letters messages that were delivered too often without an answer.
+/// A worker's job queue is declared when the worker connects.
+/// </summary>
+public class PostgresTransportMaintenanceService(PostgresMessageQueue queue, ILogger<PostgresTransportMaintenanceService> logger) : BackgroundService
+{
+    private static readonly TimeSpan _declareRetryDelay = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// Declares the shared queues.
+    /// </summary>
+    public Task DeclareQueuesAsync(CancellationToken cancellationToken) => queue.DeclareAsync(
     [
         WorkerConstant.Queues.WorkerLogs,
         WorkerConstant.Queues.WorkerHeartbeat,
@@ -26,13 +41,7 @@ public sealed class PostgresTransportInitializer(PostgresMessageQueue queue) : I
         WorkerConstant.Queues.ExternalJobRegistration,
         WorkerConstant.Queues.ExternalJobOccurrence
     ], cancellationToken);
-}
 
-/// <summary>
-/// Dead-letters messages that were delivered too often without an answer.
-/// </summary>
-public class PostgresTransportMaintenanceService(PostgresMessageQueue queue, ILogger<PostgresTransportMaintenanceService> logger) : BackgroundService
-{
     /// <inheritdoc/>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -40,6 +49,8 @@ public class PostgresTransportMaintenanceService(PostgresMessageQueue queue, ILo
 
         try
         {
+            await DeclareUntilDoneAsync(stoppingToken);
+
             while (await timer.WaitForNextTickAsync(stoppingToken))
             {
                 try
@@ -58,6 +69,25 @@ public class PostgresTransportMaintenanceService(PostgresMessageQueue queue, ILo
         catch (OperationCanceledException)
         {
             // Stopping.
+        }
+    }
+
+    private async Task DeclareUntilDoneAsync(CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            try
+            {
+                await DeclareQueuesAsync(cancellationToken);
+
+                return;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning(ex, "Could not declare the PostgreSQL queues. Trying again.");
+
+                await Task.Delay(_declareRetryDelay, cancellationToken);
+            }
         }
     }
 }

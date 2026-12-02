@@ -44,7 +44,7 @@ public class WorkerGatewayTests(PostgresWebApplicationFactory factory, ITestOutp
         await base.InitializeAsync();
 
         // The database reset between tests also empties the queue list the host declared at startup.
-        await _serviceProvider.GetRequiredService<IMessageTransportInitializer>().InitializeAsync();
+        await _serviceProvider.GetRequiredService<PostgresTransportMaintenanceService>().DeclareQueuesAsync(CancellationToken.None);
 
         var db = GetDbContext();
         var beta = new Project { Slug = "gw-beta", Name = "Beta", CreationDate = DateTime.UtcNow, CreatorUserName = GlobalConstant.SystemUsername };
@@ -101,7 +101,7 @@ public class WorkerGatewayTests(PostgresWebApplicationFactory factory, ITestOutp
 
     private Task<bool> EnqueueAsync(GatewayCaller caller, JobOccurrence occurrence, string jobType = "GwJob", string jobData = "{}")
         => Queue.PublishAsync(PostgresMessageQueue.JobQueue(caller.ProjectId, _workerId),
-                              Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(new { id = occurrence.JobId, jobNameInWorker = jobType, jobData })),
+                              Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(new { id = occurrence.JobId, displayName = "Gateway job", jobNameInWorker = jobType, jobData })),
                               new Dictionary<string, string> { ["JobType"] = jobType }, occurrence.JobId.ToString(), occurrence.Id.ToString(), 0, CancellationToken.None);
 
     private Task<GatewayLeaseResponse> LeaseAsync(GatewayCaller caller, int waitSeconds = 0, params string[] excluded)
@@ -369,7 +369,7 @@ public class WorkerGatewayTests(PostgresWebApplicationFactory factory, ITestOutp
         (await anonymous.GetAsync($"{_gatewayUrl}/ping")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
         var admin = await _factory.CreateClient().LoginAsync();
-        (await admin.GetAsync($"{_gatewayUrl}/ping")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await admin.GetAsync($"{_gatewayUrl}/ping")).StatusCode.Should().Be(HttpStatusCode.Unauthorized, "only API keys are accepted");
 
         // Created by the super admin without permissions: it authenticates, but may not connect workers.
         var created = await (await admin.PostAsJsonAsync($"{GlobalConstant.RoutePrefix}/v1.0/apikeys/apiKey", new CreateApiKeyCommand { Name = "gateway" }))
