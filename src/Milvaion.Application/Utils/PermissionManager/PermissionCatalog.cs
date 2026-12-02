@@ -315,6 +315,23 @@ public static partial class PermissionCatalog
         public const string Delete = "ApiKeyManagement.Delete";
     }
 
+    [Description("AI Connection Management")]
+    [PermissionScope(PermissionScopeKind.Project)]
+    public static class AiConnectionManagement
+    {
+        [Description("AI connection list permission.")]
+        public const string List = "AiConnectionManagement.List";
+
+        [Description("AI connection create permission")]
+        public const string Create = "AiConnectionManagement.Create";
+
+        [Description("AI connection update and test permission")]
+        public const string Update = "AiConnectionManagement.Update";
+
+        [Description("AI connection delete permission")]
+        public const string Delete = "AiConnectionManagement.Delete";
+    }
+
     /// <summary>
     /// Gets all permissions in the system as grouped by permission group.
     /// </summary>

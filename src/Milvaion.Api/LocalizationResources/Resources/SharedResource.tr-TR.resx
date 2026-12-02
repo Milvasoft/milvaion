@@ -1121,4 +1121,10 @@ Maksimum dosya boyutu:
   <data name="Global.ProjectSecret" xml:space="preserve">
     <value>Gizli Değer</value>
   </data>
+  <data name="PG.AiConnectionManagement" xml:space="preserve">
+    <value>Yapay zeka bağlantısı yönetimi yetkileri</value>
+  </data>
+  <data name="Global.AiConnection" xml:space="preserve">
+    <value>Yapay Zeka Bağlantısı</value>
+  </data>
 </root>

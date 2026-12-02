@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Milvaion.Ai;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Application.Utils.PermissionManager;
@@ -66,6 +67,10 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         PermissionCatalog.ApiKeyManagement.Create,
         PermissionCatalog.ActivityLogManagement.List,
         PermissionCatalog.WorkerManagement.List,
+        PermissionCatalog.AiConnectionManagement.List,
+        PermissionCatalog.AiConnectionManagement.Create,
+        PermissionCatalog.AiConnectionManagement.Update,
+        PermissionCatalog.AiConnectionManagement.Delete,
     ];
 
     private sealed record ProjectData(int ProjectId, Guid JobId, Guid OccurrenceId, Guid FailedOccurrenceId, Guid WorkflowId, Guid RunId, Guid CalendarId, Guid ReportId, int ApiKeyId)
@@ -111,6 +116,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         yield return ("PATCH", "workflows/runs");
         yield return ("PATCH", "exclusioncalendars");
         yield return ("PATCH", "secrets");
+        yield return ("PATCH", "aiconnections");
         yield return ("PATCH", "metricreports");
         yield return ("GET", "metricreports/latest?MetricType=FailureRate");
         yield return ("PATCH", "apikeys");
@@ -276,6 +282,83 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         var fromDefault = () => resolver.ResolveAsync("""{"k":"{{secret:api-key}}"}""", ProjectDefaults.DefaultProjectId);
         await fromDefault.Should().ThrowAsync<SecretResolutionException>("a job of another project must not see beta's secret");
+    }
+
+    [Fact]
+    public async Task AiConnection_CreatedInBeta_StaysInBeta_AndNeverReturnsTheKey()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        var alice = await LoginInProjectAsync("alice", ProjectDefaults.DefaultProjectSlug);
+        const string key = "beta-ai-key-4c1d";
+
+        (await IsSuccessAsync(await bob.PostAsJsonAsync($"{_baseUrl}/secrets/secret", new { Name = "ai-key", Value = key }))).Should().BeTrue();
+
+        object Body(string name, string secretName) => new { Name = name, Provider = (int)AiConnectionProvider.Anthropic, DefaultModel = "test-model", Models = new[] { "other-model" }, SecretName = secretName, InputPricePerMillion = 4.5m, IsEnabled = true };
+
+        var created = await bob.PostAsJsonAsync($"{_baseUrl}/aiconnections/connection", Body("Claude", "AI-Key"));
+        (await IsSuccessAsync(created)).Should().BeTrue(await created.Content.ReadAsStringAsync());
+
+        // The same name is free in another project, but that project's connections cannot use beta's secret.
+        (await IsSuccessAsync(await bob.PostAsJsonAsync($"{_baseUrl}/aiconnections/connection", Body("claude", "ai-key")))).Should().BeFalse("names are unique in a project");
+        (await IsSuccessAsync(await alice.PostAsJsonAsync($"{_baseUrl}/aiconnections/connection", Body("claude", "ai-key")))).Should().BeFalse("the secret belongs to beta");
+
+        var row = await GetDbContext().AiConnections.SingleAsync(c => c.Name == "claude");
+        row.ProjectId.Should().Be(_beta.ProjectId);
+        row.SecretName.Should().Be("ai-key");
+        row.Models.Should().Equal("other-model");
+        row.InputPricePerMillion.Should().Be(4.5m);
+
+        var list = await (await bob.PatchAsJsonAsync($"{_baseUrl}/aiconnections", new { PageNumber = 1, RowCount = 50 })).Content.ReadAsStringAsync();
+        list.Should().Contain("ai-key").And.NotContain(key);
+
+        // Another project can neither change, test nor delete it.
+        var update = await alice.PutAsJsonAsync($"{_baseUrl}/aiconnections/connection", new { row.Id, Provider = 3, BaseUrl = "http://elsewhere.test", DefaultModel = "x" });
+        var test = await alice.PostAsJsonAsync($"{_baseUrl}/aiconnections/connection/test", new { ConnectionId = row.Id });
+        var delete = await alice.DeleteAsync($"{_baseUrl}/aiconnections/connection?ConnectionId={row.Id}");
+
+        (await IsSuccessAsync(update)).Should().BeFalse();
+        (await IsSuccessAsync(test)).Should().BeFalse();
+        (await IsSuccessAsync(delete)).Should().BeFalse();
+        _factory.AiClient.Calls.Should().NotContain(c => c.Connection.ApiKey == key);
+
+        var unchanged = await GetDbContext().AiConnections.SingleAsync(c => c.Id == row.Id);
+        unchanged.BaseUrl.Should().BeNull();
+        unchanged.DefaultModel.Should().Be("test-model");
+    }
+
+    [Fact]
+    public async Task AiConnectionTest_CallsTheProviderWithTheSecret_AndMasksItInErrors()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        const string key = "beta-ai-key-9e2b";
+        var answer = _factory.AiClient.Answer;
+
+        (await IsSuccessAsync(await bob.PostAsJsonAsync($"{_baseUrl}/secrets/secret", new { Name = "ai-test-key", Value = key }))).Should().BeTrue();
+        (await IsSuccessAsync(await bob.PostAsJsonAsync($"{_baseUrl}/aiconnections/connection", new { Name = "tested", Provider = 0, DefaultModel = "test-model", SecretName = "ai-test-key", IsEnabled = true }))).Should().BeTrue();
+
+        var id = (await GetDbContext().AiConnections.SingleAsync(c => c.Name == "tested")).Id;
+
+        _factory.AiClient.Calls.Should().NotContain(c => c.Connection.ApiKey == key, "saving a connection never calls the provider");
+
+        try
+        {
+            var ok = await (await bob.PostAsJsonAsync($"{_baseUrl}/aiconnections/connection/test", new { ConnectionId = id })).Content.ReadAsStringAsync();
+
+            JsonDocument.Parse(ok).RootElement.GetProperty("data").GetProperty("succeeded").GetBoolean().Should().BeTrue(ok);
+            ok.Should().NotContain(key);
+            _factory.AiClient.Calls.Should().ContainSingle(c => c.Connection.ApiKey == key);
+
+            _factory.AiClient.Answer = (_, _) => throw new AiProviderException($"invalid key {key}", false);
+
+            var failed = await (await bob.PostAsJsonAsync($"{_baseUrl}/aiconnections/connection/test", new { ConnectionId = id })).Content.ReadAsStringAsync();
+
+            JsonDocument.Parse(failed).RootElement.GetProperty("data").GetProperty("succeeded").GetBoolean().Should().BeFalse();
+            failed.Should().Contain("invalid key").And.NotContain(key);
+        }
+        finally
+        {
+            _factory.AiClient.Answer = answer;
+        }
     }
 
     [Fact]
@@ -617,11 +700,22 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         var secret = new ProjectSecret { Id = Guid.CreateVersion7(), ProjectId = projectId, Name = $"{marker.ToLowerInvariant()}-secret", Description = $"{marker}-secret", EncryptedValue = "v1.AAAA", KeyId = "0000000000000000" };
 
+        var aiConnection = new AiConnection
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = projectId,
+            Name = $"{marker.ToLowerInvariant()}-ai",
+            Description = $"{marker}-ai",
+            Provider = AiConnectionProvider.Anthropic,
+            DefaultModel = "test-model",
+            SecretName = $"{marker.ToLowerInvariant()}-secret"
+        };
+
         var apiKey = new MilvaionApiKey { ProjectId = projectId, Name = $"{marker}-key", Description = $"{marker}-key", MaskedKey = "mk_****", KeyVersion = 1 };
 
         var activity = new ActivityLog { ProjectId = projectId, UserName = $"{marker}-user", Activity = UserActivity.CreateUser, ActivityDate = DateTimeOffset.UtcNow };
 
-        db.AddRange(job, occurrence, log, failed, workflow, run, report, calendar, secret, apiKey, activity);
+        db.AddRange(job, occurrence, log, failed, workflow, run, report, calendar, secret, aiConnection, apiKey, activity);
 
         await db.SaveChangesAsync();
 

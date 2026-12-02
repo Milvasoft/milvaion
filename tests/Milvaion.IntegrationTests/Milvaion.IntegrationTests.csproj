@@ -53,6 +53,7 @@
 	  <Compile Include="..\..\src\Workers\MilvaionMaintenanceWorker\Options\MaintenanceOptions.cs" Link="BackgroundServices\Linked\MaintenanceOptions.cs" />
 	  <Compile Include="..\..\src\Workers\MilvaionMaintenanceWorker\Jobs\OccurrenceArchiveJob.cs" Link="BackgroundServices\Linked\OccurrenceArchiveJob.cs" />
 	  <Compile Include="..\..\src\Workers\MilvaionMaintenanceWorker\Jobs\OccurrenceRetentionJob.cs" Link="BackgroundServices\Linked\OccurrenceRetentionJob.cs" />
+	  <Compile Include="..\Shared\FakeAiClient.cs" Link="TestBase\Linked\FakeAiClient.cs" />
 	  <ProjectReference Include="..\..\src\Milvaion.Api\Milvaion.Api.csproj" />
 	  <ProjectReference Include="..\..\src\Sdk\Milvasoft.Milvaion.Sdk.Worker\Milvasoft.Milvaion.Sdk.Worker.csproj" />
 	  <ProjectReference Include="..\..\src\Sdk\Milvasoft.Milvaion.Sdk.Worker.Quartz\Milvasoft.Milvaion.Sdk.Worker.Quartz.csproj" />

@@ -1121,4 +1121,10 @@ Maximum file size:
   <data name="Global.ProjectSecret" xml:space="preserve">
     <value>Secret</value>
   </data>
+  <data name="PG.AiConnectionManagement" xml:space="preserve">
+    <value>AI connection management permissions</value>
+  </data>
+  <data name="Global.AiConnection" xml:space="preserve">
+    <value>AI Connection</value>
+  </data>
 </root>

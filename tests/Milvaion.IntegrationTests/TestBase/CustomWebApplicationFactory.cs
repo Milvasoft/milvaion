@@ -1,9 +1,14 @@
 ﻿using DotNet.Testcontainers.Containers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Milvaion.Ai;
 using Milvaion.Api.AppStartup;
 using Milvaion.Domain;
+using Milvaion.Tests.Shared;
 using Npgsql;
 using Respawn;
 using System.Security.Cryptography;
@@ -15,6 +20,11 @@ namespace Milvaion.IntegrationTests.TestBase;
 
 public class CustomWebApplicationFactory : WebApplicationFactory<IApiMarker>, IAsyncLifetime
 {
+    /// <summary>
+    /// Replaces the AI client of the host, so no test reaches a provider.
+    /// </summary>
+    public FakeAiClient AiClient { get; } = new();
+
     private Respawner _respawner;
     private NpgsqlConnection _connection;
 
@@ -277,7 +287,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<IApiMarker>, IA
                                                                                  ["MilvaionConfig:Alerting"] = "{}",
                                                                                  ["MilvaionConfig:Logging:Seq:Enabled"] = "false",
                                                                              });
-                                                                         });
+                                                                         })
+                                                                         .ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<IAiClient>(AiClient)));
 
     public virtual HttpClient CreateClientWithHeaders(params KeyValuePair<string, string>[] headers)
     {
