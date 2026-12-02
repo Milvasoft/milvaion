@@ -298,6 +298,38 @@
   border-color: rgba(var(--error-color-rgb), 0.4);
 }
 
+.job-filters-clear.job-view-save:hover {
+  color: var(--accent-color);
+  border-color: var(--accent-color);
+}
+
+.job-filters-clear:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.job-view-form {
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.job-view-form input {
+  padding: 0.5rem 0.7rem;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+}
+
+.job-view-form input:focus {
+  border-color: var(--accent-color);
+  outline: none;
+}
+
 .filter-label {
   color: var(--text-muted);
   font-size: 0.875rem;
