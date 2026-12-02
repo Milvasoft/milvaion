@@ -5378,6 +5378,9 @@
         <member name="P:Milvaion.Application.Dtos.SettingsDtos.PublicOidcDto.ClientId">
             <summary>Public client id the SPA authenticates as.</summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.SettingsDtos.PublicOidcDto.EndProviderSession">
+            <summary>Whether signing out also ends the session at the provider.</summary>
+        </member>
         <member name="T:Milvaion.Application.Dtos.SettingsDtos.SettingsDto">
             <summary>
             Everything the settings page needs in one call: editable branding and notification rules,
@@ -16973,6 +16976,12 @@
         </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.OidcOptions.RequireHttpsMetadata">
             <summary>Reject non-HTTPS metadata/authority. Keep true outside local development.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.OidcOptions.EndProviderSession">
+            <summary>
+            Whether signing out of Milvaion also ends the session at the provider, which then returns to the login page. Off leaves
+            the user signed in there, so the next sign-in needs no password.
+            </summary>
         </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.OidcOptions.NameClaim">
             <summary>Claim used as the user name / display identity.</summary>

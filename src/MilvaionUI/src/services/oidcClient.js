@@ -81,7 +81,13 @@ export function getOidcManager() {
 
 /** Marks the current browser session as signed in through the provider. */
 export function rememberOidcSession(oidc) {
-  localStorage.setItem(SESSION_KEY, JSON.stringify({ enabled: true, authority: oidc.authority, clientId: oidc.clientId }))
+  localStorage.setItem(SESSION_KEY, JSON.stringify({
+    enabled: true,
+    authority: oidc.authority,
+    clientId: oidc.clientId,
+    // A server that does not send the setting predates it; ending the session is the default.
+    endProviderSession: oidc.endProviderSession !== false,
+  }))
 }
 
 export function isOidcSession() {
@@ -117,6 +123,31 @@ export async function refreshOidcSession(staleAccessToken) {
   }
 
   return navigator.locks ? navigator.locks.request(REFRESH_LOCK, renew) : renew()
+}
+
+/**
+ * Ends the session at the provider, when the provider is set to: `clearLocal` runs first, then the browser goes to the
+ * provider and comes back to the login page. The return address is always this application's own login page, never one
+ * from the address or the provider. Resolves to false when nothing was started, so the caller goes to the login page itself.
+ *
+ * @param {() => void} clearLocal Removes the local session.
+ */
+export async function endOidcSession(clearLocal) {
+  const session = readSession()
+  const current = getOidcManager()
+  const user = await current?.getUser().catch(() => null)
+
+  clearLocal()
+
+  if (!current || session?.endProviderSession === false || !user?.id_token) return false
+
+  try {
+    await current.signoutRedirect({ id_token_hint: user.id_token, post_logout_redirect_uri: oidcPostLogoutRedirectUri() })
+    return true
+  } catch {
+    // A provider without an end-session endpoint, or one that cannot be reached: signed out here only.
+    return false
+  }
 }
 
 /** Best effort: sign-out still completes locally when the provider cannot be reached. */
