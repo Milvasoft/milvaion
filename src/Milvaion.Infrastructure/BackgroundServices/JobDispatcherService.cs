@@ -270,11 +270,15 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
             _logger.Debug("Created {Count} job occurrences, dispatching to RabbitMQ", occurrences.Count);
 
+            // From here on a shutdown only stops publishing. What has been persisted and published must also be recorded:
+            // a stop between the writes would lose the finished stamp of a one-time job, which then runs again after the restart.
+            cancellationToken.ThrowIfCancellationRequested();
+
             // 7. Persist occurrences to database
             await using var scope2 = _serviceProvider.CreateAsyncScope();
             var jobOccurrenceRepository = scope2.ServiceProvider.GetRequiredService<IMilvaionRepositoryBase<JobOccurrence>>();
 
-            await PersistOccurrencesAsync(scope2, dbContext, jobOccurrenceRepository, allJobs, occurrences, occurrencesAsEvents, cancellationToken);
+            await PersistOccurrencesAsync(scope2, dbContext, jobOccurrenceRepository, allJobs, occurrences, occurrencesAsEvents, CancellationToken.None);
 
             // 8. Record metrics and update Redis counters. Skipped occurrences are final already and never queued.
             var queuedCount = occurrences.Count(o => o.Status == JobOccurrenceStatus.Queued);
@@ -282,26 +286,26 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
             RecordDispatchMetrics(sw, queuedCount);
 
-            await UpdateRedisCountersAfterDispatchAsync(queuedCount, cancellationToken);
+            await UpdateRedisCountersAfterDispatchAsync(queuedCount, CancellationToken.None);
 
             if (skippedCount > 0)
-                await UpdateSkippedCounterAsync(skippedCount, cancellationToken);
+                await UpdateSkippedCounterAsync(skippedCount, CancellationToken.None);
 
             // 9. Advance the schedule and dispatch to RabbitMQ
             var (retryOccurrences, abandonedOccurrences) = await DispatchJobsToRabbitMQAsync(jobsToDispatch, occurrences, decisions, logsToInsert, cancellationToken);
 
             // 10. Handle failed dispatches
-            await HandleFailedDispatchesAsync(scope2, retryOccurrences, abandonedOccurrences, logsToInsert, cancellationToken);
+            await HandleFailedDispatchesAsync(scope2, retryOccurrences, abandonedOccurrences, logsToInsert, CancellationToken.None);
 
             // 11. Mark one-time jobs as finished
-            await MarkCompletedOneTimeJobsAsync(dbContext, jobsToDispatch, [.. retryOccurrences, .. abandonedOccurrences], cancellationToken);
+            await MarkCompletedOneTimeJobsAsync(dbContext, jobsToDispatch, [.. retryOccurrences, .. abandonedOccurrences], CancellationToken.None);
 
             // 12. Insert logs
             var jobOccurrenceLogRepository = scope2.ServiceProvider.GetRequiredService<IMilvaionRepositoryBase<JobOccurrenceLog>>();
 
             if (!logsToInsert.IsEmpty)
             {
-                await jobOccurrenceLogRepository.BulkAddAsync([.. logsToInsert], cancellationToken: cancellationToken);
+                await jobOccurrenceLogRepository.BulkAddAsync([.. logsToInsert], cancellationToken: CancellationToken.None);
                 _logger.Debug("Bulk inserted {Count} logs from dispatch failures/retries", logsToInsert.Count);
             }
         }
@@ -815,15 +819,16 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             await Parallel.ForEachAsync(priorityGroup, new ParallelOptions
             {
                 MaxDegreeOfParallelism = 4,
-                CancellationToken = cancellationToken
-            }, async (job, ct) => await AdvanceAndPublishAsync(job, occurrenceByJobId[job.Id], decisions.GetValueOrDefault(job.Id), logsToInsert, retry, abandoned, ct));
+                CancellationToken = CancellationToken.None
+            }, async (job, _) => await AdvanceAndPublishAsync(job, occurrenceByJobId[job.Id], decisions.GetValueOrDefault(job.Id), logsToInsert, retry, abandoned, cancellationToken));
         }
 
         return ([.. retry], [.. abandoned]);
     }
 
     /// <summary>
-    /// Moves one job's schedule on and, unless its run was skipped, publishes it.
+    /// Moves one job's schedule on and, unless its run was skipped, publishes it. A shutdown stops publishing only: the
+    /// occurrence then keeps a retry time, so the next dispatcher sends it.
     /// </summary>
     private async Task AdvanceAndPublishAsync(ScheduledJob job,
                                               JobOccurrence occurrence,
@@ -835,7 +840,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
     {
         // The schedule moves first. The other order - publish, then reschedule - sends the job
         // twice whenever the Redis write after a successful publish fails.
-        if (!await TryAdvanceScheduleAsync(job, decision, ct))
+        if (!await TryAdvanceScheduleAsync(job, decision, CancellationToken.None))
         {
             occurrence.Status = JobOccurrenceStatus.Failed;
             occurrence.Exception = "The schedule could not be advanced in Redis, so this occurrence was not dispatched. The job stays due and will fire again.";
@@ -853,6 +858,8 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
         try
         {
+            ct.ThrowIfCancellationRequested();
+
             if (await _rabbitMQPublisher.PublishJobAsync(job, occurrence.Id, ct))
             {
                 _logger.Debug("Job {JobId} ({JobType}) dispatched successfully with OccurrenceId {OccurrenceId}", job.Id, job.JobNameInWorker, occurrence.Id);
@@ -879,7 +886,10 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            throw;
+            occurrence.Exception = "Dispatch was interrupted by a shutdown";
+            logsToInsert.Add(NewDispatchLog(occurrence, "Warning", occurrence.Exception));
+
+            retry.Add(occurrence);
         }
         catch (Exception ex)
         {
@@ -1428,6 +1438,10 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
         foreach (var occurrence in retryOccurrences)
         {
+            // The rest stays due. What was published so far is recorded below, or it would be published again.
+            if (cancellationToken.IsCancellationRequested)
+                break;
+
             if (!jobs.TryGetValue(occurrence.JobId, out var job))
             {
                 _logger.Debug("Job {JobId} not found for occurrence {OccurrenceId}, marking as failed", occurrence.JobId, occurrence.Id);
@@ -1464,7 +1478,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                throw;
+                break;
             }
             catch (Exception ex)
             {
@@ -1490,7 +1504,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         }
 
         if (successfulRetries.Count > 0)
-            await CompleteSuccessfulRetriesAsync(dbContext, successfulRetries, jobs, cancellationToken);
+            await CompleteSuccessfulRetriesAsync(dbContext, successfulRetries, jobs, CancellationToken.None);
 
         if (failedRetries.Count > 0)
         {
@@ -1498,15 +1512,15 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             await dbContext.BulkUpdateGuardedAsync(failedRetries,
                                                    (_, row) => row.Status == JobOccurrenceStatus.Queued,
                                                    bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _updatePropNames,
-                                                   cancellationToken);
+                                                   CancellationToken.None);
 
-            await UpdateFailedStatusCountersAsync(failedRetries.Count(o => o.Status == JobOccurrenceStatus.Failed), cancellationToken);
+            await UpdateFailedStatusCountersAsync(failedRetries.Count(o => o.Status == JobOccurrenceStatus.Failed), CancellationToken.None);
         }
 
         if (retryLogs.Count > 0)
         {
             var jobOccurrenceLogRepository = scope.ServiceProvider.GetRequiredService<IMilvaionRepositoryBase<JobOccurrenceLog>>();
-            await jobOccurrenceLogRepository.BulkAddAsync(retryLogs, cancellationToken: cancellationToken);
+            await jobOccurrenceLogRepository.BulkAddAsync(retryLogs, cancellationToken: CancellationToken.None);
             _logger.Debug("Bulk inserted {Count} retry logs", retryLogs.Count);
         }
 

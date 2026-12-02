@@ -60,9 +60,8 @@ public class SecretReferenceDispatchTests(ServicesWebApplicationFactory factory,
 
         var failed = await WaitForConditionAsync(async () =>
         {
-            // The log is the last thing the cycle writes; stopping the dispatcher earlier would cancel it.
-            var occurrence = await GetDbContext().JobOccurrences.AsNoTracking().Include(o => o.Logs).FirstOrDefaultAsync(o => o.JobId == job.Id, cts.Token);
-            return occurrence?.Status == JobOccurrenceStatus.Failed && occurrence.Logs.Count > 0;
+            var occurrence = await GetDbContext().JobOccurrences.AsNoTracking().FirstOrDefaultAsync(o => o.JobId == job.Id, cts.Token);
+            return occurrence?.Status == JobOccurrenceStatus.Failed;
         }, timeout: TimeSpan.FromSeconds(20), pollInterval: TimeSpan.FromMilliseconds(300), cancellationToken: cts.Token);
 
         await dispatcher.StopAsync(cts.Token);

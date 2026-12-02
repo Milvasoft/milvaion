@@ -41,6 +41,117 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
         public Task<uint> GetQueueMessageCountAsync(string routingPattern, CancellationToken cancellationToken = default) => Task.FromResult(0u);
     }
 
+    /// <summary>
+    /// Publishes like a broker that answers while the dispatcher is being stopped.
+    /// </summary>
+    private sealed class StoppingPublisher(bool publishAfterStop, int parallelPublishes) : IRabbitMQPublisher
+    {
+        private int _started;
+
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public System.Collections.Concurrent.ConcurrentBag<Guid> Published { get; } = [];
+
+        public async Task<bool> PublishJobAsync(ScheduledJob job, Guid occurrenceId, CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Increment(ref _started) == parallelPublishes)
+                Started.TrySetResult();
+
+            // The stop arrives while the message is on its way.
+            var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            await using var registration = cancellationToken.Register(() => stopped.TrySetResult());
+            await stopped.Task.WaitAsync(TimeSpan.FromSeconds(30), CancellationToken.None);
+
+            if (!publishAfterStop)
+                cancellationToken.ThrowIfCancellationRequested();
+
+            Published.Add(job.Id);
+
+            return true;
+        }
+
+        public Task<int> PublishBatchAsync(Dictionary<ScheduledJob, Guid> jobsWithCorrelation, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+        public Task<uint> GetQueueMessageCountAsync(string routingPattern, CancellationToken cancellationToken = default) => Task.FromResult(0u);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Shutdown_DuringPublish_ShouldRecordWhatWasPublished_AndKeepTheRestForRetry(bool publishAfterStop)
+    {
+        // Arrange: more one-time jobs than publishes run in parallel, so some have not started when the stop arrives.
+        await InitializeAsync();
+
+        var scheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
+        var jobs = new List<ScheduledJob>();
+
+        for (var i = 0; i < 6; i++)
+        {
+            var job = await SeedScheduledJobAsync($"StopJob{i}_{Guid.CreateVersion7():N}", executeAt: DateTime.UtcNow.AddMinutes(-1));
+
+            await scheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
+            jobs.Add(job);
+        }
+
+        foreach (var job in jobs)
+            await scheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
+
+        var publisher = new StoppingPublisher(publishAfterStop, parallelPublishes: 4);
+        var dispatcher = CreateDispatcher(publisher);
+
+        // Act
+        await dispatcher.StartAsync(CancellationToken.None);
+        await publisher.Started.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await dispatcher.StopAsync(CancellationToken.None);
+
+        // Assert
+        var ids = jobs.Select(j => j.Id).ToList();
+        var occurrences = await GetDbContext().JobOccurrences.AsNoTracking().Where(o => ids.Contains(o.JobId)).ToListAsync();
+        var stamped = await GetDbContext().ScheduledJobs.AsNoTracking().Where(j => ids.Contains(j.Id) && j.CompletedAt != null).Select(j => j.Id).ToListAsync();
+
+        publisher.Published.Should().HaveCount(publishAfterStop ? 4 : 0, "four publishes run in parallel");
+        stamped.Should().BeEquivalentTo(publisher.Published, "a published one-time job must not run again after the restart, and an unpublished one must");
+
+        foreach (var occurrence in occurrences)
+        {
+            occurrence.Status.Should().Be(JobOccurrenceStatus.Queued);
+
+            if (publisher.Published.Contains(occurrence.JobId))
+                occurrence.NextDispatchRetryAt.Should().BeNull();
+            else
+                occurrence.NextDispatchRetryAt.Should().NotBeNull("the next dispatcher sends it");
+        }
+
+        occurrences.Should().HaveCount(jobs.Count);
+    }
+
+    [Fact]
+    public async Task Shutdown_DuringARetryPublish_ShouldRecordIt()
+    {
+        // Arrange
+        await InitializeAsync();
+
+        var job = await SeedScheduledJobAsync($"StopRetry_{Guid.CreateVersion7():N}");
+        var occurrence = await SeedJobOccurrenceAsync(job.Id, status: JobOccurrenceStatus.Queued);
+
+        await GetDbContext().JobOccurrences.Where(o => o.Id == occurrence.Id)
+                            .ExecuteUpdateAsync(s => s.SetProperty(o => o.NextDispatchRetryAt, DateTime.UtcNow.AddSeconds(-1))
+                                                      .SetProperty(o => o.DispatchRetryCount, 1));
+
+        var publisher = new StoppingPublisher(publishAfterStop: true, parallelPublishes: 1);
+        var dispatcher = CreateDispatcher(publisher);
+
+        // Act
+        await dispatcher.StartAsync(CancellationToken.None);
+        await publisher.Started.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await dispatcher.StopAsync(CancellationToken.None);
+
+        // Assert
+        (await GetOccurrenceAsync(occurrence.Id)).NextDispatchRetryAt.Should().BeNull("it would be published again");
+        (await GetDbContext().ScheduledJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id)).CompletedAt.Should().NotBeNull();
+    }
+
     private JobDispatcherService CreateDispatcher(IRabbitMQPublisher publisher = null) => new(
         _serviceProvider,
         _serviceProvider.GetRequiredService<ISchedulerStore>(),
@@ -168,9 +279,7 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
         // Act
         await dispatcher.StartAsync(cts.Token);
 
-        // The job is stamped after the occurrence; stopping the dispatcher in between would cancel it.
-        var cleared = await WaitForConditionAsync(async () => (await GetDbContext().JobOccurrences.AsNoTracking().FirstAsync(o => o.Id == occurrence.Id, cts.Token)).NextDispatchRetryAt == null
-                                                              && (await GetDbContext().ScheduledJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id, cts.Token)).CompletedAt != null,
+        var cleared = await WaitForConditionAsync(async () => (await GetDbContext().JobOccurrences.AsNoTracking().FirstAsync(o => o.Id == occurrence.Id, cts.Token)).NextDispatchRetryAt == null,
                                                   TimeSpan.FromSeconds(15),
                                                   TimeSpan.FromMilliseconds(200),
                                                   cts.Token);
