@@ -1211,4 +1211,49 @@ Maksimum dosya boyutu:
   <data name="IdentityProviderAudienceRequired" xml:space="preserve">
     <value>Audience zorunludur. Genellikle istemci kimliğiyle (client id) aynıdır.</value>
   </data>
+  <data name="NotificationChannelNotFound" xml:space="preserve">
+    <value>Bildirim kanalı bulunamadı.</value>
+  </data>
+  <data name="NotificationChannelNameTaken" xml:space="preserve">
+    <value>Bu adda bir bildirim kanalı zaten var.</value>
+  </data>
+  <data name="NotificationChannelNameReserved" xml:space="preserve">
+    <value>Bu ad yapılandırma dosyasındaki bir kanala ait. Başka bir ad seçin.</value>
+  </data>
+  <data name="NotificationChannelInvalidName" xml:space="preserve">
+    <value>Ad yalnızca harf, rakam, boşluk, '.', '-' ve '_' içerebilir, harf veya rakamla başlamalı ve en fazla 100 karakter olmalıdır.</value>
+  </data>
+  <data name="NotificationChannelInvalidType" xml:space="preserve">
+    <value>Bilinmeyen kanal türü.</value>
+  </data>
+  <data name="NotificationChannelSettingsRequired" xml:space="preserve">
+    <value>Kanal ayarları eksik.</value>
+  </data>
+  <data name="NotificationChannelInvalidWebhook" xml:space="preserve">
+    <value>Webhook adresi tam bir HTTPS adresi olmalıdır. Genel webhook HTTP de kullanabilir.</value>
+  </data>
+  <data name="NotificationChannelInvalidTelegram" xml:space="preserve">
+    <value>Geçerli bir bot token ve sohbet kimliği (sayı veya herkese açık kanalın @adı) zorunludur.</value>
+  </data>
+  <data name="NotificationChannelInvalidEmail" xml:space="preserve">
+    <value>SMTP sunucusu, port, gönderen adresi ve en az bir geçerli alıcı zorunludur.</value>
+  </data>
+  <data name="NotificationChannelInvalidNotifike" xml:space="preserve">
+    <value>HTTPS temel adresi, API anahtarı ve en az bir geçerli alıcı zorunludur. Adres değişince API anahtarını yeniden girin.</value>
+  </data>
+  <data name="NotificationChannelPasswordRequired" xml:space="preserve">
+    <value>SMTP parolasını yeniden girin: kayıtlı parola farklı bir sunucuya gönderilmez.</value>
+  </data>
+  <data name="NotificationChannelProjectNotFound" xml:space="preserve">
+    <value>Proje bulunamadı.</value>
+  </data>
+  <data name="NotificationChannelEncryptionKeyMissing" xml:space="preserve">
+    <value>Bildirim kanalı kaydedilemiyor: sunucuda şifreleme anahtarı yok (MilvaionConfig:Secrets:Database:EncryptionKey).</value>
+  </data>
+  <data name="PG.NotificationChannelManagement" xml:space="preserve">
+    <value>Bildirim kanalı yetkileri</value>
+  </data>
+  <data name="Global.NotificationChannel" xml:space="preserve">
+    <value>Bildirim kanalı</value>
+  </data>
 </root>

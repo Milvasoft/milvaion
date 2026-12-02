@@ -1,0 +1,125 @@
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Milvaion.Application.Interfaces;
+using Milvaion.Application.Utils.Constants;
+using Milvaion.Application.Utils.PermissionManager;
+using Milvaion.IntegrationTests.TestBase;
+using Milvasoft.Components.Rest.MilvaResponse;
+using System.Net;
+using System.Net.Http.Json;
+using WireMock.RequestBuilders;
+using WireMock.Server;
+using Xunit.Abstractions;
+using WireResponse = WireMock.ResponseBuilders.Response;
+
+namespace Milvaion.IntegrationTests.ControllersTests;
+
+/// <summary>
+/// Channels managed through the API. Messages go to a local fake server only.
+/// </summary>
+[Collection(nameof(MilvaionTestCollection))]
+[Trait("Controller Integration Tests", "Integration tests for NotificationChannelsController.")]
+public class NotificationChannelsControllerTests(CustomWebApplicationFactory factory, ITestOutputHelper output) : IntegrationTestBase(factory, output)
+{
+    private const string _baseUrl = $"{GlobalConstant.RoutePrefix}/v1.0/notificationchannels";
+    private const string _key = "not-a-real-webhook-key";
+
+    private readonly WireMockServer _server = WireMockServer.Start();
+
+    private INotificationChannelRegistry Registry => _factory.Services.GetRequiredService<INotificationChannelRegistry>();
+
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+        await Registry.InvalidateAsync();
+    }
+
+    public override async Task DisposeAsync()
+    {
+        await base.DisposeAsync();
+        await Registry.InvalidateAsync();
+
+        _server.Stop();
+        _server.Dispose();
+    }
+
+    [Fact]
+    public async Task Secrets_ShouldBeStoredEncryptedAndNeverReturned()
+    {
+        var admin = await ArrangeAsync();
+        var id = await CreateAsync(admin, Channel());
+
+        (await admin.GetStringAsync(_baseUrl)).Should().NotContain(_key).And.Contain(id.ToString());
+        (await GetDbContext().NotificationChannels.AsNoTracking().SingleAsync()).EncryptedSettings.Should().NotContain(_key);
+
+        // An update without the address keeps it.
+        (await SendAsync(await admin.PutAsJsonAsync($"{_baseUrl}/channel", Channel(id: id, webhookUrl: null)))).IsSuccess.Should().BeTrue();
+        (await Registry.GetAllAsync()).Single().Settings.WebhookUrl.Should().Contain(_key);
+    }
+
+    [Fact]
+    public async Task Changes_ShouldApplyWithoutARestart()
+    {
+        var admin = await ArrangeAsync();
+        var id = await CreateAsync(admin, Channel());
+        (await Registry.FindAsync("OPS", null)).Should().NotBeNull();
+
+        await admin.PutAsJsonAsync($"{_baseUrl}/channel", Channel(id: id, enabled: false));
+        (await Registry.FindAsync("ops", null)).Should().BeNull();
+
+        await admin.DeleteAsync($"{_baseUrl}/channel?channelId={id}");
+        (await Registry.GetAllAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Create_WithTakenOrReservedName_ShouldBeRefused()
+    {
+        var admin = await ArrangeAsync();
+        await CreateAsync(admin, Channel());
+
+        (await SendAsync(await admin.PostAsJsonAsync($"{_baseUrl}/channel", Channel(name: "OPS")))).IsSuccess.Should().BeFalse();
+        (await SendAsync(await admin.PostAsJsonAsync($"{_baseUrl}/channel", Channel(name: "Slack")))).IsSuccess.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Change_WithoutPermission_ShouldBeForbidden()
+    {
+        await SeedUserWithPermissionsAsync("channelreader", permissions: PermissionCatalog.NotificationChannelManagement.List);
+        var client = await _factory.CreateClient().LoginAsync("channelreader");
+
+        (await client.GetAsync(_baseUrl)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.PostAsJsonAsync($"{_baseUrl}/channel", Channel())).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await client.PutAsJsonAsync($"{_baseUrl}/channel", Channel())).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await client.DeleteAsync($"{_baseUrl}/channel?channelId={Guid.NewGuid()}")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    private async Task<HttpClient> ArrangeAsync()
+    {
+        await SeedRootUserAndSuperAdminRoleAsync();
+
+        _server.Given(Request.Create().WithPath("/hook").UsingPost()).RespondWith(WireResponse.Create().WithStatusCode(200).WithBody("top-secret-answer"));
+
+        return await _factory.CreateClient().LoginAsync();
+    }
+
+    private object Channel(string name = "ops", bool enabled = true, Guid? id = null, string webhookUrl = "default", string path = "hook") => new
+    {
+        id = id ?? Guid.Empty,
+        type = 7,
+        name,
+        enabled,
+        settings = new { webhookUrl = webhookUrl == "default" ? $"{_server.Url}/{path}?key={_key}" : webhookUrl }
+    };
+
+    private static async Task<Guid> CreateAsync(HttpClient client, object channel)
+    {
+        var response = await SendAsync(await client.PostAsJsonAsync($"{_baseUrl}/channel", channel));
+
+        response.IsSuccess.Should().BeTrue(string.Join(' ', response.Messages?.Select(m => m.Message) ?? []));
+
+        return response.Data;
+    }
+
+    private static Task<Response<Guid>> SendAsync(HttpResponseMessage response) => response.Content.ReadFromJsonAsync<Response<Guid>>();
+}

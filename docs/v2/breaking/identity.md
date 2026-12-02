@@ -8,3 +8,7 @@
 - The migration adds the `IdentityProviders` table and the `IdentityProviderManagement.List` permission.
 - `UserActivity` gains `CreateIdentityProvider` (41), `UpdateIdentityProvider` (42), `DeleteIdentityProvider` (43), `TestIdentityProvider` (44). Other streams append to the same enum, so the numbers are settled when the streams are merged.
 - OIDC providers saved in the panel need an audience. Providers in the configuration files are not affected.
+- **The panel channel is always on.** `InternalNotification:Enabled` and `SendOnlyInProduction` no longer switch it off, and every enabled alert is shown in the dashboard whatever its routes are.
+- The HTTP clients of the Slack, Teams, Google Chat, Crewhall and Notifike channels no longer follow redirects and time out after 15 seconds.
+- `UserActivity` also gains `CreateNotificationChannel` (45), `UpdateNotificationChannel` (46) and `DeleteNotificationChannel` (47), to be settled at merge like the ones above.
+- The migration adds the `NotificationChannels` table and the `NotificationChannelManagement` permissions.

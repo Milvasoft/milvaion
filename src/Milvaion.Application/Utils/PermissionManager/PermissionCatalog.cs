@@ -323,6 +323,22 @@ public static partial class PermissionCatalog
         public const string List = "IdentityProviderManagement.List";
     }
 
+    [Description("Notification Channel Management")]
+    public static class NotificationChannelManagement
+    {
+        [Description("Notification channel list permission.")]
+        public const string List = "NotificationChannelManagement.List";
+
+        [Description("Notification channel create permission")]
+        public const string Create = "NotificationChannelManagement.Create";
+
+        [Description("Notification channel update and test permission")]
+        public const string Update = "NotificationChannelManagement.Update";
+
+        [Description("Notification channel delete permission")]
+        public const string Delete = "NotificationChannelManagement.Delete";
+    }
+
     /// <summary>
     /// Gets all permissions in the system as grouped by permission group.
     /// </summary>

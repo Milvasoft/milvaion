@@ -1211,4 +1211,49 @@ Maximum file size:
   <data name="IdentityProviderAudienceRequired" xml:space="preserve">
     <value>The audience is required. It is usually the client id.</value>
   </data>
+  <data name="NotificationChannelNotFound" xml:space="preserve">
+    <value>Notification channel not found.</value>
+  </data>
+  <data name="NotificationChannelNameTaken" xml:space="preserve">
+    <value>A notification channel with this name already exists.</value>
+  </data>
+  <data name="NotificationChannelNameReserved" xml:space="preserve">
+    <value>This name belongs to a channel from the configuration file. Choose another one.</value>
+  </data>
+  <data name="NotificationChannelInvalidName" xml:space="preserve">
+    <value>The name may contain letters, digits, spaces, '.', '-' and '_', must start with a letter or digit and be at most 100 characters.</value>
+  </data>
+  <data name="NotificationChannelInvalidType" xml:space="preserve">
+    <value>Unknown channel type.</value>
+  </data>
+  <data name="NotificationChannelSettingsRequired" xml:space="preserve">
+    <value>The channel settings are missing.</value>
+  </data>
+  <data name="NotificationChannelInvalidWebhook" xml:space="preserve">
+    <value>The webhook address must be an absolute HTTPS address. A generic webhook may also use HTTP.</value>
+  </data>
+  <data name="NotificationChannelInvalidTelegram" xml:space="preserve">
+    <value>A valid bot token and a chat id (a number, or @name of a public channel) are required.</value>
+  </data>
+  <data name="NotificationChannelInvalidEmail" xml:space="preserve">
+    <value>An SMTP host, a port, a sender address and at least one valid recipient are required.</value>
+  </data>
+  <data name="NotificationChannelInvalidNotifike" xml:space="preserve">
+    <value>An HTTPS base address, an API key and at least one valid recipient are required. Enter the API key again when the address changes.</value>
+  </data>
+  <data name="NotificationChannelPasswordRequired" xml:space="preserve">
+    <value>Enter the SMTP password again: the stored one is not sent to a different server.</value>
+  </data>
+  <data name="NotificationChannelProjectNotFound" xml:space="preserve">
+    <value>Project not found.</value>
+  </data>
+  <data name="NotificationChannelEncryptionKeyMissing" xml:space="preserve">
+    <value>Notification channels cannot be saved: the server has no encryption key (MilvaionConfig:Secrets:Database:EncryptionKey).</value>
+  </data>
+  <data name="PG.NotificationChannelManagement" xml:space="preserve">
+    <value>Notification channel permissions</value>
+  </data>
+  <data name="Global.NotificationChannel" xml:space="preserve">
+    <value>Notification channel</value>
+  </data>
 </root>

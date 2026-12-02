@@ -88,7 +88,7 @@ public class TeamsAlertChannel(IOptions<AlertingOptions> alertingOptions,
                         [
                             new AdaptiveTextBlock
                             {
-                                Text = payload.Title ?? alertType.ToString(),
+                                Text = payload.Title ?? TypeName(alertType, payload),
                                 Size = "Large",
                                 Weight = "Bolder",
                                 Wrap = true
@@ -107,7 +107,7 @@ public class TeamsAlertChannel(IOptions<AlertingOptions> alertingOptions,
             {
                 Facts =
                 [
-                    new AdaptiveFact { Title = "Alert Type", Value = alertType.ToString() },
+                    new AdaptiveFact { Title = "Alert Type", Value = TypeName(alertType, payload) },
                     new AdaptiveFact { Title = "Severity", Value = payload.Severity.ToString() },
                     new AdaptiveFact { Title = "Time", Value = $"{payload.Timestamp:yyyy-MM-dd HH:mm:ss} UTC" }
                 ]
@@ -142,6 +142,9 @@ public class TeamsAlertChannel(IOptions<AlertingOptions> alertingOptions,
                 });
             }
         }
+
+        foreach (var link in LinksOf(payload))
+            bodyItems.Add(new AdaptiveTextBlock { Text = $"[{link.Text}]({link.Url})", Wrap = true });
 
         var card = new AdaptiveCard
         {

@@ -25,6 +25,7 @@ using Milvaion.Infrastructure.Services.Monitoring;
 using Milvaion.Infrastructure.Services.Projects;
 using Milvaion.Infrastructure.Services.Kafka;
 using Milvaion.Infrastructure.Services.Messaging;
+using Milvaion.Infrastructure.Services.Notifications;
 using Milvaion.Infrastructure.Services.RabbitMQ;
 using Milvaion.Infrastructure.Services.Redis;
 using Milvaion.Infrastructure.Services.Secrets;
@@ -351,16 +352,21 @@ public static class InfraServiceCollectionExtensions
 
         // Optional delivery of e-mails and internal notifications through Notifike
         services.AddOptions<NotifikeOptions>().Bind(configuration.GetSection(NotifikeOptions.SectionKey));
-        services.AddHttpClient(nameof(NotifikeTransport), client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.AddWebhookClient(nameof(NotifikeTransport));
         services.AddSingleton<INotifikeTransport, NotifikeTransport>();
 
-        // Register HttpClient for alert channels (if not already registered)
-        services.AddHttpClient(nameof(GoogleChatAlertChannel));
-        services.AddHttpClient(nameof(SlackAlertChannel));
-        services.AddHttpClient(nameof(TeamsAlertChannel));
+        // Register HttpClient for alert channels
+        services.AddWebhookClient(nameof(GoogleChatAlertChannel));
+        services.AddWebhookClient(nameof(SlackAlertChannel));
+        services.AddWebhookClient(nameof(TeamsAlertChannel));
+        services.AddWebhookClient(nameof(CrewhallAlertChannel));
+        services.AddWebhookClient(HttpNotificationChannel.HttpClientName);
 
-        // The webhook URL carries its key, so this client's requests are kept out of the HttpClient logs.
-        services.AddHttpClient(nameof(CrewhallAlertChannel), client => client.Timeout = TimeSpan.FromSeconds(15)).RemoveAllLoggers();
+        // Channels added in the panel
+        services.AddSingleton<NotificationChannelFactory>();
+        services.AddSingleton<NotificationChannelRegistry>();
+        services.AddSingleton<INotificationChannelRegistry>(sp => sp.GetRequiredService<NotificationChannelRegistry>());
+        services.AddHostedService(sp => sp.GetRequiredService<NotificationChannelRegistry>());
 
         // Register alert channels as Singleton (they are stateless and can be safely shared)
         services.AddSingleton<IAlertChannel, GoogleChatAlertChannel>();
@@ -375,6 +381,19 @@ public static class InfraServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Adds the HTTP client of a channel: short timeout, no redirects, limited answer size. The addresses carry keys, so
+    /// the requests are kept out of the HttpClient logs.
+    /// </summary>
+    private static void AddWebhookClient(this IServiceCollection services, string name)
+        => services.AddHttpClient(name, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(15);
+            client.MaxResponseContentBufferSize = 256 * 1024;
+        })
+        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
+        .RemoveAllLoggers();
 
     /// <summary>
     /// Registers Redis services for job scheduling.

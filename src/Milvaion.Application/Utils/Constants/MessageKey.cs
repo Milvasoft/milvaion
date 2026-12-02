@@ -111,5 +111,18 @@ public static class MessageKey
     public const string IdentityProviderIssuerInUse = nameof(IdentityProviderIssuerInUse);
     public const string IdentityProviderIssuerIsLocal = nameof(IdentityProviderIssuerIsLocal);
     public const string IdentityProviderLdapAlreadyEnabled = nameof(IdentityProviderLdapAlreadyEnabled);
+    public const string NotificationChannelNotFound = nameof(NotificationChannelNotFound);
+    public const string NotificationChannelNameTaken = nameof(NotificationChannelNameTaken);
+    public const string NotificationChannelNameReserved = nameof(NotificationChannelNameReserved);
+    public const string NotificationChannelInvalidName = nameof(NotificationChannelInvalidName);
+    public const string NotificationChannelInvalidType = nameof(NotificationChannelInvalidType);
+    public const string NotificationChannelSettingsRequired = nameof(NotificationChannelSettingsRequired);
+    public const string NotificationChannelInvalidWebhook = nameof(NotificationChannelInvalidWebhook);
+    public const string NotificationChannelInvalidTelegram = nameof(NotificationChannelInvalidTelegram);
+    public const string NotificationChannelInvalidEmail = nameof(NotificationChannelInvalidEmail);
+    public const string NotificationChannelInvalidNotifike = nameof(NotificationChannelInvalidNotifike);
+    public const string NotificationChannelPasswordRequired = nameof(NotificationChannelPasswordRequired);
+    public const string NotificationChannelProjectNotFound = nameof(NotificationChannelProjectNotFound);
+    public const string NotificationChannelEncryptionKeyMissing = nameof(NotificationChannelEncryptionKeyMissing);
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
 }

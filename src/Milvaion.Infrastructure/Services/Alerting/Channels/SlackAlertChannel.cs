@@ -67,7 +67,7 @@ public class SlackAlertChannel(IOptions<AlertingOptions> alertingOptions,
 
         var fields = new List<SlackField>
         {
-            new() { Title = "Alert Type", Value = alertType.ToString(), Short = true },
+            new() { Title = "Alert Type", Value = TypeName(alertType, payload), Short = true },
             new() { Title = "Severity", Value = payload.Severity.ToString(), Short = true },
             new() { Title = "Time", Value = payload.Timestamp.ToString("yyyy-MM-dd HH:mm:ss") + " UTC", Short = true }
         };
@@ -92,9 +92,14 @@ public class SlackAlertChannel(IOptions<AlertingOptions> alertingOptions,
             }
         }
 
+        var links = LinksOf(payload);
+
+        if (links.Count > 0)
+            fields.Add(new SlackField { Title = "Links", Value = string.Join("  |  ", links.Select(l => $"<{EscapeText(l.Url)}|{EscapeText(l.Text)}>")), Short = false });
+
         return new SlackMessage
         {
-            Text = $"{severityEmoji} *{payload.Title ?? alertType.ToString()}*",
+            Text = $"{severityEmoji} *{payload.Title ?? TypeName(alertType, payload)}*",
             Attachments =
             [
                 new SlackAttachment
@@ -107,6 +112,8 @@ public class SlackAlertChannel(IOptions<AlertingOptions> alertingOptions,
             ]
         };
     }
+
+    private static string EscapeText(string text) => text?.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("|", "%7C");
 
     private static string TruncateMessage(string message, int maxLength)
     {

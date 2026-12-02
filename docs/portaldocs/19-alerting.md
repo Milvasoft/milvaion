@@ -102,6 +102,25 @@ Each channel has common options:
 | `Enabled` | bool | `false` | Enable/disable the channel |
 | `SendOnlyInProduction` | bool | `true` | Override global production setting |
 
+## Channels in the Panel
+
+Channels can also be added in the panel, under **Admin → Notification Channels**, without a restart: e-mail (SMTP), Slack, Teams, Telegram, Google Chat, Crewhall, a generic webhook, and e-mail through Notifike. Notifike is never required.
+
+- The channels in the configuration file keep working as described below. A panel channel cannot use one of their names (`Email`, `Slack`, `Teams`, `GoogleChat`, `Crewhall`, `InternalNotification`).
+- Alert rules pick panel channels by name on the **Settings** page. A rule that names a deleted or renamed channel skips it.
+- The server needs the encryption key of [database secrets](./30-secret-references.md). Webhook addresses, passwords, tokens and keys are stored encrypted and never shown again; leave a field empty to keep the stored value. The SMTP password and the Notifike key have to be entered again when their server changes.
+- A panel channel sends in every environment while it is enabled; `SendOnlyInProduction` does not apply to it.
+- A channel can be limited to one project. It then carries only messages that belong to that project, and alert rules cannot pick it, because they apply to the whole installation.
+- Managing channels needs the `NotificationChannelManagement` permissions. Api keys are refused.
+
+**The panel itself is always on.** Every enabled alert appears in the dashboard notifications, whatever its routes are and whatever `InternalNotification` is set to in the configuration. To silence an alert, disable the alert.
+
+### Generic Webhook
+
+Messages are posted as JSON with `title`, `body`, `severity`, `category`, `source`, `link`, `actions` (`text`, `url`), `projectId` and `timestamp`. Redirects are not followed, and the answer is ignored except for its status.
+
+With a signing secret, two headers are added: `X-Milvaion-Timestamp` (Unix seconds) and `X-Milvaion-Signature`, the hex HMAC-SHA256 of `{timestamp}.{body}`. Check the signature and refuse old timestamps.
+
 ## Alert Types
 
 Milvaion supports the following built-in alert types:

@@ -84,6 +84,22 @@ public abstract class AlertChannelBase<TChannelOptions> : IAlertChannel where TC
     protected abstract Task<ChannelResult> SendCoreAsync(AlertType alertType, AlertPayload payload, CancellationToken cancellationToken);
 
     /// <summary>
+    /// What to show as the type.
+    /// </summary>
+    protected static string TypeName(AlertType alertType, AlertPayload payload) => string.IsNullOrWhiteSpace(payload.Category) ? alertType.ToString() : payload.Category;
+
+    /// <summary>
+    /// The links of a message that is not an alert, for channels that do not show the action link. Absolute web addresses only.
+    /// </summary>
+    protected static List<NotificationAction> LinksOf(AlertPayload payload)
+        => payload.Actions is null ? [] : [.. payload.Actions.Prepend(new NotificationAction("View details", payload.ActionLink)).Where(a => IsWebAddress(a.Url))];
+
+    /// <summary>
+    /// True for an absolute http or https address.
+    /// </summary>
+    protected static bool IsWebAddress(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
+
+    /// <summary>
     /// Gets the severity color for visual indicators.
     /// </summary>
     /// <param name="severity">The alert severity.</param>

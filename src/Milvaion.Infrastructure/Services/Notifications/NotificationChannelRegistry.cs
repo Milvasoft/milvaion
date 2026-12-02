@@ -1,0 +1,79 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Milvaion.Application.Features.NotificationChannels;
+using Milvaion.Application.Interfaces;
+using Milvaion.Application.Interfaces.Secrets;
+using Milvaion.Domain;
+using Milvaion.Infrastructure.Persistence.Context;
+using StackExchange.Redis;
+using System.Text.Json;
+
+namespace Milvaion.Infrastructure.Services.Notifications;
+
+/// <inheritdoc cref="INotificationChannelRegistry"/>
+public sealed class NotificationChannelRegistry(IServiceScopeFactory scopeFactory,
+                                                ISecretCipher cipher,
+                                                NotificationChannelFactory factory,
+                                                IEnumerable<IAlertChannel> configuredChannels,
+                                                IConnectionMultiplexer redis,
+                                                ILogger<NotificationChannelRegistry> logger)
+    : InvalidatedCache<IReadOnlyList<ResolvedNotificationChannel>>("milvaion:notification-channels:invalidated", redis, logger), INotificationChannelRegistry
+{
+    /// <inheritdoc/>
+    public Task<IReadOnlyList<ResolvedNotificationChannel>> GetAllAsync(CancellationToken cancellationToken = default) => GetAsync(cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<INotificationChannel> FindAsync(string name, int? projectId, CancellationToken cancellationToken = default)
+    {
+        // First, so that they work while the database does not. A panel channel cannot take one of these names.
+        var configured = configuredChannels.FirstOrDefault(c => string.Equals(c.ChannelName, name, StringComparison.OrdinalIgnoreCase));
+
+        if (configured is not null)
+            return configured.CanSend() ? new AlertChannelAdapter(configured.ChannelName, configured) : null;
+
+        var channels = await GetAsync(cancellationToken);
+
+        return channels.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase) && c.Carries(projectId))?.Channel;
+    }
+
+    /// <inheritdoc/>
+    protected override async Task<IReadOnlyList<ResolvedNotificationChannel>> LoadAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+
+        var dbContext = scope.ServiceProvider.GetRequiredService<MilvaionDbContext>();
+
+        var rows = await dbContext.NotificationChannels.AsNoTracking().OrderBy(c => c.Name).ToListAsync(cancellationToken);
+
+        return [.. rows.Select(Resolve)];
+    }
+
+    private ResolvedNotificationChannel Resolve(NotificationChannel row)
+    {
+        NotificationChannelSettings settings = null;
+        INotificationChannel channel = null;
+
+        try
+        {
+            settings = NotificationChannelRules.Decrypt(cipher, row);
+            channel = factory.Create(row.Type, row.Name, settings);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or JsonException)
+        {
+            // JSON errors can quote the document, which holds secrets.
+            Logger.LogWarning("The settings of notification channel {Name} could not be read, so it cannot be used: {Reason}", row.Name, ex is JsonException ? "invalid format" : ex.Message);
+        }
+
+        return new ResolvedNotificationChannel
+        {
+            Id = row.Id,
+            ProjectId = row.ProjectId,
+            Type = row.Type,
+            Name = row.Name,
+            Enabled = row.Enabled,
+            Settings = settings,
+            Channel = channel
+        };
+    }
+}
