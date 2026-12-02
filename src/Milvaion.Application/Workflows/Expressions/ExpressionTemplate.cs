@@ -31,7 +31,7 @@ public sealed class ExpressionTemplate
 
     // A literal text (string) or an expression (ExpressionNode), in order.
     private readonly List<object> _parts = [];
-    private readonly HashSet<string> _stepKeys = new(StringComparer.Ordinal);
+    private readonly HashSet<(string Key, string Field)> _stepReferences = [];
     private readonly HashSet<string> _secrets = new(StringComparer.Ordinal);
 
     private ExpressionTemplate()
@@ -41,7 +41,17 @@ public sealed class ExpressionTemplate
     /// <summary>
     /// Keys of the steps the template refers to.
     /// </summary>
-    public IReadOnlyCollection<string> StepKeys => _stepKeys;
+    public IReadOnlyCollection<string> StepKeys => [.. _stepReferences.Select(r => r.Key).Distinct(StringComparer.Ordinal)];
+
+    /// <summary>
+    /// The steps the template refers to, with the field it reads: <c>result</c>, <c>status</c> or <c>error</c>.
+    /// </summary>
+    public IReadOnlyCollection<(string Key, string Field)> StepReferences => _stepReferences;
+
+    /// <summary>
+    /// Whether the template is exactly one expression, so that it evaluates to that expression's value.
+    /// </summary>
+    public bool IsSingleExpression => _parts is [ExpressionNode];
 
     /// <summary>
     /// Whether the template holds any expression. Secret references do not count.
@@ -82,7 +92,7 @@ public sealed class ExpressionTemplate
             if (open > literalStart)
                 result._parts.Add(template[literalStart..open]);
 
-            result._parts.Add(ExpressionParser.Parse(template, open + 2, result._stepKeys, out position));
+            result._parts.Add(ExpressionParser.Parse(template, open + 2, result._stepReferences, out position));
             literalStart = position;
         }
 

@@ -1,27 +1,18 @@
 # Breaking changes: workflow engine
 
-## Conditions
+## Definition version 2
 
-- A condition that is empty or cannot be parsed is rejected on save. Workflows saved earlier with such a condition fail at that step; before, they took the `true` branch. Check them before upgrading.
-- A clause may only name a Task step before the condition, and a condition needs at least one Task step before it.
-- An ordering comparison (`>`, `<`, `>=`, `<=`) with a value that is not a number fails the step. With a missing value it is false. Both were true before.
-- A step result that is not JSON fails a `$.field` check; it was ignored before.
-- Numbers are read in the invariant culture, whatever the server's culture.
-- A condition after a Merge checks the Task steps behind the Merge.
+- Steps have `key`, `config`, `input`. `nodeConfigJson`, `dataMappings` and `jobDataOverride` are gone from the API and the MCP tools. An update must send existing steps with their key; without it, it is rejected, so that a client of the old API cannot erase configuration and input.
+- Stored definitions and versions are upgraded on read and written back when the API starts. There is no schema migration.
+- `stepJobData` is applied after the step's input; it was applied before data mappings.
+- A job data override is merged into the job's data object by object; it replaced top-level keys before.
 
-## Data mappings
+What changes for upgraded workflows:
 
-- Malformed mappings, and mappings from a step that does not come before this one, are rejected on save.
-- A mapping whose value cannot be found fails the step; it was skipped before. A source step that was skipped is still left out.
-- A mapping without a step id reads from the parent steps (the closest Task steps before this one). It read from any completed step of the run before.
-- `*` maps the whole result. It mapped nothing before.
-- A JSON `null` in the source is mapped; it was skipped before.
-
-- A mapped value that contains a secret reference (`{{secret:name}}`), or a mapping that creates one in the job data, fails the step. It was resolved before.
-
-## Job data override
-
-- A Job Data Override that is not a JSON object is rejected on save; it was saved as `{}` before. One saved earlier fails the step, and so does an override for a job whose own data is not a JSON object. Both were dropped before.
+- **Conditions** are rewritten as expressions. A condition that is empty or cannot be read fails at that step; before, it took the `true` branch. Check them before upgrading. An ordering comparison with text that is not a number fails the step, with a missing value it is false; both were true before. A result that is not JSON fails a field check; it was ignored before. Numbers are read in the invariant culture.
+- **Data mappings** become input. A value that cannot be found, or whose source step was skipped, is passed as `null`; the mapping was skipped before, so the job's own value stayed. A mapping without a step id reads from the parent steps; it read from any completed step of the run before. `*` passes the whole result; it passed nothing before. A mapping or override that cannot be read fails the step; it was dropped before.
+- A value that contains a secret reference (`{{secret:name}}`) fails the step. It was resolved before.
+- Text with `{{` in a job data override stays literal.
 
 ## Run-time step data
 
@@ -29,5 +20,5 @@
 
 ## Continue on failure
 
-- Steps that depend on a failed step, directly or through other steps, are skipped. They ran before. A Condition node that checks the failed step's `@status` still runs.
+- Steps that depend on a failed step, directly or through other steps, are skipped. They ran before. A Condition node that reads the failed step's status or error still runs.
 - `MaxStepRetries` applies. It was ignored with this strategy before.

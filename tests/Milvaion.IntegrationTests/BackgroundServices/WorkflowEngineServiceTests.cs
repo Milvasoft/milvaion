@@ -681,7 +681,7 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
     [Theory]
     [InlineData(@"{""expression"": ""nonsense""}", null, "Gate")]
-    [InlineData(@"{""expression"": ""@status == 'Completed'""}", @"{""missing"": ""value""}", "Next")]
+    [InlineData(@"{""expression"": ""@status == 'Completed'""}", @"{""unknown:missing"": ""value""}", "Next")]
     public async Task WorkflowEngine_WithBadConditionOrMapping_ShouldFailTheStep(string nodeConfig, string mappings, string failedStepName)
     {
         await InitializeAsync();

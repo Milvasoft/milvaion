@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Milvaion.Application.Workflows;
 using Milvaion.Infrastructure.BackgroundServices;
 using Milvasoft.Milvaion.Sdk.Domain;
 using Milvasoft.Milvaion.Sdk.Domain.Enums;
@@ -8,7 +9,8 @@ using System.Text.Json;
 namespace Milvaion.UnitTests.InfrastructureTests;
 
 /// <summary>
-/// The engine rules that need no database: condition evaluation and which steps a failure blocks.
+/// The engine rules that need no database: condition evaluation and which steps a failure blocks. Conditions are written
+/// in version 1 and upgraded, so these also check that they keep their meaning.
 /// </summary>
 public class WorkflowEngineRulesTests
 {
@@ -83,7 +85,7 @@ public class WorkflowEngineRulesTests
         var second = Task(WorkflowStepStatus.Completed, null, root);
         var target = Task(WorkflowStepStatus.Pending, null, first, second);
 
-        WorkflowEngineService.GetUpstreamTasks(target, _steps, _edges).Should().Equal(first, second);
+        WorkflowGraph.GetUpstreamTasks(target, _steps, _edges).Should().Equal(first, second);
     }
 
     [Fact]
@@ -133,9 +135,23 @@ public class WorkflowEngineRulesTests
         Blocked().Should().BeEquivalentTo([next]);
     }
 
-    private HashSet<Guid> Blocked() => WorkflowEngineService.GetStepsBlockedByFailure(_steps, _edges, _occurrences, _virtual);
+    private HashSet<Guid> Blocked()
+    {
+        Upgrade();
 
-    private bool Evaluate(Guid gate) => WorkflowEngineService.EvaluateCondition(_steps[gate], _steps, _edges, _occurrences);
+        return WorkflowEngineService.GetStepsBlockedByFailure(_steps, _edges, _occurrences, _virtual);
+    }
+
+    private bool Evaluate(Guid gate)
+    {
+        Upgrade();
+
+        var run = new WorkflowRun { Id = Guid.CreateVersion7(), StepOccurrences = [.. _occurrences.Values] };
+
+        return WorkflowEngineService.EvaluateCondition(_steps[gate], WorkflowEngineService.CreateExpressionContext(run, _steps), DateTimeOffset.UtcNow);
+    }
+
+    private void Upgrade() => WorkflowUpgrader.Upgrade(new WorkflowDefinition { Steps = [.. _steps.Values], Edges = _edges });
 
     private Guid Task(WorkflowStepStatus status, string result = null, params Guid[] parents)
     {

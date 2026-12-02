@@ -96,7 +96,7 @@ public class GetWorkflowRunAnalysisQueryHandler(IMilvaionRepositoryBase<Workflow
                 DependsOn = [.. incoming.Select(e => stepNames.GetValueOrDefault(e.SourceStepId)).Where(n => n is not null)],
                 Blocks = [.. outgoing.Select(e => stepNames.GetValueOrDefault(e.TargetStepId)).Where(n => n is not null)],
                 IncomingBranches = [.. incoming.Select(e => e.Label ?? e.SourcePort).Where(l => !string.IsNullOrWhiteSpace(l))],
-                NodeConfig = step.NodeConfigJson,
+                NodeConfig = step.Config?.ToJsonString(),
                 DelaySeconds = step.DelaySeconds
             });
         }

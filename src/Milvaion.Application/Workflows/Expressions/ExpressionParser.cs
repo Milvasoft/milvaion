@@ -96,15 +96,15 @@ internal sealed class ExpressionParser
     private readonly record struct Token(TokenType Type, string Text, int Position);
 
     private readonly string _template;
-    private readonly HashSet<string> _stepKeys;
+    private readonly HashSet<(string Key, string Field)> _stepReferences;
     private readonly List<Token> _tokens = [];
     private int _next;
     private int _depth;
 
-    private ExpressionParser(string template, HashSet<string> stepKeys)
+    private ExpressionParser(string template, HashSet<(string Key, string Field)> stepReferences)
     {
         _template = template;
-        _stepKeys = stepKeys;
+        _stepReferences = stepReferences;
     }
 
     /// <summary>
@@ -112,11 +112,11 @@ internal sealed class ExpressionParser
     /// </summary>
     /// <param name="template">The whole template.</param>
     /// <param name="start">Position right after the opening braces.</param>
-    /// <param name="stepKeys">Receives the keys of the steps the expression refers to.</param>
+    /// <param name="stepReferences">Receives the steps the expression refers to, with the field it reads.</param>
     /// <param name="end">Position right after the closing braces.</param>
-    public static ExpressionNode Parse(string template, int start, HashSet<string> stepKeys, out int end)
+    public static ExpressionNode Parse(string template, int start, HashSet<(string Key, string Field)> stepReferences, out int end)
     {
-        var parser = new ExpressionParser(template, stepKeys);
+        var parser = new ExpressionParser(template, stepReferences);
 
         end = parser.Tokenize(start);
 
@@ -454,8 +454,9 @@ internal sealed class ExpressionParser
                 return new MemberNode(name.Position, null, ParseMember(name, _runFields));
             case "steps":
                 var key = ParseMember(name, null);
-                _stepKeys.Add(key);
-                return new MemberNode(name.Position, key, ParseMember(name, _stepFields));
+                var field = ParseMember(name, _stepFields);
+                _stepReferences.Add((key, field));
+                return new MemberNode(name.Position, key, field);
             default:
                 throw new ExpressionException($"Unknown name '{name.Text}'. Expressions start with input, steps, run, item or index.", name.Position);
         }

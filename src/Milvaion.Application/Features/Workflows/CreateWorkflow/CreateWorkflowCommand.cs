@@ -1,4 +1,5 @@
 using Milvasoft.Components.CQRS.Command;
+using System.Text.Json.Nodes;
 
 namespace Milvaion.Application.Features.Workflows.CreateWorkflow;
 
@@ -63,6 +64,15 @@ public record CreateWorkflowCommand : ICommand<Guid>
     /// </summary>
     public List<CreateWorkflowEdgeDto> Edges { get; set; } = [];
 
+    /// <summary>
+    /// JSON Schema of the run input (optional).
+    /// </summary>
+    public JsonObject InputSchema { get; set; }
+
+    /// <summary>
+    /// Notes on the canvas (optional).
+    /// </summary>
+    public JsonArray Notes { get; set; }
 }
 
 /// <summary>
@@ -96,24 +106,25 @@ public class CreateWorkflowStepDto
     public int Order { get; set; }
 
     /// <summary>
-    /// Node specific configuration stored as JSON.
+    /// Name expressions use for this step: 1 to 50 lowercase letters, digits and underscores, starting with a letter,
+    /// unique in the workflow. A new step without one gets one made from its name.
     /// </summary>
-    public string NodeConfigJson { get; set; }
+    public string Key { get; set; }
 
     /// <summary>
-    /// Data mapping definitions (JSON).
+    /// Node configuration; its shape depends on <see cref="NodeType"/>. Condition: { "expression": "{{ ... }}" }.
     /// </summary>
-    public string DataMappings { get; set; }
+    public JsonObject Config { get; set; }
+
+    /// <summary>
+    /// Task steps: job data merged over the job's own data. Texts in it may hold {{ ... }} expressions.
+    /// </summary>
+    public JsonNode Input { get; set; }
 
     /// <summary>
     /// Delay in seconds.
     /// </summary>
     public int DelaySeconds { get; set; } = 0;
-
-    /// <summary>
-    /// Override job data.
-    /// </summary>
-    public string JobDataOverride { get; set; }
 
     /// <summary>
     /// X position for DAG visualization.

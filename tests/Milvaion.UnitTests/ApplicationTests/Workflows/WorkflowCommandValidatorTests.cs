@@ -465,6 +465,7 @@ public class WorkflowCommandValidatorTests
                 new CreateWorkflowStepDto
                 {
                     TempId = "source1",
+                    Key = "source",
                     StepName = "Source",
                     NodeType = WorkflowNodeType.Task,
                     JobId = Guid.CreateVersion7(),
@@ -475,7 +476,7 @@ public class WorkflowCommandValidatorTests
                     TempId = "condition1",
                     StepName = "Check Status",
                     NodeType = WorkflowNodeType.Condition,
-                    NodeConfigJson = @"{""expression"": ""$.status == 'success'""}",
+                    Config = new System.Text.Json.Nodes.JsonObject { ["expression"] = "{{ steps.source.result.status == 'success' }}" },
                     Order = 1
                 },
                 new CreateWorkflowStepDto

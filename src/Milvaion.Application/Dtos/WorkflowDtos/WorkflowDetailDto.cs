@@ -1,4 +1,5 @@
 using Milvasoft.Attributes.Annotations;
+using System.Text.Json.Nodes;
 
 namespace Milvaion.Application.Dtos.WorkflowDtos;
 
@@ -70,6 +71,16 @@ public class WorkflowDetailDto : MilvaionBaseDto<Guid>
     public AuditDto<Guid> AuditInfo { get; set; }
 
     /// <summary>
+    /// JSON Schema of the run input.
+    /// </summary>
+    public JsonObject InputSchema { get; set; }
+
+    /// <summary>
+    /// Notes on the canvas.
+    /// </summary>
+    public JsonArray Notes { get; set; }
+
+    /// <summary>
     /// Steps in this workflow.
     /// </summary>
     public List<WorkflowStepDto> Steps { get; set; } = [];
@@ -132,24 +143,24 @@ public class WorkflowStepDto
     public int Order { get; set; }
 
     /// <summary>
-    /// Node specific configuration stored as JSON.
+    /// Name expressions use for this step.
     /// </summary>
-    public string NodeConfigJson { get; set; }
+    public string Key { get; set; }
 
     /// <summary>
-    /// Data mapping definitions.
+    /// Node configuration; its shape depends on the node type.
     /// </summary>
-    public string DataMappings { get; set; }
+    public JsonObject Config { get; set; }
+
+    /// <summary>
+    /// Job data of the step, with expressions.
+    /// </summary>
+    public JsonNode Input { get; set; }
 
     /// <summary>
     /// Delay in seconds before executing.
     /// </summary>
     public int DelaySeconds { get; set; }
-
-    /// <summary>
-    /// Override job data.
-    /// </summary>
-    public string JobDataOverride { get; set; }
 
     /// <summary>
     /// X position for DAG visualization.

@@ -1,4 +1,6 @@
 using Milvasoft.Milvaion.Sdk.Domain.Enums;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace Milvasoft.Milvaion.Sdk.Domain.JsonModels;
 
@@ -8,6 +10,28 @@ namespace Milvasoft.Milvaion.Sdk.Domain.JsonModels;
 /// </summary>
 public class WorkflowDefinition
 {
+    /// <summary>
+    /// Version of this shape. A stored definition without it is version 1 and is upgraded when it is read.
+    /// </summary>
+    public const int CurrentSchemaVersion = 2;
+
+    /// <summary>
+    /// Version of the shape this definition is in. See <see cref="CurrentSchemaVersion"/>.
+    /// </summary>
+    public int SchemaVersion { get; set; }
+
+    /// <summary>
+    /// JSON Schema of the run input (optional).
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonObject InputSchema { get; set; }
+
+    /// <summary>
+    /// Notes on the canvas. The engine does not read them.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonArray Notes { get; set; }
+
     /// <summary>
     /// Workflow steps (DAG nodes).
     /// </summary>
@@ -30,6 +54,12 @@ public class WorkflowStepDefinition
     public Guid Id { get; set; }
 
     /// <summary>
+    /// Name expressions use for this step. Unique in the workflow.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string Key { get; set; }
+
+    /// <summary>
     /// Node type (Task, Condition, Merge).
     /// </summary>
     public WorkflowNodeType NodeType { get; set; } = WorkflowNodeType.Task;
@@ -50,15 +80,27 @@ public class WorkflowStepDefinition
     public int Order { get; set; }
 
     /// <summary>
-    /// Node-specific configuration stored as JSON.
-    /// For Condition nodes: { "expression": "@status == 'Completed'" }
+    /// Node configuration; its shape depends on <see cref="NodeType"/>. Texts in it may hold expressions.
     /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonObject Config { get; set; }
+
+    /// <summary>
+    /// Job data of a Task step, merged over the job's own data. Texts in it may hold expressions.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonNode Input { get; set; }
+
+    /// <summary>
+    /// Version 1 only: node configuration. Upgraded to <see cref="Config"/> on read.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string NodeConfigJson { get; set; }
 
     /// <summary>
-    /// JSON mapping definition for passing data from parent steps.
-    /// Format: { "sourceStepId:jsonPath": "targetJsonPath" }
+    /// Version 1 only: { "sourceStepId:jsonPath": "targetJsonPath" }. Upgraded to <see cref="Input"/> on read.
     /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string DataMappings { get; set; }
 
     /// <summary>
@@ -67,8 +109,9 @@ public class WorkflowStepDefinition
     public int DelaySeconds { get; set; } = 0;
 
     /// <summary>
-    /// Override job data for this step (JSON).
+    /// Version 1 only: override job data for this step (JSON). Upgraded to <see cref="Input"/> on read.
     /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string JobDataOverride { get; set; }
 
     /// <summary>

@@ -18,7 +18,7 @@ A workflow is a named, versionable pipeline made up of:
 | **Step** | A node in the DAG — either a Job (Task), a Condition, or a Merge point |
 | **Edge** | A directed connection from one step to another |
 | **Run** | A single execution instance of the workflow |
-| **Data Mapping** | A rule that passes an output field from one step as an input to another |
+| **Input** | The job data of a step, with expressions that read the results of earlier steps |
 
 ---
 
@@ -85,7 +85,7 @@ When creating or editing a workflow, the following settings are available:
 
 With both strategies a step has failed once its **Max Step Retries** are used up.
 
-With **Continue on Failure**, a Condition node right after a step can handle its failure: if the expression checks that step's `@status` (for example `@status == 'Failed'`), the condition is evaluated and routes to its `true` or `false` port instead of being skipped.
+With **Continue on Failure**, a Condition node right after a step can handle its failure: if the expression reads that step's `status` or `error` (for example `{{ steps.load.status == 'Failed' }}`), the condition is evaluated and routes to its `true` or `false` port instead of being skipped.
 
 ---
 
@@ -98,140 +98,55 @@ Each Task step has the following configuration:
 | **Step Name** | Label shown in the DAG builder and run history |
 | **Job** | Which scheduled job this step executes |
 | **Delay (seconds)** | Wait this many seconds after dependencies complete before dispatching |
-| **Job Data Override** | A static JSON object merged over the job's default data: its top-level keys replace the job's. It must be a JSON object: anything else is rejected on save, and fails the step at run time if it was saved earlier or the job's own data is not an object. The builder disables it when the step has Data Mappings. |
-| **Data Mappings** | Dynamic rules to forward output fields from parent steps into this step's job data (see [Data Mappings](#data-mappings)) |
+| **Key** | The name expressions use for this step |
+| **Input** | Job data of this step, merged over the job's own data (see [Step Keys and Input](#step-keys-and-input)) |
 
 Condition steps additionally have a **Condition Expression** field (see [Condition Nodes](#condition-nodes)).
 
 ---
 
-## Data Mappings
+## Step Keys and Input
 
-Data Mappings allow you to pass output fields from a completed upstream step into the job data of a downstream step, making workflows truly data-driven.
+Every step has a **key**: 1 to 50 lowercase letters, digits and underscores, starting with a letter, unique in the workflow. Expressions name steps by it. A new step sent without a key gets one made from its name; an existing step must be sent with its key.
 
-### Format
-
-Internally, mappings are stored as a JSON dictionary on the step:
+A Task step's **input** is a JSON object merged over the job's own data. Texts in it may hold [expressions](#expressions):
 
 ```json
 {
-  "sourceStepId:sourcePath": "targetPath"
+  "amount": "{{ steps.extract_prices.result.price }}",
+  "title": "Invoice for {{ steps.extract_prices.result.item.name }}",
+  "smtpPassword": "{{secret:smtp-password}}"
 }
 ```
-
-| Part | Example | Description |
-|------|---------|-------------|
-| `sourceStepId` | `019d13f6-e0d5-7286-be33-945cdb1c83f7` | ID of the upstream Task step whose result to read from. Optional, see below. |
-| `sourcePath` | `complexProp.title` | Dot-separated JSON path into the upstream result, or `*` for the whole result |
-| `targetPath` | `subject` | Key to set in this step's job data |
-
-> Path lookup is **case-insensitive** — `complexProp.title` matches both `complexProp.title` and `ComplexProp.Title` in the upstream result.
-
-A mapping without a step ID (`"sourcePath": "targetPath"`) reads from the parent steps: the closest Task steps before this one, looking through Condition and Merge nodes. With several parents, the first one (in edge order) whose result has the path is used.
-
-### Errors
-
-Mappings are checked when the workflow is saved. Malformed mappings, and mappings from anything but a Task step that comes before this step, are rejected with the step named in the error.
-
-At run time a mapping whose value cannot be found fails the step: the source step returned nothing, its result has no such path, or the job data is not a JSON object. So does a mapped value that contains a [secret reference](30-secret-references.md) (in a text or a property name), or a mapping that creates one in the job data: only the job data, the step's override and `stepJobData` may hold references. A source step that was **skipped** (its branch was not taken) is the exception: its mapping is left out.
-
-### Schema-Assisted Selection
-
-In the Workflow Builder, when a job is selected the **Input Schema** and **Output Schema** panels appear — generated from the job's C# types. You can pick source and target fields from the dropdowns, with nested object properties shown as dotted paths.
-
-You can also type a **custom path** directly into the search box and press Enter.
-
-### Wildcard Mapping
-
-Select `* entire result` as the source path to pass the entire JSON result of the upstream step as-is. A result that is not JSON is passed as a string.
-
-### Interaction with Job Data Override
 
 A step's job data is built in this order; later entries overwrite earlier ones:
 
 1. The job's own data
-2. The step's **Job Data Override** (top-level keys)
+2. The step's input. Objects are merged, everything else (lists included) is replaced
 3. `stepJobData` sent when the run was triggered (top-level keys)
-4. **Data Mappings** (their target paths)
 
-In the Workflow Builder, adding a mapping clears and disables **Job Data Override**. A definition saved through the API may use both.
+`{{secret:name}}` stays in the job data and is resolved at dispatch. Data of other steps cannot bring in a secret reference: that fails the step.
 
-### Example
-
-```
-Step 1 (ExtractPrices) → result: { "price": 99, "item": { "name": "Widget" } }
-Step 2 (SendInvoice)   → job data: { "amount": null, "title": null }
-
-Mapping on Step 2:
-  step1Id:price      → amount
-  step1Id:item.name  → title
-
-Result job data for Step 2:
-  { "amount": 99, "title": "Widget" }
-```
+Input is checked when the workflow is saved: it must be an object, every expression must parse, and it may only name steps that come before this one. At run time an input that cannot be evaluated fails the step.
 
 ---
 
 ## Condition Nodes
 
-A Condition node evaluates an expression against the results and statuses of its parent steps, then routes execution through either the `true` or `false` port.
+A Condition node has one expression in its configuration and routes execution through its `true` or `false` port:
 
-### Expression Syntax
-
-```
-[stepId:](@status|$.field) operator value
+```json
+{ "expression": "{{ steps.check_stock.result.count > 0 && steps.check_stock.status == 'Completed' }}" }
 ```
 
-Expressions support:
-
-- `&&` (AND — higher precedence) and `||` (OR)
-- `@status` — checks a step's `WorkflowStepStatus`
-- `$.field` — checks a field in a step's JSON result
-- Optional `stepId:` prefix to target one Task step before the condition; otherwise all parents are checked, and all must match. Parents are the closest Task steps before the condition, looking through Condition and Merge nodes
-- Parentheses for grouping
-- A `$.field` check skips parents that returned nothing. If no parent returned anything, the field is missing
-- A missing field is different from every value and neither smaller nor greater than any
-- Text values are compared ignoring case; quote them
-
-### Operators
-
-| Operator | Applicable to |
-|----------|---------------|
-| `==`, `!=` | Status and string fields |
-| `>`, `<`, `>=`, `<=` | Numeric fields |
-
-### Examples
-
-```
-# All parents completed
-@status == 'Completed'
-
-# A specific parent completed
-019d...83f7:@status == 'Completed'
-
-# Result field check
-$.price > 100
-
-# Combined
-@status == 'Completed' && $.price > 50
-
-# OR branch
-$.status == 'approved' || $.status == 'auto-approved'
-
-# Mixed with step prefix
-019d...83f7:$.price > 100 && @status != 'Skipped'
-
-# Grouping
-(@status == 'Completed' || @status == 'Skipped') && $.count > 0
-```
-
-> An expression that is empty, cannot be parsed or names a step that does not come before the condition is rejected when the workflow is saved. One that cannot be evaluated at run time (an ordering operator on something that is not a number, a result that is not JSON) fails the condition step, and the failure strategy applies. It never defaults to `true`. A failed condition is not retried.
+- The text must be exactly one `{{ … }}`.
+- The expression must give `true`, `false` or `null` (which counts as false). Anything else, or an expression that cannot be evaluated, fails the condition step, and the failure strategy applies. It never defaults to `true`. A failed condition is not retried.
 
 ---
 
-## Expressions (preview)
+## Expressions
 
-Expressions are the new way to pass data between steps in 2.0. Steps don't use them yet: for now the API can evaluate one against sample data, and steps keep using data mappings and conditions.
+Expressions read the results of earlier steps in a step's input and configuration. The API evaluates one against sample data:
 
 ```http
 POST /api/v1/workflows/expressions/preview
@@ -285,7 +200,7 @@ Every polling interval:
      a. Apply the timeout, retry-after reruns, step retries and the failure strategy
      b. Evaluate virtual nodes (Condition, Merge) in dependency order
      c. Skip steps that can no longer run; find Task steps whose dependencies are all satisfied
-  4. Apply data mappings to build the job data of the ready steps
+  4. Evaluate the input of the ready steps and build their job data
   5. Bulk-save all state changes to DB
   6. Dispatch the ready steps to the workers
 ```
@@ -362,7 +277,7 @@ Content-Type: application/json
 }
 ```
 
-`stepJobData` is optional: per-step job data for this run, merged on top of the job's and the step's own data. The step's data mappings are applied after it. Each value must be a JSON object; anything else is rejected, and fails the step if an older run still holds it.
+`stepJobData` is optional: per-step job data for this run, merged on top of the job's and the step's own data. It is applied after the step's input. Each value must be a JSON object; anything else is rejected, and fails the step if an older run still holds it.
 
 ### Scheduled Run (Once, at a Given Time)
 
@@ -435,7 +350,7 @@ Click a node to open the **Step Config Panel**:
 1. Set a **Step Name**
 2. For Task nodes: select the **Job**
 3. Optionally set a **Delay**
-4. Add **Data Mappings** to forward upstream results
+4. Add an **Input** to pass upstream results
 
 ### 6. Save
 
@@ -444,6 +359,8 @@ Click **Save** in the toolbar. The definition is checked and stored, and the wor
 ---
 
 ## Versioning
+
+The definition has a `schemaVersion`; the current one is 2. A version 1 definition (data mappings, job data overrides, `@status`/`$.field` conditions) is upgraded when it is read, and stored in the new shape when the API starts. Older workflow versions are upgraded the same way.
 
 A save that changes the steps, the edges, the name, the cron expression, the failure strategy, the retry limits or the timeout creates a new version. Changing only the description, the tags or **Active** does not. Older versions are stored as snapshots in `Workflow.Versions`. This allows you to:
 
@@ -470,7 +387,7 @@ Steps and edges cannot be changed while the workflow has a `Pending` or `Running
 
 ## Related Topics
 
-- [Implementing Jobs](05-implementing-jobs.md) — Write jobs that return typed results for use in Data Mappings
+- [Implementing Jobs](05-implementing-jobs.md) — Write jobs that return typed results for use in expressions
 - [Core Concepts](03-core-concepts.md) — Job, Occurrence, Worker fundamentals
 - [Reliability](08-reliability.md) — Retry, timeout, and zombie detection details
 - [Configuration](06-configuration.md) — `WorkflowEngine` section for polling interval and enable/disable

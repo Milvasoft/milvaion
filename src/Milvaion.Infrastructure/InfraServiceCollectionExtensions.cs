@@ -10,6 +10,7 @@ using Milvaion.Application.Interfaces.RabbitMQ;
 using Milvaion.Application.Interfaces.Redis;
 using Milvaion.Application.Utils.Aspects.UserActivityLogAspect;
 using Milvaion.Application.Utils.Extensions;
+using Milvaion.Application.Workflows;
 using Milvaion.Domain;
 using Milvaion.Infrastructure.BackgroundServices;
 using Milvaion.Infrastructure.BackgroundServices.Base;
@@ -128,7 +129,7 @@ public static class InfraServiceCollectionExtensions
                 })
                 .AddInjectedDbContext<MilvaionDbContext>();
 
-        var dataSource = new NpgsqlDataSourceBuilder(connectionString).EnableDynamicJson().Build();
+        var dataSource = new NpgsqlDataSourceBuilder(connectionString).ConfigureJsonOptions(WorkflowJson.StorageOptions).EnableDynamicJson().Build();
 
         services.AddPooledDbContextFactory<MilvaionDbContext>((provider, options) =>
         {

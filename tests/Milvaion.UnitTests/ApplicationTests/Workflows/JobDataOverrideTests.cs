@@ -1,10 +1,6 @@
 using FluentAssertions;
-using Milvaion.Application.Features.Workflows.CreateWorkflow;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
-using Milvaion.Application.Features.Workflows.UpdateWorkflow;
 using Milvaion.Application.Workflows;
-using Milvasoft.Milvaion.Sdk.Domain.Enums;
-using Milvasoft.Types.Structs;
 using System.Text.Json.Nodes;
 
 namespace Milvaion.UnitTests.ApplicationTests.Workflows;
@@ -78,34 +74,5 @@ public class JobDataOverrideTests
         var act = () => JobDataOverride.Merge("{}", "[1]", "job data of this run");
 
         act.Should().Throw<FormatException>().WithMessage("The job data of this run is not a JSON object.");
-    }
-
-    [Theory]
-    [InlineData("{not json", false)]
-    [InlineData("[1]", false)]
-    [InlineData("null", false)]
-    [InlineData("{\"a\":1}", true)]
-    [InlineData("", true)]
-    [InlineData(null, true)]
-    public void Validators_ShouldRejectAnInvalidOverride(string jobDataOverride, bool valid)
-    {
-        List<CreateWorkflowStepDto> steps = [new() { TempId = "a", StepName = "Load", NodeType = WorkflowNodeType.Task, JobId = Guid.CreateVersion7(), JobDataOverride = jobDataOverride }];
-
-        var create = new CreateWorkflowCommandValidator().Validate(new CreateWorkflowCommand { Name = "W", Steps = steps });
-        var update = new UpdateWorkflowCommandValidator().Validate(new UpdateWorkflowCommand
-        {
-            WorkflowId = Guid.CreateVersion7(),
-            Steps = new UpdateProperty<List<CreateWorkflowStepDto>> { Value = steps, IsUpdated = true },
-            Edges = new UpdateProperty<List<CreateWorkflowEdgeDto>> { Value = [], IsUpdated = true },
-        });
-
-        create.IsValid.Should().Be(valid);
-        update.IsValid.Should().Be(valid);
-
-        if (!valid)
-        {
-            create.Errors.Should().ContainSingle().Which.ErrorMessage.Should().StartWith("Step 'Load', job data override: ");
-            update.Errors.Should().ContainSingle().Which.ErrorMessage.Should().StartWith("Step 'Load', job data override: ");
-        }
     }
 }

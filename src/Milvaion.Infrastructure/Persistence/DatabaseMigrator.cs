@@ -34,6 +34,40 @@ public class DatabaseMigrator(IServiceProvider serviceProvider)
     private readonly MilvaionDbContext _dbContext = serviceProvider.GetService<MilvaionDbContext>();
 
     /// <summary>
+    /// Stores workflows that still hold a version 1 definition in the current shape. They are upgraded when they are read,
+    /// so this only has to write them back.
+    /// </summary>
+    /// <returns>Number of workflows upgraded.</returns>
+    public async Task<int> UpgradeWorkflowDefinitionsAsync(CancellationToken cancellationToken = default)
+    {
+        var ids = await _dbContext.Database.SqlQueryRaw<Guid>($"""
+            SELECT "Id" AS "Value" FROM "{SchedulerTableNames.Workflows}"
+            WHERE COALESCE(("Definition"->>'SchemaVersion')::int, 0) < {WorkflowDefinition.CurrentSchemaVersion}
+            """).ToListAsync(cancellationToken);
+
+        var upgraded = 0;
+
+        foreach (var id in ids)
+        {
+            var workflow = await _dbContext.Workflows.IgnoreQueryFilters().AsNoTracking()
+                                           .Where(w => w.Id == id)
+                                           .Select(w => new Workflow { Version = w.Version, Definition = w.Definition, Versions = w.Versions })
+                                           .FirstOrDefaultAsync(cancellationToken);
+
+            if (workflow == null)
+                continue;
+
+            // Unless somebody saved it in the meantime; then it is current already.
+            upgraded += await _dbContext.Workflows.IgnoreQueryFilters()
+                                        .Where(w => w.Id == id && w.Version == workflow.Version)
+                                        .ExecuteUpdateAsync(s => s.SetProperty(w => w.Definition, workflow.Definition)
+                                                                  .SetProperty(w => w.Versions, workflow.Versions), cancellationToken);
+        }
+
+        return upgraded;
+    }
+
+    /// <summary>
     /// Remove, recreates and seed database for development purposes.
     /// </summary>
     /// <returns></returns>

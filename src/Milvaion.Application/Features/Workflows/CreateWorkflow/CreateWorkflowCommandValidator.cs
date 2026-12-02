@@ -34,10 +34,6 @@ public sealed class CreateWorkflowCommandValidator : AbstractValidator<CreateWor
                 .NotEmpty()
                 .When(s => s.NodeType == WorkflowNodeType.Task)
                 .WithMessage("Task nodes must have a Job.");
-            step.RuleFor(s => s.JobDataOverride)
-                .Must(JobDataOverride.IsValid)
-                .When(s => s.NodeType == WorkflowNodeType.Task)
-                .WithMessage(s => $"Step '{s.StepName}', job data override: It must be a JSON object.");
         });
         RuleFor(x => x.Steps).Custom((steps, context) =>
         {

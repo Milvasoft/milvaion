@@ -1,4 +1,5 @@
 using Milvaion.Application.Features.Workflows.CreateWorkflow;
+using Milvaion.Application.Workflows.Expressions;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -10,7 +11,7 @@ namespace Milvaion.Application.Workflows;
 public static class WorkflowDefinitionRules
 {
     /// <summary>
-    /// Validates condition expressions and data mappings.
+    /// Validates keys, configuration and input of the steps.
     /// </summary>
     /// <returns>One message per problem, naming the step and the field.</returns>
     public static List<string> Validate(List<CreateWorkflowStepDto> steps, List<CreateWorkflowEdgeDto> edges)
@@ -21,23 +22,32 @@ public static class WorkflowDefinitionRules
         var stepsById = (steps ?? []).Where(s => !string.IsNullOrWhiteSpace(s?.TempId)).GroupBy(s => s.TempId).ToDictionary(g => g.Key, g => g.First());
         var edgeList = (edges ?? []).Where(e => e?.SourceTempId != null && e.TargetTempId != null).ToList();
 
+        foreach (var group in stepsById.Values.Where(s => !string.IsNullOrWhiteSpace(s.Key)).GroupBy(s => s.Key, StringComparer.Ordinal).Where(g => g.Count() > 1))
+            errors.Add($"Step '{NameOf(group.Last())}', Key: '{group.Key}' is used by another step.");
+
         foreach (var step in stepsById.Values)
         {
-            var name = string.IsNullOrWhiteSpace(step.StepName) ? step.TempId : step.StepName;
             var upstream = new HashSet<string>();
 
             CollectUpstream(step.TempId, edgeList, upstream);
 
-            if (step.NodeType == WorkflowNodeType.Condition)
-                Check($"Step '{name}', condition", () => ValidateCondition(step, upstream));
+            var upstreamKeys = upstream.Select(id => stepsById.GetValueOrDefault(id)?.Key).Where(k => !string.IsNullOrWhiteSpace(k)).ToHashSet(StringComparer.Ordinal);
 
-            if (step.NodeType == WorkflowNodeType.Task && !string.IsNullOrWhiteSpace(step.DataMappings))
-                Check($"Step '{name}', data mappings", () => ValidateMappings(step, upstream));
+            Check(step, () =>
+            {
+                if (!string.IsNullOrWhiteSpace(step.Key) && !WorkflowStepKey.IsValid(step.Key))
+                    throw new FormatException("Key: Use 1 to 50 lowercase letters, digits and underscores, starting with a letter.");
+            });
+
+            Check(step, () => ValidateConfig(step, upstreamKeys));
+
+            if (step.NodeType == WorkflowNodeType.Task)
+                Check(step, () => ValidateInput(step.Input, upstreamKeys));
         }
 
         return errors;
 
-        void Check(string field, Action check)
+        void Check(CreateWorkflowStepDto step, Action check)
         {
             try
             {
@@ -45,69 +55,67 @@ public static class WorkflowDefinitionRules
             }
             catch (FormatException ex)
             {
-                errors.Add($"{field}: {ex.Message}");
+                errors.Add($"Step '{NameOf(step)}', {ex.Message}");
             }
         }
-
-        void ValidateCondition(CreateWorkflowStepDto step, HashSet<string> upstream)
-        {
-            foreach (var clause in ConditionExpression.ParseClauses(ReadExpression(step.NodeConfigJson)))
-                CheckSource(clause.StepRef, upstream);
-        }
-
-        void ValidateMappings(CreateWorkflowStepDto step, HashSet<string> upstream)
-        {
-            foreach (var mapping in StepDataMapping.Parse(step.DataMappings))
-                CheckSource(mapping.StepRef, upstream);
-        }
-
-        void CheckSource(string stepRef, HashSet<string> upstream)
-        {
-            if (stepRef == null)
-            {
-                if (!upstream.Any(IsTask))
-                    throw new FormatException("There is no task step before this step to read from.");
-            }
-            else if (!upstream.Any(id => IsTask(id) && IsSameStep(id, stepRef)))
-                throw new FormatException($"'{stepRef}' is not a task step before this step.");
-        }
-
-        bool IsTask(string id) => stepsById.TryGetValue(id, out var step) && step.NodeType == WorkflowNodeType.Task;
     }
 
     /// <summary>
-    /// The expression in a Condition node's config, or null when there is none.
+    /// The condition of a node: a text that is exactly one expression.
     /// </summary>
-    /// <exception cref="FormatException">The config is malformed.</exception>
-    public static string ReadExpression(string nodeConfigJson)
+    /// <exception cref="FormatException">There is none, or it is malformed.</exception>
+    public static ExpressionTemplate ReadCondition(JsonNode expression, string path)
     {
-        if (string.IsNullOrWhiteSpace(nodeConfigJson))
-            return null;
+        if (expression is not JsonValue value || value.GetValueKind() != JsonValueKind.String || string.IsNullOrWhiteSpace(value.GetValue<string>()))
+            throw new FormatException($"{path}: A condition needs an expression.");
 
-        try
-        {
-            if (JsonNode.Parse(nodeConfigJson) is JsonObject config)
-            {
-                var expression = config["expression"];
+        var template = WorkflowTemplates.Parse(value.GetValue<string>().Trim(), path);
 
-                if (expression == null)
-                    return null;
-
-                if (expression is JsonValue value && value.TryGetValue<string>(out var text))
-                    return text;
-            }
-        }
-        catch (JsonException)
-        {
-            // Reported below.
-        }
-
-        throw new FormatException("The node config must be a JSON object with a text expression.");
+        return template.IsSingleExpression ? template : throw new FormatException($"{path}: It must be exactly one {{{{ ... }}}} expression.");
     }
 
-    // Ids of saved steps are GUIDs, which the engine compares as GUIDs; temporary ids are matched exactly.
-    private static bool IsSameStep(string id, string stepRef)
-        => id == stepRef || (Guid.TryParse(id, out var left) && Guid.TryParse(stepRef, out var right) && left == right);
+    private static void ValidateConfig(CreateWorkflowStepDto step, HashSet<string> upstreamKeys)
+    {
+        switch (step.NodeType)
+        {
+            case WorkflowNodeType.Condition:
+                ReadCondition(step.Config?["expression"], "Config.expression");
+                break;
+
+            case WorkflowNodeType.Task:
+            case WorkflowNodeType.Merge:
+                break;
+
+            default:
+                throw new FormatException($"NodeType: {step.NodeType} is not supported.");
+        }
+
+        CheckReferences(step.Config, "Config", upstreamKeys);
+    }
+
+    private static void ValidateInput(JsonNode input, HashSet<string> upstreamKeys)
+    {
+        if (input == null)
+            return;
+
+        if (input is not JsonObject)
+            throw new FormatException("Input: It must be a JSON object.");
+
+        CheckReferences(input, "Input", upstreamKeys);
+    }
+
+    private static void CheckReferences(JsonNode node, string path, HashSet<string> upstreamKeys)
+    {
+        foreach (var (where, template) in WorkflowTemplates.Find(node, path))
+        {
+            var unknown = template.StepKeys.FirstOrDefault(k => !upstreamKeys.Contains(k));
+
+            if (unknown != null)
+                throw new FormatException($"{where}: '{unknown}' is not a step before this step.");
+        }
+    }
+
+    private static string NameOf(CreateWorkflowStepDto step) => string.IsNullOrWhiteSpace(step.StepName) ? step.TempId : step.StepName;
 
     private static void CollectUpstream(string stepId, List<CreateWorkflowEdgeDto> edges, HashSet<string> found)
     {

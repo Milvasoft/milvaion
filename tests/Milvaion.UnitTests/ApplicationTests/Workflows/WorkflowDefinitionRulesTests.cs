@@ -4,107 +4,12 @@ using Milvaion.Application.Features.Workflows.UpdateWorkflow;
 using Milvaion.Application.Workflows;
 using Milvasoft.Milvaion.Sdk.Domain.Enums;
 using Milvasoft.Types.Structs;
-using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Milvaion.UnitTests.ApplicationTests.Workflows;
 
 public class WorkflowDefinitionRulesTests
 {
-    [Theory]
-    [InlineData("@status == 'Completed'")]
-    [InlineData("@status=='Completed'&&$.price>=10")]
-    [InlineData("a:@status != 'Skipped' && (a:$.item.name == 'x' || $.total < -1.5)")]
-    [InlineData("$.time == '10:30'")]
-    [InlineData("$.name == ''")]
-    public void Condition_Valid_ShouldPass(string expression)
-        => ValidateCondition(expression).Should().BeEmpty();
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("result.status == 'success'")]
-    [InlineData("@status > 'Completed'")]
-    [InlineData("@status == 'Done'")]
-    [InlineData("@status ==")]
-    [InlineData("$. == 1")]
-    [InlineData("$.a..b == 1")]
-    [InlineData("$.price = 5")]
-    [InlineData("$.price")]
-    [InlineData("$.name == two words")]
-    [InlineData("$.name == 'a' b")]
-    [InlineData("$.name == 'a' && (")]
-    [InlineData("missing:@status == 'Completed'")]
-    [InlineData("later:@status == 'Completed'")]
-    [InlineData("gate:@status == 'Completed'")]
-    public void Condition_Invalid_ShouldNameTheStep(string expression)
-        => ValidateCondition(expression).Should().ContainSingle().Which.Should().StartWith("Step 'Gate', condition: ");
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("not json")]
-    [InlineData("[]")]
-    [InlineData("{\"expression\": 5}")]
-    public void Condition_InvalidConfig_ShouldFail(string config)
-        => WorkflowDefinitionRules.Validate(Steps(config, null), _edges).Should().ContainSingle();
-
-    [Fact]
-    public void Condition_WithoutATaskBeforeIt_ShouldFail()
-        => WorkflowDefinitionRules.Validate([new() { TempId = "gate", StepName = "Gate", NodeType = WorkflowNodeType.Condition, NodeConfigJson = Config("$.x == 1") }], []).Should().ContainSingle();
-
-    [Fact]
-    public void Condition_ReferringToASavedStep_ShouldCompareIdsAsGuids()
-    {
-        var id = Guid.CreateVersion7();
-
-        WorkflowDefinitionRules.Validate(
-            [
-                new() { TempId = id.ToString(), StepName = "A", NodeType = WorkflowNodeType.Task },
-                new() { TempId = "gate", StepName = "Gate", NodeType = WorkflowNodeType.Condition, NodeConfigJson = Config($"{id.ToString().ToUpperInvariant()}:@status == 'Completed'") },
-            ],
-            [new() { SourceTempId = id.ToString(), TargetTempId = "gate" }]).Should().BeEmpty();
-    }
-
-    [Theory]
-    [InlineData("{\"a:total\": \"amount\"}")]
-    [InlineData("{\"a:*\": \"payload\", \"total\": \"order.amount\", \"a:$.item.name\": \"$.title\"}")]
-    public void Mappings_Valid_ShouldPass(string mappings)
-        => WorkflowDefinitionRules.Validate(Steps(Config("@status == 'Completed'"), mappings), _edges).Should().BeEmpty();
-
-    [Theory]
-    [InlineData("not json")]
-    [InlineData("[]")]
-    [InlineData("{\"a:total\": 5}")]
-    [InlineData("{\"a:total\": \"\"}")]
-    [InlineData("{\"a:total\": null}")]
-    [InlineData("{\"a:\": \"x\"}")]
-    [InlineData("{\":total\": \"x\"}")]
-    [InlineData("{\"a:b..c\": \"x\"}")]
-    [InlineData("{\"missing:total\": \"x\"}")]
-    [InlineData("{\"gate:total\": \"x\"}")]
-    [InlineData("{\"later:total\": \"x\"}")]
-    public void Mappings_Invalid_ShouldNameTheStep(string mappings)
-        => WorkflowDefinitionRules.Validate(Steps(Config("@status == 'Completed'"), mappings), _edges)
-                                  .Should().ContainSingle().Which.Should().StartWith("Step 'Later', data mappings: ");
-
-    [Fact]
-    public void Mappings_WithoutAParent_ShouldFail()
-        => WorkflowDefinitionRules.Validate([new() { TempId = "a", StepName = "A", NodeType = WorkflowNodeType.Task, DataMappings = "{\"total\": \"x\"}" }], []).Should().ContainSingle();
-
-    [Fact]
-    public void Validators_ShouldRejectABadCondition()
-    {
-        var steps = Steps(Config("nonsense"), null);
-
-        new CreateWorkflowCommandValidator().Validate(new CreateWorkflowCommand { Name = "W", Steps = steps, Edges = _edges })
-                                            .Errors.Should().Contain(e => e.ErrorMessage.StartsWith("Step 'Gate', condition: "));
-
-        new UpdateWorkflowCommandValidator().Validate(new UpdateWorkflowCommand
-        {
-            WorkflowId = Guid.CreateVersion7(),
-            Steps = new UpdateProperty<List<CreateWorkflowStepDto>> { Value = steps, IsUpdated = true },
-            Edges = new UpdateProperty<List<CreateWorkflowEdgeDto>> { Value = _edges, IsUpdated = true },
-        }).Errors.Should().Contain(e => e.ErrorMessage.StartsWith("Step 'Gate', condition: "));
-    }
-
     // a -> gate -> later
     private static readonly List<CreateWorkflowEdgeDto> _edges =
     [
@@ -112,14 +17,89 @@ public class WorkflowDefinitionRulesTests
         new() { SourceTempId = "gate", TargetTempId = "later", SourcePort = "true" },
     ];
 
-    private static List<string> ValidateCondition(string expression) => WorkflowDefinitionRules.Validate(Steps(Config(expression), null), _edges);
+    [Theory]
+    [InlineData("{{ steps.load.result.count > 1 }}")]
+    [InlineData(" {{ steps.load.status == 'Completed' && run.id != null }} ")]
+    [InlineData("{{ true }}")]
+    public void Condition_Valid_ShouldPass(string expression) => Validate(Config(expression)).Should().BeEmpty();
 
-    private static string Config(string expression) => JsonSerializer.Serialize(new { expression });
+    [Theory]
+    [InlineData(null)]
+    [InlineData("{}")]
+    [InlineData("{\"expression\": 5}")]
+    [InlineData("{\"expression\": \" \"}")]
+    [InlineData("{\"expression\": \"true\"}")]
+    [InlineData("{\"expression\": \"{{ true }} {{ true }}\"}")]
+    [InlineData("{\"expression\": \"x {{ true }}\"}")]
+    [InlineData("{\"expression\": \"{{ 1 + }}\"}")]
+    [InlineData("{\"expression\": \"{{ steps.missing.result }}\"}")]
+    [InlineData("{\"expression\": \"{{ steps.later_step.result }}\"}")]
+    [InlineData("{\"expression\": \"{{ steps.gate.result }}\"}")]
+    [InlineData("{\"expression\": \"{{secret:db}}\"}")]
+    public void Condition_Invalid_ShouldNameTheStepAndTheField(string config)
+        => Validate(Json(config)).Should().ContainSingle().Which.Should().StartWith("Step 'Gate', Config.expression: ");
 
-    private static List<CreateWorkflowStepDto> Steps(string nodeConfig, string laterMappings) =>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("{}")]
+    [InlineData("{\"amount\":\"{{ steps.load.result.total }}\",\"deep\":[{\"x\":\"{{ input.id }}\"}],\"secret\":\"{{secret:db}}\",\"n\":1}")]
+    public void Input_Valid_ShouldPass(string input) => Validate(Config("{{ true }}"), Node(input)).Should().BeEmpty();
+
+    [Theory]
+    [InlineData("[]", "Input: ")]
+    [InlineData("\"text\"", "Input: ")]
+    [InlineData("{\"a\":{\"b\":[1,\"{{ nope }}\"]}}", "Input.a.b[1]: ")]
+    [InlineData("{\"a\":\"{{ steps.missing.result }}\"}", "Input.a: ")]
+    [InlineData("{\"a\":\"{{ steps.later_step.result }}\"}", "Input.a: ")]
+    public void Input_Invalid_ShouldNameTheStepAndTheField(string input, string field)
+        => Validate(Config("{{ true }}"), Node(input)).Should().ContainSingle().Which.Should().StartWith($"Step 'Later', {field}");
+
+    [Theory]
+    [InlineData("Load")]
+    [InlineData("1load")]
+    [InlineData("load-it")]
+    [InlineData("load\n")]
+    [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    public void Key_Invalid_ShouldFail(string key)
+        => WorkflowDefinitionRules.Validate([new() { TempId = "x", StepName = "X", Key = key }], []).Should().ContainSingle().Which.Should().StartWith("Step 'X', Key: ");
+
+    [Fact]
+    public void Key_UsedTwice_ShouldFail()
+        => WorkflowDefinitionRules.Validate([new() { TempId = "x", StepName = "X", Key = "same" }, new() { TempId = "y", StepName = "Y", Key = "same" }], [])
+                                  .Should().ContainSingle().Which.Should().StartWith("Step 'Y', Key: ");
+
+    [Fact]
+    public void NodeType_Unknown_ShouldFail()
+        => WorkflowDefinitionRules.Validate([new() { TempId = "x", StepName = "X", NodeType = (WorkflowNodeType)99 }], []).Should().ContainSingle().Which.Should().StartWith("Step 'X', NodeType: ");
+
+    [Fact]
+    public void Validators_ShouldRejectABadCondition()
+    {
+        var steps = Steps(Config("nonsense"), null);
+
+        new CreateWorkflowCommandValidator().Validate(new CreateWorkflowCommand { Name = "W", Steps = steps, Edges = _edges })
+                                            .Errors.Should().Contain(e => e.ErrorMessage.StartsWith("Step 'Gate', Config.expression: "));
+
+        new UpdateWorkflowCommandValidator().Validate(new UpdateWorkflowCommand
+        {
+            WorkflowId = Guid.CreateVersion7(),
+            Steps = new UpdateProperty<List<CreateWorkflowStepDto>> { Value = steps, IsUpdated = true },
+            Edges = new UpdateProperty<List<CreateWorkflowEdgeDto>> { Value = _edges, IsUpdated = true },
+        }).Errors.Should().Contain(e => e.ErrorMessage.StartsWith("Step 'Gate', Config.expression: "));
+    }
+
+    private static List<string> Validate(JsonObject gateConfig, JsonNode laterInput = null) => WorkflowDefinitionRules.Validate(Steps(gateConfig, laterInput), _edges);
+
+    private static JsonObject Config(string expression) => new() { ["expression"] = expression };
+
+    private static JsonObject Json(string json) => Node(json) as JsonObject;
+
+    private static JsonNode Node(string json) => json == null ? null : JsonNode.Parse(json);
+
+    private static List<CreateWorkflowStepDto> Steps(JsonObject gateConfig, JsonNode laterInput) =>
     [
-        new() { TempId = "a", StepName = "A", NodeType = WorkflowNodeType.Task, JobId = Guid.CreateVersion7() },
-        new() { TempId = "gate", StepName = "Gate", NodeType = WorkflowNodeType.Condition, NodeConfigJson = nodeConfig },
-        new() { TempId = "later", StepName = "Later", NodeType = WorkflowNodeType.Task, JobId = Guid.CreateVersion7(), DataMappings = laterMappings },
+        new() { TempId = "a", StepName = "A", Key = "load", NodeType = WorkflowNodeType.Task, JobId = Guid.CreateVersion7() },
+        new() { TempId = "gate", StepName = "Gate", Key = "gate", NodeType = WorkflowNodeType.Condition, Config = gateConfig },
+        new() { TempId = "later", StepName = "Later", Key = "later_step", NodeType = WorkflowNodeType.Task, JobId = Guid.CreateVersion7(), Input = laterInput },
     ];
 }

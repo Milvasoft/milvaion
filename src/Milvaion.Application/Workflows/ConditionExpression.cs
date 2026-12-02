@@ -3,7 +3,7 @@ using System.Text;
 namespace Milvaion.Application.Workflows;
 
 /// <summary>
-/// Parses and evaluates workflow condition expressions.
+/// Parses version 1 workflow condition expressions.
 /// </summary>
 /// <remarks>
 /// The grammar is the usual boolean one:

@@ -81,10 +81,6 @@ public sealed class UpdateWorkflowCommandValidator : AbstractValidator<UpdateWor
                     .NotEmpty()
                     .When(s => s.NodeType == WorkflowNodeType.Task)
                     .WithMessage("Task nodes must have a JobId.");
-                step.RuleFor(s => s.JobDataOverride)
-                    .Must(JobDataOverride.IsValid)
-                    .When(s => s.NodeType == WorkflowNodeType.Task)
-                    .WithMessage(s => $"Step '{s.StepName}', job data override: It must be a JSON object.");
             })
             .When(x => x.Steps.IsUpdated);
 

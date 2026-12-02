@@ -19,6 +19,7 @@ using Milvaion.Infrastructure.Telemetry;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Helpers;
 using Milvasoft.Milvaion.Sdk.Utils;
+using System.Text.Json;
 
 namespace Milvaion.Infrastructure.BackgroundServices;
 
@@ -305,25 +306,18 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 continue;
             }
 
-            // Merge priority (lowest → highest):
+            // Merge priority (lowest to highest):
             // 1. job.JobData (design-time base)
-            // 2. stepDef.JobDataOverride (design-time per-step override)
-            // 3. run.StepJobData[stepId] (run-time per-step override, highest priority)
+            // 2. stepDef.Input (per-step, with expressions)
+            // 3. run.StepJobData[stepId] (run-time per-step data)
             string jobData;
 
             try
             {
-                jobData = JobDataOverride.Merge(job.JobData, stepDef.JobDataOverride);
+                jobData = WorkflowTemplates.ApplyInput(job.JobData, stepDef.Input, CreateExpressionContext(run, ResolveRunDefinition(run).Steps), now);
 
                 if (run.StepJobData != null && run.StepJobData.TryGetValue(stepDef.Id, out var runtimeStepData))
                     jobData = JobDataOverride.Merge(jobData, runtimeStepData, "job data of this run");
-
-                if (!string.IsNullOrWhiteSpace(stepDef.DataMappings))
-                {
-                    var (runSteps, runEdges) = ResolveRunDefinition(run);
-
-                    jobData = StepDataMapping.Apply(jobData, stepDef.DataMappings, GetUpstreamTasks(stepDef.Id, runSteps, runEdges), MapByStep(run.StepOccurrences));
-                }
             }
             // InvalidOperationException: text in the data that is not valid Unicode.
             catch (Exception ex) when (ex is FormatException or InvalidOperationException)
@@ -544,7 +538,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
                     try
                     {
-                        result = EvaluateCondition(stepDef, stepDefinitions, workflowEdges, stepOccurrences);
+                        result = EvaluateCondition(stepDef, CreateExpressionContext(run, stepDefinitions), now);
                     }
                     catch (FormatException ex)
                     {
@@ -716,36 +710,31 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         var snapshot = workflow.Version != run.WorkflowVersion ? workflow.Versions?.FirstOrDefault(v => v.Version == run.WorkflowVersion && v.Steps != null) : null;
 
-        if (snapshot == null)
-            return (workflow.Definition?.Steps?.ToDictionary(s => s.Id) ?? [], workflow.Definition?.Edges ?? []);
+        var definition = snapshot == null ? workflow.Definition : WorkflowUpgrader.ToDefinition(snapshot);
 
-        var steps = snapshot.Steps.ToDictionary(s => s.Id, s => new WorkflowStepDefinition
+        // A no-op for what was read from the database.
+        WorkflowUpgrader.Upgrade(definition);
+
+        return (definition?.Steps?.ToDictionary(s => s.Id) ?? [], definition?.Edges ?? []);
+    }
+
+    /// <summary>
+    /// What expressions of the run can read.
+    /// </summary>
+    internal static WorkflowExpressionContext CreateExpressionContext(WorkflowRun run, Dictionary<Guid, WorkflowStepDefinition> stepDefinitions)
+    {
+        var stepOccurrences = MapByStep(run.StepOccurrences);
+        var stepsByKey = stepDefinitions.Values.Where(s => s.Key != null).DistinctBy(s => s.Key).ToDictionary(s => s.Key, StringComparer.Ordinal);
+
+        return new WorkflowExpressionContext(run.Id, run.StartTime, key =>
         {
-            Id = s.Id,
-            NodeType = s.NodeType,
-            JobId = s.JobId,
-            StepName = s.StepName,
-            Order = s.Order,
-            NodeConfigJson = s.NodeConfigJson,
-            DataMappings = s.DataMappings,
-            DelaySeconds = s.DelaySeconds,
-            JobDataOverride = s.JobDataOverride,
-            PositionX = s.PositionX,
-            PositionY = s.PositionY,
+            if (!stepsByKey.TryGetValue(key, out var step))
+                return null;
+
+            return stepOccurrences.TryGetValue(step.Id, out var occurrence)
+                ? new WorkflowStepData(occurrence.StepStatus, occurrence.Result, occurrence.Exception)
+                : new WorkflowStepData(null);
         });
-
-        var edges = snapshot.Edges?.Select(e => new WorkflowEdgeDefinition
-        {
-            SourceStepId = e.SourceStepId,
-            TargetStepId = e.TargetStepId,
-            SourcePort = e.SourcePort,
-            TargetPort = e.TargetPort,
-            Label = e.Label,
-            Order = e.Order,
-            EdgeConfigJson = e.EdgeConfigJson,
-        }).ToList() ?? [];
-
-        return (steps, edges);
     }
 
     /// <summary>
@@ -1022,7 +1011,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         {
             foreach (var edge in workflowEdges.Where(e => e.SourceStepId == sourceId))
             {
-                if (!stepDefinitions.TryGetValue(edge.TargetStepId, out var target) || (failed.Contains(sourceId) && ChecksStatusOf(target, sourceId)))
+                if (!stepDefinitions.TryGetValue(edge.TargetStepId, out var target) || (failed.Contains(sourceId) && ChecksStatusOf(target, stepDefinitions.GetValueOrDefault(sourceId)?.Key)))
                     continue;
 
                 if (blocked.Add(target.Id))
@@ -1033,15 +1022,15 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         return blocked;
     }
 
-    private static bool ChecksStatusOf(WorkflowStepDefinition stepDef, Guid sourceId)
+    private static bool ChecksStatusOf(WorkflowStepDefinition stepDef, string sourceKey)
     {
         if (stepDef.NodeType != WorkflowNodeType.Condition)
             return false;
 
         try
         {
-            return ConditionExpression.ParseClauses(WorkflowDefinitionRules.ReadExpression(stepDef.NodeConfigJson))
-                                      .Any(c => c.ChecksStatus && (c.StepRef == null || (Guid.TryParse(c.StepRef, out var id) && id == sourceId)));
+            return WorkflowDefinitionRules.ReadCondition(stepDef.Config?["expression"], "Config.expression")
+                                          .StepReferences.Any(r => r.Key == sourceKey && (r.Field is "status" or "error"));
         }
         catch (FormatException)
         {
@@ -1050,75 +1039,21 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     }
 
     /// <summary>
-    /// The closest Task steps before a step, in edge order. Condition and Merge nodes have no result or stored status of
-    /// their own, so they are looked through.
+    /// Evaluates a Condition node's expression.
     /// </summary>
-    internal static List<Guid> GetUpstreamTasks(Guid stepId, Dictionary<Guid, WorkflowStepDefinition> stepDefinitions, List<WorkflowEdgeDefinition> workflowEdges)
+    /// <exception cref="FormatException">The expression is empty, malformed, cannot be evaluated or is not true or false.</exception>
+    internal static bool EvaluateCondition(WorkflowStepDefinition stepDef, WorkflowExpressionContext context, DateTimeOffset now)
     {
-        var tasks = new List<Guid>();
-        var visited = new HashSet<Guid>();
+        const string path = "Config.expression";
 
-        Visit(stepId);
+        var value = WorkflowTemplates.Evaluate(WorkflowDefinitionRules.ReadCondition(stepDef.Config?["expression"], path), path, context, now);
 
-        return tasks;
-
-        void Visit(Guid targetId)
+        return value?.GetValueKind() switch
         {
-            foreach (var edge in workflowEdges.Where(e => e.TargetStepId == targetId).OrderBy(e => e.Order))
-            {
-                if (!visited.Add(edge.SourceStepId) || !stepDefinitions.TryGetValue(edge.SourceStepId, out var source))
-                    continue;
-
-                if (source.NodeType == WorkflowNodeType.Task)
-                    tasks.Add(source.Id);
-                else
-                    Visit(source.Id);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Evaluates a Condition node's expression against the results and statuses of the steps before it. The grammar lives
-    /// in <see cref="ConditionExpression"/> and <see cref="ConditionClause"/>.
-    /// </summary>
-    /// <exception cref="FormatException">The expression is empty, malformed or cannot be evaluated.</exception>
-    internal static bool EvaluateCondition(WorkflowStepDefinition stepDef,
-                                           Dictionary<Guid, WorkflowStepDefinition> stepDefinitions,
-                                           List<WorkflowEdgeDefinition> workflowEdges,
-                                           Dictionary<Guid, JobOccurrence> stepOccurrences)
-    {
-        var parents = GetUpstreamTasks(stepDef.Id, stepDefinitions, workflowEdges);
-
-        return ConditionExpression.Evaluate(WorkflowDefinitionRules.ReadExpression(stepDef.NodeConfigJson),
-                                            clause => EvaluateClause(ConditionClause.Parse(clause), parents, stepOccurrences));
-    }
-
-    private static bool EvaluateClause(ConditionClause clause, List<Guid> parents, Dictionary<Guid, JobOccurrence> stepOccurrences)
-    {
-        List<JobOccurrence> targets;
-
-        if (clause.StepRef != null)
-        {
-            if (!Guid.TryParse(clause.StepRef, out var stepId) || !stepOccurrences.TryGetValue(stepId, out var target))
-                throw new FormatException($"The condition refers to step '{clause.StepRef}', which is not part of this run.");
-
-            targets = [target];
-        }
-        else
-        {
-            targets = [.. parents.Where(stepOccurrences.ContainsKey).Select(id => stepOccurrences[id])];
-
-            if (targets.Count == 0)
-                throw new FormatException("The condition has no task step before it to check.");
-        }
-
-        if (clause.ChecksStatus)
-            return targets.All(t => clause.MatchesStatus(t.StepStatus));
-
-        // Every parent that has a result must match. Without any, there is no value to compare.
-        var withResult = targets.Where(t => !string.IsNullOrWhiteSpace(t.Result)).ToList();
-
-        return withResult.Count > 0 ? withResult.All(t => clause.MatchesResult(t.Result)) : clause.MatchesResult(null);
+            null or JsonValueKind.False => false,
+            JsonValueKind.True => true,
+            _ => throw new FormatException($"{path}: The expression gave a value that is not true or false."),
+        };
     }
 
     /// <summary>
