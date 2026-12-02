@@ -52,6 +52,15 @@ public record TriggerWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wo
         // A time that has already passed (within the validator's slack) just means "now".
         DateTime? scheduledAt = request.ExecuteAt.HasValue && request.ExecuteAt.Value.ToUniversalTime() > now ? request.ExecuteAt.Value.ToUniversalTime() : null;
 
+        // Tells the caller right away. The engine decides again when the run is due.
+        if (workflow.OverlapPolicy == WorkflowOverlapPolicy.Skip && scheduledAt == null && !request.FromSchedule)
+        {
+            var active = await _runRepository.GetCountAsync(r => r.WorkflowId == workflow.Id && (r.Status == WorkflowStatus.Running || (r.Status == WorkflowStatus.Pending && (r.ScheduledAt == null || r.ScheduledAt <= now))), cancellationToken: cancellationToken);
+
+            if (active >= WorkflowOverlap.GetLimit(workflow))
+                return Response<TriggerWorkflowResponse>.Error(default, $"The workflow already has {active} active run(s), and its overlap policy is Skip.");
+        }
+
         // The run and its step occurrences copy the workflow's project, so a cron trigger from the engine lands there too.
         var workflowRun = new WorkflowRun
         {

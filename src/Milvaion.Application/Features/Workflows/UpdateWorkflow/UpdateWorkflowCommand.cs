@@ -71,6 +71,26 @@ public record UpdateWorkflowCommand : ICommand<Guid>
     public UpdateProperty<string> CronExpression { get; set; }
 
     /// <summary>
+    /// IANA time zone of the cron expression.
+    /// </summary>
+    public UpdateProperty<string> TimeZoneId { get; set; }
+
+    /// <summary>
+    /// What happens to a run that is due while as many runs as allowed are active.
+    /// </summary>
+    public UpdateProperty<WorkflowOverlapPolicy> OverlapPolicy { get; set; }
+
+    /// <summary>
+    /// How many runs may be active at once, with the Skip and Queue policies. Null means one.
+    /// </summary>
+    public UpdateProperty<int?> MaxConcurrentRuns { get; set; }
+
+    /// <summary>
+    /// A run that has not finished this many seconds after it was due raises an alert. Null means no alert.
+    /// </summary>
+    public UpdateProperty<int?> DeadlineSeconds { get; set; }
+
+    /// <summary>
     /// Input of the runs the cron schedule starts.
     /// </summary>
     public UpdateProperty<JsonNode> ScheduleInput { get; set; }

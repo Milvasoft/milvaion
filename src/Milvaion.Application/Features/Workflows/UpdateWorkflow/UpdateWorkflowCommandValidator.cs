@@ -57,6 +57,20 @@ public sealed class UpdateWorkflowCommandValidator : AbstractValidator<UpdateWor
             .When(x => x.CronExpression.IsUpdated)
             .WithMessage("Invalid cron expression.");
 
+        RuleFor(x => x.TimeZoneId.Value)
+            .Must(ZonedCron.IsValidTimeZoneId)
+            .When(x => x.TimeZoneId.IsUpdated && !string.IsNullOrWhiteSpace(x.TimeZoneId.Value))
+            .WithMessage(x => SchedulingValidation.InvalidTimeZoneMessage(x.TimeZoneId.Value));
+
+        RuleFor(x => x.OverlapPolicy.Value)
+            .IsInEnum()
+            .When(x => x.OverlapPolicy.IsUpdated);
+
+        RuleFor(x => x.DeadlineSeconds.Value)
+            .GreaterThan(0)
+            .When(x => x.DeadlineSeconds.IsUpdated && x.DeadlineSeconds.Value.HasValue)
+            .WithMessage("DeadlineSeconds must be positive.");
+
         RuleFor(x => x.InputSchema.Value)
             .Custom((schema, context) => WorkflowInputSchema.CheckSchema(schema).ForEach(context.AddFailure))
             .When(x => x.InputSchema.IsUpdated);

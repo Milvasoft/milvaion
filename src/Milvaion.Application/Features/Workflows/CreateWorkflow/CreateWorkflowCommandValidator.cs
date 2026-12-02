@@ -35,6 +35,15 @@ public sealed class CreateWorkflowCommandValidator : AbstractValidator<CreateWor
                 .When(s => s.NodeType == WorkflowNodeType.Task)
                 .WithMessage("Task nodes must have a Job.");
         });
+        RuleFor(x => x.TimeZoneId)
+            .Must(ZonedCron.IsValidTimeZoneId)
+            .When(x => !string.IsNullOrWhiteSpace(x.TimeZoneId))
+            .WithMessage(x => SchedulingValidation.InvalidTimeZoneMessage(x.TimeZoneId));
+        RuleFor(x => x.OverlapPolicy).IsInEnum();
+        RuleFor(x => x.MaxConcurrentRuns)
+            .Must((x, max) => WorkflowOverlap.IsValid(x.OverlapPolicy, max))
+            .WithMessage("MaxConcurrentRuns must be at least 1, and needs the overlap policy Skip or Queue.");
+        RuleFor(x => x.DeadlineSeconds).GreaterThan(0).When(x => x.DeadlineSeconds.HasValue).WithMessage("DeadlineSeconds must be positive.");
         RuleFor(x => x.InputSchema).Custom((schema, context) =>
         {
             var errors = WorkflowInputSchema.CheckSchema(schema);

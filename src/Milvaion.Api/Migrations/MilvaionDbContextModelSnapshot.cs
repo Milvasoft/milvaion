@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202214831_AddWorkflowRunInput";
+    public override string LastMigrationId => "20261202215657_AddWorkflowScheduling";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1528,6 +1528,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<int?>("DeadlineSeconds")
+                    .HasColumnType("integer");
+
                 b.Property<WorkflowDefinition>("Definition")
                     .IsRequired()
                     .HasColumnType("jsonb");
@@ -1551,6 +1554,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("LastScheduledRunAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<int?>("MaxConcurrentRuns")
+                    .HasColumnType("integer");
+
                 b.Property<int>("MaxRetryAfter")
                     .HasColumnType("integer");
 
@@ -1562,6 +1568,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)");
 
+                b.Property<int>("OverlapPolicy")
+                    .HasColumnType("integer");
+
                 b.Property<int>("ProjectId")
                     .HasColumnType("integer");
 
@@ -1571,6 +1580,10 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Tags")
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)");
+
+                b.Property<string>("TimeZoneId")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
 
                 b.Property<int?>("TimeoutSeconds")
                     .HasColumnType("integer");
@@ -1604,6 +1617,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("CreatorUserName")
                     .HasColumnType("text");
+
+                b.Property<DateTime?>("DeadlineAlertedAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<long?>("DurationMs")
                     .HasColumnType("bigint");

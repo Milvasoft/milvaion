@@ -10,6 +10,8 @@ using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Interfaces.Redis;
 using Milvaion.Application.Interfaces.Secrets;
+using Milvaion.Application.Dtos.AlertingDtos;
+using Milvaion.Application.Utils.Scheduling;
 using Milvaion.Application.Workflows;
 using Milvaion.Infrastructure.BackgroundServices.Base;
 using Milvaion.Infrastructure.Persistence;
@@ -174,13 +176,14 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 // Use last scheduled run time as the base; fall back to slightly before now to catch first-ever runs
                 var fromTime = workflow.LastScheduledRunAt ?? now.AddSeconds(-_options.PollingIntervalSeconds * 2);
 
-                var nextOccurrence = cronExpr.GetNextOccurrence(fromTime, TimeZoneInfo.Utc);
+                var zone = ZonedCron.ResolveTimeZone(workflow.TimeZoneId);
+                var nextOccurrence = ZonedCron.GetNextOccurrence(cronExpr, fromTime, zone);
 
                 if (nextOccurrence.HasValue && nextOccurrence.Value <= now)
                 {
                     // The slot, not the clock: recording "now" shifts the base of the next calculation on short periods.
                     // The newest elapsed slot, so that catching up after downtime fires once rather than slot by slot.
-                    var slot = cronExpr.GetOccurrences(nextOccurrence.Value, now, TimeZoneInfo.Utc, fromInclusive: true, toInclusive: true).Last();
+                    var slot = ZonedCron.GetOccurrences(cronExpr, nextOccurrence.Value, now, zone).Last();
 
                     // Claim the slot before triggering. If recording the slot failed after the trigger, every later pass
                     // would see the old base and trigger again; claimed first, a failed trigger misses one slot instead.
@@ -194,6 +197,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                     {
                         WorkflowId = workflow.Id,
                         Reason = "Cron schedule",
+                        FromSchedule = true,
                         Input = workflow.ScheduleInput == null ? null : JsonNode.Parse(workflow.ScheduleInput),
                         ShouldLogActivity = false,
                     };
@@ -250,8 +254,20 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         var runningOccurrencesToCancel = new List<JobOccurrence>();
         var repairedOccurrences = new List<JobOccurrence>();
 
+        var (waitingRuns, skippedRuns) = WorkflowOverlap.Decide(activeRuns);
+
         foreach (var run in activeRuns)
         {
+            // Waits for another run of the workflow to finish.
+            if (waitingRuns.Contains(run.Id))
+                continue;
+
+            if (skippedRuns.Contains(run.Id))
+            {
+                CancelRun(run, now, $"Skipped: {WorkflowOverlap.GetLimit(run.Workflow)} run(s) of the workflow were still active.", runsToUpdate, occurrencesToUpdate, runningOccurrencesToCancel);
+                continue;
+            }
+
             var marks = (Runs: runsToUpdate.Count, Occurrences: occurrencesToUpdate.Count, Dispatches: pendingDispatches.Count, Cancels: runningOccurrencesToCancel.Count);
 
             try
@@ -372,7 +388,11 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         // between, stay - Failed while its steps are still Pending. Nothing is published before it is committed.
         var dispatches = new List<StepDispatch>();
 
-        if (repairedOccurrences.Count + runsToUpdate.Count + occurrencesToUpdate.Count + validDispatches.Count == 0)
+        // A deadline is missed once, whatever becomes of the run.
+        var overdueRuns = activeRuns.Where(r => !finishedRunIds.Contains(r.Id) && !skippedRuns.Contains(r.Id) && WorkflowOverlap.HasMissedDeadline(r, now)).ToList();
+        var overdueRunIds = overdueRuns.ConvertAll(r => r.Id);
+
+        if (overdueRuns.Count + repairedOccurrences.Count + runsToUpdate.Count + occurrencesToUpdate.Count + validDispatches.Count == 0)
             return activeRuns.Count;
 
         await dbContext.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
@@ -391,10 +411,16 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             if (occurrencesToUpdate.Count > 0)
                 await dbContext.BulkUpdateGuardedAsync(occurrencesToUpdate, static (_, row) => IsStepRowWritable(row), bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _stepOccurrenceUpdateProps, ct);
 
+            if (overdueRuns.Count > 0)
+                await dbContext.WorkflowRuns.Where(r => overdueRunIds.Contains(r.Id)).ExecuteUpdateAsync(s => s.SetProperty(r => r.DeadlineAlertedAt, (DateTime?)now), ct);
+
             dispatches = validDispatches.Count > 0 ? await SaveDispatchesAsync(dbContext, validDispatches, ct) : [];
 
             await transaction.CommitAsync(ct);
         }, cancellationToken);
+
+        foreach (var run in overdueRuns)
+            SendDeadlineAlert(scope.ServiceProvider.GetService<IAlertNotifier>(), run);
 
         if (dispatches.Count > 0)
         {
@@ -939,6 +965,17 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         DisplayName = job.DisplayName,
         CreatorUserName = "WorkflowEngine",
     };
+
+    private static void SendDeadlineAlert(IAlertNotifier alertNotifier, WorkflowRun run)
+        => alertNotifier?.SendFireAndForget(AlertType.WorkflowDeadlineMissed, new AlertPayload
+        {
+            Title = "Workflow deadline missed",
+            Message = $"A run of workflow '{run.Workflow.Name}' has not finished {run.Workflow.DeadlineSeconds} seconds after it was due ({run.ScheduledAt ?? run.CreatedAt:yyyy-MM-dd HH:mm:ss} UTC).",
+            Severity = AlertSeverity.Warning,
+            Source = "WorkflowEngine",
+            ActionLink = $"/workflows/{run.WorkflowId}/runs/{run.Id}",
+            AdditionalData = new { runId = run.Id, workflowId = run.WorkflowId }
+        });
 
     private void CancelRun(WorkflowRun run, DateTime now, string reason, List<WorkflowRun> runsToUpdate, List<JobOccurrence> occurrencesToUpdate, List<JobOccurrence> runningOccurrencesToCancel)
     {

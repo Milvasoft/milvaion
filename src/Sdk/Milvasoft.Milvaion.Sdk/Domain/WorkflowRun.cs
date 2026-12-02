@@ -77,6 +77,11 @@ public class WorkflowRun : CreationAuditableEntity<Guid>, IProjectScoped
     public string Input { get; set; }
 
     /// <summary>
+    /// When the alert about the missed deadline was raised. See <see cref="Workflow.DeadlineSeconds"/>.
+    /// </summary>
+    public DateTime? DeadlineAlertedAt { get; set; }
+
+    /// <summary>
     /// Error message if the workflow failed.
     /// </summary>
     public string Error { get; set; }

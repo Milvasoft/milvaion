@@ -59,6 +59,10 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
             TimeoutSeconds = workflow.TimeoutSeconds,
             Version = workflow.Version,
             CronExpression = workflow.CronExpression,
+            TimeZoneId = workflow.TimeZoneId,
+            OverlapPolicy = workflow.OverlapPolicy,
+            MaxConcurrentRuns = workflow.MaxConcurrentRuns,
+            DeadlineSeconds = workflow.DeadlineSeconds,
             LastScheduledRunAt = workflow.LastScheduledRunAt,
             CreationDate = workflow.CreationDate,
             CreatorUserName = workflow.CreatorUserName,
@@ -137,6 +141,42 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
             }
 
             workflow.CronExpression = newCronExpression;
+        }
+
+        if (request.TimeZoneId.IsUpdated)
+        {
+            var timeZoneId = string.IsNullOrWhiteSpace(request.TimeZoneId.Value) ? ScheduledJob.DefaultTimeZoneId : request.TimeZoneId.Value;
+
+            if ((workflow.TimeZoneId ?? ScheduledJob.DefaultTimeZoneId) != timeZoneId)
+            {
+                workflowDefinitionChanged = true;
+
+                // The last run was counted in another zone.
+                workflow.LastScheduledRunAt = null;
+            }
+
+            workflow.TimeZoneId = timeZoneId;
+        }
+
+        if (request.OverlapPolicy.IsUpdated)
+        {
+            workflowDefinitionChanged |= workflow.OverlapPolicy != request.OverlapPolicy.Value;
+            workflow.OverlapPolicy = request.OverlapPolicy.Value;
+        }
+
+        if (request.MaxConcurrentRuns.IsUpdated)
+        {
+            workflowDefinitionChanged |= workflow.MaxConcurrentRuns != request.MaxConcurrentRuns.Value;
+            workflow.MaxConcurrentRuns = request.MaxConcurrentRuns.Value;
+        }
+
+        if ((request.OverlapPolicy.IsUpdated || request.MaxConcurrentRuns.IsUpdated) && !WorkflowOverlap.IsValid(workflow.OverlapPolicy, workflow.MaxConcurrentRuns))
+            return Response<Guid>.Error(default, "MaxConcurrentRuns must be at least 1, and needs the overlap policy Skip or Queue.");
+
+        if (request.DeadlineSeconds.IsUpdated)
+        {
+            workflowDefinitionChanged |= workflow.DeadlineSeconds != request.DeadlineSeconds.Value;
+            workflow.DeadlineSeconds = request.DeadlineSeconds.Value;
         }
 
         if (request.ScheduleInput.IsUpdated)

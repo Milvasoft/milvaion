@@ -39,6 +39,12 @@ public record TriggerWorkflowCommand : ICommand<TriggerWorkflowResponse>
     public DateTime? ExecuteAt { get; set; }
 
     /// <summary>
+    /// The cron schedule triggers the run. A run that is skipped then still appears in the history.
+    /// </summary>
+    [JsonIgnore]
+    public bool FromSchedule { get; set; }
+
+    /// <summary>
     /// Indicates whether this workflow trigger should be logged as a user activity by <see cref="Utils.Aspects.UserActivityLogAspect.UserActivityLogInterceptor"/>.
     /// </summary>
     [JsonIgnore]

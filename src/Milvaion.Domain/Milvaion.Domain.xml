@@ -291,6 +291,11 @@
             window (for example the server was down when it was due).
             </summary>
         </member>
+        <member name="F:Milvaion.Domain.Enums.AlertType.WorkflowDeadlineMissed">
+            <summary>
+            A workflow run has not finished within the deadline of its workflow.
+            </summary>
+        </member>
         <member name="T:Milvaion.Domain.Enums.ExternalProvider">
             <summary>
             Where a user's (or role's) identity is owned. Local records are managed inside Milvaion;

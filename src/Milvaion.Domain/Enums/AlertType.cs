@@ -90,4 +90,9 @@ public enum AlertType : byte
     /// window (for example the server was down when it was due).
     /// </summary>
     JobMisfired = 16,
+
+    /// <summary>
+    /// A workflow run has not finished within the deadline of its workflow.
+    /// </summary>
+    WorkflowDeadlineMissed = 17,
 }

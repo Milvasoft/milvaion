@@ -87,7 +87,20 @@ When creating or editing a workflow, the following settings are available:
 | **Failure Strategy** | How the engine handles step failures (see below) |
 | **Max Step Retries** | Number of times the engine runs a failed step again before its failure counts, with either failure strategy |
 | **Max Retry-After** | Number of times a step may be rerun at the time its job asked for (see [Retry at a Specific Time](#retry-at-a-specific-time)). Default 10. Not counted against Max Step Retries. |
+| **Time Zone** | IANA time zone of the cron expression, for example `Europe/Istanbul`. Default UTC. |
+| **Schedule Input** | The [input](#run-input) of scheduled runs |
+| **Overlap Policy** | What happens to a run that is due while as many runs as allowed are active (see [Overlapping Runs](#overlapping-runs)). Default `Allow`. |
+| **Max Concurrent Runs** | How many runs may be active at once, with `Skip` and `Queue`. Empty = 1 |
+| **Deadline (seconds)** | A run that has not finished this long after it was due raises the alert `WorkflowDeadlineMissed`, once. The run goes on. |
 | **Timeout (seconds)** | Maximum total duration. The run is cancelled if exceeded. `null` = no timeout. |
+
+### Overlapping Runs
+
+| Policy | Behavior when the limit is reached |
+|--------|-----------------------------------|
+| `Allow` | Runs overlap freely. There is no limit. |
+| `Skip` | The run does not start. A manual, MCP or webhook trigger is rejected; a scheduled run appears in the history as `Cancelled` with the reason. |
+| `Queue` | The run stays `Pending` and starts when another one has finished, in the order the runs were due. |
 
 ### Failure Strategies
 
@@ -377,7 +390,7 @@ The response carries the run id and `scheduledAt`. Until its time the run stays 
 Set a **Cron Expression** on the workflow. The engine automatically triggers the workflow when the cron schedule fires:
 
 ```
-0 0 9 * * *       → Every day at 09:00 UTC
+0 0 9 * * *       → Every day at 09:00 in the workflow's time zone
 0 */30 * * * *    → Every 30 minutes
 0 0 0 * * MON     → Every Monday at midnight
 ```
@@ -475,7 +488,6 @@ Steps and edges cannot be changed while the workflow has a `Pending` or `Running
 |------------|--------|
 | **No cycles** | The DAG must be acyclic. The builder refuses a connection that would make a loop, and the API rejects a definition that has one. |
 | **Delay (seconds) of a step** | Only Task steps have it. Use a Delay node in front of other nodes. |
-| **Parallel scaling** | All runs for a workflow execute concurrently — there is no built-in workflow-level concurrency limit. |
 | **Result size** | Step results are stored in PostgreSQL as plain JSON strings. Very large results (> a few MB) may impact performance. |
 
 ---

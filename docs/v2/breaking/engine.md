@@ -30,3 +30,7 @@ What changes for upgraded workflows:
 - A permanent job error is not retried by the engine. `MaxStepRetries` retried it before.
 - A step that could not be published fails with "Failed to publish to the message broker" (it named RabbitMQ).
 - Workers report a permanent failure with the prefix `[PERMANENT FAILURE]` in the exception of the occurrence.
+
+## Scheduling
+
+- A cron expression of a workflow follows the same daylight saving rules as a job's: a time that does not exist on a day is dropped, and one that occurs twice runs once. This matters only outside UTC, which is the default.

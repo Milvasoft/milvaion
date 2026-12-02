@@ -2449,7 +2449,7 @@
             <returns>Id of the deleted workflow.</returns>
             <exception cref="T:ModelContextProtocol.McpException">Thrown when the workflow could not be deleted.</exception>
         </member>
-        <member name="M:Milvaion.Api.Mcp.MilvaionOpsTools.CreateWorkflowAsync(System.String,System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto},System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowEdgeDto},System.String,System.String,System.String,Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowFailureStrategy,System.Int32,System.Int32,System.Nullable{System.Int32},System.Boolean,System.Text.Json.Nodes.JsonObject,System.Text.Json.Nodes.JsonNode,System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Api.Mcp.MilvaionOpsTools.CreateWorkflowAsync(System.String,System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto},System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowEdgeDto},System.String,System.String,System.String,Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowFailureStrategy,System.Int32,System.Int32,System.Nullable{System.Int32},System.Boolean,System.String,Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowOverlapPolicy,System.Nullable{System.Int32},System.Nullable{System.Int32},System.Text.Json.Nodes.JsonObject,System.Text.Json.Nodes.JsonNode,System.Threading.CancellationToken)">
             <summary>
             Creates a workflow with its step graph.
             </summary>
@@ -2481,7 +2481,7 @@
             <returns>Id of the updated workflow.</returns>
             <exception cref="T:ModelContextProtocol.McpException">Thrown when the workflow could not be updated.</exception>
         </member>
-        <member name="M:Milvaion.Api.Mcp.MilvaionOpsTools.UpdateWorkflowAsync(System.Guid,System.String,System.String,System.String,System.String,System.Nullable{Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowFailureStrategy},System.Nullable{System.Int32},System.Nullable{System.Int32},System.Nullable{System.Int32},System.Text.Json.Nodes.JsonObject,System.Text.Json.Nodes.JsonNode,System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto},System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowEdgeDto},System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Api.Mcp.MilvaionOpsTools.UpdateWorkflowAsync(System.Guid,System.String,System.String,System.String,System.String,System.Nullable{Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowFailureStrategy},System.Nullable{System.Int32},System.Nullable{System.Int32},System.Nullable{System.Int32},System.String,System.Nullable{Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowOverlapPolicy},System.Nullable{System.Int32},System.Nullable{System.Int32},System.Text.Json.Nodes.JsonObject,System.Text.Json.Nodes.JsonNode,System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto},System.Collections.Generic.List{Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowEdgeDto},System.Threading.CancellationToken)">
             <summary>
             Updates a workflow. Only the arguments that are supplied are changed.
             </summary>
@@ -2918,6 +2918,18 @@
             <inheritdoc />
         </member>
         <member name="M:Milvaion.Api.Migrations._20261202214831_AddWorkflowRunInput.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261202215657_AddWorkflowScheduling">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202215657_AddWorkflowScheduling.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202215657_AddWorkflowScheduling.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202215657_AddWorkflowScheduling.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

@@ -398,6 +398,10 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
         [Description(MaxRetryAfterDescription + " Defaults to 10.")] int maxRetryAfter = 10,
         [Description("Timeout for the whole workflow in seconds.")] int? timeoutSeconds = null,
         [Description("Whether the workflow is scheduled straight away. Pass false to create it paused.")] bool isActive = true,
+        [Description("IANA time zone of the cron expression, for example Europe/Istanbul. UTC when omitted.")] string timeZoneId = null,
+        [Description("What happens to a run that is due while as many runs as allowed are active: Allow, Skip or Queue.")] WorkflowOverlapPolicy overlapPolicy = WorkflowOverlapPolicy.Allow,
+        [Description("How many runs may be active at once, with Skip and Queue. One when omitted.")] int? maxConcurrentRuns = null,
+        [Description("Raise an alert when a run has not finished this many seconds after it was due.")] int? deadlineSeconds = null,
         [Description("JSON Schema of the run input. Optional.")] JsonObject inputSchema = null,
         [Description("Input of the runs the cron schedule starts. Must match inputSchema.")] JsonNode scheduleInput = null,
         CancellationToken cancellationToken = default)
@@ -415,6 +419,10 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
             MaxRetryAfter = maxRetryAfter,
             TimeoutSeconds = timeoutSeconds,
             CronExpression = cronExpression,
+            TimeZoneId = timeZoneId,
+            OverlapPolicy = overlapPolicy,
+            MaxConcurrentRuns = maxConcurrentRuns,
+            DeadlineSeconds = deadlineSeconds,
             InputSchema = inputSchema,
             ScheduleInput = scheduleInput,
             Steps = steps ?? [],
@@ -501,6 +509,10 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
         [Description("New maximum retries per step. Omit to leave unchanged.")] int? maxStepRetries = null,
         [Description(MaxRetryAfterDescription + " Omit to leave unchanged.")] int? maxRetryAfter = null,
         [Description("New workflow timeout in seconds. Omit to leave unchanged.")] int? timeoutSeconds = null,
+        [Description("New IANA time zone of the cron expression. Omit to leave unchanged.")] string timeZoneId = null,
+        [Description("New overlap policy. Omit to leave unchanged.")] WorkflowOverlapPolicy? overlapPolicy = null,
+        [Description("New limit of active runs, with Skip and Queue. Omit to leave unchanged.")] int? maxConcurrentRuns = null,
+        [Description("New deadline in seconds. Omit to leave unchanged.")] int? deadlineSeconds = null,
         [Description("New JSON Schema of the run input. Omit to leave unchanged.")] JsonObject inputSchema = null,
         [Description("New input of scheduled runs. Omit to leave unchanged.")] JsonNode scheduleInput = null,
         [Description("Replacement steps. Supply together with edges to rewire the graph. Send existing steps with their id as tempId and with their key.")] List<CreateWorkflowStepDto> steps = null,
@@ -537,6 +549,18 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
 
         if (timeoutSeconds is not null)
             command.TimeoutSeconds = new UpdateProperty<int?> { Value = timeoutSeconds, IsUpdated = true };
+
+        if (timeZoneId is not null)
+            command.TimeZoneId = new UpdateProperty<string> { Value = timeZoneId, IsUpdated = true };
+
+        if (overlapPolicy is not null)
+            command.OverlapPolicy = new UpdateProperty<WorkflowOverlapPolicy> { Value = overlapPolicy.Value, IsUpdated = true };
+
+        if (maxConcurrentRuns is not null)
+            command.MaxConcurrentRuns = new UpdateProperty<int?> { Value = maxConcurrentRuns, IsUpdated = true };
+
+        if (deadlineSeconds is not null)
+            command.DeadlineSeconds = new UpdateProperty<int?> { Value = deadlineSeconds, IsUpdated = true };
 
         if (inputSchema is not null)
             command.InputSchema = new UpdateProperty<JsonObject> { Value = inputSchema, IsUpdated = true };

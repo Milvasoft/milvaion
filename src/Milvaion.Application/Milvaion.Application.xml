@@ -5519,6 +5519,26 @@
             Cron expression for automatic recurring execution.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.TimeZoneId">
+            <summary>
+            IANA time zone of the cron expression.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.OverlapPolicy">
+            <summary>
+            What happens to a run that is due while as many runs as allowed are active.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.MaxConcurrentRuns">
+            <summary>
+            How many runs may be active at once.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.DeadlineSeconds">
+            <summary>
+            A run that has not finished this many seconds after it was due raises an alert.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.ScheduleInput">
             <summary>
             Input of the runs the cron schedule starts.
@@ -9291,7 +9311,7 @@
              of disagreement nobody notices until an overnight job runs an hour late.
              </remarks>
         </member>
-        <member name="M:Milvaion.Application.Features.ScheduledJobs.GetUpcomingExecutionList.CronProjector.GetNextOccurrence(System.String,System.Nullable{System.DateTime},System.DateTime,System.Int32)">
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.GetUpcomingExecutionList.CronProjector.GetNextOccurrence(System.String,System.Nullable{System.DateTime},System.DateTime,System.Int32,System.String)">
             <summary>
             Returns the next fire time for a workflow, or null when the expression cannot be parsed.
             </summary>
@@ -9304,6 +9324,7 @@
             <param name="lastScheduledRunAt">When the engine last triggered it, if ever.</param>
             <param name="now">Current time, UTC.</param>
             <param name="pollingIntervalSeconds">Engine poll interval, used for the never-run case.</param>
+            <param name="timeZoneId">Time zone of the expression; null means UTC.</param>
         </member>
         <member name="T:Milvaion.Application.Features.ScheduledJobs.GetUpcomingExecutionList.GetUpcomingExecutionListQuery">
             <summary>
@@ -10393,6 +10414,26 @@
             Null means the workflow is only triggered manually.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.TimeZoneId">
+            <summary>
+            IANA time zone of the cron expression.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.OverlapPolicy">
+            <summary>
+            What happens to a run that is due while as many runs as allowed are active.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.MaxConcurrentRuns">
+            <summary>
+            How many runs may be active at once, with the Skip and Queue policies. Null means one.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.DeadlineSeconds">
+            <summary>
+            A run that has not finished this many seconds after it was due raises an alert.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.ScheduleInput">
             <summary>
             Input of the runs the cron schedule starts. Checked against <see cref="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.InputSchema"/>.
@@ -10867,6 +10908,11 @@
             and can be moved with the reschedule endpoint or cancelled like any other run.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.FromSchedule">
+            <summary>
+            The cron schedule triggers the run. A run that is skipped then still appears in the history.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.ShouldLogActivity">
             <summary>
             Indicates whether this workflow trigger should be logged as a user activity by <see cref="T:Milvaion.Application.Utils.Aspects.UserActivityLogAspect.UserActivityLogInterceptor"/>.
@@ -10962,6 +11008,26 @@
             <summary>
             Cron expression for automatic recurring execution (6-part format: second minute hour day month dayOfWeek).
             Null or empty means manual-only trigger.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.TimeZoneId">
+            <summary>
+            IANA time zone of the cron expression.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.OverlapPolicy">
+            <summary>
+            What happens to a run that is due while as many runs as allowed are active.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.MaxConcurrentRuns">
+            <summary>
+            How many runs may be active at once, with the Skip and Queue policies. Null means one.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.DeadlineSeconds">
+            <summary>
+            A run that has not finished this many seconds after it was due raises an alert. Null means no alert.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.ScheduleInput">
@@ -16022,6 +16088,33 @@
         <member name="M:Milvaion.Application.Workflows.WorkflowJsonPath.SetValue(System.Text.Json.Nodes.JsonObject,System.String,System.Text.Json.Nodes.JsonNode)">
             <summary>
             Writes a value at <paramref name="path"/>, creating the objects on the way.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowOverlap">
+            <summary>
+            How many runs of a workflow may be active at once.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowOverlap.GetLimit(Milvasoft.Milvaion.Sdk.Domain.Workflow)">
+            <summary>
+            Most runs of a workflow that may be active at once; null for any number.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowOverlap.IsValid(Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowOverlapPolicy,System.Nullable{System.Int32})">
+            <summary>
+            Whether the settings fit together.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowOverlap.Decide(System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun})">
+            <summary>
+            Decides which due runs do not start now.
+            </summary>
+            <param name="runs">Running runs and pending runs that are due, of any workflows, with their workflow.</param>
+            <returns>Runs that wait for another one to finish, and runs that will not start at all.</returns>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowOverlap.HasMissedDeadline(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,System.DateTime)">
+            <summary>
+            Whether a run has missed its deadline and nobody has been told yet.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowTaskState">
