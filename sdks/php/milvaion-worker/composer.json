@@ -2,7 +2,7 @@
     "name": "milvasoft/milvaion-worker",
     "description": "PHP worker SDK for the Milvaion job scheduler",
     "type": "library",
-    "license": "Apache-2.0",
+    "license": "FSL-1.1-ALv2",
     "keywords": ["milvaion", "job-scheduler", "worker", "rabbitmq", "kafka", "cron"],
     "homepage": "https://github.com/Milvasoft/milvaion",
     "require": {

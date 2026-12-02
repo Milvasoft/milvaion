@@ -2,7 +2,7 @@
   "name": "@milvasoft/milvaion-worker",
   "version": "1.2.0",
   "description": "Node.js worker SDK for the Milvaion job scheduler",
-  "license": "Apache-2.0",
+  "license": "FSL-1.1-ALv2",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -14,7 +14,8 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE.md"
   ],
   "engines": {
     "node": ">=20"

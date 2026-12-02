@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import jobService from '../../services/jobService'
 import workerService from '../../services/workerService'
 import useInfiniteScroll from '../../hooks/useInfiniteScroll'
@@ -19,24 +19,78 @@ import { getApiErrorMessage } from '../../utils/errorUtils'
 import './JobList.css'
 import Select from '../../components/Select'
 
+// Values of JobOccurrenceStatus, as the API numbers them.
+const LAST_STATUS_OPTIONS = [
+  { value: '2', label: 'Completed' },
+  { value: '3', label: 'Failed' },
+  { value: '5', label: 'Timed out' },
+  { value: '4', label: 'Cancelled' },
+  { value: '7', label: 'Skipped' },
+  { value: '1', label: 'Running' },
+  { value: '0', label: 'Queued' },
+  { value: '6', label: 'Unknown' },
+]
+
+const VIEWS_STORAGE_KEY = 'jobList_views'
+
+function readViews() {
+  try {
+    const views = JSON.parse(localStorage.getItem(VIEWS_STORAGE_KEY) || '[]')
+    return Array.isArray(views) ? views.filter(v => typeof v?.name === 'string' && typeof v?.query === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function writeViews(views) {
+  try {
+    localStorage.setItem(VIEWS_STORAGE_KEY, JSON.stringify(views))
+  } catch {
+    // Storage is full or blocked: the views then last until the page is left.
+  }
+}
+
+const readBoolean = (params, key) => {
+  const value = params.get(key)
+  return value === 'true' ? true : value === 'false' ? false : null
+}
+
+// The search and the filters as they stand in the page address.
+const readFilters = (params) => ({
+  search: params.get('q') || '',
+  tag: params.get('tag'),
+  isActive: readBoolean(params, 'active'),
+  isExternal: readBoolean(params, 'external'),
+  jobType: params.get('type'),
+  workerId: params.get('worker'),
+  isRecurring: readBoolean(params, 'recurring'),
+  lastStatus: LAST_STATUS_OPTIONS.some(o => o.value === params.get('last')) ? params.get('last') : null,
+})
+
 function JobList() {
   const location = useLocation()
   const navigate = useNavigate()
   const [jobs, setJobs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [filterTag, setFilterTag] = useState(location.state?.filterByTag || null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [initialFilters] = useState(() => readFilters(searchParams))
+  const [filterTag, setFilterTag] = useState(initialFilters.tag || location.state?.filterByTag || null)
 
   /*
    * Column filters. null means "no opinion" rather than false, so an unset boolean filter
    * is distinguishable from one deliberately set to false - otherwise "Inactive only" and
    * "don't care" would send the same request.
    */
-  const [filterIsActive, setFilterIsActive] = useState(null)
-  const [filterIsExternal, setFilterIsExternal] = useState(null)
-  const [filterJobType, setFilterJobType] = useState(null)
-  const [filterWorkerId, setFilterWorkerId] = useState(null)
-  const [filterIsRecurring, setFilterIsRecurring] = useState(null)
+  const [filterIsActive, setFilterIsActive] = useState(initialFilters.isActive)
+  const [filterIsExternal, setFilterIsExternal] = useState(initialFilters.isExternal)
+  const [filterJobType, setFilterJobType] = useState(initialFilters.jobType)
+  const [filterWorkerId, setFilterWorkerId] = useState(initialFilters.workerId)
+  const [filterIsRecurring, setFilterIsRecurring] = useState(initialFilters.isRecurring)
+  const [filterLastStatus, setFilterLastStatus] = useState(initialFilters.lastStatus)
+
+  const [views, setViews] = useState(readViews)
+  const [newViewName, setNewViewName] = useState(null)
 
   /*
    * Options come from the worker registry rather than from the jobs on screen: the jobs on
@@ -45,8 +99,8 @@ function JobList() {
    */
   const [workerOptions, setWorkerOptions] = useState([])
   const [jobTypeOptions, setJobTypeOptions] = useState([])
-  const [searchTerm, setSearchTerm] = useState('')
-  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('')
+  const [searchTerm, setSearchTerm] = useState(initialFilters.search)
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(initialFilters.search)
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [totalCount, setTotalCount] = useState(0)
@@ -93,6 +147,7 @@ function JobList() {
   const buildRequestBody = useCallback((pageNumber, rowCount) => {
     const requestBody = { pageNumber, rowCount }
     if (debouncedSearchTerm) requestBody.searchTerm = debouncedSearchTerm
+    if (filterLastStatus !== null) requestBody.lastStatus = Number(filterLastStatus)
 
     const criterias = []
 
@@ -119,10 +174,76 @@ function JobList() {
     if (criterias.length > 0) requestBody.filtering = { criterias }
 
     return requestBody
-  }, [debouncedSearchTerm, filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring])
+  }, [debouncedSearchTerm, filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring, filterLastStatus])
 
-  const activeFilterCount = [filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring]
+  const activeFilterCount = [filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring, filterLastStatus]
     .filter(f => f !== null && f !== undefined).length
+
+  const applyFilters = useCallback((filters) => {
+    setSearchTerm(filters.search)
+    setDebouncedSearchTerm(filters.search)
+    setFilterTag(filters.tag)
+    setFilterIsActive(filters.isActive)
+    setFilterIsExternal(filters.isExternal)
+    setFilterJobType(filters.jobType)
+    setFilterWorkerId(filters.workerId)
+    setFilterIsRecurring(filters.isRecurring)
+    setFilterLastStatus(filters.lastStatus)
+    setCurrentPage(1)
+  }, [])
+
+  // The query string the filters and the address last agreed on, so that neither effect below answers the other.
+  const syncedQuery = useRef(searchParams.toString())
+
+  // Filters changed here: write them to the address. Replaced rather than pushed, or Back would step through them.
+  useEffect(() => {
+    const params = new URLSearchParams()
+
+    if (debouncedSearchTerm) params.set('q', debouncedSearchTerm)
+    if (filterTag) params.set('tag', filterTag)
+    if (filterIsActive !== null) params.set('active', String(filterIsActive))
+    if (filterIsExternal !== null) params.set('external', String(filterIsExternal))
+    if (filterJobType) params.set('type', filterJobType)
+    if (filterWorkerId) params.set('worker', filterWorkerId)
+    if (filterIsRecurring !== null) params.set('recurring', String(filterIsRecurring))
+    if (filterLastStatus !== null) params.set('last', filterLastStatus)
+
+    const query = params.toString()
+
+    if (query === syncedQuery.current) return
+
+    syncedQuery.current = query
+    setSearchParams(params, { replace: true })
+  // setSearchParams changes with every navigation; only a filter change may write the address.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearchTerm, filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring, filterLastStatus])
+
+  // The address changed elsewhere (a link, Back, Forward): take the filters from it.
+  useEffect(() => {
+    const query = searchParams.toString()
+
+    if (query === syncedQuery.current) return
+
+    syncedQuery.current = query
+    applyFilters(readFilters(searchParams))
+  }, [searchParams, applyFilters])
+
+  const currentQuery = searchParams.toString()
+  const selectedView = views.find(v => v.query === currentQuery)
+
+  const saveViews = (next) => {
+    setViews(next)
+    writeViews(next)
+  }
+
+  const saveCurrentView = () => {
+    const name = newViewName?.trim()
+
+    if (!name) return
+
+    saveViews([...views.filter(v => v.name !== name), { name, query: currentQuery }].sort((a, b) => a.name.localeCompare(b.name)))
+    setNewViewName(null)
+  }
 
   const clearFilters = () => {
     setFilterTag(null)
@@ -131,6 +252,7 @@ function JobList() {
     setFilterJobType(null)
     setFilterWorkerId(null)
     setFilterIsRecurring(null)
+    setFilterLastStatus(null)
     setCurrentPage(1)
   }
 
@@ -227,13 +349,13 @@ function JobList() {
   // meaningless against the new one, and often empty.
   useEffect(() => {
     setCurrentPage(1)
-  }, [filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring])
+  }, [filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring, filterLastStatus])
 
   // Reset card state when search/filter changes
   useEffect(() => {
     setCardPage(1)
     setCardJobs([])
-  }, [debouncedSearchTerm, filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring])
+  }, [debouncedSearchTerm, filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring, filterLastStatus])
 
   // Table view effect (pagination)
   useEffect(() => {
@@ -246,7 +368,7 @@ function JobList() {
 
     return () => clearInterval(refreshInterval)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewMode, filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring, currentPage, pageSize, debouncedSearchTerm, autoRefreshEnabled])
+  }, [viewMode, filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring, filterLastStatus, currentPage, pageSize, debouncedSearchTerm, autoRefreshEnabled])
 
   // Card view effect (infinite scroll)
   useEffect(() => {
@@ -259,7 +381,7 @@ function JobList() {
 
     return () => clearInterval(refreshInterval)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewMode, cardPage, debouncedSearchTerm, filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring, autoRefreshEnabled])
+  }, [viewMode, cardPage, debouncedSearchTerm, filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring, filterLastStatus, autoRefreshEnabled])
 
   // Infinite scroll for the card view. The observer logic lives in the hook, shared with
   // the workflow list and the job picker.
@@ -457,7 +579,8 @@ function JobList() {
           <div className="search-box">
             <input
               type="text"
-              placeholder="Search jobs by name or tag..."
+              placeholder="Search name, description, tag or type..."
+              maxLength={200}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="search-input"
@@ -560,6 +683,74 @@ function JobList() {
             <option value="true">External</option>
           </Select>
         </div>
+
+        <div className="job-filter">
+          <label htmlFor="filterLastStatus">Last run</label>
+          <Select
+            id="filterLastStatus"
+            value={filterLastStatus ?? ''}
+            onChange={(e) => setFilterLastStatus(e.target.value || null)}
+          >
+            <option value="">Any result</option>
+            {LAST_STATUS_OPTIONS.map(option => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </Select>
+        </div>
+
+        {views.length > 0 && (
+          <div className="job-filter">
+            <label htmlFor="jobView">View</label>
+            <Select
+              id="jobView"
+              value={selectedView?.name ?? ''}
+              onChange={(e) => {
+                const view = views.find(v => v.name === e.target.value)
+                applyFilters(readFilters(new URLSearchParams(view?.query ?? '')))
+              }}
+            >
+              <option value="">No view</option>
+              {views.map(view => (
+                <option key={view.name} value={view.name}>{view.name}</option>
+              ))}
+            </Select>
+          </div>
+        )}
+
+        {selectedView && (
+          <button
+            className="job-filters-clear"
+            onClick={() => saveViews(views.filter(v => v.name !== selectedView.name))}
+            title={`Remove the view "${selectedView.name}"`}
+          >
+            <Icon name="bookmark_remove" size={16} />
+            Remove view
+          </button>
+        )}
+
+        {!selectedView && currentQuery && newViewName === null && (
+          <button className="job-filters-clear job-view-save" onClick={() => setNewViewName('')}>
+            <Icon name="bookmark_add" size={16} />
+            Save view
+          </button>
+        )}
+
+        {newViewName !== null && (
+          <form className="job-view-form" onSubmit={(e) => { e.preventDefault(); saveCurrentView() }}>
+            <input
+              type="text"
+              value={newViewName}
+              onChange={(e) => setNewViewName(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Escape') setNewViewName(null) }}
+              placeholder="View name"
+              aria-label="View name"
+              maxLength={60}
+              autoFocus
+            />
+            <button type="submit" className="job-filters-clear job-view-save" disabled={!newViewName.trim()}>Save</button>
+            <button type="button" className="job-filters-clear" onClick={() => setNewViewName(null)}>Cancel</button>
+          </form>
+        )}
 
         {filterTag && (
           <div className="job-filter-tag">

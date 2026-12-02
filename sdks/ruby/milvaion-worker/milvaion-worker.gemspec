@@ -10,7 +10,7 @@ Gem::Specification.new do |spec|
                      "exponential backoff, dead lettering, timeouts, cancellation and graceful shutdown " \
                      "over RabbitMQ (or Apache Kafka with the rdkafka gem) and Redis."
   spec.homepage = "https://github.com/Milvasoft/milvaion"
-  spec.license = "Apache-2.0"
+  spec.license = "LicenseRef-FSL-1.1-ALv2"
   spec.required_ruby_version = ">= 3.1"
 
   spec.metadata = {
@@ -20,7 +20,7 @@ Gem::Specification.new do |spec|
     "bug_tracker_uri" => "https://github.com/Milvasoft/milvaion/issues"
   }
 
-  spec.files = Dir["lib/**/*.rb", "README.md", "milvaion-worker.gemspec"]
+  spec.files = Dir["lib/**/*.rb", "README.md", "LICENSE.md", "milvaion-worker.gemspec"]
   spec.require_paths = ["lib"]
 
   spec.add_dependency "bunny", ">= 2.22", "< 3"

@@ -16,7 +16,7 @@ Step fields: `Id`, `Key` (unique slug, `^[a-z][a-z0-9_]{0,49}$`, the name expres
 | Merge | `mode: all / any / count`, `count` | `out` |
 | Delay | `seconds` or `until` (expression) | `out` |
 | WaitForEvent | `eventName`, `correlation` (expression), `timeoutSeconds` | `received`, `timeout` |
-| Approval | `title`, `message`, `form` (JSON Schema), `approverRoles`, `channels`, `timeoutSeconds` | `approved`, `rejected`, `timeout` |
+| Approval | `title`, `message`, `form` (JSON Schema), `approverRoles`, `allowLinkDecision`, `channels`, `timeoutSeconds` | `approved`, `rejected`, `timeout` |
 | ForEach | `items` (expression), `workflowId` or `steps`, `maxParallelism`, `onItemError: fail / continue` | `done`, `error` |
 | SubWorkflow | `workflowId`, `version` (optional) | `success`, `error` |
 | Agent | defined by the AI stream in section 5 | `success`, `error` |
@@ -54,16 +54,16 @@ Webhook: `POST /hooks/{token}`, HMAC or bearer, optional synchronous response.
 
 ## 4. Infrastructure abstractions (owner: standalone)
 
-The existing interfaces are the seams and keep their members; they move from `Interfaces/Redis` to `Interfaces/Coordination` and lose the `Redis` prefix: `ILockService`, `ISchedulerStore`, `IStatsStore`, `IWorkerStore`, `ICancellationBus`. Two implementations: Redis and Postgres. `MilvaionConfig:Coordination:Type` is `Redis` (default) or `Postgres`.
+The existing interfaces are the seams and keep their members; they move from `Interfaces/Redis` to `Interfaces/Coordination` and lose the `Redis` prefix: `ILockService`, `ISchedulerStore`, `IStatsStore`, `IWorkerStore`, `ICancellationBus`. New: `IKeyValueStore` and `ISignalBus`, for what used Redis directly. Two implementations: Redis and Postgres. `MilvaionConfig:Coordination:Type` is `Redis` (default) or `Postgres`.
 
-`IJobPublisher`, `IMessageConsumerTransport` and `IMessageTransportInitializer` stay. `MessageTransportType` gains `Postgres`: a queue table, `SKIP LOCKED`, `LISTEN/NOTIFY`, dead letters. `Transport:Type` and `Coordination:Type` are independent.
+`IJobPublisher`, `IMessageConsumerTransport` and `IMessageTransportInitializer` stay. `MessageTransportType` gains `Http` (workers only) and `Postgres`: a queue table, `SKIP LOCKED`, `LISTEN/NOTIFY`, dead letters. `Transport:Type` and `Coordination:Type` are independent.
 
-Workers in standalone mode do not touch the database. They connect to the API over HTTP with an API key (`/worker-gateway`: register, heartbeat, long-poll lease, ack/nack, logs, status, cancellation). The .NET SDK gets the `Http` transport first; the other SDKs follow. RabbitMQ and Kafka workers are unchanged.
+Workers in standalone mode do not touch the database. They connect to the API over HTTP with an API key (`/worker-gateway`: register, heartbeat, long-poll lease, ack/nack, logs, status, cancellation). The key needs `WorkerGateway.Connect`, and its worker gets jobs of the key's own project only. The .NET SDK gets the `Http` transport first; the other SDKs follow. RabbitMQ and Kafka workers are unchanged.
 
 ## 5. AI (owner: ai)
 
-- `AiConnection` (project scoped): name, provider (`Anthropic`, `OpenAI`, `OpenAICompatible`, `Gemini`), base URL, default model, models, secret name, input/output price per million tokens, enabled. The key is a project secret; the API never returns it.
-- `IAiClient` in Application: `CompleteAsync(connection, request)` and `StreamAsync`. The provider code moves out of `AiWorker` into a shared project that the API and the worker both use. `AiConfig` in appsettings stays as a fallback for the worker.
+- `AiConnection` (project scoped): name, provider (`Anthropic`, `OpenAI`, `OpenAICompatible`, `Gemini`), base URL, default model, models, secret name, input/output price per million tokens, enabled. The key is a project secret; the API never returns it. Creating a connection, or changing its provider, base URL or secret, also requires `SecretManagement.Update`, because a connection decides where a secret is sent.
+- `IAiClient` in the shared project `src/Milvaion.Ai` (referenced by Application and by the worker, which cannot reference Application): `CompleteAsync` and `StreamAsync`. The provider code moves there from `AiWorker`. `AiConfig` in appsettings stays as a fallback for the worker.
 - `AiUsage` table: connection, model, tokens, cost, source (`worker`, `assistant`, `agent`, `eval`), project, workflow run and step or occurrence. `AiBudget`: scope (project, workflow), period, limit, action (`warn`, `stop`).
 - The assistant calls the MCP tools in process as the signed-in user, with that user's permissions. Read-only tools run; any other tool waits for the user's confirmation in the UI.
 - Agent node: `connection`, `model`, `instructions`, `tools` (jobs, workflows, MCP servers), `maxTurns`, `approveTools`. Each model and tool call is stored as a step iteration, so a restart continues from the last one.
@@ -73,16 +73,16 @@ Workers in standalone mode do not touch the database. They connect to the API ov
 
 - `IdentityProvider` table: type (`Oidc`, `Ldap`), name, enabled, settings as encrypted JSON (uses `ISecretCipher`), role mappings. Settings shapes are today's `OidcOptions` and `LdapOptions`. Several OIDC providers may be active. A provider in config shows in the UI as read-only; a database provider with the same name wins. Changes apply without a restart. A `test` action checks a provider before it is enabled. Password login for the root user always works.
 - `NotificationChannel` table: type (`Email`, `Slack`, `Teams`, `Telegram`, `GoogleChat`, `Crewhall`, `Notifike`, `Webhook`), name, encrypted settings, enabled, project or global. Config channels work as today. `INotificationChannel.SendAsync(NotificationMessage)` is used by alerting and approvals; `NotificationMessage` has title, body, severity, link and actions. The panel is always on. Notifike is never required.
-- Approval links: signed, single use, expire with the approval, and open a confirmation page. A GET never approves anything, because link previews fetch URLs.
+- Approval links: signed, single use, expire with the approval, and open a confirmation page. A GET never approves anything, because link previews fetch URLs. Deciding needs a signed-in user with an approver role, unless the Approval node sets `allowLinkDecision` (default off), in which case the audit records the link and where it was sent.
 
 ## 7. Job search (owner: main)
 
-`PATCH /jobs` gains `search` (name, description, tags, job type, job data), `workerIds`, `tags`, `jobTypes`, `isActive`, `lastStatus`, `scheduleType`, `nextRunFrom/To`. Trigram index on the text columns.
+`PATCH /jobs`: `searchTerm` matches every word in the name, description, tags, job type or external id; `lastStatus` filters on the most recent execution. Worker, type, tag, active, source and schedule filters already exist as criteria. Left for later: search in job data (jsonb needs a cast), next run range (kept in the scheduler store) and a trigram index (`pg_trgm` needs rights an installation may not have).
 
 ## Merge rules
 
 - Each stream merges `v2` into its branch before handing over, and the whole unit and integration suite passes.
-- EF migrations: at hand-over the stream removes its own migrations, merges `v2`, and adds them again as one migration, so `MilvaionDbContextModelSnapshot` never conflicts. Streams hand over one at a time.
+- EF migrations: at hand-over the stream removes its own migrations, merges `v2`, and adds them again as one migration, so `MilvaionDbContextModelSnapshot` never conflicts. Raw SQL migrations for tables outside the EF model (the Postgres coordination and transport tables) are kept and only renumbered. Streams hand over one at a time.
 - `App.jsx`, the layout menu, `PermissionCatalog` and the resx files are edited by every stream. Append only, no reordering.
 - Breaking changes go in `docs/v2/breaking/<stream>.md`. Main builds the upgrade guide from them.
 - Streams do not touch `VERSION`, `Chart.yaml` versions, `LICENSE`, tags, master or any server.

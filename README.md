@@ -15,7 +15,7 @@ A distributed job scheduling system built on .NET 11
 <div align="center">
 
 [![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
-[![License: Apache 2.0](https://img.shields.io/badge/License-APACHE2.0-green?style=flat-square)](LICENSE)
+[![License: FSL-1.1-ALv2](https://img.shields.io/badge/License-FSL--1.1--ALv2-green?style=flat-square)](LICENSE)
 [![NuGet Downloads](https://img.shields.io/nuget/dt/Milvasoft.Milvaion.Sdk.Worker?style=flat-square&label=downloads)](https://www.nuget.org/packages/Milvasoft.Milvaion.Sdk.Worker/)
 
 [![CI](https://github.com/Milvasoft/milvaion/actions/workflows/ci.yml/badge.svg)](https://github.com/Milvasoft/milvaion/actions/workflows/ci.yml)
@@ -731,7 +731,9 @@ For production, point it at your own PostgreSQL, RabbitMQ and Redis. See the
 
 ## License
 
-This project is licensed under the Apache 2.0 License - see the [LICENSE](LICENSE) file for details.
+Milvaion 2.0 and later, including the worker SDKs, is licensed under the [Functional Source License, Version 1.1, ALv2 Future License](LICENSE) (FSL-1.1-ALv2). You can install, use, change and redistribute it for any purpose except a competing commercial product or service. Each version also becomes available under the Apache License 2.0 two years after its release.
+
+Versions released before 2.0 keep the license they were published under.
 
 ---
 
