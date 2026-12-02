@@ -1,59 +1,119 @@
 /**
- * Pure helpers for the workflow being edited: reading it from the API, writing it back and
- * reasoning about its graph. No React in here.
+ * Pure helpers for the workflow being edited (definition version 2): reading it from the API,
+ * writing it back and reasoning about its graph. No React in here.
  */
 
 import { autoLayout } from './autoLayout'
+import { isSingleExpression, renameStepInJson, renameStepInValue } from './expressions'
 
-export const NODE_TYPE = { task: 0, condition: 1, merge: 2 }
+export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4 }
 
-/** The output a new connection leaves from when the user did not pick one. */
-export function defaultSourceHandle(nodeType) {
-  if (nodeType === NODE_TYPE.condition) return 'true'
-  if (nodeType === NODE_TYPE.merge) return 'output'
+/* ── Ports ───────────────────────────────────────────────────────────────── */
 
-  return null
-}
+export const switchCases = (step) => Array.isArray(step?.config?.cases) ? step.config.cases : []
 
-/** The input a new connection arrives at when the user did not pick one. */
-export function defaultTargetHandle(nodeType) {
-  if (nodeType === NODE_TYPE.condition) return 'input'
-  if (nodeType === NODE_TYPE.merge) return 'input-1'
-
-  return null
-}
-
-/** `[{ sourceStepTempId, sourcePath, targetPath }]` to the JSON text the API stores. */
-export function serializeMappings(mappings) {
-  if (!mappings?.length) return null
-
-  const obj = {}
-
-  for (const m of mappings) {
-    if (!m.sourcePath || !m.targetPath) continue
-
-    // No source step means "any parent step", which the engine writes without a prefix.
-    obj[m.sourceStepTempId ? `${m.sourceStepTempId}:${m.sourcePath}` : m.sourcePath] = m.targetPath
+/** The output ports a step has, in the order they are drawn. */
+export function portsOf(step) {
+  switch (step?.nodeType) {
+    case NODE_TYPE.condition: return ['true', 'false']
+    case NODE_TYPE.switch: return [...switchCases(step).map(c => c?.port).filter(p => typeof p === 'string' && p), 'default']
+    case NODE_TYPE.merge:
+    case NODE_TYPE.delay: return ['out']
+    default: return ['success', 'error']
   }
-
-  return Object.keys(obj).length ? JSON.stringify(obj) : null
 }
 
-export function deserializeMappings(json) {
-  if (!json) return []
+/** Branching nodes: an edge without a port follows any of their outcomes. */
+export const isBranching = (step) => step?.nodeType === NODE_TYPE.condition || step?.nodeType === NODE_TYPE.switch
 
-  try {
-    const obj = typeof json === 'string' ? JSON.parse(json) : json
+const ANY = 'any'
 
-    return Object.entries(obj).map(([key, targetPath]) => {
-      const colon = key.indexOf(':')
+/** The port an edge is drawn at. A missing port means the usual outcome of the node, or any. */
+export const drawnPort = (step, port) => port || (isBranching(step) ? ANY : portsOf(step)[0])
 
-      return colon === -1
-        ? { sourceStepTempId: '', sourcePath: key, targetPath }
-        : { sourceStepTempId: key.slice(0, colon), sourcePath: key.slice(colon + 1), targetPath }
-    })
-  } catch {
-    return []
+/** The port to store for an edge drawn at a handle. The usual outcome is stored as no port. */
+export function storedPort(step, handle) {
+  if (!handle) return isBranching(step) ? portsOf(step)[0] : null
+  if (handle === ANY || (!isBranching(step) && handle === portsOf(step)[0])) return null
+
+  return handle
+}
+
+/** The output ports to draw: those of the step, and those only edges still name. */
+export function drawnPorts(step, usedPorts) {
+  const ports = portsOf(step).map(id => ({ id, valid: true }))
+
+  for (const port of usedPorts.map(p => drawnPort(step, p)))
+    if (!ports.some(p => p.id === port)) ports.push({ id: port, valid: port === ANY })
+
+  return ports
+}
+
+/** About how tall a step's card is: its ports are rows, and everything else is the same for all. */
+export function cardHeight(step) {
+  const rows = isBranching(step) ? portsOf(step).length : portsOf(step).length - 1
+
+  return 90 + Math.max(0, rows - 1) * 23 + (rows > 0 ? 25 : 0)
+}
+
+/** The input an edge is drawn at. Only a merge has more than one; other names are kept but not drawn. */
+export const drawnTarget = (step, port) =>
+  step?.nodeType === NODE_TYPE.merge && (port === 'input-1' || port === 'input-2') ? port : null
+
+/* ── Keys ────────────────────────────────────────────────────────────────── */
+
+const KEY = /^[a-z][a-z0-9_]{0,49}$/
+
+export const isValidKey = (key) => KEY.test(key ?? '')
+
+/** A key made from a step name, the way the API makes one, that is not in `taken`. */
+export function makeKey(stepName, taken) {
+  const slug = (stepName ?? '')
+    .replace(/ı/g, 'i')
+    .normalize('NFD')
+    .toLowerCase()
+    .replace(/\p{Mn}/gu, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+
+  const base = (/^[a-z]/.test(slug) ? slug : `step_${slug}`).slice(0, 50).replace(/_+$/, '')
+
+  let key = base
+
+  for (let n = 2; taken.has(key); n++) key = `${base.slice(0, 50 - `_${n}`.length)}_${n}`
+
+  return key
+}
+
+const otherKeys = (steps, tempId) => new Set(steps.filter(s => s.tempId !== tempId).map(s => s.key))
+
+/** The document with a step called by another key, in its expressions too. */
+export function withKey(doc, tempId, key) {
+  const from = doc.steps.find(s => s.tempId === tempId)?.key
+
+  if (from === undefined || from === key) return doc
+
+  return {
+    ...doc,
+    steps: doc.steps.map(s => ({
+      ...s,
+      key: s.tempId === tempId ? key : s.key,
+      config: renameStepInValue(s.config, from, key),
+      inputText: renameStepInJson(s.inputText, from, key),
+    })),
+  }
+}
+
+/* ── Reading and writing ─────────────────────────────────────────────────── */
+
+/** What a new node of a type starts with. */
+export function defaultConfig(nodeType) {
+  switch (nodeType) {
+    case NODE_TYPE.condition: return { expression: '' }
+    case NODE_TYPE.switch: return { cases: [{ port: 'case_1', expression: '' }] }
+    case NODE_TYPE.merge: return { mode: 'all' }
+    case NODE_TYPE.delay: return { seconds: 60 }
+    default: return null
   }
 }
 
@@ -63,17 +123,20 @@ export function stepsFromApi(workflow) {
 
   // A workflow created over the API or MCP has no saved positions.
   const needsLayout = steps.some(s => s.positionX == null || s.positionY == null)
-  const layout = needsLayout ? autoLayout(steps, workflow.edges) : null
+  const layout = needsLayout ? autoLayout(steps.map(s => ({ ...s, height: cardHeight(s) })), workflow.edges) : null
 
   return steps.map(s => ({
     tempId: s.id.toString(),
+    key: s.key ?? '',
     nodeType: s.nodeType ?? NODE_TYPE.task,
     jobId: s.jobId || '',
     stepName: s.stepName || '',
-    nodeConfigJson: s.nodeConfigJson || '',
+    order: s.order ?? 0,
+    config: s.config ?? null,
+    // Kept as text so that what is being typed does not have to be valid at every moment.
+    inputText: s.input == null ? '' : JSON.stringify(s.input, null, 2),
+    policy: s.policy ?? null,
     delaySeconds: s.delaySeconds || 0,
-    jobDataOverride: s.jobDataOverride || '',
-    dataMappings: deserializeMappings(s.dataMappings),
     positionX: s.positionX ?? layout?.get(s.id)?.x ?? 0,
     positionY: s.positionY ?? layout?.get(s.id)?.y ?? 0,
   }))
@@ -88,6 +151,7 @@ export function edgesFromApi(workflow) {
     sourceHandle: e.sourcePort || null,
     targetHandle: e.targetPort || null,
     label: e.label || '',
+    order: e.order ?? 0,
     edgeConfigJson: e.edgeConfigJson || null,
   }))
 }
@@ -106,7 +170,28 @@ export function formFromApi(workflow) {
   }
 }
 
-/** The body of a create or update request. */
+/** The order of something added at the end. */
+export const nextOrder = (items) => items.reduce((max, item) => Math.max(max, item.order ?? 0), 0) + 1
+
+/** The input of a step as `{ value }`, or `{ error }` when its text cannot be one. */
+export function parseInput(text) {
+  if (!text?.trim()) return { value: null }
+
+  try {
+    const value = JSON.parse(text)
+
+    return value !== null && typeof value === 'object' && !Array.isArray(value)
+      ? { value }
+      : { value, error: 'It must be a JSON object.' }
+  } catch (err) {
+    return { error: err.message }
+  }
+}
+
+/**
+ * The body of a create or update request. The input schema and the notes of the workflow are
+ * not in it: the API keeps what is not sent.
+ */
 export function toPayload({ form, steps, edges }) {
   return {
     name: form.name.trim(),
@@ -118,36 +203,40 @@ export function toPayload({ form, steps, edges }) {
     maxRetryAfter: Number(form.maxRetryAfter) || 0,
     timeoutSeconds: form.timeoutSeconds ? Number(form.timeoutSeconds) : null,
     cronExpression: form.cronExpression?.trim() || null,
-    steps: steps.map((s, idx) => ({
-      tempId: s.tempId,
-      nodeType: s.nodeType ?? NODE_TYPE.task,
-      jobId: s.jobId || null,
-      stepName: s.stepName,
-      order: idx + 1,
-      nodeConfigJson: s.nodeConfigJson || null,
-      delaySeconds: Number(s.delaySeconds) || 0,
-      jobDataOverride: s.jobDataOverride || null,
-      dataMappings: serializeMappings(s.dataMappings),
-      positionX: s.positionX,
-      positionY: s.positionY,
-    })),
-    edges: edges.map((e, idx) => ({
+    steps: steps.map(s => {
+      const isTask = s.nodeType === NODE_TYPE.task
+
+      return {
+        tempId: s.tempId,
+        key: s.key,
+        nodeType: s.nodeType,
+        jobId: isTask ? s.jobId || null : null,
+        stepName: s.stepName,
+        order: s.order,
+        config: s.config ?? null,
+        input: isTask ? parseInput(s.inputText).value ?? null : null,
+        policy: isTask ? s.policy ?? null : null,
+        delaySeconds: Number(s.delaySeconds) || 0,
+        positionX: s.positionX,
+        positionY: s.positionY,
+      }
+    }),
+    edges: edges.map(e => ({
       tempId: e.id,
       sourceTempId: e.source,
       targetTempId: e.target,
       sourcePort: e.sourceHandle || null,
       targetPort: e.targetHandle || null,
-      label: e.label?.trim() || null,
-      order: idx + 1,
+      label: e.label || null,
+      order: e.order,
       edgeConfigJson: e.edgeConfigJson || null,
     })),
   }
 }
 
-/**
- * A cycle in the graph as the ids of its steps in order, or null. Mirrors the check the API
- * makes on save, so a loop is reported while it is being drawn.
- */
+/* ── Graph ───────────────────────────────────────────────────────────────── */
+
+/** A cycle in the graph as the ids of its steps in order, or null. */
 export function findCycle(edges) {
   const next = new Map()
 
@@ -230,7 +319,8 @@ function reaches(edges, from, to) {
 }
 
 /**
- * Why a connection cannot be made, or null when it can.
+ * Why a connection cannot be made, or null when it can. The port of `connection` is the stored
+ * one, like that of the edges.
  *
  * @param {object[]} edges Existing edges.
  * @param {{source: string, target: string, sourceHandle: string|null}} connection
@@ -251,6 +341,8 @@ export function connectionProblem(edges, connection, ignoreEdgeId = null) {
   return null
 }
 
+/* ── Edits ───────────────────────────────────────────────────────────────── */
+
 const TEMP_ID = /^step-\d+$/
 
 /** Has the server not given this step its id yet? */
@@ -262,41 +354,66 @@ export const isTempId = (id) => TEMP_ID.test(id)
  */
 export function remapStepIds(doc, ids) {
   const map = (id) => ids.get(id) ?? id
-  const mapExpression = (json) => json?.replace(/\bstep-\d+(?=:)/g, map)
 
   return {
     ...doc,
-    steps: doc.steps.map(s => ({
-      ...s,
-      tempId: map(s.tempId),
-      nodeConfigJson: mapExpression(s.nodeConfigJson),
-      dataMappings: s.dataMappings.map(m => ({ ...m, sourceStepTempId: map(m.sourceStepTempId) })),
-    })),
+    // A saved step keeps its key when it is renamed; expressions elsewhere may name it.
+    steps: doc.steps.map(s => ids.has(s.tempId) ? { ...s, tempId: map(s.tempId), keyAuto: undefined } : s),
     edges: doc.edges.map(e => ({ ...e, source: map(e.source), target: map(e.target) })),
   }
 }
 
-/** The document after one step changed, with its connections moved to ports it still has. */
+/**
+ * The document after one step changed. A new step's key follows its name until it is given one,
+ * a renamed switch port takes its edges along, and another node type starts from its own
+ * configuration and ports.
+ */
 export function withStep(doc, updated) {
   const current = doc.steps.find(s => s.tempId === updated.tempId)
 
   if (!current) return doc
 
-  const edges = current.nodeType === updated.nodeType ? doc.edges : doc.edges.map(edge => {
-    if (edge.source === updated.tempId) return { ...edge, sourceHandle: defaultSourceHandle(updated.nodeType) }
-    if (edge.target === updated.tempId) return { ...edge, targetHandle: defaultTargetHandle(updated.nodeType) }
+  let step = updated
+  let edges = doc.edges
 
-    return edge
-  })
+  if (current.nodeType !== updated.nodeType) {
+    step = { ...updated, config: defaultConfig(updated.nodeType) }
+    edges = edges.map(edge => {
+      if (edge.source === step.tempId) return { ...edge, sourceHandle: storedPort(step, null) }
+      if (edge.target === step.tempId) return { ...edge, targetHandle: null }
 
-  return { ...doc, edges, steps: doc.steps.map(s => s.tempId === updated.tempId ? updated : s) }
+      return edge
+    })
+  } else if (step.nodeType === NODE_TYPE.switch) {
+    const before = switchCases(current).map(c => c?.port)
+    const after = switchCases(step).map(c => c?.port)
+
+    if (before.length === after.length) {
+      // A name that is still there moved; only one that is gone was renamed.
+      const renamed = new Map(before.map((port, i) => [port, after[i]]).filter(([from]) => !after.includes(from)))
+
+      edges = edges.map(edge => edge.source === step.tempId && renamed.has(edge.sourceHandle)
+        ? { ...edge, sourceHandle: renamed.get(edge.sourceHandle) }
+        : edge)
+    } else {
+      // A removed case takes its connections with it.
+      const removed = new Set(before.filter(port => !after.includes(port)))
+
+      edges = edges.filter(edge => edge.source !== step.tempId || !removed.has(edge.sourceHandle))
+    }
+  }
+
+  const next = { ...doc, edges, steps: doc.steps.map(s => s.tempId === step.tempId ? step : s) }
+
+  return step.keyAuto && current.stepName !== step.stepName
+    ? withKey(next, step.tempId, makeKey(step.stepName, otherKeys(next.steps, step.tempId)))
+    : next
 }
 
 /** The document without the given steps and edges, and without edges left hanging. */
 export function without(doc, stepIds, edgeIds) {
   const steps = new Set(stepIds)
   const edges = new Set(edgeIds)
-
   const keptSteps = doc.steps.filter(s => !steps.has(s.tempId))
   const keptEdges = doc.edges.filter(e => !edges.has(e.id) && !steps.has(e.source) && !steps.has(e.target))
 
@@ -306,45 +423,106 @@ export function without(doc, stepIds, edgeIds) {
     : { ...doc, steps: keptSteps, edges: keptEdges }
 }
 
-/** The expression of a Condition step, or an empty text. */
-export function conditionExpressionOf(step) {
-  try {
-    const expression = JSON.parse(step.nodeConfigJson || '{}')?.expression
+/* ── Checks ──────────────────────────────────────────────────────────────── */
 
-    return typeof expression === 'string' ? expression : ''
-  } catch {
-    return ''
+const MAX_WAIT_SECONDS = 7 * 24 * 60 * 60
+
+const isWhole = (value, min, max) => Number.isInteger(value) && value >= min && value <= max
+
+function configError(step, incoming) {
+  const config = step.config ?? {}
+
+  switch (step.nodeType) {
+    case NODE_TYPE.condition:
+      return isSingleExpression(config.expression) ? null : 'needs one expression, such as {{ steps.load.status == \'Completed\' }}.'
+
+    case NODE_TYPE.switch: {
+      const cases = switchCases(step)
+      const ports = new Set(['default'])
+
+      if (cases.length === 0) return 'needs at least one case.'
+
+      for (const [i, item] of cases.entries()) {
+        const { port, expression } = item ?? {}
+
+        if (!isValidKey(port)) return `has no valid port name in case ${i + 1}. Use lowercase letters, digits and underscores.`
+        if (ports.has(port)) return `uses the port "${port}" twice.`
+        if (!isSingleExpression(expression)) return `needs one expression in the case "${port}".`
+
+        ports.add(port)
+      }
+
+      return null
+    }
+
+    case NODE_TYPE.merge:
+      return config.mode === 'count' && !isWhole(config.count, 1, incoming)
+        ? `needs a count from 1 to its number of incoming connections (${incoming}).`
+        : null
+
+    case NODE_TYPE.delay: {
+      if ((config.seconds == null) === (config.until == null)) return 'needs either seconds or a date to wait until.'
+      if (config.until != null) return String(config.until).trim() ? null : 'needs a date to wait until.'
+      if (typeof config.seconds === 'string') return isSingleExpression(config.seconds) ? null : 'needs a number of seconds or one expression.'
+
+      return Number.isFinite(config.seconds) && config.seconds >= 0 ? null : 'needs a number of seconds that is not negative.'
+    }
+
+    default:
+      return null
   }
+}
+
+function policyError(policy) {
+  if (!policy) return null
+  if (!isWhole(policy.maxAttempts, 1, 100)) return 'needs 1 to 100 attempts in its retry policy.'
+  if (!isWhole(policy.backoffSeconds ?? 0, 0, MAX_WAIT_SECONDS)) return `needs a wait of 0 to ${MAX_WAIT_SECONDS} seconds in its retry policy.`
+  if (policy.maxBackoffSeconds != null && !isWhole(policy.maxBackoffSeconds, 1, MAX_WAIT_SECONDS)) return `needs a longest wait of 1 to ${MAX_WAIT_SECONDS} seconds in its retry policy.`
+  if (policy.timeoutSeconds != null && !isWhole(policy.timeoutSeconds, 1, Number.MAX_SAFE_INTEGER)) return 'needs a positive time limit in its retry policy.'
+
+  return null
 }
 
 /**
  * The first thing that stops the workflow from being saved, as `{ message, stepId }`, or null.
- * `stepId` is the step to show, when the problem is in one. The API makes the same checks.
+ * `stepId` is the step to show, when the problem is in one. The API makes the same checks, and
+ * more: it parses the expressions and checks which steps they read.
  */
 export function findSaveError({ form, steps, edges }) {
   if (!form.name.trim()) return { message: 'Workflow name is required.' }
   if (steps.length === 0) return { message: 'At least one step is required.' }
 
+  const keys = new Set()
+
   for (const [index, step] of steps.entries()) {
     const problem = (message) => ({ message, stepId: step.tempId })
 
     if (!step.stepName.trim()) return problem(`Step #${index + 1} needs a name.`)
+    if (!isValidKey(step.key)) return problem(`"${step.stepName}" needs a key of 1 to 50 lowercase letters, digits and underscores, starting with a letter.`)
+    if (keys.has(step.key)) return problem(`The key "${step.key}" is used by more than one step.`)
 
-    if (step.nodeType === NODE_TYPE.task && !step.jobId)
-      return problem(`Task step "${step.stepName}" has no job selected.`)
+    keys.add(step.key)
 
-    if (step.nodeType === NODE_TYPE.condition) {
-      if (!conditionExpressionOf(step).trim())
-        return problem(`Condition "${step.stepName}" needs an expression. Add at least one rule.`)
+    if (step.nodeType === NODE_TYPE.task) {
+      if (!step.jobId) return problem(`Task step "${step.stepName}" has no job selected.`)
 
-      if (upstreamTasks(steps, edges, step.tempId).length === 0)
-        return problem(`Condition "${step.stepName}" has no task step before it to check.`)
+      const input = parseInput(step.inputText)
 
-      const outgoing = edges.filter(e => e.source === step.tempId)
+      if (input.error) return problem(`The input of "${step.stepName}" cannot be used: ${input.error}`)
 
-      if (outgoing.length > 0 && !outgoing.some(e => e.sourceHandle === 'true' || e.sourceHandle === 'false'))
-        return problem(`Condition node "${step.stepName}" must use its true or false port.`)
+      const policy = policyError(step.policy)
+
+      if (policy) return problem(`"${step.stepName}" ${policy}`)
     }
+
+    const config = configError(step, edges.filter(e => e.target === step.tempId).length)
+
+    if (config) return problem(`"${step.stepName}" ${config}`)
+
+    const ports = portsOf(step)
+    const strayPort = edges.find(e => e.source === step.tempId && e.sourceHandle && !ports.includes(e.sourceHandle))?.sourceHandle
+
+    if (strayPort) return problem(`"${step.stepName}" has a connection at the port "${strayPort}", which it does not have.`)
   }
 
   const cycle = findCycle(edges)

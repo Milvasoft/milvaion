@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import Icon from '../../../components/Icon'
 import Select from '../../../components/Select'
-import { NODE_TYPE } from './workflowDoc'
+import { portsOf, storedPort } from './workflowDoc'
 
 /**
  * What a step is connected to, and a way to connect it to another one without dragging.
  */
 function StepConnections({ step, steps, edges, onConnect, onSelectEdge, onDeleteEdge }) {
-  const [port, setPort] = useState('true')
+  const ports = portsOf(step)
+  const [chosen, setChosen] = useState(null)
+  const port = ports.includes(chosen) ? chosen : ports[0]
 
-  const isCondition = step.nodeType === NODE_TYPE.condition
   const nameOf = (tempId) => steps.find(s => s.tempId === tempId)?.stepName || 'Unnamed step'
 
   const rows = [
@@ -28,9 +29,7 @@ function StepConnections({ step, steps, edges, onConnect, onSelectEdge, onDelete
           <button type="button" className="wfb-connection-name" onClick={() => onSelectEdge(edge.id)} title="Edit connection">
             <Icon name={icon} size={14} />
             <span>{name}</span>
-            {(edge.label || edge.sourceHandle === 'true' || edge.sourceHandle === 'false') && (
-              <em>{edge.label || edge.sourceHandle}</em>
-            )}
+            {(edge.label || edge.sourceHandle) && <em>{edge.label || edge.sourceHandle}</em>}
           </button>
           <button type="button" className="wfb-connection-remove" onClick={() => onDeleteEdge(edge.id)} title="Delete connection">
             <Icon name="close" size={13} />
@@ -40,17 +39,16 @@ function StepConnections({ step, steps, edges, onConnect, onSelectEdge, onDelete
 
       {candidates.length > 0 && (
         <div className="wfb-connection-add">
-          {isCondition && (
-            <Select className="wfb-select" value={port} onChange={e => setPort(e.target.value)} aria-label="Port">
-              <option value="true">true</option>
-              <option value="false">false</option>
+          {ports.length > 1 && (
+            <Select className="wfb-select" value={port} onChange={e => setChosen(e.target.value)} aria-label="Port">
+              {ports.map(p => <option key={p} value={p}>{p}</option>)}
             </Select>
           )}
           <Select
             className="wfb-select"
             value=""
             placeholder="Connect to a step…"
-            onChange={e => onConnect(step.tempId, isCondition ? port : null, e.target.value)}
+            onChange={e => onConnect(step.tempId, storedPort(step, port), e.target.value)}
             aria-label="Connect to a step"
           >
             {candidates.map(s => (

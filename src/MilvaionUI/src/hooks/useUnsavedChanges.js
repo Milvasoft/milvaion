@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef } from 'react'
 import { UNSAFE_NavigationContext } from 'react-router-dom'
+import { setPopStateGuard } from '../utils/popStateGuard'
 
 /**
  * Asks before the page is left while it has unsaved changes.
@@ -56,11 +57,13 @@ export default function useUnsavedChanges(isDirty, confirmLeave) {
       }
     }
 
+    const releasePopState = setPopStateGuard(onPopState)
+
     const release = () => {
       navigator.push = push
       navigator.replace = replace
       window.removeEventListener('beforeunload', onBeforeUnload)
-      window.removeEventListener('popstate', onPopState, true)
+      releasePopState()
     }
 
     const guard = (original) => async (...args) => {
@@ -77,7 +80,6 @@ export default function useUnsavedChanges(isDirty, confirmLeave) {
     navigator.push = guard(push)
     navigator.replace = guard(replace)
     window.addEventListener('beforeunload', onBeforeUnload)
-    window.addEventListener('popstate', onPopState, true)
 
     return release
   }, [isDirty, navigator])

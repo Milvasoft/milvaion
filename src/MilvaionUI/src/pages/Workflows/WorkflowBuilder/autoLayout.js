@@ -8,6 +8,8 @@ export const V_GAP = 40
  *
  * Builder pozisyonları kaydediyor, ama bir workflow API üzerinden ya da MCP ile oluşturulduysa
  * pozisyon hiç yazılmamış olabilir. O durumda hepsi (0,0) noktasında üst üste binerdi.
+ *
+ * Kartın yüksekliği portlarına göre değişiyor; `height` verilmişse o kullanılıyor.
  */
 export function autoLayout(steps, edges) {
   const stepIds = new Set(steps.map(s => s.id))
@@ -64,12 +66,12 @@ export function autoLayout(steps, edges) {
   for (const [level, group] of grouped) {
     group.sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
 
-    group.forEach((step, index) => {
-      positions.set(step.id, {
-        x: level * (NODE_WIDTH + H_GAP) + 40,
-        y: index * (NODE_HEIGHT + V_GAP) + 40,
-      })
-    })
+    let y = 40
+
+    for (const step of group) {
+      positions.set(step.id, { x: level * (NODE_WIDTH + H_GAP) + 40, y })
+      y += (step.height ?? NODE_HEIGHT) + V_GAP
+    }
   }
 
   return positions

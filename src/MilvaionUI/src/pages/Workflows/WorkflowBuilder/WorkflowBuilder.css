@@ -2,9 +2,13 @@
 .wfb-page {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  /* Pencere kadar, sayfanın kendi iç boşluğu düşülmüş. %100 olsaydı uzun bir panel sayfayı
+     uzatır, kaydırma panelin içinde değil sayfada olurdu. */
+  height: calc(100vh - 3rem);
   background: var(--bg-primary);
   overflow: hidden;
+  /* Ortalı metin sayfa kökünden geliyor; paneller ve kartlar diğer ekranlardaki gibi sola yaslı. */
+  text-align: left;
 }
 
 .wfb-loading {
@@ -26,9 +30,10 @@
   background: var(--bg-secondary);
   border-radius: 8px 8px 8px 8px;
   border-bottom: 1px solid var(--border-color);
-  gap: 1rem;
+  gap: 0.375rem 1rem;
   flex-shrink: 0;
-  height: 52px;
+  flex-wrap: wrap;
+  min-height: 52px;
 }
 
 .wfb-toolbar-left,
@@ -166,6 +171,11 @@
 .wfb-toolbar-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.wfb-toolbar-btn,
+.wfb-step-count {
+  white-space: nowrap;
 }
 
 .wfb-toolbar-btn {
@@ -476,14 +486,24 @@
   flex: 1;
   overflow: hidden;
   position: relative;
-  min-height: 500px;
-  height: 100%;
+  min-height: 0;
 }
 
 .wfb-reactflow {
   flex: 1;
   width: 100%;
   height: 100%;
+}
+
+/* Panel açıkken tuval dar kalabiliyor; küçük harita onun yarısını kaplardı. */
+.wfb-reactflow {
+  container-type: inline-size;
+}
+
+@container (max-width: 480px) {
+  .wfb-reactflow .react-flow__minimap {
+    display: none;
+  }
 }
 
 /* ReactFlow background dot color */
@@ -542,6 +562,8 @@
 .wfb-step-node      { --wfb-node-accent: var(--accent-color); }
 .wfb-condition-node { --wfb-node-accent: #f59e0b; }
 .wfb-merge-node     { --wfb-node-accent: #10b981; }
+.wfb-switch-node    { --wfb-node-accent: #f97316; }
+.wfb-delay-node     { --wfb-node-accent: #0ea5e9; }
 
 .wfb-node:hover {
   border-color: var(--wfb-node-accent);
@@ -713,6 +735,17 @@
 
 .wfb-node-port--true  { color: #22c55e; background: #22c55e1a; }
 .wfb-node-port--false { color: #ef4444; background: #ef44441a; }
+.wfb-node-port--neutral { color: var(--text-secondary); background: var(--bg-tertiary); }
+.wfb-node-port--missing { color: #ef4444; text-decoration: line-through; }
+
+/* Case portları kullanıcının verdiği adlar; büyük harf onları değiştirirdi. */
+.wfb-node-port--neutral,
+.wfb-node-port--missing {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: none;
+}
 
 /* ── Handle'lar ─────────────────────────────────────────────────────────────
    Üç tip de soldan girip sağdan çıkıyor, böylece grafik tek yönde okunuyor.
@@ -726,7 +759,16 @@
   height: 11px;
   background-color: var(--accent-color);
   border: 2px solid var(--bg-primary);
-  transition: scale var(--transition-fast), box-shadow var(--transition-fast);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+/* React Flow noktayı transform ile yerine koyuyor; büyütme onun yanına yazılmazsa nokta kayıyor. */
+.react-flow__handle-left {
+  transform: translate(-50%, -50%) scale(var(--wfb-handle-scale, 1));
+}
+
+.react-flow__handle-right {
+  transform: translate(50%, -50%) scale(var(--wfb-handle-scale, 1));
 }
 
 .react-flow__handle::before {
@@ -743,18 +785,18 @@
 /* Karta yaklaşıldığında noktalar büyüyor: nereye bağlanılacağı, bağlanmaya
    çalışmadan önce görünür oluyor. */
 .wfb-node:hover .react-flow__handle {
-  scale: 1.25;
+  --wfb-handle-scale: 1.25;
 }
 
 .react-flow__handle:hover {
-  scale: 1.6;
+  --wfb-handle-scale: 1.6;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-color) 25%, transparent);
 }
 
 /* Bağlantı sürüklenirken geçerli hedefler belirginleşiyor. */
 .react-flow__handle.connectingfrom,
 .react-flow__handle.connectingto {
-  scale: 1.6;
+  --wfb-handle-scale: 1.6;
 }
 
 .react-flow__handle.wfb-handle--true  { background-color: #22c55e; }
@@ -1046,8 +1088,16 @@
 
 .wfb-data-table {
   width: 100%;
+  margin: 0;
   border-collapse: collapse;
   font-size: 0.75rem;
+}
+
+/* Sayfanın genel tablo kuralları başlığı büyük harfe çeviriyor; alan adları öyle okunmaz. */
+.wfb-data-table th {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 500;
 }
 
 .wfb-data-table th,
@@ -1103,6 +1153,128 @@
 
 .wfb-preview--error .wfb-preview-note {
   color: var(--text-danger);
+}
+
+.wfb-data-note--problem {
+  color: var(--text-danger);
+}
+
+.wfb-data-views--inline {
+  padding: 0;
+}
+
+.wfb-data-views--inline button {
+  padding: 2px 10px;
+}
+
+.wfb-data-views button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wfb-expression,
+.wfb-input-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.wfb-input-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+
+.wfb-input-row-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+}
+
+.wfb-input-row-head .wfb-select {
+  flex: 0 0 84px;
+}
+
+.wfb-draft {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wfb-input.is-invalid {
+  border-color: var(--border-danger);
+}
+
+.wfb-input-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.wfb-btn-xs:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wfb-rule-toggle {
+  align-self: flex-start;
+}
+
+.wfb-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.5rem;
+  border: 1px dashed var(--border-color);
+  border-radius: 6px;
+}
+
+.wfb-rule-row {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.wfb-rule-row > .mv-select > .wfb-select,
+.wfb-rule-row > .wfb-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.wfb-rule-text {
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.wfb-field > .wfb-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8125rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.wfb-policy {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.wfb-policy > label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
 }
 
 /* Üç sütun sığmayınca panel tek sütuna iniyor; parametreler önde. */
@@ -1591,8 +1763,8 @@
    Condition ile Merge arasındaki fark. */
 
 .wfb-nodetype-options {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
   gap: 5px;
 }
 
@@ -1694,6 +1866,11 @@
  */
 
 @media (max-width: 768px) {
+  .wfb-page {
+    height: auto;
+    min-height: calc(100vh - 5.5rem);
+  }
+
   /* Sabit 52px'lik tek satır, içindekiler sığmadığı için taşıyordu. Sarmalı bir
      çubuk yüksekliğini içeriğinden alıyor. */
   .wfb-toolbar {

@@ -15,22 +15,19 @@ import '@xyflow/react/dist/style.css'
 import workflowService from '../../../services/workflowService'
 import jobService from '../../../services/jobService'
 import workerService from '../../../services/workerService'
-import { parseSchemaFields } from '../DataMappingEditor'
+import { parseSchemaFields } from '../schemaFields'
 import Icon from '../../../components/Icon'
 import Modal from '../../../components/Modal'
 import { useModal } from '../../../hooks/useModal'
 import useUnsavedChanges from '../../../hooks/useUnsavedChanges'
 import CronExpressionInput from '../../../components/CronExpressionInput'
-import StepNode from './StepNode'
-import ConditionNode from './ConditionNode'
-import MergeNode from './MergeNode'
+import FlowNode from './FlowNode'
 import CustomEdge from './CustomEdge'
 import StepConfigPanel from './StepConfigPanel'
 import EdgeConfigPanel from './EdgeConfigPanel'
 import NodePalette from './NodePalette'
 import useHistory from './useHistory'
 import useSampleRun from './useSampleRun'
-import { hasExpression } from './fieldRefs'
 import { keepNodeState } from './flowNodes'
 import { autoLayout, NODE_WIDTH, NODE_HEIGHT, H_GAP, V_GAP } from './autoLayout'
 import {
@@ -40,10 +37,17 @@ import {
   toPayload,
   findSaveError,
   connectionProblem,
-  defaultTargetHandle,
-  NODE_TYPE,
+  cardHeight,
+  defaultConfig,
+  drawnPort,
+  drawnPorts,
+  drawnTarget,
+  storedPort,
+  makeKey,
+  nextOrder,
   isTempId,
   remapStepIds,
+  withKey,
   withStep,
   without,
 } from './workflowDoc'
@@ -51,9 +55,8 @@ import { Skeleton } from '../../../components/Skeleton'
 import './WorkflowBuilder.css'
 import Select from '../../../components/Select'
 
-const nodeTypes = { stepNode: StepNode, conditionNode: ConditionNode, mergeNode: MergeNode }
+const nodeTypes = { flow: FlowNode }
 const edgeTypes = { custom: CustomEdge }
-const nodeTypeNames = ['stepNode', 'conditionNode', 'mergeNode']
 
 const failureStrategies = [
   { value: 0, label: 'Stop on First Failure' },
@@ -85,10 +88,10 @@ const emptyDoc = {
 const noSelection = { nodes: [], edges: [] }
 
 // Typing in one of these is one undo step per pause rather than one per letter.
-const typedStepFields = new Set(['stepName', 'delaySeconds', 'jobDataOverride', 'nodeConfigJson'])
+const typedStepFields = new Set(['stepName', 'delaySeconds', 'inputText', 'config', 'policy'])
 
 // Text boxes with their own content, where Ctrl+Z belongs to the box and not to the workflow.
-const ownUndo = '.wfb-palette, .wfb-tag-input, .dm-picker-dropdown, .mv-jobselect-menu, .mv-select-panel'
+const ownUndo = '.wfb-palette, .wfb-tag-input, .wfb-draft, .wfb-rule, .mv-jobselect-menu, .mv-select-panel'
 
 let _tempIdSeq = 1
 const newTempId = () => `step-${_tempIdSeq++}`
@@ -106,13 +109,14 @@ function freePosition(steps, wanted) {
 }
 
 let _edgeSeq = 1
-const newEdge = ({ source, target, sourceHandle, targetHandle }) => ({
+const newEdge = (edges, { source, target, sourceHandle, targetHandle }) => ({
   id: `e-${source}-${target}-new${_edgeSeq++}`,
   source,
   target,
   sourceHandle: sourceHandle || null,
   targetHandle: targetHandle || null,
   label: '',
+  order: nextOrder(edges),
   edgeConfigJson: null,
 })
 
@@ -138,7 +142,7 @@ function WorkflowBuilderInner() {
   const navigate = useNavigate()
   const isEdit = !!id
   const { modalProps, showSuccess, showError, showConfirm } = useModal()
-  const { fitView, screenToFlowPosition } = useReactFlow()
+  const { fitView, screenToFlowPosition, setCenter, getZoom } = useReactFlow()
 
   const [jobs, setJobs] = useState([])
   const [workers, setWorkers] = useState([])
@@ -217,6 +221,12 @@ function WorkflowBuilderInner() {
     commit(d => withStep(d, updated), typed ? `step:${updated.tempId}:${changed[0]}` : null)
   }
 
+  const renameKey = (tempId, key) => commit(d => {
+    const renamed = withKey(d, tempId, key)
+
+    return { ...renamed, steps: renamed.steps.map(s => s.tempId === tempId ? { ...s, keyAuto: undefined } : s) }
+  })
+
   const updateEdge = (updated) => {
     const current = edges.find(e => e.id === updated.id)
     const moved = current && (current.source !== updated.source || current.target !== updated.target || current.sourceHandle !== updated.sourceHandle)
@@ -256,13 +266,17 @@ function WorkflowBuilderInner() {
 
     const step = {
       tempId,
+      // Follows the name until the step is saved or is given a key.
+      key: makeKey(type.defaultName, new Set(steps.map(s => s.key))),
+      keyAuto: true,
       nodeType: type.value,
       jobId: '',
       stepName: type.defaultName,
-      nodeConfigJson: type.value === NODE_TYPE.condition ? JSON.stringify({ expression: '' }) : '',
+      order: nextOrder(steps),
+      config: defaultConfig(type.value),
+      inputText: '',
+      policy: null,
       delaySeconds: 0,
-      jobDataOverride: '',
-      dataMappings: [],
       ...freePosition(steps, wanted),
     }
 
@@ -270,7 +284,7 @@ function WorkflowBuilderInner() {
       ...d,
       steps: [...d.steps, step],
       edges: source
-        ? [...d.edges, newEdge({ source: source.tempId, sourceHandle: from.handleId, target: tempId, targetHandle: defaultTargetHandle(type.value) })]
+        ? [...d.edges, newEdge(d.edges, { source: source.tempId, sourceHandle: storedPort(source, from.handleId), target: tempId })]
         : d.edges,
     }))
     selectStep(tempId)
@@ -280,7 +294,7 @@ function WorkflowBuilderInner() {
   // Steps left to right in the order they run, as a single undo step.
   const arrange = () => {
     const positions = autoLayout(
-      steps.map((s, order) => ({ id: s.tempId, order })),
+      steps.map(s => ({ id: s.tempId, order: s.order, height: nodes.find(n => n.id === s.tempId)?.measured?.height ?? cardHeight(s) })),
       edges.map(e => ({ sourceStepId: e.source, targetStepId: e.target })))
 
     commit(d => {
@@ -299,26 +313,36 @@ function WorkflowBuilderInner() {
   }
 
   // ── Connections ─────────────────────────────────────────────────────────────
-  const connect = useCallback((connection) => {
-    if (!connection.source || !connection.target) return
+  // A connection as it is drawn on the canvas, with the ports it is stored with.
+  const toStored = useCallback((connection) => {
+    const target = steps.find(s => s.tempId === connection.target)
 
+    return {
+      source: connection.source,
+      target: connection.target,
+      sourceHandle: storedPort(steps.find(s => s.tempId === connection.source), connection.sourceHandle),
+      targetHandle: drawnTarget(target, connection.targetHandle),
+    }
+  }, [steps])
+
+  const connect = useCallback((connection) => {
     const problem = connectionProblem(edges, connection)
 
     if (problem) { setNotice(problem); return }
 
-    commit(d => ({ ...d, edges: [...d.edges, newEdge(connection)] }))
+    commit(d => ({ ...d, edges: [...d.edges, newEdge(d.edges, connection)] }))
   }, [edges, commit])
 
-  // Connecting from the step panel instead of by dragging.
-  const connectSteps = (source, sourceHandle, target) => {
-    const targetType = steps.find(s => s.tempId === target)?.nodeType
+  const onConnect = useCallback((connection) => {
+    if (connection.source && connection.target) connect(toStored(connection))
+  }, [connect, toStored])
 
-    connect({ source, sourceHandle, target, targetHandle: defaultTargetHandle(targetType) })
-  }
+  // Connecting from the step panel instead of by dragging.
+  const connectSteps = (source, sourceHandle, target) => connect({ source, sourceHandle, target, targetHandle: null })
 
   const isValidConnection = useCallback(
-    (connection) => connectionProblem(edges, connection, reconnectingRef.current) === null,
-    [edges])
+    (connection) => connectionProblem(edges, toStored(connection), reconnectingRef.current) === null,
+    [edges, toStored])
 
   // A connection dropped on a handle that refused it: say why.
   const onConnectEnd = useCallback((_event, state) => {
@@ -328,8 +352,8 @@ function WorkflowBuilderInner() {
     const [from, to] = forwards ? [state.fromNode, state.toNode] : [state.toNode, state.fromNode]
     const sourceHandle = forwards ? state.fromHandle?.id : state.toHandle?.id
 
-    setNotice(connectionProblem(edges, { source: from.id, target: to.id, sourceHandle }, reconnectingRef.current))
-  }, [edges])
+    setNotice(connectionProblem(edges, toStored({ source: from.id, target: to.id, sourceHandle }), reconnectingRef.current))
+  }, [edges, toStored])
 
   const onReconnectStart = useCallback((_event, edge) => { reconnectingRef.current = edge.id }, [])
 
@@ -340,14 +364,8 @@ function WorkflowBuilderInner() {
 
   const onReconnect = useCallback((oldEdge, connection) => commit(d => ({
     ...d,
-    edges: d.edges.map(e => e.id === oldEdge.id ? {
-      ...e,
-      source: connection.source,
-      target: connection.target,
-      sourceHandle: connection.sourceHandle || null,
-      targetHandle: connection.targetHandle || null,
-    } : e),
-  })), [commit])
+    edges: d.edges.map(e => e.id === oldEdge.id ? { ...e, ...toStored(connection) } : e),
+  })), [commit, toStored])
 
   // ── Canvas ──────────────────────────────────────────────────────────────────
   // Merge kartı kaç dal beklediğini yazıyor; sayı kenarlardan geliyor.
@@ -378,7 +396,7 @@ function WorkflowBuilderInner() {
 
     setNodes(prev => keepNodeState(steps.map(step => ({
       id: step.tempId,
-      type: nodeTypeNames[step.nodeType] ?? 'stepNode',
+      type: 'flow',
       position: { x: step.positionX, y: step.positionY },
       selected: selected.has(step.tempId),
       data: {
@@ -386,7 +404,8 @@ function WorkflowBuilderInner() {
         jobsMap,
         onDelete: handleDeleteStep,
         onAddNext: handleAddNext,
-        connectedOutputs: outputsByStep.get(step.tempId),
+        ports: drawnPorts(step, outputsByStep.get(step.tempId) ?? []),
+        connectedPorts: (outputsByStep.get(step.tempId) ?? []).map(port => drawnPort(step, port)),
         incomingCount: incomingCounts.get(step.tempId) ?? 0,
       },
     })), prev))
@@ -394,19 +413,20 @@ function WorkflowBuilderInner() {
 
   const flowEdges = useMemo(() => {
     const selected = new Set(selection.edges)
+    const byId = new Map(steps.map(s => [s.tempId, s]))
 
     return edges.map(edge => ({
       id: edge.id,
       source: edge.source,
       target: edge.target,
-      sourceHandle: edge.sourceHandle,
-      targetHandle: edge.targetHandle,
+      sourceHandle: drawnPort(byId.get(edge.source), edge.sourceHandle),
+      targetHandle: drawnTarget(byId.get(edge.target), edge.targetHandle),
       type: 'custom',
       selected: selected.has(edge.id),
       data: { onDelete: handleDeleteEdge, label: edge.label },
       ...defaultEdgeOptions,
     }))
-  }, [edges, selection.edges, handleDeleteEdge])
+  }, [edges, steps, selection.edges, handleDeleteEdge])
 
   const onNodesChange = useCallback((changes) => {
     // Sizes and positions while dragging are the canvas's own business.
@@ -450,6 +470,32 @@ function WorkflowBuilderInner() {
   const selectedEdge = selection.edges.length === 1 && selection.nodes.length === 0
     ? edges.find(e => e.id === selection.edges[0]) ?? null
     : null
+
+  // The panel takes most of the width; a step it would hide is brought back into view.
+  const shownStepId = selectedStep?.tempId ?? null
+
+  useEffect(() => {
+    if (!shownStepId) return
+
+    // After the panel has its place.
+    const timer = setTimeout(() => {
+      const canvas = canvasRef.current?.querySelector('.react-flow')
+      const element = canvas?.querySelector(`.react-flow__node[data-id="${CSS.escape(shownStepId)}"]`)
+
+      if (!element) return
+
+      const area = canvas.getBoundingClientRect()
+      const card = element.getBoundingClientRect()
+
+      if (card.left >= area.left && card.right <= area.right && card.top >= area.top && card.bottom <= area.bottom) return
+
+      const center = screenToFlowPosition({ x: card.left + card.width / 2, y: card.top + card.height / 2 })
+
+      setCenter(center.x, center.y, { zoom: getZoom(), duration: 300 })
+    }, 50)
+
+    return () => clearTimeout(timer)
+  }, [shownStepId, screenToFlowPosition, setCenter, getZoom])
 
   const sample = useSampleRun(id ?? null, selectedStep !== null)
 
@@ -528,11 +574,12 @@ function WorkflowBuilderInner() {
       return sent
     }
 
-    const bySavedOrder = [...(saved.steps ?? [])].sort((a, b) => a.order - b.order)
+    const byOrder = (list) => [...list].sort((a, b) => a.order - b.order)
+    const savedSteps = byOrder(saved.steps ?? [])
     const ids = new Map()
 
-    sent.steps.forEach((step, index) => {
-      if (isTempId(step.tempId) && bySavedOrder[index]) ids.set(step.tempId, bySavedOrder[index].id.toString())
+    byOrder(sent.steps).forEach((step, index) => {
+      if (isTempId(step.tempId) && savedSteps[index]) ids.set(step.tempId, savedSteps[index].id.toString())
     })
 
     mapAll(d => remapStepIds(d, ids))
@@ -551,17 +598,6 @@ function WorkflowBuilderInner() {
       showError(problem.message)
       return
     }
-
-    // The engine does not evaluate expressions in job data yet; saving one is allowed, but not
-    // without saying what will happen to it.
-    const withExpression = steps.find(s => s.nodeType === NODE_TYPE.task && hasExpression(s.jobDataOverride))
-
-    if (withExpression && !(await showConfirm(
-      `The job data override of "${withExpression.stepName}" holds an expression. Steps do not evaluate expressions yet, so the job receives the text between the braces as it is written. Save anyway?`,
-      'Expression Not Evaluated',
-      'Save Anyway',
-      'Cancel'
-    ))) return
 
     setSaving(true)
     try {
@@ -638,6 +674,9 @@ function WorkflowBuilderInner() {
         steps: [...d.steps, {
           ...copiedStep,
           tempId,
+          key: makeKey(copiedStep.stepName, new Set(d.steps.map(x => x.key))),
+          keyAuto: undefined,
+          order: nextOrder(d.steps),
           stepName: `${copiedStep.stepName} (Copy)`,
           positionX: copiedStep.positionX + 60,
           positionY: copiedStep.positionY + 60,
@@ -848,7 +887,7 @@ function WorkflowBuilderInner() {
           edges={flowEdges}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
-          onConnect={connect}
+          onConnect={onConnect}
           onConnectEnd={onConnectEnd}
           isValidConnection={isValidConnection}
           onReconnect={onReconnect}
@@ -911,7 +950,7 @@ function WorkflowBuilderInner() {
             onClose={clearSelection}
             workflowId={id ?? null}
             sample={sample}
-            onNotice={setNotice}
+            onRenameKey={renameKey}
           />
         )}
 

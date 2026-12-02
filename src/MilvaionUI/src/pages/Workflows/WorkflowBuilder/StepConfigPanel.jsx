@@ -1,15 +1,15 @@
 import { useState, useMemo } from 'react'
 import { useLocalStorageState } from '../../../hooks/useLocalStorageState'
 import Icon from '../../../components/Icon'
-import DataMappingEditor from '../DataMappingEditor'
-import ConditionBuilder from './ConditionBuilder'
 import { nodeCatalog } from './nodeCatalog'
 import NodeDataColumn from './NodeDataColumn'
 import StepDataView from './StepDataView'
-import ExpressionPreview from './ExpressionPreview'
+import InputEditor from './InputEditor'
+import ExpressionField from './ExpressionField'
+import DraftInput from './DraftInput'
+import { SwitchEditor, MergeEditor, DelayEditor, PolicyEditor } from './nodeEditors'
 import { parseResult } from './useSampleRun'
-import { upstreamTasks, conditionExpressionOf } from './workflowDoc'
-import { stepKeys, fieldExpression, hasExpression, insertIntoJson, allowFieldDrop, readFieldDrop, dropPosition } from './fieldRefs'
+import { NODE_TYPE, isValidKey, upstreamTasks } from './workflowDoc'
 import StepConnections from './StepConnections'
 import JobSelect from '../../../components/JobSelect'
 
@@ -48,19 +48,8 @@ function SchemaSection({ label, icon, fields, color }) {
  * The panel of a selected step: what reaches it, its parameters, and what it returns. Fields
  * are dragged from the input column into the parameters.
  */
-function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, onChange, onClose, onJobResolved = null, onConnect, onSelectEdge, onDeleteEdge, workflowId, sample, onNotice }) {
-  // Bu adıma bağlanan adımlar. Condition kuralları ve Merge açıklaması ikisi de
-  // bunu kullanıyor - "hangi adımı kontrol ediyorum" sorusunun cevabı burası.
-  const parentSteps = useMemo(() => {
-    if (!step) return []
-
-    const sourceIds = new Set(edges.filter(e => e.target === step.tempId).map(e => e.source))
-
-    return allSteps.filter(s => sourceIds.has(s.tempId))
-  }, [edges, allSteps, step])
-
+function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, onChange, onClose, onJobResolved = null, onConnect, onSelectEdge, onDeleteEdge, workflowId, sample, onRenameKey }) {
   const upstream = useMemo(() => step ? upstreamTasks(allSteps, edges, step.tempId) : [], [allSteps, edges, step])
-  const keys = useMemo(() => stepKeys(allSteps), [allSteps])
 
   // What the expressions of this step can read: the results of the steps before it in the last
   // run, and that run. Steps that did not run are left out, so nothing stands in for them.
@@ -72,7 +61,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
 
       if (!stepRun) continue
 
-      steps[keys.get(other.tempId)] = {
+      steps[other.key] = {
         result: parseResult(stepRun.outputData).value,
         status: stepStatusNames[stepRun.status],
         error: stepRun.error ?? null,
@@ -80,7 +69,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
     }
 
     return { ...(sample.run ? { run: { id: sample.run.id, startedAt: sample.run.startTime } } : {}), steps }
-  }, [upstream, keys, sample.results, sample.run])
+  }, [upstream, sample.results, sample.run])
 
   const [inputOpen, setInputOpen] = useLocalStorageState('milvaion.workflowBuilder.inputOpen', true)
   const [outputOpen, setOutputOpen] = useLocalStorageState('milvaion.workflowBuilder.outputOpen', true)
@@ -94,21 +83,9 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
   const selectedJob = step.jobId ? jobs.find(j => j.id === step.jobId) : null
   const jobSchema = selectedJob ? (schemasMap[selectedJob.jobType] || { dataFields: [], resultFields: [] }) : null
 
-  const isTask = step.nodeType === 0 || step.nodeType === undefined
+  const isTask = step.nodeType === NODE_TYPE.task
 
   const resultFieldsOf = (other) => schemasMap[jobs.find(j => j.id === other.jobId)?.jobType]?.resultFields ?? []
-
-  const dropOnOverride = (event) => {
-    const area = event.currentTarget
-    const position = dropPosition(event)
-    const field = readFieldDrop(event)
-
-    if (!field || !keys.has(field.stepId)) return
-
-    update('jobDataOverride', insertIntoJson(area.value, position, fieldExpression(keys.get(field.stepId), field.path), field.path))
-  }
-
-  const conditionExpression = conditionExpressionOf(step)
 
   return (
     <div className={`wfb-config-panel wfb-config-panel--node${inputOpen ? ' has-input' : ''}${outputOpen ? ' has-output' : ''}`}>
@@ -129,10 +106,10 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
           <section key={other.tempId} className="wfb-data-step">
             <h4>
               <span title={other.stepName}>{other.stepName || 'Unnamed step'}</span>
-              <code title="Its name in expressions">{keys.get(other.tempId)}</code>
+              <code title="Its name in expressions">{other.key}</code>
             </h4>
             <StepDataView
-              stepId={other.tempId}
+              stepKey={other.key}
               resultFields={resultFieldsOf(other)}
               stepRun={sample.results.get(other.tempId)}
               sampleState={sample.state}
@@ -176,30 +153,6 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
           </div>
         </div>
 
-        {/* Merge nodes have nothing to configure, so the panel would otherwise be empty
-            and give no clue about what the node is waiting for. */}
-        {step.nodeType === 2 && (
-          <div className="wfb-note">
-            <Icon name="call_merge" size={15} />
-            <div>
-              <strong>
-                {parentSteps.length === 0
-                  ? 'Nothing connects into this merge yet.'
-                  : `Waiting on ${parentSteps.length} incoming ${parentSteps.length === 1 ? 'branch' : 'branches'}.`}
-              </strong>
-              {parentSteps.length > 0 && (
-                <span className="wfb-note-list">
-                  {parentSteps.map(s => s.stepName || 'Unnamed step').join(', ')}
-                </span>
-              )}
-              <span>
-                Whatever follows this node starts once all of them finish. A merge runs no job and
-                needs no configuration.
-              </span>
-            </div>
-          </div>
-        )}
-
         {/* Step Name */}
         <div className="wfb-field">
           <label>Step Name</label>
@@ -209,6 +162,19 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
             onChange={e => update('stepName', e.target.value)}
             placeholder="e.g. Extract Data"
           />
+        </div>
+
+        <div className="wfb-field">
+          <label>Key</label>
+          <DraftInput
+            value={step.key}
+            aria-label="Key"
+            check={key => !isValidKey(key)
+              ? 'Use 1 to 50 lowercase letters, digits and underscores, starting with a letter.'
+              : allSteps.some(s => s.tempId !== step.tempId && s.key === key) ? 'Another step has this key.' : null}
+            onCommit={key => onRenameKey(step.tempId, key)}
+          />
+          <span className="wfb-hint">Expressions read this step as steps.{step.key}. Renaming it renames it there too.</span>
         </div>
 
         <StepConnections
@@ -248,118 +214,70 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
           </div>
         )}
 
-        {/* Delay (only for Task nodes — virtual nodes don't support delay yet) */}
         {isTask && (
-          <div className="wfb-field">
-            <label>Delay (seconds)</label>
-            <input
-              className="wfb-input"
-              type="number"
-              min={0}
-              value={step.delaySeconds}
-              onChange={e => update('delaySeconds', Number(e.target.value) || 0)}
-            />
-          </div>
+          <InputEditor
+            text={step.inputText}
+            onChange={text => update('inputText', text)}
+            context={previewContext}
+            schemaFields={jobSchema?.dataFields}
+          />
         )}
 
-        {/* Node Config (for Condition nodes) */}
-        {step.nodeType === 1 && (
+        {step.nodeType === NODE_TYPE.condition && (
           <div className="wfb-field">
-            <label>Condition</label>
-
-            {parentSteps.length === 0 && (
-              <div className="wfb-note wfb-note--warn">
-                <Icon name="warning" size={15} />
-                <div>
-                  <strong>Nothing connects into this condition yet.</strong>
-                  <span>
-                    A condition checks the steps feeding into it, so connect at least one before
-                    writing rules.
-                  </span>
-                </div>
-              </div>
-            )}
-
-            <ConditionBuilder
-              expression={conditionExpression}
-              parentSteps={upstream}
-              onNotice={onNotice}
-              schemasMap={schemasMap}
-              jobs={jobs}
-              onChange={value => update('nodeConfigJson', value ? JSON.stringify({ expression: value }) : null)}
+            <label>Expression</label>
+            <ExpressionField
+              value={step.config?.expression}
+              onChange={expression => update('config', { ...step.config, expression })}
+              context={previewContext}
+              steps={upstream}
+              fieldsOf={resultFieldsOf}
+              ariaLabel="Condition expression"
             />
-
             <span className="wfb-hint">
-              Matching sends the flow out of the <strong>true</strong> port, otherwise the{' '}
-              <strong>false</strong> port.
+              True sends the flow out of the <strong>true</strong> port, false or null out of the{' '}
+              <strong>false</strong> port. Anything else fails the step.
             </span>
           </div>
         )}
 
-        {/* Job Data Override (only for Task nodes) */}
-        {isTask && (
-          <div className="wfb-field">
-            <div className="wfb-field-header">
-              <label>Job Data Override</label>
-              {step.dataMappings?.length > 0 && (
-                <span className="wfb-badge wfb-badge--warn">
-                  <Icon name="swap_horiz" size={11} /> Overridden by mappings
-                </span>
-              )}
-            </div>
-            <textarea
-              className="wfb-textarea"
-              rows={4}
-              value={step.dataMappings?.length > 0 ? '' : (step.jobDataOverride || '')}
-              disabled={step.dataMappings?.length > 0}
-              onChange={e => update('jobDataOverride', e.target.value)}
-              onDragOver={allowFieldDrop}
-              onDrop={dropOnOverride}
-              placeholder={step.dataMappings?.length > 0 ? 'Disabled — data mappings are active' : '{"key": "value"}'}
-            />
-
-            {hasExpression(step.jobDataOverride) && (
-              <ExpressionPreview text={step.jobDataOverride} context={previewContext} hasSample={!!sample.run} />
-            )}
-
-            {hasExpression(step.jobDataOverride) && (
-              <div className="wfb-note wfb-note--warn">
-                <Icon name="warning" size={15} />
-                <div>
-                  <strong>Steps do not evaluate expressions yet.</strong>
-                  <span>
-                    The text between the braces is sent to the job exactly as it is written here.
-                    Use a data mapping to pass data between steps until the engine evaluates them.
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
+        {step.nodeType === NODE_TYPE.switch && (
+          <SwitchEditor
+            step={step}
+            onChange={config => update('config', config)}
+            context={previewContext}
+            steps={upstream}
+            fieldsOf={resultFieldsOf}
+          />
         )}
 
-        {/* Data Mappings (only for Task nodes) */}
-        {isTask && (
-          <div className="wfb-field">
-            <DataMappingEditor
-              mappings={step.dataMappings || []}
-              onChange={(newMappings) => {
-                const firstMapping = !step.dataMappings?.length && newMappings.length > 0
+        {step.nodeType === NODE_TYPE.merge && (
+          <MergeEditor
+            step={step}
+            onChange={config => update('config', config)}
+            incoming={edges.filter(e => e.target === step.tempId).length}
+          />
+        )}
 
-                // Mappings replace the override, so the first one clears it - in one change.
-                onChange({
-                  ...step,
-                  dataMappings: newMappings,
-                  ...(firstMapping && step.jobDataOverride ? { jobDataOverride: '' } : {}),
-                })
-              }}
-              steps={allSteps}
-              currentStepTempId={step.tempId}
-              jobs={jobs}
-              currentStepJobId={step.jobId}
-              schemasMap={schemasMap}
-              onNotice={onNotice}
-            />
-          </div>
+        {step.nodeType === NODE_TYPE.delay && (
+          <DelayEditor step={step} onChange={config => update('config', config)} context={previewContext} />
+        )}
+
+        {isTask && (
+          <>
+            <div className="wfb-field">
+              <label>Delay (seconds)</label>
+              <input
+                className="wfb-input"
+                type="number"
+                min={0}
+                value={step.delaySeconds}
+                onChange={e => update('delaySeconds', Number(e.target.value) || 0)}
+              />
+            </div>
+
+            <PolicyEditor policy={step.policy} onChange={policy => update('policy', policy)} />
+          </>
         )}
       </div>
       </div>
@@ -378,7 +296,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         {isTask
           ? (
             <StepDataView
-              stepId={null}
+              stepKey={null}
               resultFields={jobSchema?.resultFields}
               stepRun={sample.results.get(step.tempId)}
               sampleState={sample.state}

@@ -1,6 +1,6 @@
 import Icon from '../../../components/Icon'
 import Select from '../../../components/Select'
-import { NODE_TYPE, defaultSourceHandle, defaultTargetHandle } from './workflowDoc'
+import { drawnPort, drawnPorts, storedPort } from './workflowDoc'
 
 /**
  * The panel of a selected connection: where it starts and ends, the port it leaves from and
@@ -10,10 +10,13 @@ function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose }) {
   if (!edge) return null
 
   const nameOf = (step) => step.stepName || 'Unnamed step'
-  const typeOf = (tempId) => steps.find(s => s.tempId === tempId)?.nodeType
+  const stepOf = (tempId) => steps.find(s => s.tempId === tempId)
+  const source = stepOf(edge.source)
+  const ports = drawnPorts(source, [edge.sourceHandle])
 
-  const setSource = (source) => onChange({ ...edge, source, sourceHandle: defaultSourceHandle(typeOf(source)) })
-  const setTarget = (target) => onChange({ ...edge, target, targetHandle: defaultTargetHandle(typeOf(target)) })
+  // Another step has other ports, so the connection starts from its usual one.
+  const setSource = (id) => onChange({ ...edge, source: id, sourceHandle: storedPort(stepOf(id), null) })
+  const setTarget = (id) => onChange({ ...edge, target: id, targetHandle: null })
 
   return (
     <div className="wfb-config-panel">
@@ -34,17 +37,19 @@ function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose }) {
           </Select>
         </div>
 
-        {typeOf(edge.source) === NODE_TYPE.condition && (
+        {ports.length > 1 && (
           <div className="wfb-field">
             <label>Port</label>
             <Select
               className="wfb-select"
-              value={edge.sourceHandle ?? ''}
-              onChange={e => onChange({ ...edge, sourceHandle: e.target.value })}
-              placeholder="Select port"
+              value={drawnPort(source, edge.sourceHandle)}
+              onChange={e => onChange({ ...edge, sourceHandle: storedPort(source, e.target.value) })}
             >
-              <option value="true">true</option>
-              <option value="false">false</option>
+              {ports.map(port => (
+                <option key={port.id} value={port.id}>
+                  {port.id === 'any' ? 'any outcome' : port.valid ? port.id : `${port.id} (does not exist)`}
+                </option>
+              ))}
             </Select>
           </div>
         )}

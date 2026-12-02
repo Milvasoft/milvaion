@@ -137,7 +137,13 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
       return
     }
     try {
-      JSON.parse(value)
+      const parsed = JSON.parse(value)
+
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        setStepErrors(prev => ({ ...prev, [stepId]: 'Must be a JSON object' }))
+        return
+      }
+
       setStepErrors(prev => { const n = { ...prev }; delete n[stepId]; return n })
     } catch {
       setStepErrors(prev => ({ ...prev, [stepId]: 'Invalid JSON' }))

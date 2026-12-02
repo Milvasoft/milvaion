@@ -11,15 +11,14 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import Icon from '../../components/Icon'
-import StepNode from './WorkflowBuilder/StepNode'
-import ConditionNode from './WorkflowBuilder/ConditionNode'
-import MergeNode from './WorkflowBuilder/MergeNode'
+import FlowNode from './WorkflowBuilder/FlowNode'
+import { cardHeight, drawnPort, drawnPorts, drawnTarget } from './WorkflowBuilder/workflowDoc'
 import { autoLayout, NODE_WIDTH, H_GAP } from './WorkflowBuilder/autoLayout'
 import { keepNodeState } from './WorkflowBuilder/flowNodes'
 import './WorkflowBuilder/WorkflowBuilder.css'
 import './WorkflowCanvas.css'
 
-const nodeTypes = { stepNode: StepNode, conditionNode: ConditionNode, mergeNode: MergeNode }
+const nodeTypes = { flow: FlowNode }
 
 // Aynı palet WorkflowDAG'dan geliyor; sunucudaki WorkflowStepStatus sırasına karşılık gelir.
 const statusColors = {
@@ -101,20 +100,28 @@ function WorkflowCanvasInner({
 
   // Bir adımdan çıkan kenarların etiketleri, kartın içinde gösterilmek üzere.
   // Kenarın üzerinde dururken uzaklaştığında okunmuyor, kenarlar kesiştiğinde de
-  // hangi etiketin hangi kenara ait olduğu belirsizleşiyordu.
+  // hangi etiketin hangi kenara ait olduğu belirsizleşiyordu. Portları kart kendisi yazıyor.
   const branchesByStepId = useMemo(() => {
     const map = new Map()
 
     for (const edge of edges || []) {
-      const label = edge.label || edge.sourcePort
+      if (!edge.label) continue
 
-      if (!label) continue
-
-      const port = (edge.sourcePort || '').toLowerCase()
-      const tone = port === 'true' ? 'success' : port === 'false' ? 'danger' : 'neutral'
+      const tone = edge.sourcePort === 'true' ? 'success' : edge.sourcePort === 'false' || edge.sourcePort === 'error' ? 'danger' : 'neutral'
 
       if (!map.has(edge.sourceStepId)) map.set(edge.sourceStepId, [])
-      map.get(edge.sourceStepId).push({ label, tone })
+      map.get(edge.sourceStepId).push({ label: edge.label, tone })
+    }
+
+    return map
+  }, [edges])
+
+  const outputsByStepId = useMemo(() => {
+    const map = new Map()
+
+    for (const edge of edges || []) {
+      if (!map.has(edge.sourceStepId)) map.set(edge.sourceStepId, [])
+      map.get(edge.sourceStepId).push(edge.sourcePort)
     }
 
     return map
@@ -132,18 +139,14 @@ function WorkflowCanvasInner({
 
   const flowNodes = useMemo(() => {
     const needsLayout = steps.some(s => s.positionX == null || s.positionY == null)
-    const computed = needsLayout ? autoLayout(steps, edges) : null
+    const computed = needsLayout ? autoLayout(steps.map(s => ({ ...s, height: cardHeight(s) })), edges) : null
 
     return steps.map((step, index) => {
-      let type = 'stepNode'
-      if (step.nodeType === 1) type = 'conditionNode'
-      else if (step.nodeType === 2) type = 'mergeNode'
-
       const fallback = computed?.get(step.id) ?? { x: index * (NODE_WIDTH + H_GAP) + 40, y: 40 }
 
       return {
         id: step.id?.toString(),
-        type,
+        type: 'flow',
         position: {
           x: step.positionX ?? fallback.x,
           y: step.positionY ?? fallback.y,
@@ -160,10 +163,12 @@ function WorkflowCanvasInner({
           dimmed: blockedStepIds.has(step.id),
           branches: branchesByStepId.get(step.id) ?? null,
           incomingCount: incomingCountByStepId.get(step.id) ?? 0,
+          ports: drawnPorts(step, outputsByStepId.get(step.id) ?? []),
+          connectedPorts: (outputsByStepId.get(step.id) ?? []).map(port => drawnPort(step, port)),
         },
       }
     })
-  }, [steps, edges, selectedStepId, runsByStepId, blockedStepIds, branchesByStepId, incomingCountByStepId])
+  }, [steps, edges, selectedStepId, runsByStepId, blockedStepIds, branchesByStepId, incomingCountByStepId, outputsByStepId])
 
   // The nodes live in state only so the sizes React Flow measures are kept when a live update
   // rebuilds them. Everything else about them, selection included, comes from the props.
@@ -202,24 +207,35 @@ function WorkflowCanvasInner({
     return counts
   }, [runsByStepId])
 
-  const flowEdges = useMemo(() => (edges || []).map(edge => {
+  const stepsById = useMemo(() => new Map(steps.map(s => [s.id, s])), [steps])
+
+  const flowEdges = useMemo(() => (edges || []).map((edge, index) => {
     const sourceRun = runsByStepId?.get(edge.sourceStepId)
+
+    const targetRun = runsByStepId?.get(edge.targetStepId)
+    const port = drawnPort(stepsById.get(edge.sourceStepId), edge.sourcePort)
+
+    // Yürünen dal: kaynağı bitmiş ve hedefi atlanmamış. Başarısız bir görevden çıkan kenar ya
+    // hata portundadır ya da başarısızlığa bakan, gerçekten çalışmış bir adıma gider.
+    const targetStarted = targetRun != null && targetRun.status !== 0 && targetRun.status !== 4
+    const followed = targetRun?.status !== 4
+      && (sourceRun?.status === 2 ? port !== 'error' : sourceRun?.status === 3 && (port === 'error' || targetStarted))
 
     // Kenarı kaynağının sonucuyla boyuyoruz. Hangi dalın gerçekten yürüdüğü,
     // düğümleri tek tek okumadan bu sayede görülüyor.
     const color = sourceRun ? (statusColors[sourceRun.status] ?? '#646cff') : '#646cff'
-    const traversed = !!sourceRun && (sourceRun.status === 2 || sourceRun.status === 3)
+    const items = followed && sourceRun.status === 2 ? itemCounts.get(edge.sourceStepId) : undefined
 
     return {
-      id: `${edge.sourceStepId}-${edge.targetStepId}-${edge.sourcePort ?? ''}`,
+      id: `${edge.sourceStepId}-${edge.targetStepId}-${index}`,
       source: edge.sourceStepId?.toString(),
       target: edge.targetStepId?.toString(),
-      sourceHandle: edge.sourcePort || null,
-      targetHandle: edge.targetPort || null,
+      sourceHandle: port,
+      targetHandle: drawnTarget(stepsById.get(edge.targetStepId), edge.targetPort),
       // Dal etiketi bilerek yok: kaynak düğümün içinde gösteriliyor. Kenarda yalnızca
       // kaynağın ürettiği öğe sayısı duruyor.
-      ...(itemCounts.has(edge.sourceStepId) && {
-        label: `${itemCounts.get(edge.sourceStepId)} ${itemCounts.get(edge.sourceStepId) === 1 ? 'item' : 'items'}`,
+      ...(items !== undefined && {
+        label: `${items} ${items === 1 ? 'item' : 'items'}`,
         labelStyle: { fill: 'var(--text-secondary)', fontSize: 10, fontWeight: 600 },
         labelBgStyle: { fill: 'var(--bg-secondary)' },
         labelBgPadding: [5, 2],
@@ -228,13 +244,13 @@ function WorkflowCanvasInner({
       animated: sourceRun?.status === 1,
       style: {
         stroke: color,
-        strokeWidth: traversed ? 2.5 : 1.5,
-        strokeDasharray: runsByStepId && !traversed ? '6 4' : undefined,
+        strokeWidth: followed ? 2.5 : 1.5,
+        strokeDasharray: runsByStepId && !followed ? '6 4' : undefined,
         opacity: runsByStepId && !sourceRun ? 0.35 : 1,
       },
       markerEnd: { type: MarkerType.ArrowClosed, color },
     }
-  }), [edges, runsByStepId, itemCounts])
+  }), [edges, stepsById, runsByStepId, itemCounts])
 
   const handleNodeClick = useCallback((_event, node) => {
     onStepClick?.(node.data.step, node.data.run)

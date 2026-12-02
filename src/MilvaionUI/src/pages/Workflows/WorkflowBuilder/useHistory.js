@@ -5,7 +5,7 @@ const LIMIT = 200
 /** Changes with the same merge key closer together than this become one undo step. */
 const MERGE_WINDOW_MS = 1000
 
-function reducer(state, action) {
+export function reducer(state, action) {
   switch (action.type) {
     case 'commit': {
       const next = action.update(state.present)
@@ -63,7 +63,7 @@ function reducer(state, action) {
   }
 }
 
-const initialState = (value) => ({ past: [], present: value, future: [], mergeKey: null, changedAt: 0 })
+export const initialState = (value) => ({ past: [], present: value, future: [], mergeKey: null, changedAt: 0 })
 
 /**
  * State with undo and redo. Every change goes through `commit`, so none of them can be missing

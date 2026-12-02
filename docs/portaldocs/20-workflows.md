@@ -355,15 +355,17 @@ Fill in the name, optional cron expression, and choose a failure strategy in **S
 
 Click **Add Step** in the toolbar (or press `Ctrl+K`) to open the node palette. Search it or pick from its categories:
 
-- **Task** — select the job to run
-- **Condition** — write a branching expression
-- **Merge** — join parallel branches
+- **Task** — runs a job
+- **Condition** — routes by an expression
+- **Switch** — routes by the first case that is true
+- **Merge** — joins branches: all, any, or a number of them
+- **Delay** — waits for a number of seconds or until a date
 
 The **+** beside a node's output opens the same palette and connects the new node to that output.
 
 ### 4. Connect Nodes
 
-Drag from the output on the right of one node to the input on the left of another to create an edge. For Condition nodes, drag from the `true` or `false` port. Without dragging, select a step and use **Connect to a step** in its panel.
+Drag from the output on the right of one node to the input on the left of another to create an edge. A Task has an `error` port for handling its failure, a Condition `true` and `false`, a Switch one per case and `default`. Without dragging, select a step and use **Connect to a step** in its panel.
 
 A connection that would make a loop is refused while you draw it, and saving a workflow that has one tells you which steps it runs through.
 
@@ -375,25 +377,18 @@ Click an edge to change where it starts or ends, its port, or its **label**.
 
 Click a node to open its panel. The middle column holds the parameters:
 
-1. Set a **Step Name**
-2. For Task nodes: select the **Job**
-3. Optionally set a **Delay**
-4. Add **Data Mappings** to forward upstream results
-5. For Condition nodes: add at least one rule. The builder does not save a condition without an expression, or without a Task step before it.
+- **Step Name** and **Key**. The key of a new step follows its name until the step is saved. Renaming a key renames it in the expressions of the other steps.
+- Task: the **Job**, its **Input**, a **Delay** and an optional **retry policy**. The input is edited field by field or as JSON.
+- Condition and Switch: an expression per condition or case, exactly one `{{ … }}`. **Comparison** writes one for you. Renaming a case takes its connections along.
+- Merge: when it goes on. Delay: how long, or until when.
 
 The **Input** column shows what the Task steps before this one return, and the **Output** column what this step returns. Both have a schema, a table and a JSON view, and either can be collapsed. Values come from the workflow's last finished run, which is named above them; a step that returned nothing in it has no values.
 
-Drag a field from the schema or table into a parameter:
+Drag a field from the schema or table into any text that may hold expressions to insert `steps.<key>.result.<field>`. Dropped beside the input fields it becomes a new one.
 
-| Dropped on | Result |
-|------------|--------|
-| Data Mappings | A mapping from that field, or a new source for the row it is dropped on |
-| A condition | A rule on that field; in the raw view, its `stepId:$.field` |
-| Job Data Override | An expression, `{{ steps.<key>.result.<field> }}` |
+Under a text, its expressions are previewed while you type, evaluated by the API with the data of the last run. A server without the preview endpoint is named as such.
 
-Under the override, each expression is previewed while you type, evaluated by the API with the data of the last run. A server without the preview endpoint is named as such.
-
-> Steps do not evaluate expressions yet: the job receives the text as it is written, and the builder asks before saving one. Use a data mapping to pass data. Until steps have a key of their own, the key in an expression is made from the step's name.
+A workflow that cannot be saved names the step and opens it.
 
 ### 6. Save
 

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import Icon from '../../../components/Icon'
 import useExpressionPreview from './useExpressionPreview'
-import { expressionStrings } from './fieldRefs'
+import { expressionStrings, hasExpression } from './expressions'
 
 const MAX_PREVIEWS = 10
 const MAX_VALUE = 300
@@ -18,7 +18,7 @@ const problems = {
   failed: 'The preview could not be loaded.',
 }
 
-function PreviewRow({ path, template, context }) {
+function Row({ template, context, path = null }) {
   // Only the steps the text mentions are sent; a step result can be large.
   const contextJson = useMemo(() => JSON.stringify({
     ...context,
@@ -29,7 +29,7 @@ function PreviewRow({ path, template, context }) {
 
   return (
     <div className={`wfb-preview wfb-preview--${preview.state}`}>
-      <code className="wfb-preview-path">{path}</code>
+      {path && <code className="wfb-preview-path">{path}</code>}
       {preview.state === 'loading' && <span className="wfb-preview-note">Evaluating…</span>}
       {preview.state === 'value' && (
         <>
@@ -48,40 +48,33 @@ function PreviewRow({ path, template, context }) {
 }
 
 /**
- * Live preview of every expression in a JSON text, each under its own path, with data from the
- * last run.
+ * What one text evaluates to with the data of the last run. Shows nothing for a text without
+ * expressions.
  *
- * @param {string} text
+ * @param {string} template
  * @param {{run?: object, steps: object}} context
- * @param {boolean} hasSample Whether the context holds data of a run.
  */
-function ExpressionPreview({ text, context, hasSample }) {
-  const found = useMemo(() => {
-    try {
-      return expressionStrings(JSON.parse(text))
-    } catch {
-      return null
-    }
-  }, [text])
+export function TemplatePreview({ template, context }) {
+  return hasExpression(template) ? <Row template={template} context={context} /> : null
+}
 
-  if (found === null)
-    return <span className="wfb-data-note">No preview: the text is not valid JSON.</span>
+/** Previews of every expression in a JSON value, each under its own path. */
+function ValuePreviews({ value, context }) {
+  const found = useMemo(() => expressionStrings(value), [value])
+
+  if (found.length === 0) return null
 
   return (
     <div className="wfb-previews">
-      <span className="wfb-data-note">
-        {hasSample
-          ? 'Preview with data from the last run.'
-          : 'Preview without data: no finished run. Expressions that read a step cannot be evaluated.'}
-      </span>
-
       {found.slice(0, MAX_PREVIEWS).map(({ path, template }) => (
-        <PreviewRow key={path} path={path} template={template} context={context} />
+        <Row key={path} path={path} template={template} context={context} />
       ))}
 
-      {found.length > MAX_PREVIEWS && <span className="wfb-data-note">{found.length - MAX_PREVIEWS} more expressions are not previewed.</span>}
+      {found.length > MAX_PREVIEWS && (
+        <span className="wfb-data-note">{found.length - MAX_PREVIEWS} more expressions are not previewed.</span>
+      )}
     </div>
   )
 }
 
-export default ExpressionPreview
+export default ValuePreviews
