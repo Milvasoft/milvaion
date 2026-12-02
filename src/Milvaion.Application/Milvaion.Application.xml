@@ -1239,6 +1239,21 @@
             When set, messages with the same thread key will be grouped together.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.AlertingDtos.AlertPayload.Category">
+            <summary>
+            Gets or sets what to show as the type instead of the alert type, for messages that are not alerts.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AlertingDtos.AlertPayload.Actions">
+            <summary>
+            Gets or sets further links, for messages that are not alerts. Null for an alert, which has only <see cref="P:Milvaion.Application.Dtos.AlertingDtos.AlertPayload.ActionLink"/>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AlertingDtos.AlertPayload.ProjectId">
+            <summary>
+            Gets or sets the project the alert belongs to. A channel added in the panel for another project does not send it.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Dtos.AlertingDtos.AlertResult">
             <summary>
             Represents the result of sending an alert through one or more channels.
@@ -3260,6 +3275,109 @@
             Application uptime.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderListDto">
+            <summary>
+            The identity providers and whether new ones can be saved.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderListDto.EncryptionConfigured">
+            <summary>
+            True when the server has an encryption key. Providers cannot be saved without one.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderListDto.Providers">
+            <summary>
+            Panel providers first, then the read-only ones from the configuration files.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderDto">
+            <summary>
+            An identity provider without its secrets.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderDto.Id">
+            <summary>Null for a provider from the configuration files.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderDto.Type">
+            <summary>Oidc or Ldap.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderDto.Name">
+            <summary>Display name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderDto.Enabled">
+            <summary>Whether it is switched on.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderDto.IsReadOnly">
+            <summary>True when it comes from the configuration files and cannot be changed here.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderDto.Overridden">
+            <summary>True for a configuration provider replaced by a panel provider of the same name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderDto.SettingsUnreadable">
+            <summary>True when the stored settings cannot be decrypted with the configured keys.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderDto.HasClientSecret">
+            <summary>True when a client secret is stored.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderDto.HasBindPassword">
+            <summary>True when a bind password is stored.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderDto.Oidc">
+            <summary>OIDC settings. The client secret is never filled.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderDto.Ldap">
+            <summary>LDAP settings. The bind password is never filled.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderDto.RoleMappings">
+            <summary>Local roles granted to provider roles or groups.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderDto.From(Milvaion.Application.Interfaces.ResolvedIdentityProvider)">
+            <summary>
+            Maps a provider, leaving the secrets out.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderTestResultDto">
+            <summary>
+            Result of a provider test. Holds nothing the provider answered.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderTestResultDto.Success">
+            <summary>True when no problem was found.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderTestResultDto.Outcome">
+            <summary>Name of the <see cref="T:Milvaion.Application.Interfaces.IdentityProviderTestOutcome"/>.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.IdentityProviderTestResultDto.Message">
+            <summary>The outcome in words.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.IdentityProviderDtos.OidcProviderSettingsDto">
+            <summary>
+            OIDC settings as the panel edits them. See <see cref="T:Milvaion.Application.Utils.Models.Options.OidcOptions"/> for what each one means.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.OidcProviderSettingsDto.ClientSecret">
+            <summary>Write-only. Empty keeps the stored value.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Dtos.IdentityProviderDtos.OidcProviderSettingsDto.From(Milvaion.Application.Utils.Models.Options.OidcOptions)">
+            <summary>Maps the options without the secret.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Dtos.IdentityProviderDtos.OidcProviderSettingsDto.ToOptions(System.String)">
+            <summary>Maps to options. A blank claim name falls back to its default, a blank secret to <paramref name="storedSecret"/>.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.IdentityProviderDtos.LdapProviderSettingsDto">
+            <summary>
+            LDAP settings as the panel edits them. See <see cref="T:Milvaion.Application.Utils.Models.Options.LdapOptions"/> for what each one means.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.IdentityProviderDtos.LdapProviderSettingsDto.BindPassword">
+            <summary>Write-only. Empty keeps the stored value.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Dtos.IdentityProviderDtos.LdapProviderSettingsDto.From(Milvaion.Application.Utils.Models.Options.LdapOptions)">
+            <summary>Maps the options without the secret.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Dtos.IdentityProviderDtos.LdapProviderSettingsDto.ToOptions(System.String)">
+            <summary>Maps to options. Without a service account there is no password to keep.</summary>
+        </member>
         <member name="T:Milvaion.Application.Dtos.MetricReportDtos.MetricReportDetailDto">
             <summary>
             Detailed DTO for a single metric report. Contains the full JSON report data along with metadata.
@@ -3434,6 +3552,99 @@
         <member name="P:Milvaion.Application.Dtos.NameIntNavigationDto.Name">
             <summary>
             Name of related domain.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelListDto">
+            <summary>
+            The panel channels and whether new ones can be saved.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelListDto.EncryptionConfigured">
+            <summary>
+            True when the server has an encryption key. Channels cannot be saved without one.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelListDto.CanManageAllProjects">
+            <summary>
+            True when the caller may manage the channels of every project and the global ones.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelListDto.Channels">
+            <summary>
+            The channels the caller may manage.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelListDto.Projects">
+            <summary>
+            The projects a channel can be limited to.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelProjectDto">
+            <summary>
+            A project a channel can be limited to.
+            </summary>
+            <param name="Id">Id.</param>
+            <param name="Name">Name.</param>
+        </member>
+        <member name="M:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelProjectDto.#ctor(System.Int32,System.String)">
+            <summary>
+            A project a channel can be limited to.
+            </summary>
+            <param name="Id">Id.</param>
+            <param name="Name">Name.</param>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelProjectDto.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelProjectDto.Name">
+            <summary>Name.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelTestResultDto">
+            <summary>
+            Result of a test message. Holds nothing the other side answered.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelTestResultDto.Success">
+            <summary>True when the message was accepted.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelTestResultDto.Outcome">
+            <summary>Sent, Failed or SettingsUnreadable.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelTestResultDto.Message">
+            <summary>The outcome in words.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelDto">
+            <summary>
+            A panel channel without its secrets.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelDto.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelDto.ProjectId">
+            <summary>Project whose messages it carries, or null for all.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelDto.Type">
+            <summary>Type.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelDto.Name">
+            <summary>Name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelDto.Enabled">
+            <summary>Whether it is switched on.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelDto.SettingsUnreadable">
+            <summary>True when the stored settings cannot be decrypted with the configured keys.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelDto.Settings">
+            <summary>Settings. The secrets are never filled.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelDto.StoredSecrets">
+            <summary>Names of the secrets that are stored, as in the settings.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelDto.From(Milvaion.Application.Interfaces.ResolvedNotificationChannel)">
+            <summary>
+            Maps a channel, leaving the secrets out.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Dtos.NotificationDtos.GoogleChat.GoogleChatThread">
@@ -4682,8 +4893,14 @@
         </member>
         <member name="P:Milvaion.Application.Dtos.SettingsDtos.PublicSettingsDto.Oidc">
             <summary>
-            Public OIDC parameters the login page needs to start the redirect flow. Non-secret: the
-            authority and client id are meant to be seen by the browser. Disabled means no SSO button.
+            Public OIDC parameters of the first enabled provider. Kept for dashboards that know one provider only;
+            <see cref="P:Milvaion.Application.Dtos.SettingsDtos.PublicSettingsDto.OidcProviders"/> has them all.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.SettingsDtos.PublicSettingsDto.OidcProviders">
+            <summary>
+            The enabled OIDC providers, with what the login page needs to start the redirect flow. Non-secret: the
+            authority and client id are meant to be seen by the browser. Empty means no SSO buttons.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.SettingsDtos.PublicSettingsDto.Ldap">
@@ -4702,6 +4919,9 @@
         <member name="P:Milvaion.Application.Dtos.SettingsDtos.PublicLdapDto.Enabled">
             <summary>Whether LDAP/AD login is available. The local username/password form is used for it.</summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.SettingsDtos.PublicLdapDto.Name">
+            <summary>Display name of the directory.</summary>
+        </member>
         <member name="T:Milvaion.Application.Dtos.SettingsDtos.PublicOidcDto">
             <summary>
             The non-secret OIDC parameters exposed to the login page: enough to start an authorization code
@@ -4710,6 +4930,9 @@
         </member>
         <member name="P:Milvaion.Application.Dtos.SettingsDtos.PublicOidcDto.Enabled">
             <summary>Whether SSO is available. When false the login page shows only the local form.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.SettingsDtos.PublicOidcDto.Name">
+            <summary>Display name of the provider.</summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.SettingsDtos.PublicOidcDto.Authority">
             <summary>Realm/issuer URL the browser redirects to.</summary>
@@ -6440,7 +6663,7 @@
             Handles the login command and performs the necessary operations.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Account.Login.LoginCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvasoft.Identity.Abstract.IMilvaUserManager{Milvaion.Domain.User,System.Int32},Milvaion.Application.Interfaces.IAccountManager,Milvaion.Application.Interfaces.IUIService,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer,Milvaion.Application.Utils.Models.Options.MilvaionConfig,Milvaion.Application.Interfaces.ILdapAuthenticator,Milvaion.Application.Interfaces.IExternalIdentityService)">
+        <member name="M:Milvaion.Application.Features.Account.Login.LoginCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvasoft.Identity.Abstract.IMilvaUserManager{Milvaion.Domain.User,System.Int32},Milvaion.Application.Interfaces.IAccountManager,Milvaion.Application.Interfaces.IUIService,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer,Milvaion.Application.Interfaces.IIdentityProviderRegistry,Milvaion.Application.Interfaces.ILdapAuthenticator,Milvaion.Application.Interfaces.IExternalIdentityService)">
             <summary>
             Handles the login command and performs the necessary operations.
             </summary>
@@ -6448,7 +6671,7 @@
         <member name="M:Milvaion.Application.Features.Account.Login.LoginCommandHandler.Handle(Milvaion.Application.Features.Account.Login.LoginCommand,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
-        <member name="M:Milvaion.Application.Features.Account.Login.LoginCommandHandler.HandleLdapLoginAsync(Milvaion.Application.Features.Account.Login.LoginCommand,System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Application.Features.Account.Login.LoginCommandHandler.HandleLdapLoginAsync(Milvaion.Application.Features.Account.Login.LoginCommand,Milvaion.Domain.User,Milvaion.Application.Utils.Models.Options.LdapOptions,System.Threading.CancellationToken)">
             <summary>
             Authenticates against LDAP/Active Directory, provisions or refreshes the shadow user and its
             roles, then issues Milvaion's own token exactly as a local login would. The directory owns the
@@ -6524,7 +6747,7 @@
             Handles the RefreshLoginCommand and refreshes the user's login token.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Account.RefreshLogin.RefreshLoginCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvaion.Application.Interfaces.IAccountManager,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+        <member name="M:Milvaion.Application.Features.Account.RefreshLogin.RefreshLoginCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvaion.Application.Interfaces.IAccountManager,Milvaion.Application.Interfaces.IIdentityProviderRegistry,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
             <summary>
             Handles the RefreshLoginCommand and refreshes the user's login token.
             </summary>
@@ -6851,6 +7074,150 @@
         </member>
         <member name="M:Milvaion.Application.Features.ApiKeys.UpdateApiKey.UpdateApiKeyCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <inheritdoc cref="T:Milvaion.Application.Features.ApiKeys.UpdateApiKey.UpdateApiKeyCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.ApprovalLinks.ViewApprovalLinkCommand">
+            <summary>
+            Reads what an approval link shows to a visitor who is not signed in. Changes nothing.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ApprovalLinks.ViewApprovalLinkCommand.Token">
+            <summary>The token of the link.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.ApprovalLinks.ViewApprovalLinkCommand.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.ApprovalLinks.OpenApprovalLinkCommand">
+            <summary>
+            Reads what an approval link shows to the signed-in user. Changes nothing.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ApprovalLinks.OpenApprovalLinkCommand.Token">
+            <summary>The token of the link.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.ApprovalLinks.OpenApprovalLinkCommand.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.ApprovalLinks.IApprovalLinkAnswer">
+            <summary>
+            An answer given with a link.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ApprovalLinks.IApprovalLinkAnswer.Approved">
+            <summary>The answer. Required, so that an incomplete request never counts as one.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ApprovalLinks.IApprovalLinkAnswer.Comment">
+            <summary>Comment.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.ApprovalLinks.RespondToApprovalLinkCommand">
+            <summary>
+            Answers as the signed-in user.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ApprovalLinks.RespondToApprovalLinkCommand.Token">
+            <summary>The token of the link.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ApprovalLinks.RespondToApprovalLinkCommand.Approved">
+            <inheritdoc/>
+        </member>
+        <member name="P:Milvaion.Application.Features.ApprovalLinks.RespondToApprovalLinkCommand.Comment">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Application.Features.ApprovalLinks.RespondToApprovalLinkCommand.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommand">
+            <summary>
+            Answers without a sign-in, where the approval allows it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommand.Token">
+            <summary>The token of the link.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommand.Approved">
+            <inheritdoc/>
+        </member>
+        <member name="P:Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommand.Comment">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommand.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.ApprovalLinks.RespondToApprovalLinkCommandValidator">
+            <summary>
+            Validations of <see cref="T:Milvaion.Application.Features.ApprovalLinks.RespondToApprovalLinkCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.ApprovalLinks.RespondToApprovalLinkCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <inheritdoc cref="T:Milvaion.Application.Features.ApprovalLinks.RespondToApprovalLinkCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommandValidator">
+            <summary>
+            Validations of <see cref="T:Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <inheritdoc cref="T:Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.ApprovalLinks.ViewApprovalLinkCommandHandler">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.ApprovalLinks.ViewApprovalLinkCommand"/>.
+            </summary>
+            <remarks>
+            None of these handlers has the [Log] interceptor: the token is a credential.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.ApprovalLinks.ViewApprovalLinkCommandHandler.#ctor(Milvaion.Application.Interfaces.Approvals.IApprovalLinkService,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.ApprovalLinks.ViewApprovalLinkCommand"/>.
+            </summary>
+            <remarks>
+            None of these handlers has the [Log] interceptor: the token is a credential.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.ApprovalLinks.ViewApprovalLinkCommandHandler.Handle(Milvaion.Application.Features.ApprovalLinks.ViewApprovalLinkCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.ApprovalLinks.OpenApprovalLinkCommandHandler">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.ApprovalLinks.OpenApprovalLinkCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.ApprovalLinks.OpenApprovalLinkCommandHandler.#ctor(Milvaion.Application.Interfaces.Approvals.IApprovalLinkService,Microsoft.AspNetCore.Http.IHttpContextAccessor,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.ApprovalLinks.OpenApprovalLinkCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.ApprovalLinks.OpenApprovalLinkCommandHandler.Handle(Milvaion.Application.Features.ApprovalLinks.OpenApprovalLinkCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.ApprovalLinks.RespondToApprovalLinkCommandHandler">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.ApprovalLinks.RespondToApprovalLinkCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.ApprovalLinks.RespondToApprovalLinkCommandHandler.#ctor(Milvaion.Application.Interfaces.Approvals.IApprovalLinkService,Microsoft.AspNetCore.Http.IHttpContextAccessor,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.ApprovalLinks.RespondToApprovalLinkCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.ApprovalLinks.RespondToApprovalLinkCommandHandler.Handle(Milvaion.Application.Features.ApprovalLinks.RespondToApprovalLinkCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommandHandler">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommandHandler.#ctor(Milvaion.Application.Interfaces.Approvals.IApprovalLinkService,Microsoft.AspNetCore.Http.IHttpContextAccessor,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommandHandler.Handle(Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Application.Features.ApprovalLinks.ApprovalLinkRequest.UserIdOf(Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>Id of the signed-in user. Null for an api key, which is not a person.</summary>
         </member>
         <member name="T:Milvaion.Application.Features.Configuration.GetSystemConfiguration.GetSystemConfigurationQuery">
             <summary>
@@ -8105,6 +8472,245 @@
         <member name="M:Milvaion.Application.Features.FailedOccurrences.UpdateFailedOccurrence.UpdateFailedOccurrenceCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <inheritdoc cref="T:Milvaion.Application.Features.FailedOccurrences.UpdateFailedOccurrence.UpdateFailedOccurrenceCommandValidator"/>
         </member>
+        <member name="T:Milvaion.Application.Features.IdentityProviders.CreateIdentityProviderCommand">
+            <summary>
+            Creates an identity provider.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.IdentityProviders.CreateIdentityProviderCommand.Type">
+            <summary>Oidc or Ldap.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.IdentityProviders.CreateIdentityProviderCommand.Name">
+            <summary>Name shown on the login page.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.IdentityProviders.CreateIdentityProviderCommand.Enabled">
+            <summary>Whether users can sign in through it.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.IdentityProviders.CreateIdentityProviderCommand.Oidc">
+            <summary>Settings when the type is Oidc.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.IdentityProviders.CreateIdentityProviderCommand.Ldap">
+            <summary>Settings when the type is Ldap.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.IdentityProviders.CreateIdentityProviderCommand.RoleMappings">
+            <summary>Local roles granted to provider roles or groups.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.CreateIdentityProviderCommand.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.IdentityProviders.CreateIdentityProviderCommandValidator">
+            <summary>
+            Identity provider creation validations.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.CreateIdentityProviderCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <inheritdoc cref="T:Milvaion.Application.Features.IdentityProviders.CreateIdentityProviderCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.IdentityProviders.CreateIdentityProviderCommandHandler">
+            <summary>
+            Handles identity provider creation.
+            </summary>
+            <remarks>
+            Deliberately without the [Log] interceptor: the request may carry a secret.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.CreateIdentityProviderCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.IdentityProvider},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.IIdentityProviderRegistry,Milvaion.Application.Interfaces.IExternalIdentityService,Milvasoft.Identity.Concrete.Options.MilvaIdentityOptions,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <summary>
+            Handles identity provider creation.
+            </summary>
+            <remarks>
+            Deliberately without the [Log] interceptor: the request may carry a secret.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.CreateIdentityProviderCommandHandler.Handle(Milvaion.Application.Features.IdentityProviders.CreateIdentityProviderCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.IdentityProviders.DeleteIdentityProviderCommand">
+            <summary>
+            Deletes an identity provider. Its users stay, but can no longer sign in. A configuration provider of the same name
+            takes effect again.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.IdentityProviders.DeleteIdentityProviderCommand.ProviderId">
+            <summary>Id of the provider.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.IdentityProviders.DeleteIdentityProviderCommandHandler">
+            <summary>
+            Handles identity provider deletion.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.DeleteIdentityProviderCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.IdentityProvider},Milvaion.Application.Interfaces.IIdentityProviderRegistry,Milvaion.Application.Interfaces.IExternalIdentityService,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <summary>
+            Handles identity provider deletion.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.DeleteIdentityProviderCommandHandler.Handle(Milvaion.Application.Features.IdentityProviders.DeleteIdentityProviderCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.IdentityProviders.GetIdentityProviderListQuery">
+            <summary>
+            Lists the identity providers, including the read-only ones from the configuration files. Secrets are never returned.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.IdentityProviders.GetIdentityProviderListQueryHandler">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.IdentityProviders.GetIdentityProviderListQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.GetIdentityProviderListQueryHandler.#ctor(Milvaion.Application.Interfaces.IIdentityProviderRegistry,Milvaion.Application.Interfaces.Secrets.ISecretCipher)">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.IdentityProviders.GetIdentityProviderListQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.GetIdentityProviderListQueryHandler.Handle(Milvaion.Application.Features.IdentityProviders.GetIdentityProviderListQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.IdentityProviders.IdentityProviderRules">
+            <summary>
+            Rules shared by the identity provider commands. The checks return a message key, or null when there is nothing to report.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.IdentityProviderRules.NamePattern">
+            <remarks>
+            Pattern:<br/>
+            <code>^[\p{L}\p{Nd}][\p{L}\p{Nd} ._-]{0,99}$</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match a Unicode letter or digit.<br/>
+            ○ Match a character in the set [ \-._\p{L}\d] atomically at most 99 times.<br/>
+            ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.IdentityProviderRules.HostPattern">
+            <remarks>
+            Pattern:<br/>
+            <code>^[A-Za-z0-9._:\-\[\]]{1,255}$</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match a character in the set [\-.0-:A-[]_a-z] atomically at least 1 and at most 255 times.<br/>
+            ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.IdentityProviderRules.ValidateOidc(Milvaion.Application.Dtos.IdentityProviderDtos.OidcProviderSettingsDto)">
+            <summary>Validates the OIDC settings.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.IdentityProviderRules.ValidateLdap(Milvaion.Application.Dtos.IdentityProviderDtos.LdapProviderSettingsDto)">
+            <summary>Validates the LDAP settings.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.IdentityProviderRules.ValidateRoleMappings(System.Collections.Generic.List{Milvaion.Domain.JsonModels.IdentityProviderRoleMapping})">
+            <summary>Validates the role mappings.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.IdentityProviderRules.FindConflict(Milvaion.Application.Interfaces.ResolvedIdentityProvider,Milvaion.Application.Interfaces.IdentityProviderSnapshot,System.String)">
+            <summary>
+            Checks an enabled provider against the others. Tokens are routed by issuer, so an issuer may belong to one provider
+            only, and never to Milvaion's own tokens: taking those over would lock out password login.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.IdentityProviderRules.Normalize(System.Collections.Generic.List{Milvaion.Domain.JsonModels.IdentityProviderRoleMapping})">
+            <summary>Trims the mappings for storage.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.IdentityProviderRules.FindUnknownLocalRoleAsync(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},System.Collections.Generic.List{Milvaion.Domain.JsonModels.IdentityProviderRoleMapping},System.Threading.CancellationToken)">
+            <summary>Returns the first mapped role that is not an existing local role, or null.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.IdentityProviderRules.LocalIssuer(Milvasoft.Identity.Concrete.Options.MilvaIdentityOptions)">
+            <summary>The issuer of Milvaion's own tokens. Null unless configured.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.IdentityProviders.IdentityProviderSettings">
+            <summary>
+            Encrypts and decrypts the settings of an <see cref="T:Milvaion.Domain.IdentityProvider"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.IdentityProviderSettings.Encrypt``1(Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Domain.IdentityProvider,``0)">
+            <summary>
+            Encrypts <paramref name="settings"/> into <paramref name="provider"/>. Its id and type must already be set.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.IdentityProviderSettings.Decrypt``1(Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Domain.IdentityProvider)">
+            <summary>
+            Decrypts the settings of <paramref name="provider"/>.
+            </summary>
+            <exception cref="T:System.InvalidOperationException">The settings do not decrypt. The message never contains them.</exception>
+            <exception cref="T:System.Text.Json.JsonException">The settings are not valid JSON.</exception>
+        </member>
+        <member name="T:Milvaion.Application.Features.IdentityProviders.TestIdentityProviderCommand">
+            <summary>
+            Tests a saved provider, enabled or not. Only saved settings can be tested, so every address it contacts was stored by a
+            super admin and is on record.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.IdentityProviders.TestIdentityProviderCommand.ProviderId">
+            <summary>Id of the provider.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.IdentityProviders.TestIdentityProviderCommandHandler">
+            <summary>
+            Handles the provider test.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.TestIdentityProviderCommandHandler.#ctor(Milvaion.Application.Interfaces.IIdentityProviderRegistry,Milvaion.Application.Interfaces.IIdentityProviderTester,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <summary>
+            Handles the provider test.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.TestIdentityProviderCommandHandler.Handle(Milvaion.Application.Features.IdentityProviders.TestIdentityProviderCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.IdentityProviders.UpdateIdentityProviderCommand">
+            <summary>
+            Replaces the settings of an identity provider. Its type cannot change. An empty secret keeps the stored one.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.IdentityProviders.UpdateIdentityProviderCommand.Id">
+            <summary>Id of the provider.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.IdentityProviders.UpdateIdentityProviderCommand.Name">
+            <summary>Name shown on the login page.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.IdentityProviders.UpdateIdentityProviderCommand.Enabled">
+            <summary>Whether users can sign in through it.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.IdentityProviders.UpdateIdentityProviderCommand.Oidc">
+            <summary>Settings of an Oidc provider.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.IdentityProviders.UpdateIdentityProviderCommand.Ldap">
+            <summary>Settings of an Ldap provider.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.IdentityProviders.UpdateIdentityProviderCommand.RoleMappings">
+            <summary>Local roles granted to provider roles or groups.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.UpdateIdentityProviderCommand.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.IdentityProviders.UpdateIdentityProviderCommandValidator">
+            <summary>
+            Identity provider update validations. The settings are validated in the handler, which knows the type.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.UpdateIdentityProviderCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <inheritdoc cref="T:Milvaion.Application.Features.IdentityProviders.UpdateIdentityProviderCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.IdentityProviders.UpdateIdentityProviderCommandHandler">
+            <summary>
+            Handles identity provider updates.
+            </summary>
+            <remarks>
+            Deliberately without the [Log] interceptor: the request may carry a secret.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.UpdateIdentityProviderCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.IdentityProvider},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.IIdentityProviderRegistry,Milvaion.Application.Interfaces.IExternalIdentityService,Milvasoft.Identity.Concrete.Options.MilvaIdentityOptions,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <summary>
+            Handles identity provider updates.
+            </summary>
+            <remarks>
+            Deliberately without the [Log] interceptor: the request may carry a secret.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.IdentityProviders.UpdateIdentityProviderCommandHandler.Handle(Milvaion.Application.Features.IdentityProviders.UpdateIdentityProviderCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Application.Features.InternalNotifications.CreateInternalNotification.CreateInternalNotificationCommand">
             <summary>
             Data transfer object for internalNotification creation.
@@ -8561,6 +9167,280 @@
         </member>
         <member name="M:Milvaion.Application.Features.MetricReports.GetMetricReportSummaryList.GetMetricReportSummaryListQueryValidator.#ctor">
             <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Application.Features.NotificationChannels.DeleteNotificationChannelCommand">
+            <summary>
+            Deletes a channel. Alert rules that still name it skip it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.NotificationChannels.DeleteNotificationChannelCommand.ChannelId">
+            <summary>Id of the channel.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.NotificationChannels.DeleteNotificationChannelCommandHandler">
+            <summary>
+            Handles channel deletion.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.DeleteNotificationChannelCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.NotificationChannel},Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess,Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <summary>
+            Handles channel deletion.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.DeleteNotificationChannelCommandHandler.Handle(Milvaion.Application.Features.NotificationChannels.DeleteNotificationChannelCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQuery">
+            <summary>
+            Lists the channels added in the panel that the caller may manage. Secrets are never returned.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQueryHandler">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQueryHandler.#ctor(Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Project},Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess)">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQueryHandler.Handle(Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess">
+            <summary>
+            Which channels the caller may see and manage: a super admin all of them, everybody else only those of the project the
+            request runs in. Global channels belong to the super admin, because they carry the messages of every project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess.#ctor(Microsoft.AspNetCore.Http.IHttpContextAccessor,Milvaion.Application.Interfaces.IProjectContext)">
+            <summary>
+            Which channels the caller may see and manage: a super admin all of them, everybody else only those of the project the
+            request runs in. Global channels belong to the super admin, because they carry the messages of every project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess.IsSuperAdmin">
+            <summary>
+            True for a super admin.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess.ProjectId">
+            <summary>
+            The project of the request. Null when it has none.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess.EnterScope">
+            <summary>
+            Enters the scope in which the channels are read and written: every project for a super admin. Anybody else stays in
+            the project of the request, where the project filter and the save rules apply as well.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess.Allows(System.Nullable{System.Int32})">
+            <summary>
+            True when the caller may see and manage a channel of <paramref name="channelProjectId"/> (null for a global one).
+            Checked explicitly, because the project filter is off while projects are disabled.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.NotificationChannels.NotificationChannelRules">
+            <summary>
+            Rules shared by the notification channel commands. The checks return a message key, or null when there is nothing to report.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.NotificationChannelRules.BotTokenPattern">
+            <remarks>
+            Pattern:<br/>
+            <code>^\d{1,20}:[A-Za-z0-9_-]{20,100}$</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match a Unicode digit atomically at least 1 and at most 20 times.<br/>
+            ○ Match ':'.<br/>
+            ○ Match a character in the set [\-0-9A-Z_a-z] atomically at least 20 and at most 100 times.<br/>
+            ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.NotificationChannelRules.ChatIdPattern">
+            <remarks>
+            Pattern:<br/>
+            <code>^(-?\d{1,20}|@[A-Za-z0-9_]{3,64})$</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ 1st capture group.<br/>
+                ○ Match with 2 alternative expressions.<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match '-' atomically, optionally.<br/>
+                        ○ Match a Unicode digit atomically at least 1 and at most 20 times.<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match '@'.<br/>
+                        ○ Match a character in the set [0-9A-Z_a-z] atomically at least 3 and at most 64 times.<br/>
+            ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.NotificationChannelRules.HostPattern">
+            <remarks>
+            Pattern:<br/>
+            <code>^[A-Za-z0-9._:\-\[\]]{1,255}$</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match a character in the set [\-.0-:A-[]_a-z] atomically at least 1 and at most 255 times.<br/>
+            ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.NotificationChannelRules.ValidateName(System.String)">
+            <summary>Validates the name. The names of the configuration channels are taken.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.NotificationChannelRules.Validate(Milvaion.Domain.Enums.NotificationChannelType,Milvaion.Application.Utils.Models.Options.NotificationChannelSettings)">
+            <summary>Validates complete settings, with the kept secrets filled in.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.NotificationChannelRules.Merge(Milvaion.Domain.Enums.NotificationChannelType,Milvaion.Application.Utils.Models.Options.NotificationChannelSettings,Milvaion.Application.Utils.Models.Options.NotificationChannelSettings)">
+            <summary>
+            Keeps only what <paramref name="type"/> uses. A blank secret is taken from <paramref name="stored"/>, unless it would
+            be sent to another server than it was entered for: that would hand it to whoever runs that server.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.NotificationChannelRules.LosesPassword(Milvaion.Application.Utils.Models.Options.NotificationChannelSettings,Milvaion.Application.Utils.Models.Options.NotificationChannelSettings)">
+            <summary>
+            True when the SMTP password that was stored would be lost because the server changed.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.NotificationChannelRules.Encrypt(Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Domain.NotificationChannel,Milvaion.Application.Utils.Models.Options.NotificationChannelSettings)">
+            <summary>Encrypts the settings into <paramref name="channel"/>. Its id and type must already be set.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.NotificationChannelRules.Decrypt(Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Domain.NotificationChannel)">
+            <summary>Decrypts the settings of <paramref name="channel"/>.</summary>
+            <exception cref="T:System.InvalidOperationException">The settings do not decrypt. The message never contains them.</exception>
+            <exception cref="T:System.Text.Json.JsonException">The settings are not valid JSON.</exception>
+        </member>
+        <member name="T:Milvaion.Application.Features.NotificationChannels.CreateNotificationChannelCommand">
+            <summary>
+            Creates a notification channel.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.NotificationChannels.CreateNotificationChannelCommand.Type">
+            <summary>Type.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.NotificationChannels.CreateNotificationChannelCommand.Name">
+            <summary>Name that alert rules and approvals refer to.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.NotificationChannels.CreateNotificationChannelCommand.Enabled">
+            <summary>Whether messages are sent through it.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.NotificationChannels.CreateNotificationChannelCommand.ProjectId">
+            <summary>Project whose messages it carries. Null for all.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.NotificationChannels.CreateNotificationChannelCommand.Settings">
+            <summary>Settings of the type.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.CreateNotificationChannelCommand.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.NotificationChannels.UpdateNotificationChannelCommand">
+            <summary>
+            Replaces the settings of a notification channel. Its type and project cannot change. An empty secret keeps the stored one.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.NotificationChannels.UpdateNotificationChannelCommand.Id">
+            <summary>Id of the channel.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.NotificationChannels.UpdateNotificationChannelCommand.Name">
+            <summary>Name that alert rules and approvals refer to.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.NotificationChannels.UpdateNotificationChannelCommand.Enabled">
+            <summary>Whether messages are sent through it.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.NotificationChannels.UpdateNotificationChannelCommand.Settings">
+            <summary>Settings of the type.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.UpdateNotificationChannelCommand.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.NotificationChannels.CreateNotificationChannelCommandValidator">
+            <summary>
+            Channel creation validations. The settings are validated in the handler.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.CreateNotificationChannelCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <inheritdoc cref="T:Milvaion.Application.Features.NotificationChannels.CreateNotificationChannelCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.NotificationChannels.UpdateNotificationChannelCommandValidator">
+            <summary>
+            Channel update validations. The settings are validated in the handler, which knows the type.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.UpdateNotificationChannelCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <inheritdoc cref="T:Milvaion.Application.Features.NotificationChannels.UpdateNotificationChannelCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.NotificationChannels.CreateNotificationChannelCommandHandler">
+            <summary>
+            Handles channel creation.
+            </summary>
+            <remarks>
+            Deliberately without the [Log] interceptor: the request carries secrets.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.CreateNotificationChannelCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.NotificationChannel},Milvaion.Application.Interfaces.IProjectDirectory,Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <summary>
+            Handles channel creation.
+            </summary>
+            <remarks>
+            Deliberately without the [Log] interceptor: the request carries secrets.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.CreateNotificationChannelCommandHandler.Handle(Milvaion.Application.Features.NotificationChannels.CreateNotificationChannelCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.NotificationChannels.UpdateNotificationChannelCommandHandler">
+            <summary>
+            Handles channel updates.
+            </summary>
+            <remarks>
+            Deliberately without the [Log] interceptor: the request may carry secrets.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.UpdateNotificationChannelCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.NotificationChannel},Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <summary>
+            Handles channel updates.
+            </summary>
+            <remarks>
+            Deliberately without the [Log] interceptor: the request may carry secrets.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.UpdateNotificationChannelCommandHandler.Handle(Milvaion.Application.Features.NotificationChannels.UpdateNotificationChannelCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.NotificationChannels.TestNotificationChannelCommand">
+            <summary>
+            Sends a fixed test message through a saved channel, enabled or not.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.NotificationChannels.TestNotificationChannelCommand.ChannelId">
+            <summary>Id of the channel.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.NotificationChannels.TestNotificationChannelCommandHandler">
+            <summary>
+            Handles the test.
+            </summary>
+            <remarks>
+            The result tells only whether it worked. Why it failed, and what the other side answered, would make the test a way to
+            probe other addresses.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.TestNotificationChannelCommandHandler.#ctor(Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <summary>
+            Handles the test.
+            </summary>
+            <remarks>
+            The result tells only whether it worked. Why it failed, and what the other side answered, would make the test a way to
+            probe other addresses.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.TestNotificationChannelCommandHandler.Handle(Milvaion.Application.Features.NotificationChannels.TestNotificationChannelCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
         </member>
         <member name="T:Milvaion.Application.Features.Pages.GetPageAccessibilityForCurrentUser.GetPageAccessibilityForCurrentUserQuery">
             <summary>
@@ -10021,17 +10901,17 @@
         </member>
         <member name="T:Milvaion.Application.Features.Settings.GetPublicSettings.GetPublicSettingsQueryHandler">
             <summary>
-            Handles the public settings query. Returns only non-secret branding text.
+            Handles the public settings query. Returns non-secret branding text and the sign-in options.
             </summary>
             <param name="settingsProvider"></param>
-            <param name="milvaionConfig"></param>
+            <param name="identityProviderRegistry"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.Settings.GetPublicSettings.GetPublicSettingsQueryHandler.#ctor(Milvaion.Application.Interfaces.ISettingsProvider,Milvaion.Application.Utils.Models.Options.MilvaionConfig)">
+        <member name="M:Milvaion.Application.Features.Settings.GetPublicSettings.GetPublicSettingsQueryHandler.#ctor(Milvaion.Application.Interfaces.ISettingsProvider,Milvaion.Application.Interfaces.IIdentityProviderRegistry)">
             <summary>
-            Handles the public settings query. Returns only non-secret branding text.
+            Handles the public settings query. Returns non-secret branding text and the sign-in options.
             </summary>
             <param name="settingsProvider"></param>
-            <param name="milvaionConfig"></param>
+            <param name="identityProviderRegistry"></param>
         </member>
         <member name="M:Milvaion.Application.Features.Settings.GetPublicSettings.GetPublicSettingsQueryHandler.Handle(Milvaion.Application.Features.Settings.GetPublicSettings.GetPublicSettingsQuery,System.Threading.CancellationToken)">
             <inheritdoc/>
@@ -10045,18 +10925,20 @@
         <member name="T:Milvaion.Application.Features.Settings.GetSettings.GetSettingsQueryHandler">
             <summary>
             Builds the whole settings page in one response: branding and notification rules from the
-            cached runtime settings, plus channel status and the pickable channel list from appsettings.
+            cached runtime settings, plus the status of the configured channels and the channels to pick from.
             </summary>
             <param name="settingsProvider"></param>
             <param name="alertingOptions"></param>
+            <param name="channelRegistry"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.Settings.GetSettings.GetSettingsQueryHandler.#ctor(Milvaion.Application.Interfaces.ISettingsProvider,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AlertingOptions})">
+        <member name="M:Milvaion.Application.Features.Settings.GetSettings.GetSettingsQueryHandler.#ctor(Milvaion.Application.Interfaces.ISettingsProvider,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AlertingOptions},Milvaion.Application.Interfaces.INotificationChannelRegistry)">
             <summary>
             Builds the whole settings page in one response: branding and notification rules from the
-            cached runtime settings, plus channel status and the pickable channel list from appsettings.
+            cached runtime settings, plus the status of the configured channels and the channels to pick from.
             </summary>
             <param name="settingsProvider"></param>
             <param name="alertingOptions"></param>
+            <param name="channelRegistry"></param>
         </member>
         <member name="M:Milvaion.Application.Features.Settings.GetSettings.GetSettingsQueryHandler.Handle(Milvaion.Application.Features.Settings.GetSettings.GetSettingsQuery,System.Threading.CancellationToken)">
             <inheritdoc/>
@@ -11529,6 +12411,221 @@
             <param name="workflow">Workflow.</param>
             <param name="version">A version number, <c>published</c> or <c>draft</c>.</param>
         </member>
+        <member name="T:Milvaion.Application.Interfaces.Approvals.IApprovalLinkService">
+            <summary>
+            Signed, expiring, single-use links to an approval. Opening a link, or fetching it for a preview, never answers anything
+            and never uses it up. Answering needs a signed-in user with one of the approver roles, unless the approval lets whoever
+            holds the link answer.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Approvals.IApprovalLinkService.CreateUrl(System.Guid,System.String,System.String,System.DateTime)">
+            <summary>
+            Creates a link for one message. Null when <c>MilvaionAppUrl</c> is not configured, because a relative link leads nowhere.
+            </summary>
+            <param name="approvalId">Id of the approval.</param>
+            <param name="channel">Name of the channel the message goes through.</param>
+            <param name="address">
+            Whom it goes to: an e-mail address, a chat name. The holder of the link can read it, so never a webhook address.
+            </param>
+            <param name="expiresAt">When it expires, UTC: the expiry of the approval.</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Approvals.IApprovalLinkService.ViewAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            What a visitor who is not signed in sees, or null when the link cannot be used (any more). Without
+            <see cref="P:Milvaion.Application.Interfaces.Approvals.ApprovalRecord.AllowLinkDecision"/> that is only that a sign-in is needed. Changes nothing.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Approvals.IApprovalLinkService.OpenAsync(System.String,System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            What a signed-in user sees. The view is null unless the outcome is <see cref="F:Milvaion.Application.Interfaces.Approvals.ApprovalLinkOutcome.Accepted"/>. Changes nothing.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Approvals.IApprovalLinkService.RespondAsUserAsync(System.String,System.Int32,System.String,Milvaion.Application.Interfaces.Approvals.ApprovalAnswer,System.Threading.CancellationToken)">
+            <summary>
+            Answers as a signed-in user. The role is checked again.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Approvals.IApprovalLinkService.RespondAsLinkAsync(System.String,Milvaion.Application.Interfaces.Approvals.ApprovalAnswer,System.Threading.CancellationToken)">
+            <summary>
+            Answers without a sign-in. Refused unless the approval allows it.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Approvals.ApprovalAnswer">
+            <summary>
+            An answer.
+            </summary>
+            <param name="Approved">Approved or rejected.</param>
+            <param name="Comment">Comment.</param>
+            <param name="IpAddress">Client address, for the audit record.</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Approvals.ApprovalAnswer.#ctor(System.Boolean,System.String,System.String)">
+            <summary>
+            An answer.
+            </summary>
+            <param name="Approved">Approved or rejected.</param>
+            <param name="Comment">Comment.</param>
+            <param name="IpAddress">Client address, for the audit record.</param>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalAnswer.Approved">
+            <summary>Approved or rejected.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalAnswer.Comment">
+            <summary>Comment.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalAnswer.IpAddress">
+            <summary>Client address, for the audit record.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Approvals.ApprovalLinkOutcome">
+            <summary>
+            What came of using a link.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.Approvals.ApprovalLinkOutcome.Accepted">
+            <summary>Accepted.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.Approvals.ApprovalLinkOutcome.Unusable">
+            <summary>The link cannot be used (any more).</summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.Approvals.ApprovalLinkOutcome.NotAllowed">
+            <summary>The user holds none of the approver roles.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.Approvals.ApprovalLinkOutcome.SignInRequired">
+            <summary>The approval needs a signed-in user.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Approvals.ApprovalLinkView">
+            <summary>
+            What the page of a link shows.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalLinkView.SignInRequired">
+            <summary>True when the visitor has to sign in first. Nothing else is filled then.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalLinkView.Title">
+            <summary>Title.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalLinkView.Message">
+            <summary>Message.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalLinkView.ExpiresAt">
+            <summary>When it expires, UTC.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalLinkView.RequiresForm">
+            <summary>True when approving needs a form, which the page does not have. Rejecting still works.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Approvals.IApprovalRecordStore">
+            <summary>
+            The approvals, as the approval links see them. Implemented by the workflow engine, which owns the records.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Approvals.IApprovalRecordStore.FindAsync(System.Guid,System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Reads an approval without changing anything. Null when there is none.
+            </summary>
+            <param name="approvalId">Id of the approval.</param>
+            <param name="tokenId">Id of the link, to report whether it was used.</param>
+            <param name="cancellationToken"></param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Approvals.IApprovalRecordStore.TryRespondAsync(Milvaion.Application.Interfaces.Approvals.ApprovalDecision,System.Threading.CancellationToken)">
+            <summary>
+            Records a decision and uses up its link, in one transaction. Returns false, and changes nothing, when the approval is
+            no longer pending, has expired, or <see cref="P:Milvaion.Application.Interfaces.Approvals.ApprovalDecision.TokenId"/> was used before. Of two calls with the same
+            token, at most one may return true, also across instances.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Approvals.ApprovalRecord">
+            <summary>
+            An approval that can be answered through a link.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalRecord.Title">
+            <summary>Title.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalRecord.Message">
+            <summary>Message.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalRecord.IsPending">
+            <summary>True while it waits for an answer.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalRecord.ExpiresAt">
+            <summary>When it expires, UTC. Null when it does not.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalRecord.TokenUsed">
+            <summary>True when the link was used before.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalRecord.RequiresForm">
+            <summary>True when an answer needs a form.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalRecord.ProjectId">
+            <summary>Project of the approval.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalRecord.ApproverRoles">
+            <summary>
+            Names of the roles that may answer. With none, nobody can answer through a link unless
+            <see cref="P:Milvaion.Application.Interfaces.Approvals.ApprovalRecord.AllowLinkDecision"/> is set.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalRecord.AllowLinkDecision">
+            <summary>
+            True when the Approval node lets whoever holds a link answer without signing in. Off by default.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Approvals.ApprovalResponderKind">
+            <summary>
+            Who an answer is attributed to.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.Approvals.ApprovalResponderKind.User">
+            <summary>A signed-in user with one of the approver roles.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.Approvals.ApprovalResponderKind.Link">
+            <summary>Whoever held the link. Nobody signed in, so no person is recorded.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Approvals.ApprovalDecision">
+            <summary>
+            An answer given through a link.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalDecision.ApprovalId">
+            <summary>Id of the approval.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalDecision.TokenId">
+            <summary>Id of the link.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalDecision.RespondedBy">
+            <summary>Whether a user or the link itself answered. Decides which of the fields below are set.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalDecision.UserId">
+            <summary>User: id of the signed-in user.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalDecision.UserName">
+            <summary>User: name of the signed-in user.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalDecision.Channel">
+            <summary>Link: channel the message was sent through.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalDecision.Address">
+            <summary>Link: address the message was sent to.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalDecision.Approved">
+            <summary>The answer.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalDecision.Comment">
+            <summary>Comment.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.Approvals.ApprovalDecision.IpAddress">
+            <summary>Client address, for the audit record.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Approvals.IApproverRoleChecker">
+            <summary>
+            Checks whether a user may answer an approval.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Approvals.IApproverRoleChecker.HoldsAnyAsync(System.Int32,System.Collections.Generic.IReadOnlyCollection{System.String},System.Nullable{System.Int32},System.Threading.CancellationToken)">
+            <summary>
+            True when the user is active and holds one of <paramref name="roleNames"/>, for the whole installation or in the
+            project of the approval. There is no exemption for super admins, and false when there are no roles.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Interfaces.IAccountManager">
             <summary>
             Account manager for user account operations.
@@ -11934,6 +13031,133 @@
             Indicates whether the activity should be logged or not. If true, the activity will be logged; if false, it will not be logged.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Interfaces.IIdentityProviderRegistry">
+            <summary>
+            The identity providers in effect: those from the panel plus those in the configuration files. Cached in memory and
+            refreshed on every change, on every instance, so a change applies without a restart.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IIdentityProviderRegistry.GetAsync(System.Threading.CancellationToken)">
+            <summary>
+            Returns the current providers.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IIdentityProviderRegistry.InvalidateAsync(System.Threading.CancellationToken)">
+            <summary>
+            Drops the cached providers here and on the other instances. Call after a provider changed.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.ResolvedIdentityProvider">
+            <summary>
+            A provider with its settings decrypted. Holds secrets: never return it from the API or log it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedIdentityProvider.Id">
+            <summary>Id of the row. Null for a provider from the configuration files.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedIdentityProvider.Type">
+            <summary>Oidc or Ldap.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedIdentityProvider.Name">
+            <summary>Display name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedIdentityProvider.Enabled">
+            <summary>Whether the provider is switched on.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedIdentityProvider.Oidc">
+            <summary>Settings of an OIDC provider, including the role mappings.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedIdentityProvider.Ldap">
+            <summary>Settings of an LDAP provider, including the role mappings.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedIdentityProvider.RoleMappings">
+            <summary>Role mappings, in the form the panel edits.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedIdentityProvider.SettingsUnreadable">
+            <summary>True when the stored settings could not be decrypted, so the provider cannot be used.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedIdentityProvider.Overridden">
+            <summary>True for a configuration provider that a panel provider of the same name replaces.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedIdentityProvider.IsFromConfiguration">
+            <summary>True when the provider comes from the configuration files and is read-only in the panel.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedIdentityProvider.IsUsable">
+            <summary>True when users can sign in through it.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.IdentityProviderSnapshot">
+            <summary>
+            The providers at one moment.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.IdentityProviderSnapshot.ConfigurationOidcName">
+            <summary>Name of the OIDC provider in the configuration files.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.IdentityProviderSnapshot.ConfigurationLdapName">
+            <summary>Name of the LDAP provider in the configuration files.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.IdentityProviderSnapshot.Providers">
+            <summary>Every provider, panel providers first.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.IdentityProviderSnapshot.UsableOidc">
+            <summary>The OIDC providers users can sign in through.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.IdentityProviderSnapshot.UsableLdap">
+            <summary>The directory that verifies passwords, or null.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IdentityProviderSnapshot.FindOidcByIssuer(System.String)">
+            <summary>The OIDC provider that accepts tokens of <paramref name="issuer"/>, or null.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IdentityProviderSnapshot.Build(Milvaion.Application.Utils.Models.Options.AuthenticationOptions,System.Collections.Generic.IEnumerable{Milvaion.Application.Interfaces.ResolvedIdentityProvider})">
+            <summary>
+            Combines the panel providers with those in the configuration files. On the same name the panel provider wins, even
+            when it is disabled.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.IIdentityProviderTester">
+            <summary>
+            Checks that a provider can be reached and is configured correctly.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IIdentityProviderTester.TestAsync(Milvaion.Application.Interfaces.ResolvedIdentityProvider,System.Threading.CancellationToken)">
+            <summary>
+            Tests <paramref name="provider"/>. Never throws for an unreachable or misconfigured provider, and never passes on
+            what the other side answered.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.IdentityProviderTestOutcome">
+            <summary>
+            Result of a provider test. Deliberately coarse: telling refused, timed out and not found apart would make the test a
+            way to scan the server's network.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.IdentityProviderTestOutcome.Success">
+            <summary>Everything that can be checked works.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.IdentityProviderTestOutcome.Unreachable">
+            <summary>The provider did not give a usable answer in time.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.IdentityProviderTestOutcome.InvalidMetadata">
+            <summary>The answer is not an OIDC discovery document, or lacks required fields.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.IdentityProviderTestOutcome.IssuerMismatch">
+            <summary>The discovery document names an issuer these settings do not accept.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.IdentityProviderTestOutcome.KeysUnavailable">
+            <summary>The signing keys could not be read.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.IdentityProviderTestOutcome.BindRefused">
+            <summary>The directory refused the service account.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.IdentityProviderTestOutcome.SearchBaseUnavailable">
+            <summary>The directory answered, but the search base could not be read.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.IdentityProviderTestOutcome.ReachableOnly">
+            <summary>The directory answered. Without a service account nothing more can be checked.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.IdentityProviderTestOutcome.SettingsUnreadable">
+            <summary>The stored settings cannot be decrypted.</summary>
+        </member>
         <member name="T:Milvaion.Application.Interfaces.IJobOccurrenceEventPublisher">
             <summary>
             Publishes real-time events for job occurrence updates via SignalR.
@@ -11963,11 +13187,16 @@
             (LDAPS is required for real deployments).
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Interfaces.ILdapAuthenticator.AuthenticateAsync(System.String,System.String,System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Application.Interfaces.ILdapAuthenticator.AuthenticateAsync(Milvaion.Application.Utils.Models.Options.LdapOptions,System.String,System.String,System.Threading.CancellationToken)">
             <summary>
-            Attempts an LDAP bind with the supplied credentials. On success returns the directory
+            Attempts a bind on the directory in <paramref name="options"/> with the supplied credentials. On success returns the directory
             attributes for the user; on failure returns a result whose <see cref="P:Milvaion.Application.Interfaces.LdapAuthResult.Success"/>
             is false. Never throws for a wrong password.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.ILdapAuthenticator.TestAsync(Milvaion.Application.Utils.Models.Options.LdapOptions,System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Checks that the directory answers and, with a service account, that it can sign in and read the search base.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Interfaces.LdapAuthResult">
@@ -12049,6 +13278,129 @@
             Checks whether the entity with the given id exists.
             </summary>
             <returns></returns>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.INotificationChannel">
+            <summary>
+            A channel that delivers messages: one added in the panel, or one of the alert channels in the configuration files.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.INotificationChannel.Name">
+            <summary>
+            Name that alert rules and approvals refer to.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.INotificationChannel.SendAsync(Milvaion.Application.Interfaces.NotificationMessage,System.Threading.CancellationToken)">
+            <summary>
+            Sends a message. Reports failures in the result and does not throw for them.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.NotificationMessage">
+            <summary>
+            A message to people, independent of the channel.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.NotificationMessage.Title">
+            <summary>One line.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.NotificationMessage.Body">
+            <summary>Plain text.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.NotificationMessage.Severity">
+            <summary>Severity.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.NotificationMessage.Category">
+            <summary>What the message is about, for example the alert type.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.NotificationMessage.Source">
+            <summary>Where it comes from.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.NotificationMessage.Link">
+            <summary>Absolute address of the page about it.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.NotificationMessage.Actions">
+            <summary>
+            Further links, shown as buttons. The panel does not store these, so a link that carries a token belongs here and
+            not in <see cref="P:Milvaion.Application.Interfaces.NotificationMessage.Link"/>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.NotificationMessage.ProjectId">
+            <summary>Project it belongs to. A channel of another project does not send it.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.NotificationMessage.Recipients">
+            <summary>User names, for the panel channel. Empty means everybody who receives this kind of message.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.NotificationMessage.Timestamp">
+            <summary>When it happened, UTC.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.NotificationAction">
+            <summary>
+            A link in a message.
+            </summary>
+            <param name="Text">Text of the button.</param>
+            <param name="Url">Absolute address.</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.NotificationAction.#ctor(System.String,System.String)">
+            <summary>
+            A link in a message.
+            </summary>
+            <param name="Text">Text of the button.</param>
+            <param name="Url">Absolute address.</param>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.NotificationAction.Text">
+            <summary>Text of the button.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.NotificationAction.Url">
+            <summary>Absolute address.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.INotificationChannelRegistry">
+            <summary>
+            The notification channels in effect. Cached in memory and refreshed on every change, on every instance.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.INotificationChannelRegistry.GetAllAsync(System.Threading.CancellationToken)">
+            <summary>
+            Returns the channels added in the panel, including disabled ones.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.INotificationChannelRegistry.FindAsync(System.String,System.Nullable{System.Int32},System.Threading.CancellationToken)">
+            <summary>
+            Returns the channel named <paramref name="name"/>, from the panel or the configuration files, or null when there is
+            no enabled one that carries the messages of <paramref name="projectId"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.INotificationChannelRegistry.InvalidateAsync(System.Threading.CancellationToken)">
+            <summary>
+            Drops the cached channels here and on the other instances. Call after a channel changed.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.ResolvedNotificationChannel">
+            <summary>
+            A panel channel with its settings decrypted. Holds secrets: never return it from the API or log it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedNotificationChannel.Id">
+            <summary>Id of the row.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedNotificationChannel.ProjectId">
+            <summary>Project whose messages it carries, or null for all.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedNotificationChannel.Type">
+            <summary>Type.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedNotificationChannel.Name">
+            <summary>Name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedNotificationChannel.Enabled">
+            <summary>Whether it is switched on.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedNotificationChannel.Settings">
+            <summary>Settings. Null when they could not be decrypted.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ResolvedNotificationChannel.Channel">
+            <summary>The channel itself. Null when the settings could not be decrypted.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.ResolvedNotificationChannel.Carries(System.Nullable{System.Int32})">
+            <summary>True when it sends messages of <paramref name="projectId"/>.</summary>
         </member>
         <member name="T:Milvaion.Application.Interfaces.INotificationService">
             <summary>
@@ -14433,7 +15785,8 @@
             <summary>
             External identity settings. Bound from <c>MilvaionConfig:Authentication</c>. Both providers are
             off by default, so the application keeps its local username/password behaviour until one is
-            enabled. Read at startup: changing these needs a restart.
+            enabled. Read at startup: changing these needs a restart. Providers managed in the panel are stored in the
+            database instead and replace the one here that has the same name (<c>Oidc</c> or <c>Ldap</c>).
             </summary>
         </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.AuthenticationOptions.Oidc">
@@ -14507,10 +15860,19 @@
             as provider roles with an empty permission set.
             </summary>
         </member>
+        <member name="M:Milvaion.Application.Utils.Models.Options.OidcOptions.GetValidIssuers">
+            <summary>
+            The issuer values in <see cref="P:Milvaion.Application.Utils.Models.Options.OidcOptions.ValidIssuers"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Models.Options.OidcOptions.AcceptsIssuer(System.String)">
+            <summary>
+            True when a token of <paramref name="issuer"/> belongs to this provider.
+            </summary>
+        </member>
         <member name="M:Milvaion.Application.Utils.Models.Options.OidcOptions.ResolveRoles(System.Collections.Generic.IEnumerable{System.String})">
             <summary>
             Splits the roles a provider asserted into roles to mirror and local roles granted by <see cref="P:Milvaion.Application.Utils.Models.Options.OidcOptions.RoleMappings"/>.
-            Keys are matched case-insensitively because environment variable names may be upper-cased by the deployment.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.LdapOptions">
@@ -14545,6 +15907,16 @@
         </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.LdapOptions.RolePrefix">
             <summary>Optional prefix filter for the groups mapped into Milvaion roles. Empty takes them all.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.LdapOptions.RoleMappings">
+            <summary>
+            Explicit grants from a directory group to existing local roles (comma-separated), as in <see cref="P:Milvaion.Application.Utils.Models.Options.OidcOptions.RoleMappings"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Models.Options.LdapOptions.ResolveRoles(System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            Splits the user's groups into roles to mirror and local roles granted by <see cref="P:Milvaion.Application.Utils.Models.Options.LdapOptions.RoleMappings"/>.
+            </summary>
         </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.BackgroundServiceOptions">
             <summary>
@@ -14814,6 +16186,53 @@
             External identity settings (OIDC and LDAP/AD). Off by default, so local username/password stays in effect until a provider is enabled.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Utils.Models.Options.NotificationChannelSettings">
+            <summary>
+            Settings of a panel notification channel. Each type uses its own part.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.NotificationChannelSettings.WebhookUrl">
+            <summary>Incoming webhook of Slack, Teams, Google Chat or Crewhall, or the address of a webhook channel. A secret: it carries the key.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.NotificationChannelSettings.SigningSecret">
+            <summary>Webhook: secret the requests are signed with. Optional.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.NotificationChannelSettings.BotToken">
+            <summary>Telegram: bot token. A secret.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.NotificationChannelSettings.ChatId">
+            <summary>Telegram: chat id, or @name of a public channel.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.NotificationChannelSettings.SmtpHost">
+            <summary>E-mail: SMTP server.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.NotificationChannelSettings.SmtpPort">
+            <summary>E-mail: SMTP port.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.NotificationChannelSettings.UseSsl">
+            <summary>E-mail: encrypt the connection.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.NotificationChannelSettings.SmtpUser">
+            <summary>E-mail: SMTP user.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.NotificationChannelSettings.SmtpPassword">
+            <summary>E-mail: SMTP password. A secret.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.NotificationChannelSettings.From">
+            <summary>E-mail: sender address.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.NotificationChannelSettings.DisplayName">
+            <summary>E-mail: sender name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.NotificationChannelSettings.Recipients">
+            <summary>E-mail and Notifike: recipient addresses.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.NotificationChannelSettings.BaseUrl">
+            <summary>Notifike: base address of the API.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.NotificationChannelSettings.ApiKey">
+            <summary>Notifike: API key. A secret.</summary>
+        </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.NotifikeOptions">
             <summary>
             Optional delivery of Milvaion's e-mails and internal notifications through Notifike, the company's notification service.
@@ -15069,6 +16488,22 @@
             <summary>
             Default lock TTL in seconds (10 minutes).
             </summary>
+        </member>
+        <member name="T:Milvaion.Application.Utils.Models.Options.RoleMappingResolver">
+            <summary>
+            Splits the roles an identity provider asserted into roles to mirror and local roles granted by explicit mappings.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Models.Options.RoleMappingResolver.Resolve(System.String,System.Collections.Generic.Dictionary{System.String,System.String},System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            Keys are matched case-insensitively because environment variable names may be upper-cased by the deployment.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Models.Options.RoleMappingResolver.ToDictionary(System.Collections.Generic.IEnumerable{Milvaion.Domain.JsonModels.IdentityProviderRoleMapping})">
+            <summary>The form the configuration files use.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Models.Options.RoleMappingResolver.ToList(System.Collections.Generic.Dictionary{System.String,System.String})">
+            <summary>The form the panel edits.</summary>
         </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.SecretsOptions">
             <summary>
@@ -16876,194 +18311,322 @@
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_1">
+        <member name="T:System.Text.RegularExpressions.Generated.HostPattern_1">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the HostPattern method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.HostPattern_1.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.HostPattern_1.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.HostPattern_1.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.HostPattern_1.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.HostPattern_1.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.HostPattern_1.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.HostPattern_1.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.HostPattern_1.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.BotTokenPattern_2">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the BotTokenPattern method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.BotTokenPattern_2.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.BotTokenPattern_2.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.BotTokenPattern_2.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.BotTokenPattern_2.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.BotTokenPattern_2.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.BotTokenPattern_2.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.BotTokenPattern_2.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.BotTokenPattern_2.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.ChatIdPattern_3">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the ChatIdPattern method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.ChatIdPattern_3.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ChatIdPattern_3.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.ChatIdPattern_3.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ChatIdPattern_3.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.ChatIdPattern_3.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ChatIdPattern_3.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ChatIdPattern_3.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ChatIdPattern_3.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_4">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the NamePattern method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.NamePattern_4.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_4.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_4.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_4.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_4.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_4.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_4.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_4.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_5">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the ReferenceRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.ReferenceRegex_1.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.ReferenceRegex_5.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_1.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_5.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_1.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_5.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_1.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_5.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_1.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_5.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_1.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_5.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_1.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_5.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_1.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_5.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_2">
+        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_6">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the DataUriRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.DataUriRegex_2.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.DataUriRegex_6.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_2.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_6.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_2.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_6.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_2.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_6.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_2.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_6.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_2.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_6.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_2.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_6.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_2.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_6.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3">
+        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_7">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the ReplaceAndToLowerRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_7.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_7.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_7.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_7.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_7.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_7.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_7.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_3.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_7.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_4">
+        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_8">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the UrlRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.UrlRegex_4.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.UrlRegex_8.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_4.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_8.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_4.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_8.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_4.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_8.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_4.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_8.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_4.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_8.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_4.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_8.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_4.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_8.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_5">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_9">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the Pattern method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.Pattern_5.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.Pattern_9.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_5.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_9.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_5.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_9.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_5.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_9.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_5.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_9.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_5.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_9.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_5.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_9.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_5.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_9.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_6">
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_10">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the PermanentFailure method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.PermanentFailure_6.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.PermanentFailure_10.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_6.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_10.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_6.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_10.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_6.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_10.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_6.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_10.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_6.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_10.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_6.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_10.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_6.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_10.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>

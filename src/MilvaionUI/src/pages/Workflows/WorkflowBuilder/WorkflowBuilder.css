@@ -1110,6 +1110,62 @@
   color: var(--text-secondary);
 }
 
+/* Alan ekleme düğmesi metin kutusunun köşesinde; kutu odaktayken ya da üzerine gelince görünür. */
+.wfb-field-area {
+  position: relative;
+  display: flex;
+}
+
+.wfb-field-area > .wfb-textarea {
+  flex: 1;
+  min-width: 0;
+  padding-right: 2rem;
+}
+
+.wfb-field-insert {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  padding: 3px;
+  border: none;
+  border-radius: 4px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.wfb-field-area:hover .wfb-field-insert,
+.wfb-field-area:focus-within .wfb-field-insert {
+  opacity: 1;
+}
+
+.wfb-field-insert:hover {
+  color: var(--accent-text);
+}
+
+.wfb-field-picker {
+  max-height: 332px;
+}
+
+.wfb-field-picker .wfb-palette-item {
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 14px;
+}
+
+.wfb-field-picker code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+
+.wfb-field-picker em {
+  font-style: normal;
+}
+
 /* İfade önizlemeleri: alanın altında, her ifade kendi yoluyla. */
 .wfb-previews {
   display: flex;

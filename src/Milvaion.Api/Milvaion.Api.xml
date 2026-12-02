@@ -131,21 +131,26 @@
         </member>
         <member name="F:Milvaion.Api.AppStartup.StartupExtensions.OidcAuthenticationScheme">
             <summary>
-            The scheme name for tokens issued by the external OpenID Connect provider, kept alongside the
+            The scheme name for tokens issued by an external OpenID Connect provider, kept alongside the
             local bearer scheme and the api key scheme.
             </summary>
         </member>
         <member name="F:Milvaion.Api.AppStartup.StartupExtensions.MultiBearerAuthenticationScheme">
             <summary>
-            The default bearer scheme when OIDC is enabled: a policy scheme that forwards each token to the
-            local or the external scheme based on its issuer.
+            The default bearer scheme: a policy scheme that forwards each token to the local or the external
+            scheme based on its issuer.
             </summary>
         </member>
-        <member name="M:Milvaion.Api.AppStartup.StartupExtensions.SelectBearerScheme(Microsoft.AspNetCore.Http.HttpContext,Milvaion.Application.Utils.Models.Options.OidcOptions)">
+        <member name="M:Milvaion.Api.AppStartup.StartupExtensions.SelectBearerScheme(Microsoft.AspNetCore.Http.HttpContext,System.String)">
             <summary>
-            Picks the scheme for the incoming bearer token: the external scheme when the token's issuer is one
-            the OIDC provider is configured for, otherwise the local scheme. Non-bearer requests fall through to
-            the local scheme, which challenges as before.
+            Picks the scheme for the incoming bearer token. Milvaion's own tokens carry no issuer, or the configured one, and
+            are decided here without consulting the providers, so password sign-in does not depend on them. Non-bearer
+            requests fall through to the local scheme, which challenges as before.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.AppStartup.StartupExtensions.ReadBearerIssuer(Microsoft.AspNetCore.Http.HttpContext)">
+            <summary>
+            Reads the issuer of the request's bearer token without validating it. Null when there is no readable token.
             </summary>
         </member>
         <member name="M:Milvaion.Api.AppStartup.StartupExtensions.GetHubAccessToken(Microsoft.AspNetCore.Http.HttpContext)">
@@ -154,9 +159,9 @@
             accepted from, and therefore not put in, the URL of any other endpoint.
             </summary>
         </member>
-        <member name="M:Milvaion.Api.AppStartup.StartupExtensions.AddOidcScheme(Microsoft.AspNetCore.Authentication.AuthenticationBuilder,System.String,Milvaion.Application.Utils.Models.Options.OidcOptions)">
+        <member name="M:Milvaion.Api.AppStartup.StartupExtensions.BuildOidcBearerOptions(Milvaion.Application.Utils.Models.Options.OidcOptions)">
             <summary>
-            Registers the external OIDC bearer scheme. Tokens are validated against the provider's metadata
+            Builds the bearer options of an OIDC provider. Tokens are validated against the provider's metadata
             and, on validation, the user is provisioned locally and the request principal is enriched with
             the permission claims the authorization stack matches on. Identity comes from the provider;
             permissions stay owned in Milvaion.
@@ -698,6 +703,38 @@
             <param name="cancellation"></param>
             <returns></returns>
         </member>
+        <member name="T:Milvaion.Api.Controllers.ApprovalLinksController">
+            <summary>
+            Endpoints of the page of approval links. Answering needs a signed-in user with one of the approver roles, unless the
+            approval lets whoever holds the link answer. There is no GET on purpose: link previews and mail scanners fetch addresses.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ApprovalLinksController.#ctor(MediatR.IMediator)">
+            <summary>
+            Endpoints of the page of approval links. Answering needs a signed-in user with one of the approver roles, unless the
+            approval lets whoever holds the link answer. There is no GET on purpose: link previews and mail scanners fetch addresses.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ApprovalLinksController.ViewAsync(Milvaion.Application.Features.ApprovalLinks.ViewApprovalLinkCommand,System.Threading.CancellationToken)">
+            <summary>
+            Returns what a visitor who is not signed in may see. Changes nothing.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ApprovalLinksController.OpenAsync(Milvaion.Application.Features.ApprovalLinks.OpenApprovalLinkCommand,System.Threading.CancellationToken)">
+            <summary>
+            Returns what the signed-in user may see. Changes nothing.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ApprovalLinksController.RespondAsync(Milvaion.Application.Features.ApprovalLinks.RespondToApprovalLinkCommand,System.Threading.CancellationToken)">
+            <summary>
+            Answers as the signed-in user and uses up the link.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ApprovalLinksController.RespondAsLinkAsync(Milvaion.Application.Features.ApprovalLinks.RespondAsApprovalLinkCommand,System.Threading.CancellationToken)">
+            <summary>
+            Answers without a sign-in and uses up the link. Refused unless the approval allows it.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.CmsController">
             <summary>
             Content endpoints.
@@ -1055,6 +1092,43 @@
             Gets application uptime.
             </summary>
         </member>
+        <member name="T:Milvaion.Api.Controllers.IdentityProvidersController">
+            <summary>
+            Identity provider (SSO) endpoints. A provider decides who can sign in and with which roles, so only a super admin may
+            change one, and never with an api key. Secrets are write-only.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.IdentityProvidersController.#ctor(MediatR.IMediator)">
+            <summary>
+            Identity provider (SSO) endpoints. A provider decides who can sign in and with which roles, so only a super admin may
+            change one, and never with an api key. Secrets are write-only.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.IdentityProvidersController.GetIdentityProvidersAsync(System.Threading.CancellationToken)">
+            <summary>
+            Lists the providers, without secrets. Those from the configuration files are read-only.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.IdentityProvidersController.AddIdentityProviderAsync(Milvaion.Application.Features.IdentityProviders.CreateIdentityProviderCommand,System.Threading.CancellationToken)">
+            <summary>
+            Creates a provider.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.IdentityProvidersController.UpdateIdentityProviderAsync(Milvaion.Application.Features.IdentityProviders.UpdateIdentityProviderCommand,System.Threading.CancellationToken)">
+            <summary>
+            Replaces the settings of a provider. An empty secret keeps the stored one.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.IdentityProvidersController.TestIdentityProviderAsync(Milvaion.Application.Features.IdentityProviders.TestIdentityProviderCommand,System.Threading.CancellationToken)">
+            <summary>
+            Tests a saved provider. Returns a fixed outcome, never what the provider answered.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.IdentityProvidersController.RemoveIdentityProviderAsync(Milvaion.Application.Features.IdentityProviders.DeleteIdentityProviderCommand,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a provider.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.JobsController">
             <summary>
             ScheduledJob endpoints.
@@ -1325,6 +1399,41 @@
             <param name="request">Contains the olderThanDays threshold.</param>
             <param name="cancellationToken"></param>
             <returns>The number of reports deleted.</returns>
+        </member>
+        <member name="T:Milvaion.Api.Controllers.NotificationChannelsController">
+            <summary>
+            Notification channels added in the panel. Secrets, including webhook addresses, are write-only. Api keys are refused.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.NotificationChannelsController.#ctor(MediatR.IMediator)">
+            <summary>
+            Notification channels added in the panel. Secrets, including webhook addresses, are write-only. Api keys are refused.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.NotificationChannelsController.GetNotificationChannelsAsync(System.Threading.CancellationToken)">
+            <summary>
+            Lists the channels, without secrets.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.NotificationChannelsController.AddNotificationChannelAsync(Milvaion.Application.Features.NotificationChannels.CreateNotificationChannelCommand,System.Threading.CancellationToken)">
+            <summary>
+            Creates a channel.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.NotificationChannelsController.UpdateNotificationChannelAsync(Milvaion.Application.Features.NotificationChannels.UpdateNotificationChannelCommand,System.Threading.CancellationToken)">
+            <summary>
+            Replaces the settings of a channel. An empty secret keeps the stored one.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.NotificationChannelsController.TestNotificationChannelAsync(Milvaion.Application.Features.NotificationChannels.TestNotificationChannelCommand,System.Threading.CancellationToken)">
+            <summary>
+            Sends a test message through a saved channel. Returns a fixed outcome, never what the other side answered.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.NotificationChannelsController.RemoveNotificationChannelAsync(Milvaion.Application.Features.NotificationChannels.DeleteNotificationChannelCommand,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a channel.
+            </summary>
         </member>
         <member name="T:Milvaion.Api.Controllers.PermissionsController">
             <summary>
@@ -2938,6 +3047,18 @@
         <member name="M:Milvaion.Api.Migrations._20261202125222_LimitSeedProtectionToSeededTables.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Milvaion.Api.Migrations._20261202211840_AddIdentityAndNotifications">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202211840_AddIdentityAndNotifications.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202211840_AddIdentityAndNotifications.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202211840_AddIdentityAndNotifications.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Milvaion.Api.Migrations._20261202214831_AddWorkflowRunInput">
             <inheritdoc />
         </member>
@@ -3126,6 +3247,38 @@
             <summary>
             Returns true when a <c>LastUsedAt</c> write is due for this key, and claims the write window.
             </summary>
+        </member>
+        <member name="T:Milvaion.Api.Services.ExternalBearerHandler">
+            <summary>
+            Authenticates a bearer token that was not issued by Milvaion with the OIDC provider its issuer belongs to. The
+            provider is looked up on every request, so one that was added, changed or disabled in the panel applies without a
+            restart. A token of no known provider is left to the local scheme, which rejects it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.ExternalBearerHandler.#ctor(Microsoft.Extensions.Options.IOptionsMonitor{Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions},Microsoft.Extensions.Logging.ILoggerFactory,System.Text.Encodings.Web.UrlEncoder,Milvaion.Application.Interfaces.IIdentityProviderRegistry,Milvaion.Api.Services.OidcBearerOptionsCache)">
+            <summary>
+            Authenticates a bearer token that was not issued by Milvaion with the OIDC provider its issuer belongs to. The
+            provider is looked up on every request, so one that was added, changed or disabled in the panel applies without a
+            restart. A token of no known provider is left to the local scheme, which rejects it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.ExternalBearerHandler.HandleAuthenticateAsync">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Api.Services.ExternalBearerHandler.HandleChallengeAsync(Microsoft.AspNetCore.Authentication.AuthenticationProperties)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Api.Services.OidcBearerOptionsCache">
+            <summary>
+            The bearer options of each OIDC provider. They hold the provider's discovery document and keys, so they are kept
+            until the settings of the provider change.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Services.OidcBearerOptionsCache.GetFor(Milvaion.Application.Interfaces.ResolvedIdentityProvider)">
+            <summary>
+            Returns the options of <paramref name="provider"/>.
+            </summary>
+            <exception cref="T:System.InvalidOperationException">The settings are invalid, for example plain HTTP when HTTPS is required.</exception>
         </member>
         <member name="T:Milvaion.Api.Services.Projects.ProjectClaimsTransformation">
             <summary>

@@ -62,13 +62,17 @@ function segmentText(segment) {
   return `['${segment.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}']`
 }
 
-/** The path without braces, for use inside an expression. */
-export const fieldReference = (key, path) => `steps.${key}.result${path.map(segmentText).join('')}`
+/** What a field is read as inside an expression. `root` is the result, unless it says status or error. */
+export const fieldReference = ({ key, path = [], root = 'result' }) => `steps.${key}.${root}${path.map(segmentText).join('')}`
 
-export const fieldExpression = (key, path) => `{{ ${fieldReference(key, path)} }}`
+export const fieldExpression = (field) => `{{ ${fieldReference(field)} }}`
+
+/** The field without its step, as it is listed. */
+export const fieldLabel = ({ path = [], root = 'result' }) => `${root}${path.map(segmentText).join('')}`
 
 /** A name for the field, for a new entry of an input. */
-export const fieldName = (path) => [...path].reverse().find(s => typeof s === 'string') ?? 'value'
+export const fieldName = ({ path = [], root = 'result' }) =>
+  [...path].reverse().find(s => typeof s === 'string') ?? (root === 'result' ? 'value' : root)
 
 /** The end of the expression whose content starts at `start`: the index of its `}}`, or -1. */
 function expressionEnd(text, start) {
@@ -132,7 +136,8 @@ export function isSingleExpression(text) {
  * Puts a reference into a text: inside an expression it is added to it, anywhere else it becomes
  * an expression of its own.
  */
-export function insertReference(text, position, reference) {
+export function insertReference(text, position, field) {
+  const reference = fieldReference(field)
   const inside = findExpressions(text).some(e => position >= e.start && position <= e.end)
 
   return text.slice(0, position) + (inside ? reference : `{{ ${reference} }}`) + text.slice(position)
@@ -142,10 +147,10 @@ export function insertReference(text, position, reference) {
  * Puts a reference into JSON text. Inside a string it is added like in any text; anywhere else
  * it becomes a string of its own. Into empty text it becomes the first field of an object.
  */
-export function insertIntoJson(text, position, key, path) {
-  const reference = fieldReference(key, path)
+export function insertIntoJson(text, position, field) {
+  const reference = fieldReference(field)
 
-  if (!text.trim()) return JSON.stringify({ [fieldName(path)]: `{{ ${reference} }}` }, null, 2)
+  if (!text.trim()) return JSON.stringify({ [fieldName(field)]: `{{ ${reference} }}` }, null, 2)
 
   let stringStart = -1
 
@@ -213,6 +218,9 @@ export function renameStepInText(text, from, to) {
   return result + text.slice(copied)
 }
 
+/** Does an expression in the text read the step? */
+export const readsStep = (text, key) => renameStepInText(text, key, `${key}_`) !== text
+
 /** The same for every string in a JSON value. The value itself comes back when nothing changed. */
 export function renameStepInValue(value, from, to) {
   if (typeof value === 'string') return renameStepInText(value, from, to)
@@ -257,7 +265,7 @@ export function literalText(value) {
 export function ruleText({ key, kind, field, operator, value }) {
   return kind === 'status'
     ? `steps.${key}.status ${operator} '${value}'`
-    : `${fieldReference(key, field.trim() ? field.trim().split('.') : [])} ${operator} ${literalText(value)}`
+    : `${fieldReference({ key, path: field.trim() ? field.trim().split('.') : [] })} ${operator} ${literalText(value)}`
 }
 
 /** The expression with a comparison joined to it. Brackets keep what was there together. */

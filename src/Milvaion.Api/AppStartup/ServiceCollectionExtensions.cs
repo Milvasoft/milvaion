@@ -49,19 +49,13 @@ public static partial class StartupExtensions
 
         services.AddSingleton(identityBuilder.IdentityOptions);
 
-        var authOptions = configuration.GetSection("MilvaionConfig:Authentication").Get<Application.Utils.Models.Options.AuthenticationOptions>() ?? new Application.Utils.Models.Options.AuthenticationOptions();
-        var oidc = authOptions.Oidc ?? new OidcOptions();
-
-        // When OIDC is on, bare [Auth] endpoints authenticate through the same issuer-routing policy scheme as
-        // [Auth(permission)] does, so a Keycloak token is only ever handed to the OIDC scheme. Listing the local
-        // and OIDC schemes side by side here would make the local scheme try (and reject) the Keycloak token,
-        // and its OnAuthenticationFailed short-circuits the request with a 401 before the OIDC result is used.
-        var authenticationSchemes = oidc.Enabled
-            ? new List<string> { MultiBearerAuthenticationScheme, ApiKeyAuthenticationDefaults.AuthenticationScheme }
-            : [JwtBearerDefaults.AuthenticationScheme, ApiKeyAuthenticationDefaults.AuthenticationScheme];
-
+        // Bare [Auth] endpoints authenticate through the same issuer-routing policy scheme as [Auth(permission)] does,
+        // so a Keycloak token is only ever handed to the OIDC scheme. Listing the local and OIDC schemes side by side
+        // here would make the local scheme try (and reject) the Keycloak token, and its OnAuthenticationFailed
+        // short-circuits the request with a 401 before the OIDC result is used. The routing is always on, because an
+        // OIDC provider can be added in the panel at any time.
         services.AddAuthorizationBuilder()
-                .SetDefaultPolicy(new AuthorizationPolicyBuilder([.. authenticationSchemes])
+                .SetDefaultPolicy(new AuthorizationPolicyBuilder(MultiBearerAuthenticationScheme, ApiKeyAuthenticationDefaults.AuthenticationScheme)
                                       .RequireAuthenticatedUser()
                                       .Build());
 
@@ -69,16 +63,18 @@ public static partial class StartupExtensions
         services.AddScoped<IApiKeyCacheInvalidator>(sp => sp.GetRequiredService<ApiKeyStore>());
         services.AddScoped<IApiKeyGenerator, ApiKeyGenerator>();
 
-        // With OIDC on, the default bearer handling is a policy scheme that routes each token to the local
-        // or the external scheme by its issuer, so a plain [Auth] endpoint accepts both. The api key scheme
-        // stays separate (the default authorization policy names it and it is keyed off the X-ApiKey header).
-        var defaultBearerScheme = oidc.Enabled ? MultiBearerAuthenticationScheme : JwtBearerDefaults.AuthenticationScheme;
+        services.AddSingleton<OidcBearerOptionsCache>();
 
-        var authenticationBuilder = services.AddAuthentication(option =>
+        var localIssuer = identityBuilder.IdentityOptions.Token.TokenValidationParameters.ValidIssuer;
+
+        // The default bearer handling is a policy scheme that routes each token to the local or the external scheme by
+        // its issuer, so a plain [Auth] endpoint accepts both. The api key scheme stays separate (the default
+        // authorization policy names it and it is keyed off the X-ApiKey header).
+        services.AddAuthentication(option =>
         {
-            option.DefaultAuthenticateScheme = defaultBearerScheme;
-            option.DefaultChallengeScheme = defaultBearerScheme;
-            option.DefaultScheme = defaultBearerScheme;
+            option.DefaultAuthenticateScheme = MultiBearerAuthenticationScheme;
+            option.DefaultChallengeScheme = MultiBearerAuthenticationScheme;
+            option.DefaultScheme = MultiBearerAuthenticationScheme;
         })
         .AddJwtBearer(options =>
         {
@@ -131,41 +127,46 @@ public static partial class StartupExtensions
                 }
             };
         })
-        .AddScheme<ApiKeyAuthenticationOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationDefaults.AuthenticationScheme, _ => { });
-
-        if (oidc.Enabled)
+        .AddScheme<ApiKeyAuthenticationOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationDefaults.AuthenticationScheme, _ => { })
+        .AddScheme<AuthenticationSchemeOptions, ExternalBearerHandler>(OidcAuthenticationScheme, _ => { })
+        .AddPolicyScheme(MultiBearerAuthenticationScheme, MultiBearerAuthenticationScheme, policyOptions =>
         {
-            authenticationBuilder.AddOidcScheme(OidcAuthenticationScheme, oidc);
-
-            // Route each bearer token to the local or the external scheme by its issuer, so a plain [Auth]
-            // endpoint accepts both without every attribute naming a scheme.
-            authenticationBuilder.AddPolicyScheme(MultiBearerAuthenticationScheme, MultiBearerAuthenticationScheme, policyOptions =>
-            {
-                policyOptions.ForwardDefaultSelector = context => SelectBearerScheme(context, oidc);
-            });
-        }
+            policyOptions.ForwardDefaultSelector = context => SelectBearerScheme(context, localIssuer);
+        });
 
         return services;
     }
 
     /// <summary>
-    /// The scheme name for tokens issued by the external OpenID Connect provider, kept alongside the
+    /// The scheme name for tokens issued by an external OpenID Connect provider, kept alongside the
     /// local bearer scheme and the api key scheme.
     /// </summary>
     public const string OidcAuthenticationScheme = "Oidc";
 
     /// <summary>
-    /// The default bearer scheme when OIDC is enabled: a policy scheme that forwards each token to the
-    /// local or the external scheme based on its issuer.
+    /// The default bearer scheme: a policy scheme that forwards each token to the local or the external
+    /// scheme based on its issuer.
     /// </summary>
     public const string MultiBearerAuthenticationScheme = "MultiBearer";
 
     /// <summary>
-    /// Picks the scheme for the incoming bearer token: the external scheme when the token's issuer is one
-    /// the OIDC provider is configured for, otherwise the local scheme. Non-bearer requests fall through to
-    /// the local scheme, which challenges as before.
+    /// Picks the scheme for the incoming bearer token. Milvaion's own tokens carry no issuer, or the configured one, and
+    /// are decided here without consulting the providers, so password sign-in does not depend on them. Non-bearer
+    /// requests fall through to the local scheme, which challenges as before.
     /// </summary>
-    private static string SelectBearerScheme(HttpContext context, OidcOptions oidc)
+    private static string SelectBearerScheme(HttpContext context, string localIssuer)
+    {
+        var issuer = ReadBearerIssuer(context);
+
+        return string.IsNullOrEmpty(issuer) || string.Equals(issuer, localIssuer, StringComparison.Ordinal)
+            ? JwtBearerDefaults.AuthenticationScheme
+            : OidcAuthenticationScheme;
+    }
+
+    /// <summary>
+    /// Reads the issuer of the request's bearer token without validating it. Null when there is no readable token.
+    /// </summary>
+    internal static string ReadBearerIssuer(HttpContext context)
     {
         var header = context.Request.Headers.Authorization.ToString();
 
@@ -174,15 +175,7 @@ public static partial class StartupExtensions
             ? header["Bearer ".Length..].Trim()
             : GetHubAccessToken(context);
 
-        if (!string.IsNullOrEmpty(token))
-        {
-            var issuer = TryReadIssuer(token);
-
-            if (!string.IsNullOrEmpty(issuer) && IssuerBelongsToOidc(issuer, oidc))
-                return OidcAuthenticationScheme;
-        }
-
-        return JwtBearerDefaults.AuthenticationScheme;
+        return string.IsNullOrEmpty(token) ? null : TryReadIssuer(token);
     }
 
     /// <summary>
@@ -216,115 +209,115 @@ public static partial class StartupExtensions
         }
     }
 
-    private static bool IssuerBelongsToOidc(string issuer, OidcOptions oidc)
-    {
-        if (string.Equals(issuer, oidc.Authority, StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        var validIssuers = (oidc.ValidIssuers ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-        return validIssuers.Any(candidate => string.Equals(candidate, issuer, StringComparison.OrdinalIgnoreCase));
-    }
-
     /// <summary>
-    /// Registers the external OIDC bearer scheme. Tokens are validated against the provider's metadata
+    /// Builds the bearer options of an OIDC provider. Tokens are validated against the provider's metadata
     /// and, on validation, the user is provisioned locally and the request principal is enriched with
     /// the permission claims the authorization stack matches on. Identity comes from the provider;
     /// permissions stay owned in Milvaion.
     /// </summary>
-    private static AuthenticationBuilder AddOidcScheme(this AuthenticationBuilder builder, string scheme, OidcOptions oidc)
-        => builder.AddJwtBearer(scheme, options =>
+    internal static JwtBearerOptions BuildOidcBearerOptions(OidcOptions oidc)
+    {
+        var options = new JwtBearerOptions
         {
-            options.Authority = oidc.Authority;
+            Authority = oidc.Authority,
 
             // Keep the raw JWT claim names (sub, preferred_username, roles, email, given_name, ...) instead of
             // remapping them to the legacy WS-* URIs, so the provisioning below can read them by their standard
             // names. Without this, FindFirst("sub") returns null because "sub" is remapped to nameidentifier.
-            options.MapInboundClaims = false;
+            MapInboundClaims = false,
+            RequireHttpsMetadata = oidc.RequireHttpsMetadata
+        };
 
-            // When the API reaches the provider on a different host than the browser (containerized API vs a
-            // browser on the host), discovery and the JWKS come from here instead of the browser-facing Authority.
-            if (!string.IsNullOrWhiteSpace(oidc.MetadataAddress))
-                options.MetadataAddress = oidc.MetadataAddress;
+        // When the API reaches the provider on a different host than the browser (containerized API vs a
+        // browser on the host), discovery and the JWKS come from here instead of the browser-facing Authority.
+        if (!string.IsNullOrWhiteSpace(oidc.MetadataAddress))
+            options.MetadataAddress = oidc.MetadataAddress;
 
-            options.RequireHttpsMetadata = oidc.RequireHttpsMetadata;
+        if (!string.IsNullOrWhiteSpace(oidc.Audience))
+            options.Audience = oidc.Audience;
 
-            if (!string.IsNullOrWhiteSpace(oidc.Audience))
-                options.Audience = oidc.Audience;
+        // The token issuer can differ from the discovery host in that split setup, so accept the configured list. Empty falls back to the issuer from the discovery document.
+        var validIssuers = oidc.GetValidIssuers();
 
-            // The token issuer can differ from the discovery host in that split setup, so accept the configured list. Empty falls back to the issuer from the discovery document.
-            var validIssuers = (oidc.ValidIssuers ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            NameClaimType = oidc.NameClaim,
+            RoleClaimType = ClaimTypes.Role,
+            ValidateAudience = !string.IsNullOrWhiteSpace(oidc.Audience),
+            ValidateIssuer = true,
+            ValidIssuers = validIssuers.Length > 0 ? validIssuers : null
+        };
 
-            options.TokenValidationParameters = new TokenValidationParameters
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = ReadHubAccessToken,
+
+            // Logged under our own category so it is not caught by the JwtBearerHandler log filter that
+            // suppresses "ProcessingMessageFailed". Surfaces the real reason (issuer, metadata, signature).
+            OnAuthenticationFailed = context =>
             {
-                NameClaimType = oidc.NameClaim,
-                RoleClaimType = ClaimTypes.Role,
-                ValidateAudience = !string.IsNullOrWhiteSpace(oidc.Audience),
-                ValidateIssuer = true,
-                ValidIssuers = validIssuers.Length > 0 ? validIssuers : null
-            };
-
-            options.Events = new JwtBearerEvents
+                var logger = context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("OidcAuthentication");
+                logger.LogWarning(context.Exception, "OIDC bearer authentication failed.");
+                return Task.CompletedTask;
+            },
+            OnTokenValidated = async context =>
             {
-                OnMessageReceived = ReadHubAccessToken,
+                if (context.Principal?.Identity is not ClaimsIdentity identity)
+                    return;
 
-                // Logged under our own category so it is not caught by the JwtBearerHandler log filter that
-                // suppresses "ProcessingMessageFailed". Surfaces the real reason (issuer, metadata, signature).
-                OnAuthenticationFailed = context =>
+                var principal = context.Principal;
+
+                string First(string type) => principal.FindFirst(type)?.Value;
+
+                var subject = First(oidc.SubjectClaim) ?? First("sub");
+
+                // Accepting it would keep whatever role claims the token itself carries.
+                if (string.IsNullOrWhiteSpace(subject))
                 {
-                    var logger = context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("OidcAuthentication");
-                    logger.LogWarning(context.Exception, "OIDC bearer authentication failed.");
-                    return Task.CompletedTask;
-                },
-                OnTokenValidated = async context =>
-                {
-                    if (context.Principal?.Identity is not ClaimsIdentity identity)
-                        return;
-
-                    var principal = context.Principal;
-
-                    string First(string type) => principal.FindFirst(type)?.Value;
-
-                    var subject = First(oidc.SubjectClaim) ?? First("sub");
-
-                    if (string.IsNullOrWhiteSpace(subject))
-                        return;
-
-                    var (roleNames, localRoleNames) = oidc.ResolveRoles(principal.FindAll(oidc.RolesClaim).Select(c => c.Value));
-
-                    var descriptor = new ExternalIdentityDescriptor
-                    {
-                        Provider = ExternalProvider.Oidc,
-                        Issuer = First("iss") ?? oidc.Authority,
-                        Subject = subject,
-                        UserName = First(oidc.NameClaim) ?? First("preferred_username") ?? subject,
-                        Email = First("email"),
-                        Name = First("given_name") ?? First("name"),
-                        Surname = First("family_name"),
-                        RoleNames = roleNames,
-                        LocalRoleNames = localRoleNames
-                    };
-
-                    // Cache-first resolve, provisioning under a per-identity distributed lock on a miss, lives in
-                    // the service: most requests do no database work and the sign-in request burst resolves to a
-                    // single provision instead of racing inserts.
-                    var externalIdentityService = context.HttpContext.RequestServices.GetRequiredService<IExternalIdentityService>();
-
-                    var claims = await externalIdentityService.GetOrBuildClaimsAsync(descriptor, context.HttpContext.RequestAborted);
-
-                    // Permissions are owned by Milvaion. A role claim the provider put in the token itself would
-                    // otherwise be read as one, so only what was resolved above may remain.
-                    foreach (var providerRoleClaim in identity.FindAll(ClaimTypes.Role).ToList())
-                        identity.TryRemoveClaim(providerRoleClaim);
-
-                    // The same goes for the user id that project resolution trusts.
-                    foreach (var providerUserIdClaim in identity.FindAll(MilvaionClaimTypes.UserId).ToList())
-                        identity.TryRemoveClaim(providerUserIdClaim);
-
-                    identity.AddClaims(claims);
+                    context.Fail("The token has no subject.");
+                    return;
                 }
-            };
-        });
+
+                var (roleNames, localRoleNames) = oidc.ResolveRoles(principal.FindAll(oidc.RolesClaim).Select(c => c.Value));
+
+                var descriptor = new ExternalIdentityDescriptor
+                {
+                    Provider = ExternalProvider.Oidc,
+                    Issuer = First("iss") ?? oidc.Authority,
+                    Subject = subject,
+                    UserName = First(oidc.NameClaim) ?? First("preferred_username") ?? subject,
+                    Email = First("email"),
+                    Name = First("given_name") ?? First("name"),
+                    Surname = First("family_name"),
+                    RoleNames = roleNames,
+                    LocalRoleNames = localRoleNames
+                };
+
+                // Cache-first resolve, provisioning under a per-identity distributed lock on a miss, lives in
+                // the service: most requests do no database work and the sign-in request burst resolves to a
+                // single provision instead of racing inserts.
+                var externalIdentityService = context.HttpContext.RequestServices.GetRequiredService<IExternalIdentityService>();
+
+                var claims = await externalIdentityService.GetOrBuildClaimsAsync(descriptor, context.HttpContext.RequestAborted);
+
+                // Permissions are owned by Milvaion. A role claim the provider put in the token itself would
+                // otherwise be read as one, so only what was resolved above may remain.
+                foreach (var providerRoleClaim in identity.FindAll(ClaimTypes.Role).ToList())
+                    identity.TryRemoveClaim(providerRoleClaim);
+
+                // The same goes for the user id that project resolution trusts.
+                foreach (var providerUserIdClaim in identity.FindAll(MilvaionClaimTypes.UserId).ToList())
+                    identity.TryRemoveClaim(providerUserIdClaim);
+
+                identity.AddClaims(claims);
+            }
+        };
+
+        // Validates the options and sets up the discovery document and key retrieval, as AddJwtBearer would.
+        new JwtBearerPostConfigureOptions().PostConfigure(OidcAuthenticationScheme, options);
+
+        return options;
+    }
 
     /// <summary>
     /// Adds api versioning.

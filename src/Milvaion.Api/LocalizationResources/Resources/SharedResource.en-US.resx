@@ -1121,4 +1121,163 @@ Maximum file size:
   <data name="Global.ProjectSecret" xml:space="preserve">
     <value>Secret</value>
   </data>
+  <data name="IdentityProviderNotFound" xml:space="preserve">
+    <value>Identity provider not found.</value>
+  </data>
+  <data name="IdentityProviderNameTaken" xml:space="preserve">
+    <value>An identity provider with this name already exists.</value>
+  </data>
+  <data name="IdentityProviderInvalidName" xml:space="preserve">
+    <value>The name may contain letters, digits, spaces, '.', '-' and '_', must start with a letter or digit and be at most 100 characters.</value>
+  </data>
+  <data name="IdentityProviderInvalidType" xml:space="preserve">
+    <value>The provider type must be OIDC or LDAP.</value>
+  </data>
+  <data name="IdentityProviderSettingsRequired" xml:space="preserve">
+    <value>The provider settings are missing.</value>
+  </data>
+  <data name="IdentityProviderInvalidAuthority" xml:space="preserve">
+    <value>The authority and the metadata address must be absolute HTTPS addresses. Plain HTTP works only when HTTPS is not required.</value>
+  </data>
+  <data name="IdentityProviderClientIdRequired" xml:space="preserve">
+    <value>The client id is required.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapHost" xml:space="preserve">
+    <value>The LDAP host must be a single host name or address, without a scheme or path.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapPort" xml:space="preserve">
+    <value>The port must be between 1 and 65535.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapFormat" xml:space="preserve">
+    <value>The user DN format and the user search filter must contain {0} in place of the user name.</value>
+  </data>
+  <data name="IdentityProviderInvalidRoleMapping" xml:space="preserve">
+    <value>Each role mapping needs a provider role, used once, and at least one local role.</value>
+  </data>
+  <data name="IdentityProviderUnknownLocalRole" xml:space="preserve">
+    <value>There is no local role named '{0}'.</value>
+  </data>
+  <data name="IdentityProviderEncryptionKeyMissing" xml:space="preserve">
+    <value>Identity providers cannot be saved: the server has no encryption key (MilvaionConfig:Secrets:Database:EncryptionKey).</value>
+  </data>
+  <data name="IdentityProviderBindPasswordRequired" xml:space="preserve">
+    <value>Enter the bind password again: the stored one is not sent to a different server.</value>
+  </data>
+  <data name="IdentityProviderIssuerInUse" xml:space="preserve">
+    <value>Another enabled provider already accepts this issuer.</value>
+  </data>
+  <data name="IdentityProviderIssuerIsLocal" xml:space="preserve">
+    <value>This issuer is used by Milvaion's own tokens.</value>
+  </data>
+  <data name="IdentityProviderLdapAlreadyEnabled" xml:space="preserve">
+    <value>Another LDAP provider is already enabled. Disable it first, or give this one the same name to replace a configured one.</value>
+  </data>
+  <data name="PG.IdentityProviderManagement" xml:space="preserve">
+    <value>Identity provider permissions</value>
+  </data>
+  <data name="Global.IdentityProvider" xml:space="preserve">
+    <value>Identity provider</value>
+  </data>
+  <data name="TestIdentityProvider" xml:space="preserve">
+    <value>Identity provider test</value>
+  </data>
+  <data name="IdentityProviderTest.Success" xml:space="preserve">
+    <value>The provider works.</value>
+  </data>
+  <data name="IdentityProviderTest.Unreachable" xml:space="preserve">
+    <value>The provider did not give a usable answer. Check the address and that the server can reach it.</value>
+  </data>
+  <data name="IdentityProviderTest.InvalidMetadata" xml:space="preserve">
+    <value>The address does not serve a valid OIDC discovery document.</value>
+  </data>
+  <data name="IdentityProviderTest.IssuerMismatch" xml:space="preserve">
+    <value>The provider reports an issuer these settings do not accept. Make the authority match it exactly, or add it to the valid issuers.</value>
+  </data>
+  <data name="IdentityProviderTest.KeysUnavailable" xml:space="preserve">
+    <value>The provider's signing keys could not be read.</value>
+  </data>
+  <data name="IdentityProviderTest.BindRefused" xml:space="preserve">
+    <value>The directory refused the service account.</value>
+  </data>
+  <data name="IdentityProviderTest.SearchBaseUnavailable" xml:space="preserve">
+    <value>The directory answered, but the search base could not be read.</value>
+  </data>
+  <data name="IdentityProviderTest.ReachableOnly" xml:space="preserve">
+    <value>The directory answered. Without a service account nothing more can be checked.</value>
+  </data>
+  <data name="IdentityProviderTest.SettingsUnreadable" xml:space="preserve">
+    <value>The stored settings cannot be decrypted with the configured keys. Save the provider again.</value>
+  </data>
+  <data name="IdentityProviderAudienceRequired" xml:space="preserve">
+    <value>The audience is required. It is usually the client id.</value>
+  </data>
+  <data name="NotificationChannelNotFound" xml:space="preserve">
+    <value>Notification channel not found.</value>
+  </data>
+  <data name="NotificationChannelNameTaken" xml:space="preserve">
+    <value>A notification channel with this name already exists.</value>
+  </data>
+  <data name="NotificationChannelNameReserved" xml:space="preserve">
+    <value>This name belongs to a channel from the configuration file. Choose another one.</value>
+  </data>
+  <data name="NotificationChannelInvalidName" xml:space="preserve">
+    <value>The name may contain letters, digits, spaces, '.', '-' and '_', must start with a letter or digit and be at most 100 characters.</value>
+  </data>
+  <data name="NotificationChannelInvalidType" xml:space="preserve">
+    <value>Unknown channel type.</value>
+  </data>
+  <data name="NotificationChannelSettingsRequired" xml:space="preserve">
+    <value>The channel settings are missing.</value>
+  </data>
+  <data name="NotificationChannelInvalidWebhook" xml:space="preserve">
+    <value>The webhook address must be an absolute HTTPS address. A generic webhook may also use HTTP.</value>
+  </data>
+  <data name="NotificationChannelInvalidTelegram" xml:space="preserve">
+    <value>A valid bot token and a chat id (a number, or @name of a public channel) are required.</value>
+  </data>
+  <data name="NotificationChannelInvalidEmail" xml:space="preserve">
+    <value>An SMTP host, a port, a sender address and at least one valid recipient are required.</value>
+  </data>
+  <data name="NotificationChannelInvalidNotifike" xml:space="preserve">
+    <value>An HTTPS base address, an API key and at least one valid recipient are required. Enter the API key again when the address changes.</value>
+  </data>
+  <data name="NotificationChannelPasswordRequired" xml:space="preserve">
+    <value>Enter the SMTP password again: the stored one is not sent to a different server.</value>
+  </data>
+  <data name="NotificationChannelProjectNotFound" xml:space="preserve">
+    <value>Project not found.</value>
+  </data>
+  <data name="NotificationChannelEncryptionKeyMissing" xml:space="preserve">
+    <value>Notification channels cannot be saved: the server has no encryption key (MilvaionConfig:Secrets:Database:EncryptionKey).</value>
+  </data>
+  <data name="PG.NotificationChannelManagement" xml:space="preserve">
+    <value>Notification channel permissions</value>
+  </data>
+  <data name="Global.NotificationChannel" xml:space="preserve">
+    <value>Notification channel</value>
+  </data>
+  <data name="TestNotificationChannel" xml:space="preserve">
+    <value>Notification channel test</value>
+  </data>
+  <data name="NotificationChannelTest.Sent" xml:space="preserve">
+    <value>The test message was sent.</value>
+  </data>
+  <data name="NotificationChannelTest.Failed" xml:space="preserve">
+    <value>The test message could not be sent. Check the settings and that the server can reach the address.</value>
+  </data>
+  <data name="NotificationChannelTest.SettingsUnreadable" xml:space="preserve">
+    <value>The stored settings cannot be decrypted with the configured keys. Save the channel again.</value>
+  </data>
+  <data name="ApprovalLinkUnusable" xml:space="preserve">
+    <value>This link cannot be used (any more).</value>
+  </data>
+  <data name="ApprovalLinkNotAllowed" xml:space="preserve">
+    <value>You do not hold a role that may answer this approval.</value>
+  </data>
+  <data name="ApprovalLinkSignInRequired" xml:space="preserve">
+    <value>Sign in to answer this approval.</value>
+  </data>
+  <data name="NotificationChannelProjectNotAllowed" xml:space="preserve">
+    <value>You can add channels of the current project only. A global channel needs a super admin.</value>
+  </data>
 </root>

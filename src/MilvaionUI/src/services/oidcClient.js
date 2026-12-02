@@ -2,6 +2,7 @@ import { UserManager, WebStorageStateStore } from 'oidc-client-ts'
 
 const SESSION_KEY = 'oidcSession'
 const REFRESH_LOCK = 'milvaion-oidc-refresh'
+const PENDING_KEY = 'oidcPendingProvider'
 
 /**
  * Builds the redirect URI for the OIDC flow, honouring the app's base path so it matches whatever
@@ -13,23 +14,30 @@ function redirectPath(suffix) {
   return `${window.location.origin}${prefix}${suffix}`
 }
 
+export const oidcRedirectUri = () => redirectPath('/auth/callback')
+export const oidcPostLogoutRedirectUri = () => redirectPath('/login')
+
 let manager = null
+let managerKey = null
 
 /**
- * Lazily creates the OIDC UserManager from the public config returned by the API. Returns null when
- * SSO is not configured, so callers can fall back to the local form.
+ * Creates the OIDC UserManager of a provider from the public config returned by the API, and keeps it until
+ * another provider is asked for. Returns null when SSO is not configured, so callers can fall back to the local form.
  *
  * @param {{ enabled?: boolean, authority?: string, clientId?: string }} oidc
  */
 export function createOidcManager(oidc) {
   if (!oidc?.enabled || !oidc.authority || !oidc.clientId) return null
-  if (manager) return manager
 
+  const key = `${oidc.authority}|${oidc.clientId}`
+  if (manager && managerKey === key) return manager
+
+  managerKey = key
   manager = new UserManager({
     authority: oidc.authority,
     client_id: oidc.clientId,
-    redirect_uri: redirectPath('/auth/callback'),
-    post_logout_redirect_uri: redirectPath('/login'),
+    redirect_uri: oidcRedirectUri(),
+    post_logout_redirect_uri: oidcPostLogoutRedirectUri(),
     response_type: 'code',
     scope: 'openid profile email offline_access',
     userStore: new WebStorageStateStore({ store: window.localStorage }),
@@ -41,6 +49,23 @@ export function createOidcManager(oidc) {
   return manager
 }
 
+/** Starts the redirect sign-in and remembers which provider the callback belongs to. */
+export async function startOidcSignIn(oidc) {
+  const current = createOidcManager(oidc)
+  if (!current) return
+
+  sessionStorage.setItem(PENDING_KEY, oidc.name || '')
+  await current.signinRedirect()
+}
+
+/** The provider the pending sign-in was started with, or null when it is no longer offered. */
+export function takePendingProvider(providers) {
+  const name = sessionStorage.getItem(PENDING_KEY)
+  sessionStorage.removeItem(PENDING_KEY)
+
+  return providers.find(p => p.name === name) ?? null
+}
+
 function readSession() {
   try {
     return JSON.parse(localStorage.getItem(SESSION_KEY))
@@ -49,9 +74,9 @@ function readSession() {
   }
 }
 
-/** Returns the manager, rebuilding it from the stored session after a page reload. */
+/** Returns the manager of the stored session, rebuilding it after a page reload. */
 export function getOidcManager() {
-  return manager ?? createOidcManager(readSession())
+  return createOidcManager(readSession())
 }
 
 /** Marks the current browser session as signed in through the provider. */

@@ -9,11 +9,16 @@ namespace Milvaion.Application.Interfaces;
 public interface ILdapAuthenticator
 {
     /// <summary>
-    /// Attempts an LDAP bind with the supplied credentials. On success returns the directory
+    /// Attempts a bind on the directory in <paramref name="options"/> with the supplied credentials. On success returns the directory
     /// attributes for the user; on failure returns a result whose <see cref="LdapAuthResult.Success"/>
     /// is false. Never throws for a wrong password.
     /// </summary>
-    Task<LdapAuthResult> AuthenticateAsync(string username, string password, CancellationToken cancellationToken = default);
+    Task<LdapAuthResult> AuthenticateAsync(LdapOptions options, string username, string password, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Checks that the directory answers and, with a service account, that it can sign in and read the search base.
+    /// </summary>
+    Task<IdentityProviderTestOutcome> TestAsync(LdapOptions options, TimeSpan timeout, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

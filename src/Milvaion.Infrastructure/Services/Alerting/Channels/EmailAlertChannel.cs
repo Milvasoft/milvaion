@@ -84,14 +84,14 @@ public class EmailAlertChannel(IOptions<AlertingOptions> alertingOptions,
             HtmlBody = CreateEmailBody(alertType, payload),
             Recipients = _channelOptions.DefaultRecipients,
             IsHighPriority = payload.Severity == AlertSeverity.Critical,
-            Tag = alertType.ToString()
+            Tag = TypeName(alertType, payload)
         }, cancellationToken);
 
         return result.Success ? ChannelResult.Successful(ChannelName) : ChannelResult.Failed(ChannelName, result.Error);
     }
 
     private static string CreateSubject(AlertType alertType, AlertPayload payload)
-        => $"{GetSeverityEmoji(payload.Severity)} [{payload.Severity}] {payload.Title ?? alertType.ToString()}";
+        => $"{GetSeverityEmoji(payload.Severity)} [{payload.Severity}] {payload.Title ?? TypeName(alertType, payload)}".ReplaceLineEndings(" ");
 
     private SmtpClient CreateSmtpClient()
     {
@@ -166,14 +166,14 @@ public class EmailAlertChannel(IOptions<AlertingOptions> alertingOptions,
 
         // Header
         sb.AppendLine("<div class='alert-header'>");
-        sb.AppendLine($"<h2 style='margin: 0;'>{GetSeverityEmoji(payload.Severity)} {System.Net.WebUtility.HtmlEncode(payload.Title ?? alertType.ToString())}</h2>");
+        sb.AppendLine($"<h2 style='margin: 0;'>{GetSeverityEmoji(payload.Severity)} {System.Net.WebUtility.HtmlEncode(payload.Title ?? TypeName(alertType, payload))}</h2>");
         sb.AppendLine($"<p style='margin: 5px 0 0 0; opacity: 0.9;'>Severity: {payload.Severity}</p>");
         sb.AppendLine("</div>");
 
         // Body
         sb.AppendLine("<div class='alert-body'>");
 
-        AddField(sb, "Alert Type", alertType.ToString());
+        AddField(sb, "Alert Type", TypeName(alertType, payload));
         AddField(sb, "Time", payload.Timestamp.ToString("yyyy-MM-dd HH:mm:ss") + " UTC");
 
         if (!string.IsNullOrWhiteSpace(payload.Source))
@@ -193,7 +193,12 @@ public class EmailAlertChannel(IOptions<AlertingOptions> alertingOptions,
 
         if (!string.IsNullOrWhiteSpace(payload.ActionLink))
         {
-            sb.AppendLine($"<div class='alert-field'><a href='{payload.ActionLink}' style='display: inline-block; background-color: {severityColor}; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px;'>View Details</a></div>");
+            sb.AppendLine($"<div class='alert-field'><a href='{System.Net.WebUtility.HtmlEncode(payload.ActionLink)}' style='display: inline-block; background-color: {severityColor}; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px;'>View Details</a></div>");
+        }
+
+        foreach (var action in (payload.Actions ?? []).Where(a => IsWebAddress(a.Url)))
+        {
+            sb.AppendLine($"<div class='alert-field'><a href='{System.Net.WebUtility.HtmlEncode(action.Url)}' style='display: inline-block; background-color: {severityColor}; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px;'>{System.Net.WebUtility.HtmlEncode(action.Text)}</a></div>");
         }
 
         sb.AppendLine("</div>");
