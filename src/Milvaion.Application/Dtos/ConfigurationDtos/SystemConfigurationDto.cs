@@ -49,22 +49,27 @@ public class SystemConfigurationDto
     public DatabaseConfigDto Database { get; set; }
 
     /// <summary>
-    /// Redis configuration.
+    /// Coordination store in use: "Redis" or "Postgres".
+    /// </summary>
+    public string Coordination { get; set; }
+
+    /// <summary>
+    /// Redis configuration. Null when the coordination store is PostgreSQL.
     /// </summary>
     public RedisConfigDto Redis { get; set; }
 
     /// <summary>
-    /// Message transport in use: "RabbitMQ" or "Kafka".
+    /// Message transport in use: "RabbitMQ", "Kafka" or "Postgres".
     /// </summary>
     public string Transport { get; set; }
 
     /// <summary>
-    /// RabbitMQ configuration. Null when the transport is Kafka.
+    /// RabbitMQ configuration. Null on another transport.
     /// </summary>
     public RabbitMQConfigDto RabbitMQ { get; set; }
 
     /// <summary>
-    /// Kafka configuration. Null when the transport is RabbitMQ.
+    /// Kafka configuration. Null on another transport.
     /// </summary>
     public KafkaConfigDto Kafka { get; set; }
 

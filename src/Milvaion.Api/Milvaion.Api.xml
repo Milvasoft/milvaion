@@ -1837,6 +1837,66 @@
             <param name="cancellation"></param>
             <returns></returns>
         </member>
+        <member name="T:Milvaion.Api.Controllers.WorkerGatewayController">
+            <summary>
+            Gateway for workers that connect over HTTP with an API key. Available when the transport is PostgreSQL.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerGatewayController.#ctor(System.IServiceProvider)">
+            <summary>
+            Gateway for workers that connect over HTTP with an API key. Available when the transport is PostgreSQL.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerGatewayController.OnActionExecutionAsync(Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext,Microsoft.AspNetCore.Mvc.Filters.ActionExecutionDelegate)">
+            <summary>
+            Accepts API keys only, and only while the gateway is available.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerGatewayController.Ping">
+            <summary>
+            Checks the key and the gateway.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerGatewayController.RegisterAsync(Milvasoft.Milvaion.Sdk.Models.WorkerDiscoveryRequest,System.Threading.CancellationToken)">
+            <summary>
+            Registers a worker instance and declares its queue.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerGatewayController.HeartbeatAsync(Milvasoft.Milvaion.Sdk.Models.WorkerHeartbeatMessage,System.Threading.CancellationToken)">
+            <summary>
+            Receives a heartbeat.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerGatewayController.LeaseAsync(Milvasoft.Milvaion.Sdk.Models.GatewayLeaseRequest,System.Threading.CancellationToken)">
+            <summary>
+            Hands out jobs of the worker's queue, waiting up to 30 seconds for one.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerGatewayController.RenewAsync(Milvasoft.Milvaion.Sdk.Models.GatewayRenewRequest,System.Threading.CancellationToken)">
+            <summary>
+            Renews leases of running jobs.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerGatewayController.SettleAsync(Milvasoft.Milvaion.Sdk.Models.GatewaySettleRequest,System.Threading.CancellationToken)">
+            <summary>
+            Settles a leased job: ack, requeue, retry or dead letter.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerGatewayController.StatusAsync(Milvasoft.Milvaion.Sdk.Domain.JsonModels.JobStatusUpdateMessage,System.Threading.CancellationToken)">
+            <summary>
+            Receives a status update.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerGatewayController.LogsAsync(System.String,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkerLogBatchMessage,System.Threading.CancellationToken)">
+            <summary>
+            Receives occurrence logs.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerGatewayController.CancellationsAsync(Milvasoft.Milvaion.Sdk.Models.GatewayCancellationRequest,System.Threading.CancellationToken)">
+            <summary>
+            Returns cancelled occurrences of the worker, waiting up to 30 seconds for one.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.WorkersController">
             <summary>
             Workers endpoints for managing registered workers.
@@ -3222,6 +3282,40 @@
         <member name="M:Milvaion.Api.Migrations._20261202224337_AddAi.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Milvaion.Api.Migrations.AddPostgresCoordination">
+            <summary>
+            Tables of the PostgreSQL coordination store. They are used through plain SQL only and are not part of the EF model, so
+            this migration has no designer file and does not change the model snapshot.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Migrations.AddPostgresCoordination.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations.AddPostgresCoordination.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations.AddPostgresTransport">
+            <summary>
+            Tables of the PostgreSQL message transport. Used through plain SQL only, see <see cref="T:Milvaion.Api.Migrations.AddPostgresCoordination"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Migrations.AddPostgresTransport.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations.AddPostgresTransport.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations.AddWorkerGateway">
+            <summary>
+            Workers registered through the HTTP gateway, per API key. Used through plain SQL only, see <see cref="T:Milvaion.Api.Migrations.AddPostgresCoordination"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Migrations.AddWorkerGateway.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations.AddWorkerGateway.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">
             <summary>
             Applies migrations when the application starts.
@@ -3321,19 +3415,19 @@
         </member>
         <member name="T:Milvaion.Api.Services.ApiKeyStore">
             <summary>
-            Reads api key records for authentication, cached in Redis.
+            Reads api key records for authentication, cached in the shared key-value store.
             </summary>
             <remarks>
-            Redis rather than an in-process cache on purpose: with more than one API replica an in-process cache would
+            A shared store rather than an in-process cache on purpose: with more than one API replica an in-process cache would
             leave a revoked key working on every replica that did not handle the revoke request.
             </remarks>
         </member>
-        <member name="M:Milvaion.Api.Services.ApiKeyStore.#ctor(StackExchange.Redis.IConnectionMultiplexer,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.MilvaionApiKey},Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions},Microsoft.Extensions.Logging.ILogger{Milvaion.Api.Services.ApiKeyStore})">
+        <member name="M:Milvaion.Api.Services.ApiKeyStore.#ctor(Milvaion.Application.Interfaces.Coordination.IKeyValueStore,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.MilvaionApiKey},Microsoft.Extensions.Logging.ILogger{Milvaion.Api.Services.ApiKeyStore})">
             <summary>
-            Reads api key records for authentication, cached in Redis.
+            Reads api key records for authentication, cached in the shared key-value store.
             </summary>
             <remarks>
-            Redis rather than an in-process cache on purpose: with more than one API replica an in-process cache would
+            A shared store rather than an in-process cache on purpose: with more than one API replica an in-process cache would
             leave a revoked key working on every replica that did not handle the revoke request.
             </remarks>
         </member>

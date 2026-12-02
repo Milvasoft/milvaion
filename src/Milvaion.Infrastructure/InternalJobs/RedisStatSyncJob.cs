@@ -1,5 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Infrastructure.Persistence.Context;
 using Milvasoft.Core.Abstractions;
@@ -26,7 +26,7 @@ public class RedisStatSyncJob(IScheduleConfig scheduleConfig, IServiceScopeFacto
         try
         {
             var context = scope.ServiceProvider.GetService<MilvaionDbContext>();
-            var redisStatsService = scope.ServiceProvider.GetService<IRedisStatsService>();
+            var redisStatsService = scope.ServiceProvider.GetService<IStatsStore>();
 
             await redisStatsService.SyncCountersFromDatabaseAsync(context, cancellationToken);
 

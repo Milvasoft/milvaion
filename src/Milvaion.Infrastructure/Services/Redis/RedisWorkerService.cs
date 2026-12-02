@@ -1,7 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Interfaces;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Helpers;
 using Milvasoft.Milvaion.Sdk.Models;
@@ -25,7 +25,7 @@ public class RedisWorkerService(IConnectionMultiplexer redis,
                                 IRedisCircuitBreaker circuitBreaker,
                                 IOptions<RedisOptions> options,
                                 ILoggerFactory loggerFactory,
-                                IProjectContext projectContext = null) : IRedisWorkerService
+                                IProjectContext projectContext = null) : IWorkerStore
 {
     private readonly IProjectContext _projectContext = projectContext;
 

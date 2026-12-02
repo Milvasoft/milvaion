@@ -39,6 +39,11 @@ public class MilvaionConfig
     /// </summary>
     public ApiKeyOptions ApiKey { get; set; }
 
+    /// <summary>
+    /// Where the API instances share their state. Redis when the section is missing.
+    /// </summary>
+    public CoordinationOptions Coordination { get; set; } = new();
+
     public RedisOptions Redis { get; set; }
     public RabbitMQOptions RabbitMQ { get; set; }
 

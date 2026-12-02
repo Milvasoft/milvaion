@@ -1,22 +1,21 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Helpers;
 using Milvasoft.Milvaion.Sdk.Utils;
-using StackExchange.Redis;
 
 namespace Milvaion.Infrastructure.Services.Secrets;
 
 /// <summary>
-/// Redis-backed <see cref="ISecretTemplateStore"/>. Only templates are stored here, never resolved values.
+/// <see cref="ISecretTemplateStore"/> on the shared key-value store. Only templates are stored here, never resolved values.
 /// </summary>
-public class RedisSecretTemplateStore(IConnectionMultiplexer redis,
-                                      IOptions<RedisOptions> redisOptions,
-                                      IOptionsMonitor<SecretsOptions> secretsOptions,
-                                      ILoggerFactory loggerFactory) : ISecretTemplateStore
+public class SecretTemplateStore(IKeyValueStore keyValues,
+                                 IOptionsMonitor<SecretsOptions> secretsOptions,
+                                 ILoggerFactory loggerFactory) : ISecretTemplateStore
 {
-    private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<RedisSecretTemplateStore>();
+    private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<SecretTemplateStore>();
 
     /// <inheritdoc/>
     public async Task SaveAsync(Guid occurrenceId, string template, CancellationToken cancellationToken = default)
@@ -25,7 +24,7 @@ public class RedisSecretTemplateStore(IConnectionMultiplexer redis,
         {
             var hours = Math.Max(1, secretsOptions.CurrentValue.TemplateRetentionHours);
 
-            await redis.GetDatabase().StringSetAsync(Key(occurrenceId), template, TimeSpan.FromHours(hours));
+            await keyValues.SetAsync(Key(occurrenceId), template, TimeSpan.FromHours(hours), cancellationToken);
         }
         catch (Exception ex)
         {
@@ -38,9 +37,7 @@ public class RedisSecretTemplateStore(IConnectionMultiplexer redis,
     {
         try
         {
-            var value = await redis.GetDatabase().StringGetAsync(Key(occurrenceId));
-
-            return value.HasValue ? value.ToString() : null;
+            return await keyValues.GetAsync(Key(occurrenceId), cancellationToken);
         }
         catch (Exception ex)
         {
@@ -50,5 +47,5 @@ public class RedisSecretTemplateStore(IConnectionMultiplexer redis,
         }
     }
 
-    private string Key(Guid occurrenceId) => $"{redisOptions.Value.KeyPrefix}secret_template:{occurrenceId}";
+    private static string Key(Guid occurrenceId) => $"secret_template:{occurrenceId}";
 }

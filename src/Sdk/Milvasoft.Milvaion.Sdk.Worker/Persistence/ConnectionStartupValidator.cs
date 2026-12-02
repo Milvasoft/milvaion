@@ -56,7 +56,9 @@ internal class ConnectionStartupValidator(IOptions<WorkerOptions> options,
 
         try
         {
-            if (_options.UsesKafka)
+            if (_options.UsesHttp)
+                await ValidateGatewayAsync(timeoutCts.Token);
+            else if (_options.UsesKafka)
                 await ValidateKafkaAsync(timeoutCts.Token);
             else
                 await ValidateRabbitMQAsync(timeoutCts.Token);
@@ -140,6 +142,53 @@ internal class ConnectionStartupValidator(IOptions<WorkerOptions> options,
             }
         }
     }
+
+    private async Task ValidateGatewayAsync(CancellationToken cancellationToken)
+    {
+        // Throws for missing settings before anything is tried.
+        using var client = new Http.WorkerGatewayClient(_options, _logger);
+
+        for (var attempt = 1; ; attempt++)
+        {
+            string error;
+
+            try
+            {
+                await client.PingAsync(cancellationToken);
+
+                _logger.Information("Worker gateway connection validated: {BaseUrl}", _options.Http.BaseUrl);
+
+                return;
+            }
+            catch (Http.WorkerGatewayException ex) when (ex.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+            {
+                // Waiting does not make a key valid.
+                throw new InvalidOperationException($"The worker gateway at {_options.Http.BaseUrl} refused the API key: {ex.Message}", ex);
+            }
+            catch (OperationCanceledException)
+            {
+                throw GatewayTimeout(attempt);
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+            }
+
+            _logger.Warning("Worker gateway not ready ({BaseUrl}): {Error}. Retry #{Attempt}...", _options.Http.BaseUrl, error, attempt);
+
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(Math.Min(2 * attempt, 10)), cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                throw GatewayTimeout(attempt);
+            }
+        }
+    }
+
+    private InvalidOperationException GatewayTimeout(int attempts)
+        => new($"Failed to connect to the worker gateway at {_options.Http.BaseUrl} within {_options.StartupConnectionTimeoutSeconds}s after {attempts} attempt(s). Worker cannot start.");
 
     private async Task ValidateKafkaAsync(CancellationToken cancellationToken)
     {

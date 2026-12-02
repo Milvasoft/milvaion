@@ -5,8 +5,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Interfaces.RabbitMQ;
+using Milvaion.Application.Utils.Models.Options;
 using Milvaion.Infrastructure;
 using Milvaion.Infrastructure.Services.Kafka;
+using Milvaion.Infrastructure.Services.Postgres;
 using Milvaion.Infrastructure.Services.Messaging;
 using Milvaion.Infrastructure.Services.RabbitMQ;
 using Milvasoft.Milvaion.Sdk.Utils;
@@ -224,6 +226,44 @@ public class MessageTransportRegistrationTests
         provider.GetRequiredService<KafkaClientFactory>().Prefix.Should().Be("test.");
         provider.GetService<IRabbitMQPublisher>().Should().BeNull();
         provider.GetService<RabbitMQConnectionFactory>().Should().BeNull();
+    }
+
+    [Fact]
+    public void Postgres_ShouldRegisterPostgresServicesAndNoBroker()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string>
+        {
+            ["MilvaionConfig:Transport:Type"] = "Postgres",
+            ["MilvaionConfig:PostgresTransport:LeaseSeconds"] = "15"
+        }).Build();
+
+        var services = new ServiceCollection();
+
+        // Never connected: the registrations only need a data source to exist.
+        services.AddSingleton(Npgsql.NpgsqlDataSource.Create("Host=localhost"));
+        services.AddLogging();
+        services.AddMessageTransport(configuration);
+
+        using var provider = services.BuildServiceProvider();
+
+        provider.GetRequiredService<IJobPublisher>().Should().BeOfType<PostgresJobPublisher>();
+        provider.GetRequiredService<IMessageConsumerTransport>().Name.Should().Be("Postgres");
+        provider.GetRequiredService<IMessageTransportInitializer>().Should().BeOfType<PostgresTransportInitializer>();
+        provider.GetRequiredService<IQueueDepthMonitor>().Should().BeOfType<PostgresQueueDepthMonitor>();
+        provider.GetRequiredService<PostgresMessageQueue>().Lease.Should().Be(TimeSpan.FromSeconds(15));
+        provider.GetService<IRabbitMQPublisher>().Should().BeNull();
+        provider.GetService<KafkaClientFactory>().Should().BeNull();
+    }
+
+    [Fact]
+    public void Coordination_ShouldDefaultToRedis_AndFollowItsOwnSetting()
+    {
+        InfraServiceCollectionExtensions.GetCoordinationType(new ConfigurationBuilder().Build()).Should().Be(CoordinationType.Redis);
+
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string> { ["MilvaionConfig:Coordination:Type"] = "Postgres" }).Build();
+
+        InfraServiceCollectionExtensions.GetCoordinationType(configuration).Should().Be(CoordinationType.Postgres);
+        InfraServiceCollectionExtensions.GetTransportType(configuration).Should().Be(MessageTransportType.RabbitMQ);
     }
 
     [Fact]

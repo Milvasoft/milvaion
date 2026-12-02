@@ -382,6 +382,14 @@ public static partial class PermissionCatalog
         public const string Use = "AiAssistantManagement.Use";
     }
 
+    [Description("Worker Gateway")]
+    [PermissionScope(PermissionScopeKind.Project)]
+    public static class WorkerGateway
+    {
+        [Description("Connect workers over HTTP permission")]
+        public const string Connect = "WorkerGateway.Connect";
+    }
+
     /// <summary>
     /// Gets all permissions in the system as grouped by permission group.
     /// </summary>

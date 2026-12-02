@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
@@ -19,16 +19,16 @@ namespace Milvaion.Application.Features.ScheduledJobs.CancelJobOccurrence;
 public record CancelJobOccurrenceCommandHandler(IMilvaionRepositoryBase<JobOccurrence> OccurrenceRepository,
                                                 IMilvaionRepositoryBase<JobOccurrenceLog> OccurrenceLogRepository,
                                                 IJobCancellationService CancellationService,
-                                                IRedisSchedulerService SchedulerService,
-                                                IRedisStatsService StatsService,
+                                                ISchedulerStore SchedulerService,
+                                                IStatsStore StatsService,
                                                 IHttpContextAccessor HttpContextAccessor,
                                                 IMilvaLogger Logger) : IInterceptable, ICommandHandler<CancelJobOccurrenceCommand, bool>
 {
     private readonly IMilvaionRepositoryBase<JobOccurrence> _occurenceRepository = OccurrenceRepository;
     private readonly IMilvaionRepositoryBase<JobOccurrenceLog> _occurenceLogRepository = OccurrenceLogRepository;
     private readonly IJobCancellationService _cancellationService = CancellationService;
-    private readonly IRedisSchedulerService _schedulerService = SchedulerService;
-    private readonly IRedisStatsService _statsService = StatsService;
+    private readonly ISchedulerStore _schedulerService = SchedulerService;
+    private readonly IStatsStore _statsService = StatsService;
     private readonly IHttpContextAccessor _httpContextAccessor = HttpContextAccessor;
     private readonly IMilvaLogger _logger = Logger;
 

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.RabbitMQ;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Application.Utils.Models.Options;
 using Milvaion.Infrastructure.BackgroundServices;
@@ -48,7 +48,7 @@ public class SecretReferenceDispatchTests(ServicesWebApplicationFactory factory,
 
         await using var rabbit = await RabbitQueue.BindAsync(_factory, job);
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -209,10 +209,10 @@ public class SecretReferenceDispatchTests(ServicesWebApplicationFactory factory,
 
     private JobDispatcherService CreateJobDispatcherService() => new(
             _serviceProvider,
-            _serviceProvider.GetRequiredService<IRedisSchedulerService>(),
-            _serviceProvider.GetRequiredService<IRedisLockService>(),
-            _serviceProvider.GetRequiredService<IRedisWorkerService>(),
-            _serviceProvider.GetRequiredService<IRedisStatsService>(),
+            _serviceProvider.GetRequiredService<ISchedulerStore>(),
+            _serviceProvider.GetRequiredService<ILockService>(),
+            _serviceProvider.GetRequiredService<IWorkerStore>(),
+            _serviceProvider.GetRequiredService<IStatsStore>(),
             _serviceProvider.GetRequiredService<IRabbitMQPublisher>(),
             _serviceProvider.GetRequiredService<IAlertNotifier>(),
             Options.Create(new JobDispatcherOptions

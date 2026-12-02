@@ -1,6 +1,6 @@
 using Milvaion.Application.Dtos.ExclusionCalendarDtos;
 using Milvaion.Application.Dtos.ScheduledJobDtos;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvasoft.Components.CQRS.Query;
 using Milvasoft.Components.Rest.Enums;
 using Milvasoft.Components.Rest.MilvaResponse;
@@ -16,11 +16,11 @@ namespace Milvaion.Application.Features.ScheduledJobs.GetScheduledJobDetail;
 /// <param name="redisSchedulerService"></param>
 public class GetScheduledJobDetailQueryHandler(IMilvaionRepositoryBase<ScheduledJob> scheduledjobRepository,
                                                IMilvaionRepositoryBase<ExclusionCalendar> exclusionCalendarRepository,
-                                               IRedisSchedulerService redisSchedulerService) : IInterceptable, IQueryHandler<GetScheduledJobDetailQuery, ScheduledJobDetailDto>
+                                               ISchedulerStore redisSchedulerService) : IInterceptable, IQueryHandler<GetScheduledJobDetailQuery, ScheduledJobDetailDto>
 {
     private readonly IMilvaionRepositoryBase<ScheduledJob> _scheduledjobRepository = scheduledjobRepository;
     private readonly IMilvaionRepositoryBase<ExclusionCalendar> _exclusionCalendarRepository = exclusionCalendarRepository;
-    private readonly IRedisSchedulerService _redisSchedulerService = redisSchedulerService;
+    private readonly ISchedulerStore _redisSchedulerService = redisSchedulerService;
 
     /// <inheritdoc/>
     public async Task<Response<ScheduledJobDetailDto>> Handle(GetScheduledJobDetailQuery request, CancellationToken cancellationToken)

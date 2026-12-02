@@ -1,17 +1,17 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using StackExchange.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 
 namespace Milvaion.Infrastructure.Services;
 
 /// <summary>
-/// Keeps a value that is read from the database in memory. A change is announced to the other instances over Redis
-/// pub/sub. The value also expires on its own, so an instance that missed the message catches up shortly afterwards.
+/// Keeps a value that is read from the database in memory. A change is announced to the other instances over
+/// <see cref="ISignalBus"/>. The value also expires on its own, so an instance that missed the message catches up shortly afterwards.
 /// </summary>
-/// <param name="channel">Pub/sub channel of the announcements.</param>
-/// <param name="redis"></param>
+/// <param name="channel">Signal channel of the announcements.</param>
+/// <param name="signals"></param>
 /// <param name="logger"></param>
-public abstract class InvalidatedCache<T>(string channel, IConnectionMultiplexer redis, ILogger logger) : IHostedService where T : class
+public abstract class InvalidatedCache<T>(string channel, ISignalBus signals, ILogger logger) : IHostedService where T : class
 {
     private static readonly TimeSpan _maxAge = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan _retryDelay = TimeSpan.FromSeconds(5);
@@ -76,7 +76,7 @@ public abstract class InvalidatedCache<T>(string channel, IConnectionMultiplexer
 
         try
         {
-            await redis.GetSubscriber().PublishAsync(RedisChannel.Literal(channel), "reload");
+            await signals.PublishAsync(channel, "reload", cancellationToken);
         }
         catch (Exception ex)
         {
@@ -90,7 +90,8 @@ public abstract class InvalidatedCache<T>(string channel, IConnectionMultiplexer
     {
         try
         {
-            await redis.GetSubscriber().SubscribeAsync(RedisChannel.Literal(channel), (_, _) => Interlocked.Increment(ref _version));
+            // Also called after a lost connection: an announcement may have been missed.
+            await signals.SubscribeAsync(channel, _ => Interlocked.Increment(ref _version), cancellationToken);
         }
         catch (Exception ex)
         {

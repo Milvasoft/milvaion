@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Milvaion.Sdk.Utils;
 using StackExchange.Redis;
@@ -10,7 +10,7 @@ namespace Milvaion.Infrastructure.Services.Redis;
 /// <summary>
 /// Redis Pub/Sub implementation for job cancellation.
 /// </summary>
-public class RedisCancellationService : IRedisCancellationService
+public class RedisCancellationService : ICancellationBus
 {
     private readonly RedisConnectionService _redisConnection;
     private readonly RedisOptions _options;

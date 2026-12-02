@@ -28,13 +28,18 @@ internal interface IQueuePublisher : IAsyncDisposable
 internal static class QueuePublisherFactory
 {
     /// <summary>
-    /// A RabbitMQ publisher, or a Kafka one on <paramref name="kafkaClients"/> (shared clients from dependency injection;
+    /// A RabbitMQ publisher, one for the worker gateway, or a Kafka one on <paramref name="kafkaClients"/> (shared clients from dependency injection;
     /// when null, the publisher builds and owns its own).
     /// </summary>
     public static IQueuePublisher Create(WorkerOptions options, IMilvaLogger logger, KafkaWorkerClients kafkaClients, params string[] queuesToDeclare)
-        => options.UsesKafka
+    {
+        if (options.UsesHttp)
+            return new Http.HttpQueuePublisher(new Http.WorkerGatewayClient(options, logger));
+
+        return options.UsesKafka
             ? new KafkaQueuePublisher(kafkaClients ?? new KafkaWorkerClients(options, logger), ownsClients: kafkaClients == null)
             : new ResilientPublisherChannel(options, logger, queuesToDeclare);
+    }
 }
 
 /// <summary>

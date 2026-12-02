@@ -46,7 +46,8 @@ public class GetSystemConfigurationQueryHandler(IConfiguration configuration, Mi
                 DatabaseName = ExtractFromConnectionString(_configuration.GetConnectionString("DefaultConnectionString"), "Database") ?? "Unknown",
                 Host = ExtractFromConnectionString(_configuration.GetConnectionString("DefaultConnectionString"), "Host") ?? "Unknown"
             },
-            Redis = new RedisConfigDto
+            Coordination = (_milvaionConfig.Coordination?.Type ?? CoordinationType.Redis).ToString(),
+            Redis = _milvaionConfig.Coordination?.Type == CoordinationType.Postgres || _milvaionConfig.Redis == null ? null : new RedisConfigDto
             {
                 ConnectionString = GetRedisEndpoints(_milvaionConfig.Redis.ConnectionString),
                 Database = _milvaionConfig.Redis.Database,
@@ -57,7 +58,7 @@ public class GetSystemConfigurationQueryHandler(IConfiguration configuration, Mi
             },
             Transport = (_milvaionConfig.Transport?.Type ?? MessageTransportType.RabbitMQ).ToString(),
             Kafka = _milvaionConfig.Transport?.Type == MessageTransportType.Kafka ? BuildKafkaConfig(_milvaionConfig.Kafka ?? new KafkaOptions()) : null,
-            RabbitMQ = _milvaionConfig.Transport?.Type == MessageTransportType.Kafka || _milvaionConfig.RabbitMQ == null ? null : new RabbitMQConfigDto
+            RabbitMQ = (_milvaionConfig.Transport?.Type ?? MessageTransportType.RabbitMQ) != MessageTransportType.RabbitMQ || _milvaionConfig.RabbitMQ == null ? null : new RabbitMQConfigDto
             {
                 Host = _milvaionConfig.RabbitMQ.Host,
                 Port = _milvaionConfig.RabbitMQ.Port,

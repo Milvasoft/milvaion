@@ -5,9 +5,9 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Dtos.AlertingDtos;
 using Milvaion.Application.Interfaces;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Domain;
 using Milvaion.Infrastructure.Persistence.Context;
-using StackExchange.Redis;
 
 namespace Milvaion.Infrastructure.BackgroundServices;
 
@@ -16,7 +16,7 @@ namespace Milvaion.Infrastructure.BackgroundServices;
 /// expiry. Fires <see cref="AlertType.ApiKeyExpiring"/> within a window before the date and
 /// <see cref="AlertType.ApiKeyExpired"/> once it has passed.
 ///
-/// De-duplicated through Redis: a short-lived key per (api key, state) means the same alert is
+/// De-duplicated through the shared key-value store: a short-lived key per (api key, state) means the same alert is
 /// raised at most once per day, across every instance, rather than every scan.
 ///
 /// Deliberately invisible: it is a plain background service, not registered with the memory or
@@ -26,8 +26,7 @@ namespace Milvaion.Infrastructure.BackgroundServices;
 /// </summary>
 public class ApiKeyExpiryMonitorService(IServiceScopeFactory scopeFactory,
                                         IAlertNotifier alertNotifier,
-                                        IConnectionMultiplexer redis,
-                                        IOptions<RedisOptions> redisOptions,
+                                        IKeyValueStore keyValues,
                                         ILogger<ApiKeyExpiryMonitorService> logger) : BackgroundService
 {
     /// <summary>How long before expiry a key is considered "expiring".</summary>
@@ -41,8 +40,7 @@ public class ApiKeyExpiryMonitorService(IServiceScopeFactory scopeFactory,
 
     private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
     private readonly IAlertNotifier _alertNotifier = alertNotifier;
-    private readonly IConnectionMultiplexer _redis = redis;
-    private readonly RedisOptions _redisOptions = redisOptions.Value;
+    private readonly IKeyValueStore _keyValues = keyValues;
     private readonly ILogger<ApiKeyExpiryMonitorService> _logger = logger;
 
     /// <inheritdoc/>
@@ -100,8 +98,6 @@ public class ApiKeyExpiryMonitorService(IServiceScopeFactory scopeFactory,
         if (keys.Count == 0)
             return;
 
-        var db = _redis.GetDatabase();
-
         foreach (var key in keys)
         {
             var expired = key.ExpiresAt!.Value <= now;
@@ -109,7 +105,7 @@ public class ApiKeyExpiryMonitorService(IServiceScopeFactory scopeFactory,
             var state = expired ? "expired" : "expiring";
 
             // Only alert once per key+state per TTL, across all instances.
-            var firstTime = await db.StringSetAsync($"{_redisOptions.KeyPrefix}apikey-alert:{key.Id}:{state}", "1", _dedupTtl, When.NotExists);
+            var firstTime = await _keyValues.TrySetAsync($"apikey-alert:{key.Id}:{state}", "1", _dedupTtl, cancellationToken);
 
             if (!firstTime)
                 continue;

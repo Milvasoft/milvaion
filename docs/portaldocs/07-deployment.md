@@ -12,6 +12,27 @@ Before going to production, ensure you have:
 - Health checks configured
 - Resource limits defined
 
+## Ready-made Compose Files
+
+Two files in `deploy/compose` start Milvaion without any configuration. Each is self-contained.
+
+| File | Services |
+|------|----------|
+| `standalone.yml` | PostgreSQL and the API. Workers connect over HTTP, see [Worker Gateway](37-worker-gateway.md) |
+| `all-in-one.yml` | PostgreSQL, Redis, RabbitMQ, the API and the built-in workers. The command worker runs shell commands and only starts with `--profile command` |
+
+```bash
+docker compose -f standalone.yml up -d
+docker compose -f standalone.yml exec api cat /run/milvaion/root-password
+```
+
+Open `http://localhost:5000` and sign in as `rootuser` with that password.
+
+- All passwords and signing keys are generated on the first start and kept in the `secrets_*` volumes. There are no default passwords. Back these volumes up together with the data: without them the database and the stored secrets cannot be opened.
+- The root password is applied when the database is created. Changing it later is done in the dashboard, not in the volume.
+- Only the API is published, on `127.0.0.1`. `MILVAION_BIND` and `MILVAION_PORT` change that. Put a TLS reverse proxy in front before opening it to a network.
+- `MILVAION_VERSION` selects the image version. The standalone mode needs 2.0.0 or later.
+
 ## Docker Compose (Simple Production)
 
 For single-server or small deployments:

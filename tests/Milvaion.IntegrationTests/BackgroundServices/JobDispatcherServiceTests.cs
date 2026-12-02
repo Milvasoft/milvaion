@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.RabbitMQ;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Models.Options;
 using Milvaion.Infrastructure.BackgroundServices;
 using Milvaion.Infrastructure.Telemetry;
@@ -37,7 +37,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         );
 
         // Add job to Redis scheduler
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -92,7 +92,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
             executeAt: DateTime.UtcNow.AddMinutes(-1)
         );
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -136,7 +136,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
             executeAt: DateTime.UtcNow.AddMinutes(-1)
         );
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -179,7 +179,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
             isActive: false // Inactive
         );
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -216,7 +216,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
             executeAt: DateTime.UtcNow.AddHours(1) // Future
         );
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -261,7 +261,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
             jobs.Add(job);
         }
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         foreach (var job in jobs)
         {
             await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
@@ -323,7 +323,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
             executeAt: DateTime.UtcNow.AddMinutes(-1)
         );
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -392,7 +392,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         await dbContext.ScheduledJobs.AddAsync(job);
         await dbContext.SaveChangesAsync();
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -451,7 +451,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         );
 
         // Mark this job as running in Redis
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
         await redisScheduler.MarkJobAsRunningAsync(job.Id, Guid.CreateVersion7());
@@ -501,7 +501,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         await dbContext.ScheduledJobs.AddAsync(job);
         await dbContext.SaveChangesAsync();
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -549,7 +549,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
             executeAt: DateTime.UtcNow.AddMinutes(-1)
         );
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -591,7 +591,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
             executeAt: DateTime.UtcNow.AddMinutes(-1)
         );
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -641,7 +641,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
             executeAt: DateTime.UtcNow.AddMinutes(-1)
         );
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -698,7 +698,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         await dbContext.ScheduledJobs.AddAsync(job);
         await dbContext.SaveChangesAsync();
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -761,7 +761,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         await dbContext.ScheduledJobs.AddAsync(job);
         await dbContext.SaveChangesAsync();
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -825,7 +825,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         await dbContext.ScheduledJobs.AddAsync(job);
         await dbContext.SaveChangesAsync();
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -876,10 +876,10 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
     /// </summary>
     private JobDispatcherService CreateJobDispatcherService() => new(
             _serviceProvider,
-            _serviceProvider.GetRequiredService<IRedisSchedulerService>(),
-            _serviceProvider.GetRequiredService<IRedisLockService>(),
-            _serviceProvider.GetRequiredService<IRedisWorkerService>(),
-            _serviceProvider.GetRequiredService<IRedisStatsService>(),
+            _serviceProvider.GetRequiredService<ISchedulerStore>(),
+            _serviceProvider.GetRequiredService<ILockService>(),
+            _serviceProvider.GetRequiredService<IWorkerStore>(),
+            _serviceProvider.GetRequiredService<IStatsStore>(),
             _serviceProvider.GetRequiredService<IRabbitMQPublisher>(),
             _serviceProvider.GetRequiredService<IAlertNotifier>(),
             Options.Create(new JobDispatcherOptions
@@ -897,10 +897,10 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
 
     private JobDispatcherService CreateDisabledJobDispatcherService() => new(
             _serviceProvider,
-            _serviceProvider.GetRequiredService<IRedisSchedulerService>(),
-            _serviceProvider.GetRequiredService<IRedisLockService>(),
-            _serviceProvider.GetRequiredService<IRedisWorkerService>(),
-            _serviceProvider.GetRequiredService<IRedisStatsService>(),
+            _serviceProvider.GetRequiredService<ISchedulerStore>(),
+            _serviceProvider.GetRequiredService<ILockService>(),
+            _serviceProvider.GetRequiredService<IWorkerStore>(),
+            _serviceProvider.GetRequiredService<IStatsStore>(),
             _serviceProvider.GetRequiredService<IRabbitMQPublisher>(),
             _serviceProvider.GetRequiredService<IAlertNotifier>(),
             Options.Create(new JobDispatcherOptions
@@ -918,7 +918,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
 
     private async Task SeedWorkerInRedisAsync(string workerId, int maxParallelJobs = 5, string jobType = "TestJob", int? consumerMaxParallel = null)
     {
-        var workerService = _serviceProvider.GetRequiredService<IRedisWorkerService>();
+        var workerService = _serviceProvider.GetRequiredService<IWorkerStore>();
 
         var metadata = consumerMaxParallel.HasValue
             ? System.Text.Json.JsonSerializer.Serialize(new
@@ -955,7 +955,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         // Arrange
         await InitializeAsync();
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         var orphanJobId = Guid.CreateVersion7();
 
         // Add job to Redis but NOT to DB (simulates deleted job)
@@ -1001,7 +1001,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         // Register a worker with max 1 parallel job
         await SeedWorkerInRedisAsync("cap-worker", maxParallelJobs: 1);
 
-        var workerService = _serviceProvider.GetRequiredService<IRedisWorkerService>();
+        var workerService = _serviceProvider.GetRequiredService<IWorkerStore>();
 
         // Simulate the worker already running 1 job via heartbeat
         await workerService.UpdateHeartbeatAsync("cap-worker", "cap-worker-test-instance", currentJobs: 1);
@@ -1025,7 +1025,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         await dbContext.ScheduledJobs.AddAsync(job);
         await dbContext.SaveChangesAsync();
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -1058,7 +1058,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         // Register a worker with consumer-level capacity of 1 for TestJob
         await SeedWorkerInRedisAsync("cons-worker", maxParallelJobs: 10, jobType: "TestJob", consumerMaxParallel: 1);
 
-        var workerService = _serviceProvider.GetRequiredService<IRedisWorkerService>();
+        var workerService = _serviceProvider.GetRequiredService<IWorkerStore>();
 
         // Simulate the consumer already running 1 job
         await workerService.IncrementConsumerJobCountAsync("cons-worker", "TestJob");
@@ -1082,7 +1082,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         await dbContext.ScheduledJobs.AddAsync(job);
         await dbContext.SaveChangesAsync();
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -1131,7 +1131,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         await dbContext.ScheduledJobs.AddAsync(job);
         await dbContext.SaveChangesAsync();
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -1180,7 +1180,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         await dbContext.ScheduledJobs.AddAsync(job);
         await dbContext.SaveChangesAsync();
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -1233,7 +1233,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         await dbContext.ScheduledJobs.AddAsync(job);
         await dbContext.SaveChangesAsync();
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redisScheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redisScheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -1263,7 +1263,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         // Arrange
         await InitializeAsync();
 
-        var redisScheduler = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redisScheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
 
         // Create multiple orphan entries in Redis (not in DB)
         var staleIds = new List<Guid>();

@@ -1,12 +1,12 @@
-namespace Milvaion.Application.Interfaces.Redis;
+namespace Milvaion.Application.Interfaces.Coordination;
 
 /// <summary>
-/// Redis-based job scheduler using ZSET for time-ordered scheduling.
+/// Time-ordered schedule, job cache and running-job tracking shared by all instances.
 /// </summary>
-public interface IRedisSchedulerService
+public interface ISchedulerStore
 {
     /// <summary>
-    /// Adds a job to the scheduled jobs ZSET.
+    /// Adds a job to the schedule.
     /// </summary>
     /// <param name="jobId">Job identifier</param>
     /// <param name="executeAt">Scheduled execution time (score = Unix timestamp)</param>
@@ -27,7 +27,7 @@ public interface IRedisSchedulerService
     /// Gets jobs scheduled within a time range, ordered by execution time.
     /// </summary>
     /// <remarks>
-    /// The ZSET holds one entry per job - the next execution only - so this returns
+    /// The schedule holds one entry per job - the next execution only - so this returns
     /// each job at most once. It is the live schedule: the <c>ExecuteAt</c> column in
     /// the database is the originally configured start time and goes stale as soon as
     /// a recurring job runs for the first time.
@@ -40,7 +40,7 @@ public interface IRedisSchedulerService
     Task<List<KeyValuePair<Guid, DateTime>>> GetScheduledJobsInRangeAsync(DateTime from, DateTime? to = null, int limit = 100, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Removes a job from the scheduled jobs ZSET.
+    /// Removes a job from the schedule.
     /// </summary>
     /// <param name="jobId">Job identifier</param>
     /// <param name="cancellationToken">Cancellation token</param>
@@ -48,7 +48,7 @@ public interface IRedisSchedulerService
     Task<bool> RemoveFromScheduledSetAsync(Guid jobId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Removes multiple jobs from the scheduled jobs ZSET in bulk (pipeline).
+    /// Removes multiple jobs from the schedule in bulk.
     /// </summary>
     /// <param name="jobIds">Job identifiers to remove</param>
     /// <param name="cancellationToken">Cancellation token</param>
@@ -73,16 +73,16 @@ public interface IRedisSchedulerService
     Task<DateTime?> GetScheduledTimeAsync(Guid jobId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets scheduled execution times for multiple jobs in bulk using Redis pipeline.
-    /// Efficiently retrieves ExecuteAt values from ZSET in a single round-trip.
+    /// Gets scheduled execution times for multiple jobs in bulk.
+    /// Efficiently retrieves ExecuteAt values from the schedule in a single round-trip.
     /// </summary>
     /// <param name="jobIds">Job identifiers to retrieve ExecuteAt values for</param>
     /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>Dictionary mapping JobId to ExecuteAt timestamp (null if not found in ZSET)</returns>
+    /// <returns>Dictionary mapping JobId to ExecuteAt timestamp (null if not scheduled)</returns>
     Task<Dictionary<Guid, DateTime?>> GetScheduledTimesBulkAsync(IEnumerable<Guid> jobIds, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets the total count of scheduled jobs in Redis.
+    /// Gets the total count of scheduled jobs.
     /// </summary>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>Count of scheduled jobs</returns>
@@ -100,13 +100,13 @@ public interface IRedisSchedulerService
     /// <param name="nowUtc">Time of this poll.</param>
     /// <param name="gapThreshold">Smallest gap between polls that counts as an outage.</param>
     /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>The latest outage, or null when none has been recorded (or Redis is unavailable).</returns>
+    /// <returns>The latest outage, or null when none has been recorded (or the store is unavailable).</returns>
     Task<Milvaion.Application.Utils.Scheduling.DispatcherOutage> RecordDispatcherPollAsync(DateTime nowUtc, TimeSpan gapThreshold, CancellationToken cancellationToken = default);
 
     // ============ JOB CACHING METHODS ============
 
     /// <summary>
-    /// Caches a job's details in Redis Hash for fast retrieval.
+    /// Caches a job's details in a hash for fast retrieval.
     /// Key pattern: job:{jobId}
     /// </summary>
     /// <param name="job">Job to cache</param>
@@ -116,7 +116,7 @@ public interface IRedisSchedulerService
     Task<bool> CacheJobDetailsAsync(ScheduledJob job, TimeSpan? ttl = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets a single job's details from Redis cache.
+    /// Gets a single job's details from the cache.
     /// Returns null if not found in cache (cache miss).
     /// </summary>
     /// <param name="jobId">Job identifier</param>
@@ -125,7 +125,7 @@ public interface IRedisSchedulerService
     Task<ScheduledJob> GetCachedJobAsync(Guid jobId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets multiple jobs from Redis cache in bulk (optimized with pipeline).
+    /// Gets multiple jobs from the cache in bulk (optimized with pipeline).
     /// Returns dictionary with jobId as key. Missing jobs are not included.
     /// </summary>
     /// <param name="jobIds">List of job identifiers</param>
@@ -159,7 +159,7 @@ public interface IRedisSchedulerService
     Task<bool> UpdateCachedJobFieldsAsync(Guid jobId, Dictionary<string, object> fieldsToUpdate, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets the internal job ID for an external job ID from Redis cache.
+    /// Gets the internal job ID for an external job ID from the cache.
     /// Returns null if not found in cache.
     /// </summary>
     /// <param name="externalJobId">External job identifier (e.g., "DEFAULT.MyQuartzJob")</param>
@@ -177,7 +177,7 @@ public interface IRedisSchedulerService
     Task<Dictionary<string, Guid>> GetJobIdsByExternalIdsBulkAsync(IEnumerable<string> externalJobIds, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Sets the mapping from external job ID to internal job ID in Redis.
+    /// Sets the mapping from external job ID to internal job ID.
     /// Used when a new external job (Quartz/Hangfire) is registered.
     /// </summary>
     /// <param name="externalJobId">External job identifier (e.g., "Samples.SampleLogJob")</param>
@@ -195,8 +195,8 @@ public interface IRedisSchedulerService
     // ============ RUNNING JOB TRACKING ============
 
     /// <summary>
-    /// Atomically tries to mark a job as running in Redis (for ConcurrentExecutionPolicy check).
-    /// Uses Redis SET SADD which returns true only if the job was not already running.
+    /// Atomically tries to mark a job as running (for ConcurrentExecutionPolicy check).
+    /// Returns true only if the job was not already running.
     /// This prevents race conditions where multiple occurrences could be marked as running simultaneously.
     /// </summary>
     /// <param name="jobId">Job identifier</param>
@@ -206,7 +206,7 @@ public interface IRedisSchedulerService
     Task<bool> TryMarkJobAsRunningAsync(Guid jobId, Guid correlationId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Marks a job as running in Redis (for ConcurrentExecutionPolicy check).
+    /// Marks a job as running (for ConcurrentExecutionPolicy check).
     /// Uses a SET to track running job IDs.
     /// Note: This is non-atomic. Use TryMarkJobAsRunningAsync for atomic check-and-set.
     /// </summary>
@@ -216,12 +216,12 @@ public interface IRedisSchedulerService
     Task MarkJobAsRunningAsync(Guid jobId, Guid correlationId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Marks a job as completed/stopped in Redis.
+    /// Marks a job as completed/stopped.
     /// Removes from running jobs SET.
     /// </summary>
     /// <param name="jobId">Job identifier</param>
     /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>True if actually removed from Redis. False if circuit breaker fallback was used (Redis unavailable).</returns>
+    /// <returns>True if actually removed. False if the store is unavailable.</returns>
     Task<bool> MarkJobAsCompletedAsync(Guid jobId, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -234,7 +234,7 @@ public interface IRedisSchedulerService
 
     /// <summary>
     /// Gets all running job IDs from a given set of job IDs.
-    /// Optimized bulk check using Redis SET operations.
+    /// Optimized bulk check with set operations.
     /// </summary>
     /// <param name="jobIds">Job IDs to check</param>
     /// <param name="cancellationToken">Cancellation token</param>
@@ -242,7 +242,7 @@ public interface IRedisSchedulerService
     Task<HashSet<Guid>> GetRunningJobIdsAsync(IEnumerable<Guid> jobIds, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Marks all running jobs that are associated with the given worker as completed in Redis.
+    /// Marks all running jobs that are associated with the given worker as completed.
     /// This is used on worker shutdown to remove running flags for jobs that were owned by this worker.
     /// </summary>
     /// <param name="workerId">Worker identifier</param>

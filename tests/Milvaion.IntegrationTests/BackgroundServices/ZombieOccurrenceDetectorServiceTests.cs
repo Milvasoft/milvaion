@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Interfaces;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Models.Options;
 using Milvaion.Infrastructure.BackgroundServices;
 using Milvaion.Infrastructure.Telemetry;
@@ -585,9 +585,9 @@ public class ZombieOccurrenceDetectorServiceTests(ServicesWebApplicationFactory 
 
     private ZombieOccurrenceDetectorService CreateZombieDetectorService() => new(
             _serviceProvider,
-            _serviceProvider.GetRequiredService<IRedisSchedulerService>(),
-            _serviceProvider.GetRequiredService<IRedisWorkerService>(),
-            _serviceProvider.GetRequiredService<IRedisStatsService>(),
+            _serviceProvider.GetRequiredService<ISchedulerStore>(),
+            _serviceProvider.GetRequiredService<IWorkerStore>(),
+            _serviceProvider.GetRequiredService<IStatsStore>(),
             _serviceProvider.GetRequiredService<IAlertNotifier>(),
             Options.Create(new ZombieOccurrenceDetectorOptions
             {

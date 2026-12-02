@@ -1,5 +1,5 @@
 using Milvaion.Application.Dtos.DashboardDtos;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Microsoft.EntityFrameworkCore;
 using Milvasoft.Components.CQRS.Query;
 using Milvasoft.Components.Rest.MilvaResponse;
@@ -10,13 +10,13 @@ namespace Milvaion.Application.Features.Dashboard.GetDashboard;
 /// <summary>
 /// Handles the dashboard statistics query using Redis counters (real-time, no SQL!).
 /// </summary>
-public class GetDashboardQueryHandler(IRedisStatsService redisStatsService,
-                                      IRedisWorkerService redisWorkerService,
+public class GetDashboardQueryHandler(IStatsStore redisStatsService,
+                                      IWorkerStore redisWorkerService,
                                       IProjectContext projectContext = null,
                                       IMilvaionDbContextAccessor dbContextAccessor = null) : IInterceptable, IQueryHandler<GetDashboardQuery, DashboardDto>
 {
-    private readonly IRedisStatsService _redisStatsService = redisStatsService;
-    private readonly IRedisWorkerService _redisWorkerService = redisWorkerService;
+    private readonly IStatsStore _redisStatsService = redisStatsService;
+    private readonly IWorkerStore _redisWorkerService = redisWorkerService;
 
     /// <inheritdoc/>
     public async Task<Response<DashboardDto>> Handle(GetDashboardQuery request, CancellationToken cancellationToken)
@@ -84,7 +84,7 @@ public class GetDashboardQueryHandler(IRedisStatsService redisStatsService,
     }
 
     /// <summary>
-    /// The counters <see cref="IRedisStatsService.GetStatisticsAsync"/> returns, counted for the current project.
+    /// The counters <see cref="IStatsStore.GetStatisticsAsync"/> returns, counted for the current project.
     /// </summary>
     private async Task<Dictionary<string, long>> CountByStatusAsync(CancellationToken cancellationToken)
     {

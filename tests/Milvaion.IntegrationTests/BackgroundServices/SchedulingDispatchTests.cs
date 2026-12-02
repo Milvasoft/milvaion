@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.RabbitMQ;
-using Milvaion.Application.Interfaces.Redis;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Models.Options;
 using Milvaion.Domain;
 using Milvaion.Infrastructure.BackgroundServices;
@@ -29,10 +29,10 @@ public class SchedulingDispatchTests(ServicesWebApplicationFactory factory, ITes
 
     private JobDispatcherService CreateDispatcher() => new(
             _serviceProvider,
-            _serviceProvider.GetRequiredService<IRedisSchedulerService>(),
-            _serviceProvider.GetRequiredService<IRedisLockService>(),
-            _serviceProvider.GetRequiredService<IRedisWorkerService>(),
-            _serviceProvider.GetRequiredService<IRedisStatsService>(),
+            _serviceProvider.GetRequiredService<ISchedulerStore>(),
+            _serviceProvider.GetRequiredService<ILockService>(),
+            _serviceProvider.GetRequiredService<IWorkerStore>(),
+            _serviceProvider.GetRequiredService<IStatsStore>(),
             _serviceProvider.GetRequiredService<IRabbitMQPublisher>(),
             _serviceProvider.GetRequiredService<IAlertNotifier>(),
             Options.Create(new JobDispatcherOptions
@@ -76,7 +76,7 @@ public class SchedulingDispatchTests(ServicesWebApplicationFactory factory, ITes
         await dbContext.ScheduledJobs.AddAsync(job);
         await dbContext.SaveChangesAsync();
 
-        var redis = _serviceProvider.GetRequiredService<IRedisSchedulerService>();
+        var redis = _serviceProvider.GetRequiredService<ISchedulerStore>();
         await redis.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
         await redis.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
 
@@ -137,7 +137,7 @@ public class SchedulingDispatchTests(ServicesWebApplicationFactory factory, ITes
         logs.Should().Contain(l => l.Category == "Scheduler" && l.Message.Contains("excluded by calendar"));
 
         // The schedule jumped past the excluded day.
-        var next = await _serviceProvider.GetRequiredService<IRedisSchedulerService>().GetScheduledTimeAsync(job.Id);
+        var next = await _serviceProvider.GetRequiredService<ISchedulerStore>().GetScheduledTimeAsync(job.Id);
         next.Should().NotBeNull();
         DateOnly.FromDateTime(next.Value).Should().BeAfter(DateOnly.FromDateTime(due));
     }
@@ -171,7 +171,7 @@ public class SchedulingDispatchTests(ServicesWebApplicationFactory factory, ITes
         occurrences.Where(o => o.Status != JobOccurrenceStatus.Skipped)
                    .Should().NotContain(o => o.CreatedAt < MinuteFloor(now).AddMinutes(1), "Skip runs nothing for the missed runs");
 
-        var next = await _serviceProvider.GetRequiredService<IRedisSchedulerService>().GetScheduledTimeAsync(job.Id);
+        var next = await _serviceProvider.GetRequiredService<ISchedulerStore>().GetScheduledTimeAsync(job.Id);
         next.Should().BeAfter(now);
     }
 

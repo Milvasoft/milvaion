@@ -12,6 +12,8 @@ using Milvasoft.Milvaion.Sdk.Utils;
 using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
 using Milvasoft.Milvaion.Sdk.Worker.Core;
 using Milvasoft.Milvaion.Sdk.Worker.HealthChecks;
+using Milvasoft.Milvaion.Sdk.Worker.Http;
+using Milvasoft.Milvaion.Sdk.Utils.Kafka;
 using Milvasoft.Milvaion.Sdk.Worker.Kafka;
 using Milvasoft.Milvaion.Sdk.Worker.Options;
 using Milvasoft.Milvaion.Sdk.Worker.Persistence;
@@ -163,7 +165,7 @@ public static class WorkerServiceCollectionExtensions
             services.Configure<JobConsumerOptions>(jobConsumersSection);
 
         // Register Redis IConnectionMultiplexer for cancellation listener
-        if (!string.IsNullOrEmpty(workerOptions?.Redis?.ConnectionString))
+        if (UsesRedis(workerOptions))
         {
             services.AddSingleton<StackExchange.Redis.IConnectionMultiplexer>(sp =>
             {
@@ -226,6 +228,20 @@ public static class WorkerServiceCollectionExtensions
 
         // Register interface for ConnectionMonitor
         services.AddSingleton<IConnectionMonitor>(sp => sp.GetRequiredService<ConnectionMonitor>());
+
+        if (workerOptions?.Transport?.Type == MessageTransportType.Postgres)
+            throw new InvalidOperationException("Worker:Transport:Type cannot be Postgres. Workers do not connect to the API's database.");
+
+        if (workerOptions?.UsesHttp == true)
+        {
+            workerOptions.Http.Validate();
+
+            if (!requireJobConsumers)
+                throw new InvalidOperationException("External schedulers (Quartz, Hangfire) publish over RabbitMQ. Worker:Transport:Type cannot be Http.");
+
+            services.AddSingleton(sp => new WorkerGatewayClient(sp.GetRequiredService<IOptions<WorkerOptions>>().Value,
+                                                                sp.GetRequiredService<ILoggerFactory>().CreateMilvaLogger<WorkerGatewayClient>()));
+        }
 
         // Kafka producer and admin client, shared by the publishers and the job consumer
         if (workerOptions?.UsesKafka == true)
@@ -337,10 +353,12 @@ public static class WorkerServiceCollectionExtensions
         var healthChecks = services.AddHealthChecks();
 
         // The Redis check needs the multiplexer, which is only registered when Redis is configured
-        if (!string.IsNullOrEmpty(workerOptions.Redis?.ConnectionString))
+        if (UsesRedis(workerOptions))
             healthChecks.AddCheck<RedisHealthCheck>("Redis", tags: ["redis", "cache"]);
 
-        if (workerOptions.UsesKafka)
+        if (workerOptions.UsesHttp)
+            healthChecks.AddCheck<HttpGatewayHealthCheck>("WorkerGateway", tags: ["http", "messaging"]);
+        else if (workerOptions.UsesKafka)
             healthChecks.AddCheck<KafkaHealthCheck>("Kafka", tags: ["kafka", "messaging"]);
         else
             healthChecks.AddCheck<RabbitMQHealthCheck>("RabbitMQ", tags: ["rabbitmq", "messaging"]);
@@ -468,6 +486,18 @@ public static class WorkerServiceCollectionExtensions
 
         var transportOptions = configuration.GetSection(WorkerOptions.SectionKey).Get<WorkerOptions>();
         var usesKafka = transportOptions?.UsesKafka == true;
+        var usesHttp = transportOptions?.UsesHttp == true;
+
+        // HTTP: one consumer that leases jobs of every type
+        if (usesHttp)
+        {
+            services.AddSingleton<IHostedService>(sp => new HttpJobConsumer(sp,
+                                                                            sp.GetRequiredService<IOptions<WorkerOptions>>(),
+                                                                            sp.GetRequiredService<IOptions<JobConsumerOptions>>(),
+                                                                            sp.GetRequiredService<ILoggerFactory>().CreateMilvaLogger<IMilvaLogger>(),
+                                                                            sp.GetRequiredService<WorkerGatewayClient>(),
+                                                                            sp.GetService<OutboxService>()));
+        }
 
         // Kafka: one consumer for the worker's topic, which carries every job type of the worker
         if (usesKafka)
@@ -481,7 +511,7 @@ public static class WorkerServiceCollectionExtensions
         }
 
         // Register dedicated consumers for each job (RabbitMQ: one queue per job type)
-        foreach (var (jobName, config) in usesKafka ? [] : jobConfigs)
+        foreach (var (jobName, config) in usesKafka || usesHttp ? [] : jobConfigs)
         {
             // Capture variables for closure
             var capturedJobName = jobName;
@@ -541,13 +571,22 @@ public static class WorkerServiceCollectionExtensions
                 return new WorkerListenerPublisher(baseOptions, logger, sp, jobConfigs);
             });
 
-            // Cancellation arrives over Redis Pub/Sub, so without Redis there is nothing to listen to
-            if (!string.IsNullOrEmpty(workerOptions?.Redis?.ConnectionString))
+            // Over HTTP the gateway reports cancellations. Otherwise they arrive over Redis Pub/Sub, so without Redis there is nothing to listen to
+            if (usesHttp)
+            {
+                services.AddHostedService(sp => new HttpCancellationListenerService(sp.GetRequiredService<WorkerGatewayClient>(),
+                                                                                    sp.GetRequiredService<ILoggerFactory>().CreateMilvaLogger<HttpCancellationListenerService>()));
+            }
+            else if (UsesRedis(workerOptions))
                 services.AddHostedService<CancellationListenerService>();
         }
 
         return services;
     }
+
+    // HTTP workers may carry the Redis settings of a default configuration file, but do not use them.
+    private static bool UsesRedis(WorkerOptions workerOptions)
+        => workerOptions?.UsesHttp != true && !string.IsNullOrEmpty(workerOptions?.Redis?.ConnectionString);
 
     /// <summary>
     /// Finds the job implementations in the entry assembly, keyed by the short name jobs are dispatched by.
