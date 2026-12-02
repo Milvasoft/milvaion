@@ -40,11 +40,15 @@
 		<PackageTags>schedule,recurring,worker,distributed</PackageTags>
 		<PackageIcon>logo.png</PackageIcon>
 		<PackageReadmeFile>packagereadme.md</PackageReadmeFile>
-		<PackageLicenseExpression>MIT</PackageLicenseExpression>
+		<PackageLicenseFile>LICENSE</PackageLicenseFile>
 	</PropertyGroup>
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="Milvaion.UnitTests" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="..\..\..\LICENSE" Pack="true" PackagePath="\" Visible="false" />
 	</ItemGroup>
 
 </Project>
