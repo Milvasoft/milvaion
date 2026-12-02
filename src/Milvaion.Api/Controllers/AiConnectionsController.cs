@@ -28,14 +28,22 @@ public class AiConnectionsController(IMediator mediator) : ControllerBase
     public Task<ListResponse<AiConnectionListDto>> GetAiConnectionsAsync(GetAiConnectionListQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
-    /// Creates an AI connection in the current project.
+    /// What the caller may change on the connections page.
+    /// </summary>
+    [Auth(PermissionCatalog.AiConnectionManagement.List)]
+    [HttpGet("settings")]
+    public Task<Response<AiConnectionSettingsDto>> GetAiConnectionSettingsAsync(CancellationToken cancellation) => _mediator.Send(new GetAiConnectionSettingsQuery(), cancellation);
+
+    /// <summary>
+    /// Creates an AI connection in the current project. Needs the SecretManagement.Update permission too.
     /// </summary>
     [Auth(PermissionCatalog.AiConnectionManagement.Create)]
     [HttpPost("connection")]
     public Task<Response<Guid>> AddAiConnectionAsync(CreateAiConnectionCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
-    /// Replaces the settings of an AI connection. The name cannot change.
+    /// Replaces the settings of an AI connection. The name cannot change. Changing the provider, base URL or
+    /// secret needs the SecretManagement.Update permission too.
     /// </summary>
     [Auth(PermissionCatalog.AiConnectionManagement.Update)]
     [HttpPut("connection")]

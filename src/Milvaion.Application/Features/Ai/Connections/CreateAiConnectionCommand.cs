@@ -1,4 +1,5 @@
 using FluentValidation;
+using Microsoft.AspNetCore.Http;
 using Milvaion.Application.Features.Secrets;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
@@ -8,7 +9,7 @@ using Milvasoft.Interception.Interceptors.Logging;
 namespace Milvaion.Application.Features.Ai.Connections;
 
 /// <summary>
-/// Creates an AI connection in the current project.
+/// Creates an AI connection in the current project. Needs <see cref="AiConnectionSecretAccess.RequiredPermission"/> too.
 /// </summary>
 public record CreateAiConnectionCommand : AiConnectionFields, ICommand<Guid>
 {
@@ -34,11 +35,15 @@ public sealed class CreateAiConnectionCommandValidator : AiConnectionFieldsValid
 [UserActivityTrack(UserActivity.CreateAiConnection)]
 public record CreateAiConnectionCommandHandler(IMilvaionRepositoryBase<AiConnection> ConnectionRepository,
                                                IMilvaionRepositoryBase<ProjectSecret> SecretRepository,
-                                               IProjectContext ProjectContext) : IInterceptable, ICommandHandler<CreateAiConnectionCommand, Guid>
+                                               IProjectContext ProjectContext,
+                                               IHttpContextAccessor HttpContextAccessor) : IInterceptable, ICommandHandler<CreateAiConnectionCommand, Guid>
 {
     /// <inheritdoc/>
     public async Task<Response<Guid>> Handle(CreateAiConnectionCommand request, CancellationToken cancellationToken)
     {
+        if (!HttpContextAccessor.CanChooseSecretTarget())
+            return Response<Guid>.Error(default, AiConnectionSecretAccess.MissingPermissionMessage);
+
         if (ProjectContext?.Kind != ProjectScopeKind.Resolved)
             return Response<Guid>.Error(default, "Select a project before creating an AI connection.");
 

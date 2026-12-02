@@ -38,6 +38,13 @@ public abstract record AiConnectionFields
     internal string NormalizedSecretName => NullIfBlank(SecretName)?.ToLowerInvariant();
 
     /// <summary>
+    /// Whether these fields send another secret than <paramref name="connection"/> does, or send it elsewhere.
+    /// </summary>
+    public bool ChangesSecretTarget(AiConnection connection) => Provider != connection.Provider
+                                                                || NullIfBlank(BaseUrl) != NullIfBlank(connection.BaseUrl)
+                                                                || NormalizedSecretName != NullIfBlank(connection.SecretName)?.ToLowerInvariant();
+
+    /// <summary>
     /// Writes the fields to <paramref name="connection"/>.
     /// </summary>
     public void ApplyTo(AiConnection connection)

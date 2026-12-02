@@ -39,6 +39,7 @@ const toNumber = (text) => (text === '' || text === null ? null : Number(text))
 function AiConnectionList() {
   const [connections, setConnections] = useState([])
   const [secretNames, setSecretNames] = useState(null)
+  const [canChooseSecretTarget, setCanChooseSecretTarget] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
@@ -57,6 +58,12 @@ function AiConnectionList() {
     const timer = setTimeout(() => setDebouncedSearchTerm(searchTerm), 400)
     return () => clearTimeout(timer)
   }, [searchTerm])
+
+  useEffect(() => {
+    aiConnectionService.getSettings()
+      .then(response => setCanChooseSecretTarget((response?.data || response)?.canChooseSecretTarget === true))
+      .catch(() => setCanChooseSecretTarget(false))
+  }, [])
 
   const loadConnections = useCallback(async (showLoading = false) => {
     try {
@@ -225,10 +232,12 @@ function AiConnectionList() {
           <span>AI Connections</span>
           <span>({connections.length})</span>
         </h1>
-        <button className="create-btn" onClick={openCreate}>
-          <Icon name="add" size={18} />
-          <span>Create Connection</span>
-        </button>
+        {canChooseSecretTarget && (
+          <button className="create-btn" onClick={openCreate}>
+            <Icon name="add" size={18} />
+            <span>Create Connection</span>
+          </button>
+        )}
       </div>
 
       <div className="secret-banner">
@@ -246,7 +255,7 @@ function AiConnectionList() {
           </div>
           <h3>No AI Connections Yet</h3>
           <p>Store the provider&apos;s key on the Secrets page, then create a connection that uses it.</p>
-          <button className="empty-action-btn" onClick={openCreate}>Create Your First Connection</button>
+          {canChooseSecretTarget && <button className="empty-action-btn" onClick={openCreate}>Create Your First Connection</button>}
         </div>
       ) : (
         <div className="mv-table-card">
@@ -336,12 +345,14 @@ function AiConnectionList() {
                   <span className="field-hint">{editing ? 'The name cannot change, since jobs refer to it.' : 'Jobs use it by this name. Names are not case-sensitive.'}</span>
                 </div>
 
-                <div className="form-group">
-                  <label htmlFor="aiProvider">Provider *</label>
-                  <Select id="aiProvider" className="form-input" value={formData.provider} onChange={(e) => setField('provider', Number(e.target.value))}>
-                    {PROVIDERS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
-                  </Select>
-                </div>
+                {canChooseSecretTarget && (
+                  <div className="form-group">
+                    <label htmlFor="aiProvider">Provider *</label>
+                    <Select id="aiProvider" className="form-input" value={formData.provider} onChange={(e) => setField('provider', Number(e.target.value))}>
+                      {PROVIDERS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+                    </Select>
+                  </div>
+                )}
               </div>
 
               <div className="form-group">
@@ -349,24 +360,32 @@ function AiConnectionList() {
                 <input id="aiDescription" type="text" className="form-input" value={formData.description} onChange={(e) => setField('description', e.target.value)} placeholder="What is this connection for?" />
               </div>
 
-              <div className="form-group">
-                <label htmlFor="aiSecret">API key secret {!isCompatible && '*'}</label>
-                {secretOptions ? (
-                  <Select id="aiSecret" className="form-input" value={formData.secretName} onChange={(e) => setField('secretName', e.target.value)}>
-                    <option value="">{isCompatible ? 'No key' : 'Choose a secret'}</option>
-                    {secretOptions.map(name => <option key={name} value={name}>{name}</option>)}
-                  </Select>
-                ) : (
-                  <input id="aiSecret" type="text" className="form-input" value={formData.secretName} onChange={(e) => setField('secretName', e.target.value)} placeholder="Name of the secret" autoComplete="off" spellCheck={false} />
-                )}
-                <span className="field-hint">The name of a secret of this project, not the key itself. Add the key on the Secrets page first.</span>
-              </div>
+              {canChooseSecretTarget && (
+                <>
+                  <div className="form-group">
+                    <label htmlFor="aiSecret">API key secret {!isCompatible && '*'}</label>
+                    {secretOptions ? (
+                      <Select id="aiSecret" className="form-input" value={formData.secretName} onChange={(e) => setField('secretName', e.target.value)}>
+                        <option value="">{isCompatible ? 'No key' : 'Choose a secret'}</option>
+                        {secretOptions.map(name => <option key={name} value={name}>{name}</option>)}
+                      </Select>
+                    ) : (
+                      <input id="aiSecret" type="text" className="form-input" value={formData.secretName} onChange={(e) => setField('secretName', e.target.value)} placeholder="Name of the secret" autoComplete="off" spellCheck={false} />
+                    )}
+                    <span className="field-hint">The name of a secret of this project, not the key itself. Add the key on the Secrets page first.</span>
+                  </div>
 
-              <div className="form-group">
-                <label htmlFor="aiBaseUrl">Base URL {isCompatible && '*'}</label>
-                <input id="aiBaseUrl" type="text" className="form-input" value={formData.baseUrl} onChange={(e) => setField('baseUrl', e.target.value)} placeholder={isCompatible ? 'http://ollama:11434/v1' : "Empty uses the provider's own address"} autoComplete="off" spellCheck={false} />
-                <span className="field-hint">The API key is sent to this address.</span>
-              </div>
+                  <div className="form-group">
+                    <label htmlFor="aiBaseUrl">Base URL {isCompatible && '*'}</label>
+                    <input id="aiBaseUrl" type="text" className="form-input" value={formData.baseUrl} onChange={(e) => setField('baseUrl', e.target.value)} placeholder={isCompatible ? 'http://ollama:11434/v1' : "Empty uses the provider's own address"} autoComplete="off" spellCheck={false} />
+                    <span className="field-hint">The API key is sent to this address.</span>
+                  </div>
+                </>
+              )}
+
+              {!canChooseSecretTarget && (
+                <span className="field-hint">Changing the provider, base URL or secret needs the <code>SecretManagement.Update</code> permission.</span>
+              )}
 
               <div className="form-group">
                 <label htmlFor="aiDefaultModel">Default model *</label>

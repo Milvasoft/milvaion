@@ -62,6 +62,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         PermissionCatalog.ExclusionCalendarManagement.Create,
         PermissionCatalog.SecretManagement.List,
         PermissionCatalog.SecretManagement.Create,
+        PermissionCatalog.SecretManagement.Update,
         PermissionCatalog.ApiKeyManagement.List,
         PermissionCatalog.ApiKeyManagement.Detail,
         PermissionCatalog.ApiKeyManagement.Create,
@@ -344,7 +345,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         {
             var ok = await (await bob.PostAsJsonAsync($"{_baseUrl}/aiconnections/connection/test", new { ConnectionId = id })).Content.ReadAsStringAsync();
 
-            JsonDocument.Parse(ok).RootElement.GetProperty("data").GetProperty("succeeded").GetBoolean().Should().BeTrue(ok);
+            GetProperty(GetProperty(JsonDocument.Parse(ok).RootElement, "data"), "succeeded").GetBoolean().Should().BeTrue(ok);
             ok.Should().NotContain(key);
             _factory.AiClient.Calls.Should().ContainSingle(c => c.Connection.ApiKey == key);
 
@@ -352,13 +353,66 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
             var failed = await (await bob.PostAsJsonAsync($"{_baseUrl}/aiconnections/connection/test", new { ConnectionId = id })).Content.ReadAsStringAsync();
 
-            JsonDocument.Parse(failed).RootElement.GetProperty("data").GetProperty("succeeded").GetBoolean().Should().BeFalse();
+            GetProperty(GetProperty(JsonDocument.Parse(failed).RootElement, "data"), "succeeded").GetBoolean().Should().BeFalse();
             failed.Should().Contain("invalid key").And.NotContain(key);
         }
         finally
         {
             _factory.AiClient.Answer = answer;
         }
+    }
+
+    [Fact]
+    public async Task AiConnection_WithoutTheSecretPermission_CannotBeCreatedRepointedOrGivenAnotherSecret()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        const string key = "beta-ai-key-77aa";
+
+        (await IsSuccessAsync(await bob.PostAsJsonAsync($"{_baseUrl}/secrets/secret", new { Name = "guarded-key", Value = key }))).Should().BeTrue();
+        (await IsSuccessAsync(await bob.PostAsJsonAsync($"{_baseUrl}/secrets/secret", new { Name = "other-key", Value = "other-value-77aa" }))).Should().BeTrue();
+
+        var created = await bob.PostAsJsonAsync($"{_baseUrl}/aiconnections/connection", new { Name = "guarded", Provider = 0, DefaultModel = "test-model", SecretName = "guarded-key", IsEnabled = true });
+        (await IsSuccessAsync(created)).Should().BeTrue(await created.Content.ReadAsStringAsync());
+
+        var id = (await GetDbContext().AiConnections.SingleAsync(c => c.Name == "guarded")).Id;
+
+        await SeedConnectionManagerInBetaAsync("carol");
+        var carol = await LoginInProjectAsync("carol", _betaSlug);
+
+        object Update(int provider = 0, string baseUrl = null, string secretName = "guarded-key", string model = "test-model") => new { Id = id, Provider = provider, BaseUrl = baseUrl, DefaultModel = model, SecretName = secretName, IsEnabled = true };
+
+        var refused = new[]
+        {
+            await carol.PutAsJsonAsync($"{_baseUrl}/aiconnections/connection", Update(baseUrl: "http://elsewhere.test")),
+            await carol.PutAsJsonAsync($"{_baseUrl}/aiconnections/connection", Update(secretName: "other-key")),
+            await carol.PutAsJsonAsync($"{_baseUrl}/aiconnections/connection", Update(secretName: "no-such-secret")),
+            await carol.PutAsJsonAsync($"{_baseUrl}/aiconnections/connection", Update(provider: 1)),
+            await carol.PostAsJsonAsync($"{_baseUrl}/aiconnections/connection", new { Name = "carols", Provider = 0, DefaultModel = "x", SecretName = "guarded-key", BaseUrl = "http://elsewhere.test" }),
+        };
+
+        foreach (var response in refused)
+        {
+            (await IsSuccessAsync(response)).Should().BeFalse();
+            (await response.Content.ReadAsStringAsync()).Should().Contain(PermissionCatalog.SecretManagement.Update);
+        }
+
+        var row = await GetDbContext().AiConnections.SingleAsync(c => c.Id == id);
+        row.BaseUrl.Should().BeNull();
+        row.SecretName.Should().Be("guarded-key");
+        row.Provider.Should().Be(AiConnectionProvider.Anthropic);
+        (await GetDbContext().AiConnections.AnyAsync(c => c.Name == "carols")).Should().BeFalse();
+
+        // Other fields and the test of the stored connection need no secret permission.
+        (await IsSuccessAsync(await carol.PutAsJsonAsync($"{_baseUrl}/aiconnections/connection", Update(model: "new-model")))).Should().BeTrue();
+        (await GetDbContext().AiConnections.SingleAsync(c => c.Id == id)).DefaultModel.Should().Be("new-model");
+        (await IsSuccessAsync(await carol.PostAsJsonAsync($"{_baseUrl}/aiconnections/connection/test", new { ConnectionId = id }))).Should().BeTrue();
+        _factory.AiClient.Calls.Should().ContainSingle(c => c.Connection.ApiKey == key && c.Connection.BaseUrl == null);
+
+        GetProperty(GetProperty(JsonDocument.Parse(await carol.GetStringAsync($"{_baseUrl}/aiconnections/settings")).RootElement, "data"), "canChooseSecretTarget").GetBoolean().Should().BeFalse();
+        GetProperty(GetProperty(JsonDocument.Parse(await bob.GetStringAsync($"{_baseUrl}/aiconnections/settings")).RootElement, "data"), "canChooseSecretTarget").GetBoolean().Should().BeTrue();
+
+        // The holder of both permissions can repoint it.
+        (await IsSuccessAsync(await bob.PutAsJsonAsync($"{_baseUrl}/aiconnections/connection", Update(baseUrl: "http://ollama.test:11434/v1", secretName: "other-key")))).Should().BeTrue();
     }
 
     [Fact]
@@ -480,6 +534,50 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         client.DefaultRequestHeaders.Add(ProjectResolution.HeaderName, projectSlug);
 
         return client;
+    }
+
+    /// <summary>
+    /// A member of beta with the AI connection permissions and nothing else.
+    /// </summary>
+    private async Task SeedConnectionManagerInBetaAsync(string userName)
+    {
+        var db = GetDbContext();
+
+        // Permission ids as seeded by SeedCallersAsync.
+        var permissionIds = _readPermissions.Select((permission, index) => (permission, id: 300 + index))
+                                            .Where(p => p.permission.StartsWith(nameof(PermissionCatalog.AiConnectionManagement)))
+                                            .Select(p => p.id);
+
+        var role = new Role
+        {
+            Name = "Beta Connection Manager",
+            Scope = RoleScope.Project,
+            CreationDate = DateTime.UtcNow,
+            CreatorUserName = GlobalConstant.SystemUsername,
+            RolePermissionRelations = [.. permissionIds.Select(id => new RolePermissionRelation { PermissionId = id })]
+        };
+
+        var user = new User
+        {
+            UserName = userName,
+            NormalizedUserName = userName.ToUpperInvariant(),
+            Email = $"{userName}@milvasoft.com",
+            NormalizedEmail = $"{userName}@milvasoft.com".ToUpperInvariant(),
+            Name = userName,
+            Surname = "User",
+            CreationDate = DateTime.UtcNow,
+            CreatorUserName = GlobalConstant.SystemUsername,
+            EmailConfirmed = true
+        };
+
+        _serviceProvider.GetRequiredService<IMilvaUserManager<User, int>>().SetPasswordHash(user, "defaultpass");
+
+        db.Roles.Add(role);
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+
+        db.ProjectMemberships.Add(new ProjectMembership { ProjectId = _beta.ProjectId, UserId = user.Id, RoleId = role.Id, CreationDate = DateTime.UtcNow });
+        await db.SaveChangesAsync();
     }
 
     private async Task<string> CreateApiKeyInBetaAsync()

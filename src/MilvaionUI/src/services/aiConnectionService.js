@@ -15,6 +15,11 @@ export const aiConnectionService = {
     return api.patch('/aiconnections', requestBody)
   },
 
+  // Whether the user may create connections and change their provider, base URL and secret.
+  getSettings: async () => {
+    return api.get('/aiconnections/settings')
+  },
+
   create: async (connection) => {
     return api.post('/aiconnections/connection', connection)
   },

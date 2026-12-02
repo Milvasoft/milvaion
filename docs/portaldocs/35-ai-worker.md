@@ -33,9 +33,9 @@ The **AI Connections** page of the dashboard keeps the providers of a project. J
 - **Test** sends one short prompt to the provider, which may charge for it. Nothing else on the page calls the provider.
 - **Disabled** connections are refused: a job that names one fails before it is sent.
 - **Fallback.** When the project has no connection with that name, the worker uses its own `AiConfig:Providers` entry of that name, and fails the job when it has none. `connection` wins over `configName`.
-- **Permissions:** `AiConnectionManagement.List`, `.Create`, `.Update` (also needed to test) and `.Delete`. The key is sent to the connection's base URL, so whoever can create or change a connection can send any secret of the project to an address they choose. Grant these as carefully as `SecretManagement`.
+- **Permissions:** `AiConnectionManagement.List`, `.Create`, `.Update` (also needed to test a saved connection) and `.Delete`. A connection sends a secret to its provider or base URL, so creating one, or changing its provider, base URL or secret, also needs `SecretManagement.Update`. Without it the other fields can still be changed and the page hides those three. Only saved connections can be tested.
 
-Only the job named `AiPromptJob` is given connection settings. An AI worker older than 2.0 ignores `connection` and uses its default configuration, so update the worker first.
+Only the job named `AiPromptJob` is given connection settings. Connections work with AI Worker 2.0.0 and later; earlier versions ignore `connection` and use their default configuration, so update the worker first.
 
 ## Worker Configuration
 

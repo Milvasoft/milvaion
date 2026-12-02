@@ -1,4 +1,5 @@
 using FluentValidation;
+using Microsoft.AspNetCore.Http;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
@@ -7,7 +8,8 @@ using Milvasoft.Interception.Interceptors.Logging;
 namespace Milvaion.Application.Features.Ai.Connections;
 
 /// <summary>
-/// Replaces the settings of an AI connection. The name cannot change: jobs refer to it.
+/// Replaces the settings of an AI connection. The name cannot change: jobs refer to it. Changing the
+/// provider, base URL or secret needs <see cref="AiConnectionSecretAccess.RequiredPermission"/> too.
 /// </summary>
 public record UpdateAiConnectionCommand : AiConnectionFields, ICommand<Guid>
 {
@@ -30,7 +32,8 @@ public sealed class UpdateAiConnectionCommandValidator : AiConnectionFieldsValid
 [Log]
 [UserActivityTrack(UserActivity.UpdateAiConnection)]
 public record UpdateAiConnectionCommandHandler(IMilvaionRepositoryBase<AiConnection> ConnectionRepository,
-                                               IMilvaionRepositoryBase<ProjectSecret> SecretRepository) : IInterceptable, ICommandHandler<UpdateAiConnectionCommand, Guid>
+                                               IMilvaionRepositoryBase<ProjectSecret> SecretRepository,
+                                               IHttpContextAccessor HttpContextAccessor) : IInterceptable, ICommandHandler<UpdateAiConnectionCommand, Guid>
 {
     /// <inheritdoc/>
     public async Task<Response<Guid>> Handle(UpdateAiConnectionCommand request, CancellationToken cancellationToken)
@@ -39,6 +42,10 @@ public record UpdateAiConnectionCommandHandler(IMilvaionRepositoryBase<AiConnect
 
         if (connection is null)
             return Response<Guid>.Error(request.Id, "AI connection not found.");
+
+        // Before anything else, so the answer does not tell which secrets exist.
+        if (request.ChangesSecretTarget(connection) && !HttpContextAccessor.CanChooseSecretTarget())
+            return Response<Guid>.Error(request.Id, AiConnectionSecretAccess.MissingPermissionMessage);
 
         if (!await SecretRepository.HasSecretAsync(request.NormalizedSecretName, cancellationToken))
             return Response<Guid>.Error(request.Id, $"This project has no secret named '{request.NormalizedSecretName}'. Create it on the Secrets page first.");

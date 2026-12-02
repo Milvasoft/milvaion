@@ -88,6 +88,17 @@ public class AiConnectionListDto : MilvaionBaseDto<Guid>
 }
 
 /// <summary>
+/// What the caller may change on the connections page.
+/// </summary>
+public class AiConnectionSettingsDto
+{
+    /// <summary>
+    /// Whether the caller may create connections and change their provider, base URL and secret.
+    /// </summary>
+    public bool CanChooseSecretTarget { get; set; }
+}
+
+/// <summary>
 /// Outcome of a connection test.
 /// </summary>
 public class AiConnectionTestResultDto
