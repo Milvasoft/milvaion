@@ -61,6 +61,11 @@ public class WorkflowRunListDto : MilvaionBaseDto<Guid>
     public DateTime CreatedAt { get; set; }
 
     /// <summary>
+    /// The run this one repeats.
+    /// </summary>
+    public Guid? RerunOfRunId { get; set; }
+
+    /// <summary>
     /// Projection expression.
     /// </summary>
     [JsonIgnore]
@@ -78,5 +83,6 @@ public class WorkflowRunListDto : MilvaionBaseDto<Guid>
         TriggerReason = r.TriggerReason,
         ScheduledAt = r.ScheduledAt,
         CreatedAt = r.CreatedAt,
+        RerunOfRunId = r.RerunOfRunId,
     };
 }

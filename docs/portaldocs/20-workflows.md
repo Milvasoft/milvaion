@@ -385,6 +385,19 @@ The response carries the run id and `scheduledAt`. Until its time the run stays 
 
 `executeAt` more than 5 minutes in the past is rejected. Over MCP, `trigger_workflow` takes `executeAt` and `stepJobData`, and `reschedule_workflow_run` moves a scheduled run.
 
+### Rerun
+
+`POST /api/v1/workflows/runs/rerun` (Trigger permission; MCP tool `rerun_workflow_run`) runs a finished run again as a new run with the same input and `stepJobData`.
+
+| Field | Meaning |
+|-------|---------|
+| `runId` | The finished run. |
+| `fromStepId` | Step to start again from. Completed and skipped steps keep their result unless they depend on this step or on one that did not complete. Without it every step runs. |
+| `useOriginalVersion` | `true` uses the workflow version of the run, `false` the published one. Default: `true` with `fromStepId`, otherwise `false`. |
+| `reason` | Trigger reason. |
+
+Kept steps are copied into the new run with their times, so a Delay after a kept step may already be over. Their `reusedFromOccurrenceId` is the occurrence that ran; the new run's `rerunOfRunId` is the run it repeats. The workflow must be active, the input must match the schema of the version that is used, and the overlap policy applies.
+
 ### Cron Schedule
 
 Set a **Cron Expression** on the workflow. The engine automatically triggers the workflow when the cron schedule fires:

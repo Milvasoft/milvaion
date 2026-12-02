@@ -46,55 +46,20 @@ public record TriggerWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wo
         if (inputErrors.Count > 0)
             return Response<TriggerWorkflowResponse>.Error(default, $"The input is not valid. {string.Join(' ', inputErrors)}");
 
-        var correlationId = Guid.CreateVersion7();
         var now = DateTime.UtcNow;
 
         // A time that has already passed (within the validator's slack) just means "now".
         DateTime? scheduledAt = request.ExecuteAt.HasValue && request.ExecuteAt.Value.ToUniversalTime() > now ? request.ExecuteAt.Value.ToUniversalTime() : null;
 
         // Tells the caller right away. The engine decides again when the run is due.
-        if (workflow.OverlapPolicy == WorkflowOverlapPolicy.Skip && scheduledAt == null && !request.FromSchedule)
-        {
-            var active = await _runRepository.GetCountAsync(r => r.WorkflowId == workflow.Id && (r.Status == WorkflowStatus.Running || (r.Status == WorkflowStatus.Pending && (r.ScheduledAt == null || r.ScheduledAt <= now))), cancellationToken: cancellationToken);
+        if (scheduledAt == null && !request.FromSchedule && await _runRepository.CheckOverlapAsync(workflow, now, cancellationToken) is { } overlap)
+            return Response<TriggerWorkflowResponse>.Error(default, overlap);
 
-            if (active >= WorkflowOverlap.GetLimit(workflow))
-                return Response<TriggerWorkflowResponse>.Error(default, $"The workflow already has {active} active run(s), and its overlap policy is Skip.");
-        }
+        var workflowRun = WorkflowRunFactory.Create(workflow, workflow.Definition, workflow.Version, request.Reason ?? "Manual trigger", now);
 
-        // The run and its step occurrences copy the workflow's project, so a cron trigger from the engine lands there too.
-        var workflowRun = new WorkflowRun
-        {
-            Id = Guid.CreateVersion7(),
-            ProjectId = workflow.ProjectId,
-            WorkflowId = workflow.Id,
-            WorkflowVersion = workflow.Version,
-            CorrelationId = correlationId,
-            Status = WorkflowStatus.Pending,
-            TriggerReason = request.Reason ?? "Manual trigger",
-            StepJobData = request.StepJobData,
-            Input = request.Input?.ToJsonString(),
-            ScheduledAt = scheduledAt,
-            CreatedAt = now,
-        };
-
-        // Pre-create one JobOccurrence per task step in Pending state.
-        // Virtual nodes (Condition, Merge, Trigger) are handled in-memory by WorkflowEngineService.
-        // WorkflowEngineService picks these up and dispatches them when dependencies are satisfied.
-        foreach (var step in steps.Where(s => s.NodeType == WorkflowNodeType.Task).OrderBy(s => s.Order))
-        {
-            workflowRun.StepOccurrences.Add(new JobOccurrence
-            {
-                Id = Guid.CreateVersion7(),
-                ProjectId = workflow.ProjectId,
-                WorkflowRunId = workflowRun.Id,
-                WorkflowStepId = step.Id,
-                JobId = step.JobId!.Value,
-                CorrelationId = correlationId,
-                StepStatus = WorkflowStepStatus.Pending,
-                Status = JobOccurrenceStatus.Queued,
-                CreatedAt = now,
-            });
-        }
+        workflowRun.StepJobData = request.StepJobData;
+        workflowRun.Input = request.Input?.ToJsonString();
+        workflowRun.ScheduledAt = scheduledAt;
 
         await _runRepository.AddAsync(workflowRun, cancellationToken: cancellationToken);
 

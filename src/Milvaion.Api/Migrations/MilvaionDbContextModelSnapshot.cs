@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202220444_AddWorkflowDraft";
+    public override string LastMigrationId => "20261202220943_AddWorkflowRerun";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1262,6 +1262,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("RetryAfter")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<Guid?>("ReusedFromOccurrenceId")
+                    .HasColumnType("uuid");
+
                 b.Property<DateTime?>("StartTime")
                     .HasColumnType("timestamp with time zone");
 
@@ -1638,6 +1641,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("ProjectId")
                     .HasColumnType("integer");
+
+                b.Property<Guid?>("RerunOfRunId")
+                    .HasColumnType("uuid");
 
                 b.Property<DateTime?>("ScheduledAt")
                     .HasColumnType("timestamp with time zone");

@@ -13,6 +13,7 @@ using Milvaion.Application.Features.Workflows.GetWorkflowRunDetail;
 using Milvaion.Application.Features.Workflows.GetWorkflowRunList;
 using Milvaion.Application.Features.Workflows.PreviewExpression;
 using Milvaion.Application.Features.Workflows.PublishWorkflow;
+using Milvaion.Application.Features.Workflows.RerunWorkflow;
 using Milvaion.Application.Features.Workflows.RestoreWorkflow;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
 using Milvaion.Application.Features.Workflows.UpdateWorkflow;
@@ -116,6 +117,13 @@ public class WorkflowsController(IMediator mediator) : ControllerBase
     [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
     [HttpPut("workflow/run/schedule")]
     public Task<Response<DateTime>> RescheduleWorkflowRunAsync(RescheduleWorkflowRunCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Runs a finished run again with the same input, from the start or from a step.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
+    [HttpPost("runs/rerun")]
+    public Task<Response<TriggerWorkflowResponse>> RerunWorkflowAsync(RerunWorkflowCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
     /// Gets workflow runs with optional workflow filter.

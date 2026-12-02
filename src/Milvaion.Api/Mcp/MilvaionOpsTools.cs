@@ -4,6 +4,7 @@ using Milvaion.Application.Features.Workers.DeleteWorker;
 using Milvaion.Application.Features.Workers.GetWorkerDetail;
 using Milvaion.Application.Features.Workers.GetWorkerList;
 using Milvaion.Application.Features.Workflows.CancelWorkflow;
+using Milvaion.Application.Features.Workflows.RerunWorkflow;
 using Milvaion.Application.Features.Workflows.RescheduleWorkflowRun;
 using Milvaion.Application.Features.Workflows.CreateWorkflow;
 using Milvaion.Application.Features.Workflows.DeleteWorkflow;
@@ -181,6 +182,36 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
                 ? $"Workflow run scheduled for {scheduledAt:O}. Use reschedule_workflow_run to move it or cancel_workflow_run to drop it."
                 : "Workflow triggered. Use list_workflow_runs to follow its progress."
         };
+    }
+
+    /// <summary>
+    /// Runs a finished workflow run again.
+    /// </summary>
+    [McpServerTool(Name = "rerun_workflow_run")]
+    [Description("Runs a finished workflow run again with the same input, from the start or from a step (fromStepId) with the results of completed steps that do not depend on it kept. This has real side effects in production - confirm with the user before calling it. Requires the workflow trigger permission.")]
+    public async Task<object> RerunWorkflowRunAsync(
+        [Description("The finished run's GUID id.")] Guid workflowRunId,
+        [Description("Id (GUID) of the step to start again from. Omit to run every step.")] Guid? fromStepId = null,
+        [Description("true uses the workflow version of the run, false the published one. By default the run's version with fromStepId, the published one without.")] bool? useOriginalVersion = null,
+        [Description("Why it is run again. Recorded against the run.")] string reason = null,
+        CancellationToken cancellationToken = default)
+    {
+        _guard.Require(PermissionCatalog.WorkflowManagement.Trigger);
+
+        var response = await _mediator.Send(new RerunWorkflowCommand
+        {
+            RunId = workflowRunId,
+            FromStepId = fromStepId,
+            UseOriginalVersion = useOriginalVersion,
+            Reason = string.IsNullOrWhiteSpace(reason)
+                ? $"Rerun of {workflowRunId} via MCP by {_guard.CallerName}"
+                : $"{reason} (via MCP by {_guard.CallerName})"
+        }, cancellationToken);
+
+        if (!response.IsSuccess)
+            throw new McpException(response.Messages?.FirstOrDefault()?.Message ?? "Failed to run the workflow again.");
+
+        return new { run = response.Data, message = "Workflow triggered. Use list_workflow_runs to follow its progress." };
     }
 
     /// <summary>

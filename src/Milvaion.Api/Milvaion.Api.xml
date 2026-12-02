@@ -1663,6 +1663,11 @@
             Moves a run that was triggered for later (executeAt) to another time. Only runs that have not started can be moved.
             </summary>
         </member>
+        <member name="M:Milvaion.Api.Controllers.WorkflowsController.RerunWorkflowAsync(Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand,System.Threading.CancellationToken)">
+            <summary>
+            Runs a finished run again with the same input, from the start or from a step.
+            </summary>
+        </member>
         <member name="M:Milvaion.Api.Controllers.WorkflowsController.GetWorkflowRunsAsync(Milvaion.Application.Features.Workflows.GetWorkflowRunList.GetWorkflowRunListQuery,System.Threading.CancellationToken)">
             <summary>
             Gets workflow runs with optional workflow filter.
@@ -2400,6 +2405,11 @@
             <returns>The created workflow run.</returns>
             <exception cref="T:ModelContextProtocol.McpException">Thrown when the workflow could not be triggered.</exception>
         </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionOpsTools.RerunWorkflowRunAsync(System.Guid,System.Nullable{System.Guid},System.Nullable{System.Boolean},System.String,System.Threading.CancellationToken)">
+            <summary>
+            Runs a finished workflow run again.
+            </summary>
+        </member>
         <member name="M:Milvaion.Api.Mcp.MilvaionOpsTools.RescheduleWorkflowRunAsync(System.Guid,System.DateTime,System.Threading.CancellationToken)">
             <summary>
             Moves a workflow run that was triggered for later to another time.
@@ -2962,6 +2972,18 @@
             <inheritdoc />
         </member>
         <member name="M:Milvaion.Api.Migrations._20261202220444_AddWorkflowDraft.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261202220943_AddWorkflowRerun">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202220943_AddWorkflowRerun.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202220943_AddWorkflowRerun.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202220943_AddWorkflowRerun.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

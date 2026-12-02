@@ -85,6 +85,63 @@ public class WorkflowEngineRecoveryTests(ServicesWebApplicationFactory factory, 
     }
 
     [Fact]
+    public async Task RerunFromFailedStep_ShouldKeepTheCompletedStepAndRunTheOther()
+    {
+        await InitializeAsync();
+
+        var job1 = await SeedScheduledJobAsync($"Rerun1_{Guid.CreateVersion7():N}");
+        var job2 = await SeedScheduledJobAsync($"Rerun2_{Guid.CreateVersion7():N}");
+        var (workflow, step1Id, step2Id) = await SeedTwoStepWorkflowAsync(job1.Id, job2.Id);
+
+        var runId = await SeedRunningRunAsync(workflow,
+                                              (step1Id, job1, WorkflowStepStatus.Completed, JobOccurrenceStatus.Completed),
+                                              (step2Id, job2, WorkflowStepStatus.Failed, JobOccurrenceStatus.Failed));
+
+        var dbContext = GetDbContext();
+
+        await dbContext.JobOccurrences.Where(o => o.WorkflowRunId == runId && o.WorkflowStepId == step1Id).ExecuteUpdateAsync(s => s.SetProperty(o => o.Result, "kept"));
+
+        var mediator = _serviceProvider.GetRequiredService<MediatR.IMediator>();
+        var command = new Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand { RunId = runId, FromStepId = step2Id };
+
+        (await mediator.Send(command)).IsSuccess.Should().BeFalse("the run has not finished");
+
+        await dbContext.WorkflowRuns.Where(r => r.Id == runId).ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, WorkflowStatus.Failed).SetProperty(r => r.Input, "{\"id\": 7}"));
+
+        var rerun = await mediator.Send(command);
+
+        rerun.IsSuccess.Should().BeTrue();
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+
+        var engine = CreateWorkflowEngineService();
+        StartInBackground(engine, cts.Token);
+
+        var step2 = await WaitForStepAsync(rerun.Data.Id, step2Id, o => o.StepStatus == WorkflowStepStatus.Running, cts.Token);
+
+        await engine.StopAsync(CancellationToken.None);
+
+        step2.Should().NotBeNull("the failed step runs again");
+        step2.ReusedFromOccurrenceId.Should().BeNull();
+
+        var run = await GetDbContext().WorkflowRuns.AsNoTracking().Include(r => r.StepOccurrences).FirstAsync(r => r.Id == rerun.Data.Id, CancellationToken.None);
+        var original = await GetDbContext().JobOccurrences.AsNoTracking().FirstAsync(o => o.WorkflowRunId == runId && o.WorkflowStepId == step1Id, CancellationToken.None);
+        var step1 = run.StepOccurrences.Single(o => o.WorkflowStepId == step1Id);
+
+        run.RerunOfRunId.Should().Be(runId);
+        run.Input.Should().Contain("7");
+        step1.StepStatus.Should().Be(WorkflowStepStatus.Completed);
+        step1.Result.Should().Be("kept");
+        step1.ReusedFromOccurrenceId.Should().Be(original.Id);
+
+        // Without a step every step runs.
+        var all = await mediator.Send(new Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand { RunId = runId });
+
+        all.IsSuccess.Should().BeTrue();
+        (await GetDbContext().JobOccurrences.AsNoTracking().Where(o => o.WorkflowRunId == all.Data.Id).ToListAsync(CancellationToken.None)).Should().HaveCount(2).And.OnlyContain(o => o.StepStatus == WorkflowStepStatus.Pending);
+    }
+
+    [Fact]
     public async Task CompletedStepThatLostItsBinding_ShouldBeRelinkedAndRunShouldContinue()
     {
         await InitializeAsync();

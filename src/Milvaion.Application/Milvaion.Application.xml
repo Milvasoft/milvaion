@@ -6148,6 +6148,11 @@
             Input of the run; null when it has none.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.RerunOfRunId">
+            <summary>
+            The run this one repeats.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.Error">
             <summary>
             Error message.
@@ -6243,6 +6248,11 @@
             Retry count.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.ReusedFromOccurrenceId">
+            <summary>
+            The occurrence whose result this step of a rerun keeps.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.DependsOnStepIds">
             <summary>
             Dependencies (step IDs).
@@ -6321,6 +6331,11 @@
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto.CreatedAt">
             <summary>
             Created at.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto.RerunOfRunId">
+            <summary>
+            The run this one repeats.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto.Projection">
@@ -11040,6 +11055,53 @@
         <member name="M:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommandHandler.Handle(Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommand,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand">
+            <summary>
+            Runs a finished run again, with the same input and step job data.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand.RunId">
+            <summary>
+            The finished run.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand.FromStepId">
+            <summary>
+            Step to start again from. Completed and skipped steps that do not depend on it, or on a step that has to run, keep
+            their result. Null runs every step.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand.UseOriginalVersion">
+            <summary>
+            Whether to use the workflow version of the run instead of the published one. By default only with <see cref="P:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand.FromStepId"/>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand.Reason">
+            <summary>
+            Trigger reason.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommandValidator">
+            <summary>
+            Validator for <see cref="T:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommandHandler">
+            <summary>
+            Handles reruns.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob})">
+            <summary>
+            Handles reruns.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommandHandler.Handle(Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.RescheduleWorkflowRun.RescheduleWorkflowRunCommand">
             <summary>
             Moves a workflow run that was triggered for later (<see cref="P:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.ExecuteAt"/>) to another time.
@@ -11393,6 +11455,31 @@
             What changed from one version to another. Positions on the canvas are left out.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowRunFactory">
+            <summary>
+            Makes runs.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunFactory.Create(Milvasoft.Milvaion.Sdk.Domain.Workflow,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Int32,System.String,System.DateTime)">
+            <summary>
+            A pending run with one pending occurrence per Task step. Nodes that run no job have no occurrence. The run and its
+            occurrences copy the workflow's project, so a cron trigger from the engine lands there too.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunFactory.CheckOverlapAsync(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvasoft.Milvaion.Sdk.Domain.Workflow,System.DateTime,System.Threading.CancellationToken)">
+            <summary>
+            Why a run cannot start now, or null when it can. The engine decides again when the run is due.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunFactory.GetKeptSteps(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Guid)">
+            <summary>
+            Steps of a rerun that keep what they did in the run it repeats.
+            </summary>
+            <param name="definition">Definition the rerun executes.</param>
+            <param name="occurrences">Occurrences of the finished run by step.</param>
+            <param name="fromStepId">Step to start again from.</param>
+            <returns>Completed and skipped steps that depend neither on that step nor on a step that has to run.</returns>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.WorkflowStepExtensions">
             <summary>
             Extension methods for workflow step collections.
@@ -11429,6 +11516,11 @@
             </summary>
             <param name="definition">The definition.</param>
             <param name="existingJobIds">Jobs that exist.</param>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowVersioning.GetRunDefinition(Milvasoft.Milvaion.Sdk.Domain.Workflow,System.Int32)">
+            <summary>
+            The definition a run of the given version executes. Falls back to the current one when the version is not known.
+            </summary>
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.WorkflowVersioning.Find(Milvasoft.Milvaion.Sdk.Domain.Workflow,System.String)">
             <summary>

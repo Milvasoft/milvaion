@@ -77,6 +77,11 @@ public class WorkflowRun : CreationAuditableEntity<Guid>, IProjectScoped
     public string Input { get; set; }
 
     /// <summary>
+    /// The run this one repeats. Null for a run that is not a rerun.
+    /// </summary>
+    public Guid? RerunOfRunId { get; set; }
+
+    /// <summary>
     /// When the alert about the missed deadline was raised. See <see cref="Workflow.DeadlineSeconds"/>.
     /// </summary>
     public DateTime? DeadlineAlertedAt { get; set; }
@@ -128,6 +133,7 @@ public class WorkflowRun : CreationAuditableEntity<Guid>, IProjectScoped
             EndTime = r.EndTime,
             DurationMs = r.DurationMs,
             TriggerReason = r.TriggerReason,
+            RerunOfRunId = r.RerunOfRunId,
             CreatedAt = r.CreatedAt,
         };
     }

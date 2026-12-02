@@ -66,6 +66,11 @@ public class WorkflowRunDetailDto : MilvaionBaseDto<Guid>
     public JsonNode Input { get; set; }
 
     /// <summary>
+    /// The run this one repeats.
+    /// </summary>
+    public Guid? RerunOfRunId { get; set; }
+
+    /// <summary>
     /// Error message.
     /// </summary>
     public string Error { get; set; }
@@ -160,6 +165,11 @@ public class WorkflowStepRunDto
     /// Retry count.
     /// </summary>
     public int RetryCount { get; set; }
+
+    /// <summary>
+    /// The occurrence whose result this step of a rerun keeps.
+    /// </summary>
+    public Guid? ReusedFromOccurrenceId { get; set; }
 
     /// <summary>
     /// Dependencies (step IDs).

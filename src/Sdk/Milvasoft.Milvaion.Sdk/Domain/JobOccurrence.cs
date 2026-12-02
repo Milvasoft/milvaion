@@ -191,6 +191,11 @@ public class JobOccurrence : CreationAuditableEntity<Guid>, IProjectScoped
     public int StepRetryAfterCount { get; set; } = 0;
 
     /// <summary>
+    /// The occurrence whose result this step of a rerun keeps. Null when the step runs.
+    /// </summary>
+    public Guid? ReusedFromOccurrenceId { get; set; }
+
+    /// <summary>
     /// Navigation to the parent workflow run (only set for workflow step occurrences).
     /// </summary>
     public virtual WorkflowRun WorkflowRun { get; set; }
