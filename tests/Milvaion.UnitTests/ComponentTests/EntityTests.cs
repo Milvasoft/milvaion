@@ -746,6 +746,7 @@ public class EntityTests
             Id = u.Id,
             UserName = u.UserName,
             Provider = u.Provider,
+            Issuer = u.Issuer,
             PasswordHash = u.PasswordHash,
             AccessFailedCount = u.AccessFailedCount,
             LockoutEnabled = u.LockoutEnabled,

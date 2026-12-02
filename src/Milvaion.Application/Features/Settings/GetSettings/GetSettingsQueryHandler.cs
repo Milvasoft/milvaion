@@ -9,11 +9,12 @@ namespace Milvaion.Application.Features.Settings.GetSettings;
 
 /// <summary>
 /// Builds the whole settings page in one response: branding and notification rules from the
-/// cached runtime settings, plus channel status and the pickable channel list from appsettings.
+/// cached runtime settings, plus the status of the configured channels and the channels to pick from.
 /// </summary>
 /// <param name="settingsProvider"></param>
 /// <param name="alertingOptions"></param>
-public class GetSettingsQueryHandler(ISettingsProvider settingsProvider, IOptions<AlertingOptions> alertingOptions) : IInterceptable, IQueryHandler<GetSettingsQuery, SettingsDto>
+/// <param name="channelRegistry"></param>
+public class GetSettingsQueryHandler(ISettingsProvider settingsProvider, IOptions<AlertingOptions> alertingOptions, INotificationChannelRegistry channelRegistry = null) : IInterceptable, IQueryHandler<GetSettingsQuery, SettingsDto>
 {
     private readonly ISettingsProvider _settingsProvider = settingsProvider;
     private readonly AlertingOptions _alertingOptions = alertingOptions.Value;
@@ -31,12 +32,16 @@ public class GetSettingsQueryHandler(ISettingsProvider settingsProvider, IOption
             Channels = r.Channels ?? []
         }).ToList();
 
+        // Alert rules apply to the whole installation, so only channels that carry every project's messages can be picked.
+        var panelChannels = channelRegistry is null ? [] : await channelRegistry.GetAllAsync(cancellationToken);
+        var globalChannels = panelChannels.Where(c => c.ProjectId is null).ToList();
+
         return Response<SettingsDto>.Success(new SettingsDto
         {
             Branding = settings.Branding,
             Notifications = rules,
-            Channels = BuildChannelStatus(),
-            AvailableChannels = [.. Enum.GetNames<AlertChannelType>()]
+            Channels = [.. BuildChannelStatus(), .. globalChannels.Select(c => new AlertChannelStatusDto { Name = c.Name, Enabled = c.Enabled, DefaultTarget = c.Type.ToString() })],
+            AvailableChannels = [.. Enum.GetNames<AlertChannelType>(), .. globalChannels.Select(c => c.Name)]
         });
     }
 
@@ -57,7 +62,7 @@ public class GetSettingsQueryHandler(ISettingsProvider settingsProvider, IOption
         Add(nameof(AlertChannelType.Slack), channel.Slack.Enabled, channel.Slack.SendOnlyInProduction, channel.Slack.DefaultChannel);
         Add(nameof(AlertChannelType.Teams), channel.Teams.Enabled, channel.Teams.SendOnlyInProduction, channel.Teams.DefaultChannel);
         Add(nameof(AlertChannelType.Email), channel.Email.Enabled, channel.Email.SendOnlyInProduction, channel.Email.DisplayName);
-        Add(nameof(AlertChannelType.InternalNotification), channel.InternalNotification.Enabled, channel.InternalNotification.SendOnlyInProduction, "Dashboard");
+        Add(nameof(AlertChannelType.InternalNotification), true, false, "Dashboard");
         Add(nameof(AlertChannelType.Crewhall), channel.Crewhall.Enabled, channel.Crewhall.SendOnlyInProduction, channel.Crewhall.DefaultChat);
 
         return channels;

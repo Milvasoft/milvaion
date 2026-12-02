@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../services/api'
 import settingsService from '../../services/settingsService'
-import { createOidcManager, rememberOidcSession } from '../../services/oidcClient'
+import { afterSignInPath } from '../../services/approvalLinkService'
+import { createOidcManager, rememberOidcSession, takePendingProvider } from '../../services/oidcClient'
 
 /**
  * Completes the OIDC redirect. Exchanges the authorization code for tokens, stores the access token
@@ -19,7 +20,8 @@ export default function AuthCallback() {
     async function complete() {
       try {
         const settings = await settingsService.getPublicSettings()
-        const manager = createOidcManager(settings?.oidc)
+        const provider = takePendingProvider(settings?.oidcProviders ?? [])
+        const manager = createOidcManager(provider)
 
         if (!manager) {
           navigate('/login', { replace: true })
@@ -30,7 +32,7 @@ export default function AuthCallback() {
 
         if (user?.access_token) {
           localStorage.setItem('accessToken', user.access_token)
-          rememberOidcSession(settings.oidc)
+          rememberOidcSession(provider)
 
           if (user.refresh_token)
             localStorage.setItem('refreshToken', user.refresh_token)
@@ -49,7 +51,7 @@ export default function AuthCallback() {
           localStorage.setItem('user', JSON.stringify({ id, username }))
         }
 
-        navigate('/dashboard', { replace: true })
+        navigate(afterSignInPath('/dashboard'), { replace: true })
       } catch {
         if (!active) return
         setError('Sign-in failed. Returning to the login page.')

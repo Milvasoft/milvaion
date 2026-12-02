@@ -16,11 +16,13 @@ namespace Milvaion.Infrastructure.Services.Alerting;
 public class AlertNotifier(IOptions<AlertingOptions> options,
                            IEnumerable<IAlertChannel> channels,
                            Lazy<IMilvaLogger> logger,
-                           ISettingsProvider settingsProvider) : IAlertNotifier
+                           ISettingsProvider settingsProvider,
+                           INotificationChannelRegistry channelRegistry = null) : IAlertNotifier
 {
     private readonly AlertingOptions _options = options.Value;
     private readonly Lazy<IMilvaLogger> _logger = logger;
     private readonly ISettingsProvider _settingsProvider = settingsProvider;
+    private readonly INotificationChannelRegistry _channelRegistry = channelRegistry;
     private readonly Dictionary<string, IAlertChannel> _channelMap = channels.ToDictionary(c => c.ChannelName, c => c, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -35,7 +37,7 @@ public class AlertNotifier(IOptions<AlertingOptions> options,
         if (!IsAlertEnabled(alertType))
             return AlertResult.Skipped($"Alert type '{alertType}' is disabled");
 
-        var routes = GetRoutesForAlert(alertType);
+        var routes = GetDeliveryRoutes(alertType);
 
         if (routes.Count == 0)
             return AlertResult.Skipped($"No routes configured for alert type '{alertType}'");
@@ -58,6 +60,10 @@ public class AlertNotifier(IOptions<AlertingOptions> options,
                 if (_channelMap.TryGetValue(route, out var channel))
                 {
                     tasks.Add(SendToChannelWithTimeoutAsync(channel, alertType, payload, timeoutCts.Token));
+                }
+                else if (_channelRegistry is not null)
+                {
+                    tasks.Add(SendToPanelChannelAsync(route, alertType, payload, timeoutCts.Token));
                 }
                 else
                 {
@@ -89,7 +95,7 @@ public class AlertNotifier(IOptions<AlertingOptions> options,
         if (!IsAlertEnabled(alertType))
             return;
 
-        var routes = GetRoutesForAlert(alertType);
+        var routes = GetDeliveryRoutes(alertType);
 
         if (routes.Count == 0)
             return;
@@ -151,6 +157,49 @@ public class AlertNotifier(IOptions<AlertingOptions> options,
     /// no entry for it - in which case the caller falls back to appsettings.
     /// </summary>
     private NotificationRule FindRule(AlertType alertType) => _settingsProvider.Current?.Notifications?.Rules?.Find(r => r.AlertType == alertType);
+
+    /// <summary>
+    /// The routes of the alert plus the panel, which shows every enabled alert.
+    /// </summary>
+    private IReadOnlyList<string> GetDeliveryRoutes(AlertType alertType)
+    {
+        const string panel = nameof(AlertChannelType.InternalNotification);
+
+        var routes = GetRoutesForAlert(alertType);
+
+        return !_channelMap.ContainsKey(panel) || routes.Contains(panel, StringComparer.OrdinalIgnoreCase) ? routes : [.. routes, panel];
+    }
+
+    /// <summary>
+    /// Sends through a channel added in the panel.
+    /// </summary>
+    private async Task<ChannelResult> SendToPanelChannelAsync(string route, AlertType alertType, AlertPayload payload, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var channel = await _channelRegistry.FindAsync(route, payload.ProjectId, cancellationToken).ConfigureAwait(false);
+
+            if (channel is null)
+                return ChannelResult.Skipped(route, $"Channel '{route}' not registered");
+
+            return await channel.SendAsync(new NotificationMessage
+            {
+                Title = payload.Title ?? alertType.ToString(),
+                Body = payload.Message,
+                Severity = payload.Severity,
+                Category = alertType.ToString(),
+                Source = payload.Source,
+                Link = payload.ActionLink,
+                ProjectId = payload.ProjectId,
+                Timestamp = payload.Timestamp
+            }, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Value.Warning(ex, "Failed to send alert through channel {ChannelName}: {Message}", route, ex.Message);
+            return ChannelResult.Failed(route, ex.Message, ex);
+        }
+    }
 
     private async Task<ChannelResult> SendToChannelWithTimeoutAsync(IAlertChannel channel,
                                                                     AlertType alertType,

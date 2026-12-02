@@ -1,14 +1,21 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Milvaion.Application.Dtos.AlertingDtos;
+using Milvaion.Application.Features.NotificationChannels;
+using Milvaion.Application.Interfaces;
 using Milvaion.Ai;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Application.Utils.Constants;
+using Milvaion.Application.Utils.Models.Options;
 using Milvaion.Application.Utils.PermissionManager;
 using Milvaion.Application.Utils.Projects;
 using Milvaion.Domain;
 using Milvaion.Domain.Enums;
+using Milvaion.Domain.JsonModels;
 using Milvaion.Infrastructure.Persistence.Context;
+using Milvaion.Infrastructure.Services.Alerting;
 using Milvaion.IntegrationTests.TestBase;
 using Milvasoft.Core.Helpers;
 using Milvasoft.Identity.Abstract;
@@ -19,7 +26,10 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using WireMock.RequestBuilders;
+using WireMock.Server;
 using Xunit.Abstractions;
+using WireResponse = WireMock.ResponseBuilders.Response;
 
 namespace Milvaion.IntegrationTests.ControllersTests;
 
@@ -45,6 +55,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
     private const string _alphaMarker = "ALPHAMARK";
     private const string _betaMarker = "BETAMARK";
     private const string _betaSlug = "beta";
+    private const string _globalMarker = "GLOBALMARK";
 
     private static readonly string[] _readPermissions =
     [
@@ -68,6 +79,10 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         PermissionCatalog.ApiKeyManagement.Create,
         PermissionCatalog.ActivityLogManagement.List,
         PermissionCatalog.WorkerManagement.List,
+        PermissionCatalog.NotificationChannelManagement.List,
+        PermissionCatalog.NotificationChannelManagement.Create,
+        PermissionCatalog.NotificationChannelManagement.Update,
+        PermissionCatalog.NotificationChannelManagement.Delete,
         PermissionCatalog.AiConnectionManagement.List,
         PermissionCatalog.AiConnectionManagement.Create,
         PermissionCatalog.AiConnectionManagement.Update,
@@ -86,6 +101,14 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
     private ProjectData _alpha;
     private ProjectData _beta;
+    private Guid _alphaChannel;
+    private Guid _betaChannel;
+    private Guid _globalChannel;
+
+    /// <summary>Receives what the seeded webhook channels send.</summary>
+    private readonly WireMockServer _hooks = WireMockServer.Start();
+
+    private INotificationChannelRegistry Channels => _factory.Services.GetRequiredService<INotificationChannelRegistry>();
 
     public override async Task InitializeAsync()
     {
@@ -101,6 +124,21 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         _beta = await SeedProjectDataAsync(db, beta.Id, _betaMarker);
 
         await SeedCallersAsync(db, beta.Id);
+
+        _alphaChannel = await SeedChannelAsync(db, ProjectDefaults.DefaultProjectId, _alphaMarker);
+        _betaChannel = await SeedChannelAsync(db, beta.Id, _betaMarker);
+        _globalChannel = await SeedChannelAsync(db, null, _globalMarker);
+
+        await Channels.InvalidateAsync();
+    }
+
+    public override async Task DisposeAsync()
+    {
+        await base.DisposeAsync();
+        await Channels.InvalidateAsync();
+
+        _hooks.Stop();
+        _hooks.Dispose();
     }
 
     #region Generated leakage checks
@@ -131,6 +169,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         yield return ("PATCH", "activitylogs");
         yield return ("GET", "dashboard");
         yield return ("PATCH", "workers");
+        yield return ("GET", "notificationchannels");
 
         foreach (var data in new[] { own, other })
         {
@@ -240,6 +279,161 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         (await db.JobOccurrences.CountAsync(o => o.JobId == _alpha.JobId)).Should().Be(1, "bob cannot trigger another project's job");
         (await db.JobOccurrences.AnyAsync(o => o.Id == _alpha.OccurrenceId)).Should().BeTrue("a bulk delete only touches the caller's project");
         (await db.JobOccurrences.AnyAsync(o => o.Id == _beta.OccurrenceId)).Should().BeFalse("bob's own occurrence is deleted");
+    }
+
+    [Theory]
+    [InlineData("bob", "beta")]
+    [InlineData("alice", "default")]
+    public async Task ChannelList_ShouldShowOnlyTheProjectsOwn(string userName, string slug)
+    {
+        var client = await LoginInProjectAsync(userName, slug);
+
+        var body = await client.GetStringAsync($"{_baseUrl}/notificationchannels");
+
+        var (own, other) = slug == _betaSlug ? (_betaMarker, _alphaMarker) : (_alphaMarker, _betaMarker);
+        body.Should().Contain(own).And.NotContain(other).And.NotContain(_globalMarker).And.Contain("\"canManageAllProjects\":false");
+
+        // The project picker must not list other projects either.
+        body.Should().NotContain(slug == _betaSlug ? "\"Default\"" : "\"Beta\"");
+    }
+
+    [Fact]
+    public async Task ChannelList_ShouldShowEverythingToASuperAdmin()
+    {
+        await SeedRootUserAndSuperAdminRoleAsync();
+        var root = await _factory.CreateClient().LoginAsync();
+
+        (await root.GetStringAsync($"{_baseUrl}/notificationchannels")).Should().Contain(_alphaMarker).And.Contain(_betaMarker).And.Contain(_globalMarker);
+    }
+
+    [Theory]
+    [InlineData("alpha")]
+    [InlineData("global")]
+    public async Task ChannelOfAnotherProject_ShouldNotBeChangedDeletedOrTested(string target)
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        var id = target == "global" ? _globalChannel : _alphaChannel;
+        var before = await GetDbContext().NotificationChannels.AsNoTracking().SingleAsync(c => c.Id == id);
+
+        var update = await bob.PutAsJsonAsync($"{_baseUrl}/notificationchannels/channel", ChannelRequest(id: id, name: "Taken over"));
+        var delete = await bob.DeleteAsync($"{_baseUrl}/notificationchannels/channel?channelId={id}");
+        var test = await bob.PostAsJsonAsync($"{_baseUrl}/notificationchannels/channel/test", new { channelId = id });
+
+        (await IsSuccessAsync(update)).Should().BeFalse();
+        (await IsSuccessAsync(delete)).Should().BeFalse();
+        (await IsSuccessAsync(test)).Should().BeFalse();
+
+        var after = await GetDbContext().NotificationChannels.AsNoTracking().SingleAsync(c => c.Id == id);
+        after.Name.Should().Be(before.Name);
+        after.EncryptedSettings.Should().Be(before.EncryptedSettings);
+        _hooks.LogEntries.Should().BeEmpty("nothing may be sent through it");
+    }
+
+    [Fact]
+    public async Task ChannelCreate_ShouldLandInTheOwnProjectOnly()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+
+        (await IsSuccessAsync(await bob.PostAsJsonAsync($"{_baseUrl}/notificationchannels/channel", ChannelRequest(projectId: null)))).Should().BeFalse("a global channel needs a super admin");
+        (await IsSuccessAsync(await bob.PostAsJsonAsync($"{_baseUrl}/notificationchannels/channel", ChannelRequest(projectId: ProjectDefaults.DefaultProjectId)))).Should().BeFalse();
+
+        // The name of another project's channel is free here, so it tells nothing about that project.
+        var own = await bob.PostAsJsonAsync($"{_baseUrl}/notificationchannels/channel", ChannelRequest(projectId: _beta.ProjectId, name: $"{_alphaMarker} channel"));
+        (await IsSuccessAsync(own)).Should().BeTrue(await own.Content.ReadAsStringAsync());
+
+        (await GetDbContext().NotificationChannels.AsNoTracking().CountAsync(c => c.ProjectId == _beta.ProjectId)).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task OwnChannel_ShouldBeChangedTestedAndDeleted()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+
+        var update = await bob.PutAsJsonAsync($"{_baseUrl}/notificationchannels/channel", ChannelRequest(id: _betaChannel, name: "Renamed"));
+        var test = await bob.PostAsJsonAsync($"{_baseUrl}/notificationchannels/channel/test", new { channelId = _betaChannel });
+
+        (await IsSuccessAsync(update)).Should().BeTrue(await update.Content.ReadAsStringAsync());
+        (await test.Content.ReadAsStringAsync()).Should().Contain("\"Sent\"");
+        _hooks.LogEntries.Should().ContainSingle();
+
+        (await IsSuccessAsync(await bob.DeleteAsync($"{_baseUrl}/notificationchannels/channel?channelId={_betaChannel}"))).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Alerts_ShouldReachOnlyTheChannelsOfTheirProject()
+    {
+        var options = new AlertingOptions { Alerts = new() { [AlertType.JobAutoDisabled] = new AlertConfig { Routes = [ChannelName(_alphaMarker), ChannelName(_betaMarker), ChannelName(_globalMarker)] } } };
+        var notifier = ActivatorUtilities.CreateInstance<AlertNotifier>(_serviceProvider, Options.Create(options), Array.Empty<IAlertChannel>(), new NoRuntimeRules());
+
+        async Task<IEnumerable<string>> SendAsync(int? projectId)
+        {
+            _hooks.ResetLogEntries();
+
+            await notifier.SendAsync(AlertType.JobAutoDisabled, new AlertPayload { Title = "T", Message = "M", ProjectId = projectId });
+
+            return _hooks.LogEntries.Select(e => e.RequestMessage.Path.TrimStart('/'));
+        }
+
+        (await SendAsync(_beta.ProjectId)).Should().BeEquivalentTo([_betaMarker, _globalMarker]);
+        (await SendAsync(_alpha.ProjectId)).Should().BeEquivalentTo([_alphaMarker, _globalMarker]);
+        (await SendAsync(null)).Should().BeEquivalentTo([_globalMarker]);
+    }
+
+    [Fact]
+    public async Task ProjectChannel_WithTheNameOfAGlobalOne_ShouldNotTakeOverItsMessages()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        var create = await bob.PostAsJsonAsync($"{_baseUrl}/notificationchannels/channel", ChannelRequest(projectId: _beta.ProjectId, name: ChannelName(_globalMarker)));
+        (await IsSuccessAsync(create)).Should().BeTrue(await create.Content.ReadAsStringAsync());
+
+        var channel = await Channels.FindAsync(ChannelName(_globalMarker), _beta.ProjectId);
+        await channel.SendAsync(new NotificationMessage { Title = "T", ProjectId = _beta.ProjectId });
+
+        _hooks.LogEntries.Should().ContainSingle().Which.RequestMessage.Path.Should().Be($"/{_globalMarker}");
+    }
+
+    private static string ChannelName(string marker) => $"{marker} channel";
+
+    private object ChannelRequest(Guid? id = null, int? projectId = null, string name = "New channel") => new
+    {
+        id = id ?? Guid.Empty,
+        type = 7,
+        name,
+        enabled = true,
+        projectId,
+        settings = new { webhookUrl = $"{_hooks.Url}/new" }
+    };
+
+    private async Task<Guid> SeedChannelAsync(MilvaionDbContext db, int? projectId, string marker)
+    {
+        _hooks.Given(Request.Create().UsingPost()).RespondWith(WireResponse.Create().WithStatusCode(200));
+
+        var channel = new NotificationChannel
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = projectId,
+            Type = NotificationChannelType.Webhook,
+            Name = ChannelName(marker),
+            NormalizedName = ChannelName(marker).ToLowerInvariant(),
+            Enabled = true
+        };
+
+        NotificationChannelRules.Encrypt(_factory.Services.GetRequiredService<ISecretCipher>(), channel, new NotificationChannelSettings { WebhookUrl = $"{_hooks.Url}/{marker}" });
+
+        db.NotificationChannels.Add(channel);
+        await db.SaveChangesAsync();
+
+        return channel.Id;
+    }
+
+    /// <summary>No runtime rules, so the routes of the test apply.</summary>
+    private sealed class NoRuntimeRules : ISettingsProvider
+    {
+        public AppSettingsDocument Current { get; } = new();
+
+        public Task<AppSettingsDocument> GetAsync(CancellationToken cancellationToken = default) => Task.FromResult(Current);
+
+        public Task UpdateAsync(AppSettingsDocument document, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     [Fact]

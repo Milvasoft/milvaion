@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Milvaion.Ai;
 using Milvaion.Api.AppStartup;
+using Milvaion.Application.Interfaces.Approvals;
 using Milvaion.Domain;
 using Milvaion.Tests.Shared;
 using Npgsql;
@@ -269,7 +270,17 @@ public class CustomWebApplicationFactory : WebApplicationFactory<IApiMarker>, IA
     /// </summary>
     public string GetRabbitMqConnectionString() => $"{GetRabbitMqHost()}:{GetRabbitMqPort()}";
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.ConfigureAppConfiguration((context, config) =>
+    /// <summary>
+    /// Stands in for the engine's approval store while a test sets it. Otherwise the application's own one is used.
+    /// </summary>
+    public IApprovalRecordStore ApprovalStore { get; set; }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.ConfigureTestServices(services =>
+                                                                         {
+                                                                             var original = services.Last(d => d.ServiceType == typeof(IApprovalRecordStore));
+
+                                                                             services.AddScoped(sp => ApprovalStore ?? (IApprovalRecordStore)(original.ImplementationFactory?.Invoke(sp) ?? ActivatorUtilities.CreateInstance(sp, original.ImplementationType)));
+                                                                         }).ConfigureAppConfiguration((context, config) =>
                                                                          {
                                                                              config.AddInMemoryCollection(new Dictionary<string, string>
                                                                              {

@@ -73,22 +73,22 @@ public class InternalNotificationAlertChannelTests
     }
 
     [Fact]
-    public void IsEnabled_ShouldReturnFalse_WhenDisabled()
+    public void IsEnabled_ShouldStayTrue_WhenDisabledInConfiguration()
     {
-        var (channel, _) = CreateChannel(CreateOptions(enabled: false));
-        channel.IsEnabled.Should().BeFalse();
+        var (channel, _) = CreateChannel(CreateOptions(enabled: false, sendOnlyInProduction: true));
+        channel.IsEnabled.Should().BeTrue();
+        channel.CanSend().Should().BeTrue();
     }
 
     [Fact]
-    public async Task SendAsync_ShouldReturnSkipped_WhenDisabled()
+    public async Task SendAsync_ShouldStillPublish_WhenDisabledInConfiguration()
     {
         var (channel, notificationMock) = CreateChannel(CreateOptions(enabled: false));
 
         var result = await channel.SendAsync(AlertType.JobAutoDisabled, CreatePayload());
 
         result.Success.Should().BeTrue();
-        result.Message.Should().Contain("disabled");
-        notificationMock.Verify(n => n.PublishAsync(It.IsAny<InternalNotificationRequest>(), It.IsAny<System.Linq.Expressions.Expression<Func<Milvaion.Domain.User, bool>>>(), It.IsAny<CancellationToken>()), Times.Never);
+        notificationMock.Verify(n => n.PublishAsync(It.IsAny<InternalNotificationRequest>(), It.IsAny<System.Linq.Expressions.Expression<Func<Milvaion.Domain.User, bool>>>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

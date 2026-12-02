@@ -14,10 +14,16 @@ public class PublicSettingsDto
     public string Subtitle { get; set; }
 
     /// <summary>
-    /// Public OIDC parameters the login page needs to start the redirect flow. Non-secret: the
-    /// authority and client id are meant to be seen by the browser. Disabled means no SSO button.
+    /// Public OIDC parameters of the first enabled provider. Kept for dashboards that know one provider only;
+    /// <see cref="OidcProviders"/> has them all.
     /// </summary>
     public PublicOidcDto Oidc { get; set; } = new();
+
+    /// <summary>
+    /// The enabled OIDC providers, with what the login page needs to start the redirect flow. Non-secret: the
+    /// authority and client id are meant to be seen by the browser. Empty means no SSO buttons.
+    /// </summary>
+    public List<PublicOidcDto> OidcProviders { get; set; } = [];
 
     /// <summary>
     /// Whether LDAP/AD login is available. Only the on/off flag is exposed: LDAP uses the normal
@@ -35,6 +41,9 @@ public class PublicLdapDto
 {
     /// <summary>Whether LDAP/AD login is available. The local username/password form is used for it.</summary>
     public bool Enabled { get; set; }
+
+    /// <summary>Display name of the directory.</summary>
+    public string Name { get; set; }
 }
 
 /// <summary>
@@ -45,6 +54,9 @@ public class PublicOidcDto
 {
     /// <summary>Whether SSO is available. When false the login page shows only the local form.</summary>
     public bool Enabled { get; set; }
+
+    /// <summary>Display name of the provider.</summary>
+    public string Name { get; set; }
 
     /// <summary>Realm/issuer URL the browser redirects to.</summary>
     public string Authority { get; set; }

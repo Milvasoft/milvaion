@@ -58,4 +58,19 @@ public class AlertPayload
     /// When set, messages with the same thread key will be grouped together.
     /// </summary>
     public string ThreadKey { get; set; }
+
+    /// <summary>
+    /// Gets or sets what to show as the type instead of the alert type, for messages that are not alerts.
+    /// </summary>
+    public string Category { get; set; }
+
+    /// <summary>
+    /// Gets or sets further links, for messages that are not alerts. Null for an alert, which has only <see cref="ActionLink"/>.
+    /// </summary>
+    public List<NotificationAction> Actions { get; set; }
+
+    /// <summary>
+    /// Gets or sets the project the alert belongs to. A channel added in the panel for another project does not send it.
+    /// </summary>
+    public int? ProjectId { get; set; }
 }

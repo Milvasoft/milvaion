@@ -5,7 +5,8 @@ namespace Milvaion.Application.Utils.Models.Options;
 /// <summary>
 /// External identity settings. Bound from <c>MilvaionConfig:Authentication</c>. Both providers are
 /// off by default, so the application keeps its local username/password behaviour until one is
-/// enabled. Read at startup: changing these needs a restart.
+/// enabled. Read at startup: changing these needs a restart. Providers managed in the panel are stored in the
+/// database instead and replace the one here that has the same name (<c>Oidc</c> or <c>Ldap</c>).
 /// </summary>
 public class AuthenticationOptions
 {
@@ -84,24 +85,21 @@ public class OidcOptions
     public Dictionary<string, string> RoleMappings { get; set; } = [];
 
     /// <summary>
+    /// The issuer values in <see cref="ValidIssuers"/>.
+    /// </summary>
+    public string[] GetValidIssuers() => (ValidIssuers ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    /// <summary>
+    /// True when a token of <paramref name="issuer"/> belongs to this provider.
+    /// </summary>
+    public bool AcceptsIssuer(string issuer)
+        => !string.IsNullOrEmpty(issuer) && (string.Equals(issuer, Authority, StringComparison.OrdinalIgnoreCase) || GetValidIssuers().Contains(issuer, StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>
     /// Splits the roles a provider asserted into roles to mirror and local roles granted by <see cref="RoleMappings"/>.
-    /// Keys are matched case-insensitively because environment variable names may be upper-cased by the deployment.
     /// </summary>
     public (List<string> MirroredRoles, List<string> LocalRoles) ResolveRoles(IEnumerable<string> assertedRoles)
-    {
-        var mappings = (RoleMappings ?? []).ToLookup(mapping => mapping.Key, mapping => mapping.Value, StringComparer.OrdinalIgnoreCase);
-
-        var asserted = (assertedRoles ?? []).Where(role => string.IsNullOrEmpty(RolePrefix) || role.StartsWith(RolePrefix, StringComparison.OrdinalIgnoreCase)).ToList();
-
-        var mirrored = asserted.Where(role => !mappings.Contains(role)).ToList();
-
-        var local = asserted.SelectMany(role => mappings[role])
-                            .SelectMany(value => (value ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                            .Distinct(StringComparer.OrdinalIgnoreCase)
-                            .ToList();
-
-        return (mirrored, local);
-    }
+        => RoleMappingResolver.Resolve(RolePrefix, RoleMappings, assertedRoles);
 }
 
 /// <summary>
@@ -142,6 +140,17 @@ public class LdapOptions
 
     /// <summary>Optional prefix filter for the groups mapped into Milvaion roles. Empty takes them all.</summary>
     public string RolePrefix { get; set; }
+
+    /// <summary>
+    /// Explicit grants from a directory group to existing local roles (comma-separated), as in <see cref="OidcOptions.RoleMappings"/>.
+    /// </summary>
+    public Dictionary<string, string> RoleMappings { get; set; } = [];
+
+    /// <summary>
+    /// Splits the user's groups into roles to mirror and local roles granted by <see cref="RoleMappings"/>.
+    /// </summary>
+    public (List<string> MirroredRoles, List<string> LocalRoles) ResolveRoles(IEnumerable<string> groups)
+        => RoleMappingResolver.Resolve(RolePrefix, RoleMappings, groups);
 }
 
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
