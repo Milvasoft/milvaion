@@ -2,6 +2,8 @@
 
 - **Stored roles follow the provider.** The stored roles of LDAP and OIDC users are replaced when they sign in (for OIDC, when their claims are resolved, at most every five minutes). Before, they were set when the user was first created and never updated. OIDC permissions always followed the token and still do; approvals check the stored roles.
 - **LDAP sessions end with the provider.** When the directory is disabled or removed, its users can no longer renew their session.
+- **External users can be locked.** `lockout` in `PUT /users/user` used to be ignored for them. It now keeps them out until it is removed. `GET /users/user` gains `isLocked`.
+- **Live connections end with the provider.** The hub connections of external users are closed when their provider is disabled or removed, or when they are locked.
 - **OIDC tokens without a subject are rejected** with 401. Before, they were accepted without any Milvaion permissions being resolved, and kept the role claims in the token.
 - **Custom code that implements `ILdapAuthenticator`** receives the LDAP options as the first argument.
 - `GET /settings/public` gains `oidcProviders` and `ldap.name`. The `oidc` object stays and holds the first enabled provider.

@@ -20,6 +20,7 @@ namespace Milvaion.Application.Features.Users.UpdateUser;
 /// <param name="MilvaUserManager"></param>
 /// <param name="MilvaPasswordHasher"></param>
 /// <param name="PrivilegeGuard"></param>
+/// <param name="ExternalIdentityService"></param>
 [Log]
 [Transaction]
 [UserActivityTrack(UserActivity.UpdateUser)]
@@ -30,7 +31,8 @@ public record UpdateUserCommandHandler(IMilvaionRepositoryBase<User> UserReposit
                                        Lazy<MilvaIdentityOptions> MilvaIdentityOptions,
                                        Lazy<IMilvaUserManager<User, int>> MilvaUserManager,
                                        Lazy<IMilvaPasswordHasher> MilvaPasswordHasher,
-                                       IPrivilegeGuard PrivilegeGuard) : IInterceptable, ICommandHandler<UpdateUserCommand, int>
+                                       IPrivilegeGuard PrivilegeGuard,
+                                       IExternalIdentityService ExternalIdentityService) : IInterceptable, ICommandHandler<UpdateUserCommand, int>
 {
     private readonly IMilvaionRepositoryBase<User> _userRepository = UserRepository;
     private readonly IMilvaionRepositoryBase<UserRoleRelation> _userRoleRelationRepository = UserRoleRelationRepository;
@@ -40,11 +42,15 @@ public record UpdateUserCommandHandler(IMilvaionRepositoryBase<User> UserReposit
     private readonly Lazy<IMilvaPasswordHasher> _milvaPasswordHasher = MilvaPasswordHasher;
     private readonly Lazy<IMilvaUserManager<User, int>> _milvaUserManager = MilvaUserManager;
     private readonly IPrivilegeGuard _privilegeGuard = PrivilegeGuard;
+    private readonly IExternalIdentityService _externalIdentityService = ExternalIdentityService;
+
+    /// <summary>Milvaion has no other way to keep an external user out, so their lock lasts until it is removed.</summary>
+    private const int _externalLockYears = 100;
 
     /// <inheritdoc/>
     public async Task<Response<int>> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
     {
-        // Externally owned users: identity, password and role membership are owned by the provider. The UI sends those fields anyway, so instead of rejecting we ignore them here and apply only the Milvaion-owned fields (notification preferences).
+        // Externally owned users: identity, password and role membership are owned by the provider. The UI sends those fields anyway, so instead of rejecting we ignore them here and apply only the Milvaion-owned fields (notification preferences and the lock).
         var existing = await _userRepository.GetByIdAsync(request.Id, projection: u => new User { Id = u.Id, Provider = u.Provider }, cancellationToken: cancellationToken);
 
         if (existing is null)
@@ -56,7 +62,6 @@ public record UpdateUserCommandHandler(IMilvaionRepositoryBase<User> UserReposit
             request.Surname = default;
             request.NewPassword = default;
             request.RoleIdList = default;
-            request.Lockout = default;
         }
 
         // A password reset on a super admin is a takeover, so this covers every update and not just role changes.
@@ -70,7 +75,9 @@ public record UpdateUserCommandHandler(IMilvaionRepositoryBase<User> UserReposit
         if (request.Lockout.IsUpdated)
         {
             if (request.Lockout.Value)
-                setPropertyBuilder.SetPropertyValue(u => u.LockoutEnd, DateTimeOffset.UtcNow.AddMinutes(_milvaIdentityOptions.Value.Lockout.DefaultLockoutMinute));
+                setPropertyBuilder.SetPropertyValue(u => u.LockoutEnd, existing.Provider == ExternalProvider.Local
+                    ? DateTimeOffset.UtcNow.AddMinutes(_milvaIdentityOptions.Value.Lockout.DefaultLockoutMinute)
+                    : DateTimeOffset.UtcNow.AddYears(_externalLockYears));
             else
                 setPropertyBuilder.SetPropertyValue(u => u.LockoutEnd, null).SetPropertyValue(u => u.AccessFailedCount, 0);
         }
@@ -111,6 +118,10 @@ public record UpdateUserCommandHandler(IMilvaionRepositoryBase<User> UserReposit
             await _userSessionRepository.ExecuteDeleteAsync(UserSession.Conditions.DeleteAllSessions(user.UserName), cancellationToken: cancellationToken);
             await _userSessionHistoriesRepository.BulkAddAsync([.. user.Sessions?.Select(s => new UserSessionHistory(s))], cancellationToken: cancellationToken);
         }
+
+        // The claims of an OIDC user are cached.
+        if (request.Lockout.IsUpdated && existing.Provider == ExternalProvider.Oidc)
+            await _externalIdentityService.InvalidateAllAsync(cancellationToken);
 
         return Response<int>.Success(request.Id);
     }

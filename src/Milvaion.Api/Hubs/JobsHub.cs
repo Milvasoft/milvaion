@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using Milvaion.Api.Services;
 using Milvaion.Application.Utils.Projects;
 using System.Collections.Concurrent;
 using System.Security.Claims;
@@ -10,12 +11,13 @@ namespace Milvaion.Api.Hubs;
 /// SignalR hub for real-time job updates to dashboard.
 /// </summary>
 [Authorize]
-public class JobsHub(IMilvaionRepositoryBase<JobOccurrence> occurrenceRepository, IProjectContext projectContext) : Hub
+public class JobsHub(IMilvaionRepositoryBase<JobOccurrence> occurrenceRepository, IProjectContext projectContext, HubConnectionMonitor connectionMonitor) : Hub
 {
     private const string _projectIdItemKey = "ProjectId";
 
     private readonly IMilvaionRepositoryBase<JobOccurrence> _occurrenceRepository = occurrenceRepository;
     private readonly IProjectContext _projectContext = projectContext;
+    private readonly HubConnectionMonitor _connectionMonitor = connectionMonitor;
 
     /// <summary>
     /// Route the hub is mapped to.
@@ -45,6 +47,13 @@ public class JobsHub(IMilvaionRepositoryBase<JobOccurrence> occurrenceRepository
     /// </summary>
     public override async Task OnConnectedAsync()
     {
+        // The token of a directory user outlives the directory.
+        if (!await _connectionMonitor.TryAddAsync(Context))
+        {
+            Context.Abort();
+            return;
+        }
+
         // The connection keeps the project it was opened in (the ?project= query parameter, or Default).
         Context.Items[_projectIdItemKey] = Context.GetHttpContext()?.Items[ProjectResolution.ItemKey] is ProjectResolution { Succeeded: true } resolution
             ? resolution.ProjectId
@@ -102,6 +111,8 @@ public class JobsHub(IMilvaionRepositoryBase<JobOccurrence> occurrenceRepository
     /// </summary>
     public override async Task OnDisconnectedAsync(Exception exception)
     {
+        _connectionMonitor.Remove(Context.ConnectionId);
+
         // Remove this connection from all tracked groups
         foreach (var group in _activeGroups)
         {

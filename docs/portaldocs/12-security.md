@@ -128,7 +128,7 @@ Both can be used together. A configured provider is listed in the panel as read-
 - **Test** checks a saved provider before you enable it: for OIDC the discovery document, the issuer and the signing keys; for LDAP the connection, the service account and the search base. Only a super admin can run it. It times out after 10 seconds, does not follow redirects and reports a fixed outcome, never what the other side answered.
 - Register `<dashboard address>/auth/callback` as the redirect URI and `<dashboard address>/login` as the post-logout redirect URI at the OIDC provider.
 - The **audience** is required, so tokens the provider issued to other applications are refused. It stays optional for a provider in the configuration files; the panel shows a warning when it is empty there.
-- Disabling or deleting an OIDC provider rejects its tokens at once. Users of an LDAP directory keep their current access token until it expires (`Milvasoft:Identity:Token:ExpirationMinute`, 90 minutes by default), but cannot renew it. Shorten that lifetime if disabling a directory has to take effect sooner. Instances that miss the change notification catch up within 30 seconds.
+- Disabling or deleting an OIDC provider rejects its tokens at once. Users of an LDAP directory keep their current access token until it expires (`Milvasoft:Identity:Token:ExpirationMinute`, 90 minutes by default), but cannot renew it. Shorten that lifetime if disabling a directory has to take effect sooner. Open dashboard connections of the provider's users are closed within seconds. Instances that miss the change notification catch up within 30 seconds.
 - A role mirrored from a group belongs to the provider it came from. A group of the same name at another provider does not get its permissions.
 - The name a request runs under is the name of the Milvaion account, never the one claimed in the token.
 - Role mappings name existing local roles. A mapping to `SuperAdmin` makes every holder of that provider role a super admin.
@@ -234,9 +234,17 @@ Externally provisioned users who have not signed in for `InactiveUserRetentionDa
 
 Because identity is owned by the provider, some fields are read-only in Milvaion for external records:
 
-- **External users** — name, email, username, password and role membership are owned by the provider. Only Milvaion-owned fields (notification preferences) are editable; changes to the provider-owned fields are ignored.
+- **External users** — name, email, username, password and role membership are owned by the provider. Only Milvaion-owned fields (notification preferences and the lock) are editable; changes to the provider-owned fields are ignored.
 - **External roles** — the name mirrors the provider group and cannot be renamed here, but the **permission set is assigned in Milvaion**.
 - **Change password** is rejected for external users: their password lives with the identity provider.
+
+**Deleting an external user does not block them.** The provider still vouches for them, so the next sign-in creates the account again, also when the deleted account was locked. To keep somebody out, disable them at the provider, or **lock** the user in Milvaion (**User Management**, edit the user; `lockout` in the API):
+
+- The lock of an external user lasts until it is removed. (For local users, `lockout` is temporary, see the lockout settings below.)
+- An OIDC user's requests are refused within about 10 seconds.
+- An LDAP user cannot sign in or renew the session. Their current access token works until it expires, as when the directory is disabled.
+- Their open dashboard connections are closed within seconds.
+- The removal of inactive users (`InactiveUserRetentionDays`) skips locked users.
 
 The stored roles of external users are updated when they sign in, so leaving a group takes its permissions away at the next sign-in.
 
