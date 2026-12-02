@@ -100,6 +100,7 @@ public static class MessageKey
     public const string IdentityProviderSettingsRequired = nameof(IdentityProviderSettingsRequired);
     public const string IdentityProviderInvalidAuthority = nameof(IdentityProviderInvalidAuthority);
     public const string IdentityProviderClientIdRequired = nameof(IdentityProviderClientIdRequired);
+    public const string IdentityProviderInvalidIssuers = nameof(IdentityProviderInvalidIssuers);
     public const string IdentityProviderAudienceRequired = nameof(IdentityProviderAudienceRequired);
     public const string IdentityProviderInvalidLdapHost = nameof(IdentityProviderInvalidLdapHost);
     public const string IdentityProviderInvalidLdapPort = nameof(IdentityProviderInvalidLdapPort);

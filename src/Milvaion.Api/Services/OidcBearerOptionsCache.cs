@@ -25,7 +25,7 @@ public sealed class OidcBearerOptionsCache
         if (_cache.TryGetValue(provider.Name, out var cached) && cached.Fingerprint == fingerprint)
             return cached.Options;
 
-        var options = StartupExtensions.BuildOidcBearerOptions(provider.Oidc);
+        var options = StartupExtensions.BuildOidcBearerOptions(provider);
 
         _cache[provider.Name] = (fingerprint, options);
 

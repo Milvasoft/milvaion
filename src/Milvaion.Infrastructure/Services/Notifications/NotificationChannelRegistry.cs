@@ -75,7 +75,7 @@ public sealed class NotificationChannelRegistry(IServiceScopeFactory scopeFactor
         try
         {
             settings = NotificationChannelRules.Decrypt(cipher, row);
-            channel = factory.Create(row.Type, row.Name, settings);
+            channel = factory.Create(row.Type, row.Name, settings, row.ProjectId);
         }
         catch (Exception ex) when (ex is InvalidOperationException or JsonException)
         {

@@ -117,6 +117,10 @@ Channels can also be added in the panel, under **Admin → Notification Channels
 
 **The panel itself is always on.** Every enabled alert appears in the dashboard notifications, whatever its routes are and whatever `InternalNotification` is set to in the configuration. To silence an alert, disable the alert.
 
+### Addresses That Are Not Contacted
+
+No channel contacts link-local addresses, where cloud metadata services live. A channel of a project also does not contact loopback and private addresses, because its managers could otherwise reach services inside the server's network. Set `MilvaionConfig__Alerting__AllowPrivateAddressesForProjectChannels` to `true` when your projects send to internal servers. Channels of a project do not use the system proxy while this is off.
+
 ### Generic Webhook
 
 Messages are posted as JSON with `title`, `body`, `severity`, `category`, `source`, `link`, `actions` (`text`, `url`), `projectId` and `timestamp`. Redirects are not followed, and the answer is ignored except for its status.

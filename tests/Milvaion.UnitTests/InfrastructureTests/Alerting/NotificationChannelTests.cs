@@ -55,7 +55,7 @@ public class NotificationChannelTests
         var httpClientFactory = new Mock<IHttpClientFactory>();
         httpClientFactory.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(() => new HttpClient(handler, disposeHandler: false));
 
-        return new NotificationChannelFactory(httpClientFactory.Object, new Lazy<IMilvaLogger>(() => Mock.Of<IMilvaLogger>())).Create(type, "ops", settings);
+        return new NotificationChannelFactory(httpClientFactory.Object, new Lazy<IMilvaLogger>(() => Mock.Of<IMilvaLogger>()), Options.Create(new AlertingOptions())).Create(type, "ops", settings, projectId: null);
     }
 
     [Theory]
@@ -119,6 +119,66 @@ public class NotificationChannelTests
 
         result.Success.Should().BeFalse();
         result.Message.Should().Contain("403").And.NotContain("internal-answer");
+    }
+
+    [Theory]
+    [InlineData("169.254.169.254", true)]
+    [InlineData("::ffff:169.254.169.254", true)]
+    [InlineData("64:ff9b::a9fe:a9fe", true)]
+    [InlineData("2002:a9fe:a9fe::1", true)]
+    [InlineData("fe80::1", true)]
+    [InlineData("fd00:ec2::254", true)]
+    [InlineData("0.0.0.0", true)]
+    [InlineData("::", true)]
+    [InlineData("224.0.0.1", true)]
+    [InlineData("127.0.0.1", false)]
+    [InlineData("::1", false)]
+    [InlineData("::ffff:127.0.0.1", false)]
+    [InlineData("10.1.2.3", false)]
+    [InlineData("172.16.0.1", false)]
+    [InlineData("172.31.255.255", false)]
+    [InlineData("192.168.1.20", false)]
+    [InlineData("100.64.0.1", false)]
+    [InlineData("fd12::1", false)]
+    public void Guard_ShouldBlockInternalAddresses(string address, bool alsoForGlobalChannels)
+    {
+        OutboundAddressGuard.IsBlocked(IPAddress.Parse(address), allowPrivate: false).Should().BeTrue();
+        OutboundAddressGuard.IsBlocked(IPAddress.Parse(address), allowPrivate: true).Should().Be(alsoForGlobalChannels);
+    }
+
+    [Theory]
+    [InlineData("8.8.8.8")]
+    [InlineData("172.32.0.1")]
+    [InlineData("100.128.0.1")]
+    [InlineData("2606:4700::1111")]
+    public void Guard_ShouldAllowPublicAddresses(string address) => OutboundAddressGuard.IsBlocked(IPAddress.Parse(address), allowPrivate: false).Should().BeFalse();
+
+    [Theory]
+    [InlineData(NotificationChannelType.Slack)]
+    [InlineData(NotificationChannelType.GoogleChat)]
+    [InlineData(NotificationChannelType.Webhook)]
+    [InlineData(NotificationChannelType.Notifike)]
+    public async Task ProjectChannel_ShouldUseTheGuardedClient(NotificationChannelType type)
+    {
+        var names = new List<string>();
+        var httpClientFactory = new Mock<IHttpClientFactory>();
+        httpClientFactory.Setup(f => f.CreateClient(It.IsAny<string>())).Callback<string>(names.Add).Returns(() => new HttpClient(new RecordingHandler()));
+
+        var channel = new NotificationChannelFactory(httpClientFactory.Object, new Lazy<IMilvaLogger>(() => Mock.Of<IMilvaLogger>()), Options.Create(new AlertingOptions()))
+            .Create(type, "ops", new NotificationChannelSettings { WebhookUrl = "https://hooks.example.com", BaseUrl = "https://n.example.com", ApiKey = "k", Recipients = ["a@example.com"] }, projectId: 7);
+
+        await channel.SendAsync(_message);
+
+        names.Should().NotBeEmpty().And.OnlyContain(n => n.EndsWith(ProjectHttpClientFactory.Suffix));
+    }
+
+    [Fact]
+    public async Task ProjectMailChannel_ShouldNotContactAnInternalServer()
+    {
+        var channel = new NotificationChannelFactory(Mock.Of<IHttpClientFactory>(), new Lazy<IMilvaLogger>(() => Mock.Of<IMilvaLogger>()), Options.Create(new AlertingOptions()))
+            .Create(NotificationChannelType.Email, "ops", new NotificationChannelSettings { SmtpHost = "127.0.0.1", From = "a@example.com", Recipients = ["b@example.com"] }, projectId: 7);
+
+        (await channel.SendAsync(_message)).Message.Should().Contain("may not be contacted");
     }
 
     [Theory]

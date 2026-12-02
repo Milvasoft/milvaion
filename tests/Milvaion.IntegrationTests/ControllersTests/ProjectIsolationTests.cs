@@ -386,6 +386,48 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
     }
 
     [Fact]
+    public async Task ApiKeyClaimsInAnExternalToken_ShouldNotChooseTheProject()
+    {
+        using var rsa = System.Security.Cryptography.RSA.Create(2048);
+        var key = new Microsoft.IdentityModel.Tokens.RsaSecurityKey(rsa) { KeyId = Guid.NewGuid().ToString("N") };
+        var jwk = Microsoft.IdentityModel.Tokens.JsonWebKeyConverter.ConvertFromRSASecurityKey(new Microsoft.IdentityModel.Tokens.RsaSecurityKey(rsa.ExportParameters(false)) { KeyId = key.KeyId });
+        using var idp = WireMockServer.Start();
+
+        idp.Given(Request.Create().WithPath("/.well-known/openid-configuration").UsingGet()).RespondWith(WireResponse.Create().WithStatusCode(200).WithBodyAsJson(new { issuer = idp.Url, jwks_uri = $"{idp.Url}/keys", authorization_endpoint = $"{idp.Url}/a", token_endpoint = $"{idp.Url}/t" }));
+        idp.Given(Request.Create().WithPath("/keys").UsingGet()).RespondWith(WireResponse.Create().WithStatusCode(200).WithBodyAsJson(new { keys = new[] { new { kty = "RSA", use = "sig", kid = jwk.Kid, n = jwk.N, e = jwk.E } } }));
+
+        await SeedRootUserAndSuperAdminRoleAsync();
+        var root = await _factory.CreateClient().LoginAsync();
+        var create = await root.PostAsJsonAsync($"{_baseUrl}/identityproviders/provider", new
+        {
+            type = 1,
+            name = "Attack",
+            enabled = true,
+            oidc = new { authority = idp.Url, audience = "spa", clientId = "spa", requireHttpsMetadata = false },
+            roleMappings = new[] { new { providerRole = "reader", localRoles = new[] { "AliceRole" } } }
+        });
+        (await IsSuccessAsync(create)).Should().BeTrue(await create.Content.ReadAsStringAsync());
+
+        async Task<string> ListJobsAsync(params System.Security.Claims.Claim[] extra)
+        {
+            var token = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().WriteToken(new System.IdentityModel.Tokens.Jwt.JwtSecurityToken(
+                idp.Url, "spa", [new("sub", "mallory"), new("preferred_username", "mallory"), new("roles", "reader"), .. extra],
+                DateTime.UtcNow.AddMinutes(-1), DateTime.UtcNow.AddMinutes(5),
+                new Microsoft.IdentityModel.Tokens.SigningCredentials(key, Microsoft.IdentityModel.Tokens.SecurityAlgorithms.RsaSha256)));
+
+            var client = _factory.CreateClient();
+            client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+
+            return await (await SendAsync(client, "PATCH", "jobs")).Content.ReadAsStringAsync();
+        }
+
+        (await ListJobsAsync()).Should().Contain(_alphaMarker, "the mapped role applies in the Default project");
+        (await ListJobsAsync(new("akid", "1"), new("akpid", _beta.ProjectId.ToString()))).Should().NotContain(_betaMarker);
+
+        await _factory.Services.GetRequiredService<IIdentityProviderRegistry>().InvalidateAsync();
+    }
+
+    [Fact]
     public async Task ZombieAlerts_ShouldBeSplitByProject()
     {
         // Both projects have an occurrence that is stuck in the queue.

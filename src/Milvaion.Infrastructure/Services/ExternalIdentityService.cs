@@ -6,6 +6,8 @@ using Milvaion.Domain;
 using Milvasoft.Caching.Redis.Accessor;
 using System.Linq.Expressions;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text.Json;
 
 namespace Milvaion.Infrastructure.Services;
 
@@ -61,7 +63,7 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
     {
         // The role set the provider asserted is folded into the cached payload, so a membership change on the
         // provider (new token, same subject) is detected and re-resolved even without an explicit invalidation.
-        var rolesHash = ComputeRolesHash([.. descriptor.RoleNames ?? [], .. descriptor.LocalRoleNames ?? []]);
+        var rolesHash = ComputeRolesHash(descriptor);
         var cacheKey = await BuildCacheKeyAsync(descriptor);
 
         var cached = await _cache.GetAsync<CachedIdentity>(cacheKey);
@@ -136,7 +138,8 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
             _versionMemoExpiresUtc = DateTime.UtcNow.Add(_versionMemoTtl);
         }
 
-        return $"oidc-identity:{_versionMemo}:{descriptor.Issuer}:{descriptor.Subject}";
+        // Hashed as a structure: joined with a separator, the issuer and subject of one identity could read as another's.
+        return $"oidc-identity:{_versionMemo}:{Fingerprint(descriptor.Provider, descriptor.Issuer, descriptor.Subject)}";
     }
 
     /// <summary>Reads the current claim-cache version from Redis, defaulting to 0 when it has never been set.</summary>
@@ -151,20 +154,23 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
     private static bool IsFresh(CachedIdentity cached, string rolesHash)
         => cached is { Claims.Count: > 0 } && string.Equals(cached.RolesHash, rolesHash, StringComparison.Ordinal);
 
-    /// <summary>Order-insensitive fingerprint of the provider's role names, used to detect membership changes.</summary>
-    private static string ComputeRolesHash(IReadOnlyCollection<string> roleNames)
-        => string.Join(",", (roleNames ?? []).Where(n => !string.IsNullOrWhiteSpace(n))
-                                             .Select(n => n.Trim())
-                                             .OrderBy(n => n, StringComparer.OrdinalIgnoreCase));
+    /// <summary>Order-insensitive fingerprint of what decides the roles, used to detect membership changes.</summary>
+    private static string ComputeRolesHash(ExternalIdentityDescriptor descriptor)
+        => Fingerprint(Sorted(descriptor.RoleNames), Sorted(descriptor.LocalRoleNames), descriptor.RoleOwner, descriptor.OwnsUnassignedRoles);
+
+    private static List<string> Sorted(IReadOnlyCollection<string> names)
+        => [.. (names ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()).OrderBy(n => n, StringComparer.Ordinal)];
+
+    private static string Fingerprint(params object[] parts) => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(parts)));
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<Claim>> ResolveAndBuildClaimsAsync(ExternalIdentityDescriptor descriptor, CancellationToken cancellationToken = default)
     {
-        var roles = await EnsureRolesAsync(descriptor.RoleNames, descriptor.Provider, cancellationToken);
+        var roles = await EnsureRolesAsync(descriptor, cancellationToken);
 
         roles.AddRange(await GetMappedLocalRolesAsync(descriptor.LocalRoleNames, cancellationToken));
 
-        var user = await _userRepository.GetFirstOrDefaultAsync(u => u.Issuer == descriptor.Issuer && u.ExternalSubject == descriptor.Subject,
+        var user = await _userRepository.GetFirstOrDefaultAsync(u => u.Provider == descriptor.Provider && u.Issuer == descriptor.Issuer && u.ExternalSubject == descriptor.Subject,
                                                                 projection: _externalLookup,
                                                                 cancellationToken: cancellationToken);
 
@@ -194,7 +200,7 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
             {
                 // A concurrent first sign-in for the same identity may have created it (the burst of parallel
                 // requests a browser fires). The unique index rejects the duplicate; re-read instead of failing.
-                var created = await _userRepository.GetFirstOrDefaultAsync(u => u.Issuer == descriptor.Issuer && u.ExternalSubject == descriptor.Subject,
+                var created = await _userRepository.GetFirstOrDefaultAsync(u => u.Provider == descriptor.Provider && u.Issuer == descriptor.Issuer && u.ExternalSubject == descriptor.Subject,
                                                                           projection: _externalLookup,
                                                                           cancellationToken: cancellationToken);
 
@@ -304,11 +310,14 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
     /// <summary>
     /// Loads the provider's roles with their permissions, creating any that do not exist yet (with an
     /// empty permission set for an admin to fill in). Only roles owned by this provider can match: a group
-    /// named after a local role, or after one mirrored from another provider, is dropped instead of inheriting it.
+    /// named after a local role, or after one mirrored from another provider, also of the same kind, is dropped instead of inheriting it.
     /// </summary>
-    private async Task<List<Role>> EnsureRolesAsync(IReadOnlyCollection<string> roleNames, ExternalProvider provider, CancellationToken cancellationToken)
+    private async Task<List<Role>> EnsureRolesAsync(ExternalIdentityDescriptor descriptor, CancellationToken cancellationToken)
     {
-        var wanted = (roleNames ?? []).Where(n => !string.IsNullOrWhiteSpace(n))
+        bool Owns(Role role) => role.Provider == descriptor.Provider
+                                && (role.ExternalOwner == null ? descriptor.OwnsUnassignedRoles : role.ExternalOwner == descriptor.RoleOwner);
+
+        var wanted = (descriptor.RoleNames ?? []).Where(n => !string.IsNullOrWhiteSpace(n))
                                       .Where(n => !string.Equals(n, nameof(PermissionCatalog.App.SuperAdmin), StringComparison.OrdinalIgnoreCase))
                                       .Distinct()
                                       .ToList();
@@ -320,11 +329,11 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
                                                          projection: _roleWithPermissions,
                                                          cancellationToken: cancellationToken)).ToList();
 
-        var existing = matches.Where(r => r.Provider == provider).ToList();
+        var existing = matches.Where(Owns).ToList();
 
         foreach (var name in wanted.Except(matches.Select(r => r.Name)))
         {
-            var role = new Role { Name = name, Provider = provider, RolePermissionRelations = [] };
+            var role = new Role { Name = name, Provider = descriptor.Provider, ExternalOwner = descriptor.RoleOwner, RolePermissionRelations = [] };
 
             try
             {
@@ -336,7 +345,7 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
             {
                 // Two different users signing in at once can both try to create the same provider role.
                 // The unique index on the name rejects the duplicate; re-read the winner instead of failing.
-                var created = await _roleRepository.GetFirstOrDefaultAsync(r => r.Name == name && r.Provider == provider,
+                var created = await _roleRepository.GetFirstOrDefaultAsync(r => r.Name == name && r.Provider == descriptor.Provider,
                                                                            projection: _roleWithPermissions,
                                                                            cancellationToken: cancellationToken);
 
@@ -344,7 +353,7 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
                 if (created is null)
                     continue;
 
-                if (created.Provider == provider)
+                if (Owns(created))
                     existing.Add(created);
             }
         }
@@ -366,6 +375,7 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
         Id = r.Id,
         Name = r.Name,
         Provider = r.Provider,
+        ExternalOwner = r.ExternalOwner,
         RolePermissionRelations = r.RolePermissionRelations.Select(rp => new RolePermissionRelation
         {
             Id = rp.Id,
