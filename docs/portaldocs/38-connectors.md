@@ -57,6 +57,19 @@ Input only fills in values. It cannot add headers or properties, change the host
 
 Whoever can create or trigger jobs in a project can use its connections with any input.
 
+## Importing an OpenAPI document
+
+**Import OpenAPI** turns an OpenAPI 3 document into a connector of the project, with one action per operation. Upload the file or give its address. Importing again under the same key adds a version; jobs keep the version they name.
+
+- JSON only. Convert a YAML document first.
+- An address is read only when it is public: private, loopback and link-local addresses are refused, and redirects are not followed.
+- Up to 5 MB, 64 levels of nesting, 500 operations, 2 000 followed references and 20 000 schema parts once the references are inlined.
+- A `$ref` must point into the document itself (`#/…`). A schema that contains itself is left open at that point.
+- Path, query and header parameters and a JSON or form body become the input. Headers that HTTP or authentication own (`Authorization`, `Host`, `Cookie`, …) are left out.
+- Security schemes become authentication choices: bearer and OAuth 2 as a bearer token, basic, and API keys.
+- The first server becomes the base URL of new connections. The connection keeps its own copy, so a later version of the document cannot send the secrets elsewhere.
+- Importing needs `ConnectorManagement.Create` and `SecretManagement.Update`. An imported connector can be deleted when no connection uses it.
+
 ## Google Sheets
 
 Sheets needs an OAuth client. Put its id in the connection, and the client secret and a refresh token with the `spreadsheets` scope in secrets. The HTTP worker fetches an access token for every request.

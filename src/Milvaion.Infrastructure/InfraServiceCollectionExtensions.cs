@@ -216,6 +216,10 @@ public static class InfraServiceCollectionExtensions
         services.AddMilvaionAi();
         services.AddSingleton<IAiJobConnectionExpander, AiJobConnectionExpander>();
         services.AddSingleton<IConnectorJobExpander, Services.Connectors.ConnectorJobExpander>();
+        services.AddSingleton<IConnectorDocumentFetcher, Services.Connectors.ConnectorDocumentFetcher>();
+        services.AddHttpClient(Services.Connectors.ConnectorDocumentFetcher.ClientName, client => client.Timeout = TimeSpan.FromSeconds(15))
+                .ConfigurePrimaryHttpMessageHandler(() => OutboundAddressGuard.CreateHandler(allowPrivate: false))
+                .RemoveAllLoggers();
         services.AddSingleton<IAiBudgetGuard, AiBudgetGuard>();
         services.AddSingleton<IAiUsageRecorder, AiUsageRecorder>();
         services.AddSingleton<IAiConnectionClient, AiConnectionClient>();

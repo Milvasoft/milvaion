@@ -714,6 +714,59 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
     }
 
     [Fact]
+    public async Task ImportedConnector_IsVersionedPerProject_AndKeepsItsConnections()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        var alice = await LoginInProjectAsync("alice", ProjectDefaults.DefaultProjectSlug);
+
+        string Document(string path) => """{"openapi":"3.0.0","info":{"title":"Orders"},"servers":[{"url":"https://orders.example.com"}],"paths":{"PATH":{"get":{"operationId":"list"}}}}""".Replace("PATH", path);
+
+        async Task<string> Import(HttpClient client, string document, string key = "orders") => await (await client.PostAsJsonAsync($"{_baseUrl}/connectors/import", new { Key = key, Document = document })).Content.ReadAsStringAsync();
+
+        (await Import(bob, Document("/v1"))).Should().Contain("\"data\":1");
+        (await Import(bob, Document("/v2"))).Should().Contain("\"data\":2");
+        (await Import(alice, Document("/v1"))).Should().Contain("\"data\":1", "another project counts its own versions");
+        (await Import(bob, Document("/v1"), "slack")).Should().Contain("\"isSuccess\":false");
+        (await Import(bob, """{"openapi":"3.0.0","paths":{"/a":{"get":{"requestBody":{"content":{"application/json":{"schema":{"$ref":"https://evil.example.com/s.json"}}}}}}}}""")).Should().Contain("outside the document");
+
+        var catalog = await bob.GetStringAsync($"{_baseUrl}/connectors");
+        catalog.Should().Contain("\"versions\":[2,1]").And.Contain("\"path\":\"/v2\"");
+
+        // A connection keeps the address it was created with, whatever a later version says.
+        var created = await bob.PostAsJsonAsync($"{_baseUrl}/connectors/connection", new { Name = "orders", ConnectorKey = "orders", Auth = "none", IsEnabled = true });
+        (await IsSuccessAsync(created)).Should().BeTrue(await created.Content.ReadAsStringAsync());
+        (await GetDbContext().ConnectorConnections.SingleAsync()).BaseUrl.Should().Be("https://orders.example.com");
+
+        (await IsSuccessAsync(await bob.DeleteAsync($"{_baseUrl}/connectors/connector?Key=orders"))).Should().BeFalse("a connection uses it");
+        (await IsSuccessAsync(await bob.DeleteAsync($"{_baseUrl}/connectors/connector?Key=slack"))).Should().BeFalse();
+        (await IsSuccessAsync(await bob.DeleteAsync($"{_baseUrl}/connectors/connection?ConnectionId={(await GetDbContext().ConnectorConnections.SingleAsync()).Id}"))).Should().BeTrue();
+        (await IsSuccessAsync(await bob.DeleteAsync($"{_baseUrl}/connectors/connector?Key=orders"))).Should().BeTrue();
+
+        (await GetDbContext().Connectors.CountAsync(c => c.ProjectId == _beta.ProjectId)).Should().Be(0);
+        (await GetDbContext().Connectors.CountAsync(c => c.ProjectId == ProjectDefaults.DefaultProjectId)).Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData("http://127.0.0.1:{port}/openapi.json")]
+    [InlineData("http://localhost:{port}/openapi.json")]
+    [InlineData("http://169.254.169.254/latest/meta-data")]
+    [InlineData("http://[::1]:{port}/openapi.json")]
+    [InlineData("file:///etc/passwd")]
+    public async Task ImportFromAnAddress_ShouldNotReachInternalAddresses(string url)
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+
+        _hooks.Given(WireMock.RequestBuilders.Request.Create().WithPath("/openapi.json"))
+              .RespondWith(WireMock.ResponseBuilders.Response.Create().WithBody("""{"openapi":"3.0.0","paths":{"/a":{"get":{}}}}"""));
+
+        var answer = await (await bob.PostAsJsonAsync($"{_baseUrl}/connectors/import", new { Key = "internal", Url = url.Replace("{port}", _hooks.Port.ToString()) })).Content.ReadAsStringAsync();
+
+        answer.Should().Contain("\"isSuccess\":false");
+        _hooks.LogEntries.Should().NotContain(e => e.RequestMessage.Path == "/openapi.json");
+        (await GetDbContext().Connectors.AnyAsync()).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task ConnectorConnection_WithoutTheSecretPermission_CannotBeCreatedOrRepointed()
     {
         var bob = await LoginInProjectAsync("bob", _betaSlug);

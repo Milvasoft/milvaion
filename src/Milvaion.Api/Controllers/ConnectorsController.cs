@@ -35,6 +35,22 @@ public class ConnectorsController(IMediator mediator) : ControllerBase
     public Task<Response<ConnectorSettingsDto>> GetConnectorSettingsAsync(CancellationToken cancellation) => _mediator.Send(new GetConnectorSettingsQuery(), cancellation);
 
     /// <summary>
+    /// Imports an OpenAPI 3 document as a connector, or as a new version of one. Needs the SecretManagement.Update
+    /// permission too. Returns the version.
+    /// </summary>
+    [Auth(PermissionCatalog.ConnectorManagement.Create)]
+    [HttpPost("import")]
+    [RequestSizeLimit(8 * 1024 * 1024)]
+    public Task<Response<int>> ImportConnectorAsync(ImportConnectorCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Deletes every version of an imported connector. Refused while a connection uses it.
+    /// </summary>
+    [Auth(PermissionCatalog.ConnectorManagement.Delete)]
+    [HttpDelete("connector")]
+    public Task<Response<string>> RemoveConnectorAsync([FromQuery] DeleteConnectorCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
     /// Lists the connections of the current project.
     /// </summary>
     [Auth(PermissionCatalog.ConnectorManagement.List)]
