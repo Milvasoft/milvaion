@@ -718,6 +718,53 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
     }
 
     [Fact]
+    public async Task ProcessStatusUpdate_OfAnEarlierAttempt_ShouldNotTouchTheNextOne()
+    {
+        await InitializeAsync();
+
+        var job = await SeedScheduledJobAsync("AttemptJob");
+        var occurrence = await SeedJobOccurrenceAsync(jobId: job.Id, jobName: job.JobNameInWorker, status: JobOccurrenceStatus.Queued);
+
+        // Retried once by the policy and once by a retry-after: at attempt 2.
+        await GetDbContext().JobOccurrences.Where(o => o.Id == occurrence.Id).ExecuteUpdateAsync(s => s.SetProperty(o => o.StepRetryCount, 1).SetProperty(o => o.StepRetryAfterCount, 1));
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+
+        var tracker = CreateStatusTrackerService();
+        await tracker.StartAsync(cts.Token);
+
+        JobStatusUpdateMessage Update(JobOccurrenceStatus status, int? attempt, string result = null) => new()
+        {
+            OccurrenceId = occurrence.Id,
+            JobId = job.Id,
+            WorkerId = "attempt-worker",
+            Status = status,
+            Result = result,
+            Attempt = attempt
+        };
+
+        // In one batch with, and then after, the running update of the current attempt.
+        await PublishStatusUpdateAsync(Update(JobOccurrenceStatus.Running, 2), cts.Token);
+        await PublishStatusUpdateAsync(Update(JobOccurrenceStatus.Completed, 1, "stale"), cts.Token);
+
+        (await WaitForConditionAsync(async () => (await GetOccurrenceAsync(occurrence.Id, cts.Token))?.Status == JobOccurrenceStatus.Running, timeout: TimeSpan.FromSeconds(15), pollInterval: TimeSpan.FromMilliseconds(200), cancellationToken: cts.Token)).Should().BeTrue();
+
+        await PublishStatusUpdateAsync(Update(JobOccurrenceStatus.Failed, 0), cts.Token);
+        await Task.Delay(2000, cts.Token);
+
+        var running = await GetOccurrenceAsync(occurrence.Id, cts.Token);
+        running.Status.Should().Be(JobOccurrenceStatus.Running);
+        running.Result.Should().BeNull();
+
+        // An older worker sends no attempt.
+        await PublishStatusUpdateAsync(Update(JobOccurrenceStatus.Completed, null, "done"), cts.Token);
+
+        (await WaitForConditionAsync(async () => (await GetOccurrenceAsync(occurrence.Id, cts.Token))?.Result == "done", timeout: TimeSpan.FromSeconds(15), pollInterval: TimeSpan.FromMilliseconds(200), cancellationToken: cts.Token)).Should().BeTrue();
+
+        await tracker.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
     public async Task ProcessStatusUpdate_ShouldHandleMultipleOccurrencesForDifferentJobs()
     {
         // Arrange

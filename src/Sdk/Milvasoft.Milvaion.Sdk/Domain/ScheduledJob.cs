@@ -186,6 +186,14 @@ public class ScheduledJob : AuditableEntity<Guid>, IProjectScoped
     public int? ExecutionTimeoutSeconds { get; set; }
 
     /// <summary>
+    /// Only in the message to a worker: how often the workflow engine has dispatched this occurrence before. A worker runs
+    /// an attempt it has not finished yet, and puts the number into its status updates. Null for jobs that are not steps.
+    /// </summary>
+    [NotMapped]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? Attempt { get; set; }
+
+    /// <summary>
     /// Indicates whether this job is from an external scheduler (Quartz, Hangfire, etc.).
     /// External jobs are not dispatched by Milvaion - they only report their occurrences for monitoring.
     /// </summary>

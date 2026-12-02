@@ -191,6 +191,12 @@ public class JobOccurrence : CreationAuditableEntity<Guid>, IProjectScoped
     public int StepRetryAfterCount { get; set; } = 0;
 
     /// <summary>
+    /// How often the workflow engine has decided to run this step again. Dispatches and status updates carry it.
+    /// </summary>
+    [NotMapped]
+    public int StepAttempt => StepRetryCount + StepRetryAfterCount;
+
+    /// <summary>
     /// Navigation to the parent workflow run (only set for workflow step occurrences).
     /// </summary>
     public virtual WorkflowRun WorkflowRun { get; set; }
@@ -238,6 +244,8 @@ public class JobOccurrence : CreationAuditableEntity<Guid>, IProjectScoped
             JobName = s.JobName,
             WorkflowRunId = s.WorkflowRunId,
             StepStatus = s.StepStatus,
+            StepRetryCount = s.StepRetryCount,
+            StepRetryAfterCount = s.StepRetryAfterCount,
         };
 
         public static Expression<Func<JobOccurrence, JobOccurrence>> RecoverLostJob { get; } = s => new JobOccurrence

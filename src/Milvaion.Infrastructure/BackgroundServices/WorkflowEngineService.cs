@@ -1223,6 +1223,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 Version = job.Version,
                 DisplayName = job.DisplayName,
                 CreatorUserName = "WorkflowEngine",
+                // The occurrence keeps its id in a retry, so this tells the dispatches apart.
+                Attempt = occ.StepAttempt,
             };
 
             bool published;

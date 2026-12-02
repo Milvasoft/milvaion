@@ -408,7 +408,11 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
         var statusByOccurrenceId = new Dictionary<Guid, JobStatusUpdateMessage>(batch.Count);
 
         foreach (var item in batch)
-            statusByOccurrenceId[item.Message.OccurrenceId] = item.Message; // Last update wins
+        {
+            // Last update wins, unless it belongs to an earlier attempt.
+            if (!statusByOccurrenceId.TryGetValue(item.Message.OccurrenceId, out var other) || !(item.Message.Attempt < other.Attempt))
+                statusByOccurrenceId[item.Message.OccurrenceId] = item.Message;
+        }
 
         return statusByOccurrenceId;
     }
@@ -443,6 +447,16 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
             }
 
             var message = kvp.Value;
+
+            // A late update of an attempt the engine has given up on, for example one the worker stored while it was offline.
+            if (message.Attempt < occurrence.StepAttempt)
+            {
+                _logger.Debug("Ignoring status {Status} of attempt {Attempt} for OccurrenceId {OccurrenceId}, which is at attempt {Current}", message.Status, message.Attempt, kvp.Key, occurrence.StepAttempt);
+
+                // Not to be written: the row may already be further than what was read here.
+                occurrences.Remove(occurrence);
+                continue;
+            }
 
             // Track status change history
             var previousStatus = occurrence.Status;
@@ -593,14 +607,14 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
     /// <summary>
     /// Persists occurrence changes. The status read for this batch may be out of date by now (another instance,
     /// or the zombie detector), so a late non-final update is checked against the locked row: it must never
-    /// overwrite a final status. Rows rejected that way are removed from <paramref name="occurrences"/>.
+    /// overwrite a final status, and an update of an attempt must not overwrite the next one. Rows rejected that way are removed from <paramref name="occurrences"/>.
     /// </summary>
     private static async Task PersistOccurrenceChangesAsync(MilvaionDbContext dbContext,
                                                             List<JobOccurrence> occurrences,
                                                             CancellationToken cancellationToken)
     {
         var rejected = await dbContext.BulkUpdateGuardedAsync(occurrences,
-                                                              (occurrence, row) => !(_finalStatuses.Contains(row.Status) && _nonFinalStatuses.Contains(occurrence.Status)),
+                                                              (occurrence, row) => row.StepAttempt == occurrence.StepAttempt && !(_finalStatuses.Contains(row.Status) && _nonFinalStatuses.Contains(occurrence.Status)),
                                                               bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _updatePropNames,
                                                               cancellationToken);
 

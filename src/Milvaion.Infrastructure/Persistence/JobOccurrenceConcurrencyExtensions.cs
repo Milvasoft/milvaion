@@ -32,6 +32,9 @@ public static class JobOccurrenceConcurrencyExtensions
 
         /// <summary>Heartbeat currently stored in the database.</summary>
         public DateTime? LastHeartbeat { get; set; }
+
+        /// <summary><see cref="JobOccurrence.StepAttempt"/> currently stored in the database.</summary>
+        public int StepAttempt { get; set; }
     }
 
     /// <summary>
@@ -62,7 +65,7 @@ public static class JobOccurrenceConcurrencyExtensions
             await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
 
             var rows = await dbContext.Database
-                                      .SqlQueryRaw<LockedOccurrenceRow>($"""SELECT "Id", "Status", "LastHeartbeat", "ProjectId" FROM "{TableNames.JobOccurrences}" WHERE "Id" = ANY(@ids) ORDER BY "Id" FOR UPDATE""",
+                                      .SqlQueryRaw<LockedOccurrenceRow>($"""SELECT "Id", "Status", "LastHeartbeat", "ProjectId", "StepRetryCount" + "StepRetryAfterCount" AS "StepAttempt" FROM "{TableNames.JobOccurrences}" WHERE "Id" = ANY(@ids) ORDER BY "Id" FOR UPDATE""",
                                                                         new NpgsqlParameter("ids", ids))
                                       .ToDictionaryAsync(r => r.Id, ct);
 
