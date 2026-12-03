@@ -151,6 +151,21 @@ public sealed class HttpJobConsumer : JobConsumer
     /// </summary>
     private void Start(HttpJobDelivery delivery, CancellationToken stoppingToken)
     {
+        // A lease that expired while its job still runs here (the API or its database was away for longer than a lease)
+        // is handed out again, usually to this same instance. Starting it beside the running attempt executed the body
+        // twice at once. The running attempt takes over the new lease instead, renews it and settles with it. Found by
+        // the failure-injection suite.
+        if (_held.TryGetValue(delivery.Job.Id, out var running) && !running.Settled)
+        {
+            running.Job.LeaseId = delivery.Job.LeaseId;
+
+            _logger?.Warning("Job message {Id} (OccurrenceId: {OccurrenceId}) was delivered again while it still runs here. Keeping the running attempt under the new lease.", delivery.Job.Id, delivery.CorrelationId);
+
+            _slots.Release();
+
+            return;
+        }
+
         _held[delivery.Job.Id] = delivery;
         _waitingRetries.TryRemove(delivery.CorrelationId, out _);
 
