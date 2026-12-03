@@ -1,6 +1,6 @@
 {
   "name": "@milvasoft/milvaion-worker",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Node.js worker SDK for the Milvaion job scheduler",
   "license": "FSL-1.1-ALv2",
   "type": "module",
