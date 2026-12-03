@@ -263,6 +263,11 @@
             Adds the MCP server and its tools.
             </summary>
         </member>
+        <member name="M:Milvaion.Api.AppStartup.McpExtensions.Catalog(System.IServiceProvider)">
+            <summary>
+            The catalog of the HTTP request, where the caller and the project are known.
+            </summary>
+        </member>
         <member name="M:Milvaion.Api.AppStartup.McpExtensions.MapMilvaionMcp(Microsoft.AspNetCore.Builder.WebApplication)">
             <summary>
             Maps the MCP endpoint.
@@ -3676,13 +3681,16 @@
             signed-in user and that request's project.
             </summary>
         </member>
-        <member name="M:Milvaion.Api.Services.AssistantTools.#ctor(System.Collections.Generic.IEnumerable{ModelContextProtocol.Server.McpServerTool},System.IServiceProvider,Microsoft.Extensions.Logging.ILogger{Milvaion.Api.Services.AssistantTools})">
+        <member name="M:Milvaion.Api.Services.AssistantTools.#ctor(System.Collections.Generic.IEnumerable{ModelContextProtocol.Server.McpServerTool},System.IServiceProvider,Milvaion.Application.Features.Ai.WorkflowTools.WorkflowToolCatalog,Microsoft.Extensions.Logging.ILogger{Milvaion.Api.Services.AssistantTools})">
             <summary>
             Runs the MCP tools in process, in the scope of the current request: the permission guard and the project context see the
             signed-in user and that request's project.
             </summary>
         </member>
         <member name="P:Milvaion.Api.Services.AssistantTools.Tools">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Api.Services.AssistantTools.ListAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Api.Services.AssistantTools.InvokeAsync(System.String,System.String,System.Threading.CancellationToken)">

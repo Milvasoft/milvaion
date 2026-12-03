@@ -1,4 +1,5 @@
 using Microsoft.Extensions.AI;
+using Milvaion.Application.Features.Ai.WorkflowTools;
 using Milvaion.Application.Interfaces.Ai;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
@@ -11,7 +12,7 @@ namespace Milvaion.Api.Services;
 /// Runs the MCP tools in process, in the scope of the current request: the permission guard and the project context see the
 /// signed-in user and that request's project.
 /// </summary>
-public class AssistantTools(IEnumerable<McpServerTool> serverTools, IServiceProvider services, ILogger<AssistantTools> logger) : IAssistantTools
+public class AssistantTools(IEnumerable<McpServerTool> serverTools, IServiceProvider services, WorkflowToolCatalog workflowTools, ILogger<AssistantTools> logger) : IAssistantTools
 {
     // Name, method and read-only flag come from the tool classes of this assembly alone.
     private static readonly Dictionary<string, (Type Type, MethodInfo Method, bool IsReadOnly)> _methods =
@@ -30,10 +31,13 @@ public class AssistantTools(IEnumerable<McpServerTool> serverTools, IServiceProv
     ];
 
     /// <inheritdoc/>
+    public async Task<IReadOnlyList<AssistantTool>> ListAsync(CancellationToken cancellationToken = default) => [.. Tools, .. await workflowTools.ListAsync(cancellationToken)];
+
+    /// <inheritdoc/>
     public async Task<AssistantToolResult> InvokeAsync(string name, string arguments, CancellationToken cancellationToken = default)
     {
         if (!_methods.TryGetValue(name, out var tool))
-            return new AssistantToolResult("There is no such tool.", true);
+            return name.StartsWith(WorkflowToolCatalog.Prefix, StringComparison.Ordinal) ? await workflowTools.CallAsync(name, arguments, cancellationToken) : new AssistantToolResult("There is no such tool.", true);
 
         try
         {
