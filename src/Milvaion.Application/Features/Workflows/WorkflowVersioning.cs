@@ -1,5 +1,6 @@
-using Milvaion.Application.Features.Workflows.CreateWorkflow;
+﻿using Milvaion.Application.Features.Workflows.CreateWorkflow;
 using Milvaion.Application.Workflows;
+using System.Text.Json;
 
 namespace Milvaion.Application.Features.Workflows;
 
@@ -9,12 +10,13 @@ namespace Milvaion.Application.Features.Workflows;
 public static class WorkflowVersioning
 {
     /// <summary>
-    /// The workflow as it is now, to be stored as a version. Call before changing it.
+    /// The workflow as it is now, to be stored as a version. Call before changing it. The name and the settings that
+    /// decide when runs start (schedule, time zone, overlap policy, concurrent run limit, deadline) are not part of a
+    /// version: they are left out, and ignored where older versions still hold them.
     /// </summary>
     public static WorkflowSnapshot CreateSnapshot(Workflow workflow) => new()
     {
         Id = workflow.Id,
-        Name = workflow.Name,
         Description = workflow.Description,
         Tags = workflow.Tags,
         IsActive = workflow.IsActive,
@@ -23,12 +25,6 @@ public static class WorkflowVersioning
         MaxRetryAfter = workflow.MaxRetryAfter,
         TimeoutSeconds = workflow.TimeoutSeconds,
         Version = workflow.Version,
-        CronExpression = workflow.CronExpression,
-        TimeZoneId = workflow.TimeZoneId,
-        OverlapPolicy = workflow.OverlapPolicy,
-        MaxConcurrentRuns = workflow.MaxConcurrentRuns,
-        DeadlineSeconds = workflow.DeadlineSeconds,
-        LastScheduledRunAt = workflow.LastScheduledRunAt,
         CreationDate = workflow.CreationDate,
         CreatorUserName = workflow.CreatorUserName,
         LastModificationDate = workflow.LastModificationDate,
@@ -139,6 +135,26 @@ public static class WorkflowVersioning
             return draft;
         }
 
-        return int.TryParse(version, out var number) ? workflow.Versions?.FirstOrDefault(v => v.Version == number) : null;
+        var stored = int.TryParse(version, out var number) ? workflow.Versions?.FirstOrDefault(v => v.Version == number) : null;
+
+        return stored == null ? null : WithoutSettings(stored);
+    }
+
+    /// <summary>
+    /// A copy of a stored version without the settings that older versions still hold, so they are neither compared nor restored.
+    /// </summary>
+    private static WorkflowSnapshot WithoutSettings(WorkflowSnapshot stored)
+    {
+        var copy = JsonSerializer.Deserialize<WorkflowSnapshot>(JsonSerializer.Serialize(stored));
+
+        copy.Name = null;
+        copy.CronExpression = null;
+        copy.TimeZoneId = null;
+        copy.OverlapPolicy = default;
+        copy.MaxConcurrentRuns = null;
+        copy.DeadlineSeconds = null;
+        copy.LastScheduledRunAt = null;
+
+        return copy;
     }
 }

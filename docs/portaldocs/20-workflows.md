@@ -542,7 +542,7 @@ On macOS use `Cmd` instead of `Ctrl`.
 
 The definition has a `schemaVersion`; the current one is 2. A version 1 definition (data mappings, job data overrides, `@status`/`$.field` conditions) is upgraded when it is read, and stored in the new shape when the API starts. Data mappings and overrides appear as input; until that input is edited, the step keeps their rules: a value that cannot be found fails the step, a skipped source step is left out, and the override replaces top-level keys. Older workflow versions are upgraded the same way.
 
-A save that changes the steps, the edges, the name, the cron expression, the failure strategy, the retry limits or the timeout creates a new version. Changing only the description, the tags or **Active** does not. Older versions are stored as snapshots in `Workflow.Versions`. This allows you to:
+A save that changes the steps, the edges, the input schema, the notes, the failure strategy, the retry limits or the timeout creates a new version. The name, description and tags are labels, and the cron expression, time zone, overlap policy, concurrent run limit, deadline and schedule input decide when runs start, not what they do: changing them, or **Active**, applies right away without a version. Versions do not store them; older versions that do are compared and restored without them. Older versions are stored as snapshots in `Workflow.Versions`. This allows you to:
 
 - See when the DAG definition changed
 - Compare what a historical run was executing against
@@ -558,7 +558,7 @@ Steps and edges can be changed at any time. Runs that are pending or running, in
 | `PUT /api/v1/workflows/workflow` with `publish: false` (Update) | Saves steps, edges, `inputSchema` and notes as a draft. A draft may be incomplete: only names, temp ids and cycles are checked. Other fields, such as the schedule, take effect right away. Without `publish`, or with `true`, the definition takes effect for new runs; a draft stays as it is. |
 | `POST /api/v1/workflows/workflow/publish` `{ workflowId }` (Update) | Checks the draft like a save and makes it the published version. A draft that equals the published definition makes no version. |
 | `DELETE /api/v1/workflows/workflow/draft?workflowId=` (Update) | Throws the draft away. |
-| `POST /api/v1/workflows/workflow/restore` `{ workflowId, version }` (Update) | Copies the definition of an earlier version into the draft, replacing it. Settings stay. |
+| `POST /api/v1/workflows/workflow/restore` `{ workflowId, version }` (Update) | Copies the definition of an earlier version into the draft, replacing it. The name and schedule settings stay as they are. |
 | `GET /api/v1/workflows/workflow/diff?workflowId=&from=&to=` (Detail) | Settings, steps and edges that differ. `from` and `to` are a version number, `published` (default of `from`) or `draft` (default of `to`). |
 
 In the panel, **Compare** and **Restore** beside each version in the version history show what differs from the published version and copy that version into the draft.

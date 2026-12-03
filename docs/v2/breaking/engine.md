@@ -26,6 +26,7 @@ What changes for upgraded workflows:
 ## Versions
 
 - Steps and edges can be changed while runs are active; they keep their version. The update was rejected before.
+- Changing the name, cron expression, time zone, overlap policy, concurrent run limit, deadline or schedule input no longer creates a version, and new versions do not store them. Restore and compare ignore them in older versions too, so restoring a version keeps the current name and schedule. Failure strategy, retry limits and timeout still create a version.
 
 ## Branches, ports and retries
 

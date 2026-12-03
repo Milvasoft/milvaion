@@ -1,4 +1,4 @@
-using Milvaion.Application.Features.Workflows.CreateWorkflow;
+﻿using Milvaion.Application.Features.Workflows.CreateWorkflow;
 using Milvaion.Application.Workflows;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
@@ -53,13 +53,12 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
         var existingSteps = workflow.Definition?.Steps ?? [];
         var editedSteps = existingDefinition?.Steps ?? [];
 
-        // Description and tags are metadata: they are applied but, as before, do not on their own constitute a
-        // definition change worth a new version.
+        // Description, tags and the name are labels, and the schedule, time zone, overlap policy, concurrent run limit,
+        // deadline and schedule input decide when runs start, not what they do. They are applied but are not a new version.
         bool workflowDefinitionChanged = false;
 
         if (request.Name.IsUpdated)
         {
-            workflowDefinitionChanged |= workflow.Name != request.Name.Value;
             workflow.Name = request.Name.Value;
         }
 
@@ -103,14 +102,10 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
         {
             var newCronExpression = string.IsNullOrWhiteSpace(request.CronExpression.Value) ? null : request.CronExpression.Value;
 
+            // Reset last scheduled run time when cron expression changes so the engine picks up the new
+            // schedule immediately.
             if (workflow.CronExpression != newCronExpression)
-            {
-                workflowDefinitionChanged = true;
-
-                // Reset last scheduled run time when cron expression changes so the engine picks up the new
-                // schedule immediately.
                 workflow.LastScheduledRunAt = null;
-            }
 
             workflow.CronExpression = newCronExpression;
         }
@@ -119,26 +114,20 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
         {
             var timeZoneId = string.IsNullOrWhiteSpace(request.TimeZoneId.Value) ? ScheduledJob.DefaultTimeZoneId : request.TimeZoneId.Value;
 
+            // The last run was counted in another zone.
             if ((workflow.TimeZoneId ?? ScheduledJob.DefaultTimeZoneId) != timeZoneId)
-            {
-                workflowDefinitionChanged = true;
-
-                // The last run was counted in another zone.
                 workflow.LastScheduledRunAt = null;
-            }
 
             workflow.TimeZoneId = timeZoneId;
         }
 
         if (request.OverlapPolicy.IsUpdated)
         {
-            workflowDefinitionChanged |= workflow.OverlapPolicy != request.OverlapPolicy.Value;
             workflow.OverlapPolicy = request.OverlapPolicy.Value;
         }
 
         if (request.MaxConcurrentRuns.IsUpdated)
         {
-            workflowDefinitionChanged |= workflow.MaxConcurrentRuns != request.MaxConcurrentRuns.Value;
             workflow.MaxConcurrentRuns = request.MaxConcurrentRuns.Value;
         }
 
@@ -147,7 +136,6 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
 
         if (request.DeadlineSeconds.IsUpdated)
         {
-            workflowDefinitionChanged |= workflow.DeadlineSeconds != request.DeadlineSeconds.Value;
             workflow.DeadlineSeconds = request.DeadlineSeconds.Value;
         }
 
