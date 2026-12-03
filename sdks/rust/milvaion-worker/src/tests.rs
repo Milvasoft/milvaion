@@ -8,7 +8,7 @@ use crate::log_buffer::LogBuffer;
 use crate::options::*;
 use crate::processor::*;
 use crate::protocol::*;
-use crate::worker::{build_registration, Worker};
+use crate::worker::{build_registration, ForgottenCheck, KeyProbe, Worker};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -1092,6 +1092,84 @@ fn registration_metadata_is_pascal_case() {
     assert_eq!(metadata["JobConfigs"][0]["ConsumerId"], "sendemail-consumer");
     assert_eq!(metadata["JobConfigs"][0]["MaxParallelJobs"], 4);
     assert_eq!(metadata["JobConfigs"][0]["ExecutionTimeoutSeconds"], 3600);
+}
+
+/// Answers key-existence checks from a list, recording the keys it was asked about.
+struct FakeProbe {
+    answers: Mutex<std::collections::VecDeque<Option<bool>>>,
+    asked: Mutex<Vec<Vec<String>>>,
+}
+
+impl FakeProbe {
+    fn new(answers: &[Option<bool>]) -> Arc<Self> {
+        Arc::new(Self { answers: Mutex::new(answers.iter().copied().collect()), asked: Mutex::new(Vec::new()) })
+    }
+}
+
+impl KeyProbe for Arc<FakeProbe> {
+    fn all_exist<'a>(&'a self, keys: &'a [String]) -> BoxFuture<'a, Option<bool>> {
+        self.asked.lock().unwrap().push(keys.to_vec());
+        let answer = self.answers.lock().unwrap().pop_front().flatten();
+        Box::pin(async move { answer })
+    }
+}
+
+fn registrations(publisher: &FakePublisher) -> usize {
+    publisher.to(QUEUE_WORKER_REGISTRATION).len()
+}
+
+// Over RabbitMQ a heartbeat gets no answer: the worker learns that the scheduler forgot it (Redis lost
+// its data, or the API removed the instance after a long outage) from the keys the API keeps for it.
+#[tokio::test(start_paused = true)]
+async fn registers_again_when_the_scheduler_forgot_the_worker() {
+    let mut o = WorkerOptions::new("test-worker");
+    o.instance_id = Some("test-worker-0000abcd".into());
+    o.heartbeat_interval = Duration::from_secs(5);
+    o.redis_key_prefix = "Prefix:".into();
+    let opts = resolve_options(o).unwrap();
+    let publisher = FakePublisher::default();
+    let probe = FakeProbe::new(&[Some(true), Some(false), None, Some(false)]);
+    let check = ForgottenCheck::new(&opts, Box::new(probe.clone()));
+    let body = || br#"{"workerId":"test-worker"}"#.to_vec();
+
+    // The first check waits one interval (at least 10 s), so the API has handled the first registration.
+    check.register_again_if_forgotten(&publisher, &opts, body()).await;
+    tokio::time::advance(Duration::from_secs(9)).await;
+    check.register_again_if_forgotten(&publisher, &opts, body()).await;
+    assert!(probe.asked.lock().unwrap().is_empty());
+
+    // Both keys there: nothing to do.
+    tokio::time::advance(Duration::from_secs(1)).await;
+    check.register_again_if_forgotten(&publisher, &opts, body()).await;
+    assert_eq!(
+        probe.asked.lock().unwrap()[0],
+        vec![
+            "Prefix:workers:test-worker".to_string(),
+            "Prefix:workers:test-worker:instances:test-worker-0000abcd".into()
+        ]
+    );
+    assert_eq!(registrations(&publisher), 0);
+
+    // Checked at most once an interval.
+    check.register_again_if_forgotten(&publisher, &opts, body()).await;
+    assert_eq!(probe.asked.lock().unwrap().len(), 1);
+
+    // A key is gone: the registration is sent again.
+    tokio::time::advance(Duration::from_secs(10)).await;
+    check.register_again_if_forgotten(&publisher, &opts, body()).await;
+    assert_eq!(registrations(&publisher), 1);
+    let sent = &publisher.to(QUEUE_WORKER_REGISTRATION)[0];
+    assert_eq!(sent.body, json!({"workerId": "test-worker"}));
+    assert!(sent.options.persistent);
+
+    // Redis cannot be asked: skipped silently.
+    tokio::time::advance(Duration::from_secs(10)).await;
+    check.register_again_if_forgotten(&publisher, &opts, body()).await;
+    assert_eq!(registrations(&publisher), 1);
+
+    tokio::time::advance(Duration::from_secs(10)).await;
+    check.register_again_if_forgotten(&publisher, &opts, body()).await;
+    assert_eq!(registrations(&publisher), 2);
 }
 
 #[test]

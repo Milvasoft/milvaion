@@ -4,7 +4,7 @@
 //! set. Otherwise the test starts them with Docker, and is skipped when Docker is not available,
 //! unless `MILVAION_TEST_REQUIRE_BROKERS=1` makes that a failure (CI sets it).
 
-use lapin::options::{BasicGetOptions, BasicPublishOptions, QueueDeclareOptions};
+use lapin::options::{BasicGetOptions, BasicPublishOptions, QueueDeclareOptions, QueuePurgeOptions};
 use lapin::types::{AMQPValue, FieldTable, LongString, ShortString};
 use lapin::{BasicProperties, Channel, Connection, ConnectionProperties};
 use milvaion_worker::{JobContext, JobError, JobOptions, Worker, WorkerOptions, SDK_VERSION};
@@ -274,6 +274,20 @@ async fn runs_jobs_end_to_end() {
     assert_eq!(metadata["Sdk"], "rust");
     assert_eq!(metadata["SdkVersion"], SDK_VERSION);
 
+    // The keys the API's worker store keeps for a registered instance.
+    let worker_key = format!("Milvaion:JobScheduler:workers:{WORKER_ID}");
+    let instance_key = format!("{worker_key}:instances:{}", registration["instanceId"].as_str().unwrap());
+    let mut redis_connection =
+        redis::Client::open(brokers.redis_url.as_str()).unwrap().get_multiplexed_async_connection().await.unwrap();
+    let _: () = redis::cmd("MSET")
+        .arg(&worker_key)
+        .arg("{}")
+        .arg(&instance_key)
+        .arg("{}")
+        .query_async(&mut redis_connection)
+        .await
+        .unwrap();
+
     // Success, with logs
     let occurrence = api.dispatch("EchoJob", "it-worker.echo.job", json!({"text": "hello"})).await;
     api.wait_for_status(&occurrence, 1).await;
@@ -321,6 +335,18 @@ async fn runs_jobs_end_to_end() {
         cancel(&brokers.redis_url, &occurrence).await;
         api.wait_for_status(&occurrence, 4).await;
     }
+
+    // Redis loses the worker's key: the worker sees it after a heartbeat (checked every 10 s at most)
+    // and registers again.
+    api.channel
+        .queue_purge(ShortString::from("worker_registration_queue"), QueuePurgeOptions::default())
+        .await
+        .unwrap();
+    let _: () = redis::cmd("DEL").arg(&worker_key).query_async(&mut redis_connection).await.unwrap();
+    api.wait_for("worker_registration_queue", "the registration after Redis lost the worker", |r| {
+        r["workerId"] == WORKER_ID
+    })
+    .await;
 
     // Graceful shutdown tells the API the instance has left.
     stop_tx.send(()).unwrap();

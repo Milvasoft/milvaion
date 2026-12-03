@@ -488,6 +488,8 @@ pub(crate) struct ResolvedOptions {
     pub rabbitmq_url: String,
     pub quorum: bool,
     pub redis_url: Option<String>,
+    /// Prefix of the API's Redis keys, such as `Milvaion:JobScheduler:`.
+    pub redis_key_prefix: String,
     pub cancellation_channel: String,
     pub max_parallel_jobs: usize,
     pub execution_timeout: Duration,
@@ -552,6 +554,7 @@ pub(crate) fn resolve_options(o: WorkerOptions) -> Result<ResolvedOptions, Worke
         quorum: o.queue_type == QueueType::Quorum,
         redis_url,
         cancellation_channel: format!("{key_prefix}cancellation_channel"),
+        redis_key_prefix: key_prefix,
         max_parallel_jobs,
         execution_timeout: o.execution_timeout,
         heartbeat_interval: positive_or(o.heartbeat_interval, Duration::from_secs(30)),
