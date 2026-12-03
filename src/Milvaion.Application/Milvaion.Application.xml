@@ -7832,6 +7832,11 @@
             The run a SubWorkflow step started.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.Approval">
+            <summary>
+            What an Approval step asks, as it was sent, and where it went. Null for other steps.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.ReusedFromOccurrenceId">
             <summary>
             The occurrence whose result this step of a rerun keeps.
@@ -7860,6 +7865,52 @@
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.PositionY">
             <summary>
             Y position for visualization.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDto">
+            <summary>
+            What an Approval step asks, with its title and message evaluated. Who may answer and the form are in the approvals
+            inbox, for approvers.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDto.Title">
+            <summary>
+            Title, evaluated when the step started to wait.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDto.Message">
+            <summary>
+            Message, evaluated when the step started to wait.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDto.Channels">
+            <summary>
+            The notification channels it is sent to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDto.SentTo">
+            <summary>
+            The channels that took the message.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDeliveryDto">
+            <summary>
+            A channel that took the message of an approval.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDeliveryDto.Channel">
+            <summary>
+            Name of the channel.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDeliveryDto.Address">
+            <summary>
+            The e-mail addresses it went to; null for channels whose address is not shown.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDeliveryDto.SentAt">
+            <summary>
+            When, UTC.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto">
@@ -18225,6 +18276,12 @@
             Name that alert rules and approvals refer to.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Interfaces.INotificationChannel.Addresses">
+            <summary>
+            The addresses every message goes to, when they may be shown to whoever reads the message or the run: the e-mail
+            addresses of an e-mail channel. Empty when the address is a secret (a webhook URL, a bot token) or not known.
+            </summary>
+        </member>
         <member name="M:Milvaion.Application.Interfaces.INotificationChannel.SendAsync(Milvaion.Application.Interfaces.NotificationMessage,System.Threading.CancellationToken)">
             <summary>
             Sends a message. Reports failures in the result and does not throw for them.
@@ -22467,6 +22524,34 @@
         <member name="P:Milvaion.Application.Workflows.WorkflowApprovalRequest.Channels">
             <summary>Notification channels the approval is sent to.</summary>
         </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowApprovalRequest.SentTo">
+            <summary>The channels that took the message, recorded after it was sent.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowApprovalDelivery">
+            <summary>
+            A channel that took the message of an approval.
+            </summary>
+            <param name="Channel">Name of the channel.</param>
+            <param name="Address">The addresses it went to, when they may be shown (e-mail addresses); null otherwise.</param>
+            <param name="SentAt">When, UTC.</param>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowApprovalDelivery.#ctor(System.String,System.String,System.DateTime)">
+            <summary>
+            A channel that took the message of an approval.
+            </summary>
+            <param name="Channel">Name of the channel.</param>
+            <param name="Address">The addresses it went to, when they may be shown (e-mail addresses); null otherwise.</param>
+            <param name="SentAt">When, UTC.</param>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowApprovalDelivery.Channel">
+            <summary>Name of the channel.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowApprovalDelivery.Address">
+            <summary>The addresses it went to, when they may be shown (e-mail addresses); null otherwise.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowApprovalDelivery.SentAt">
+            <summary>When, UTC.</summary>
+        </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowApprovals">
             <summary>
             Approval nodes.
@@ -22477,6 +22562,11 @@
             What the node asks, with its title and message evaluated.
             </summary>
             <exception cref="T:System.FormatException">The title or the message cannot be evaluated.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowApprovals.WithDeliveries(Milvaion.Application.Workflows.WorkflowApprovalRequest,System.Collections.Generic.List{Milvaion.Application.Workflows.WorkflowApprovalDelivery})">
+            <summary>
+            The stored input of an approval with the channels that took its message.
+            </summary>
         </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowApprovals.Read(System.String)">
             <summary>

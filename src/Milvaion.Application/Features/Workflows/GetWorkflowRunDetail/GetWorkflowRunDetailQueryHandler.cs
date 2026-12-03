@@ -1,4 +1,5 @@
 using Milvaion.Application.Dtos.WorkflowDtos;
+using Milvaion.Application.Workflows;
 using Milvasoft.Components.CQRS.Query;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
@@ -115,6 +116,15 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
                 Correlation = recorded?.Correlation,
                 WakeAt = recorded?.WakeAt,
                 ChildRunId = recorded?.ChildRunId,
+                Approval = step.NodeType == WorkflowNodeType.Approval && WorkflowApprovals.Read(recorded?.Input) is { } asked
+                    ? new WorkflowStepApprovalDto
+                    {
+                        Title = asked.Title,
+                        Message = asked.Message,
+                        Channels = asked.Channels ?? [],
+                        SentTo = [.. (asked.SentTo ?? []).Select(d => new WorkflowStepApprovalDeliveryDto { Channel = d.Channel, Address = d.Address, SentAt = d.SentAt })],
+                    }
+                    : null,
                 Order = step.Order,
                 PositionX = step.PositionX,
                 PositionY = step.PositionY,

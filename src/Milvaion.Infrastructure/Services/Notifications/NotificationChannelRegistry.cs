@@ -30,7 +30,7 @@ public sealed class NotificationChannelRegistry(IServiceScopeFactory scopeFactor
         var configured = configuredChannels.FirstOrDefault(c => string.Equals(c.ChannelName, name, StringComparison.OrdinalIgnoreCase));
 
         if (configured is not null)
-            return configured.CanSend() ? new AlertChannelAdapter(configured.ChannelName, configured) : null;
+            return configured.CanSend() ? new AlertChannelAdapter(configured.ChannelName, configured, (configured as Alerting.Channels.EmailAlertChannel)?.Recipients) : null;
 
         return Pick(await GetAsync(cancellationToken), name, projectId);
     }

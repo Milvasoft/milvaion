@@ -2484,6 +2484,11 @@
         <member name="P:Milvaion.Infrastructure.Services.Alerting.Channels.EmailAlertChannel.ChannelName">
             <inheritdoc/>
         </member>
+        <member name="P:Milvaion.Infrastructure.Services.Alerting.Channels.EmailAlertChannel.Recipients">
+            <summary>
+            The addresses every message goes to.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.Services.Alerting.Channels.EmailAlertChannel.GetChannelOptions(Milvaion.Application.Utils.Models.Options.AlertingOptions)">
             <inheritdoc/>
         </member>
@@ -3552,15 +3557,20 @@
             </summary>
             <param name="name">Name of the channel.</param>
             <param name="channel"></param>
+            <param name="addresses">The e-mail addresses the channel sends to; null for the others.</param>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Notifications.AlertChannelAdapter.#ctor(System.String,Milvaion.Application.Interfaces.IAlertChannel)">
+        <member name="M:Milvaion.Infrastructure.Services.Notifications.AlertChannelAdapter.#ctor(System.String,Milvaion.Application.Interfaces.IAlertChannel,System.Collections.Generic.IReadOnlyList{System.String})">
             <summary>
             Sends messages through an existing alert channel.
             </summary>
             <param name="name">Name of the channel.</param>
             <param name="channel"></param>
+            <param name="addresses">The e-mail addresses the channel sends to; null for the others.</param>
         </member>
         <member name="P:Milvaion.Infrastructure.Services.Notifications.AlertChannelAdapter.Name">
+            <inheritdoc/>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Notifications.AlertChannelAdapter.Addresses">
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Notifications.AlertChannelAdapter.SendAsync(Milvaion.Application.Interfaces.NotificationMessage,System.Threading.CancellationToken)">
@@ -3677,6 +3687,9 @@
             </summary>
         </member>
         <member name="P:Milvaion.Infrastructure.Services.Notifications.HostCheckedChannel.Name">
+            <inheritdoc/>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Notifications.HostCheckedChannel.Addresses">
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Notifications.HostCheckedChannel.SendAsync(Milvaion.Application.Interfaces.NotificationMessage,System.Threading.CancellationToken)">
@@ -5826,7 +5839,7 @@
             Sends approvals that start to wait to their notification channels, with a link each.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowApprovalNotifier.#ctor(Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvaion.Application.Interfaces.Approvals.IApprovalLinkService,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AlertingOptions},Microsoft.Extensions.Logging.ILoggerFactory)">
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowApprovalNotifier.#ctor(Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvaion.Application.Interfaces.Approvals.IApprovalLinkService,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AlertingOptions},Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext)">
             <summary>
             Sends approvals that start to wait to their notification channels, with a link each.
             </summary>
@@ -5838,7 +5851,8 @@
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowApprovalNotifier.NotifyAsync(System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun},System.Threading.CancellationToken)">
             <summary>
-            Sends the approvals. A channel that fails is logged; the approval still waits and can be answered in Milvaion.
+            Sends the approvals and records the channels that took them. A channel that fails is logged; the approval still
+            waits and can be answered in Milvaion.
             </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Workflows.WorkflowEngineSignal">
