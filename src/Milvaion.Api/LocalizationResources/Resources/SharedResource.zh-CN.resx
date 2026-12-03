@@ -1106,6 +1106,9 @@
   <data name="ProjectApiKeyMismatch" xml:space="preserve">
     <value>此 API 密钥属于其他项目。</value>
   </data>
+  <data name="AmbiguousCredentials" xml:space="preserve">
+    <value>请只发送 API 密钥或持有者令牌之一，不要同时发送。</value>
+  </data>
   <data name="ProjectRequired" xml:space="preserve">
     <value>请在 X-Milvaion-Project 请求头中指定请求所属的项目。</value>
   </data>

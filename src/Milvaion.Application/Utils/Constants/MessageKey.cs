@@ -49,6 +49,7 @@ public static class MessageKey
     public const string ProjectNotFound = nameof(ProjectNotFound);
     public const string ProjectNotMember = nameof(ProjectNotMember);
     public const string ProjectApiKeyMismatch = nameof(ProjectApiKeyMismatch);
+    public const string AmbiguousCredentials = nameof(AmbiguousCredentials);
     public const string ProjectRequired = nameof(ProjectRequired);
     public const string ProjectArchived = nameof(ProjectArchived);
     public const string DefaultValueCannotModify = nameof(DefaultValueCannotModify);

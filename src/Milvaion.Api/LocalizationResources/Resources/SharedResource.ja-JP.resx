@@ -1106,6 +1106,9 @@
   <data name="ProjectApiKeyMismatch" xml:space="preserve">
     <value>この API キーは別のプロジェクトに属しています。</value>
   </data>
+  <data name="AmbiguousCredentials" xml:space="preserve">
+    <value>API キーまたはベアラートークンのどちらか一方だけを送信してください。</value>
+  </data>
   <data name="ProjectRequired" xml:space="preserve">
     <value>X-Milvaion-Project ヘッダーでリクエストのプロジェクトを指定してください。</value>
   </data>

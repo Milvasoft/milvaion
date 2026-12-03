@@ -29,6 +29,13 @@ public record UpdateApiKeyCommandHandler(IMilvaionRepositoryBase<MilvaionApiKey>
     /// <inheritdoc/>
     public async Task<Response<int>> Handle(UpdateApiKeyCommand request, CancellationToken cancellationToken)
     {
+        // The key repository is filtered by the request's project, the permission relations are not: without this a key of
+        // another project could have its permissions rewritten by id.
+        var apiKey = await _apiKeyRepository.GetByIdAsync(request.Id, projection: k => new MilvaionApiKey { Id = k.Id }, cancellationToken: cancellationToken);
+
+        if (apiKey is null)
+            return Response<int>.Error(default, MessageKey.ApiKeyNotFound);
+
         if (request.PermissionIdList.IsUpdated)
         {
             if (!await _privilegeGuard.AllPermissionsExistAsync(request.PermissionIdList.Value, cancellationToken))
