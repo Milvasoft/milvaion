@@ -241,7 +241,7 @@ public class WorkflowScheduledRunAndRetryAfterTests(ServicesWebApplicationFactor
     private WorkflowEngineService StartEngine(CancellationToken cancellationToken)
     {
         var engine = new WorkflowEngineService(_serviceProvider,
-                                               Options.Create(new WorkflowEngineOptions { Enabled = true, PollingIntervalSeconds = 1 }),
+                                               Options.Create(new WorkflowEngineOptions { Enabled = true, PollingIntervalSeconds = 1, SweepIntervalSeconds = 1 }),
                                                _serviceProvider.GetRequiredService<ILoggerFactory>(),
                                                null);
 

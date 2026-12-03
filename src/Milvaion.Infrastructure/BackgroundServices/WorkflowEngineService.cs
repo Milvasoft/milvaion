@@ -11,6 +11,7 @@ using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Interfaces.Secrets;
+using Milvaion.Application.Interfaces.Workflows;
 using Milvaion.Application.Dtos.AlertingDtos;
 using Milvaion.Application.Utils.Scheduling;
 using Milvaion.Application.Workflows;
@@ -28,8 +29,13 @@ namespace Milvaion.Infrastructure.BackgroundServices;
 
 /// <summary>
 /// Background service that orchestrates workflow (DAG) execution.
-/// Polls for pending/running workflow runs and dispatches ready steps.
 /// </summary>
+/// <remarks>
+/// Any number of instances may run. An instance claims runs that something happened to (<see cref="WorkflowRun.NextEvaluationAt"/>)
+/// with <c>FOR UPDATE SKIP LOCKED</c>, works on them alone until it releases them or its claim expires, and publishes steps
+/// only while it holds the claim. Events mark runs through <see cref="IWorkflowEngineSignal"/>; a sweep marks runs nobody
+/// looked at for a while and runs whose claim expired, so a lost event or a stopped instance only delays a run.
+/// </remarks>
 public class WorkflowEngineService(IServiceProvider serviceProvider,
                                     IOptions<WorkflowEngineOptions> options,
                                     ILoggerFactory loggerFactory,
@@ -43,8 +49,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     private readonly WorkflowEngineOptions _options = options.Value;
     private readonly BackgroundServiceMetrics _metrics = serviceProvider.GetRequiredService<BackgroundServiceMetrics>();
     private readonly string _instanceId = $"{Environment.MachineName}:{Environment.ProcessId}:{Guid.NewGuid():N}";
-    private const string _engineLockName = "workflow_engine";
-    private static readonly TimeSpan _engineLockTtl = TimeSpan.FromSeconds(30);
+    private readonly SemaphoreSlim _wake = new(0, 1);
+    private DateTime _lastSweep = DateTime.MinValue;
 
     // Repairs of a step occurrence's binding or step status. Written without the Completed guard: the occurrences that
     // need them are usually Completed, and these columns are derived from the row's own final status.
@@ -106,38 +112,162 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     /// <inheritdoc/>
     protected override async Task ExecuteWithMemoryTrackingAsync(CancellationToken stoppingToken)
     {
-        _logger.Information("Workflow engine polling started. Interval: {Interval}s", _options.PollingIntervalSeconds);
+        _logger.Information("Workflow engine {InstanceId} started. Poll: {Interval}s, sweep: {Sweep}s", _instanceId, _options.PollingIntervalSeconds, _options.SweepIntervalSeconds);
 
-        while (!stoppingToken.IsCancellationRequested)
+        IAsyncDisposable subscription = null;
+
+        try
         {
-            using var _ = _metrics.MeasureDuration(ServiceName);
+            subscription = await _serviceProvider.GetRequiredService<ISignalBus>().SubscribeAsync(IWorkflowEngineSignal.ChannelName, _ => Wake(), stoppingToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.Warning(ex, "Workflow engine could not listen for signals. It looks for work every {Interval}s.", _options.PollingIntervalSeconds);
+        }
 
-            try
+        try
+        {
+            while (!stoppingToken.IsCancellationRequested)
             {
-                // One instance per pass: there is no claim on a pending step, so two engines would both publish it.
-                await _serviceProvider.GetRequiredService<ILockService>().RunExclusiveAsync(_engineLockName, _instanceId, _engineLockTtl, async ct =>
+                var processed = 0;
+
+                using (_metrics.MeasureDuration(ServiceName))
                 {
-                    await CheckCronWorkflowsAsync(ct);
-                    await ProcessWorkflowRunsAsync(ct);
-                }, _logger, stoppingToken);
+                    try
+                    {
+                        await CheckCronWorkflowsAsync(stoppingToken);
 
-                _metrics.RecordServiceIteration(ServiceName);
-            }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                _metrics.RecordServiceError(ServiceName, ex.GetType().Name);
-                _logger.Error(ex, "Error during workflow engine iteration");
-            }
-            finally
-            {
-                TrackMemoryAfterIteration();
-            }
+                        if (DateTime.UtcNow - _lastSweep >= TimeSpan.FromSeconds(Math.Max(1, _options.SweepIntervalSeconds)))
+                        {
+                            await SweepAsync(stoppingToken);
+                            _lastSweep = DateTime.UtcNow;
+                        }
 
-            await Task.Delay(TimeSpan.FromSeconds(_options.PollingIntervalSeconds), stoppingToken);
+                        processed = await ProcessWorkflowRunsAsync(stoppingToken);
+
+                        _metrics.RecordServiceIteration(ServiceName);
+                    }
+                    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                    {
+                        break;
+                    }
+                    catch (Exception ex)
+                    {
+                        _metrics.RecordServiceError(ServiceName, ex.GetType().Name);
+                        _logger.Error(ex, "Error during workflow engine iteration");
+                    }
+                    finally
+                    {
+                        TrackMemoryAfterIteration();
+                    }
+                }
+
+                // A full batch means there is more to do.
+                if (processed >= Math.Max(1, _options.BatchSize))
+                    continue;
+
+                try
+                {
+                    await _wake.WaitAsync(TimeSpan.FromSeconds(Math.Max(1, _options.PollingIntervalSeconds)), stoppingToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+            }
+        }
+        finally
+        {
+            if (subscription != null)
+                await subscription.DisposeAsync();
+        }
+    }
+
+    private void Wake()
+    {
+        try
+        {
+            _wake.Release();
+        }
+        catch (SemaphoreFullException)
+        {
+            // Already awake.
+        }
+    }
+
+    /// <summary>
+    /// Marks the runs that nobody looked at for a sweep interval, and the runs of instances whose claim expired.
+    /// </summary>
+    private async Task SweepAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = _serviceProvider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<MilvaionDbContext>();
+
+        var now = DateTime.UtcNow;
+        var staleBefore = now.AddSeconds(-Math.Max(1, _options.SweepIntervalSeconds));
+
+        var marked = await dbContext.Database.ExecuteSqlAsync($"""
+            UPDATE "WorkflowRuns" SET "NextEvaluationAt" = {now}
+            WHERE "Status" IN (0, 1) AND "NextEvaluationAt" IS NULL
+              AND ("Status" = 1 OR "ScheduledAt" IS NULL OR "ScheduledAt" <= {now})
+              AND (("ClaimExpiresAt" IS NOT NULL AND "ClaimExpiresAt" < {now}) OR ("ClaimedBy" IS NULL AND ("EvaluatedAt" IS NULL OR "EvaluatedAt" < {staleBefore})))
+            """, cancellationToken);
+
+        if (marked > 0)
+            _logger.Debug("Workflow engine sweep marked {Count} runs", marked);
+    }
+
+    /// <summary>
+    /// Claims runs that wait for the engine. A run another instance holds is skipped, not waited for.
+    /// </summary>
+    private async Task<List<Guid>> ClaimRunsAsync(MilvaionDbContext dbContext, DateTime now, CancellationToken cancellationToken)
+    {
+        var expires = now.AddSeconds(Math.Max(5, _options.ClaimSeconds));
+        var batch = Math.Max(1, _options.BatchSize);
+
+        return await dbContext.Database.SqlQuery<Guid>($"""
+            UPDATE "WorkflowRuns" r SET "ClaimedBy" = {_instanceId}, "ClaimExpiresAt" = {expires}, "NextEvaluationAt" = NULL
+            FROM (SELECT "Id" FROM "WorkflowRuns"
+                  WHERE "NextEvaluationAt" <= {now} AND "Status" IN (0, 1) AND ("ClaimExpiresAt" IS NULL OR "ClaimExpiresAt" < {now})
+                  ORDER BY "NextEvaluationAt"
+                  LIMIT {batch}
+                  FOR UPDATE SKIP LOCKED) due
+            WHERE r."Id" = due."Id"
+            RETURNING r."Id" AS "Value"
+            """).ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Gives claimed runs back, with when they are due again. A run whose claim this instance lost is left alone.
+    /// </summary>
+    private async Task ReleaseRunsAsync(MilvaionDbContext dbContext, Dictionary<Guid, DateTime?> wakes, IEnumerable<Guid> finishedWorkflowIds, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+
+        if (wakes.Count > 0)
+        {
+            var ids = wakes.Keys.ToArray();
+            var times = wakes.Values.ToArray();
+
+            // An event that came while the run was claimed set NextEvaluationAt again; it is kept unless the run is due earlier.
+            await dbContext.Database.ExecuteSqlAsync($"""
+                UPDATE "WorkflowRuns" r
+                SET "ClaimedBy" = NULL, "ClaimExpiresAt" = NULL, "EvaluatedAt" = {now},
+                    "NextEvaluationAt" = CASE WHEN r."Status" NOT IN (0, 1) THEN NULL WHEN r."NextEvaluationAt" IS NULL THEN w.wake WHEN w.wake IS NULL THEN r."NextEvaluationAt" ELSE LEAST(r."NextEvaluationAt", w.wake) END
+                FROM unnest({ids}, {times}) AS w(id, wake)
+                WHERE r."Id" = w.id AND r."ClaimedBy" = {_instanceId}
+                """, cancellationToken);
+        }
+
+        // Runs that wait for another run of their workflow to finish (overlap policy Queue).
+        var workflowIds = finishedWorkflowIds.Distinct().ToArray();
+
+        if (workflowIds.Length > 0)
+        {
+            await dbContext.Database.ExecuteSqlAsync($"""
+                UPDATE "WorkflowRuns" SET "NextEvaluationAt" = {now}
+                WHERE "WorkflowId" = ANY({workflowIds}) AND "Status" = 0 AND "NextEvaluationAt" IS NULL AND ("ScheduledAt" IS NULL OR "ScheduledAt" <= {now})
+                """, cancellationToken);
         }
     }
 
@@ -236,17 +366,67 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         var now = DateTime.UtcNow;
 
-        // A run triggered for later (ScheduledAt) stays Pending, and out of this pass, until its time comes.
-        var activeRuns = await dbContext.WorkflowRuns.AsNoTracking()
-                                        .Include(r => r.StepOccurrences)
-                                        .Include(r => r.Workflow)
-                                        .Where(r => (r.Status == WorkflowStatus.Pending && (r.ScheduledAt == null || r.ScheduledAt <= now)) || r.Status == WorkflowStatus.Running)
-                                        .ToListAsync(cancellationToken);
+        var claimed = await ClaimRunsAsync(dbContext, now, cancellationToken);
 
-        if (activeRuns.IsNullOrEmpty())
+        if (claimed.Count == 0)
             return 0;
 
-        _logger.Debug("Processing {Count} active workflow runs", activeRuns.Count);
+        var activeRuns = await dbContext.WorkflowRuns.AsNoTracking()
+                                        .AsSplitQuery()
+                                        .Include(r => r.StepOccurrences)
+                                        .Include(r => r.StepRuns)
+                                        .Include(r => r.Workflow)
+                                        .Where(r => claimed.Contains(r.Id))
+                                        .ToListAsync(cancellationToken);
+
+        var wakes = claimed.ToDictionary(id => id, _ => (DateTime?)null);
+        var finishedWorkflowIds = new List<Guid>();
+
+        try
+        {
+            await ProcessClaimedRunsAsync(scope, dbContext, activeRuns, now, wakes, finishedWorkflowIds, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.Error(ex, "Error processing {Count} workflow runs. They are looked at again.", claimed.Count);
+
+            foreach (var id in claimed)
+                wakes[id] = DateTime.UtcNow.AddSeconds(Math.Max(1, _options.PollingIntervalSeconds));
+        }
+        finally
+        {
+            await ReleaseRunsAsync(dbContext, wakes, finishedWorkflowIds, CancellationToken.None);
+        }
+
+        return claimed.Count;
+    }
+
+    /// <summary>
+    /// Works on claimed runs: decides what each can do, writes it in one transaction while the claims are held, and
+    /// publishes the steps after the commit.
+    /// </summary>
+    private async Task ProcessClaimedRunsAsync(AsyncServiceScope scope,
+                                               MilvaionDbContext dbContext,
+                                               List<WorkflowRun> activeRuns,
+                                               DateTime now,
+                                               Dictionary<Guid, DateTime?> wakes,
+                                               List<Guid> finishedWorkflowIds,
+                                               CancellationToken cancellationToken)
+    {
+        if (activeRuns.Count == 0)
+            return;
+
+        _logger.Debug("Processing {Count} workflow runs", activeRuns.Count);
+
+        // The overlap policy counts the active runs of the workflows, not only the claimed ones.
+        var workflowIds = activeRuns.Select(r => r.WorkflowId).Distinct().ToList();
+        var claimedIds = activeRuns.Select(r => r.Id).ToList();
+
+        var otherRuns = await dbContext.WorkflowRuns.AsNoTracking()
+                                       .Where(r => workflowIds.Contains(r.WorkflowId) && !claimedIds.Contains(r.Id)
+                                                   && (r.Status == WorkflowStatus.Running || (r.Status == WorkflowStatus.Pending && (r.ScheduledAt == null || r.ScheduledAt <= now))))
+                                       .Select(r => new WorkflowRun { Id = r.Id, WorkflowId = r.WorkflowId, Status = r.Status, ScheduledAt = r.ScheduledAt, CreatedAt = r.CreatedAt })
+                                       .ToListAsync(cancellationToken);
 
         // Process all runs in memory — collect all changes without touching the DB
         var runsToUpdate = new List<WorkflowRun>();
@@ -255,7 +435,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         var runningOccurrencesToCancel = new List<JobOccurrence>();
         var repairedOccurrences = new List<JobOccurrence>();
 
-        var (waitingRuns, skippedRuns) = WorkflowOverlap.Decide(activeRuns);
+        var (waitingRuns, skippedRuns) = WorkflowOverlap.Decide(activeRuns.Concat(otherRuns));
+        var passes = new Dictionary<Guid, RunPass>();
 
         foreach (var run in activeRuns)
         {
@@ -273,7 +454,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
             try
             {
-                DetectRunChanges(run, now, runsToUpdate, occurrencesToUpdate, pendingDispatches, runningOccurrencesToCancel, repairedOccurrences);
+                passes[run.Id] = DetectRunChanges(run, now, runsToUpdate, occurrencesToUpdate, pendingDispatches, runningOccurrencesToCancel, repairedOccurrences);
             }
             catch (Exception ex)
             {
@@ -388,17 +569,40 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         // Runs, steps and logs of the pass in one transaction. Otherwise a run could be seen - or, when the engine stops in
         // between, stay - Failed while its steps are still Pending. Nothing is published before it is committed.
         var dispatches = new List<StepDispatch>();
+        var stepRunChanges = new List<WorkflowStepRun>();
 
         // A deadline is missed once, whatever becomes of the run.
         var overdueRuns = activeRuns.Where(r => !finishedRunIds.Contains(r.Id) && !skippedRuns.Contains(r.Id) && WorkflowOverlap.HasMissedDeadline(r, now)).ToList();
         var overdueRunIds = overdueRuns.ConvertAll(r => r.Id);
+        HashSet<Guid> notOwned = [];
+        HashSet<Guid> gated = [];
 
-        if (overdueRuns.Count + repairedOccurrences.Count + runsToUpdate.Count + occurrencesToUpdate.Count + validDispatches.Count == 0)
-            return activeRuns.Count;
+        void DropRuns(HashSet<Guid> runIds)
+        {
+            if (runIds.Count == 0)
+                return;
+
+            runsToUpdate.RemoveAll(r => runIds.Contains(r.Id));
+            occurrencesToUpdate.RemoveAll(o => o.WorkflowRunId is Guid runId && runIds.Contains(runId));
+            repairedOccurrences.RemoveAll(o => o.WorkflowRunId is Guid runId && runIds.Contains(runId));
+            validDispatches.RemoveAll(d => runIds.Contains(d.Run.Id));
+            runningOccurrencesToCancel.RemoveAll(o => o.WorkflowRunId is Guid runId && runIds.Contains(runId));
+            overdueRuns.RemoveAll(r => runIds.Contains(r.Id));
+            overdueRunIds.RemoveAll(runIds.Contains);
+        }
+
 
         await dbContext.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
         {
             await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+
+            // The claims fence the writes: a run whose claim expired and was taken by another instance is not written here.
+            notOwned = await GetLostClaimsAsync(dbContext, activeRuns, ct);
+            DropRuns(notOwned);
+
+            // Two instances could each start a run of a workflow that allows one: the starts are counted again here.
+            gated = await GateStartsAsync(dbContext, activeRuns.Where(r => !notOwned.Contains(r.Id)), passes, ct);
+            DropRuns(gated);
 
             await dbContext.LockOccurrencesAsync(repairedOccurrences.Concat(occurrencesToUpdate).Concat(validDispatches.Select(d => d.Occurrence)).Select(o => o.Id), ct);
 
@@ -417,17 +621,43 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
             dispatches = validDispatches.Count > 0 ? await SaveDispatchesAsync(dbContext, validDispatches, ct) : [];
 
+            stepRunChanges = await SaveStepRunsAsync(dbContext, activeRuns.Where(r => !notOwned.Contains(r.Id) && !gated.Contains(r.Id) && !finishedRunIds.Contains(r.Id)), passes, ct);
+
             await transaction.CommitAsync(ct);
         }, cancellationToken);
+
+        foreach (var run in activeRuns)
+        {
+            if (notOwned.Contains(run.Id))
+            {
+                wakes.Remove(run.Id);
+                continue;
+            }
+
+            // A run that may not start yet is woken when another run of its workflow finishes.
+            if (gated.Contains(run.Id) || finishedRunIds.Contains(run.Id))
+                continue;
+
+            wakes[run.Id] = GetWake(run, passes.GetValueOrDefault(run.Id), now, runsToUpdate, occurrencesToUpdate, dispatches);
+
+            if (run.Status is not (WorkflowStatus.Pending or WorkflowStatus.Running))
+                finishedWorkflowIds.Add(run.WorkflowId);
+        }
 
         foreach (var run in overdueRuns)
             SendDeadlineAlert(scope.ServiceProvider.GetService<IAlertNotifier>(), run);
 
+        var eventPublisher = scope.ServiceProvider.GetService<IJobOccurrenceEventPublisher>();
+
         if (dispatches.Count > 0)
         {
-            var eventPublisher = scope.ServiceProvider.GetService<IJobOccurrenceEventPublisher>();
-            await PublishStepsAsync(dbContext, eventPublisher, dispatches, cancellationToken);
+            // Handled on the next pass of the run, like any other failed step.
+            foreach (var failed in await PublishStepsAsync(dbContext, eventPublisher, dispatches, cancellationToken))
+                wakes[failed.WorkflowRunId!.Value] = DateTime.UtcNow;
         }
+
+        if (eventPublisher != null && (stepRunChanges.Count > 0 || runsToUpdate.Count > 0))
+            await PublishRunUpdatesAsync(eventPublisher, activeRuns, runsToUpdate, stepRunChanges, cancellationToken);
 
         // Send Redis cancellation signals for Running steps that were cancelled due to workflow failure/timeout
         if (runningOccurrencesToCancel.Count > 0)
@@ -451,14 +681,13 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             }
         }
 
-        return activeRuns.Count; // Return count for adaptive polling
     }
 
     /// <summary>
     /// Processes a single workflow run in memory: mutates run/step state and populates change lists.
     /// No database calls — all persistence is batched at the caller level.
     /// </summary>
-    private void DetectRunChanges(WorkflowRun run,
+    private RunPass DetectRunChanges(WorkflowRun run,
                                   DateTime now,
                                   List<WorkflowRun> runsToUpdate,
                                   List<JobOccurrence> occurrencesToUpdate,
@@ -471,7 +700,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         var dispatchesBefore = pendingDispatches.Count;
 
         // Start pending run
-        if (run.Status == WorkflowStatus.Pending)
+        var started = run.Status == WorkflowStatus.Pending;
+
+        if (started)
         {
             run.Status = WorkflowStatus.Running;
             run.StartTime = now;
@@ -482,7 +713,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         if (run.Workflow?.TimeoutSeconds > 0 && run.StartTime.HasValue && (now - run.StartTime.Value).TotalSeconds > run.Workflow.TimeoutSeconds)
         {
             CancelRun(run, now, "Workflow timed out", runsToUpdate, occurrencesToUpdate, runningOccurrencesToCancel);
-            return;
+            return RunPass.Done;
         }
 
         var (stepDefinitions, workflowEdges) = ResolveRunDefinition(run);
@@ -490,10 +721,14 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         if (!BindStepOccurrences(run, stepDefinitions, repairedOccurrences, out var bindingError))
         {
             FailRun(run, now, bindingError, runsToUpdate, occurrencesToUpdate, runningOccurrencesToCancel);
-            return;
+            return RunPass.Done;
         }
 
         ReconcileStepStatuses(run, repairedOccurrences);
+
+        // Committed as dispatched by an instance that stopped before it published them.
+        var unpublished = run.StepOccurrences.Where(o => o.StepStatus == WorkflowStepStatus.Running && o.Status == JobOccurrenceStatus.Queued
+                                                         && run.StepRuns.Exists(r => r.OccurrenceId == o.Id && r.Iteration == 0 && r.PublishedAt == null && r.Attempt == o.StepAttempt)).ToList();
 
         // A step whose job asked to be run again at a given time (retry-after) waits for that time instead of
         // failing, until the workflow's MaxRetryAfter is used up. These reruns don't count against MaxStepRetries.
@@ -544,7 +779,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             occurrencesToUpdate.Add(occ);
         }
 
-        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, stepDefinitions, workflowEdges, GetTaskStates(run), now, run.Input);
+        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, stepDefinitions, workflowEdges, GetTaskStates(run), now, run.Input, GetRecordedNodes(run));
 
         // Failures nobody handles: steps without an edge from their error port, and nodes that could not be evaluated.
         // Node state is not stored, so it is worked out again on every pass.
@@ -558,7 +793,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 : string.Join(' ', nodeErrors);
 
             FailRun(run, now, reason, runsToUpdate, occurrencesToUpdate, runningOccurrencesToCancel);
-            return;
+            return RunPass.Done;
         }
 
         // Find steps that are ready to execute
@@ -608,6 +843,15 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         occurrencesToUpdate.AddRange(stepsToSkip);
 
+        foreach (var occ in unpublished)
+        {
+            if (stepDefinitions.GetValueOrDefault(occ.WorkflowStepId!.Value) is { } stepDef)
+            {
+                _logger.Warning("Step occurrence {OccurrenceId} of run {RunId} was dispatched but not published. Publishing it now.", occ.Id, run.Id);
+                pendingDispatches.Add((run, occ, stepDef));
+            }
+        }
+
         // Also check delayed steps that are now due
         foreach (var occ in run.StepOccurrences.Where(o => o.StepStatus == WorkflowStepStatus.Delayed && (o.StepScheduledAt == null || o.StepScheduledAt <= now)))
         {
@@ -654,7 +898,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             runsToUpdate.Add(run);
 
             _logger.Information("Workflow run {RunId} completed with status {Status}", run.Id, run.Status);
-            return;
+            return new RunPass(plan, stepDefinitions, null, started);
         }
 
         // Nothing is running or waiting for its time, nothing was dispatched or changed in this pass, and the run is
@@ -669,12 +913,21 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
             FailRun(run, now, $"No step can run any more. Waiting for steps that will not complete: {string.Join(", ", blocked)}", runsToUpdate, occurrencesToUpdate, runningOccurrencesToCancel);
         }
-    }
 
-    /// <summary>
-    /// The step graph the run was started with. A run keeps the version of the workflow it was triggered on; when the
-    /// workflow has been edited since, that version is in <see cref="Workflow.Versions"/>.
-    /// </summary>
+        // When the run continues by itself if nothing else happens.
+        DateTime? wake = plan.WaitingUntil;
+
+        foreach (var at in run.StepOccurrences.Where(o => o.StepStatus == WorkflowStepStatus.Delayed).Select(o => o.StepScheduledAt ?? now))
+            wake = wake == null || at < wake ? at : wake;
+
+        if (run.Workflow?.TimeoutSeconds > 0 && run.StartTime.HasValue && run.Status == WorkflowStatus.Running)
+        {
+            var timeout = run.StartTime.Value.AddSeconds(run.Workflow.TimeoutSeconds.Value + 1);
+            wake = wake == null || timeout < wake ? timeout : wake;
+        }
+
+        return new RunPass(plan, stepDefinitions, wake, started);
+    }
     internal static (Dictionary<Guid, WorkflowStepDefinition> Steps, List<WorkflowEdgeDefinition> Edges) ResolveRunDefinition(WorkflowRun run)
     {
         var workflow = run.Workflow;
@@ -880,7 +1133,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     /// <summary>
     /// Publishes committed dispatches. Steps that could not be published are set to Failed in a single pass.
     /// </summary>
-    private async Task PublishStepsAsync(MilvaionDbContext dbContext, IJobOccurrenceEventPublisher eventPublisher, List<StepDispatch> dispatches, CancellationToken cancellationToken)
+    /// <returns>Occurrences that could not be published.</returns>
+    private async Task<List<JobOccurrence>> PublishStepsAsync(MilvaionDbContext dbContext, IJobOccurrenceEventPublisher eventPublisher, List<StepDispatch> dispatches, CancellationToken cancellationToken)
     {
         var failedOccurrences = new List<JobOccurrence>();
         var succeededOccurrences = new List<JobOccurrence>();
@@ -896,7 +1150,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
             try
             {
-                published = await _rabbitMQPublisher.PublishJobAsync(jobForDispatch, occ.Id, cancellationToken);
+                // Not cancelled: a publish that went out but is reported as cancelled would be published again by the next pass.
+                published = await _rabbitMQPublisher.PublishJobAsync(jobForDispatch, occ.Id, CancellationToken.None);
             }
             catch (SecretResolutionException ex)
             {
@@ -923,6 +1178,15 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         if (succeededOccurrences.Count > 0)
         {
+            var published = succeededOccurrences.Select(o => (Guid?)o.Id).ToArray();
+            var now = DateTime.UtcNow;
+
+            // From here on a pass that finds the step does not publish it again.
+            await dbContext.Database.ExecuteSqlAsync($"""UPDATE "WorkflowStepRuns" SET "PublishedAt" = {now} WHERE "OccurrenceId" = ANY({published}) AND "PublishedAt" IS NULL""", CancellationToken.None);
+        }
+
+        if (succeededOccurrences.Count > 0)
+        {
             _ = Task.Run(async () =>
             {
                 try
@@ -939,6 +1203,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             if (eventPublisher != null)
                 await eventPublisher.PublishOccurrenceCreatedAsync(succeededOccurrences, _logger, cancellationToken);
         }
+
+        return failedOccurrences;
     }
 
     /// <summary>
@@ -1047,5 +1313,232 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         occurrencesToUpdate.AddRange(pendingToSkip);
 
         _logger.Warning("Workflow run {RunId} failed: {Reason}", run.Id, reason);
+    }
+
+    /// <summary>
+    /// What happened in a pass of a run.
+    /// </summary>
+    private sealed record RunPass(WorkflowRunPlan Plan, Dictionary<Guid, WorkflowStepDefinition> Steps, DateTime? Wake, bool Started)
+    {
+        public static RunPass Done { get; } = new(null, null, null, false);
+    }
+
+    /// <summary>
+    /// Recorded outcomes of the nodes without a job.
+    /// </summary>
+    private static Dictionary<Guid, WorkflowNodeOutcome> GetRecordedNodes(WorkflowRun run)
+        => run.StepRuns.Where(r => r.Iteration == 0 && r.OccurrenceId == null).DistinctBy(r => r.StepId).ToDictionary(r => r.StepId, r => new WorkflowNodeOutcome(r.Status, r.Port, r.EndedAt, Error: r.Error));
+
+    /// <summary>
+    /// Locks the claimed runs for the transaction and returns those whose claim this instance does not hold any more.
+    /// </summary>
+    private async Task<HashSet<Guid>> GetLostClaimsAsync(MilvaionDbContext dbContext, List<WorkflowRun> runs, CancellationToken cancellationToken)
+    {
+        var ids = runs.Select(r => r.Id).ToArray();
+
+        var held = await dbContext.Database.SqlQuery<Guid>($"""SELECT "Id" AS "Value" FROM "WorkflowRuns" WHERE "Id" = ANY({ids}) AND "ClaimedBy" = {_instanceId} ORDER BY "Id" FOR UPDATE""").ToListAsync(cancellationToken);
+
+        var lost = ids.Except(held).ToHashSet();
+
+        if (lost.Count > 0)
+            _logger.Warning("Workflow engine {InstanceId} lost the claim of {Count} runs during a pass. Their changes are dropped.", _instanceId, lost.Count);
+
+        return lost;
+    }
+
+    /// <summary>
+    /// Runs started in this pass that would go over the limit of their workflow, counted under a lock of the workflow.
+    /// </summary>
+    private static async Task<HashSet<Guid>> GateStartsAsync(MilvaionDbContext dbContext, IEnumerable<WorkflowRun> runs, Dictionary<Guid, RunPass> passes, CancellationToken cancellationToken)
+    {
+        var gated = new HashSet<Guid>();
+
+        foreach (var group in runs.Where(r => passes.GetValueOrDefault(r.Id)?.Started == true && r.Status == WorkflowStatus.Running).GroupBy(r => r.WorkflowId))
+        {
+            if (WorkflowOverlap.GetLimit(group.First().Workflow) is not int limit)
+                continue;
+
+            var starting = group.Select(r => r.Id).ToArray();
+            var key = group.Key.ToString();
+
+            await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken);
+
+            var running = await dbContext.Database.SqlQuery<int>($"""SELECT COUNT(*)::int AS "Value" FROM "WorkflowRuns" WHERE "WorkflowId" = {group.Key} AND "Status" = 1 AND "Id" <> ALL({starting})""").SingleAsync(cancellationToken);
+
+            foreach (var run in group.OrderBy(r => r.ScheduledAt ?? r.CreatedAt).ThenBy(r => r.Id).Skip(Math.Max(0, limit - running)))
+                gated.Add(run.Id);
+        }
+
+        return gated;
+    }
+
+    /// <summary>
+    /// Records the state of every step and node of the runs, in the caller's transaction.
+    /// </summary>
+    /// <returns>Step runs that were added or changed.</returns>
+    private static async Task<List<WorkflowStepRun>> SaveStepRunsAsync(MilvaionDbContext dbContext, IEnumerable<WorkflowRun> runs, Dictionary<Guid, RunPass> passes, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        var changes = new List<WorkflowStepRun>();
+
+        foreach (var run in runs)
+        {
+            var pass = passes.GetValueOrDefault(run.Id);
+            var steps = pass?.Steps ?? ResolveRunDefinition(run).Steps;
+            var existing = run.StepRuns.Where(r => r.Iteration == 0).DistinctBy(r => r.StepId).ToDictionary(r => r.StepId);
+
+            foreach (var step in steps.Values)
+            {
+                existing.TryGetValue(step.Id, out var current);
+
+                var desired = Describe(run, step, pass?.Plan, current, now);
+
+                if (current == null)
+                {
+                    desired.Id = Guid.CreateVersion7();
+                    desired.ProjectId = run.ProjectId;
+                    desired.RunId = run.Id;
+                    desired.StepId = step.Id;
+                    desired.CreationDate = now;
+                    desired.UpdatedAt = now;
+
+                    // The entity alone: the runs read with it share their workflow, which must not be attached twice.
+                    dbContext.Entry(desired).State = EntityState.Added;
+                    run.StepRuns.Add(desired);
+                    changes.Add(desired);
+                }
+                else if (!IsSameState(current, desired))
+                {
+                    current.StepKey = desired.StepKey;
+                    current.Attempt = desired.Attempt;
+                    current.Status = desired.Status;
+                    current.Port = desired.Port;
+                    current.Error = desired.Error;
+                    current.StartedAt = desired.StartedAt;
+                    current.EndedAt = desired.EndedAt;
+                    current.WakeAt = desired.WakeAt;
+                    current.OccurrenceId = desired.OccurrenceId;
+                    current.PublishedAt = desired.PublishedAt;
+                    current.UpdatedAt = now;
+
+                    dbContext.Entry(current).State = EntityState.Modified;
+                    changes.Add(current);
+                }
+            }
+        }
+
+        if (changes.Count > 0)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            dbContext.ChangeTracker.Clear();
+        }
+
+        return changes;
+    }
+
+    /// <summary>
+    /// The state a step or node of the run is in now.
+    /// </summary>
+    private static WorkflowStepRun Describe(WorkflowRun run, WorkflowStepDefinition step, WorkflowRunPlan plan, WorkflowStepRun current, DateTime now)
+    {
+        if (step.NodeType != WorkflowNodeType.Task)
+        {
+            var node = plan?.Nodes.GetValueOrDefault(step.Id) ?? (current == null ? new WorkflowNodeOutcome(WorkflowStepStatus.Pending) : new WorkflowNodeOutcome(current.Status, current.Port, current.EndedAt, Error: current.Error));
+            var final = node.Status != WorkflowStepStatus.Pending;
+
+            // A finished run did not reach what is still pending.
+            var status = !final && run.Status is not (WorkflowStatus.Pending or WorkflowStatus.Running)
+                ? (run.Status == WorkflowStatus.Cancelled ? WorkflowStepStatus.Cancelled : WorkflowStepStatus.Skipped)
+                : node.Status;
+
+            return new WorkflowStepRun
+            {
+                StepKey = step.Key,
+                Status = status,
+                Port = node.Port,
+                Error = Truncate(node.Error),
+                StartedAt = final ? node.At : null,
+                EndedAt = final ? node.At : null,
+                WakeAt = !final && step.NodeType == WorkflowNodeType.Delay ? plan?.WaitingUntil : null,
+            };
+        }
+
+        var occurrence = run.StepOccurrences.FirstOrDefault(o => o.WorkflowStepId == step.Id);
+
+        if (occurrence == null)
+            return new WorkflowStepRun { StepKey = step.Key, Status = WorkflowStepStatus.Pending };
+
+        var stepStatus = occurrence.StepStatus ?? WorkflowStepStatus.Pending;
+        var dispatched = stepStatus == WorkflowStepStatus.Running && occurrence.Status == JobOccurrenceStatus.Queued;
+
+        // Published unless it was dispatched in this pass (the attempt or the dispatch changed). Steps of runs created
+        // before step runs existed were published by the version that dispatched them.
+        DateTime? publishedAt = current != null && current.Attempt == occurrence.StepAttempt && current.Status == WorkflowStepStatus.Running
+            ? current.PublishedAt
+            : dispatched && occurrence.LastHeartbeat >= now.AddSeconds(-1) ? null : occurrence.LastHeartbeat ?? now;
+
+        return new WorkflowStepRun
+        {
+            StepKey = step.Key,
+            Attempt = occurrence.StepAttempt,
+            Status = stepStatus,
+            Port = stepStatus switch { WorkflowStepStatus.Completed => WorkflowRunPlanner.SuccessPort, WorkflowStepStatus.Failed => WorkflowRunPlanner.ErrorPort, _ => null },
+            Error = stepStatus is WorkflowStepStatus.Failed or WorkflowStepStatus.Skipped or WorkflowStepStatus.Cancelled ? Truncate(WorkflowStepError.GetMessage(occurrence.Exception)) : null,
+            StartedAt = occurrence.StartTime,
+            EndedAt = stepStatus is WorkflowStepStatus.Completed or WorkflowStepStatus.Failed or WorkflowStepStatus.Skipped or WorkflowStepStatus.Cancelled ? occurrence.EndTime ?? now : null,
+            WakeAt = stepStatus == WorkflowStepStatus.Delayed ? occurrence.StepScheduledAt : null,
+            OccurrenceId = occurrence.Id,
+            PublishedAt = publishedAt,
+        };
+    }
+
+    private static bool IsSameState(WorkflowStepRun a, WorkflowStepRun b)
+        => a.StepKey == b.StepKey && a.Attempt == b.Attempt && a.Status == b.Status && a.Port == b.Port && a.Error == b.Error && a.StartedAt == b.StartedAt
+           && a.EndedAt == b.EndedAt && a.WakeAt == b.WakeAt && a.OccurrenceId == b.OccurrenceId && a.PublishedAt == b.PublishedAt;
+
+    private static string Truncate(string text) => text?.Length > 4000 ? text[..4000] : text;
+
+    /// <summary>
+    /// When a run that this pass worked on is due again; null when it waits for something to happen.
+    /// </summary>
+    private static DateTime? GetWake(WorkflowRun run, RunPass pass, DateTime now, List<WorkflowRun> runsToUpdate, List<JobOccurrence> occurrencesToUpdate, List<StepDispatch> dispatches)
+    {
+        if (run.Status is not (WorkflowStatus.Pending or WorkflowStatus.Running))
+            return null;
+
+        // Something changed: one more pass finds out whether more can happen now.
+        if (runsToUpdate.Contains(run) || occurrencesToUpdate.Exists(o => o.WorkflowRunId == run.Id) || dispatches.Exists(d => d.Run.Id == run.Id))
+            return now;
+
+        var wake = pass?.Wake;
+
+        if (run.Workflow?.DeadlineSeconds > 0 && run.DeadlineAlertedAt == null)
+        {
+            var deadline = (run.ScheduledAt ?? run.CreatedAt).AddSeconds(run.Workflow.DeadlineSeconds.Value + 1);
+            wake = wake == null || deadline < wake ? deadline : wake;
+        }
+
+        return wake;
+    }
+
+    /// <summary>
+    /// Tells the clients what changed.
+    /// </summary>
+    private async Task PublishRunUpdatesAsync(IJobOccurrenceEventPublisher eventPublisher, List<WorkflowRun> runs, List<WorkflowRun> runsToUpdate, List<WorkflowStepRun> stepRuns, CancellationToken cancellationToken)
+    {
+        var byId = runs.ToDictionary(r => r.Id);
+
+        var updates = runsToUpdate.Distinct().Select(r => new WorkflowRunUpdate(r.Id, r.WorkflowId, r.ProjectId, r.Status, null, null))
+                                  .Concat(stepRuns.Where(s => byId.ContainsKey(s.RunId)).Select(s => new WorkflowRunUpdate(s.RunId, byId[s.RunId].WorkflowId, s.ProjectId, byId[s.RunId].Status, s.StepKey, s.Status)))
+                                  .ToList();
+
+        try
+        {
+            await eventPublisher.PublishWorkflowRunUpdatedAsync(updates, _logger, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.Debug(ex, "Could not publish workflow run updates");
+        }
     }
 }

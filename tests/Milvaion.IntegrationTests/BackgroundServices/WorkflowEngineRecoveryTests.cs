@@ -462,7 +462,7 @@ public class WorkflowEngineRecoveryTests(ServicesWebApplicationFactory factory, 
         }, cancellationToken);
 
     private WorkflowEngineService CreateWorkflowEngineService() => new(_serviceProvider,
-                                                                       Options.Create(new WorkflowEngineOptions { Enabled = true, PollingIntervalSeconds = 1 }),
+                                                                       Options.Create(new WorkflowEngineOptions { Enabled = true, PollingIntervalSeconds = 1, SweepIntervalSeconds = 1 }),
                                                                        _serviceProvider.GetRequiredService<ILoggerFactory>(),
                                                                        null);
 

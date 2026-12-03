@@ -14349,7 +14349,7 @@
             The WorkflowEngine background service picks up Pending runs and dispatches root steps.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun})">
+        <member name="M:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal)">
             <summary>
             Handles workflow triggering. Creates a WorkflowRun with step runs for all steps.
             The WorkflowEngine background service picks up Pending runs and dispatches root steps.
@@ -16702,6 +16702,51 @@
             Also handles group cleanup when occurrence reaches final state.
             </summary>
         </member>
+        <member name="M:Milvaion.Application.Interfaces.IJobOccurrenceEventPublisher.PublishWorkflowRunUpdatedAsync(System.Collections.Generic.List{Milvaion.Application.Interfaces.WorkflowRunUpdate},Milvasoft.Core.Abstractions.IMilvaLogger,System.Threading.CancellationToken)">
+            <summary>
+            Publishes changes of workflow runs and their steps (<c>WorkflowRunUpdated</c>).
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.WorkflowRunUpdate">
+            <summary>
+            A change of a workflow run, or of one of its steps when <paramref name="StepKey"/> is set.
+            </summary>
+            <param name="RunId">Run id.</param>
+            <param name="WorkflowId">Workflow id.</param>
+            <param name="ProjectId">Project of the run.</param>
+            <param name="Status">Status of the run.</param>
+            <param name="StepKey">Key of the step that changed.</param>
+            <param name="StepStatus">Status of the step.</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.WorkflowRunUpdate.#ctor(System.Guid,System.Guid,System.Int32,Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStatus,System.String,System.Nullable{Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStepStatus})">
+            <summary>
+            A change of a workflow run, or of one of its steps when <paramref name="StepKey"/> is set.
+            </summary>
+            <param name="RunId">Run id.</param>
+            <param name="WorkflowId">Workflow id.</param>
+            <param name="ProjectId">Project of the run.</param>
+            <param name="Status">Status of the run.</param>
+            <param name="StepKey">Key of the step that changed.</param>
+            <param name="StepStatus">Status of the step.</param>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.WorkflowRunUpdate.RunId">
+            <summary>Run id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.WorkflowRunUpdate.WorkflowId">
+            <summary>Workflow id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.WorkflowRunUpdate.ProjectId">
+            <summary>Project of the run.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.WorkflowRunUpdate.Status">
+            <summary>Status of the run.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.WorkflowRunUpdate.StepKey">
+            <summary>Key of the step that changed.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.WorkflowRunUpdate.StepStatus">
+            <summary>Status of the step.</summary>
+        </member>
         <member name="T:Milvaion.Application.Interfaces.ILdapAuthenticator">
             <summary>
             Verifies a username and password directly against an LDAP/Active Directory server by binding as
@@ -17667,6 +17712,32 @@
         <member name="M:Milvaion.Application.Interfaces.Secrets.SecretResolutionException.#ctor(System.String)">
             <summary>
             Initializes a new instance of the <see cref="T:Milvaion.Application.Interfaces.Secrets.SecretResolutionException"/> class with its own message, which must not hold a value.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal">
+            <summary>
+            Tells the workflow engine that something happened to runs: a step finished, an event came, an approval was answered.
+            Any engine instance then takes the runs up.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal.ChannelName">
+            <summary>
+            Name of the signal bus channel the engine instances listen on.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal.RunsChangedAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Marks runs for the engine and wakes it. Runs that have finished are left alone.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal.RunChangedAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Marks a run for the engine and wakes it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal.WakeAsync(System.Threading.CancellationToken)">
+            <summary>
+            Wakes the engine instances without marking anything, for example after new runs were created.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Utils.Aspects.UserActivityLogAspect.UserActivityLogInterceptor">
@@ -19878,8 +19949,23 @@
         </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.WorkflowEngineOptions.PollingIntervalSeconds">
             <summary>
-            Polling interval in seconds (how often to check for active workflow runs).
-            Default: 5 seconds.
+            How long an instance waits for a signal before it looks for runs that are due. Default: 5 seconds.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.WorkflowEngineOptions.SweepIntervalSeconds">
+            <summary>
+            How often an instance looks for runs that nobody has looked at for this long, and takes over the runs of
+            instances whose claim expired.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.WorkflowEngineOptions.ClaimSeconds">
+            <summary>
+            How long a claim on a run lasts. An instance that stops without releasing its runs blocks them this long.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.WorkflowEngineOptions.BatchSize">
+            <summary>
+            Most runs an instance works on in one pass.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.ZombieOccurrenceDetectorOptions">
@@ -21198,7 +21284,7 @@
         <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.DefaultPort">
             <summary>Output port of a Switch node when no case matches.</summary>
         </member>
-        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.Plan(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvaion.Application.Workflows.WorkflowTaskState},System.DateTime,System.String)">
+        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.Plan(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvaion.Application.Workflows.WorkflowTaskState},System.DateTime,System.String,System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvaion.Application.Workflows.WorkflowNodeOutcome})">
             <summary>
             Plans a run.
             </summary>
@@ -21209,6 +21295,8 @@
             <param name="tasks">States of the Task steps. A failed step that will be retried must not be Failed here.</param>
             <param name="now">Current time (UTC).</param>
             <param name="input">Input of the run as JSON; null when it has none.</param>
+            <param name="recorded">Outcomes of nodes without a job that were recorded before. A completed or failed one is
+            kept as it is, so that an expression such as <c>now()</c> is not evaluated again with another result.</param>
         </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.CreateContext(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvaion.Application.Workflows.WorkflowTaskState},System.Func{System.Guid,System.Nullable{Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStepStatus}},System.String)">
             <summary>

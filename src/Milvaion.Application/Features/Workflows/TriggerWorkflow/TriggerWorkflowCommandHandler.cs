@@ -1,4 +1,5 @@
 using Milvaion.Application.Dtos.WorkflowDtos;
+using Milvaion.Application.Interfaces.Workflows;
 using Milvaion.Application.Workflows;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
@@ -14,7 +15,8 @@ namespace Milvaion.Application.Features.Workflows.TriggerWorkflow;
 [Log]
 [UserActivityTrack(UserActivity.TriggerWorkflow)]
 public record TriggerWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> WorkflowRepository,
-                                             IMilvaionRepositoryBase<WorkflowRun> RunRepository) : IInterceptable, ICommandHandler<TriggerWorkflowCommand, TriggerWorkflowResponse>
+                                             IMilvaionRepositoryBase<WorkflowRun> RunRepository,
+                                             IWorkflowEngineSignal EngineSignal = null) : IInterceptable, ICommandHandler<TriggerWorkflowCommand, TriggerWorkflowResponse>
 {
     private readonly IMilvaionRepositoryBase<Workflow> _workflowRepository = WorkflowRepository;
     private readonly IMilvaionRepositoryBase<WorkflowRun> _runRepository = RunRepository;
@@ -60,8 +62,12 @@ public record TriggerWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wo
         workflowRun.StepJobData = request.StepJobData;
         workflowRun.Input = request.Input?.ToJsonString();
         workflowRun.ScheduledAt = scheduledAt;
+        workflowRun.NextEvaluationAt = scheduledAt ?? now;
 
         await _runRepository.AddAsync(workflowRun, cancellationToken: cancellationToken);
+
+        if (scheduledAt == null && EngineSignal != null)
+            await EngineSignal.WakeAsync(cancellationToken);
 
         return Response<TriggerWorkflowResponse>.Success(new TriggerWorkflowResponse
         {

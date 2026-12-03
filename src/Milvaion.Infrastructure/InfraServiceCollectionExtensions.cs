@@ -289,6 +289,7 @@ public static class InfraServiceCollectionExtensions
     {
         services.AddOptions<WorkflowEngineOptions>().Bind(configuration.GetSection(WorkflowEngineOptions.SectionKey)).ValidateDataAnnotations();
 
+        services.AddSingleton<Application.Interfaces.Workflows.IWorkflowEngineSignal, Services.Workflows.WorkflowEngineSignal>();
         services.AddHostedService<WorkflowEngineService>();
 
         return services;

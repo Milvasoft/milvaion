@@ -11,7 +11,7 @@ namespace Milvaion.Api.Hubs;
 /// SignalR hub for real-time job updates to dashboard.
 /// </summary>
 [Authorize]
-public class JobsHub(IMilvaionRepositoryBase<JobOccurrence> occurrenceRepository, IProjectContext projectContext, HubConnectionMonitor connectionMonitor) : Hub
+public class JobsHub(IMilvaionRepositoryBase<JobOccurrence> occurrenceRepository, IProjectContext projectContext, HubConnectionMonitor connectionMonitor, IMilvaionRepositoryBase<WorkflowRun> runRepository = null) : Hub
 {
     private const string _projectIdItemKey = "ProjectId";
 
@@ -62,6 +62,9 @@ public class JobsHub(IMilvaionRepositoryBase<JobOccurrence> occurrenceRepository
         if (CanReadOccurrences())
             await Groups.AddToGroupAsync(Context.ConnectionId, OccurrenceReadersGroup);
 
+        if (CanReadWorkflows())
+            await Groups.AddToGroupAsync(Context.ConnectionId, WorkflowRunsGroup((int)Context.Items[_projectIdItemKey]));
+
         await Clients.Caller.SendAsync("Connected", Context.ConnectionId);
         await base.OnConnectedAsync();
     }
@@ -86,6 +89,41 @@ public class JobsHub(IMilvaionRepositoryBase<JobOccurrence> occurrenceRepository
         _activeGroups.GetOrAdd(groupName, _ => new ConcurrentDictionary<string, byte>())
                      .TryAdd(Context.ConnectionId, 0);
     }
+
+    /// <summary>
+    /// Subscribes to the changes of a workflow run (<c>WorkflowRunUpdated</c>). The runs of the connection's project are
+    /// sent to every connection that may read workflows anyway; this is for a connection that wants one run only.
+    /// </summary>
+    public async Task SubscribeToWorkflowRun(string runId)
+    {
+        if (!CanReadWorkflows() || runRepository == null || !Guid.TryParse(runId, out var id))
+            throw new HubException("Forbidden");
+
+        var projectId = Context.Items.TryGetValue(_projectIdItemKey, out var value) && value is int connectionProjectId ? connectionProjectId : ProjectDefaults.DefaultProjectId;
+
+        using (_projectContext.EnterSystemScope())
+        {
+            if (!await runRepository.AnyAsync(r => r.Id == id && r.ProjectId == projectId, cancellationToken: Context.ConnectionAborted))
+                throw new HubException("Forbidden");
+        }
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, WorkflowRunGroup(id));
+    }
+
+    /// <summary>
+    /// Unsubscribes from the changes of a workflow run.
+    /// </summary>
+    public Task UnsubscribeFromWorkflowRun(string runId) => Guid.TryParse(runId, out var id) ? Groups.RemoveFromGroupAsync(Context.ConnectionId, WorkflowRunGroup(id)) : Task.CompletedTask;
+
+    /// <summary>
+    /// Group of the connections that see the workflow runs of a project.
+    /// </summary>
+    public static string WorkflowRunsGroup(int projectId) => $"workflow_runs_{projectId}";
+
+    /// <summary>
+    /// Group of the connections that follow one workflow run.
+    /// </summary>
+    public static string WorkflowRunGroup(Guid runId) => $"workflow_run_{runId}";
 
     /// <summary>
     /// Unsubscribe from specific occurrence updates.
@@ -159,6 +197,10 @@ public class JobsHub(IMilvaionRepositoryBase<JobOccurrence> occurrenceRepository
 
         return await _occurrenceRepository.AnyAsync(o => o.Id == id && o.ProjectId == projectId, cancellationToken: Context.ConnectionAborted);
     }
+
+    private bool CanReadWorkflows() => Context.User?.FindAll(ClaimTypes.Role).Any(claim => _workflowReadPermissions.Contains(claim.Value)) ?? false;
+
+    private static readonly HashSet<string> _workflowReadPermissions = [PermissionCatalog.App.SuperAdmin, PermissionCatalog.WorkflowManagement.List, PermissionCatalog.WorkflowManagement.Detail];
 
     private bool CanReadOccurrences() => Context.User?.FindAll(ClaimTypes.Role).Any(claim => _occurrenceReadPermissions.Contains(claim.Value)) ?? false;
 }

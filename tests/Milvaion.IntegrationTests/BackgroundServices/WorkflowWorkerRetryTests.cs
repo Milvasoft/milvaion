@@ -123,7 +123,7 @@ public abstract class WorkflowWorkerRetryTests(CustomWebApplicationFactory facto
 
         var run = await _serviceProvider.GetRequiredService<MediatR.IMediator>().Send(new TriggerWorkflowCommand { WorkflowId = workflow.Id, Reason = "retry" });
 
-        using var engine = new WorkflowEngineService(_serviceProvider, Options.Create(new WorkflowEngineOptions { Enabled = true, PollingIntervalSeconds = 1 }), _serviceProvider.GetRequiredService<ILoggerFactory>(), null);
+        using var engine = new WorkflowEngineService(_serviceProvider, Options.Create(new WorkflowEngineOptions { Enabled = true, PollingIntervalSeconds = 1, SweepIntervalSeconds = 1 }), _serviceProvider.GetRequiredService<ILoggerFactory>(), null);
         using var tracker = CreateStatusTracker();
 
         await engine.StartAsync(CancellationToken.None);

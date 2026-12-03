@@ -1,4 +1,5 @@
-﻿using Milvasoft.BulkExtensions;
+﻿using Milvaion.Application.Interfaces.Workflows;
+using Milvasoft.BulkExtensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -152,6 +153,20 @@ public class ZombieOccurrenceDetectorService(IServiceProvider serviceProvider,
         }
 
         await _redisScheduler.RemoveRunningJobsAsync(allProblematicOccurrences.Select(o => o.JobId).Distinct().ToList(), cancellationToken);
+
+        var runIds = allProblematicOccurrences.Where(o => o.WorkflowRunId != null).Select(o => o.WorkflowRunId.Value).Distinct().ToList();
+
+        if (runIds.Count > 0 && _serviceProvider.GetService<IWorkflowEngineSignal>() is { } engineSignal)
+        {
+            try
+            {
+                await engineSignal.RunsChangedAsync(runIds, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.Warning(ex, "Could not tell the workflow engine about {Count} runs", runIds.Count);
+            }
+        }
 
         await UpdateStatusCountersAsync(JobOccurrenceStatus.Queued, zombieQueued.Count, cancellationToken);
         await UpdateStatusCountersAsync(JobOccurrenceStatus.Running, lostRunning.Count, cancellationToken);

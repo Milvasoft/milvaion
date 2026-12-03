@@ -7,6 +7,7 @@ using Milvaion.Application.Dtos.AlertingDtos;
 using Milvaion.Ai;
 using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces;
+using Milvaion.Application.Interfaces.Workflows;
 using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Application.Interfaces.Coordination;
@@ -323,6 +324,22 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
 
         // Persist changes to database
         await PersistOccurrenceChangesAsync(dbContext, occurrences, cancellationToken);
+
+        // Workflow steps move their runs on.
+        var runIds = occurrences.Where(o => o.WorkflowRunId != null).Select(o => o.WorkflowRunId.Value).Distinct().ToList();
+
+        if (runIds.Count > 0 && scope.ServiceProvider.GetService<IWorkflowEngineSignal>() is { } engineSignal)
+        {
+            try
+            {
+                await engineSignal.RunsChangedAsync(runIds, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The engine's sweep finds the runs.
+                _logger.Warning(ex, "Could not tell the workflow engine about {Count} runs", runIds.Count);
+            }
+        }
 
         // Process circuit breaker updates for jobs
         if (updateResult.CircuitBreakerUpdates.Count > 0 && _autoDisableOptions.Enabled)
