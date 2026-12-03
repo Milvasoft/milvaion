@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
 import notificationService from '../services/notificationService'
 import { formatDateIntl, formatDateTimeIntl } from '../i18n/format'
+import { safeLink } from '../utils/safeLink'
 import './NotificationPanel.css'
 
 function NotificationPanel({ isOpen, onClose }) {
@@ -218,12 +219,12 @@ function NotificationPanel({ isOpen, onClose }) {
             </div>
           ) : (
             <>
-              {notifications.map(n => (
+              {notifications.map(n => { const link = safeLink(n.actionLink); return (
                 <div
                   key={n.id}
-                  className={`notification-item ${!n.seenDate ? 'unseen' : ''} ${n.actionLink ? 'clickable' : ''}`}
+                  className={`notification-item ${!n.seenDate ? 'unseen' : ''} ${link ? 'clickable' : ''}`}
                   onClick={() => {
-                    if (n.actionLink) window.open(n.actionLink, '_blank', 'noopener,noreferrer')
+                    if (link) window.open(link, '_blank', 'noopener,noreferrer')
                   }}
                 >
                   <div className={`notification-icon ${getTypeClass(n.type)}`}>
@@ -238,10 +239,10 @@ function NotificationPanel({ isOpen, onClose }) {
                     </span>
                   </div>
                   <div className="notification-actions">
-                    {n.actionLink && (
+                    {link && (
                       <button
                         className="notification-action-btn"
-                        onClick={(e) => { e.stopPropagation(); window.open(n.actionLink, '_blank', 'noopener,noreferrer') }}
+                        onClick={(e) => { e.stopPropagation(); window.open(link, '_blank', 'noopener,noreferrer') }}
                         title={t('notifications.openLink')}
                       >
                         <Icon name="open_in_new" size={16} />
@@ -265,7 +266,7 @@ function NotificationPanel({ isOpen, onClose }) {
                     </button>
                   </div>
                 </div>
-              ))}
+              ) })}
               {hasMore && (
                 <button
                   className="notification-load-more"
