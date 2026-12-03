@@ -286,24 +286,24 @@ func TestEnumAcceptsStringsFromAPI(t *testing.T) {
 }
 
 // TestNewFieldIsOneEntry guards the promise in Field's doc comment: a field the
-// API gains (for example a time zone) needs only a table entry.
+// API gains (for example an owner) needs only a table entry.
 func TestNewFieldIsOneEntry(t *testing.T) {
 	saved := Fields
 	defer func() { Fields = saved }()
 	Fields = append(append([]Field(nil), saved...),
-		Field{Name: "timeZone", Kind: KString, Create: "timeZone", Update: "timeZone", Detail: "timeZone"},
+		Field{Name: "owner", Kind: KString, Create: "owner", Update: "owner", Detail: "owner"},
 		Field{Name: "priority", Kind: KInt, Create: "priority", Update: "priority", Detail: "priority"},
 	)
-	j := mustParse(t, "apiVersion: milvaion/v1\nkind: Job\nmetadata: {name: a}\nspec: {cron: '0 * * * * *', timeZone: Europe/Istanbul, priority: 5}\n")[0]
+	j := mustParse(t, "apiVersion: milvaion/v1\nkind: Job\nmetadata: {name: a}\nspec: {cron: '0 * * * * *', owner: billing, priority: 5}\n")[0]
 	b := CreateBody(&j, "")
-	if b["timeZone"] != "Europe/Istanbul" || b["priority"] != int64(5) {
+	if b["owner"] != "billing" || b["priority"] != int64(5) {
 		t.Fatalf("create body = %v", b)
 	}
 	server := apiJob(t, map[string]any{"id": "1", "displayName": "a", "cronExpression": "0 * * * * *", "isActive": true,
-		"concurrentExecutionPolicy": 0, "timeZone": "UTC", "priority": 5})
+		"concurrentExecutionPolicy": 0, "owner": "ops", "priority": 5})
 	cur, _ := FromAPIJob(server, "")
 	changes := Compare(&j, &cur)
-	if len(changes) != 1 || changes[0].Field.Name != "timeZone" {
+	if len(changes) != 1 || changes[0].Field.Name != "owner" {
 		t.Fatalf("changes = %+v", changes)
 	}
 }
@@ -314,4 +314,87 @@ func copyValues(m map[string]any) map[string]any {
 		out[k] = v
 	}
 	return out
+}
+
+func TestTimeZoneAndMissedRunPolicy(t *testing.T) {
+	j := mustParse(t, "apiVersion: milvaion/v1\nkind: Job\nmetadata: {name: a}\nspec: {cron: '0 0 2 * * *', timeZone: Europe/Istanbul, missedRunPolicy: runall, maxCatchUpRuns: 5}\n")[0]
+	if j.Values["missedRunPolicy"] != "RunAll" {
+		t.Fatalf("missedRunPolicy = %v", j.Values["missedRunPolicy"])
+	}
+	b := CreateBody(&j, "")
+	if b["timeZoneId"] != "Europe/Istanbul" || b["missedRunPolicy"] != 2 || b["maxCatchUpRuns"] != int64(5) {
+		t.Fatalf("create body = %v", b)
+	}
+
+	// The API returns the policy as a number or as a name.
+	for _, policy := range []any{0, "Skip"} {
+		server := apiJob(t, map[string]any{"id": "1", "displayName": "a", "cronExpression": "0 0 2 * * *", "isActive": true,
+			"concurrentExecutionPolicy": 0, "timeZoneId": "UTC", "missedRunPolicy": policy, "maxCatchUpRuns": 5})
+		cur, err := FromAPIJob(server, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		changes := Compare(&j, &cur)
+		names := map[string]bool{}
+		for _, c := range changes {
+			names[c.Field.Name] = true
+		}
+		if len(changes) != 2 || !names["timeZone"] || !names["missedRunPolicy"] {
+			t.Fatalf("changes = %+v", changes)
+		}
+		body := UpdateBody(&Step{Action: Update, Desired: &j, Changes: changes}, "")
+		if body["timeZoneId"] == nil || body["missedRunPolicy"] == nil {
+			t.Fatalf("update body = %v", body)
+		}
+	}
+}
+
+func TestOmittedTimeZoneAndPolicyAreLeftAlone(t *testing.T) {
+	// A file written before these fields existed must not reset what was set in the dashboard.
+	j := mustParse(t, "apiVersion: milvaion/v1\nkind: Job\nmetadata: {name: a}\nspec: {cron: '0 0 2 * * *'}\n")[0]
+	server := apiJob(t, map[string]any{"id": "1", "displayName": "a", "cronExpression": "0 0 2 * * *", "isActive": true,
+		"concurrentExecutionPolicy": 0, "timeZoneId": "Europe/Istanbul", "missedRunPolicy": 2, "maxCatchUpRuns": 30})
+	cur, _ := FromAPIJob(server, "")
+	if changes := Compare(&j, &cur); len(changes) != 0 {
+		t.Fatalf("changes = %+v", changes)
+	}
+	b := CreateBody(&j, "")
+	if _, set := b["timeZoneId"]; set {
+		t.Fatalf("create body sends an unmanaged time zone: %v", b)
+	}
+}
+
+func TestExportWritesTimeZoneAndPolicyOnlyWhenNotDefault(t *testing.T) {
+	for _, tc := range []struct {
+		server map[string]any
+		want   []string
+		absent []string
+	}{
+		{map[string]any{"timeZoneId": "Europe/Istanbul", "missedRunPolicy": 0, "maxCatchUpRuns": 10}, []string{"timeZone: Europe/Istanbul", "missedRunPolicy: Skip"}, []string{"maxCatchUpRuns"}},
+		{map[string]any{"timeZoneId": "UTC", "missedRunPolicy": 1, "maxCatchUpRuns": 10}, nil, []string{"timeZone", "missedRunPolicy", "maxCatchUpRuns"}},
+	} {
+		data := map[string]any{"id": "1", "displayName": "a", "cronExpression": "0 0 2 * * *", "isActive": true, "concurrentExecutionPolicy": 0}
+		for k, v := range tc.server {
+			data[k] = v
+		}
+		cur, err := FromAPIJob(apiJob(t, data), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var buf bytes.Buffer
+		if err := Encode(&buf, []Job{cur}); err != nil {
+			t.Fatal(err)
+		}
+		out := buf.String()
+		for _, w := range tc.want {
+			if !strings.Contains(out, w) {
+				t.Fatalf("export lacks %q:\n%s", w, out)
+			}
+		}
+		for _, a := range tc.absent {
+			if strings.Contains(out, a) {
+				t.Fatalf("export has %q:\n%s", a, out)
+			}
+		}
+	}
 }

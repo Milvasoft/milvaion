@@ -1420,5 +1420,13 @@ Maksimum dosya boyutu:
   </data>
   <data name="Import.NoGeneratedFiles" xml:space="preserve">
     <value>Bu içe aktarma dosya üretmiyor.</value>
+  <data name="BulkJobFilterRequired" xml:space="preserve">
+    <value>Jobları seçin: jobIds, bir etiket, bir worker id ya da all gönderin.</value>
+  </data>
+  <data name="BulkJobAllWithFilter" xml:space="preserve">
+    <value>"all" jobIds, etiket veya worker id ile birlikte kullanılamaz.</value>
+  </data>
+  <data name="BulkJobTooManyIds" xml:space="preserve">
+    <value>Tek seferde en fazla 10.000 job id gönderin.</value>
   </data>
 </root>

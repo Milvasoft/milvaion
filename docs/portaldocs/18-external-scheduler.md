@@ -52,6 +52,21 @@ Milvaion supports integration with external schedulers like **Quartz.NET** and *
 └─────────────────────────────────────────────────────────────────┘
 ```
 
+### When RabbitMQ Is Unreachable
+
+The listener (Quartz.NET) and the filter (Hangfire) never wait for RabbitMQ. Each start and end of a job is serialized and put into a bounded in-memory buffer, and the job continues at once. A background publisher sends the buffered events in the order they were produced, with short timeouts (`ConnectTimeoutSeconds`, 3 by default), so an unreachable broker costs the background publisher a few seconds per attempt and never costs your jobs anything.
+
+While the broker is down:
+
+- Jobs run on schedule. Quartz.NET and Hangfire behave exactly as without the integration.
+- Events that cannot be sent are moved to a local SQLite file, the durable outbox (`external_events_<WorkerId>.db` in `Worker:OfflineResilience:LocalStoragePath`, or in `Worker:ExternalScheduler:OutboxPath`). It survives a restart of your application.
+- The publisher tries again every `RetryIntervalSeconds` (5). When the broker answers, it sends the outbox first, oldest first, then the new events. Milvaion receives every run, in order, and its history has no gap.
+- If the buffer (`BufferCapacity`, 10,000 events) or the outbox (`MaxOutboxSize`, 100,000 events) is full, the oldest events are dropped and a warning with the count is logged (`External scheduler event buffer full: dropped N oldest events`). Nothing ever blocks a job.
+
+Two automated tests check this on every build (`ExternalSchedulerBrokerOutageTests`): a Quartz.NET scheduler and a Hangfire server run jobs every 250 ms against a broker that accepts connections and never answers, as a stopped broker behind Docker's port forwarding does. All due runs start within 750 ms of their time; when the broker comes back, every start and end event arrives, each run's start before its end and runs in the order they started. With the integration packages up to 11.3.1, the same Quartz.NET test ran 1 of 16 due runs, and Hangfire's events arrived out of order.
+
+Logs your job sends itself with `ILogPublisher.PublishLogAsync` are buffered too. `ILogPublisher.FlushAsync` does wait for the broker; do not call it at the end of a job if the job must not be delayed by an outage.
+
 ### Supported Schedulers
 
 | Scheduler | SDK Package | Status |
@@ -131,6 +146,12 @@ Same as milvaion worker except `ExternalScheduler` config;
 | Property | Type | Required | Default | Description |
 |----------|------|----------|---------|-------------|
 | `Source` | string | ✅ | - | Scheduler identifier (e.g., "Quartz", "Hangfire") |
+| `BufferCapacity` | int | - | `10000` | Events held in memory while they wait to be sent. When full, the oldest are dropped and counted in a warning. |
+| `ConnectTimeoutSeconds` | int | - | `3` | How long the background publisher waits for RabbitMQ to connect or confirm before it treats the broker as unreachable. |
+| `RetryIntervalSeconds` | int | - | `5` | Pause between attempts while the broker is unreachable. |
+| `DurableOutbox` | bool | - | `true` | Keep unsent events in a local SQLite file, so they survive a restart of the application. |
+| `OutboxPath` | string | - | `Worker:OfflineResilience:LocalStoragePath` | Folder of the outbox file. Give it a volume in containers. |
+| `MaxOutboxSize` | int | - | `100000` | Events kept in the outbox. When full, the oldest are dropped and counted in a warning. |
 
 ---
 

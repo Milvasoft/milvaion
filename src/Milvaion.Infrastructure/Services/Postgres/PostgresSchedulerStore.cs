@@ -125,6 +125,34 @@ public class PostgresSchedulerStore(NpgsqlDataSource dataSource, PostgresOutageG
         }, cancellationToken);
     }, default);
 
+    /// <inheritdoc/>
+    public Task<bool> SeedDispatcherOutageAsync(DispatcherOutage seed, CancellationToken cancellationToken = default) => outage.RunAsync<bool>(() =>
+    {
+        var startMs = new DateTimeOffset(DateTime.SpecifyKind(seed.StartUtc, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
+        var endMs = new DateTimeOffset(DateTime.SpecifyKind(seed.EndUtc, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
+
+        return dataSource.InLockedTransactionAsync(_lastPollKey, async connection =>
+        {
+            await using (var read = connection.Command("""SELECT COUNT(*) FROM "CoordinationEntries" WHERE "Key" = @key""", ("key", _lastPollKey)))
+            {
+                if (Convert.ToInt64(await read.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture) > 0)
+                    return false;
+            }
+
+            foreach (var (key, value) in new[] { (_lastPollKey, endMs.ToString(CultureInfo.InvariantCulture)), (_lastOutageKey, $"{startMs}|{endMs}") })
+            {
+                await using var write = connection.Command("""
+                    INSERT INTO "CoordinationEntries" ("Key", "Value") VALUES (@key, @value)
+                    ON CONFLICT ("Key") DO UPDATE SET "Value" = EXCLUDED."Value"
+                    """, ("key", key), ("value", value));
+
+                await write.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            return true;
+        }, cancellationToken);
+    }, false);
+
     #endregion
 
     #region Job cache

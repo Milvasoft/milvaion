@@ -90,5 +90,6 @@ public enum UserActivity : byte
     MoveProjectResources,
     SwitchProjects,
     ApplyImport,
+    SetScheduledJobsActive,
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

@@ -280,5 +280,37 @@
     "queue": "<b>Queue:</b> Create execution and wait for previous execution to complete",
     "autoDisable": "<b>Auto-Disable:</b> Automatically disables job after consecutive failures to prevent resource waste. Admin notification will be sent.",
     "tags": "<b>Tags:</b> Use tags to organize and filter jobs in the dashboard"
+  },
+  "bulk": {
+    "selectAll": "Select all jobs on this page",
+    "selectJob": "Select {{name}}",
+    "externalNotSelectable": "External jobs are switched on and off in their own scheduler",
+    "selected_one": "{{count}} job selected",
+    "selected_other": "{{count}} jobs selected",
+    "enableSelected": "Enable",
+    "disableSelected": "Disable",
+    "clear": "Clear selection",
+    "allJobs": "All jobs",
+    "enableAll": "Enable all",
+    "disableAll": "Disable all",
+    "disableTag": "Disable tag \"{{tag}}\"",
+    "working": "Applying...",
+    "confirmTitleDisable": "Disable jobs",
+    "confirmTitleEnable": "Enable jobs",
+    "confirm": {
+      "disableSelected": "Disable {{count}} selected job(s)? They stop being dispatched at once. Runs already in progress finish.",
+      "enableSelected": "Enable {{count}} selected job(s)? Recurring jobs resume at their next scheduled time.",
+      "disableAll": "Disable every job of this project? Nothing is dispatched until jobs are enabled again. External jobs are not affected.",
+      "enableAll": "Enable every job of this project? Recurring jobs resume at their next scheduled time.",
+      "disableTag": "Disable every job tagged \"{{tag}}\"?",
+      "enableTag": "Enable every job tagged \"{{tag}}\"?",
+      "disableWorker": "Disable every job of worker \"{{worker}}\"?",
+      "enableWorker": "Enable every job of worker \"{{worker}}\"?"
+    },
+    "result": {
+      "disabled": "Disabled {{count}} job(s). {{unchanged}} already disabled, {{external}} external left alone.",
+      "enabled": "Enabled {{count}} job(s). {{unchanged}} already enabled, {{external}} external left alone."
+    },
+    "failed": "The jobs could not be switched. Please try again."
   }
 }

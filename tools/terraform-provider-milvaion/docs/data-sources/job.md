@@ -44,7 +44,10 @@ output "cleanup_schedule" {
 - `is_external` (Boolean) Reported by an external scheduler.
 - `job_data` (String) JSON payload.
 - `job_name` (String) Job type on the worker.
+- `max_catch_up_runs` (Number) Most missed runs run with RunAll.
+- `missed_run_policy` (String) Skip, RunOnce or RunAll.
 - `tags` (Set of String) Tags.
+- `time_zone` (String) IANA time zone the cron expression runs in.
 - `worker_id` (String) Worker that runs the job.
 - `zombie_timeout_minutes` (Number) Queued timeout in minutes.
 

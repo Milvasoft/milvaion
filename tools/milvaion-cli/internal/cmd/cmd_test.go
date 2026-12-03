@@ -237,3 +237,53 @@ func TestLoginSavesConfig(t *testing.T) {
 		t.Fatalf("get after login: %v", err)
 	}
 }
+
+func TestApplyDiffsTimeZoneAndMissedRunPolicy(t *testing.T) {
+	srv := fakeapi.New()
+	defer srv.Close()
+	if _, _, err := run(t, srv, "apply", "-f", writeFile(t, jobsYAML)); err != nil {
+		t.Fatal(err)
+	}
+
+	// The time zone was set in the dashboard; a file that does not mention it leaves it alone.
+	for _, j := range srv.Jobs {
+		if j["displayName"] == "every-minute" {
+			j["timeZoneId"] = "Asia/Tokyo"
+		}
+	}
+	if _, _, err := run(t, srv, "diff", "-f", writeFile(t, jobsYAML), "--exit-code"); err != nil {
+		t.Fatalf("an omitted timeZone must not show as a change: %v", err)
+	}
+
+	changed := strings.Replace(jobsYAML, `cron: "0 * * * * *"`, "cron: \"0 * * * * *\"\n      timeZone: Europe/Istanbul\n      missedRunPolicy: Skip", 1)
+	f := writeFile(t, changed)
+
+	out, _, err := run(t, srv, "diff", "-f", f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, `timeZone: "Asia/Tokyo" -> "Europe/Istanbul"`) || !strings.Contains(out, `missedRunPolicy: "RunOnce" -> "Skip"`) {
+		t.Fatalf("diff output:\n%s", out)
+	}
+
+	if _, _, err = run(t, srv, "apply", "-f", f); err != nil {
+		t.Fatal(err)
+	}
+	for _, j := range srv.Jobs {
+		if j["displayName"] == "every-minute" && (j["timeZoneId"] != "Europe/Istanbul" || j["missedRunPolicy"] != float64(0)) {
+			t.Fatalf("not updated: %v %v", j["timeZoneId"], j["missedRunPolicy"])
+		}
+	}
+
+	if _, _, err = run(t, srv, "diff", "-f", f, "--exit-code"); err != nil {
+		t.Fatalf("diff after apply: %v", err)
+	}
+
+	out, _, err = run(t, srv, "export")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "timeZone: Europe/Istanbul") || !strings.Contains(out, "missedRunPolicy: Skip") {
+		t.Fatalf("export:\n%s", out)
+	}
+}

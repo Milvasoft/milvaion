@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Milvaion.Application.Utils.Scheduling;
 using Milvaion.Infrastructure.Scheduling;
 
 namespace Milvaion.UnitTests.InfrastructureTests;
@@ -137,5 +138,49 @@ public class StartupScheduleResolverTests
         var result = StartupScheduleResolver.Resolve(cron, _staleExecuteAt, completedAt: null, existingScheduleTime: null, _now);
 
         result.Should().BeNull();
+    }
+    [Fact]
+    public void Resolve_ShouldReturnFirstMissedRun_WhenTheStoreLostItsStateDuringAnOutage()
+    {
+        // Restored from a backup: the last dispatch in the database was at 08:20, the API is back at 12:00.
+        var outage = new DispatcherOutage(new DateTime(2026, 7, 19, 8, 20, 0, DateTimeKind.Utc), _now);
+
+        var result = StartupScheduleResolver.Resolve(_hourlyCron, _staleExecuteAt, completedAt: null, existingScheduleTime: null, _now, lostScheduleOutage: outage);
+
+        // The 09:00 run is the first one nobody dispatched. It is due, so the dispatcher plans it as a missed run.
+        result.Should().Be(new DateTime(2026, 7, 19, 9, 0, 0, DateTimeKind.Utc));
+    }
+
+    [Fact]
+    public void Resolve_ShouldReturnNextRun_WhenNothingWasMissedDuringTheOutage()
+    {
+        // Down for twenty minutes between two hourly runs: no run fell into the gap.
+        var outage = new DispatcherOutage(new DateTime(2026, 7, 19, 11, 30, 0, DateTimeKind.Utc), new DateTime(2026, 7, 19, 11, 50, 0, DateTimeKind.Utc));
+
+        var result = StartupScheduleResolver.Resolve(_hourlyCron, _staleExecuteAt, completedAt: null, existingScheduleTime: null, new DateTime(2026, 7, 19, 11, 50, 0, DateTimeKind.Utc), lostScheduleOutage: outage);
+
+        result.Should().Be(_now);
+    }
+
+    [Fact]
+    public void Resolve_ShouldIgnoreTheOutage_WhenTheStoreStillHasASchedule()
+    {
+        var outage = new DispatcherOutage(new DateTime(2026, 7, 19, 8, 20, 0, DateTimeKind.Utc), _now);
+        var liveScore = new DateTime(2026, 7, 19, 13, 0, 0, DateTimeKind.Utc);
+
+        var result = StartupScheduleResolver.Resolve(_hourlyCron, _staleExecuteAt, completedAt: null, liveScore, _now, lostScheduleOutage: outage);
+
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public void Resolve_ShouldUseTheJobsTimeZone_ForTheFirstMissedRun()
+    {
+        // Daily at 02:00 Istanbul time (23:00 UTC the day before). Down from 22:00 UTC to 12:00 UTC.
+        var outage = new DispatcherOutage(new DateTime(2026, 7, 18, 22, 0, 0, DateTimeKind.Utc), _now);
+
+        var result = StartupScheduleResolver.Resolve("0 0 2 * * *", _staleExecuteAt, completedAt: null, existingScheduleTime: null, _now, "Europe/Istanbul", outage);
+
+        result.Should().Be(new DateTime(2026, 7, 18, 23, 0, 0, DateTimeKind.Utc));
     }
 }

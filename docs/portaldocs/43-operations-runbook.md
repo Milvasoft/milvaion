@@ -201,7 +201,14 @@ If you supply the keys yourself (environment variables from a vault), the vault 
 4. **The API**, one instance. It finds the schema up to date (`Database initialization result: Already initialized!`), rebuilds the schedule in Redis from the jobs (`Startup recovery completed. Schedule: N added`), and starts dispatching. Then scale out.
 5. **Workers.** They register again on start.
 
-After a restore with an empty Redis, every recurring job starts again at its next cron time. Runs that were due while the installation was down are not caught up, because the record of the outage was in Redis.
+**Runs missed during the outage.** Redis held the record of the outage, so after a restore it is gone. The API derives it from the database instead: when the schedule store has no record of any dispatcher poll, startup recovery takes the newest execution in the database as the start of the outage and the start of the API as its end, logs `The schedule store had no record of earlier dispatcher polls ...` with that time, and puts each recurring job at its first run after that time. The dispatcher then treats those runs as missed and applies each job's [missed-run policy](31-scheduling.md#missed-runs): `RunOnce` (the default) runs one catch-up, `RunAll` runs up to `maxCatchUpRuns`, `Skip` records one skipped execution. Jobs with no run due in the outage start at their next cron time.
+
+What this cannot know:
+
+- **Runs after the backup.** The start of the outage is the newest execution *in the restored database*. Runs that happened between the backup and the failure are not in it, so they count as missed and are caught up again under `RunOnce` or `RunAll`. With a nightly dump this can be most of a day; with WAL archiving (point-in-time restore) it is minutes. If those jobs must not run twice, start the API first with `MilvaionConfig__JobDispatcher__Enabled=false` (no dispatching, no recovery), switch them off (`milvaion jobs disable --tag ...` or the Jobs page) or set their policy to `Skip`, then restart the API without the setting.
+- **A quiet installation.** If nothing ran for a while before the failure, the outage is taken to start at the last execution. That is still correct for the policy: a run due in that time did not happen either.
+- **The PostgreSQL-only mode** keeps the record of the outage in PostgreSQL. A restore brings it back with the rest, and the outage is measured from the last poll in the dump.
+- **Multiple API instances.** Only the instance that wins the startup recovery lock derives the outage. Start one instance first, as the restore order says.
 
 ### Tested Procedure (Compose)
 
@@ -303,6 +310,21 @@ Putting the original key back from `secrets_master.tgz` and restarting the API m
 
 Each playbook: what you see, what to check, what to do. Commands assume `curl` with an API key in `$K` (`-H "X-ApiKey: $K"`) that has `SystemAdministration.List`, and the compose service names.
 
+### Stopping Jobs in an Emergency
+
+Two tools, used together:
+
+| | Emergency stop | Bulk disable |
+|---|---|---|
+| What | No API instance dispatches anything | The chosen jobs are switched off (`isActive: false`) |
+| How | **Monitoring → Emergency stop**, or `POST /api/v1/admin/jobdispatcher/stop?reason=...`; `.../resume` to undo | **Jobs** page (table view): select jobs or use **Disable all**; `milvaion jobs disable --all` / `--tag x` / `--worker w` / job names; `PUT /api/v1/jobs/active` |
+| Scope | Every job and workflow of the installation | All jobs of the current project, a tag, a worker, or the selected jobs. External jobs are never switched |
+| Lasts | Until resumed; kept in Redis, so lost if Redis loses its data | In the database, until the jobs are enabled again or the next `milvaion apply` puts the files' `active` back |
+| Afterwards | Runs missed while it was on follow each job's missed-run policy on resume | Enabled jobs resume at their next cron time; nothing is caught up |
+| Permission | `SystemAdministration.Update` | `ScheduledJobManagement.BulkSetActive` |
+
+In an incident: emergency stop first (it acts at once on everything), then bulk-disable what must stay off, then resume. Each bulk switch is one entry in the activity log. To undo, `milvaion jobs enable` with the same filter, or `milvaion apply` your job files (which restores each job's own state). The bulk permission is new in this version: existing roles do not have it, so add it to the roles of the people on call.
+
 ### Jobs Stuck in Queued
 
 **Symptom.** Executions stay **Queued**; the job page or the Jobs list shows **No worker**.
@@ -372,7 +394,7 @@ Each playbook: what you see, what to check, what to do. Commands assume `curl` w
 - Slow downstream: lower the job's concurrency instead, and accept the backlog, or pause the job.
 - Status or log queue: add API instances, check PostgreSQL, reduce log volume of chatty jobs.
 - Wrong schedule: fix the cron and set the job inactive until the backlog drains.
-- To stop the inflow at once: emergency stop (`POST /api/v1/admin/jobdispatcher/stop?reason=backlog`), then resume with `POST /api/v1/admin/jobdispatcher/resume`.
+- To stop the inflow at once: emergency stop (`POST /api/v1/admin/jobdispatcher/stop?reason=backlog`). Then switch off the jobs that cause it, so they stay off after the resume: `milvaion jobs disable --tag <tag>` or `--worker <worker id>`, or select them on the Jobs page and use **Disable** (see [Stopping Jobs in an Emergency](#stopping-jobs-in-an-emergency)). Resume with `POST /api/v1/admin/jobdispatcher/resume`.
 
 ### PostgreSQL Full or Slow
 
@@ -395,7 +417,7 @@ Each playbook: what you see, what to check, what to do. Commands assume `curl` w
 
 **Symptom.** `RabbitMQConnectionFailed`; `/ready` reports RabbitMQ unhealthy; workers log `BrokerUnreachableException`; nothing new runs.
 
-**What happens.** The dispatcher cannot publish, so due runs wait. Workers that are running jobs finish them and keep their status updates and logs in local storage (offline resilience) until the broker is back. Applications using the Hangfire or Quartz.NET integration keep running their jobs, but see the note below.
+**What happens.** The dispatcher cannot publish, so due runs wait. Workers that are running jobs finish them and keep their status updates and logs in local storage (offline resilience) until the broker is back. Applications using the Hangfire or Quartz.NET integration keep running their jobs on time and keep the events of those runs in their outbox until the broker is back (see the note below).
 
 **Check.** `docker compose ps rabbitmq` / the pod; RabbitMQ log for memory or disk alarms (`rabbitmq-diagnostics alarms`); disk space of its volume.
 
@@ -405,8 +427,10 @@ Each playbook: what you see, what to check, what to do. Commands assume `curl` w
 - Once it is back, the API and the workers reconnect on their own. Due runs are dispatched; runs missed while no dispatcher could poll follow each job's missed-run policy (one catch-up run by default).
 - If the queues were lost, executions that were in flight are failed by the zombie detector after their timeout; re-run them from the **Failures** page if needed.
 
-:::warning External scheduler integration during a broker outage
-In a test with 2.1.0 and the sample Quartz.NET application, stopping Milvaion and its RabbitMQ did not stop the Quartz jobs, but slowed them down: the listener tries to reach the broker before and after every run, and in four minutes Quartz ran 7 of about 25 due runs of a 10-second job and 4 of 8 of a 30-second job. Those runs are also missing from Milvaion's history. With only the API down and RabbitMQ up, Quartz ran on time and the history was complete afterwards. Keep the broker highly available, and if it will be down for long, remove the integration from the application (see the [Adoption Guide](42-adoption-guide.md#rollback)).
+:::note External scheduler integration during a broker outage
+The Hangfire and Quartz.NET integration never waits for the broker: runs go on at their time, and their events are kept in a buffer and a local outbox file in the application and sent in order when RabbitMQ is back (see [External Scheduler: When RabbitMQ Is Unreachable](18-external-scheduler.md#when-rabbitmq-is-unreachable)). Look for `External scheduler event buffer full: dropped N oldest events` in the application's log after a long outage: it means the buffer or the outbox overflowed and the history has gaps; raise `Worker:ExternalScheduler:BufferCapacity` or `MaxOutboxSize` if that matters.
+
+Applications still on the 11.3.1 integration packages (the 2.1.0 sample images) behave differently: their listener waited for the broker before and after every run. In a test, Quartz ran 7 of about 25 due runs of a 10-second job in four minutes without the broker, and those runs were missing from the history. Upgrade the package, or keep the broker up and remove the integration first (see the [Adoption Guide](42-adoption-guide.md#rollback)).
 :::
 
 ### Redis Down
@@ -418,7 +442,7 @@ In a test with 2.1.0 and the sample Quartz.NET application, stopping Milvaion an
 **Fix.**
 
 - Restart Redis. With AOF on, it comes back with the schedule and nothing else is needed.
-- If it came back empty, the API rebuilds the schedule on its next start: restart the API instances one by one and look for `Startup recovery completed. Schedule: N added` in the log. A large `added` count means Redis lost its data. Runs missed during the outage are not caught up.
+- If it came back empty, the API rebuilds the schedule on its next start: restart the API instances one by one and look for `Startup recovery completed. Schedule: N added` in the log. A large `added` count means Redis lost its data. The record of the outage was lost with it, so the API derives it from the newest execution in the database and runs missed in it follow each job's missed-run policy, as after a [restore](#restore-order).
 - If the emergency stop was on before the outage, switch it on again.
 - `GET /api/v1/admin/redis-circuit-breaker` shows the state of the client's circuit breaker.
 

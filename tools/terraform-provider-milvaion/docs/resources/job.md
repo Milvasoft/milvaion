@@ -27,6 +27,9 @@ resource "milvaion_job" "invoice_report" {
     format     = "pdf"
   })
 
+  time_zone         = "Europe/Istanbul" # 02:00 Istanbul time
+  missed_run_policy = "RunOnce"         # one catch-up run after an outage
+
   concurrent_execution_policy = "Skip"
   execution_timeout_seconds   = 900
 
@@ -65,7 +68,10 @@ resource "milvaion_job" "migration" {
 - `is_external` (Boolean) The job runs in an external scheduler (Quartz, Hangfire) and only reports to Milvaion. Changing it replaces the job: apply creates a new job, points the workflow steps that run the old job at the new one, then deletes the old job.
 - `job_data` (String) JSON payload passed to the job. Use jsonencode({...}).
 - `job_name` (String) Job type on the worker, e.g. SendEmailJob.
+- `max_catch_up_runs` (Number) With missed_run_policy RunAll, the most missed runs that are run (1 to 100). Leave it out to keep the server's value (10 for a new job).
+- `missed_run_policy` (String) What happens to runs missed while the scheduler was down: Skip, RunOnce or RunAll. Leave it out to keep the server's policy (RunOnce for a new job).
 - `tags` (Set of String) Tags. They must not contain commas.
+- `time_zone` (String) IANA time zone the cron expression runs in, e.g. Europe/Istanbul. Leave it out to keep the server's zone (UTC for a new job).
 - `worker_id` (String) Worker that runs the job. Changing it replaces the job: apply creates a new job, points the workflow steps that run the old job at the new one, then deletes the old job.
 - `zombie_timeout_minutes` (Number) Minutes a run may stay queued before it is marked failed. Unset uses the server default.
 

@@ -33,7 +33,12 @@ internal static class StartupScheduleResolver
     /// <param name="existingScheduleTime">Current sorted set score, or null when absent.</param>
     /// <param name="now">Current time, UTC.</param>
     /// <param name="timeZoneId">IANA zone the cron expression is evaluated in; null or empty means UTC.</param>
-    public static DateTime? Resolve(string cronExpression, DateTime executeAt, DateTime? completedAt, DateTime? existingScheduleTime, DateTime now, string timeZoneId = null)
+    /// <param name="lostScheduleOutage">
+    /// Set when the schedule store lost its state (empty after a restore) and recovery derived the outage from the
+    /// database. A recurring job then gets the first run after the outage began, when that run is already a misfire,
+    /// so the dispatcher meets it as a missed run and applies the job's missed-run policy.
+    /// </param>
+    public static DateTime? Resolve(string cronExpression, DateTime executeAt, DateTime? completedAt, DateTime? existingScheduleTime, DateTime now, string timeZoneId = null, DispatcherOutage lostScheduleOutage = null)
     {
         // Redis already has a time. It came either from the dispatcher advancing the
         // schedule or from an update writing it directly, and both are newer than
@@ -55,10 +60,19 @@ internal static class StartupScheduleResolver
         try
         {
             var expression = ZonedCron.Parse(cronExpression);
+            var zone = ZonedCron.ResolveTimeZone(timeZoneId);
+
+            if (lostScheduleOutage is not null)
+            {
+                var firstMissed = ZonedCron.GetNextOccurrence(expression, lostScheduleOutage.StartUtc, zone);
+
+                if (firstMissed.HasValue && lostScheduleOutage.Covers(firstMissed.Value) && MisfireRules.IsMisfired(firstMissed.Value, now))
+                    return firstMissed;
+            }
 
             // Same call the dispatcher makes when it reschedules, so a job recovered
             // here lands on exactly the boundary it would have landed on anyway.
-            return ZonedCron.GetNextOccurrence(expression, now, ZonedCron.ResolveTimeZone(timeZoneId));
+            return ZonedCron.GetNextOccurrence(expression, now, zone);
         }
         catch (CronFormatException)
         {

@@ -18,6 +18,7 @@ using Milvaion.Application.Features.ScheduledJobs.GetJobOccurenceListCursor;
 using Milvaion.Application.Features.ScheduledJobs.GetJobOccurrenceLogList;
 using Milvaion.Application.Features.ScheduledJobs.GetJobOccurrenceLogSummary;
 using Milvaion.Application.Features.ScheduledJobs.GetScheduledJobDetail;
+using Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive;
 using Milvaion.Application.Features.ScheduledJobs.GetScheduledJobList;
 using Milvaion.Application.Features.ScheduledJobs.GetTagList;
 using Milvaion.Application.Features.ScheduledJobs.GetUpcomingExecutionList;
@@ -99,6 +100,17 @@ public class JobsController(IMediator mediator) : ControllerBase
     [Auth(PermissionCatalog.ScheduledJobManagement.Trigger)]
     [HttpPost("job/trigger")]
     public Task<Response<Guid>> TriggerJobAsync(TriggerScheduledJobCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Switches many jobs on or off at once: the selected ones (jobIds), the ones with a tag, the ones of a worker, or all
+    /// jobs of the current project. External jobs are left alone. Recorded once in the activity log.
+    /// </summary>
+    /// <param name="request"></param>
+    /// <param name="cancellation"></param>
+    /// <returns>How many jobs matched, changed, and were skipped as external.</returns>
+    [Auth(PermissionCatalog.ScheduledJobManagement.BulkSetActive)]
+    [HttpPut("active")]
+    public Task<Response<SetScheduledJobsActiveResult>> SetJobsActiveAsync(SetScheduledJobsActiveCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
     /// Gets job occurrences.

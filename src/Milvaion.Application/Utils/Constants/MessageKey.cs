@@ -80,6 +80,21 @@ public static class MessageKey
     public const string UserActivityUpdateMessage = nameof(UserActivityUpdateMessage);
     public const string UserActivityDeleteMessage = nameof(UserActivityDeleteMessage);
     public const string JobNotFound = nameof(JobNotFound);
+
+    /// <summary>
+    /// A bulk job switch needs selected jobs, a tag, a worker or all.
+    /// </summary>
+    public const string BulkJobFilterRequired = nameof(BulkJobFilterRequired);
+
+    /// <summary>
+    /// "All" cannot be combined with another filter.
+    /// </summary>
+    public const string BulkJobAllWithFilter = nameof(BulkJobAllWithFilter);
+
+    /// <summary>
+    /// Too many job ids in one bulk switch.
+    /// </summary>
+    public const string BulkJobTooManyIds = nameof(BulkJobTooManyIds);
     public const string JobType = nameof(JobType);
     public const string WorkerNotFound = nameof(WorkerNotFound);
     public const string CronOrExecuteAtRequired = nameof(CronOrExecuteAtRequired);

@@ -52,6 +52,7 @@ func (h *jobHarness) config(name, worker, cron, executeAt string) jobModel {
 		ConcurrentExecutionPolicy: types.StringValue("Skip"), JobData: types.StringNull(),
 		ZombieTimeoutMinutes: types.Int64Null(), ExecutionTimeoutSeconds: types.Int64Null(),
 		AutoDisable: types.ObjectNull(autoDisableAttrTypes), IsExternal: types.BoolValue(false), ExternalJobID: types.StringNull(),
+		TimeZone: types.StringUnknown(), MissedRunPolicy: types.StringUnknown(), MaxCatchUpRuns: types.Int64Unknown(),
 	}
 }
 
@@ -86,6 +87,15 @@ func (h *jobHarness) create(m jobModel) tfsdk.State {
 func (h *jobHarness) apply(state tfsdk.State, m jobModel) (tfsdk.State, jobModel, diag.Diagnostics) {
 	prior := h.model(state)
 	m.ID = prior.ID // UseStateForUnknown
+	if m.TimeZone.IsUnknown() {
+		m.TimeZone = prior.TimeZone
+	}
+	if m.MissedRunPolicy.IsUnknown() {
+		m.MissedRunPolicy = prior.MissedRunPolicy
+	}
+	if m.MaxCatchUpRuns.IsUnknown() {
+		m.MaxCatchUpRuns = prior.MaxCatchUpRuns
+	}
 	planned := h.plan(m)
 	mp := resource.ModifyPlanResponse{Plan: planned}
 	h.r.ModifyPlan(h.ctx, resource.ModifyPlanRequest{State: state, Plan: planned}, &mp)
@@ -226,3 +236,56 @@ func TestReplacedBy(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+func TestJobTimeZoneAndMissedRunPolicy(t *testing.T) {
+	h := newJobHarness(t)
+
+	// Left out: the server's defaults are read back into state.
+	state := h.create(h.config("tz-job", "test-worker", "0 0 2 * * *", ""))
+	got := h.model(state)
+	if got.TimeZone.ValueString() != "UTC" || got.MissedRunPolicy.ValueString() != "RunOnce" || got.MaxCatchUpRuns.ValueInt64() != 10 {
+		t.Fatalf("defaults in state: %v %v %v", got.TimeZone, got.MissedRunPolicy, got.MaxCatchUpRuns)
+	}
+	id := got.ID.ValueString()
+
+	// Set in the dashboard, still left out of the configuration: no change is sent.
+	h.srv.Jobs[id]["timeZoneId"] = "Asia/Tokyo"
+	refreshed := h.model(state)
+	refreshed.TimeZone = types.StringValue("Asia/Tokyo")
+	changes, d := updateChanges(h.ctx, ptr(func() jobModel {
+		m := h.config("tz-job", "test-worker", "0 0 2 * * *", "")
+		m.ID, m.TimeZone, m.MissedRunPolicy, m.MaxCatchUpRuns = refreshed.ID, refreshed.TimeZone, refreshed.MissedRunPolicy, refreshed.MaxCatchUpRuns
+		return m
+	}()), &refreshed)
+	h.fatalIf(d)
+	if len(changes) != 0 {
+		t.Fatalf("an unmanaged time zone was sent: %v", changes)
+	}
+
+	// Set in the configuration: changed in place.
+	m := h.config("tz-job", "test-worker", "0 0 2 * * *", "")
+	m.TimeZone = types.StringValue("Europe/Istanbul")
+	m.MissedRunPolicy = types.StringValue("RunAll")
+	m.MaxCatchUpRuns = types.Int64Value(25)
+	state, planned, warnings := h.apply(state, m)
+	if planned.ID.ValueString() != id || len(warnings) != 0 {
+		t.Fatalf("an in-place change planned id %v with %v", planned.ID, warnings)
+	}
+	job := h.srv.Jobs[id]
+	if job["timeZoneId"] != "Europe/Istanbul" || job["missedRunPolicy"] != float64(2) || job["maxCatchUpRuns"] != float64(25) {
+		t.Fatalf("server job: %v %v %v", job["timeZoneId"], job["missedRunPolicy"], job["maxCatchUpRuns"])
+	}
+	got = h.model(state)
+	if got.TimeZone.ValueString() != "Europe/Istanbul" || got.MissedRunPolicy.ValueString() != "RunAll" || got.MaxCatchUpRuns.ValueInt64() != 25 {
+		t.Fatalf("state: %v %v %v", got.TimeZone, got.MissedRunPolicy, got.MaxCatchUpRuns)
+	}
+
+	// Created with values.
+	m = h.config("tz-new", "test-worker", "0 0 2 * * *", "")
+	m.TimeZone = types.StringValue("America/New_York")
+	m.MissedRunPolicy = types.StringValue("Skip")
+	created := h.model(h.create(m))
+	if j := h.srv.Jobs[created.ID.ValueString()]; j["timeZoneId"] != "America/New_York" || j["missedRunPolicy"] != float64(0) {
+		t.Fatalf("created job: %v %v", j["timeZoneId"], j["missedRunPolicy"])
+	}
+}

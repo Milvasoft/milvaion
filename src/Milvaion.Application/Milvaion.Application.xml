@@ -15190,6 +15190,87 @@
             The counters cover every project, so they are used only while the project filter is bypassed (projects disabled).
             </remarks>
         </member>
+        <member name="T:Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveCommand">
+            <summary>
+            Switches many jobs on or off at once: the selected ones, the ones with a tag, the ones of a worker, or all of them.
+            Works in the current project. External jobs (Quartz.NET, Hangfire) are never changed: their scheduler owns them.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveCommand.IsActive">
+            <summary>
+            True switches the jobs on, false switches them off.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveCommand.JobIds">
+            <summary>
+            Ids of the selected jobs.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveCommand.Tag">
+            <summary>
+            Only jobs that carry this tag.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveCommand.WorkerId">
+            <summary>
+            Only jobs of this worker.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveCommand.All">
+            <summary>
+            Every job of the current project. Cannot be combined with the other filters.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveResult">
+            <summary>
+            What a bulk switch changed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveResult.Matched">
+            <summary>
+            Jobs that matched the filter.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveResult.Changed">
+            <summary>
+            Jobs whose state changed. The others already were in the requested state.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveResult.SkippedExternal">
+            <summary>
+            External jobs that matched and were left alone.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveResult.ChangedJobIds">
+            <summary>
+            Ids of the jobs that changed.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveCommandHandler">
+            <summary>
+            Switches many jobs on or off. Applies the same rules as switching one job in the job form: a job switched off leaves
+            the schedule at once, a recurring job switched on is scheduled at its next cron run (never at a past time) and starts
+            with a clean failure count. One activity log entry records the operation.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.Coordination.ISchedulerStore)">
+            <summary>
+            Switches many jobs on or off. Applies the same rules as switching one job in the job form: a job switched off leaves
+            the schedule at once, a recurring job switched on is scheduled at its next cron run (never at a past time) and starts
+            with a clean failure count. One activity log entry records the operation.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveCommandHandler.Handle(Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveCommandValidator">
+            <summary>
+            The filter must say which jobs: selected ids, a tag, a worker, or all.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <inheritdoc cref="T:Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveCommandValidator"/>
+        </member>
         <member name="T:Milvaion.Application.Features.ScheduledJobs.TriggerScheduledJob.TriggerScheduledJobCommand">
             <summary>
             Command to manually trigger a scheduled job (create occurrence and dispatch immediately).
@@ -21320,6 +21401,17 @@
             <param name="cancellationToken">Cancellation token</param>
             <returns>The latest outage, or null when none has been recorded (or the store is unavailable).</returns>
         </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.SeedDispatcherOutageAsync(Milvaion.Application.Utils.Scheduling.DispatcherOutage,System.Threading.CancellationToken)">
+            <summary>
+            Records <paramref name="outage"/> as the latest dispatcher outage, and its end as the last poll, but only when the
+            store has no record of any dispatcher poll - it is empty, as after a restore, a flush or the loss of Redis.
+            </summary>
+            <remarks>
+            Startup recovery derives the outage from the database (the last occurrence it holds) when the coordination store
+            lost its own record, so runs that were due while the installation was down still follow each job's missed-run policy.
+            </remarks>
+            <returns>True when the outage was recorded; false when a poll was already recorded (or the store is unavailable).</returns>
+        </member>
         <member name="M:Milvaion.Application.Interfaces.Coordination.ISchedulerStore.CacheJobDetailsAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Nullable{System.TimeSpan},System.Threading.CancellationToken)">
             <summary>
             Caches a job's details in a hash for fast retrieval.
@@ -23847,6 +23939,21 @@
         <member name="T:Milvaion.Application.Utils.Constants.MessageKey">
             <summary>
             Represents a class that contains global constants for the application.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Constants.MessageKey.BulkJobFilterRequired">
+            <summary>
+            A bulk job switch needs selected jobs, a tag, a worker or all.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Constants.MessageKey.BulkJobAllWithFilter">
+            <summary>
+            "All" cannot be combined with another filter.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Constants.MessageKey.BulkJobTooManyIds">
+            <summary>
+            Too many job ids in one bulk switch.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Utils.Constants.SupportedLanguages">

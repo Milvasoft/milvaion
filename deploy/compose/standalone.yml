@@ -76,6 +76,9 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+      # The first start initialises an empty data directory, which took 2.5 minutes on a slow disk.
+      # Failed checks in this period do not count, so dependants wait instead of giving up.
+      start_period: 5m
 
   api:
     image: milvasoft/milvaion-api:${MILVAION_VERSION:-2.2.0}

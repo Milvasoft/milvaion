@@ -446,6 +446,36 @@ public class RedisSchedulerService : ISchedulerStore
         );
 
     /// <summary>
+    /// Writes the outage and the last poll only when no poll was ever recorded.
+    /// </summary>
+    private const string _seedOutageScript = """
+        if redis.call('EXISTS', KEYS[1]) == 1 then
+            return 0
+        end
+        redis.call('SET', KEYS[1], ARGV[2])
+        redis.call('SET', KEYS[2], ARGV[1] .. '|' .. ARGV[2])
+        return 1
+        """;
+
+    /// <inheritdoc/>
+    public Task<bool> SeedDispatcherOutageAsync(DispatcherOutage outage, CancellationToken cancellationToken = default) => _circuitBreaker.ExecuteAsync(
+            operation: async () =>
+            {
+                var startMs = new DateTimeOffset(DateTime.SpecifyKind(outage.StartUtc, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
+                var endMs = new DateTimeOffset(DateTime.SpecifyKind(outage.EndUtc, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
+
+                var result = await _database.ScriptEvaluateAsync(_seedOutageScript,
+                                                                 [$"{_options.KeyPrefix}dispatcher:last_poll", $"{_options.KeyPrefix}dispatcher:last_outage"],
+                                                                 [startMs, endMs]);
+
+                return (long)result == 1;
+            },
+            fallback: async () => false,
+            operationName: "SeedDispatcherOutage",
+            cancellationToken: cancellationToken
+        );
+
+    /// <summary>
     /// Converts DateTime to Unix timestamp (seconds since epoch).
     /// </summary>
     private static double GetUnixTimestamp(DateTime dateTime) => new DateTimeOffset(dateTime.ToUniversalTime()).ToUnixTimeSeconds();

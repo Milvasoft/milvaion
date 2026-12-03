@@ -273,5 +273,36 @@
     "queue": "<b>キューに追加：</b>実行を作成し、前の実行の完了を待ちます",
     "autoDisable": "<b>自動無効化：</b>リソースの浪費を防ぐため、連続して失敗したジョブを自動的に無効化します。管理者に通知が送信されます。",
     "tags": "<b>タグ：</b>タグを使うとダッシュボードでジョブを整理・絞り込みできます"
+  },
+  "bulk": {
+    "selectAll": "このページのジョブをすべて選択",
+    "selectJob": "{{name}} を選択",
+    "externalNotSelectable": "外部ジョブは元のスケジューラーで有効・無効を切り替えます",
+    "selected_other": "{{count}} 件のジョブを選択中",
+    "enableSelected": "有効化",
+    "disableSelected": "無効化",
+    "clear": "選択を解除",
+    "allJobs": "すべてのジョブ",
+    "enableAll": "すべて有効化",
+    "disableAll": "すべて無効化",
+    "disableTag": "タグ「{{tag}}」を無効化",
+    "working": "適用中...",
+    "confirmTitleDisable": "ジョブを無効化",
+    "confirmTitleEnable": "ジョブを有効化",
+    "confirm": {
+      "disableSelected": "選択した {{count}} 件のジョブを無効化しますか？すぐにディスパッチされなくなります。実行中の処理は完了します。",
+      "enableSelected": "選択した {{count}} 件のジョブを有効化しますか？繰り返しジョブは次の予定時刻から再開します。",
+      "disableAll": "このプロジェクトのすべてのジョブを無効化しますか？再び有効化するまで何もディスパッチされません。外部ジョブは影響を受けません。",
+      "enableAll": "このプロジェクトのすべてのジョブを有効化しますか？繰り返しジョブは次の予定時刻から再開します。",
+      "disableTag": "タグ「{{tag}}」のすべてのジョブを無効化しますか？",
+      "enableTag": "タグ「{{tag}}」のすべてのジョブを有効化しますか？",
+      "disableWorker": "ワーカー「{{worker}}」のすべてのジョブを無効化しますか？",
+      "enableWorker": "ワーカー「{{worker}}」のすべてのジョブを有効化しますか？"
+    },
+    "result": {
+      "disabled": "{{count}} 件のジョブを無効化しました。{{unchanged}} 件は既に無効、外部ジョブ {{external}} 件は変更していません。",
+      "enabled": "{{count}} 件のジョブを有効化しました。{{unchanged}} 件は既に有効、外部ジョブ {{external}} 件は変更していません。"
+    },
+    "failed": "ジョブを切り替えられませんでした。もう一度お試しください。"
   }
 }

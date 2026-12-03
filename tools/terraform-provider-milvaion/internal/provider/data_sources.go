@@ -59,6 +59,9 @@ func (d *jobDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, re
 			"job_data":                    computed("JSON payload."),
 			"zombie_timeout_minutes":      schema.Int64Attribute{Computed: true, Description: "Queued timeout in minutes."},
 			"execution_timeout_seconds":   schema.Int64Attribute{Computed: true, Description: "Execution timeout in seconds."},
+			"time_zone":                   schema.StringAttribute{Computed: true, Description: "IANA time zone the cron expression runs in."},
+			"missed_run_policy":           schema.StringAttribute{Computed: true, Description: "Skip, RunOnce or RunAll."},
+			"max_catch_up_runs":           schema.Int64Attribute{Computed: true, Description: "Most missed runs run with RunAll."},
 			"auto_disable": schema.SingleNestedAttribute{
 				Computed: true, Description: "Auto-disable settings.",
 				Attributes: map[string]schema.Attribute{

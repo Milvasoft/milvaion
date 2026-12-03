@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -84,6 +85,24 @@ func (r *jobResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 				Optional: true, Computed: true, Default: stringdefault.StaticString("Skip"),
 				Description: "What happens when a run is due while the previous one is still running: Skip or Queue. Defaults to Skip.",
 				Validators:  []validator.String{stringvalidator.OneOf(client.ConcurrencyPolicies...)},
+			},
+			"time_zone": schema.StringAttribute{
+				Optional: true, Computed: true,
+				Description:   "IANA time zone the cron expression runs in, e.g. Europe/Istanbul. Leave it out to keep the server's zone (UTC for a new job).",
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				Validators:    []validator.String{stringvalidator.LengthAtLeast(1)},
+			},
+			"missed_run_policy": schema.StringAttribute{
+				Optional: true, Computed: true,
+				Description:   "What happens to runs missed while the scheduler was down: Skip, RunOnce or RunAll. Leave it out to keep the server's policy (RunOnce for a new job).",
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				Validators:    []validator.String{stringvalidator.OneOf(client.MissedRunPolicies...)},
+			},
+			"max_catch_up_runs": schema.Int64Attribute{
+				Optional: true, Computed: true,
+				Description:   "With missed_run_policy RunAll, the most missed runs that are run (1 to 100). Leave it out to keep the server's value (10 for a new job).",
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
+				Validators:    []validator.Int64{int64validator.Between(1, 100)},
 			},
 			"job_data": schema.StringAttribute{
 				Optional:    true,

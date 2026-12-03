@@ -1284,3 +1284,77 @@
   border-radius: 4px;
   vertical-align: middle;
 }
+
+/* Bulk enable / disable (table view) */
+.job-bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+}
+
+.job-bulk-count {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  margin-right: auto;
+}
+
+.job-bulk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  min-height: 32px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: border-color var(--transition-base), color var(--transition-base);
+}
+
+.job-bulk-btn:hover:not(:disabled) {
+  border-color: var(--accent-color);
+  color: var(--accent-color);
+}
+
+.job-bulk-btn.is-danger:hover:not(:disabled) {
+  border-color: var(--error-color);
+  color: var(--error-color);
+}
+
+.job-bulk-btn.is-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.job-bulk-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.job-select-cell {
+  width: 1%;
+}
+
+.job-select-cell input {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: var(--accent-color);
+}
+
+.job-select-cell input:disabled {
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .job-bulk-count {
+    flex-basis: 100%;
+  }
+}

@@ -33,6 +33,7 @@ Create a key under **Settings → API keys** with these permissions:
 | Webhook triggers of workflows | `WorkflowManagement.Trigger` as well |
 | `get workers`, `milvaion_worker` | `WorkerManagement.List`, `WorkerManagement.Detail` |
 | `trigger` | `ScheduledJobManagement.Trigger` |
+| `jobs enable`, `jobs disable` | `ScheduledJobManagement.BulkSetActive` (plus `.List` to find jobs by name) |
 | `get occurrences`, `logs` | `ScheduledJobManagement.List`, `.Detail` |
 
 A drift check in CI (`milvaion diff --exit-code`) only needs `List` and `Detail`.
@@ -81,6 +82,8 @@ spec:
   worker: reporter-worker            # worker id
   jobName: InvoiceReportJob          # job type on that worker
   cron: "0 0 2 * * *"                # six fields, seconds first: 02:00 every day
+  timeZone: Europe/Istanbul          # the cron runs at 02:00 Istanbul time
+  missedRunPolicy: RunOnce           # Skip, RunOnce or RunAll
   concurrencyPolicy: Skip            # Skip or Queue
   jobData:                           # any YAML, sent to the job as JSON
     recipients: [finance@example.com]
@@ -122,6 +125,9 @@ Run `milvaion schema` for the full field list. The fields are:
 | `cron` | Recurring schedule. Six fields, seconds first. |
 | `executeAt` | One-time run, RFC 3339, in the future. Ignored when `cron` is set. Changed in place. |
 | `active` | Default `true`. |
+| `timeZone` | IANA time zone the cron runs in, e.g. `Europe/Istanbul`. Leave it out and apply leaves the server's zone alone (UTC for a new job). See [Time Zones](./32-time-zones.md). |
+| `missedRunPolicy` | `Skip`, `RunOnce` or `RunAll`: what happens to runs missed while the scheduler was down. Leave it out and apply leaves the server's policy alone (`RunOnce` for a new job). See [Scheduling: Missed runs](./31-scheduling.md#missed-runs). |
+| `maxCatchUpRuns` | With `RunAll`, the most missed runs that are run, 1 to 100. Leave it out and apply leaves the server's value alone (10 for a new job). |
 | `concurrencyPolicy` | `Skip` (default) or `Queue`. |
 | `jobData` | Payload. A YAML value or a JSON string. |
 | `zombieTimeoutMinutes` | Leave out to use the server default. |
@@ -129,7 +135,7 @@ Run `milvaion schema` for the full field list. The fields are:
 | `autoDisable` | `{enabled, threshold, failureWindowMinutes}`. Leave it out and apply leaves the server's settings alone. |
 | `external`, `externalJobId` | For jobs reported by [Hangfire or Quartz](./18-external-scheduler.md). Changing them replaces the job. |
 
-Leaving out any other field means "the default": removing `description` from the file clears it on the server.
+Leaving out any other field means "the default": removing `description` from the file clears it on the server. `timeZone`, `missedRunPolicy`, `maxCatchUpRuns` and `autoDisable` are the exceptions, so files written before these fields existed do not reset what was set in the dashboard. `export` writes them when they differ from the default.
 
 ### Preview and Apply
 
@@ -237,7 +243,15 @@ milvaion trigger nightly-invoice-report --data '{"format":"csv"}' --reason "reru
 
 milvaion logs 01a1d6f5-857c-7b21-995d-93ea2aea8ab5
 milvaion logs --job nightly-invoice-report -f           # newest run, follow until it finishes
+
+milvaion jobs disable --all                             # every job of the project, in one request
+milvaion jobs disable --tag billing                     # every job with the tag
+milvaion jobs disable --worker reporter-worker          # every job of the worker
+milvaion jobs enable nightly-invoice-report cleanup-temp-files
+milvaion jobs enable --all
 ```
+
+`jobs disable` and `jobs enable` switch many jobs at once through `PUT /api/v1/jobs/active`, the same operation as the bulk action on the Jobs page. External jobs (Hangfire, Quartz.NET) are never switched. Disabled jobs leave the schedule at once; enabled recurring jobs resume at their next cron time, not at a time in the past. The operation is recorded once in the activity log. A later `apply` puts `active` back to what the files say, so use it for incidents and rollbacks, and change the files for anything permanent.
 
 Wherever a command takes a job, you can pass its name or its id.
 
@@ -474,12 +488,14 @@ data "milvaion_worker" "reporter" {
 }
 
 resource "milvaion_job" "invoice_report" {
-  name            = "nightly-invoice-report"
-  description     = "Sends yesterday's invoices to finance"
-  tags            = ["billing", "reports"]
-  worker_id       = data.milvaion_worker.reporter.worker_id
-  job_name        = "InvoiceReportJob"
-  cron_expression = "0 0 2 * * *"
+  name              = "nightly-invoice-report"
+  description       = "Sends yesterday's invoices to finance"
+  tags              = ["billing", "reports"]
+  worker_id         = data.milvaion_worker.reporter.worker_id
+  job_name          = "InvoiceReportJob"
+  cron_expression   = "0 0 2 * * *"
+  time_zone         = "Europe/Istanbul"
+  missed_run_policy = "RunOnce"
 
   job_data = jsonencode({
     recipients = ["finance@example.com"]
@@ -510,6 +526,9 @@ resource "milvaion_job" "invoice_report" {
 | `worker_id`, `is_external`, `external_job_id` | Changing them replaces the job (see below). |
 | `is_active` | Default `true`. |
 | `concurrent_execution_policy` | `Skip` (default) or `Queue`. |
+| `time_zone` | IANA time zone of the cron expression. Leave it out to keep the server's zone (UTC for a new job); the value is read into state either way. |
+| `missed_run_policy` | `Skip`, `RunOnce` or `RunAll`. Leave it out to keep the server's policy (`RunOnce` for a new job). |
+| `max_catch_up_runs` | With `RunAll`, 1 to 100. Leave it out to keep the server's value (10 for a new job). |
 | `job_data` | JSON string. Use `jsonencode()`. Key order and whitespace do not cause diffs. |
 | `zombie_timeout_minutes`, `execution_timeout_seconds` | Leave out to use the defaults. |
 | `auto_disable` | Leave it out to keep whatever the server has. Removing it later stops managing it; it does not reset it. |
@@ -591,7 +610,7 @@ output "cleanup_schedule" {
 
 - **Cron has six fields.** Milvaion cron expressions start with seconds: `0 */5 * * * *` is every five minutes. Both tools reject five-field expressions before calling the API.
 - **Workers must be running.** Milvaion checks that the worker exists, is active and offers the job type when a job is created. Start the worker before you apply.
-- **Times are UTC.** `executeAt` / `execute_at` accept any offset and store UTC.
+- **Times are UTC.** `executeAt` / `execute_at` accept any offset and store UTC. A cron expression runs in UTC unless the job has a `timeZone` / `time_zone`.
 - **Edits in the dashboard are drift.** For jobs, the next `apply` puts the file's values back. Pausing a job in the dashboard during an incident is fine, but expect the next deploy to switch it on again unless the file says `active: false`. For workflows, apply refuses instead (see [Conflicts](#conflicts)).
 - **Renaming is a new workflow for the CLI.** The CLI matches by name, so a renamed workflow is created again; delete the old one, or let `--prune` do it. Terraform tracks the id and renames in place.
 - **A step key is its identity.** Renaming a key replaces the step, and its earlier runs stay with the old one.

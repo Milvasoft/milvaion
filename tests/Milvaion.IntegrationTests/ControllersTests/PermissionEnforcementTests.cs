@@ -24,6 +24,7 @@ public class PermissionEnforcementTests(CustomWebApplicationFactory factory, ITe
     [InlineData("PUT", "jobs/job")]
     [InlineData("DELETE", "jobs/job")]
     [InlineData("POST", "jobs/job/trigger")]
+    [InlineData("PUT", "jobs/active")]
     [InlineData("PATCH", "users")]
     [InlineData("POST", "users/user")]
     [InlineData("DELETE", "users/user")]
@@ -64,6 +65,20 @@ public class PermissionEnforcementTests(CustomWebApplicationFactory factory, ITe
         listResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         createResponse.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         otherAreaResponse.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task BulkSwitch_NeedsItsOwnPermission_NotJustUpdate()
+    {
+        // Arrange
+        await SeedUserWithPermissionsAsync("jobeditor", permissions: [PermissionCatalog.ScheduledJobManagement.List, PermissionCatalog.ScheduledJobManagement.Update]);
+        var client = await _factory.CreateClient().LoginAsync("jobeditor");
+
+        // Act
+        var bulkResponse = await SendAsync(client, "PUT", "jobs/active");
+
+        // Assert
+        bulkResponse.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     private Task<HttpResponseMessage> SendAsync(HttpClient client, string method, string path) => client.SendAsync(new HttpRequestMessage(new HttpMethod(method), $"{_baseUrl}/{path}")

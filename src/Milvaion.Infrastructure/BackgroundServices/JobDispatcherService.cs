@@ -1284,6 +1284,42 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
     /// Occurrences are deliberately left alone. Workers are separate processes, so an API restart says
     /// nothing about the jobs they are running; ZombieOccurrenceDetectorService judges those by heartbeat.
     /// </summary>
+    /// <summary>
+    /// When the schedule store has no record of any dispatcher poll, records the outage that the database shows: from the
+    /// newest occurrence it holds (the last time anything was dispatched) until now.
+    /// </summary>
+    /// <returns>The recorded outage, or null when the store still had its own record or nothing was missed.</returns>
+    private async Task<DispatcherOutage> DeriveOutageForLostScheduleAsync(MilvaionDbContext dbContext, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var lastDispatch = await dbContext.JobOccurrences
+                                              .AsNoTracking()
+                                              .MaxAsync(o => (DateTime?)o.CreatedAt, cancellationToken);
+
+            var now = DateTime.UtcNow;
+
+            if (!lastDispatch.HasValue || !MisfireRules.IsMisfired(DateTime.SpecifyKind(lastDispatch.Value, DateTimeKind.Utc), now))
+                return null;
+
+            var outage = new DispatcherOutage(DateTime.SpecifyKind(lastDispatch.Value, DateTimeKind.Utc), now);
+
+            if (!await _redisScheduler.SeedDispatcherOutageAsync(outage, cancellationToken))
+                return null;
+
+            _logger.Warning("The schedule store had no record of earlier dispatcher polls (empty after a restore, a flush or a data loss). "
+                            + "The newest occurrence in the database is from {LastDispatch:u}; runs due since then are treated as missed and follow each job's missed-run policy.",
+                            outage.StartUtc);
+
+            return outage;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Could not derive the outage from the database; runs missed while the schedule store was empty are not caught up");
+            return null;
+        }
+    }
+
     private async Task PerformStartupRecoveryAsync(CancellationToken cancellationToken)
     {
         const string recoveryLockName = "startup_recovery";
@@ -1360,6 +1396,10 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
             var activeJobs = await _getAllActiveJobsCompiled(dbContext).ToListAsync(cancellationToken);
 
+            // An empty schedule store (restored installation, flushed or lost Redis) has no record of the outage.
+            // Derive it from the database, so runs due while the installation was down follow the missed-run policy.
+            var lostScheduleOutage = await DeriveOutageForLostScheduleAsync(dbContext, cancellationToken);
+
             var addedCount = 0;
             var keptCount = 0;
             var cachedCount = 0;
@@ -1376,7 +1416,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                     // frozen at the last create or update and is in the past for any
                     // recurring job that has run. Writing it back put every such job at a
                     // due score and made a restart fire the entire catalogue at once.
-                    var scheduleTime = StartupScheduleResolver.Resolve(job.CronExpression, job.ExecuteAt, job.CompletedAt, existingScheduleTime, DateTime.UtcNow, job.TimeZoneId);
+                    var scheduleTime = StartupScheduleResolver.Resolve(job.CronExpression, job.ExecuteAt, job.CompletedAt, existingScheduleTime, DateTime.UtcNow, job.TimeZoneId, lostScheduleOutage);
 
                     if (scheduleTime.HasValue)
                     {

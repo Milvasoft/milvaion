@@ -61,6 +61,10 @@ A run that is late for any other reason - the previous run is still going and th
 
 One-time jobs are never dropped by this policy. A one-time job that was due during an outage runs when the scheduler comes back.
 
+### When Redis lost the record
+
+The heartbeat and the outage are kept in Redis. If Redis comes back empty (it lost its data, was flushed, or the installation was restored from a database backup), the API derives the outage from the database at startup: from the newest execution it holds until the API started. Recurring jobs with a run due in that time are scheduled at their first missed run, so the policy above applies. After a restore from an older backup this also counts the runs that happened after the backup as missed; see the [runbook](43-operations-runbook.md#restore-order).
+
 ## Priority
 
 Priority is a number from 0 (lowest, the default) to 9 (highest). When several jobs are due in the same dispatcher cycle, higher priority jobs are locked, recorded and published first; jobs with the same priority go in the order they became due.
