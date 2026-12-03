@@ -61,6 +61,10 @@ Grant the narrowest set that does the job. Two common shapes:
 
 - `ScheduledJobManagement.Trigger`
 
+**On-call or rollback script that switches jobs off and on in bulk** (`milvaion jobs disable --all`, `PUT /api/v1/jobs/active`):
+
+- `ScheduledJobManagement.List`, `ScheduledJobManagement.BulkSetActive`
+
 `App.SuperAdmin` cannot be granted to a key: it bypasses every other check, which defeats the point of scoping the key at all. As with roles, you can only grant permissions you hold yourself.
 
 ## Revoking and Deleting

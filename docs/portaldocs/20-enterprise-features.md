@@ -157,7 +157,7 @@ Milvaion uses a code-first permission system. Permissions are defined in `Permis
 | `RoleManagement` | List, Detail, Create, Update, Delete | Role CRUD operations |
 | `PermissionManagement` | List | View system permissions |
 | `ActivityLogManagement` | List | View activity logs |
-| `ScheduledJobManagement` | List, Detail, Create, Update, Delete, Cancel, Trigger | Job scheduling operations |
+| `ScheduledJobManagement` | List, Detail, Create, Update, Delete, Cancel, Trigger, BulkSetActive | Job scheduling operations. BulkSetActive switches many jobs on or off at once |
 | `WorkerManagement` | List, Detail, Delete | Worker instance management |
 | `FailedOccurrenceManagement` | List, Detail, Create, Update, Delete | Failed job (DLQ) management |
 | `WorkflowManagement` | List, Detail, Create, Update, Delete, Trigger | Workflow operations |

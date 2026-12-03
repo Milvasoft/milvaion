@@ -19,7 +19,7 @@ The day-to-day running of an installation (sizing, monitoring, backups, incident
 |---|---|---|---|---|
 | **What happens** | Security, legal and ops review this page and a test install | Milvaion watches your existing scheduler. It runs nothing | Milvaion runs 1–3 non-critical jobs. The old scheduler keeps their definitions, switched off | Teams move their jobs in batches, as code, each team in its own project |
 | **Duration** | 1–2 weeks | 2–4 weeks | 4–6 weeks | per team, 2–8 weeks |
-| **Risk to production** | None | Very low: your scheduler keeps executing every job. Keep Milvaion's RabbitMQ available, or runs can start late | Low: only the pilot jobs, each with a switch back | Bounded by batch size |
+| **Risk to production** | None | Very low: your scheduler keeps executing every job, on time, also while Milvaion or its RabbitMQ is down | Low: only the pilot jobs, each with a switch back | Bounded by batch size |
 | **Rollback** | Uninstall | Remove the listener from the application, then stop Milvaion | Switch the job on in the old scheduler, off in Milvaion | Same as the pilot, per batch |
 | **Exit criterion** | No blocking finding | Every job visible, alerts trusted, no effect on the old scheduler | Success criteria below met for the whole pilot | The old scheduler has no active jobs left |
 
@@ -100,7 +100,7 @@ Milvaion observes; your scheduler executes. Nothing about how or when jobs run c
 
 The [external scheduler integration](18-external-scheduler.md) adds a listener to your existing scheduler. When the scheduler starts, it registers its jobs with Milvaion; each time a job runs, it reports the start, the end, the duration, the result and any exception. Milvaion records these as external jobs and occurrences, so you get the dashboard, history, metrics and alerts. It does not trigger, cancel, pause or edit external jobs: those buttons are disabled in the dashboard.
 
-The integration is built so that it does not break your scheduler: every listener call is wrapped so that an error, including Milvaion or RabbitMQ being unreachable, is logged and swallowed and the job still runs. It does wait for RabbitMQ, though: while the broker is unreachable, jobs start late (see [Rollback](#rollback) below for the measured effect). Plan RabbitMQ's availability accordingly.
+The integration is built so that it does not affect your scheduler: every listener call is wrapped so that an error is logged and swallowed, and it never waits for RabbitMQ. The start and end of each run go into an in-memory buffer and a local outbox file, and a background publisher sends them when the broker answers, in order. While Milvaion or its RabbitMQ is unreachable, your jobs run on time; when the broker is back, the runs of the outage arrive in Milvaion's history. See [External Scheduler: When RabbitMQ Is Unreachable](18-external-scheduler.md#when-rabbitmq-is-unreachable). Use the integration packages released after 11.3.1; 11.3.1 and earlier waited for the broker before and after every run (see [Rollback](#rollback)).
 
 **Requirements.** The integration publishes to RabbitMQ, so Phase 1 needs the Redis and RabbitMQ installation (`deploy/compose/all-in-one.yml`, or the Helm chart with RabbitMQ). The PostgreSQL-only mode does not receive external jobs.
 
@@ -185,7 +185,7 @@ milvaion apply -f shadow/ --managed-tag managed-by:shadow
 ```
 
 - Milvaion cron has **six fields, seconds first**. Prefix `0 ` to a five-field cron line.
-- Jobs run in **UTC** unless the job has a time zone. Cron runs in the host's time zone. Set the job's time zone in the dashboard (the CLI and the Terraform provider do not have a time zone field yet), or convert the hour.
+- Jobs run in **UTC** unless the job has a time zone. Cron runs in the host's time zone. Set `timeZone: Europe/Istanbul` (any IANA zone) in the YAML, `time_zone` in Terraform, or convert the hour.
 - Replace `http://localhost:5000` with the address at which the HTTP worker reaches the API.
 - If your jobs already have a dry-run flag, a better twin is the real job, run by a Milvaion worker with that flag set in `jobData`. Only do that when the dry run really writes nothing.
 
@@ -209,15 +209,15 @@ Four consecutive weeks (two for small installations) in which every job and run 
 
 ### Rollback
 
-Milvaion does not execute anything in this phase, but the listener runs inside your scheduler and talks to RabbitMQ before and after every job. Roll back in this order:
+Milvaion does not execute anything in this phase. The listener runs inside your scheduler, but it does not wait for Milvaion or RabbitMQ, so the order of the steps does not matter for your jobs:
 
 1. **Remove the integration from the application** with a normal deploy: take out `UseMilvaion()` (and `AddMilvaion...Integration`), or the package. Your scheduler is then exactly as it was before Phase 1.
-2. **Then stop Milvaion** if you no longer need it.
+2. **Stop Milvaion** if you no longer need it. This can also come first: the application keeps running its jobs on time and keeps their events in its outbox (`Worker:OfflineResilience:LocalStoragePath`) until the integration is removed. Delete the outbox file (`external_events_<WorkerId>.db`) afterwards if you will not bring Milvaion back.
 3. For cron twins: delete the jobs tagged `shadow` (filter on the tag on the Jobs page).
 
-**If you have to stop Milvaion before you can deploy the application**, stop the API and the workers but **keep RabbitMQ running**. The listener's messages then wait in RabbitMQ, the jobs run on time, and the history is complete when the API comes back. Do not take RabbitMQ away from an application that still has the integration: while the broker is unreachable, the listener's connection attempts delay the jobs (see below).
+**Tested.** With the current integration, an automated test (`ExternalSchedulerBrokerOutageTests`, run on every build) puts a Quartz.NET scheduler and a Hangfire server in front of a broker that accepts connections and never answers. Every due run starts within 750 ms of its time, and when the broker comes back every start and end event arrives, in order.
 
-**Tested.** On a local stack, the sample Quartz.NET application (`milvasoft/milvaion-sample-quartz-worker:2.1.0`, a job every 10 seconds and one every 30 seconds) was connected to Milvaion 2.1.0 in shadow mode:
+The test below was made earlier on a local stack with the 2.1.0 sample image, whose integration packages (11.3.1) still waited for the broker. It shows what an older package does, and is the reason to upgrade the package before Phase 1. The sample Quartz.NET application (`milvasoft/milvaion-sample-quartz-worker:2.1.0`, a job every 10 seconds and one every 30 seconds) was connected to Milvaion 2.1.0 in shadow mode:
 
 | Test | Result |
 |---|---|
@@ -225,7 +225,7 @@ Milvaion does not execute anything in this phase, but the listener runs inside y
 | API and workers stopped, RabbitMQ running, for about 5 minutes | Quartz ran every run on time (one every 10 seconds). After the API started again, all runs of those minutes were in the history: 6 per minute, no gap. |
 | Whole Milvaion stack stopped, RabbitMQ included, for 4 minutes | Quartz kept running, but late: 7 of about 25 due runs of the 10-second job, 4 of 8 of the 30-second job. The listener logged `BrokerUnreachableException` and `Failed to publish occurrence event`. The runs of those minutes are missing from Milvaion's history; their log lines were kept locally and sent later. When RabbitMQ came back, Quartz caught up its misfired runs at once and returned to its schedule. |
 
-So: Milvaion never changes **what** your scheduler runs, but with the broker gone it can change **when**. Keep RabbitMQ available for as long as the integration is deployed, and make removing the integration the first rollback step.
+So, with the 11.3.1 packages, Milvaion never changed **what** your scheduler ran, but with the broker gone it could change **when**. The packages released after 11.3.1 do not wait for the broker; with them, the last row reads: Quartz runs every run on time, and the runs of those minutes reach Milvaion's history when RabbitMQ is back. If you are stuck on 11.3.1, keep RabbitMQ available while the integration is deployed, and remove the integration first.
 
 ## Phase 2: Pilot
 
@@ -282,26 +282,31 @@ To stop all of Milvaion's dispatching at once, for example during an incident, u
 
 During the pilot, keep the old scheduler deployed, with its configuration and its storage (the Hangfire or Quartz database tables, the crontab file) unchanged apart from the disabled jobs.
 
-**Rolling back every Milvaion job at once.** There is no "disable all" button. With jobs as code it is one apply: export what is there, add `active: false` to every job, apply, and keep the export to put everything back.
+**Rolling back every Milvaion job at once.** Stop dispatching first, switch the jobs off, then resume. The switch is one request: the **Disable all** action on the Jobs page (table view; it asks for confirmation), `milvaion jobs disable --all`, or `PUT /api/v1/jobs/active` with `{"isActive": false, "all": true}`. It needs the `ScheduledJobManagement.BulkSetActive` permission, works in the current project, leaves external Hangfire and Quartz.NET jobs alone and is recorded once in the activity log. `--tag` or `--worker` limit it to a team's or a worker's jobs.
 
 ```bash
-milvaion export --kind all -o before-rollback.yaml
-mkdir -p off && sed -E 's/^(\s+)spec:$/\1spec:\n\1  active: false/' before-rollback.yaml > off/all-off.yaml   # GNU sed
-milvaion diff -f off/          # every job shows: active: true -> false
-milvaion apply -f off/
+milvaion export --kind all -o before-rollback.yaml     # optional: a snapshot to put back exactly
+curl -X POST -H "X-ApiKey: $K" "https://milvaion.example.com/api/v1/admin/jobdispatcher/stop?reason=pilot-rollback"
+milvaion jobs disable --all                              # or: --tag pilot, --worker billing-worker
+curl -X POST -H "X-ApiKey: $K" https://milvaion.example.com/api/v1/admin/jobdispatcher/resume
 
 # later, to undo
-milvaion apply -f before-rollback.yaml
+milvaion apply -f before-rollback.yaml                   # restores each job's own active state
+# or, if every job should run again: milvaion jobs enable --all
 ```
+
+Switch the jobs off before you resume: a resume runs the catch-up of runs missed while dispatching was stopped, and inactive jobs have none. Jobs switched back on resume at their next cron time; they are not caught up for the time they were off. `milvaion jobs enable --all` switches on every job, including ones that were off before the rollback, so prefer applying the snapshot or your job files.
 
 **Tested.** On the local 2.1.0 stack with four Milvaion jobs running every 10 to 60 seconds (8 runs in the 30 seconds before):
 
 | Step | Result |
 |---|---|
 | `POST /api/v1/admin/jobdispatcher/stop?reason=pilot-rollback-test` | `dispatcherEnabled: false` in `/api/v1/admin/system-health`; 0 runs in the next 40 seconds |
-| Export, `active: false` on all jobs, apply | `Plan: 0 to create, 4 to update`; all four inactive. External Quartz.NET jobs were not exported and kept running |
+| All four jobs set inactive (at the time through exported YAML with `active: false`, before the bulk switch existed) | `Plan: 0 to create, 4 to update`; all four inactive. External Quartz.NET jobs were not touched and kept running |
 | `POST /api/v1/admin/jobdispatcher/resume` | 0 runs in the next 40 seconds: inactive jobs stay quiet after the resume |
 | `milvaion apply -f before-rollback.yaml` | `4 to update`; 6 runs in the next 30 seconds |
+
+The bulk switch that replaces the YAML editing is covered by automated tests (`BulkJobActivationTests` for the API: selected, by tag, by worker, all, external jobs untouched, recurring jobs back at their next run; `TestJobsDisableAndEnable` for the CLI). It was not part of the run on the 2.1.0 stack above.
 
 ## Phase 3: Gradual Migration
 
