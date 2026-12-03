@@ -16,6 +16,11 @@ export const workerService = {
     return api.get('/workers/worker', { params: { workerId } })
   },
 
+  // The worker ids the jobs of the current project name, and those no worker of the project serves.
+  getCoverage: async () => {
+    return api.get('/workers/coverage')
+  },
+
   // Delete worker
   delete: async (workerId) => {
     return api.delete('/workers/worker', { params: { workerId } })

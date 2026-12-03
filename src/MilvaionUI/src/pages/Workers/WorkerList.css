@@ -494,3 +494,73 @@
 .language-badge.lang-php { background: #5e639c; }
 .language-badge.lang-rust { background: #b7410e; }
 .language-badge.lang-ruby { background: #cc342d; }
+
+/* Projects */
+.worker-scope-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+
+.worker-scope-toggle button {
+  padding: 0.35rem 0.75rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.worker-scope-toggle button.is-active {
+  background: var(--accent-glow);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.worker-connection-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 2px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.worker-connection-badge.is-gateway {
+  border-color: var(--accent-color);
+  color: var(--accent-text);
+}
+
+.worker-empty-project {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.worker-empty-project > :first-child {
+  color: var(--text-muted);
+}
+
+.worker-empty-project small {
+  max-width: 640px;
+  line-height: 1.5;
+}
+
+.worker-empty-steps {
+  max-width: 640px;
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  text-align: left;
+  line-height: 1.6;
+}

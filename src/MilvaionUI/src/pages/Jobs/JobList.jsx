@@ -18,6 +18,9 @@ import { useTriggerJob } from '../../hooks/useTriggerJob'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import './JobList.css'
 import Select from '../../components/Select'
+import { useWorkerCoverage } from '../../hooks/useWorkerCoverage'
+import { unservedReason } from '../../utils/workerCoverage'
+import { UnservedWorkerBadge } from '../../components/UnservedWorkerBadge'
 
 // Values of JobOccurrenceStatus, as the API numbers them.
 const LAST_STATUS_OPTIONS = [
@@ -68,6 +71,8 @@ const readFilters = (params) => ({
 })
 
 function JobList() {
+  // Worker ids no worker of this project serves: their jobs stay queued.
+  const unserved = useWorkerCoverage()
   const location = useLocation()
   const navigate = useNavigate()
   const [jobs, setJobs] = useState([])
@@ -840,6 +845,7 @@ function JobList() {
                         {job.displayName || job.name}
                         {job.isExternal && <span className="external-badge" title="External job (Quartz/Hangfire)">External</span>}
                         {job.completedAt && <span className="completed-badge" title="One-time job that has already run. It will not be scheduled again.">Completed</span>}
+                        <UnservedWorkerBadge item={unservedReason(unserved, job.workerId)} />
                       </Link>
                     </div>
 
@@ -964,6 +970,7 @@ function JobList() {
                           {job.displayName || job.name}
                           {job.isExternal && <span className="external-badge" title="External job (Quartz/Hangfire)">External</span>}
                           {job.completedAt && <span className="completed-badge" title="One-time job that has already run. It will not be scheduled again.">Completed</span>}
+                          <UnservedWorkerBadge item={unservedReason(unserved, job.workerId)} />
                         </Link>
                         <span className="mv-table-muted">{job.jobType}</span>
                       </td>

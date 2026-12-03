@@ -7,6 +7,10 @@ import { getApiErrorMessage } from '../../utils/errorUtils'
 import { getWorkerLanguage } from '../../utils/workerLanguage'
 import './WorkerList.css'
 import { SkeletonGrid } from '../../components/Skeleton'
+import { Link } from 'react-router-dom'
+import { useProjects } from '../../contexts/ProjectContext'
+import { userCan } from '../../utils/permissions'
+import { canSeeAllWorkers, workerConnectionLabel } from './workerProjects'
 
 // Formats a byte count into a human-readable memory string (KB/MB/GB).
 function formatBytes(bytes) {
@@ -37,11 +41,21 @@ function WorkerList() {
     return saved !== null ? saved === 'true' : true
   })
   const [lastRefreshTime, setLastRefreshTime] = useState(null)
+  const projects = useProjects()
+  const showAllToggle = canSeeAllWorkers(projects, userCan)
+  const [allProjects, setAllProjects] = useState(() => {
+    try {
+      return localStorage.getItem('workers_allProjects') === 'true'
+    } catch {
+      return false
+    }
+  })
+  const listAll = showAllToggle && allProjects
 
   const loadWorkers = useCallback(async () => {
     try {
       setError(null)
-      const response = await workerService.getAll()
+      const response = await workerService.getAll(listAll ? { allProjects: true } : {})
 
       let workerData = []
       if (response.data?.data) {
@@ -58,7 +72,7 @@ function WorkerList() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [listAll])
 
   useEffect(() => {
     loadWorkers()
@@ -140,6 +154,18 @@ function WorkerList() {
           Workers
         </h1>
         <div className="header-actions">
+          {showAllToggle && (
+            <div className="worker-scope-toggle" role="group" aria-label="Which workers">
+              <button type="button" className={!allProjects ? 'is-active' : ''} aria-pressed={!allProjects}
+                onClick={() => { setAllProjects(false); try { localStorage.setItem('workers_allProjects', 'false') } catch { /* ignore */ } }}>
+                {projects.current?.name ?? 'This project'}
+              </button>
+              <button type="button" className={allProjects ? 'is-active' : ''} aria-pressed={allProjects}
+                onClick={() => { setAllProjects(true); try { localStorage.setItem('workers_allProjects', 'true') } catch { /* ignore */ } }}>
+                All projects
+              </button>
+            </div>
+          )}
           <button onClick={loadWorkers} className="btn btn-secondary">
             <Icon name="refresh" size={18} />
             Refresh
@@ -187,10 +213,29 @@ function WorkerList() {
       </div>
 
       {workers.length === 0 ? (
-        <div className="empty-state">
-          <p>No workers registered</p>
-          <small>Workers will appear here when they connect to the system</small>
-        </div>
+        projects.enabled && !listAll ? (
+          <div className="empty-state worker-empty-project">
+            <Icon name="link_off" size={40} />
+            <p>No worker serves {projects.current?.name ?? 'this project'}</p>
+            <small>
+              Workers on RabbitMQ or Kafka serve every project. A worker that connects through the worker gateway serves the
+              project of its API key only, so the workers of other projects do not show here and do not run this project&apos;s jobs.
+              Its jobs stay queued until a worker serves them.
+            </small>
+            <ol className="worker-empty-steps">
+              <li>
+                Create an API key with <code>WorkerGateway.Connect</code> in this project
+                {userCan('ApiKeyManagement.Create') ? <> in <Link to="/settings/api-keys">Settings → API keys</Link></> : ' (ask someone who may create API keys here)'}.
+              </li>
+              <li>Run a worker with that key and a new worker id: a worker id belongs to the project that registered it first.</li>
+            </ol>
+          </div>
+        ) : (
+          <div className="empty-state">
+            <p>No workers registered</p>
+            <small>Workers will appear here when they connect to the system</small>
+          </div>
+        )
       ) : (
         <div className="worker-cards">
           {workers.map((worker) => {
@@ -213,6 +258,12 @@ function WorkerList() {
                       </span>
                     )}
                     {getStatusBadge(worker.status)}
+                    {projects.enabled && worker.connectsThrough && (
+                      <span className={`worker-connection-badge is-${worker.connectsThrough.toLowerCase()}`} title={workerConnectionLabel(worker).title}>
+                        <Icon name={worker.connectsThrough === 'Gateway' ? 'vpn_key' : 'hub'} size={14} />
+                        {workerConnectionLabel(worker).label}
+                      </span>
+                    )}
                     {isExternal && (
                       <span className="external-badge" title={`External scheduler: ${metadata?.externalScheduler || metadata?.externalScheduler || 'Unknown'}`}>
                         <Icon name="cloud_sync" size={14} />
