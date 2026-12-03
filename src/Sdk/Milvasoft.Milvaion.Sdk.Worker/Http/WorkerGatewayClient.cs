@@ -26,6 +26,7 @@ public sealed class WorkerGatewayException(HttpStatusCode statusCode, string mes
 public sealed class WorkerGatewayClient : IDisposable
 {
     private const int _attempts = 3;
+    private const int _maxStatusesPerRequest = 500;
 
     private readonly HttpClient _client;
     private readonly WorkerOptions _options;
@@ -37,6 +38,10 @@ public sealed class WorkerGatewayClient : IDisposable
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, TaskCompletionSource> _registrations = new();
 
     private readonly TaskCompletionSource _registered;
+
+    // Status updates wait here while a batch is on its way, and go out together with the next one.
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(ReadOnlyMemory<byte> Body, TaskCompletionSource Sent)> _statuses = new();
+    private int _sendingStatuses;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WorkerGatewayClient"/> class.
@@ -88,6 +93,13 @@ public sealed class WorkerGatewayClient : IDisposable
     /// </summary>
     public async Task PublishAsync(string queue, ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
     {
+        if (queue == WorkerConstant.Queues.StatusUpdates)
+        {
+            await PublishStatusAsync(body, cancellationToken);
+
+            return;
+        }
+
         var path = queue switch
         {
             WorkerConstant.Queues.WorkerRegistration => "register",
@@ -102,6 +114,69 @@ public sealed class WorkerGatewayClient : IDisposable
 
         if (queue == WorkerConstant.Queues.WorkerRegistration)
             _registered.TrySetResult();
+    }
+
+    /// <summary>
+    /// Sends a status update with the others that are waiting, in one request. Completes when its batch was accepted.
+    /// </summary>
+    private async Task PublishStatusAsync(ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
+    {
+        var sent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        _statuses.Enqueue((body, sent));
+
+        if (Interlocked.CompareExchange(ref _sendingStatuses, 1, 0) == 0)
+            _ = Task.Run(SendStatusesAsync, CancellationToken.None);
+
+        await sent.Task.WaitAsync(cancellationToken);
+    }
+
+    private async Task SendStatusesAsync()
+    {
+        while (true)
+        {
+            while (!_statuses.IsEmpty)
+            {
+                var batch = new List<(ReadOnlyMemory<byte> Body, TaskCompletionSource Sent)>();
+
+                while (batch.Count < _maxStatusesPerRequest && _statuses.TryDequeue(out var status))
+                    batch.Add(status);
+
+                try
+                {
+                    // The bodies are JSON objects already; the request is their array.
+                    var array = new MemoryStream();
+
+                    array.WriteByte((byte)'[');
+
+                    for (var i = 0; i < batch.Count; i++)
+                    {
+                        if (i > 0)
+                            array.WriteByte((byte)',');
+
+                        array.Write(batch[i].Body.Span);
+                    }
+
+                    array.WriteByte((byte)']');
+
+                    await PostWithRetryAsync("status/batch", array.ToArray(), _attempts, CancellationToken.None);
+
+                    foreach (var (_, sent) in batch)
+                        sent.TrySetResult();
+                }
+                catch (Exception ex)
+                {
+                    foreach (var (_, sent) in batch)
+                        sent.TrySetException(ex);
+                }
+            }
+
+            Interlocked.Exchange(ref _sendingStatuses, 0);
+
+            // An update queued after the check above and before the reset has nobody else to send it.
+            if (_statuses.IsEmpty || Interlocked.CompareExchange(ref _sendingStatuses, 1, 0) != 0)
+                return;
+        }
     }
 
     /// <summary>

@@ -34,6 +34,7 @@ All endpoints are under `/api/v1/worker-gateway`. Send the key in the `X-ApiKey`
 | `POST renew` | `{ workerId, leases: [{ id, leaseId }] }`. Call it every third of `leaseSeconds` while jobs run |
 | `POST settle` | `{ workerId, id, leaseId, settlement, retryCount, maxRetries, delaySeconds, exception, status }` |
 | `POST status` | Status update of an occurrence |
+| `POST status/batch` | Up to 1000 status updates of one worker, as a JSON array. Send the updates that wait while a request is on its way together |
 | `POST logs?workerId=` | Up to 1000 log entries |
 | `POST cancellations` | `{ workerId, occurrenceIds, waitSeconds }`. Returns occurrences to stop, waiting up to 30 seconds |
 

@@ -3923,6 +3923,12 @@
             </summary>
             <returns>False if the queue was never declared.</returns>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.PublishManyAsync(System.String,System.Byte[][],System.Threading.CancellationToken)">
+            <summary>
+            Stores several messages without headers in one statement and notifies the consumers once.
+            </summary>
+            <returns>How many were stored: 0 if the queue was never declared.</returns>
+        </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.ClaimAsync(System.String,System.Int32,System.Threading.CancellationToken,System.Collections.Generic.IReadOnlyCollection{System.String})">
             <summary>
             Leases up to <paramref name="limit"/> messages, highest priority first. Concurrent callers never get the same message.
@@ -4355,6 +4361,11 @@
         <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.StatusAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Domain.JsonModels.JobStatusUpdateMessage,System.Threading.CancellationToken)">
             <summary>
             Passes a status update on if its occurrence is the worker's.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.StatusesAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.JobStatusUpdateMessage},System.Threading.CancellationToken)">
+            <summary>
+            Passes the status updates on whose occurrences are the worker's, in one write.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.LogsAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkerLogMessage},System.Threading.CancellationToken)">

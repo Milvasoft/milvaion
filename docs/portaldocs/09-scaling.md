@@ -354,15 +354,15 @@ spec:
 ## PostgreSQL-Only Mode Compared
 
 The PostgreSQL-only mode (`Transport:Type` and `Coordination:Type` set to `Postgres`, workers over the
-[worker gateway](37-worker-gateway.md)) needs fewer services, but moves less work per second than Redis and RabbitMQ.
-Measured on one machine with the same load in both modes:
+[worker gateway](37-worker-gateway.md)) needs fewer services, and moves a little over half the work per second of Redis
+and RabbitMQ. Measured on one machine with the same load in both modes:
 
 | Mode | Run | All 1000 dispatched after | All 1000 done after | Throughput | Wait in queue, p50 / p95 |
 |------|-----|---------------------------|---------------------|------------|--------------------------|
-| PostgreSQL only | 1 | 0.5 s | 23.0 s | 45 jobs/s | 12.1 s / 21.6 s |
-| PostgreSQL only | 2 | 0.1 s | 17.7 s | 57 jobs/s | 10.2 s / 17.0 s |
-| Redis + RabbitMQ | 1 | 0.2 s | 5.8 s | 187 jobs/s | 3.2 s / 5.5 s |
-| Redis + RabbitMQ | 2 | 1.0 s | 7.6 s | 154 jobs/s | 3.4 s / 6.3 s |
+| PostgreSQL only | 1 | 0.5 s | 5.9 s | 201 jobs/s | 3.2 s / 5.3 s |
+| PostgreSQL only | 2 | 0.8 s | 5.8 s | 202 jobs/s | 2.5 s / 4.8 s |
+| Redis + RabbitMQ | 1 | 0.5 s | 3.6 s | 350 jobs/s | 1.6 s / 3.0 s |
+| Redis + RabbitMQ | 2 | 1.0 s | 4.3 s | 316 jobs/s | 1.7 s / 3.1 s |
 
 Method:
 
@@ -374,14 +374,19 @@ Method:
 - Worker: one HTTP worker container with `Worker:MaxParallelJobs` and the job's `MaxParallelJobs` set to 64, on `Http`
   in the first mode and on RabbitMQ in the second.
 - Load: 1000 one-time `HttpRequestSenderJob` jobs, all due at the same second, each a GET of the API's
-  `/api/v1/healthcheck/live`. Times are taken from the occurrences in the database: dispatched is the last `CreatedAt`,
-  done the last `EndTime`, both from the due time; throughput is completed jobs over first `StartTime` to last `EndTime`.
-- Every job completed once in all four runs; there were no duplicates.
+  `/api/v1/healthcheck/live` that writes five log lines. Times are taken from the occurrences in the database:
+  dispatched is the last `CreatedAt`, done the last `EndTime`, both from the due time; throughput is completed jobs over
+  first `StartTime` to last `EndTime`.
+- Every job completed once in all four runs, with all of its log lines; there were no duplicates.
 
-Dispatching is as fast in both modes. The difference is in delivery: an HTTP worker leases at most 20 jobs per request,
-and every job then costs further requests to the API (status, logs, settlement), each of which writes to PostgreSQL.
-Choose the PostgreSQL-only mode when fewer moving parts matter more than throughput, or when the load stays well below
-these numbers. More API and worker instances should raise it until the database becomes the limit; that was not measured here.
+An HTTP worker asks for as many jobs as it has free slots (up to 100 per request), sends the status updates that pile up
+while a request is on its way together in one `status/batch` request, and a log flush returns as soon as another one
+has sent its lines. Before these changes the same load reached 45 to 57 jobs/s, against 154 to 187 for Redis and
+RabbitMQ: every job waited for one round trip per job ahead of it to flush its logs. Which of the changes contributed
+how much was not measured separately.
+
+More API and worker instances should raise the numbers until the database becomes the limit; that was not measured
+here.
 
 ---
 

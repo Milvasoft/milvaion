@@ -154,6 +154,30 @@ public sealed partial class WorkerGatewayService(NpgsqlDataSource dataSource,
     }
 
     /// <summary>
+    /// Passes the status updates on whose occurrences are the worker's, in one write.
+    /// </summary>
+    public async Task<int> StatusesAsync(GatewayCaller caller, string workerId, List<JobStatusUpdateMessage> messages, CancellationToken cancellationToken)
+    {
+        var allowed = await GetAllowedOccurrencesAsync(caller, workerId, [.. messages.Select(m => m.OccurrenceId).Distinct()], cancellationToken);
+        var accepted = new List<byte[]>();
+
+        foreach (var message in messages)
+        {
+            if (!allowed.TryGetValue(message.OccurrenceId, out var occurrence))
+                continue;
+
+            // Counters and the running flag go by job id, so it has to be the occurrence's own.
+            message.JobId = occurrence.JobId;
+            accepted.Add(JsonSerializer.SerializeToUtf8Bytes(message));
+        }
+
+        if (accepted.Count > 0 && await queue.PublishManyAsync(WorkerConstant.Queues.StatusUpdates, [.. accepted], cancellationToken) == 0)
+            throw new InvalidOperationException($"Queue '{WorkerConstant.Queues.StatusUpdates}' is not declared.");
+
+        return accepted.Count;
+    }
+
+    /// <summary>
     /// Passes the log entries on whose occurrences are the worker's.
     /// </summary>
     public async Task<int> LogsAsync(GatewayCaller caller, string workerId, List<WorkerLogMessage> logs, CancellationToken cancellationToken)
