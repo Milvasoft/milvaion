@@ -14,4 +14,25 @@ public class IdentityProviderRoleMapping
     /// Names of the local roles it grants.
     /// </summary>
     public List<string> LocalRoles { get; set; } = [];
+
+    /// <summary>
+    /// Project memberships it grants: a project role in a project. Replaced at every sign-in, like the roles.
+    /// </summary>
+    public List<IdentityProviderProjectGrant> Projects { get; set; } = [];
+}
+
+/// <summary>
+/// A project membership granted by a provider role or group.
+/// </summary>
+public class IdentityProviderProjectGrant
+{
+    /// <summary>
+    /// Slug of the project, or <c>*</c> for every project.
+    /// </summary>
+    public string Project { get; set; }
+
+    /// <summary>
+    /// Name of a role with the Project scope.
+    /// </summary>
+    public string Role { get; set; }
 }

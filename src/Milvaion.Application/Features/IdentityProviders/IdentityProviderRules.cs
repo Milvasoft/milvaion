@@ -62,10 +62,17 @@ public static partial class IdentityProviderRules
             return null;
 
         // Local role names are joined with commas in the options.
+        // A mapping grants local roles, project memberships or both. Names are joined with commas (and a project and its
+        // role with a colon) in the options.
         var invalid = mappings.Exists(m => m is null
                                            || string.IsNullOrWhiteSpace(m.ProviderRole)
-                                           || m.LocalRoles is not { Count: > 0 }
-                                           || m.LocalRoles.Exists(role => string.IsNullOrWhiteSpace(role) || role.Contains(',')));
+                                           || (m.LocalRoles is not { Count: > 0 } && m.Projects is not { Count: > 0 })
+                                           || (m.LocalRoles ?? []).Exists(role => string.IsNullOrWhiteSpace(role) || role.Contains(','))
+                                           || (m.Projects ?? []).Exists(p => p is null
+                                                                             || string.IsNullOrWhiteSpace(p.Project)
+                                                                             || string.IsNullOrWhiteSpace(p.Role)
+                                                                             || p.Project.Contains(',') || p.Project.Contains(':')
+                                                                             || p.Role.Contains(',')));
 
         if (invalid)
             return MessageKey.IdentityProviderInvalidRoleMapping;
@@ -103,21 +110,34 @@ public static partial class IdentityProviderRules
 
     /// <summary>Trims the mappings for storage.</summary>
     public static List<IdentityProviderRoleMapping> Normalize(List<IdentityProviderRoleMapping> mappings)
-        => [.. (mappings ?? []).Select(m => new IdentityProviderRoleMapping { ProviderRole = m.ProviderRole.Trim(), LocalRoles = [.. m.LocalRoles.Select(r => r.Trim()).Distinct()] })];
+        => [.. (mappings ?? []).Select(m => new IdentityProviderRoleMapping
+        {
+            ProviderRole = m.ProviderRole.Trim(),
+            LocalRoles = [.. (m.LocalRoles ?? []).Select(r => r.Trim()).Distinct()],
+            Projects = [.. (m.Projects ?? []).Select(p => new IdentityProviderProjectGrant { Project = p.Project.Trim().ToLowerInvariant(), Role = p.Role.Trim() })
+                                             .DistinctBy(p => (p.Project, p.Role.ToLowerInvariant()))]
+        })];
 
-    /// <summary>Returns the first mapped role that is not an existing local role, or null.</summary>
+    /// <summary>
+    /// Returns the first mapped role that does not exist with the right scope, or null: roles a mapping grants directly
+    /// must be local instance roles, roles of project memberships must be project roles.
+    /// </summary>
     public static async Task<string> FindUnknownLocalRoleAsync(IMilvaionRepositoryBase<Role> roleRepository, List<IdentityProviderRoleMapping> mappings, CancellationToken cancellationToken)
     {
-        var wanted = mappings.SelectMany(m => m.LocalRoles).Distinct().ToList();
+        var wanted = mappings.SelectMany(m => m.LocalRoles ?? []).Distinct().ToList();
+        var wantedProjectRoles = mappings.SelectMany(m => m.Projects ?? []).Select(p => p.Role).Distinct().ToList();
 
-        if (wanted.Count == 0)
+        if (wanted.Count == 0 && wantedProjectRoles.Count == 0)
             return null;
 
-        var known = await roleRepository.GetAllAsync(condition: r => wanted.Contains(r.Name) && r.Provider == ExternalProvider.Local,
-                                                     projection: r => new Role { Id = r.Id, Name = r.Name },
+        var all = wanted.Concat(wantedProjectRoles).Distinct().ToList();
+
+        var known = await roleRepository.GetAllAsync(condition: r => all.Contains(r.Name) && r.Provider == ExternalProvider.Local,
+                                                     projection: r => new Role { Id = r.Id, Name = r.Name, Scope = r.Scope },
                                                      cancellationToken: cancellationToken);
 
-        return wanted.Except(known.Select(r => r.Name)).FirstOrDefault();
+        return wanted.Except(known.Where(r => r.Scope == RoleScope.Instance).Select(r => r.Name)).FirstOrDefault()
+               ?? wantedProjectRoles.Except(known.Where(r => r.Scope == RoleScope.Project).Select(r => r.Name)).FirstOrDefault();
     }
 
     /// <summary>The issuer of Milvaion's own tokens. Null unless configured.</summary>

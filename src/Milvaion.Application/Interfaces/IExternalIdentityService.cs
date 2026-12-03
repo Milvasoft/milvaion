@@ -71,4 +71,9 @@ public sealed record ExternalIdentityDescriptor
 
     /// <summary>Existing local role names granted through an explicit mapping. These are never created.</summary>
     public IReadOnlyCollection<string> LocalRoleNames { get; init; } = [];
+
+    /// <summary>
+    /// Project memberships the provider's mappings grant. They replace the user's memberships from this provider at sign-in.
+    /// </summary>
+    public IReadOnlyCollection<ProjectGrant> ProjectGrants { get; init; } = [];
 }
