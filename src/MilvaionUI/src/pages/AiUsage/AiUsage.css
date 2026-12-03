@@ -69,3 +69,16 @@
   width: auto;
   accent-color: var(--accent-color);
 }
+
+.ai-usage .ai-usage-budgets-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1.25rem;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.ai-usage .ai-usage-budgets-link .icon {
+  color: var(--accent-color);
+}
