@@ -387,3 +387,10 @@
   background: var(--hover-bg, #f1f5f9);
   border-color: var(--primary-color, #10b981);
 }
+
+/* Language choice, top right of the form */
+.login-language {
+  display: flex;
+  justify-content: flex-end;
+  margin: -1rem -0.5rem 0.75rem 0;
+}

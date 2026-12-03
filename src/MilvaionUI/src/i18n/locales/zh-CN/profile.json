@@ -1,0 +1,34 @@
+{
+  "title": "个人资料",
+  "loadFailed": "无法加载个人资料",
+  "account": "账户信息",
+  "username": "用户名",
+  "email": "电子邮件",
+  "name": "名",
+  "surname": "姓",
+  "managedBy": "管理方",
+  "providers": {
+    "local": "本地",
+    "oidc": "SSO (OIDC)",
+    "ldap": "LDAP / Active Directory"
+  },
+  "language": "语言",
+  "languageHint": "面板和 API 消息将使用此语言显示，并保存到您的个人资料。",
+  "password": {
+    "title": "修改密码",
+    "external": "您的密码由身份提供商（{{provider}}）管理，请在该处修改。",
+    "current": "当前密码",
+    "currentPlaceholder": "请输入当前密码",
+    "new": "新密码",
+    "newPlaceholder": "请输入新密码",
+    "confirm": "确认新密码",
+    "confirmPlaceholder": "请再次输入新密码",
+    "currentRequired": "请输入当前密码",
+    "newRequired": "请输入新密码",
+    "mismatch": "两次输入的密码不一致",
+    "failed": "无法修改密码。",
+    "changed": "密码修改成功",
+    "changing": "正在修改…",
+    "change": "修改密码"
+  }
+}

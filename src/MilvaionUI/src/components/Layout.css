@@ -679,3 +679,20 @@
     display: none !important;
   }
 }
+
+.user-menu-divider {
+  height: 1px;
+  margin: 0.375rem 0;
+  background: var(--border-color);
+}
+
+.user-menu-section-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.625rem;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

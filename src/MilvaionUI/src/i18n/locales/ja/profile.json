@@ -1,0 +1,34 @@
+{
+  "title": "プロフィール",
+  "loadFailed": "プロフィールを読み込めませんでした",
+  "account": "アカウント情報",
+  "username": "ユーザー名",
+  "email": "メールアドレス",
+  "name": "名",
+  "surname": "姓",
+  "managedBy": "管理元",
+  "providers": {
+    "local": "ローカル",
+    "oidc": "SSO (OIDC)",
+    "ldap": "LDAP / Active Directory"
+  },
+  "language": "言語",
+  "languageHint": "パネルと API のメッセージがこの言語で表示されます。選択はプロフィールに保存されます。",
+  "password": {
+    "title": "パスワードの変更",
+    "external": "パスワードは ID プロバイダー（{{provider}}）で管理されています。そちらで変更してください。",
+    "current": "現在のパスワード",
+    "currentPlaceholder": "現在のパスワードを入力",
+    "new": "新しいパスワード",
+    "newPlaceholder": "新しいパスワードを入力",
+    "confirm": "新しいパスワード（確認）",
+    "confirmPlaceholder": "新しいパスワードを再入力",
+    "currentRequired": "現在のパスワードを入力してください",
+    "newRequired": "新しいパスワードを入力してください",
+    "mismatch": "パスワードが一致しません",
+    "failed": "パスワードを変更できませんでした。",
+    "changed": "パスワードを変更しました",
+    "changing": "変更中…",
+    "change": "パスワードを変更"
+  }
+}

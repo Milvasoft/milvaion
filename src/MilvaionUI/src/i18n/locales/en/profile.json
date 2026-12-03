@@ -1,0 +1,34 @@
+{
+  "title": "Profile",
+  "loadFailed": "Failed to load profile",
+  "account": "Account Information",
+  "username": "Username",
+  "email": "Email",
+  "name": "Name",
+  "surname": "Surname",
+  "managedBy": "Managed by",
+  "providers": {
+    "local": "Local",
+    "oidc": "SSO (OIDC)",
+    "ldap": "LDAP / Active Directory"
+  },
+  "language": "Language",
+  "languageHint": "The panel and the messages of the API use this language. It is saved to your profile.",
+  "password": {
+    "title": "Change Password",
+    "external": "Your password is managed by your identity provider ({{provider}}). Change it there.",
+    "current": "Current Password",
+    "currentPlaceholder": "Enter current password",
+    "new": "New Password",
+    "newPlaceholder": "Enter new password",
+    "confirm": "Confirm New Password",
+    "confirmPlaceholder": "Re-enter new password",
+    "currentRequired": "Current password is required",
+    "newRequired": "New password is required",
+    "mismatch": "Passwords do not match",
+    "failed": "Failed to change password.",
+    "changed": "Password changed successfully",
+    "changing": "Changing…",
+    "change": "Change Password"
+  }
+}
