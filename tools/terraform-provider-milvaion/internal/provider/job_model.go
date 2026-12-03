@@ -32,6 +32,9 @@ type jobModel struct {
 	JobData                   types.String `tfsdk:"job_data"`
 	ZombieTimeoutMinutes      types.Int64  `tfsdk:"zombie_timeout_minutes"`
 	ExecutionTimeoutSeconds   types.Int64  `tfsdk:"execution_timeout_seconds"`
+	TimeZone                  types.String `tfsdk:"time_zone"`
+	MissedRunPolicy           types.String `tfsdk:"missed_run_policy"`
+	MaxCatchUpRuns            types.Int64  `tfsdk:"max_catch_up_runs"`
 	AutoDisable               types.Object `tfsdk:"auto_disable"`
 	IsExternal                types.Bool   `tfsdk:"is_external"`
 	ExternalJobID             types.String `tfsdk:"external_job_id"`
@@ -140,6 +143,20 @@ func (m *jobModel) createBody(ctx context.Context) (map[string]any, diag.Diagnos
 	if at := stringOrNil(m.ExecuteAt); at != nil {
 		body["executeAt"] = at
 	}
+	// Unset (unknown at create) leaves the server's default: UTC, RunOnce, 10.
+	if tz := stringOrNil(m.TimeZone); tz != nil {
+		body["timeZoneId"] = tz
+	}
+	if p := stringOrNil(m.MissedRunPolicy); p != nil {
+		v, err := client.EnumValue(client.MissedRunPolicies, p.(string))
+		if err != nil {
+			diags.AddError("Invalid missed_run_policy", err.Error())
+		}
+		body["missedRunPolicy"] = v
+	}
+	if n := int64OrNil(m.MaxCatchUpRuns); n != nil {
+		body["maxCatchUpRuns"] = n
+	}
 	if jd := stringOrNil(m.JobData); jd != nil {
 		canonical, err := canonicalJobData(jd.(string))
 		if err != nil {
@@ -207,6 +224,19 @@ func updateChanges(ctx context.Context, plan, state *jobModel) (map[string]any, 
 		}
 		changes["jobData"] = canonical
 	}
+	if known(plan.TimeZone) && !plan.TimeZone.Equal(state.TimeZone) {
+		changes["timeZoneId"] = plan.TimeZone.ValueString()
+	}
+	if known(plan.MissedRunPolicy) && !plan.MissedRunPolicy.Equal(state.MissedRunPolicy) {
+		v, err := client.EnumValue(client.MissedRunPolicies, plan.MissedRunPolicy.ValueString())
+		if err != nil {
+			diags.AddError("Invalid missed_run_policy", err.Error())
+		}
+		changes["missedRunPolicy"] = v
+	}
+	if !plan.MaxCatchUpRuns.IsNull() && !plan.MaxCatchUpRuns.IsUnknown() && !plan.MaxCatchUpRuns.Equal(state.MaxCatchUpRuns) {
+		changes["maxCatchUpRuns"] = plan.MaxCatchUpRuns.ValueInt64()
+	}
 	if !plan.ZombieTimeoutMinutes.Equal(state.ZombieTimeoutMinutes) {
 		changes["zombieTimeoutMinutes"] = int64OrNil(plan.ZombieTimeoutMinutes)
 	}
@@ -223,6 +253,8 @@ func updateChanges(ctx context.Context, plan, state *jobModel) (map[string]any, 
 	}
 	return changes, diags
 }
+
+func known(v types.String) bool { return !v.IsNull() && !v.IsUnknown() }
 
 // sameTime reports whether two RFC 3339 attributes hold the same instant, however they are written.
 func sameTime(a, b types.String) bool {
@@ -276,6 +308,13 @@ func (m *jobModel) readFrom(ctx context.Context, job *client.Job, full bool) dia
 	m.ConcurrentExecutionPolicy = types.StringValue(job.ConcurrencyPolicy())
 	m.ZombieTimeoutMinutes = intValue(job.ZombieTimeoutMinutes)
 	m.ExecutionTimeoutSeconds = intValue(job.ExecutionTimeoutSeconds)
+	m.TimeZone = types.StringValue(job.TimeZone())
+	m.MissedRunPolicy = types.StringValue(job.MissedRunPolicy())
+	if job.MaxCatchUpRuns != nil {
+		m.MaxCatchUpRuns = types.Int64Value(int64(*job.MaxCatchUpRuns))
+	} else {
+		m.MaxCatchUpRuns = types.Int64Value(10)
+	}
 
 	tags := job.TagList()
 	if len(tags) == 0 {

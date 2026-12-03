@@ -175,12 +175,21 @@ func (s *Server) createJob(w http.ResponseWriter, b map[string]any) {
 		"concurrentExecutionPolicy": num(b["concurrentExecutionPolicy"]),
 		"zombieTimeoutMinutes":      b["zombieTimeoutMinutes"], "executionTimeoutSeconds": b["executionTimeoutSeconds"],
 		"version": 1, "autoDisableSettings": autoDisable(b["autoDisableSettings"]),
+		"timeZoneId": orDefault(b["timeZoneId"], "UTC"), "missedRunPolicy": orDefault(b["missedRunPolicy"], 1),
+		"maxCatchUpRuns": orDefault(b["maxCatchUpRuns"], 10),
 	}
 	if ext, _ := b["isExternal"].(bool); ext {
 		job["externalJobInfo"] = map[string]any{"isExternal": true, "externalJobId": b["externalJobId"]}
 	}
 	s.Jobs[id] = job
 	ok(w, id)
+}
+
+func orDefault(v, def any) any {
+	if v == nil || v == "" {
+		return def
+	}
+	return v
 }
 
 func num(v any) any {
@@ -206,6 +215,7 @@ var updateFields = map[string]string{
 	"jobData": "jobData", "cronExpression": "cronExpression", "isActive": "isActive",
 	"concurrentExecutionPolicy": "concurrentExecutionPolicy", "zombieTimeoutMinutes": "zombieTimeoutMinutes",
 	"executionTimeoutSeconds": "executionTimeoutSeconds", "executeAt": "executeAt",
+	"timeZoneId": "timeZoneId", "missedRunPolicy": "missedRunPolicy", "maxCatchUpRuns": "maxCatchUpRuns",
 }
 
 func (s *Server) updateJob(w http.ResponseWriter, b map[string]any) {

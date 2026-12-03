@@ -14,6 +14,9 @@ import (
 // ConcurrencyPolicies maps the API's ConcurrentExecutionPolicy enum values to their names.
 var ConcurrencyPolicies = []string{"Skip", "Queue"}
 
+// MissedRunPolicies maps the API's MissedRunPolicy enum values to their names.
+var MissedRunPolicies = []string{"Skip", "RunOnce", "RunAll"}
+
 // EnumName returns the name for an enum value that the API may send either as a
 // number or as a string.
 func EnumName(names []string, raw json.RawMessage) string {
@@ -77,6 +80,9 @@ type Job struct {
 	ConcurrentPolicyRaw     json.RawMessage      `json:"concurrentExecutionPolicy"`
 	ZombieTimeoutMinutes    *int                 `json:"zombieTimeoutMinutes"`
 	ExecutionTimeoutSeconds *int                 `json:"executionTimeoutSeconds"`
+	TimeZoneID              string               `json:"timeZoneId"`
+	MissedRunPolicyRaw      json.RawMessage      `json:"missedRunPolicy"`
+	MaxCatchUpRuns          *int                 `json:"maxCatchUpRuns"`
 	Version                 int                  `json:"version"`
 	AutoDisableSettings     *AutoDisableSettings `json:"autoDisableSettings"`
 	ExternalJobInfo         *ExternalJobInfo     `json:"externalJobInfo"`
@@ -84,6 +90,23 @@ type Job struct {
 	// Raw holds every field of the response, including ones this struct does not
 	// know about yet, so newer API fields can be read without a client change.
 	Raw map[string]json.RawMessage `json:"-"`
+}
+
+// TimeZone returns the IANA zone the cron expression runs in; "UTC" when the API sends none.
+func (j *Job) TimeZone() string {
+	if j.TimeZoneID == "" {
+		return "UTC"
+	}
+	return j.TimeZoneID
+}
+
+// MissedRunPolicy returns the missed-run policy name; "RunOnce" when the API sends none.
+func (j *Job) MissedRunPolicy() string {
+	name := EnumName(MissedRunPolicies, j.MissedRunPolicyRaw)
+	if name == "" {
+		return "RunOnce"
+	}
+	return name
 }
 
 // ConcurrencyPolicy returns the policy name, e.g. "Skip".
