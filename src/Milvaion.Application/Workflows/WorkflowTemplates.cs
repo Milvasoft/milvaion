@@ -131,6 +131,23 @@ public static class WorkflowTemplates
         }
     }
 
+    /// <summary>
+    /// Merges data over the job's data the way a step's input is merged: objects are merged, everything else is replaced.
+    /// Nothing in the data is evaluated.
+    /// </summary>
+    /// <exception cref="FormatException">The job data is not a JSON object.</exception>
+    public static string MergeData(string jobData, JsonObject data)
+    {
+        if (data == null || data.Count == 0)
+            return jobData;
+
+        var target = ParseJobData(jobData);
+
+        Merge(target, data);
+
+        return target.ToJsonString();
+    }
+
     private static void Merge(JsonObject target, JsonObject source)
     {
         foreach (var (key, value) in source)

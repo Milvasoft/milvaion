@@ -35,6 +35,10 @@ public class PostgresStatsStore(NpgsqlDataSource dataSource, PostgresOutageGuard
         count > 0 ? AddAsync(_total, count, cancellationToken) : Task.CompletedTask);
 
     /// <inheritdoc/>
+    public Task DecrementTotalOccurrencesAsync(int count, CancellationToken cancellationToken = default) => outage.RunAsync(() =>
+        count > 0 ? AddAsync(_total, -count, cancellationToken) : Task.CompletedTask);
+
+    /// <inheritdoc/>
     public Task IncrementStatusCounterAsync(JobOccurrenceStatus status, CancellationToken cancellationToken = default)
         => IncrementStatusCounterAsync(status, 1, cancellationToken);
 
@@ -69,7 +73,9 @@ public class PostgresStatsStore(NpgsqlDataSource dataSource, PostgresOutageGuard
     /// <inheritdoc/>
     public Task ResetCountersAsync(CancellationToken cancellationToken = default) => outage.RunAsync(async () =>
     {
-        await dataSource.ExecuteAsync("""DELETE FROM "CoordinationCounters" """, cancellationToken);
+        // In ordinal name order, like a status change takes its two counters: a delete in the order of the table would hold one
+        // counter of a change while it waits for the other, and deadlock with it.
+        await dataSource.ExecuteAsync("""DELETE FROM "CoordinationCounters" WHERE "Name" IN (SELECT "Name" FROM "CoordinationCounters" ORDER BY "Name" COLLATE "C" FOR UPDATE)""", cancellationToken);
         await dataSource.ExecuteAsync("""DELETE FROM "CoordinationTimeline" """, cancellationToken);
 
         _logger.Information("All statistics counters reset (including timeline and duration)");

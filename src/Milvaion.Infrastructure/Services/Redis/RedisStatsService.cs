@@ -87,6 +87,20 @@ public class RedisStatsService(IConnectionMultiplexer redis,
     );
 
     /// <inheritdoc/>
+    public Task DecrementTotalOccurrencesAsync(int count, CancellationToken cancellationToken = default) => _circuitBreaker.ExecuteAsync(
+        operation: async () =>
+        {
+            if (count > 0 && await _db.StringDecrementAsync(TotalKey, count) < 0)
+                await _db.StringSetAsync(TotalKey, 0);
+
+            return true;
+        },
+        fallback: async () => true,
+        operationName: "DecrementTotalOccurrences",
+        cancellationToken: cancellationToken
+    );
+
+    /// <inheritdoc/>
     public Task IncrementTotalOccurrencesAsync(int count, CancellationToken cancellationToken = default) => _circuitBreaker.ExecuteAsync(
         operation: async () =>
         {

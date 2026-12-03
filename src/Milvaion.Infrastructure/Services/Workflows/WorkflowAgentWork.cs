@@ -201,6 +201,55 @@ public sealed class WorkflowAgentWork(IServiceScopeFactory scopeFactory) : IAgen
         return new AgentWorkState(false, false, null);
     }
 
+    /// <summary>
+    /// The job's data with the model's arguments: merged over it like a step's input, never evaluated. The arguments may
+    /// add fields, but may change a field the job's data has only when the tool's input schema names it: the model must
+    /// not be able to redirect the job, for example the address of an HTTP job.
+    /// </summary>
+    /// <returns>The data, or why the call is not run.</returns>
+    internal static (string JobData, string Refusal) BuildJobData(string jobData, AgentWorkRequest request)
+    {
+        JsonObject arguments;
+
+        try
+        {
+            arguments = string.IsNullOrWhiteSpace(request.Arguments) ? [] : JsonNode.Parse(request.Arguments) as JsonObject;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            arguments = null;
+        }
+
+        if (arguments == null)
+            return (null, "The arguments must be a JSON object.");
+
+        JsonObject own;
+
+        try
+        {
+            own = string.IsNullOrWhiteSpace(jobData) ? [] : JsonNode.Parse(jobData) as JsonObject;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            own = null;
+        }
+
+        if (own == null)
+            return (null, "The job's data is not a JSON object, so arguments cannot be given to it.");
+
+        var allowed = (request.Run?.Config?.Tools ?? [])
+                      .Where(t => t.Kind == AgentToolKind.Job && t.Id == request.Id)
+                      .SelectMany(t => (t.InputSchema?["properties"] as JsonObject)?.Select(p => p.Key) ?? [])
+                      .ToHashSet(StringComparer.Ordinal);
+
+        var fixedFields = arguments.Select(a => a.Key).Where(k => own.ContainsKey(k) && !allowed.Contains(k)).ToList();
+
+        if (fixedFields.Count > 0)
+            return (null, $"The arguments may not change {string.Join(", ", fixedFields)}: the job sets it. Name it in the tool's input schema to allow it.");
+
+        return (WorkflowTemplates.MergeData(jobData, arguments), null);
+    }
+
     private static async Task<AgentWorkState> StartJobAsync(IServiceProvider services, MilvaionDbContext dbContext, AgentWorkRequest request, CancellationToken cancellationToken)
     {
         var job = await dbContext.ScheduledJobs.IgnoreQueryFilters([MilvaionDbContext.ProjectFilterName]).AsNoTracking()
@@ -208,6 +257,13 @@ public sealed class WorkflowAgentWork(IServiceScopeFactory scopeFactory) : IAgen
 
         if (job == null)
             return Refused("The job does not exist in this project or is not active.");
+
+        var (jobData, refusal) = BuildJobData(job.JobData, request);
+
+        if (refusal != null)
+            return Refused(refusal);
+
+        job.JobData = jobData;
 
         var now = DateTime.UtcNow;
 
@@ -229,9 +285,15 @@ public sealed class WorkflowAgentWork(IServiceScopeFactory scopeFactory) : IAgen
         dbContext.JobOccurrences.Add(occurrence);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        // The arguments of the model are the data of this run of the job; nothing in them is evaluated.
-        if (!string.IsNullOrWhiteSpace(request.Arguments))
-            job.JobData = ScheduledJob.FixJobData(request.Arguments);
+        // Counted like a manual trigger, so the counters of the lists and the dashboard know it.
+        var stats = services.GetService<Application.Interfaces.Coordination.IStatsStore>();
+
+        if (stats != null)
+        {
+            await stats.IncrementTotalOccurrencesAsync(CancellationToken.None);
+            await stats.IncrementStatusCounterAsync(JobOccurrenceStatus.Queued, CancellationToken.None);
+            await stats.TrackExecutionAsync(occurrence.Id, CancellationToken.None);
+        }
 
         string failure = null;
 
@@ -248,10 +310,13 @@ public sealed class WorkflowAgentWork(IServiceScopeFactory scopeFactory) : IAgen
         if (failure == null)
             return new AgentWorkState(false, false, null);
 
-        await dbContext.JobOccurrences.Where(o => o.Id == occurrence.Id && o.Status == JobOccurrenceStatus.Queued)
-                                      .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, JobOccurrenceStatus.Failed)
-                                                                .SetProperty(o => o.Exception, failure)
-                                                                .SetProperty(o => o.EndTime, (DateTime?)DateTime.UtcNow), CancellationToken.None);
+        var failed = await dbContext.JobOccurrences.Where(o => o.Id == occurrence.Id && o.Status == JobOccurrenceStatus.Queued)
+                                                   .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, JobOccurrenceStatus.Failed)
+                                                                             .SetProperty(o => o.Exception, failure)
+                                                                             .SetProperty(o => o.EndTime, (DateTime?)DateTime.UtcNow), CancellationToken.None);
+
+        if (failed > 0 && stats != null)
+            await stats.UpdateStatusCountersAsync(JobOccurrenceStatus.Queued, JobOccurrenceStatus.Failed, CancellationToken.None);
 
         return Refused(failure);
     }
