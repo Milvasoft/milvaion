@@ -45,7 +45,7 @@ public class CommandExecutionJob(IOptions<CommandWorkerOptions> options) : IAsyn
                 context.LogInformation(line);
         }
 
-        var outcome = await ProcessRunner.RunAsync(command, data.StandardInput, _options.InheritEnvironment, OnLine, _options.MaxResultOutputChars, context.CancellationToken);
+        var outcome = await ProcessRunner.RunAsync(command, data.StandardInput, _options.InheritEnvironment, OnLine, _options.MaxResultOutputChars, context.CancellationToken, _options.InheritedVariableDenyList);
 
         if (skipped > 0)
             context.LogWarning($"{skipped} more output line(s) were not logged (MaxLoggedLines is {_options.MaxLoggedLines}).");

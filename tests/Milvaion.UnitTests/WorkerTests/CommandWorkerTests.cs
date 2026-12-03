@@ -59,6 +59,64 @@ public class CommandWorkerTests
         command.Arguments[1].Should().Be("x; rm -rf / #", "the value is one argv entry, never parsed by a shell");
     }
 
+    // MLV-WRK-07: a value without a pattern cannot become an option of the program
+    [Theory]
+    [InlineData("--checkpoint-action=exec=sh")]
+    [InlineData("-o/etc/passwd")]
+    [InlineData(" --upload-pack=x")]
+    public void Build_ShouldRejectALeadingDash_WhenTheParameterHasNoPattern(string value)
+    {
+        var options = Options();
+        options.Commands["backup"].Parameters["target"].Pattern = null;
+
+        FluentActions.Invoking(() => CommandLineBuilder.Build(new CommandJobData { Command = "backup", Parameters = new() { ["target"] = value } }, options))
+                     .Should().Throw<PermanentJobException>().WithMessage("*cannot start with '-'*");
+    }
+
+    [Fact]
+    public void Build_ShouldAllowALeadingDash_WhenThePatternOrTheSettingAllowsIt()
+    {
+        var options = Options();
+        options.Commands["backup"].Parameters["target"].Pattern = "-?[0-9]+";
+
+        CommandLineBuilder.Build(new CommandJobData { Command = "backup", Parameters = new() { ["target"] = "-5" } }, options).Arguments[1].Should().Be("-5");
+
+        options.Commands["backup"].Parameters["target"].Pattern = null;
+        options.Commands["backup"].Parameters["target"].AllowLeadingDash = true;
+
+        CommandLineBuilder.Build(new CommandJobData { Command = "backup", Parameters = new() { ["target"] = "--x" } }, options).Arguments[1].Should().Be("--x");
+    }
+
+    // MLV-WRK-08: commands do not inherit the worker's own settings or credentials
+    [Fact]
+    public void RemoveDeniedVariables_ShouldWithholdWorkerSettingsAndCredentials()
+    {
+        var environment = new Dictionary<string, string>
+        {
+            ["Worker__RabbitMQ__Password"] = "x",
+            ["worker__redis__password"] = "x",
+            ["DB_PASSWORD"] = "x",
+            ["GITHUB_TOKEN"] = "x",
+            ["AWS_SECRET_ACCESS_KEY"] = "x",
+            ["PATH"] = "/usr/bin",
+            ["HOME"] = "/home/worker",
+        };
+
+        ProcessRunner.RemoveDeniedVariables(environment, new CommandWorkerOptions().InheritedVariableDenyList);
+
+        environment.Keys.Should().BeEquivalentTo("PATH", "HOME");
+    }
+
+    [Fact]
+    public void RemoveDeniedVariables_WithAnEmptyList_ShouldKeepEverything()
+    {
+        var environment = new Dictionary<string, string> { ["Worker__RabbitMQ__Password"] = "x" };
+
+        ProcessRunner.RemoveDeniedVariables(environment, []);
+
+        environment.Should().ContainKey("Worker__RabbitMQ__Password");
+    }
+
     [Fact]
     public void Build_ShouldConvertNonStringParameterValues()
     {
