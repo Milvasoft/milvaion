@@ -403,7 +403,7 @@ The answer has `value`, `type` (`string`, `number`, `boolean`, `object`, `array`
 
 ## Execution Engine
 
-The Workflow Engine runs as a **background service** inside the Milvaion API. It is woken when something happens to a run and also polls at `WorkflowEngine:PollingIntervalSeconds`. A second service, the agent service, runs the Agent nodes (see [Agent Nodes](#agent-nodes)); both follow `WorkflowEngine:Enabled`.
+The Workflow Engine runs as a **background service** inside the Milvaion API. It is woken when something happens to a run and also polls at `MilvaionConfig:WorkflowEngine:PollingIntervalSeconds`. A second service, the agent service, runs the Agent nodes (see [Agent Nodes](#agent-nodes)); both follow `MilvaionConfig:WorkflowEngine:Enabled`.
 
 ### Execution Loop
 
