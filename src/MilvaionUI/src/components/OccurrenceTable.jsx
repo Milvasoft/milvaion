@@ -175,7 +175,7 @@ function OccurrenceTable({
 
                   <td className="mv-col-tight">
                     <StatusCell status={status} spinning={occurrence.status === 1} />
-                    {occurrence.status === 0 && <UnservedWorkerBadge item={unservedReason(unserved, occurrence.workerId)} />}
+                    {(occurrence.status === 0 || (occurrence.status === 3 && !occurrence.startTime)) && <UnservedWorkerBadge item={unservedReason(unserved, occurrence.workerId)} />}
                     {/* With no job column there is nowhere else for the worker to go. */}
                     {!showJobName && (
                       <span className="mv-table-muted">{occurrence.workerId || 'no worker'}</span>

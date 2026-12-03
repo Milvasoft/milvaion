@@ -380,7 +380,7 @@
             Dispatches due jobs from Redis to RabbitMQ.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.PostponeJobsOfArchivedProjectsAsync(System.Collections.Generic.List{System.Guid},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.DescribeUnservedWorkerAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Threading.CancellationToken)">
              <summary>
              Stamps one-time jobs that were dispatched in this cycle as finished.
              </summary>
@@ -394,6 +394,10 @@
              so in a recurring-only installation it never runs at all. A one-time job is
              stamped once in its life, so this does not grow with traffic.
              </remarks>
+             <summary>
+             Why a job cannot be published when it is because no worker of its project serves its worker id: a gateway worker
+             receives the jobs of its API key's project only. Null otherwise.
+             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.GetDueJobIdsFromRedisAsync(System.Threading.CancellationToken)">
             <summary>
