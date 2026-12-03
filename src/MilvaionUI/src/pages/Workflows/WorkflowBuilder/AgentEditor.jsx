@@ -10,9 +10,15 @@ import { LIMITS, needsDecision, toolNameFrom, toolNames, withDecision } from '..
 // Asked once per page.
 let connectionsRequest = null
 let workflowsRequest = null
+let mcpServersRequest = null
 
 const loadConnections = () => (connectionsRequest ??= aiConnectionService.getAll()
   .then(r => r?.data ?? [])
+  .catch(() => []))
+
+// Without the permission to edit workflows, or on an older API, there is no list: the address is typed.
+const loadMcpServers = () => (mcpServersRequest ??= workflowService.getAllowedMcpServers()
+  .then(r => (Array.isArray(r?.data) ? r.data : []))
   .catch(() => []))
 
 const loadWorkflows = () => (workflowsRequest ??= workflowService.getAll({ rowCount: 1000 })
@@ -30,7 +36,57 @@ const headersFrom = (text) => {
   return entries.length > 0 ? Object.fromEntries(entries) : null
 }
 
-function ToolCard({ tool, config, jobs, workflows, workflowId, onChange, onRemove, onDecision }) {
+const OTHER = '__other__'
+
+/** The address of an MCP server: one of the allowed servers, or typed when there is no list or it is another one. */
+function McpAddress({ url, servers, onChange }) {
+  const listed = servers.includes(url ?? '')
+  // Typed: picked "Another address", or an address that is not on the list (the list may arrive after the step).
+  const [another, setAnother] = useState(false)
+  const typing = another || (!!url && !listed)
+
+  if (servers.length === 0) {
+    return (
+      <>
+        <input className="wfb-input" value={url ?? ''} onChange={e => onChange(e.target.value)} placeholder="https://mcp.example.com" aria-label="MCP server address" />
+        <span className="wfb-hint">
+          Only servers the API allows (MilvaionConfig:Agents:AllowedMcpServers) are called. A header value may be a secret reference such as {'{{secret:crm}}'}; it never reaches the model.
+        </span>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <Select
+        className="wfb-select"
+        value={typing ? OTHER : url ?? ''}
+        onChange={e => {
+          if (e.target.value === OTHER) {
+            setAnother(true)
+            return
+          }
+
+          setAnother(false)
+          onChange(e.target.value)
+        }}
+        aria-label="MCP server"
+      >
+        <option value="">— Select an allowed server —</option>
+        {servers.map(s => <option key={s} value={s}>{s}</option>)}
+        <option value={OTHER}>Another address…</option>
+      </Select>
+      {typing && <input className="wfb-input" value={url ?? ''} onChange={e => onChange(e.target.value)} placeholder="https://mcp.example.com" aria-label="MCP server address" />}
+      <span className="wfb-hint">
+        {typing && !servers.includes(url ?? '')
+          ? 'This address is not on the list the API allows, so calls to it fail unless it is added to MilvaionConfig:Agents:AllowedMcpServers.'
+          : 'The servers the API allows. A header value may be a secret reference such as {{secret:crm}}; it never reaches the model.'}
+      </span>
+    </>
+  )
+}
+
+function ToolCard({ tool, config, jobs, workflows, mcpServers, workflowId, onChange, onRemove, onDecision }) {
   const set = (field, value) => onChange({ ...tool, [field]: value })
   const names = toolNames(tool)
   const waits = names.length > 0 && names.every(n => needsDecision(config, n))
@@ -73,7 +129,7 @@ function ToolCard({ tool, config, jobs, workflows, workflowId, onChange, onRemov
 
       {tool.kind === 'Mcp' && (
         <>
-          <input className="wfb-input" value={tool.url ?? ''} onChange={e => set('url', e.target.value)} placeholder="https://mcp.example.com" aria-label="MCP server address" />
+          <McpAddress url={tool.url} servers={mcpServers} onChange={url => set('url', url)} />
           <input
             className="wfb-input"
             value={toolsText}
@@ -96,9 +152,6 @@ function ToolCard({ tool, config, jobs, workflows, workflowId, onChange, onRemov
             aria-label="Headers of the MCP server"
             spellCheck={false}
           />
-          <span className="wfb-hint">
-            Only servers the API allows (MilvaionConfig:Agents:AllowedMcpServers) are called. A header value may be a secret reference such as {'{{secret:crm}}'}; it never reaches the model.
-          </span>
         </>
       )}
 
@@ -134,12 +187,14 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
   const config = step.config ?? {}
   const [connections, setConnections] = useState([])
   const [workflows, setWorkflows] = useState([])
+  const [mcpServers, setMcpServers] = useState([])
 
   useEffect(() => {
     let active = true
 
     loadConnections().then(list => active && setConnections(list))
     loadWorkflows().then(list => active && setWorkflows(list))
+    loadMcpServers().then(list => active && setMcpServers(list))
 
     return () => { active = false }
   }, [])
@@ -244,6 +299,7 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
             config={config}
             jobs={jobs}
             workflows={workflows}
+            mcpServers={mcpServers}
             workflowId={workflowId}
             onChange={t => changeTool(index, t)}
             onRemove={() => removeTool(index)}

@@ -1,4 +1,4 @@
-using Asp.Versioning;
+﻿using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Milvaion.Application.Dtos.WorkflowDtos;
@@ -169,6 +169,13 @@ public class WorkflowsController(IMediator mediator) : ControllerBase
     [Auth]
     [HttpPost("approvals/respond")]
     public Task<Response<bool>> RespondToWorkflowApprovalAsync(RespondToWorkflowApprovalCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// The MCP servers Agent steps may call (MilvaionConfig:Agents:AllowedMcpServers): their addresses only.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Update)]
+    [HttpGet("agents/mcp-servers")]
+    public Task<Response<List<string>>> GetAllowedMcpServersAsync(CancellationToken cancellation) => _mediator.Send(new Milvaion.Application.Features.Workflows.Agents.GetAllowedMcpServersQuery(), cancellation);
 
     /// <summary>
     /// Lets a tool call of an Agent node that waits for an approval run, or refuses it.
