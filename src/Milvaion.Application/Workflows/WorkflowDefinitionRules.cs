@@ -108,6 +108,10 @@ public static class WorkflowDefinitionRules
                 ValidateWaitForEvent(step.Config);
                 break;
 
+            case WorkflowNodeType.Approval:
+                ValidateApproval(step.Config);
+                break;
+
             default:
                 throw new FormatException($"NodeType: {step.NodeType} is not supported.");
         }
@@ -203,6 +207,52 @@ public static class WorkflowDefinitionRules
         ValidateTimeout(config);
     }
 
+    private static void ValidateApproval(JsonObject config)
+    {
+        if (string.IsNullOrWhiteSpace(ReadText(config?["title"])))
+            throw new FormatException("Config.title: An approval needs a title.");
+
+        if (config["message"] is JsonNode message && ReadText(message) == null)
+            throw new FormatException("Config.message: It must be a text.");
+
+        if (config["form"] is JsonNode form)
+        {
+            if (form is not JsonObject schema)
+                throw new FormatException("Config.form: It must be a JSON Schema object.");
+
+            if (WorkflowInputSchema.CheckSchema(schema) is { Count: > 0 } errors)
+                throw new FormatException($"Config.form: {string.Join(' ', errors)}");
+        }
+
+        var roles = ReadTexts(config["approverRoles"], "Config.approverRoles");
+        var allowLink = config["allowLinkDecision"] switch
+        {
+            null => false,
+            JsonValue value when value.GetValueKind() is JsonValueKind.True or JsonValueKind.False => value.GetValue<bool>(),
+            _ => throw new FormatException("Config.allowLinkDecision: It must be true or false."),
+        };
+
+        if (roles.Count == 0 && !allowLink)
+            throw new FormatException("Config.approverRoles: Name the roles that may answer, or allow answers through links.");
+
+        ReadTexts(config["channels"], "Config.channels");
+        ValidateTimeout(config);
+    }
+
+    /// <summary>
+    /// A list of names.
+    /// </summary>
+    public static List<string> ReadTexts(JsonNode node, string path)
+    {
+        if (node == null)
+            return [];
+
+        if (node is not JsonArray array || array.Any(i => string.IsNullOrWhiteSpace(ReadText(i)) || ReadText(i).Length > 100))
+            throw new FormatException($"{path}: It must be a list of names.");
+
+        return [.. array.Select(i => ReadText(i).Trim())];
+    }
+
     private static void ValidateTimeout(JsonObject config)
     {
         if (config?["timeoutSeconds"] is not JsonNode timeout)
@@ -247,6 +297,7 @@ public static class WorkflowDefinitionRules
             WorkflowNodeType.Condition => ["true", "false"],
             WorkflowNodeType.Switch => [.. (step.Config?["cases"] as JsonArray ?? []).Select(c => ReadText((c as JsonObject)?["port"])), WorkflowRunPlanner.DefaultPort],
             WorkflowNodeType.WaitForEvent => [WorkflowRunPlanner.ReceivedPort, WorkflowRunPlanner.TimeoutPort],
+            WorkflowNodeType.Approval => [WorkflowRunPlanner.ApprovedPort, WorkflowRunPlanner.RejectedPort, WorkflowRunPlanner.TimeoutPort],
             _ => [WorkflowRunPlanner.OutPort],
         };
 

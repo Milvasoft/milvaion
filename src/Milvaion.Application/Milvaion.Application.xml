@@ -14684,6 +14684,112 @@
         <member name="M:Milvaion.Application.Features.Workers.GetWorkerList.GetWorkerListQueryValidator.#ctor">
             <inheritdoc cref="T:Milvaion.Application.Features.Workers.GetWorkerList.GetWorkerListQueryValidator"/>
         </member>
+        <member name="T:Milvaion.Application.Features.Workflows.Approvals.GetWorkflowApprovalsQuery">
+            <summary>
+            The approvals of the current project that wait for the caller: those it holds an approver role of.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Approvals.GetWorkflowApprovalsQuery.WorkflowId">
+            <summary>Only those of this workflow.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Approvals.GetWorkflowApprovalsQuery.RunId">
+            <summary>Only those of this run.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.Approvals.WorkflowApprovalDto">
+            <summary>
+            An approval that waits for an answer.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Approvals.WorkflowApprovalDto.ApprovalId">
+            <summary>Id of the approval.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Approvals.WorkflowApprovalDto.RunId">
+            <summary>The run.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Approvals.WorkflowApprovalDto.WorkflowId">
+            <summary>The workflow.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Approvals.WorkflowApprovalDto.WorkflowName">
+            <summary>Name of the workflow.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Approvals.WorkflowApprovalDto.StepKey">
+            <summary>Key of the Approval step.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Approvals.WorkflowApprovalDto.Title">
+            <summary>Title.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Approvals.WorkflowApprovalDto.Message">
+            <summary>Message.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Approvals.WorkflowApprovalDto.Form">
+            <summary>JSON Schema of the form to fill in, or null.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Approvals.WorkflowApprovalDto.ApproverRoles">
+            <summary>Roles that may answer.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Approvals.WorkflowApprovalDto.StartedAt">
+            <summary>Since when it waits.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Approvals.WorkflowApprovalDto.ExpiresAt">
+            <summary>When it times out, or null.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.Approvals.RespondToWorkflowApprovalCommand">
+            <summary>
+            Answers an approval as the signed-in user, who must hold one of its approver roles.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Approvals.RespondToWorkflowApprovalCommand.ApprovalId">
+            <summary>Id of the approval.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Approvals.RespondToWorkflowApprovalCommand.Approved">
+            <summary>Approve or reject.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Approvals.RespondToWorkflowApprovalCommand.Comment">
+            <summary>Comment.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Approvals.RespondToWorkflowApprovalCommand.Form">
+            <summary>The form, when the approval has one. Needed to approve.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.Approvals.RespondToWorkflowApprovalCommand.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.Approvals.RespondToWorkflowApprovalCommandValidator">
+            <summary>
+            Validator for <see cref="T:Milvaion.Application.Features.Workflows.Approvals.RespondToWorkflowApprovalCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.Approvals.RespondToWorkflowApprovalCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Workflows.Approvals.RespondToWorkflowApprovalCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.Approvals.GetWorkflowApprovalsQueryHandler">
+            <summary>
+            Handles the list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.Approvals.GetWorkflowApprovalsQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun},Milvaion.Application.Interfaces.Approvals.IApproverRoleChecker,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Handles the list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.Approvals.GetWorkflowApprovalsQueryHandler.Handle(Milvaion.Application.Features.Workflows.Approvals.GetWorkflowApprovalsQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.Approvals.RespondToWorkflowApprovalCommandHandler">
+            <summary>
+            Handles answers.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.Approvals.RespondToWorkflowApprovalCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun},Milvaion.Application.Interfaces.Approvals.IApproverRoleChecker,Milvaion.Application.Interfaces.Workflows.IWorkflowApprovalResponder,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Handles answers.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.Approvals.RespondToWorkflowApprovalCommandHandler.Handle(Milvaion.Application.Features.Workflows.Approvals.RespondToWorkflowApprovalCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.Approvals.WorkflowApprovalCaller.UserIdOf(Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>Id of the signed-in user. Null for an api key, which is not a person.</summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.CancelWorkflow.CancelWorkflowCommand">
             <summary>
             Command to cancel a running workflow.
@@ -18978,6 +19084,17 @@
             Initializes a new instance of the <see cref="T:Milvaion.Application.Interfaces.Secrets.SecretResolutionException"/> class with its own message, which must not hold a value.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Interfaces.Workflows.IWorkflowApprovalResponder">
+            <summary>
+            Records answers to Approval nodes. Implemented by the workflow engine, which owns the approvals.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Workflows.IWorkflowApprovalResponder.TryRespondAsync(Milvaion.Application.Interfaces.Approvals.ApprovalDecision,System.Text.Json.Nodes.JsonNode,System.Threading.CancellationToken)">
+            <summary>
+            Records an answer and uses up its token, like <see cref="M:Milvaion.Application.Interfaces.Approvals.IApprovalRecordStore.TryRespondAsync(Milvaion.Application.Interfaces.Approvals.ApprovalDecision,System.Threading.CancellationToken)"/>, with the form the
+            approver filled in.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal">
             <summary>
             Tells the workflow engine that something happened to runs: a step finished, an event came, an approval was answered.
@@ -22302,6 +22419,50 @@
             <param name="stepOccurrences">The run's step occurrences.</param>
             <exception cref="T:System.FormatException">A mapping is malformed or its value cannot be read.</exception>
         </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowApprovalRequest">
+            <summary>
+            What an Approval node asks, as it is stored in its step run when it starts to wait.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowApprovalRequest.Title">
+            <summary>Title.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowApprovalRequest.Message">
+            <summary>Message.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowApprovalRequest.Form">
+            <summary>JSON Schema of the form an approver fills in; null when there is none.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowApprovalRequest.ApproverRoles">
+            <summary>Roles that may answer.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowApprovalRequest.AllowLinkDecision">
+            <summary>Whether whoever holds a link may answer without signing in.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowApprovalRequest.Channels">
+            <summary>Notification channels the approval is sent to.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowApprovals">
+            <summary>
+            Approval nodes.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowApprovals.CreateInput(System.Text.Json.Nodes.JsonObject,Milvaion.Application.Workflows.WorkflowExpressionContext,System.DateTime)">
+            <summary>
+            What the node asks, with its title and message evaluated.
+            </summary>
+            <exception cref="T:System.FormatException">The title or the message cannot be evaluated.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowApprovals.Read(System.String)">
+            <summary>
+            What a stored approval asks; null when the input cannot be read.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowApprovals.CreateOutput(System.Boolean,System.String,System.Text.Json.Nodes.JsonNode,System.String,System.String,System.String,System.String,System.DateTime)">
+            <summary>
+            The result of an answered approval.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowDefinitionRules">
             <summary>
             Checks of a workflow definition that are made when it is saved.
@@ -22322,6 +22483,11 @@
         <member name="F:Milvaion.Application.Workflows.WorkflowDefinitionRules.MaxWaitSeconds">
             <summary>
             Longest wait of a node, in seconds: a year.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowDefinitionRules.ReadTexts(System.Text.Json.Nodes.JsonNode,System.String)">
+            <summary>
+            A list of names.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowStepData">
@@ -22595,6 +22761,12 @@
         </member>
         <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.ReceivedPort">
             <summary>Output port of a WaitForEvent node that got its event.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.ApprovedPort">
+            <summary>Output port of an Approval node that was approved.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.RejectedPort">
+            <summary>Output port of an Approval node that was rejected.</summary>
         </member>
         <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.TimeoutPort">
             <summary>Output port of a node that waited too long.</summary>

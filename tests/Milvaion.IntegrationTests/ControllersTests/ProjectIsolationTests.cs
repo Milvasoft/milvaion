@@ -1405,6 +1405,40 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         GetProperty(answer.RootElement, "data").GetInt32().Should().Be(1);
     }
 
+    [Fact]
+    public async Task Approval_OfAnotherProject_CannotBeSeenOrAnswered()
+    {
+        var db = GetDbContext();
+        var approval = new WorkflowStepRun
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = _alpha.ProjectId,
+            RunId = _alpha.RunId,
+            StepId = Guid.CreateVersion7(),
+            StepKey = "approval",
+            NodeType = WorkflowNodeType.Approval,
+            Status = WorkflowStepStatus.Running,
+            Input = """{"title":"ALPHAMARK approval","approverRoles":["Beta Reader","AliceRole"],"allowLinkDecision":false,"channels":[]}""",
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        db.WorkflowStepRuns.Add(approval);
+        await db.SaveChangesAsync();
+
+        // bob holds "Beta Reader" in beta, alice "AliceRole" for the installation.
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+
+        (await (await bob.PatchAsJsonAsync($"{_baseUrl}/workflows/approvals", new { })).Content.ReadAsStringAsync()).Should().NotContain(_alphaMarker);
+
+        var answer = await (await bob.PostAsJsonAsync($"{_baseUrl}/workflows/approvals/respond", new { approvalId = approval.Id, approved = true })).Content.ReadAsStringAsync();
+        answer.Should().Contain("\"isSuccess\":false");
+
+        var alice = await LoginInProjectAsync("alice", ProjectDefaults.DefaultProjectSlug);
+        (await (await alice.PatchAsJsonAsync($"{_baseUrl}/workflows/approvals", new { })).Content.ReadAsStringAsync()).Should().Contain(_alphaMarker, "alice holds an approver role in the Default project");
+
+        (await GetDbContext().WorkflowStepRuns.SingleAsync(s => s.Id == approval.Id)).Status.Should().Be(WorkflowStepStatus.Running);
+    }
+
     private async Task<HttpClient> LoginRootAsync(string project)
     {
         if (!await GetDbContext().Users.AnyAsync(u => u.UserName == GlobalConstant.RootUsername))

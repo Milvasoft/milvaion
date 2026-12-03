@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261203010629_AddConnectors";
+    public override string LastMigrationId => "20261203013009_AddWorkflowApprovals";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2431,6 +2431,23 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Workflows");
             });
 
+        modelBuilder.Entity("Milvasoft.Milvaion.Sdk.Domain.WorkflowApprovalToken", b =>
+            {
+                b.Property<Guid>("TokenId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("ApprovalId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("UsedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("TokenId");
+
+                b.ToTable("WorkflowApprovalTokens");
+            });
+
         modelBuilder.Entity("Milvasoft.Milvaion.Sdk.Domain.WorkflowRun", b =>
             {
                 b.Property<Guid>("Id")
@@ -2553,6 +2570,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("jsonb");
 
                 b.Property<int>("Iteration")
+                    .HasColumnType("integer");
+
+                b.Property<int>("NodeType")
                     .HasColumnType("integer");
 
                 b.Property<Guid?>("OccurrenceId")

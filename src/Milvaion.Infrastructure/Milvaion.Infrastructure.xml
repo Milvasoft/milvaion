@@ -1005,6 +1005,9 @@
             What a waiting node waits for. <paramref name="Error"/> is set when its correlation could not be evaluated.
             </summary>
         </member>
+        <member name="P:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.WaitKey.Input">
+            <summary>What an Approval node asks, evaluated when it starts to wait.</summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GetWaitKeys(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition},Milvaion.Application.Workflows.WorkflowRunPlan,System.DateTime)">
             <summary>
             What the nodes that start to wait in this pass wait for. The correlation is evaluated once, when the wait starts.
@@ -5770,6 +5773,45 @@
             </summary>
             <param name="menuItems"></param>
             <returns></returns>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Workflows.WorkflowApprovalStore">
+            <summary>
+            The approvals of Approval nodes: their step runs, and the tokens that were used to answer them.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowApprovalStore.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal)">
+            <summary>
+            The approvals of Approval nodes: their step runs, and the tokens that were used to answer them.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowApprovalStore.FindAsync(System.Guid,System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowApprovalStore.TryRespondAsync(Milvaion.Application.Interfaces.Approvals.ApprovalDecision,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowApprovalStore.TryRespondAsync(Milvaion.Application.Interfaces.Approvals.ApprovalDecision,System.Text.Json.Nodes.JsonNode,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Workflows.WorkflowApprovalNotifier">
+            <summary>
+            Sends approvals that start to wait to their notification channels, with a link each.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowApprovalNotifier.#ctor(Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvaion.Application.Interfaces.Approvals.IApprovalLinkService,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AlertingOptions},Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            Sends approvals that start to wait to their notification channels, with a link each.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Workflows.WorkflowApprovalNotifier.LinkLifetime">
+            <summary>
+            How long a link of an approval without a timeout works.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowApprovalNotifier.NotifyAsync(System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun},System.Threading.CancellationToken)">
+            <summary>
+            Sends the approvals. A channel that fails is logged; the approval still waits and can be answered in Milvaion.
+            </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Workflows.WorkflowEngineSignal">
             <summary>

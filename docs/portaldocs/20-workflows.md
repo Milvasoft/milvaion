@@ -36,6 +36,7 @@ Every step in a workflow is one of these node types:
 | **Merge** | Joins branches: waits for all of them, for any of them, or for a number of them. Does not run a job. |
 | **Delay** | Waits for a number of seconds or until a date. Does not run a job. |
 | **WaitForEvent** | Waits for an event sent to the API, or until its timeout. Does not run a job. |
+| **Approval** | Waits for people to approve or reject, or until its timeout. Does not run a job. |
 
 > **Condition**, **Switch**, **Merge** and **Delay** are *virtual nodes* — they control flow without dispatching any job.
 
@@ -57,6 +58,7 @@ Condition ──── true  ────► Step B
 | Switch | one per case, `default` |
 | Merge, Delay | `out` |
 | WaitForEvent | `received`, `timeout` |
+| Approval | `approved`, `rejected`, `timeout` |
 
 An edge without a port follows `success` on a Task, and any outcome of the other nodes. A port that does not exist is rejected on save.
 
@@ -243,6 +245,25 @@ A Condition node has one expression in its configuration and routes execution th
 In the builder, **Wait for event** is under *Flow control*. Its panel has the event name, the correlation (with the field picker) and an optional timeout; its card shows the event and correlation and has the ports `received` and `timeout`. An edge without a port follows both.
 
 On the run page a waiting node is shown as **Waiting**, with when its timeout ends. Selecting it shows the event, the correlation, since when it waits and when it times out; a finished one shows whether it received the event or timed out, and the payload as its output. Users with the Trigger permission get **Send event** there: the name and correlation are filled in from the node, and the payload is optional JSON. Like the API call, the event reaches every waiting node of the project with that name and correlation, not only the selected one. The page checks a waiting run every few seconds, so an event sent from elsewhere shows up without a reload.
+
+## Approval Nodes
+
+```json
+{
+  "title": "Pay {{ steps.invoice.result.total }}",
+  "message": "Invoice {{ steps.invoice.result.number }}",
+  "form": { "type": "object", "required": ["reference"], "properties": { "reference": { "type": "string" } } },
+  "approverRoles": ["finance"],
+  "allowLinkDecision": false,
+  "channels": ["Finance mail"],
+  "timeoutSeconds": 172800
+}
+```
+
+- `title` is required; `title` and `message` may hold expressions, evaluated when the node starts to wait. `form` is an optional JSON Schema (the keywords of the run input) the approver fills in to approve. `approverRoles` names the roles that may answer, for the installation or in the project of the run; super admins are no exception. `allowLinkDecision` (default `false`) lets whoever holds a link answer without signing in; an approval needs roles or this. `channels` names notification channels of the project, or global ones. `timeoutSeconds`: 1 to a year.
+- When the node starts to wait, every channel gets the title, the message and a link (see [Approval Links](12-security.md#approval-links)). A link without a timeout works 30 days. A channel that fails is logged; the approval can still be answered in Milvaion.
+- In Milvaion: `PATCH /api/v1/workflows/approvals` `{ workflowId?, runId? }` lists the approvals of the project that the signed-in user holds an approver role of: `{ approvalId, runId, workflowId, workflowName, stepKey, title, message, form, approverRoles, startedAt, expiresAt }`. `POST /api/v1/workflows/approvals/respond` `{ approvalId, approved, comment, form }` answers; the form is checked against the schema when it approves.
+- An approval is answered once. The node then takes `approved` or `rejected`, and `steps.<key>.result` is `{ approved, comment, form, respondedBy (user or link), userName, channel, address, respondedAt }`. Without an answer it takes `timeout`; an answer after that is refused.
 
 ---
 

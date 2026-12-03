@@ -296,6 +296,10 @@ public static class InfraServiceCollectionExtensions
         services.AddOptions<WorkflowEngineOptions>().Bind(configuration.GetSection(WorkflowEngineOptions.SectionKey)).ValidateDataAnnotations();
 
         services.AddSingleton<Application.Interfaces.Workflows.IWorkflowEngineSignal, Services.Workflows.WorkflowEngineSignal>();
+        services.AddScoped<Services.Workflows.WorkflowApprovalStore>();
+        services.AddScoped<Application.Interfaces.Approvals.IApprovalRecordStore>(sp => sp.GetRequiredService<Services.Workflows.WorkflowApprovalStore>());
+        services.AddScoped<Application.Interfaces.Workflows.IWorkflowApprovalResponder>(sp => sp.GetRequiredService<Services.Workflows.WorkflowApprovalStore>());
+        services.AddScoped<Services.Workflows.WorkflowApprovalNotifier>();
         services.AddHostedService<WorkflowEngineService>();
 
         return services;

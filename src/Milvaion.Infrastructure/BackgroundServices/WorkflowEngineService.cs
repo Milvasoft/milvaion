@@ -18,6 +18,7 @@ using Milvaion.Application.Workflows;
 using Milvaion.Infrastructure.BackgroundServices.Base;
 using Milvaion.Infrastructure.Persistence;
 using Milvaion.Infrastructure.Persistence.Context;
+using Milvaion.Infrastructure.Services.Workflows;
 using Milvaion.Infrastructure.Services.Redis;
 using Milvaion.Infrastructure.Telemetry;
 using Milvasoft.Core.Abstractions;
@@ -684,6 +685,12 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             foreach (var failed in await PublishStepsAsync(dbContext, eventPublisher, dispatches, countedBefore, cancellationToken))
                 wakes[failed.WorkflowRunId!.Value] = DateTime.UtcNow;
         }
+
+        // Approvals that started to wait in this pass are announced.
+        var startedApprovals = stepRunChanges.Where(s => s.NodeType == WorkflowNodeType.Approval && s.Status == WorkflowStepStatus.Running && passes.GetValueOrDefault(s.RunId)?.WaitKeys.ContainsKey(s.StepId) == true).ToList();
+
+        if (startedApprovals.Count > 0)
+            await scope.ServiceProvider.GetRequiredService<WorkflowApprovalNotifier>().NotifyAsync(startedApprovals, cancellationToken);
 
         if (eventPublisher != null && (stepRunChanges.Count > 0 || runsToUpdate.Count > 0))
             await PublishRunUpdatesAsync(eventPublisher, activeRuns, runsToUpdate, stepRunChanges, cancellationToken);
@@ -1407,7 +1414,11 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     /// <summary>
     /// What a waiting node waits for. <paramref name="Error"/> is set when its correlation could not be evaluated.
     /// </summary>
-    private sealed record WaitKey(string EventName, string Correlation, string Error);
+    private sealed record WaitKey(string EventName, string Correlation, string Error)
+    {
+        /// <summary>What an Approval node asks, evaluated when it starts to wait.</summary>
+        public string Input { get; init; }
+    }
 
     /// <summary>
     /// What the nodes that start to wait in this pass wait for. The correlation is evaluated once, when the wait starts.
@@ -1419,13 +1430,22 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         foreach (var (stepId, since) in plan.Waiting)
         {
-            if (run.StepRuns.Exists(r => r.StepId == stepId && r.Iteration == 0 && r.EventName != null) || !steps.TryGetValue(stepId, out var step))
+            if (run.StepRuns.Exists(r => r.StepId == stepId && r.Iteration == 0 && r.Status == WorkflowStepStatus.Running) || !steps.TryGetValue(stepId, out var step))
                 continue;
 
-            var eventName = step.Config?["eventName"]?.GetValue<string>();
+            var eventName = step.NodeType == WorkflowNodeType.WaitForEvent ? step.Config?["eventName"]?.GetValue<string>() : null;
 
             try
             {
+                if (step.NodeType == WorkflowNodeType.Approval)
+                {
+                    context ??= CreateExpressionContext(run, (steps, edges), now);
+
+                    keys[stepId] = new WaitKey(null, null, null) { Input = WorkflowApprovals.CreateInput(step.Config, context, since).ToJsonString() };
+
+                    continue;
+                }
+
                 string correlation = null;
 
                 if (step.Config?["correlation"] is JsonNode template)
@@ -1551,6 +1571,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                     current.PublishedAt = desired.PublishedAt;
                     current.EventName = desired.EventName;
                     current.Correlation = desired.Correlation;
+                    current.Input = desired.Input;
+                    current.NodeType = desired.NodeType;
                     current.UpdatedAt = now;
 
                     dbContext.Entry(current).State = EntityState.Modified;
@@ -1610,13 +1632,15 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 WakeAt = wakeAt,
                 EventName = key?.EventName ?? current?.EventName,
                 Correlation = key != null ? key.Correlation : current?.Correlation,
+                Input = key?.Input ?? current?.Input,
+                NodeType = step.NodeType,
             };
         }
 
         var occurrence = run.StepOccurrences.FirstOrDefault(o => o.WorkflowStepId == step.Id);
 
         if (occurrence == null)
-            return new WorkflowStepRun { StepKey = step.Key, Status = WorkflowStepStatus.Pending };
+            return new WorkflowStepRun { StepKey = step.Key, Status = WorkflowStepStatus.Pending, NodeType = step.NodeType };
 
         var stepStatus = occurrence.StepStatus ?? WorkflowStepStatus.Pending;
         var dispatched = stepStatus == WorkflowStepStatus.Running && occurrence.Status == JobOccurrenceStatus.Queued;
@@ -1639,6 +1663,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             WakeAt = stepStatus == WorkflowStepStatus.Delayed ? occurrence.StepScheduledAt : null,
             OccurrenceId = occurrence.Id,
             PublishedAt = publishedAt,
+            NodeType = step.NodeType,
         };
     }
 
@@ -1670,7 +1695,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     private static bool IsSameState(WorkflowStepRun a, WorkflowStepRun b)
         => a.StepKey == b.StepKey && a.Attempt == b.Attempt && a.Status == b.Status && a.Port == b.Port && a.Error == b.Error && a.StartedAt == b.StartedAt
            && a.EndedAt == b.EndedAt && a.WakeAt == b.WakeAt && a.OccurrenceId == b.OccurrenceId && a.PublishedAt == b.PublishedAt
-           && a.EventName == b.EventName && a.Correlation == b.Correlation;
+           && a.EventName == b.EventName && a.Correlation == b.Correlation && a.Input == b.Input && a.NodeType == b.NodeType;
 
     private static string Truncate(string text) => text?.Length > 4000 ? text[..4000] : text;
 
