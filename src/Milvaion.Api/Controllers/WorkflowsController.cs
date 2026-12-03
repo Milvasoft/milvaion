@@ -17,6 +17,7 @@ using Milvaion.Application.Features.Workflows.RerunWorkflow;
 using Milvaion.Application.Features.Workflows.RestoreWorkflow;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
 using Milvaion.Application.Features.Workflows.UpdateWorkflow;
+using Milvaion.Application.Features.Workflows.WorkflowEvents;
 using Milvaion.Application.Features.Workflows.WorkflowTriggers;
 using Milvaion.Application.Utils.Attributes;
 using Milvasoft.Components.Rest.MilvaResponse;
@@ -146,6 +147,13 @@ public class WorkflowsController(IMediator mediator) : ControllerBase
     [Auth(PermissionCatalog.WorkflowManagement.Detail)]
     [HttpPost("expressions/preview")]
     public Task<Response<ExpressionPreviewDto>> PreviewExpressionAsync(PreviewExpressionQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Sends an event to the WaitForEvent steps of the project that wait for it. Returns how many got it.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
+    [HttpPost("events")]
+    public Task<Response<int>> SendWorkflowEventAsync(SendWorkflowEventCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
     /// Lists the webhook triggers of a workflow.

@@ -14,6 +14,7 @@ namespace Milvasoft.Milvaion.Sdk.Domain;
 [Table(SchedulerTableNames.WorkflowStepRuns)]
 [DontIndexCreationDate]
 [Index(nameof(RunId), nameof(StepId), nameof(Iteration), IsUnique = true)]
+[Index(nameof(EventName), nameof(Correlation))]
 public class WorkflowStepRun : CreationAuditableEntity<Guid>, IProjectScoped
 {
     /// <summary>
@@ -94,6 +95,18 @@ public class WorkflowStepRun : CreationAuditableEntity<Guid>, IProjectScoped
     /// When it continues by itself (Delay, a retry, a timeout).
     /// </summary>
     public DateTime? WakeAt { get; set; }
+
+    /// <summary>
+    /// Name of the event a WaitForEvent node waits for, while it waits.
+    /// </summary>
+    [MaxLength(100)]
+    public string EventName { get; set; }
+
+    /// <summary>
+    /// Correlation of the event, evaluated when the node started to wait. Null matches any event of the name.
+    /// </summary>
+    [MaxLength(200)]
+    public string Correlation { get; set; }
 
     /// <summary>
     /// The occurrence of a Task step.

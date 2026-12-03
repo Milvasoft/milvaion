@@ -5,6 +5,7 @@ using Milvaion.Application.Features.Workers.GetWorkerDetail;
 using Milvaion.Application.Features.Workers.GetWorkerList;
 using Milvaion.Application.Features.Workflows.CancelWorkflow;
 using Milvaion.Application.Features.Workflows.RerunWorkflow;
+using Milvaion.Application.Features.Workflows.WorkflowEvents;
 using Milvaion.Application.Features.Workflows.RescheduleWorkflowRun;
 using Milvaion.Application.Features.Workflows.CreateWorkflow;
 using Milvaion.Application.Features.Workflows.DeleteWorkflow;
@@ -182,6 +183,27 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
                 ? $"Workflow run scheduled for {scheduledAt:O}. Use reschedule_workflow_run to move it or cancel_workflow_run to drop it."
                 : "Workflow triggered. Use list_workflow_runs to follow its progress."
         };
+    }
+
+    /// <summary>
+    /// Sends an event to the workflow steps that wait for it.
+    /// </summary>
+    [McpServerTool(Name = "send_workflow_event")]
+    [Description("Sends an event to the WaitForEvent steps of the project that wait for it, which then continue their runs. This has real side effects - confirm with the user before calling it. Requires the workflow trigger permission.")]
+    public async Task<object> SendWorkflowEventAsync(
+        [Description("Name of the event.")] string eventName,
+        [Description("Correlation of the event, for example an order id. Steps waiting for another correlation do not get it.")] string correlation = null,
+        [Description("Payload; the steps return it as their result.")] JsonNode payload = null,
+        CancellationToken cancellationToken = default)
+    {
+        _guard.Require(PermissionCatalog.WorkflowManagement.Trigger);
+
+        var response = await _mediator.Send(new SendWorkflowEventCommand { EventName = eventName, Correlation = correlation, Payload = payload }, cancellationToken);
+
+        if (!response.IsSuccess)
+            throw new McpException(response.Messages?.FirstOrDefault()?.Message ?? "Failed to send the event.");
+
+        return new { received = response.Data };
     }
 
     /// <summary>

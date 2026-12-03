@@ -1246,6 +1246,30 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         answer.GetProperty("results").GetProperty("a").GetProperty("total").GetInt32().Should().Be(3);
     }
 
+    [Fact]
+    public async Task WorkflowEvent_ReachesWaitingSteps_OfItsOwnProjectOnly()
+    {
+        var db = GetDbContext();
+        var waiting = new WorkflowStepRun { Id = Guid.CreateVersion7(), ProjectId = _alpha.ProjectId, RunId = _alpha.RunId, StepId = Guid.CreateVersion7(), StepKey = "wait", Status = WorkflowStepStatus.Running, EventName = "iso.event", UpdatedAt = DateTime.UtcNow };
+
+        db.WorkflowStepRuns.Add(waiting);
+        await db.SaveChangesAsync();
+
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        (await bob.PostAsJsonAsync($"{_baseUrl}/workflows/events", new { eventName = "iso.event" })).StatusCode.Should().Be(HttpStatusCode.Forbidden, "bob may not trigger workflows");
+
+        var root = await LoginRootAsync(_betaSlug);
+        var answer = JsonDocument.Parse(await (await root.PostAsJsonAsync($"{_baseUrl}/workflows/events", new { eventName = "iso.event", payload = new { x = 1 } })).Content.ReadAsStringAsync());
+
+        GetProperty(answer.RootElement, "data").GetInt32().Should().Be(0, "the waiting step is in another project");
+        (await GetDbContext().WorkflowStepRuns.SingleAsync(s => s.Id == waiting.Id)).Status.Should().Be(WorkflowStepStatus.Running);
+
+        var alphaRoot = await LoginRootAsync(ProjectDefaults.DefaultProjectSlug);
+        answer = JsonDocument.Parse(await (await alphaRoot.PostAsJsonAsync($"{_baseUrl}/workflows/events", new { eventName = "iso.event", payload = new { x = 1 } })).Content.ReadAsStringAsync());
+
+        GetProperty(answer.RootElement, "data").GetInt32().Should().Be(1);
+    }
+
     private async Task<HttpClient> LoginRootAsync(string project)
     {
         if (!await GetDbContext().Users.AnyAsync(u => u.UserName == GlobalConstant.RootUsername))

@@ -581,6 +581,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         var overdueRuns = activeRuns.Where(r => !finishedRunIds.Contains(r.Id) && !skippedRuns.Contains(r.Id) && WorkflowOverlap.HasMissedDeadline(r, now)).ToList();
         var overdueRunIds = overdueRuns.ConvertAll(r => r.Id);
         HashSet<Guid> notOwned = [];
+        HashSet<Guid> racedRunIds = [];
         HashSet<Guid> gated = [];
 
         void DropRuns(HashSet<Guid> runIds)
@@ -605,6 +606,12 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             // The claims fence the writes: a run whose claim expired and was taken by another instance is not written here.
             notOwned = await GetLostClaimsAsync(dbContext, activeRuns, ct);
             DropRuns(notOwned);
+
+            // A step run changed by someone else since it was read (an event or an answer that came during the pass) means
+            // this pass decided on old data: the run is looked at again instead.
+            racedRunIds = await GetChangedStepRunsAsync(dbContext, activeRuns.Where(r => !notOwned.Contains(r.Id)).ToList(), ct);
+            notOwned.UnionWith(racedRunIds);
+            DropRuns(racedRunIds);
 
             // Two instances could each start a run of a workflow that allows one: the starts are counted again here.
             gated = await GateStartsAsync(dbContext, activeRuns.Where(r => !notOwned.Contains(r.Id)), passes, ct);
@@ -634,6 +641,12 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         foreach (var run in activeRuns)
         {
+            if (racedRunIds.Contains(run.Id))
+            {
+                wakes[run.Id] = now;
+                continue;
+            }
+
             if (notOwned.Contains(run.Id))
             {
                 wakes.Remove(run.Id);
@@ -644,7 +657,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             if (gated.Contains(run.Id) || finishedRunIds.Contains(run.Id))
                 continue;
 
-            wakes[run.Id] = GetWake(run, passes.GetValueOrDefault(run.Id), now, runsToUpdate, occurrencesToUpdate, dispatches);
+            wakes[run.Id] = stepRunChanges.Exists(s => s.RunId == run.Id && s.Status == WorkflowStepStatus.Failed && s.OccurrenceId == null)
+                ? now
+                : GetWake(run, passes.GetValueOrDefault(run.Id), now, runsToUpdate, occurrencesToUpdate, dispatches);
 
             if (run.Status is not (WorkflowStatus.Pending or WorkflowStatus.Running))
                 finishedWorkflowIds.Add(run.WorkflowId);
@@ -794,6 +809,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         }
 
         var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, stepDefinitions, workflowEdges, GetTaskStates(run), now, run.Input, GetRecordedNodes(run));
+        var waitKeys = GetWaitKeys(run, stepDefinitions, workflowEdges, plan, now);
 
         // Failures nobody handles: steps without an edge from their error port, and nodes that could not be evaluated.
         // Node state is not stored, so it is worked out again on every pass.
@@ -886,7 +902,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         // Check completion
         var allTasksComplete = run.StepOccurrences.All(o => o.StepStatus is WorkflowStepStatus.Completed or WorkflowStepStatus.Failed or WorkflowStepStatus.Skipped or WorkflowStepStatus.Cancelled);
-        var allVirtualNodesComplete = plan.Nodes.Values.All(n => n.Status != WorkflowStepStatus.Pending);
+        var allVirtualNodesComplete = plan.Nodes.Values.All(n => n.IsFinal);
 
         if (allTasksComplete && allVirtualNodesComplete)
         {
@@ -912,13 +928,13 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             runsToUpdate.Add(run);
 
             _logger.Information("Workflow run {RunId} completed with status {Status}", run.Id, run.Status);
-            return new RunPass(plan, stepDefinitions, null, started);
+            return new RunPass(plan, stepDefinitions, null, started) { WaitKeys = waitKeys };
         }
 
         // Nothing is running or waiting for its time, nothing was dispatched or changed in this pass, and the run is
         // not finished: the remaining steps wait on steps that will never complete (cancelled outside the run, for
         // example). Without this the run would stay Running until its timeout, or for ever without one.
-        var inFlight = plan.WaitingUntil != null || run.StepOccurrences.Any(o => o.StepStatus is WorkflowStepStatus.Running or WorkflowStepStatus.Delayed);
+        var inFlight = plan.WaitingUntil != null || plan.Waiting.Count > 0 || run.StepOccurrences.Any(o => o.StepStatus is WorkflowStepStatus.Running or WorkflowStepStatus.Delayed);
 
         if (!inFlight && occurrencesToUpdate.Count == occurrenceChangesBefore && pendingDispatches.Count == dispatchesBefore)
         {
@@ -940,7 +956,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             wake = wake == null || timeout < wake ? timeout : wake;
         }
 
-        return new RunPass(plan, stepDefinitions, wake, started);
+        return new RunPass(plan, stepDefinitions, wake, started) { WaitKeys = waitKeys };
     }
     internal static (Dictionary<Guid, WorkflowStepDefinition> Steps, List<WorkflowEdgeDefinition> Edges) ResolveRunDefinition(WorkflowRun run)
     {
@@ -960,9 +976,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     private static WorkflowExpressionContext CreateExpressionContext(WorkflowRun run, (Dictionary<Guid, WorkflowStepDefinition> Steps, List<WorkflowEdgeDefinition> Edges) definition, DateTime now)
     {
         var tasks = GetTaskStates(run);
-        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, definition.Steps, definition.Edges, tasks, now, run.Input);
+        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, definition.Steps, definition.Edges, tasks, now, run.Input, GetRecordedNodes(run));
 
-        return WorkflowRunPlanner.CreateContext(run.Id, run.StartTime, definition.Steps, tasks, id => plan.Nodes.GetValueOrDefault(id)?.Status, run.Input);
+        return WorkflowRunPlanner.CreateContext(run.Id, run.StartTime, definition.Steps, tasks, id => plan.Nodes.GetValueOrDefault(id), run.Input);
     }
 
     /// <summary>
@@ -1380,14 +1396,67 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     /// </summary>
     private sealed record RunPass(WorkflowRunPlan Plan, Dictionary<Guid, WorkflowStepDefinition> Steps, DateTime? Wake, bool Started)
     {
+        /// <summary>
+        /// What the nodes that started to wait in this pass wait for.
+        /// </summary>
+        public Dictionary<Guid, WaitKey> WaitKeys { get; init; } = [];
+
         public static RunPass Done { get; } = new(null, null, null, false);
+    }
+
+    /// <summary>
+    /// What a waiting node waits for. <paramref name="Error"/> is set when its correlation could not be evaluated.
+    /// </summary>
+    private sealed record WaitKey(string EventName, string Correlation, string Error);
+
+    /// <summary>
+    /// What the nodes that start to wait in this pass wait for. The correlation is evaluated once, when the wait starts.
+    /// </summary>
+    private static Dictionary<Guid, WaitKey> GetWaitKeys(WorkflowRun run, Dictionary<Guid, WorkflowStepDefinition> steps, List<WorkflowEdgeDefinition> edges, WorkflowRunPlan plan, DateTime now)
+    {
+        var keys = new Dictionary<Guid, WaitKey>();
+        WorkflowExpressionContext context = null;
+
+        foreach (var (stepId, since) in plan.Waiting)
+        {
+            if (run.StepRuns.Exists(r => r.StepId == stepId && r.Iteration == 0 && r.EventName != null) || !steps.TryGetValue(stepId, out var step))
+                continue;
+
+            var eventName = step.Config?["eventName"]?.GetValue<string>();
+
+            try
+            {
+                string correlation = null;
+
+                if (step.Config?["correlation"] is JsonNode template)
+                {
+                    context ??= CreateExpressionContext(run, (steps, edges), now);
+
+                    var value = WorkflowTemplates.Evaluate(template, "Config.correlation", context, since);
+
+                    correlation = value is JsonValue text && text.GetValueKind() == System.Text.Json.JsonValueKind.String ? text.GetValue<string>() : value?.ToJsonString();
+                }
+
+                if (correlation?.Length > 200)
+                    throw new FormatException("Config.correlation: The correlation is longer than 200 characters.");
+
+                keys[stepId] = new WaitKey(eventName, correlation, null);
+            }
+            // InvalidOperationException: text in the data that is not valid Unicode.
+            catch (Exception ex) when (ex is FormatException or InvalidOperationException)
+            {
+                keys[stepId] = new WaitKey(eventName, null, $"Step '{step.StepName}' failed: {ex.Message}");
+            }
+        }
+
+        return keys;
     }
 
     /// <summary>
     /// Recorded outcomes of the nodes without a job.
     /// </summary>
     private static Dictionary<Guid, WorkflowNodeOutcome> GetRecordedNodes(WorkflowRun run)
-        => run.StepRuns.Where(r => r.Iteration == 0 && r.OccurrenceId == null).DistinctBy(r => r.StepId).ToDictionary(r => r.StepId, r => new WorkflowNodeOutcome(r.Status, r.Port, r.EndedAt, Error: r.Error));
+        => run.StepRuns.Where(r => r.Iteration == 0 && r.OccurrenceId == null).DistinctBy(r => r.StepId).ToDictionary(r => r.StepId, r => new WorkflowNodeOutcome(r.Status, r.Port, r.EndedAt, Error: r.Error, Result: r.Output));
 
     /// <summary>
     /// Locks the claimed runs for the transaction and returns those whose claim this instance does not hold any more.
@@ -1451,7 +1520,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             {
                 existing.TryGetValue(step.Id, out var current);
 
-                var desired = Describe(run, step, pass?.Plan, current, now);
+                var desired = Describe(run, step, pass, current, now);
 
                 if (current == null)
                 {
@@ -1469,6 +1538,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 }
                 else if (!IsSameState(current, desired))
                 {
+
                     current.StepKey = desired.StepKey;
                     current.Attempt = desired.Attempt;
                     current.Status = desired.Status;
@@ -1479,6 +1549,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                     current.WakeAt = desired.WakeAt;
                     current.OccurrenceId = desired.OccurrenceId;
                     current.PublishedAt = desired.PublishedAt;
+                    current.EventName = desired.EventName;
+                    current.Correlation = desired.Correlation;
                     current.UpdatedAt = now;
 
                     dbContext.Entry(current).State = EntityState.Modified;
@@ -1499,17 +1571,33 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     /// <summary>
     /// The state a step or node of the run is in now.
     /// </summary>
-    private static WorkflowStepRun Describe(WorkflowRun run, WorkflowStepDefinition step, WorkflowRunPlan plan, WorkflowStepRun current, DateTime now)
+    private static WorkflowStepRun Describe(WorkflowRun run, WorkflowStepDefinition step, RunPass pass, WorkflowStepRun current, DateTime now)
     {
+        var plan = pass?.Plan;
+
         if (step.NodeType != WorkflowNodeType.Task)
         {
             var node = plan?.Nodes.GetValueOrDefault(step.Id) ?? (current == null ? new WorkflowNodeOutcome(WorkflowStepStatus.Pending) : new WorkflowNodeOutcome(current.Status, current.Port, current.EndedAt, Error: current.Error));
-            var final = node.Status != WorkflowStepStatus.Pending;
+            var waiting = node.Status == WorkflowStepStatus.Running && plan?.Waiting.ContainsKey(step.Id) == true;
+            var key = pass?.WaitKeys.GetValueOrDefault(step.Id);
+
+            // The correlation could not be evaluated: the node fails, and with it the run, on its next pass.
+            if (waiting && key?.Error != null)
+                node = new WorkflowNodeOutcome(WorkflowStepStatus.Failed, At: now, Error: key.Error);
+
+            var final = node.IsFinal;
 
             // A finished run did not reach what is still pending.
             var status = !final && run.Status is not (WorkflowStatus.Pending or WorkflowStatus.Running)
                 ? (run.Status == WorkflowStatus.Cancelled ? WorkflowStepStatus.Cancelled : WorkflowStepStatus.Skipped)
                 : node.Status;
+
+            DateTime? wakeAt = null;
+
+            if (!final && step.NodeType == WorkflowNodeType.Delay)
+                wakeAt = plan?.WaitingUntil;
+            else if (waiting && WorkflowRunPlanner.ReadTimeoutSeconds(step.Config) is int timeout)
+                wakeAt = node.At?.AddSeconds(timeout);
 
             return new WorkflowStepRun
             {
@@ -1517,9 +1605,11 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 Status = status,
                 Port = node.Port,
                 Error = Truncate(node.Error),
-                StartedAt = final ? node.At : null,
+                StartedAt = waiting ? node.At : final ? current?.StartedAt ?? node.At : null,
                 EndedAt = final ? node.At : null,
-                WakeAt = !final && step.NodeType == WorkflowNodeType.Delay ? plan?.WaitingUntil : null,
+                WakeAt = wakeAt,
+                EventName = key?.EventName ?? current?.EventName,
+                Correlation = key != null ? key.Correlation : current?.Correlation,
             };
         }
 
@@ -1552,9 +1642,35 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         };
     }
 
+    /// <summary>
+    /// Locks the step runs of the runs and returns the runs one of whose step runs changed since it was read.
+    /// </summary>
+    private static async Task<HashSet<Guid>> GetChangedStepRunsAsync(MilvaionDbContext dbContext, List<WorkflowRun> runs, CancellationToken cancellationToken)
+    {
+        var runIds = runs.Select(r => r.Id).ToArray();
+
+        if (runIds.Length == 0)
+            return [];
+
+        var stamps = await dbContext.Database.SqlQuery<StepRunStamp>($"""SELECT "Id", "RunId", "UpdatedAt" FROM "WorkflowStepRuns" WHERE "RunId" = ANY({runIds}) ORDER BY "Id" FOR UPDATE""").ToListAsync(cancellationToken);
+        var loaded = runs.SelectMany(r => r.StepRuns).ToDictionary(r => r.Id, r => r.UpdatedAt);
+
+        return [.. stamps.Where(s => !loaded.TryGetValue(s.Id, out var updatedAt) || updatedAt != s.UpdatedAt).Select(s => s.RunId)];
+    }
+
+    private sealed class StepRunStamp
+    {
+        public Guid Id { get; set; }
+
+        public Guid RunId { get; set; }
+
+        public DateTime UpdatedAt { get; set; }
+    }
+
     private static bool IsSameState(WorkflowStepRun a, WorkflowStepRun b)
         => a.StepKey == b.StepKey && a.Attempt == b.Attempt && a.Status == b.Status && a.Port == b.Port && a.Error == b.Error && a.StartedAt == b.StartedAt
-           && a.EndedAt == b.EndedAt && a.WakeAt == b.WakeAt && a.OccurrenceId == b.OccurrenceId && a.PublishedAt == b.PublishedAt;
+           && a.EndedAt == b.EndedAt && a.WakeAt == b.WakeAt && a.OccurrenceId == b.OccurrenceId && a.PublishedAt == b.PublishedAt
+           && a.EventName == b.EventName && a.Correlation == b.Correlation;
 
     private static string Truncate(string text) => text?.Length > 4000 ? text[..4000] : text;
 

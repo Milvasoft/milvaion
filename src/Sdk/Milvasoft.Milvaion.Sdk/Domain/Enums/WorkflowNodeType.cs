@@ -28,5 +28,10 @@ public enum WorkflowNodeType
     /// <summary>
     /// Waits for a time or until a date.
     /// </summary>
-    Delay
+    Delay,
+
+    /// <summary>
+    /// Waits for an event (<c>POST /workflows/events</c>) with its name and correlation, or until its timeout.
+    /// </summary>
+    WaitForEvent,
 }

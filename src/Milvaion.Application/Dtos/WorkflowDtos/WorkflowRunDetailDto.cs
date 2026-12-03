@@ -177,6 +177,21 @@ public class WorkflowStepRunDto
     public string Port { get; set; }
 
     /// <summary>
+    /// Event a WaitForEvent node waits for, or waited for.
+    /// </summary>
+    public string EventName { get; set; }
+
+    /// <summary>
+    /// Correlation of that event.
+    /// </summary>
+    public string Correlation { get; set; }
+
+    /// <summary>
+    /// When the node continues by itself: the end of a Delay, the timeout of a wait.
+    /// </summary>
+    public DateTime? WakeAt { get; set; }
+
+    /// <summary>
     /// The occurrence whose result this step of a rerun keeps.
     /// </summary>
     public Guid? ReusedFromOccurrenceId { get; set; }

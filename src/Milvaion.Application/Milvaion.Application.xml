@@ -7157,6 +7157,21 @@
             Output port a node without a job (Condition, Switch, Merge, Delay) took. Such a node has no occurrence.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.EventName">
+            <summary>
+            Event a WaitForEvent node waits for, or waited for.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.Correlation">
+            <summary>
+            Correlation of that event.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.WakeAt">
+            <summary>
+            When the node continues by itself: the end of a Delay, the timeout of a wait.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.ReusedFromOccurrenceId">
             <summary>
             The occurrence whose result this step of a rerun keeps.
@@ -14195,7 +14210,7 @@
             Handles the workflow run detail query.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowRunDetail.GetWorkflowRunDetailQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob})">
+        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowRunDetail.GetWorkflowRunDetailQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun})">
             <summary>
             Handles the workflow run detail query.
             </summary>
@@ -14696,6 +14711,56 @@
             What changed from one version to another. Positions on the canvas are left out.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowEvents.SendWorkflowEventCommand">
+            <summary>
+            Sends an event to the WaitForEvent nodes of the current project that wait for it.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Workflows.WorkflowEvents.SendWorkflowEventCommand.MaxPayloadLength">
+            <summary>
+            Largest payload, in characters of its JSON.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowEvents.SendWorkflowEventCommand.EventName">
+            <summary>
+            Name of the event.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowEvents.SendWorkflowEventCommand.Correlation">
+            <summary>
+            Correlation. A node with a correlation gets only events with the same one; a node without one gets every event of
+            the name.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowEvents.SendWorkflowEventCommand.Payload">
+            <summary>
+            What the nodes return as their result.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowEvents.SendWorkflowEventCommand.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowEvents.SendWorkflowEventCommandValidator">
+            <summary>
+            Validator for <see cref="T:Milvaion.Application.Features.Workflows.WorkflowEvents.SendWorkflowEventCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowEvents.SendWorkflowEventCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Workflows.WorkflowEvents.SendWorkflowEventCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowEvents.SendWorkflowEventCommandHandler">
+            <summary>
+            Handles events. Returns how many nodes got the event.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowEvents.SendWorkflowEventCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun},Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal)">
+            <summary>
+            Handles events. Returns how many nodes got the event.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowEvents.SendWorkflowEventCommandHandler.Handle(Milvaion.Application.Features.Workflows.WorkflowEvents.SendWorkflowEventCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.WorkflowRunFactory">
             <summary>
             Makes runs.
@@ -14726,9 +14791,18 @@
             Nodes of a run that have no job, and so no occurrence.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunNodes.Get(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence})">
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunNodes.Get(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun})">
             <summary>
             Where the Condition, Switch, Merge and Delay nodes of a run stand. Empty before the run has started.
+            </summary>
+            <param name="run">The run.</param>
+            <param name="definition">Its version of the workflow.</param>
+            <param name="occurrences">Occurrences of its Task steps.</param>
+            <param name="stepRuns">Its recorded step runs. Outcomes the engine recorded are kept as they are.</param>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunNodes.GetRecorded(System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun})">
+            <summary>
+            Recorded outcomes of the nodes without a job.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Features.Workflows.WorkflowStepExtensions">
@@ -21238,6 +21312,11 @@
             </summary>
             <exception cref="T:System.FormatException">There is none, or it is malformed.</exception>
         </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowDefinitionRules.MaxWaitSeconds">
+            <summary>
+            Longest wait of a node, in seconds: a year.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowStepData">
             <summary>
             What an expression can read of a step.
@@ -21424,7 +21503,7 @@
             <param name="Blocked">It was skipped because a step it depends on failed.</param>
             <param name="Error">Why it failed.</param>
         </member>
-        <member name="M:Milvaion.Application.Workflows.WorkflowNodeOutcome.#ctor(Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStepStatus,System.String,System.Nullable{System.DateTime},System.Boolean,System.String)">
+        <member name="M:Milvaion.Application.Workflows.WorkflowNodeOutcome.#ctor(Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStepStatus,System.String,System.Nullable{System.DateTime},System.Boolean,System.String,System.String)">
             <summary>
             Where a node of a run stands.
             </summary>
@@ -21448,6 +21527,11 @@
         </member>
         <member name="P:Milvaion.Application.Workflows.WorkflowNodeOutcome.Error">
             <summary>Why it failed.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowNodeOutcome.IsFinal">
+            <summary>
+            Whether the node is done: completed, failed, skipped or cancelled.
+            </summary>
         </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowRunPlan">
             <summary>
@@ -21479,6 +21563,11 @@
             When the next Delay node is due; null when none is waiting.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowRunPlan.Waiting">
+            <summary>
+            Nodes that wait for something outside the run (an event), with when they started to wait.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowRunPlanner">
             <summary>
             Works out what a run can do next from its definition and the states of its Task steps.
@@ -21497,6 +21586,12 @@
         <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.OutPort">
             <summary>Output port of Merge and Delay nodes.</summary>
         </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.ReceivedPort">
+            <summary>Output port of a WaitForEvent node that got its event.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.TimeoutPort">
+            <summary>Output port of a node that waited too long.</summary>
+        </member>
         <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.DefaultPort">
             <summary>Output port of a Switch node when no case matches.</summary>
         </member>
@@ -21514,7 +21609,7 @@
             <param name="recorded">Outcomes of nodes without a job that were recorded before. A completed or failed one is
             kept as it is, so that an expression such as <c>now()</c> is not evaluated again with another result.</param>
         </member>
-        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.CreateContext(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvaion.Application.Workflows.WorkflowTaskState},System.Func{System.Guid,System.Nullable{Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStepStatus}},System.String)">
+        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.CreateContext(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvaion.Application.Workflows.WorkflowTaskState},System.Func{System.Guid,Milvaion.Application.Workflows.WorkflowNodeOutcome},System.String)">
             <summary>
             What expressions of a run can read.
             </summary>
@@ -21522,7 +21617,7 @@
             <param name="startedAt">When the run started.</param>
             <param name="steps">Steps of the run's version of the workflow.</param>
             <param name="tasks">States of the Task steps.</param>
-            <param name="nodeStatus">Status of a node that runs no job.</param>
+            <param name="node">Outcome of a node that runs no job.</param>
             <param name="input">Input of the run as JSON; null when it has none.</param>
         </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.ChecksFailureOf(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition,System.String)">
@@ -21539,6 +21634,11 @@
         <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.ReadMergeCount(System.Text.Json.Nodes.JsonObject)">
             <summary>
             How many branches a Merge node waits for; null when it waits for all of them.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.ReadTimeoutSeconds(System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            The timeout of a waiting node; null when it waits for ever.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowStepError">

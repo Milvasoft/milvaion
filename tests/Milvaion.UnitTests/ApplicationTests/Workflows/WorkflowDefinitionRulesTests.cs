@@ -82,6 +82,8 @@ public class WorkflowDefinitionRulesTests
     [InlineData(WorkflowNodeType.Delay, "{\"seconds\":\"{{ steps.load.result.wait }}\"}")]
     [InlineData(WorkflowNodeType.Delay, "{\"until\":\"2026-12-02T10:00:00Z\"}")]
     [InlineData(WorkflowNodeType.Delay, "{\"until\":\"{{ steps.load.result.at }}\"}")]
+    [InlineData(WorkflowNodeType.WaitForEvent, "{\"eventName\":\"order.paid\"}")]
+    [InlineData(WorkflowNodeType.WaitForEvent, "{\"eventName\":\"order.paid\",\"correlation\":\"{{ steps.load.result.id }}\",\"timeoutSeconds\":3600}")]
     public void Node_Valid_ShouldPass(WorkflowNodeType type, string config) => ValidateNode(type, config).Should().BeEmpty();
 
     [Theory]
@@ -102,6 +104,13 @@ public class WorkflowDefinitionRulesTests
     [InlineData(WorkflowNodeType.Delay, "{\"seconds\":\"5\"}", "Config.seconds: ")]
     [InlineData(WorkflowNodeType.Delay, "{\"until\":\"tomorrow\"}", "Config.until: ")]
     [InlineData(WorkflowNodeType.Delay, "{\"until\":5}", "Config.until: ")]
+    [InlineData(WorkflowNodeType.WaitForEvent, null, "Config.eventName: ")]
+    [InlineData(WorkflowNodeType.WaitForEvent, "{\"eventName\":\" \"}", "Config.eventName: ")]
+    [InlineData(WorkflowNodeType.WaitForEvent, "{\"eventName\":\"{{ input.x }}\"}", "Config.eventName: ")]
+    [InlineData(WorkflowNodeType.WaitForEvent, "{\"eventName\":\"e\",\"correlation\":5}", "Config.correlation: ")]
+    [InlineData(WorkflowNodeType.WaitForEvent, "{\"eventName\":\"e\",\"correlation\":\"{{ steps.nope.result }}\"}", "Config.correlation: ")]
+    [InlineData(WorkflowNodeType.WaitForEvent, "{\"eventName\":\"e\",\"timeoutSeconds\":0}", "Config.timeoutSeconds: ")]
+    [InlineData(WorkflowNodeType.WaitForEvent, "{\"eventName\":\"e\",\"timeoutSeconds\":\"5\"}", "Config.timeoutSeconds: ")]
     public void Node_Invalid_ShouldNameTheField(WorkflowNodeType type, string config, string field)
         => ValidateNode(type, config).Should().ContainSingle().Which.Should().StartWith($"Step 'Node', {field}");
 
@@ -117,6 +126,9 @@ public class WorkflowDefinitionRulesTests
     [InlineData(WorkflowNodeType.Switch, "b", false)]
     [InlineData(WorkflowNodeType.Merge, "out", true)]
     [InlineData(WorkflowNodeType.Delay, "success", false)]
+    [InlineData(WorkflowNodeType.WaitForEvent, "received", true)]
+    [InlineData(WorkflowNodeType.WaitForEvent, "timeout", true)]
+    [InlineData(WorkflowNodeType.WaitForEvent, "out", false)]
     public void Port_ShouldExistOnTheSource(WorkflowNodeType type, string port, bool valid)
     {
         var config = type switch
@@ -124,6 +136,7 @@ public class WorkflowDefinitionRulesTests
             WorkflowNodeType.Condition => "{\"expression\":\"{{ true }}\"}",
             WorkflowNodeType.Switch => "{\"cases\":[{\"port\":\"a\",\"expression\":\"{{ true }}\"}]}",
             WorkflowNodeType.Delay => "{\"seconds\":1}",
+            WorkflowNodeType.WaitForEvent => "{\"eventName\":\"e\"}",
             _ => null,
         };
 

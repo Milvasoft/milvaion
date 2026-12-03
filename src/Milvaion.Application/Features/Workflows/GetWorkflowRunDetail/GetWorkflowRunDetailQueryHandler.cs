@@ -12,7 +12,8 @@ namespace Milvaion.Application.Features.Workflows.GetWorkflowRunDetail;
 public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRun> runRepository,
                                                IMilvaionRepositoryBase<JobOccurrence> occurrenceRepository,
                                                IMilvaionRepositoryBase<Workflow> workflowRepository,
-                                               IMilvaionRepositoryBase<ScheduledJob> jobRepository) : IInterceptable, IQueryHandler<GetWorkflowRunDetailQuery, WorkflowRunDetailDto>
+                                               IMilvaionRepositoryBase<ScheduledJob> jobRepository,
+                                               IMilvaionRepositoryBase<WorkflowStepRun> stepRunRepository = null) : IInterceptable, IQueryHandler<GetWorkflowRunDetailQuery, WorkflowRunDetailDto>
 {
     private readonly IMilvaionRepositoryBase<WorkflowRun> _runRepository = runRepository;
     private readonly IMilvaionRepositoryBase<JobOccurrence> _occurrenceRepository = occurrenceRepository;
@@ -92,9 +93,12 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
             });
         }
 
-        foreach (var (stepId, node) in WorkflowRunNodes.Get(run, definition, stepOccurrences ?? []))
+        var stepRuns = stepRunRepository == null ? [] : (await stepRunRepository.GetAllAsync(s => s.RunId == run.Id && s.Iteration == 0 && s.OccurrenceId == null, cancellationToken: cancellationToken)).ToList();
+
+        foreach (var (stepId, node) in WorkflowRunNodes.Get(run, definition, stepOccurrences ?? [], stepRuns))
         {
             var step = definition.Steps.Find(s => s.Id == stepId);
+            var recorded = stepRuns.Find(s => s.StepId == stepId);
 
             stepDtos.Add(new WorkflowStepRunDto
             {
@@ -104,8 +108,12 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
                 Status = node.Status,
                 Port = node.Port,
                 Error = node.Error,
-                StartTime = node.At,
-                EndTime = node.At,
+                OutputData = node.Result,
+                StartTime = recorded?.StartedAt ?? node.At,
+                EndTime = node.IsFinal ? node.At : null,
+                EventName = recorded?.EventName,
+                Correlation = recorded?.Correlation,
+                WakeAt = recorded?.WakeAt,
                 Order = step.Order,
                 PositionX = step.PositionX,
                 PositionY = step.PositionY,
