@@ -299,6 +299,10 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         using var betaHub = await HubSocket.OpenAsync(_factory, bob.DefaultRequestHeaders.Authorization!.Parameter, _betaSlug);
         using var defaultHub = await HubSocket.OpenAsync(_factory, alice.DefaultRequestHeaders.Authorization!.Parameter, ProjectDefaults.DefaultProjectSlug);
 
+        // Bob is no member of the default project, which a connection without a project falls back to.
+        using var unnamedHub = await HubSocket.OpenAsync(_factory, bob.DefaultRequestHeaders.Authorization!.Parameter);
+        using var namedHub = await HubSocket.OpenAsync(_factory, bob.DefaultRequestHeaders.Authorization!.Parameter, ProjectDefaults.DefaultProjectSlug);
+
         (await betaHub.IsConnectedAsync()).Should().BeTrue();
         (await defaultHub.IsConnectedAsync()).Should().BeTrue();
 
@@ -318,6 +322,8 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         betaHub.Received.Should().NotContain(_alphaMarker);
         defaultHub.Received.Should().NotContain(_betaMarker);
+        unnamedHub.Received.Should().NotContain(_alphaMarker);
+        namedHub.Received.Should().NotContain(_alphaMarker);
     }
 
     [Fact]
