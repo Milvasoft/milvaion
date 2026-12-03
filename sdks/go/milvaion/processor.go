@@ -92,6 +92,19 @@ func (r *cancelRegistry) cancel(occurrenceID, reason string) bool {
 	return ok
 }
 
+// abort stops a running job with the given cause; it returns false when the job does not run here.
+func (r *cancelRegistry) abort(occurrenceID string, cause error) bool {
+	r.mu.Lock()
+	cancel, ok := r.running[strings.ToLower(occurrenceID)]
+	r.mu.Unlock()
+
+	if ok {
+		cancel(cause)
+	}
+
+	return ok
+}
+
 // ids returns up to limit occurrence ids of the running jobs.
 func (r *cancelRegistry) ids(limit int) []string {
 	r.mu.Lock()
@@ -390,11 +403,18 @@ func (p *processor) runHandler(registered *resolvedJob, run *jobRun, jobCtx cont
 }
 
 func isAbort(cause error) bool {
-	return errors.Is(cause, ErrJobCancelled) || errors.Is(cause, ErrJobTimedOut) || errors.Is(cause, ErrWorkerStopping)
+	return errors.Is(cause, ErrJobCancelled) || errors.Is(cause, ErrJobTimedOut) || errors.Is(cause, ErrWorkerStopping) || errors.Is(cause, ErrLeaseLost)
 }
 
 func (p *processor) finishAborted(d delivery, run *jobRun, cause error, timing statusFields, timeout time.Duration) {
 	switch {
+	case errors.Is(cause, ErrLeaseLost):
+		// Another instance owns the job now: no final status and no settlement, the API refuses both.
+		run.log(LevelWarning, "Job run stopped: its lease was taken over by another instance", map[string]any{"WorkerId": p.opts.instanceID}, "Lease")
+		run.flushLogs()
+
+		return
+
 	case errors.Is(cause, ErrWorkerStopping):
 		// Nobody cancelled this job; it goes back to the queue and runs again.
 		p.opts.logger.Warn("job was interrupted by worker shutdown; returning it to the queue", "job", run.job.ID, "occurrence", run.occurrenceID)

@@ -84,7 +84,7 @@ func (d *httpDelivery) setLeaseID(leaseID string) {
 func newHTTPTransport(w *Worker) *httpTransport {
 	t := &httpTransport{
 		w:                w,
-		client:           newGatewayClient(w.opts.http, w.opts.workerID),
+		client:           newGatewayClient(w.opts.http, w.opts.workerID, w.opts.instanceID),
 		logger:           w.opts.logger,
 		slots:            make(chan struct{}, w.opts.maxParallelJobs),
 		held:             map[int64]*httpDelivery{},
@@ -489,12 +489,14 @@ func (t *httpTransport) renewLoop(ctx context.Context) {
 		for start := 0; start < len(held); start += httpMaxRenewChunk {
 			chunk := held[start:min(start+httpMaxRenewChunk, len(held))]
 			leases := make([]gatewayLease, len(chunk))
+			sent := make(map[int64]gatewayLease, len(chunk))
 
 			for i, d := range chunk {
 				leases[i] = gatewayLease{ID: d.job.ID, LeaseID: d.leaseID()}
+				sent[d.job.ID] = leases[i]
 			}
 
-			renewed, err := t.client.renew(ctx, leases)
+			response, err := t.client.renew(ctx, leases)
 
 			if err != nil {
 				if ctx.Err() != nil {
@@ -510,11 +512,36 @@ func (t *httpTransport) renewLoop(ctx context.Context) {
 				break
 			}
 
-			if renewed < len(t.stillHeld(chunk)) {
+			for _, id := range response.Lost {
+				if lease, ok := sent[id]; ok {
+					t.leaseLost(lease)
+				}
+			}
+
+			if len(response.Lost) == 0 && response.Renewed < len(t.stillHeld(chunk)) {
 				t.logger.Warn("lost the lease of a running job; the API delivers it again")
 			}
 		}
 	}
+}
+
+// leaseLost stops a job whose lease another instance has taken over: the API refuses whatever this
+// instance still reports for it. Nothing renews or settles it any more, and its run is cancelled
+// without a final status. A lease taken over by this instance itself since the renewal was sent
+// (a redelivery of the running job) is left alone.
+func (t *httpTransport) leaseLost(lease gatewayLease) {
+	t.mu.Lock()
+	d := t.held[lease.ID]
+	t.mu.Unlock()
+
+	if d == nil || d.leaseID() != lease.LeaseID || !d.settled.CompareAndSwap(false, true) {
+		return
+	}
+
+	t.logger.Warn(fmt.Sprintf("Lost the lease of job message %d (occurrence %s) to another instance. Cancelling its run.", d.job.ID, d.job.OccurrenceID),
+		"message", d.job.ID, "occurrence", d.job.OccurrenceID)
+
+	t.w.cancels.abort(d.job.OccurrenceID, ErrLeaseLost)
 }
 
 func (t *httpTransport) unsettled() []*httpDelivery {

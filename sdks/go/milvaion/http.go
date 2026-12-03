@@ -103,7 +103,10 @@ type gatewayJob struct {
 }
 
 type gatewayLeaseRequest struct {
-	WorkerID         string   `json:"workerId"`
+	WorkerID string `json:"workerId"`
+	// InstanceID becomes the holder of the leases; the API refuses settlements and statuses of
+	// another holder once a lease has been taken over.
+	InstanceID       string   `json:"instanceId"`
 	MaxJobs          int      `json:"maxJobs"`
 	WaitSeconds      int      `json:"waitSeconds"`
 	ExcludedJobTypes []string `json:"excludedJobTypes"`
@@ -121,6 +124,8 @@ type gatewayRenewRequest struct {
 
 type gatewayRenewResponse struct {
 	Renewed int `json:"renewed"`
+	// Lost are the message ids of the request whose lease was not held any more. Older APIs leave it out.
+	Lost []int64 `json:"lost"`
 }
 
 type gatewaySettleRequest struct {
@@ -171,18 +176,20 @@ func isGatewayStatus(err error, status int) bool {
 type gatewayClient struct {
 	cfg        resolvedHTTP
 	workerID   string
+	instanceID string
 	client     *http.Client
 	attempts   int
 	retryDelay time.Duration // delay before attempt n+1 is n * retryDelay
 }
 
-func newGatewayClient(cfg resolvedHTTP, workerID string) *gatewayClient {
+func newGatewayClient(cfg resolvedHTTP, workerID, instanceID string) *gatewayClient {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.IdleConnTimeout = 90 * time.Second
 
 	return &gatewayClient{
-		cfg:      cfg,
-		workerID: workerID,
+		cfg:        cfg,
+		workerID:   workerID,
+		instanceID: instanceID,
 		client: &http.Client{
 			Transport: transport,
 			// Redirects are refused: they would send the API key to another address.
@@ -231,18 +238,18 @@ func (c *gatewayClient) lease(ctx context.Context, maxJobs int, excluded []strin
 
 	var response gatewayLeaseResponse
 	wait := c.leaseWaitSeconds()
-	err := c.post(ctx, "lease", gatewayLeaseRequest{WorkerID: c.workerID, MaxJobs: maxJobs, WaitSeconds: wait, ExcludedJobTypes: excluded},
+	err := c.post(ctx, "lease", gatewayLeaseRequest{WorkerID: c.workerID, InstanceID: c.instanceID, MaxJobs: maxJobs, WaitSeconds: wait, ExcludedJobTypes: excluded},
 		time.Duration(wait)*time.Second, &response)
 
 	return response, err
 }
 
-// renew returns how many of the leases were still held.
-func (c *gatewayClient) renew(ctx context.Context, leases []gatewayLease) (int, error) {
+// renew returns how many of the leases were still held, and the message ids of those that were not.
+func (c *gatewayClient) renew(ctx context.Context, leases []gatewayLease) (gatewayRenewResponse, error) {
 	var response gatewayRenewResponse
 	err := c.post(ctx, "renew", gatewayRenewRequest{WorkerID: c.workerID, Leases: leases}, 0, &response)
 
-	return response.Renewed, err
+	return response, err
 }
 
 // settle returns false when the lease was not held any more (409).

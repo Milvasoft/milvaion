@@ -87,7 +87,7 @@ The handler receives a context and a `*Job`:
 | `job.Log` / `Logf` / `Debug` / `Warn` / `Error(msg, err, data)` | Write to the occurrence log in the dashboard. |
 | `job.Scheduled` | The scheduled job as the API sent it. |
 
-The context is cancelled when the job is cancelled from the dashboard, times out or the worker shuts down. `context.Cause(ctx)` is then `milvaion.ErrJobCancelled`, `ErrJobTimedOut` or `ErrWorkerStopping`.
+The context is cancelled when the job is cancelled from the dashboard, times out or the worker shuts down. `context.Cause(ctx)` is then `milvaion.ErrJobCancelled`, `ErrJobTimedOut` or `ErrWorkerStopping` (on the HTTP transport also `ErrLeaseLost`, see below). A handler that ignores its context is not waited for: the job is reported as stopped right away and the handler is left to run in the background, its late result or error only logged.
 
 How the handler ends decides the outcome:
 
@@ -248,7 +248,7 @@ Handlers do not change. Jobs, outcomes, retries, logs and cancellation behave as
 How it works over HTTP:
 
 - **Registration and heartbeats.** The worker registers on every start and sends its heartbeat every `HeartbeatInterval`. If heartbeats fail and then get through again, it registers again.
-- **Leasing.** The worker asks for jobs with long polls, only as many as it has free slots (`MaxParallelJobs`), and leaves out job types at their own `MaxParallelJobs`. While a job runs, its lease is renewed every third of the lease time. A worker that dies stops renewing and the API delivers its jobs again.
+- **Leasing.** The worker asks for jobs with long polls, only as many as it has free slots (`MaxParallelJobs`), and leaves out job types at their own `MaxParallelJobs`. While a job runs, its lease is renewed every third of the lease time. A worker that dies stops renewing and the API delivers its jobs again. Each lease names the instance that holds it. If another instance takes over a lease this one could not renew in time, the renewal reports it lost: the run is cancelled with `ErrLeaseLost` and reports nothing more. If the API hands a job out again to the instance that still runs it, the running attempt takes over the new lease instead of starting a second run.
 - **Outcomes.** A finished job is acknowledged. A failed job with retries left is handed back with the delay `base × 2^n`, and the API waits it out, so it holds no slot of the worker. A job that fails for good, or with a `PermanentError`, goes to the failed occurrences. A `409` answer means the lease is not held any more: the worker logs it and goes on, and the API delivers the job again.
 - **Cancellation.** The worker asks the API for cancelled jobs with long polls.
 - **Errors.** A request that fails is retried after a delay; it does not stop the worker. At startup, `Run` returns an error if it cannot register within `StartupTimeout`.

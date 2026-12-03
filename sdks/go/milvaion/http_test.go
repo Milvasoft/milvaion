@@ -733,6 +733,162 @@ func TestHTTPRedeliveryOfARunningJobTakesOverTheNewLease(t *testing.T) {
 	}
 }
 
+func TestHTTPLeaseRequestCarriesTheInstanceID(t *testing.T) {
+	gw := newFakeGateway(t)
+	f := startHTTPWorker(t, gw, func(context.Context, *Job) (any, error) { return nil, nil }, JobOptions{}, nil)
+
+	waitUntil(t, 5*time.Second, "a lease request", func() bool {
+		gw.mu.Lock()
+		defer gw.mu.Unlock()
+
+		return len(gw.leases) > 0
+	})
+
+	gw.mu.Lock()
+	defer gw.mu.Unlock()
+
+	if got := gw.leases[0].InstanceID; got == "" || got != f.worker.InstanceID() {
+		t.Fatalf("lease instanceId = %q, want %q", got, f.worker.InstanceID())
+	}
+}
+
+func TestHTTPLostLeaseCancelsTheRunWithoutSettling(t *testing.T) {
+	gw := newFakeGateway(t)
+	gw.leaseSeconds = 1
+	causes := make(chan error, 1)
+
+	f := startHTTPWorker(t, gw, func(ctx context.Context, _ *Job) (any, error) {
+		<-ctx.Done()
+		causes <- context.Cause(ctx)
+
+		return nil, context.Cause(ctx)
+	}, JobOptions{}, nil)
+
+	id, occurrenceID := gw.enqueue("TestJob", 0)
+
+	waitUntil(t, 5*time.Second, "job start", func() bool { return len(gw.statusesOf(occurrenceID)) > 0 })
+
+	gw.mu.Lock()
+	gw.onRenew = func(request gatewayRenewRequest) []int64 {
+		for _, l := range request.Leases {
+			if l.ID == id {
+				return []int64{id}
+			}
+		}
+
+		return nil
+	}
+	gw.mu.Unlock()
+
+	select {
+	case cause := <-causes:
+		if !errors.Is(cause, ErrLeaseLost) {
+			t.Fatalf("cause = %v, want ErrLeaseLost", cause)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the run was not cancelled after its lease was lost")
+	}
+
+	waitUntil(t, 5*time.Second, "the job to leave", func() bool { return heldLease(f, id) == "" })
+	time.Sleep(300 * time.Millisecond)
+
+	if settles := gw.settlesOf(id); len(settles) != 0 {
+		t.Fatalf("settles = %+v, want none for a lost lease", settles)
+	}
+
+	for _, s := range gw.statusesOf(occurrenceID) {
+		if s != StatusRunning {
+			t.Fatalf("statuses = %v, want no final status for a lost lease", gw.statusesOf(occurrenceID))
+		}
+	}
+
+	if !strings.Contains(f.logs.String(), fmt.Sprintf("Lost the lease of job message %d", id)) {
+		t.Errorf("the lost lease was not logged")
+	}
+}
+
+func TestHTTPLostLeaseThatWasTakenOverHereDoesNotCancel(t *testing.T) {
+	gw := newFakeGateway(t)
+	gw.leaseSeconds = 1
+	release := make(chan struct{})
+	cancelled := make(chan error, 1)
+
+	f := startHTTPWorker(t, gw, func(ctx context.Context, _ *Job) (any, error) {
+		select {
+		case <-ctx.Done():
+			cancelled <- context.Cause(ctx)
+			return nil, context.Cause(ctx)
+		case <-release:
+			return "done", nil
+		}
+	}, JobOptions{}, nil)
+
+	id, occurrenceID := gw.enqueue("TestJob", 0)
+	oldLease := gw.leaseOf(id)
+
+	waitUntil(t, 5*time.Second, "job start", func() bool { return len(gw.statusesOf(occurrenceID)) > 0 })
+
+	var newLease string
+	var once sync.Once
+
+	gw.mu.Lock()
+	gw.onRenew = func(request gatewayRenewRequest) []int64 {
+		for _, l := range request.Leases {
+			if l.ID != id || l.LeaseID != oldLease {
+				continue
+			}
+
+			lost := []int64(nil)
+
+			// While this renewal is answered, the job is handed out again and the running attempt takes
+			// over the new lease; the old one is then reported lost.
+			once.Do(func() {
+				lease := gw.redeliver(id)
+
+				gw.mu.Lock()
+				newLease = lease
+				gw.mu.Unlock()
+
+				for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+					if heldLease(f, id) == lease {
+						lost = []int64{id}
+						return
+					}
+				}
+			})
+
+			return lost
+		}
+
+		return nil
+	}
+	gw.mu.Unlock()
+
+	waitUntil(t, 5*time.Second, "the takeover of the new lease", func() bool {
+		gw.mu.Lock()
+		defer gw.mu.Unlock()
+
+		return newLease != "" && heldLease(f, id) == newLease
+	})
+
+	// Let renewals with the new lease go through.
+	time.Sleep(800 * time.Millisecond)
+
+	select {
+	case cause := <-cancelled:
+		t.Fatalf("the run was cancelled (%v), but its lease had been taken over by this instance", cause)
+	default:
+	}
+
+	close(release)
+
+	settle := gw.waitSettle(id)
+
+	if settle.Settlement != settleAck || settle.LeaseID != newLease {
+		t.Fatalf("settle = %+v, want an ack with the new lease %s", settle, newLease)
+	}
+}
+
 func TestHTTPRenewsLeasesWhileJobRuns(t *testing.T) {
 	gw := newFakeGateway(t)
 	gw.leaseSeconds = 1
