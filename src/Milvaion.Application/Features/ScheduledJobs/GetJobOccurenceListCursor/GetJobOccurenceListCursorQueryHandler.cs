@@ -18,6 +18,11 @@ public class GetJobOccurenceListCursorQueryHandler(IMilvaionDbContextAccessor mi
     private readonly IMilvaionDbContextAccessor _milvaionDbContextAccessor = milvaionDbContextAccessor;
     private readonly IStatsStore _redisStatsService = redisStatsService;
 
+    /// <summary>
+    /// Executions of a project are counted up to this many.
+    /// </summary>
+    public const int ProjectCountCap = 100_000;
+
     /// <inheritdoc/>
     public async Task<Response<CursorListResponse<JobOccurrenceListDto>>> Handle(GetJobOccurenceListCursorQuery request, CancellationToken cancellationToken)
     {
@@ -28,6 +33,13 @@ public class GetJobOccurenceListCursorQueryHandler(IMilvaionDbContextAccessor mi
         var response = await context.Set<JobOccurrence>().Where(JobOccurrenceListSearch.BuildPredicate(request.SearchTerm)).ToCursorListResponseAsync(request, JobOccurrenceListDto.Projection, cancellationToken: cancellationToken);
 
         response.TotalDataCount = manualCount ?? response.TotalDataCount;
+
+        // The instance-wide counters cannot answer for a project other than Default, and a cursor page does not count.
+        // Count that project's rows, capped: the table can be very large.
+        if (manualCount is null && response.TotalDataCount is not > 0 && projectContext?.BypassFilter == false)
+            response.TotalDataCount = await context.Set<JobOccurrence>().Where(JobOccurrenceListSearch.BuildPredicate(request.SearchTerm))
+                                                                       .Take(ProjectCountCap)
+                                                                       .CountAsync(cancellationToken);
 
         return Response<CursorListResponse<JobOccurrenceListDto>>.Success(response);
     }

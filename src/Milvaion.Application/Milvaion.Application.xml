@@ -14498,6 +14498,11 @@
             <param name="milvaionDbContextAccessor"></param>
             <param name="redisStatsService"></param>
         </member>
+        <member name="F:Milvaion.Application.Features.ScheduledJobs.GetJobOccurenceListCursor.GetJobOccurenceListCursorQueryHandler.ProjectCountCap">
+            <summary>
+            Executions of a project are counted up to this many.
+            </summary>
+        </member>
         <member name="M:Milvaion.Application.Features.ScheduledJobs.GetJobOccurenceListCursor.GetJobOccurenceListCursorQueryHandler.Handle(Milvaion.Application.Features.ScheduledJobs.GetJobOccurenceListCursor.GetJobOccurenceListCursorQuery,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
