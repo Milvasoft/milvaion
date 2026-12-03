@@ -56,6 +56,11 @@ public class WorkflowListDto : MilvaionBaseDto<Guid>
     public string CronExpression { get; set; }
 
     /// <summary>
+    /// Whether AI clients (the MCP server, agents) may start the workflow as a tool.
+    /// </summary>
+    public bool ExposeAsTool { get; set; }
+
+    /// <summary>
     /// Maximum reruns of a step at the time its job asked for (retry-after), per step and run.
     /// </summary>
     public int MaxRetryAfter { get; set; }
@@ -103,6 +108,7 @@ public class WorkflowListDto : MilvaionBaseDto<Guid>
         HasDraft = w.DraftDefinition != null,
         StepCount = w.Definition.Steps.Count,
         CronExpression = w.CronExpression,
+        ExposeAsTool = w.ExposeAsTool,
         MaxRetryAfter = w.MaxRetryAfter,
         TimeZoneId = w.TimeZoneId,
         LastScheduledRunAt = w.LastScheduledRunAt,

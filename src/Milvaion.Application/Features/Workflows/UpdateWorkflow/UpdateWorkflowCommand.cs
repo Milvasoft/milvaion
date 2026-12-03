@@ -91,6 +91,11 @@ public record UpdateWorkflowCommand : ICommand<Guid>
     public UpdateProperty<int?> DeadlineSeconds { get; set; }
 
     /// <summary>
+    /// Whether AI clients (the MCP server, agents) may start the workflow as a tool. Not versioned.
+    /// </summary>
+    public UpdateProperty<bool> ExposeAsTool { get; set; }
+
+    /// <summary>
     /// Input of the runs the cron schedule starts.
     /// </summary>
     public UpdateProperty<JsonNode> ScheduleInput { get; set; }

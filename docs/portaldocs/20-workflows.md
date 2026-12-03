@@ -101,6 +101,7 @@ When creating or editing a workflow, the following settings are available:
 | **Max Concurrent Runs** | How many runs may be active at once, with `Skip` and `Queue`. Empty = 1 |
 | **Deadline (seconds)** | A run that has not finished this long after it was due raises the alert `WorkflowDeadlineMissed`, once. The run goes on. |
 | **Timeout (seconds)** | Maximum total duration. The run is cancelled if exceeded. `null` = no timeout. |
+| **Expose as Tool** (`exposeAsTool`) | Whether AI clients (the MCP server, agents) may start the workflow as a tool, with its description and input schema. Off by default. Not versioned. |
 
 ### Overlapping Runs
 

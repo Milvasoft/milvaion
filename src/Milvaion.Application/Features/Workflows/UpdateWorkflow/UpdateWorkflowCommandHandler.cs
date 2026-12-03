@@ -139,6 +139,9 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
             workflow.DeadlineSeconds = request.DeadlineSeconds.Value;
         }
 
+        if (request.ExposeAsTool.IsUpdated)
+            workflow.ExposeAsTool = request.ExposeAsTool.Value;
+
         if (request.ScheduleInput.IsUpdated)
             workflow.ScheduleInput = request.ScheduleInput.Value?.ToJsonString();
 

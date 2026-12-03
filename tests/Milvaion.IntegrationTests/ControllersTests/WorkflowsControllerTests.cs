@@ -1351,6 +1351,7 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
     [InlineData("MaxConcurrentRuns", false)]
     [InlineData("DeadlineSeconds", false)]
     [InlineData("ScheduleInput", false)]
+    [InlineData("ExposeAsTool", false)]
     [InlineData("FailureStrategy", true)]
     [InlineData("MaxStepRetries", true)]
     [InlineData("MaxRetryAfter", true)]
@@ -1372,6 +1373,7 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
             case "MaxConcurrentRuns": command.OverlapPolicy = Updated(WorkflowOverlapPolicy.Skip); command.MaxConcurrentRuns = Updated<int?>(2); break;
             case "DeadlineSeconds": command.DeadlineSeconds = Updated<int?>(600); break;
             case "ScheduleInput": command.ScheduleInput = Updated(JsonNode.Parse("""{"region":"eu"}""")); break;
+            case "ExposeAsTool": command.ExposeAsTool = Updated(true); break;
             case "FailureStrategy": command.FailureStrategy = Updated(WorkflowFailureStrategy.ContinueOnFailure); break;
             case "MaxStepRetries": command.MaxStepRetries = Updated(5); break;
             case "MaxRetryAfter": command.MaxRetryAfter = Updated(120); break;
@@ -1393,6 +1395,7 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
             "MaxConcurrentRuns" => saved.MaxConcurrentRuns == 2,
             "DeadlineSeconds" => saved.DeadlineSeconds == 600,
             "ScheduleInput" => saved.ScheduleInput != null && saved.ScheduleInput.Contains("eu"),
+            "ExposeAsTool" => saved.ExposeAsTool,
             "FailureStrategy" => saved.FailureStrategy == WorkflowFailureStrategy.ContinueOnFailure,
             "MaxStepRetries" => saved.MaxStepRetries == 5,
             "MaxRetryAfter" => saved.MaxRetryAfter == 120,

@@ -7028,6 +7028,11 @@
             A run that has not finished this many seconds after it was due raises an alert.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.ExposeAsTool">
+            <summary>
+            Whether AI clients (the MCP server, agents) may start the workflow as a tool.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.ScheduleInput">
             <summary>
             Input of the runs the cron schedule starts.
@@ -7362,6 +7367,11 @@
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.CronExpression">
             <summary>
             Cron expression for automatic recurring execution.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.ExposeAsTool">
+            <summary>
+            Whether AI clients (the MCP server, agents) may start the workflow as a tool.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.MaxRetryAfter">
@@ -15005,6 +15015,11 @@
             A run that has not finished this many seconds after it was due raises an alert.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.ExposeAsTool">
+            <summary>
+            Whether AI clients (the MCP server, agents) may start the workflow as a tool.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.ScheduleInput">
             <summary>
             Input of the runs the cron schedule starts. Checked against <see cref="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.InputSchema"/>.
@@ -15790,6 +15805,11 @@
         <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.DeadlineSeconds">
             <summary>
             A run that has not finished this many seconds after it was due raises an alert. Null means no alert.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.ExposeAsTool">
+            <summary>
+            Whether AI clients (the MCP server, agents) may start the workflow as a tool. Not versioned.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.ScheduleInput">
