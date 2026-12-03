@@ -286,9 +286,26 @@ module Milvaion
         lost: false
       )
 
-      @mutex.synchronize do
+      attempt = @mutex.synchronize do
+        current = @held[lease.id]
+
+        if current && !current.settled
+          # Delivered again while it still runs here (its lease expired while the API could not be reached): the
+          # running attempt takes over the new lease, renews it and settles with it. No slot was taken for it.
+          current.lease_id = lease.lease_id
+          current.lost = false
+          next current
+        end
+
         @held[lease.id] = lease
         @running += 1
+        nil
+      end
+
+      if attempt
+        @logger.warn("Job message #{lease.id} (occurrence #{lease.occurrence_id}) was delivered again while it still runs here. " \
+                     "Keeping the running attempt, which takes over the new lease.")
+        return
       end
 
       delivery = build_delivery(lease)
@@ -383,18 +400,20 @@ module Milvaion
     end
 
     def settle(lease, settlement, fields = {})
-      # Also after a failure nothing renews the lease any more.
-      first = @mutex.synchronize do
-        next false if lease.settled
+      # Also after a failure nothing renews the lease any more. The lease id is read under the lock: a redelivery of
+      # the running job replaces it.
+      lease_id = @mutex.synchronize do
+        next nil if lease.settled
 
         lease.settled = true
+        lease.lease_id
       end
 
-      return unless first
+      return if lease_id.nil?
 
       request = {
         "id" => lease.id,
-        "leaseId" => lease.lease_id,
+        "leaseId" => lease_id,
         "settlement" => settlement,
         "retryCount" => 0,
         "maxRetries" => 0,

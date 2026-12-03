@@ -18,6 +18,7 @@ class FakeGateway
     @changed = ConditionVariable.new
     @requests = []
     @jobs = []
+    @handed_out = []
     @cancel = []
     @settle_answers = []
     @next_id = 0
@@ -44,6 +45,22 @@ class FakeGateway
     end
 
     occurrence_id
+  end
+
+  # Hands a job that was handed out already to the next lease again, with a new lease id, as the API does once its
+  # lease has expired. Returns the new lease id.
+  def redeliver(id)
+    @mutex.synchronize do
+      job = @handed_out.reverse.find { |j| j["id"] == id }.merge("leaseId" => SecureRandom.uuid, "redelivered" => true)
+      @jobs << job
+      @changed.broadcast
+      job["leaseId"]
+    end
+  end
+
+  # Jobs handed out by lease answers, in order.
+  def handed_out
+    @mutex.synchronize { @handed_out.dup }
   end
 
   # Reports the occurrence as cancelled to the next request for cancellations that names it.
@@ -138,6 +155,7 @@ class FakeGateway
     case request.path
     when "lease"
       jobs = wait_for(body["waitSeconds"]) { @jobs.shift([body["maxJobs"].to_i, 1].max) unless @jobs.empty? } || []
+      @mutex.synchronize { @handed_out.concat(jobs) }
       [200, { "leaseSeconds" => lease_seconds, "jobs" => jobs }]
     when "renew"
       return [409, { "message" => "The lease is not held." }] if renew_status == 409
@@ -351,6 +369,38 @@ RSpec.describe Milvaion::HttpTransport do
     expect(renew.body["leases"]).to eq([{ "id" => 1, "leaseId" => settle["leaseId"] }])
     expect(settle["settlement"]).to eq(Milvaion::Gateway::SETTLE_ACK)
     expect(worker.state).to eq(:running)
+  end
+
+  it "does not run a job a second time when it is delivered again while it still runs here" do
+    runs = Queue.new
+    release = Queue.new
+    worker = http_worker(api_key)
+    worker.job("SlowJob") do |_ctx|
+      runs << :run
+      release.pop
+      "done"
+    end
+
+    occurrence_id = gateway.enqueue("SlowJob")
+    worker.start
+    wait_until { gateway.statuses(occurrence_id).include?(s::RUNNING) }
+
+    new_lease_id = gateway.redeliver(1)
+    wait_until { gateway.handed_out.size == 2 }
+    # The lease thread asks again only once it has handled the answer with the duplicate.
+    asked = gateway.requests_to("lease").size
+    wait_until { gateway.requests_to("lease").size > asked }
+
+    expect(worker.instance_variable_get(:@http).running).to eq(1)
+
+    release << :go
+    settle = wait_until { gateway.settles.first }
+    Kernel.sleep(0.2)
+
+    expect(runs.size).to eq(1)
+    expect(gateway.settles.size).to eq(1)
+    expect(settle.values_at("id", "settlement", "leaseId")).to eq([1, Milvaion::Gateway::SETTLE_ACK, new_lease_id])
+    expect(gateway.statuses(occurrence_id)).to eq([s::RUNNING, s::COMPLETED])
   end
 
   it "requeues jobs that are still running when the worker stops" do
