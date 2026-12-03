@@ -195,6 +195,7 @@ describe('save checks', () => {
   const errorOf = (steps, edges) => findSaveError(doc(steps, edges))?.message ?? null
   const delay = (config) => step('d', { nodeType: NODE_TYPE.delay, jobId: '', config })
   const wait = (config) => step('w', { nodeType: NODE_TYPE.waitForEvent, jobId: '', config })
+  const each = (config) => step('f', { nodeType: NODE_TYPE.forEach, jobId: '', config: { workflowId: '0193a0b0-0000-7000-8000-000000000001', items: '{{ input.orders }}', concurrency: 3, ...config } })
   const sub = (config) => step('s', { nodeType: NODE_TYPE.subWorkflow, jobId: '', config: { workflowId: '0193a0b0-0000-7000-8000-000000000001', ...config } })
   const approval = (config) => step('p', { nodeType: NODE_TYPE.approval, jobId: '', config: { title: 'Pay', approverRoles: ['finance'], ...config } })
 
@@ -248,6 +249,12 @@ describe('save checks', () => {
     ['sub-workflow version 0', [sub({ version: 0 })], /version number/],
     ['sub-workflow timeout', [sub({ timeoutSeconds: 60 })], /own/],
     ['sub-workflow input', [{ ...sub({}), inputText: '[1]' }], /input/],
+    ['for each without a list', [each({ items: '' })], /list as one expression/],
+    ['for each with two expressions', [each({ items: '{{ a }} {{ b }}' })], /list as one expression/],
+    ['for each without a workflow', [each({ workflowId: '' })], /needs the workflow/],
+    ['for each concurrency 0', [each({ concurrency: 0 })], /concurrency of 1 to 50/],
+    ['for each concurrency 51', [each({ concurrency: 51 })], /concurrency of 1 to 50/],
+    ['for each timeout', [each({ timeoutSeconds: 5 })], /own/],
     ['attempts', [step('a', { policy: { maxAttempts: 0 } })], /attempts/],
     ['wait', [step('a', { policy: { maxAttempts: 1, backoffSeconds: 700000 } })], /wait/],
     ['time limit', [step('a', { policy: { maxAttempts: 1, timeoutSeconds: 0 } })], /time limit/],
@@ -377,6 +384,16 @@ describe('a save', () => {
     expect(sent.map(s => s.input)).toEqual([{ x: 1 }, { id: '{{ steps.a.result.id }}' }, null])
     expect(sent[1].jobId).toBeNull()
     expect(sent[1].config).toEqual({ workflowId: '0193a0b0-0000-7000-8000-000000000001', version: 2 })
+  })
+
+  it('gives a ForEach done and error ports, a default config, and sends its input', () => {
+    const each = step('f', { nodeType: NODE_TYPE.forEach, config: { workflowId: '0193a0b0-0000-7000-8000-000000000001', items: '{{ input.orders }}', concurrency: 3 }, inputText: '{"orderId": "{{ item.id }}", "position": "{{ index }}"}' })
+
+    expect(drawnPorts(each, []).map(p => p.id)).toEqual(['done', 'error'])
+    expect(storedPort(each, 'done')).toBeNull()
+    expect(defaultConfig(NODE_TYPE.forEach)).toEqual({ workflowId: '', items: '', concurrency: 5 })
+    expect(toPayload(doc([each])).steps[0].input).toEqual({ orderId: '{{ item.id }}', position: '{{ index }}' })
+    expect(findSaveError(doc([each]))).toBeNull()
   })
 
   it('gives a Sub-workflow the success and error ports of a Task', () => {

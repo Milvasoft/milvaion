@@ -315,6 +315,11 @@ The step's **Input** is the input of the run of each item, and reads the item as
 - An item whose run cannot start (its input does not fit the workflow's schema, the workflow is not active, …) fails alone; the other items still run. A list without items gives `done` at once with `[]`.
 - When the run of the node ends, the runs of its items that are still active are cancelled.
 
+
+In the builder, **For each** is under *Actions*. Its panel picks the workflow and version like a Sub-workflow, and has **Items** (one expression; against the last run it says how many items it gives and shows the first), **At a time** (the concurrency) and the input of each run. In that input the field picker offers `item` (with the fields of the first item of the last run), `index`, the run input and the steps before; the previews read the first item as `item` and 0 as `index`. The card shows the workflow, the version and how many at a time.
+
+On the run page the card shows how many items ended and failed (`4/10 · 1 failed`). Selecting the step shows a progress bar and every item with its status, a link to its run, how long it took and its error; the page checks the run every few seconds while items run. In the step list the row says how many items ended.
+
 ---
 
 ## Expressions

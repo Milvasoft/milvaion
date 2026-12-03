@@ -1,19 +1,77 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useMemo, useState } from 'react'
+import { FieldsContext } from './stepFields'
 import { Link } from 'react-router-dom'
 import Icon from '../../../components/Icon'
 import Select from '../../../components/Select'
 import workflowService from '../../../services/workflowService'
 import InputEditor from './InputEditor'
+import { TemplateInput } from './ExpressionField'
+import useExpressionPreview from './useExpressionPreview'
+import { MAX_CONCURRENCY, NODE_TYPE } from './workflowDoc'
 import { schemaFields } from './inputSchema'
 import { useWorkflow } from '../workflowLookup'
-import { schemaOfVersion, versionsOf } from '../subWorkflows'
+import { itemsSummary, schemaOfVersion, versionsOf } from '../subWorkflows'
 
 /**
- * The workflow a SubWorkflow step runs, which version, and the input of the run it starts. The
- * input is edited like a Task's, with the fields of that version's input schema.
+ * The list of a ForEach, evaluated against the last run: how many items, and the first one, which
+ * stands in for `item` in the input.
  */
-function SubWorkflowEditor({ step, workflowId, onChange, context }) {
+function ItemsField({ step, config, context, onConfig, onItemSample }) {
+  // The list is read before there is an item: its picker offers no item or index.
+  const sources = useContext(FieldsContext)
+  const withoutItem = useMemo(() => sources.filter(source => !source.isItem), [sources])
+  const items = typeof config.items === 'string' ? config.items : ''
+  const contextJson = useMemo(() => context && items.trim() ? JSON.stringify({ ...context, missing: undefined }) : null, [context, items])
+  const preview = useExpressionPreview(items, contextJson)
+  // Without a last run there is nothing to evaluate against.
+  const summary = itemsSummary(items, context ? preview : null)
+
+  useEffect(() => {
+    onItemSample(summary.first)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(summary.first ?? null)])
+
+  return (
+    <>
+      <div className="wfb-field">
+        <label>Items</label>
+        <FieldsContext.Provider value={withoutItem}>
+          <TemplateInput
+            value={items}
+            onChange={value => onConfig({ ...config, items: value })}
+            context={null}
+            placeholder="{{ steps.load.result.orders }}"
+            ariaLabel="Items"
+          />
+        </FieldsContext.Provider>
+        <span className={`wfb-hint${summary.problem ? ' wfb-hint--problem' : ''}`}>{summary.text}</span>
+      </div>
+
+      <div className="wfb-field">
+        <label htmlFor={`concurrency-${step.tempId}`}>At a time</label>
+        <input
+          id={`concurrency-${step.tempId}`}
+          className="wfb-input"
+          type="number"
+          min={1}
+          max={MAX_CONCURRENCY}
+          value={config.concurrency ?? 5}
+          onChange={e => onConfig({ ...config, concurrency: e.target.value === '' ? 5 : Number(e.target.value) })}
+        />
+        <span className="wfb-hint">How many runs of items may be active at once, 1 to {MAX_CONCURRENCY}; the next item starts when one ends.</span>
+      </div>
+    </>
+  )
+}
+
+/**
+ * The workflow a SubWorkflow or ForEach step runs, which version, and the input of the run it
+ * starts: once, or once for every item. The input is edited like a Task's, with the fields of
+ * that version's input schema; in a ForEach it also reads `item` and `index`.
+ */
+function SubWorkflowEditor({ step, workflowId, onChange, context, itemContext = context, onItemSample = () => {} }) {
   const config = step.config ?? {}
+  const forEach = step.nodeType === NODE_TYPE.forEach
   const [workflows, setWorkflows] = useState(null)
   const target = useWorkflow(config.workflowId || null)
 
@@ -28,7 +86,8 @@ function SubWorkflowEditor({ step, workflowId, onChange, context }) {
   }, [workflowId])
 
   const setConfig = (next) => {
-    const clean = { ...next }
+    // A ForEach keeps its list and concurrency when another workflow is picked.
+    const clean = forEach ? { items: config.items ?? '', concurrency: config.concurrency ?? 5, ...next } : { ...next }
 
     if (clean.version == null) delete clean.version
 
@@ -86,21 +145,29 @@ function SubWorkflowEditor({ step, workflowId, onChange, context }) {
         </div>
       )}
 
+      {forEach && <ItemsField step={step} config={config} context={context} onConfig={setConfig} onItemSample={onItemSample} />}
+
       <InputEditor
         text={step.inputText}
         onChange={text => onChange({ inputText: text })}
-        context={context}
+        context={forEach ? itemContext : context}
         schemaFields={fields}
-        emptyNote={schema ? 'Nothing yet: the run starts with an empty input. Add the fields of its input schema.' : 'Nothing yet: the run starts with an empty input.'}
-        title="Input of the run"
-        hint="The input of the run it starts, checked against that workflow's input schema."
+        emptyNote={forEach
+          ? 'Nothing yet: an item that is an object is the input itself, any other item is given as { "item": … }.'
+          : schema ? 'Nothing yet: the run starts with an empty input. Add the fields of its input schema.' : 'Nothing yet: the run starts with an empty input.'}
+        title={forEach ? 'Input of each run' : 'Input of the run'}
+        hint={forEach
+          ? "The input of the run of each item, checked against that workflow's input schema. It reads the item as {{ item }} and its position, from 0, as {{ index }}."
+          : "The input of the run it starts, checked against that workflow's input schema."}
       />
       {schema?.required?.length > 0 && (
         <span className="wfb-hint">Required by its input schema: {schema.required.join(', ')}. A run whose input does not fit fails the step.</span>
       )}
 
       <span className="wfb-hint">
-        The step&apos;s result is the results of that run&apos;s last steps, by key: <code>{`{{ steps.${step.key || 'key'}.result.<key> }}`}</code>.
+        {forEach
+          ? <>The step&apos;s result is a list with every item&apos;s result, in order: <code>{`{{ steps.${step.key || 'key'}.result[0] }}`}</code>.</>
+          : <>The step&apos;s result is the results of that run&apos;s last steps, by key: <code>{`{{ steps.${step.key || 'key'}.result.<key> }}`}</code>.</>}
       </span>
     </>
   )

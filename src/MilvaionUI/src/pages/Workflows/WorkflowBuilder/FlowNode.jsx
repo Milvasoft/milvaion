@@ -4,7 +4,7 @@ import Icon from '../../../components/Icon'
 import NodePorts from './NodePorts'
 import { nodeTypeOf } from './nodeCatalog'
 import { isSingleExpression } from './expressions'
-import { NODE_TYPE, isBranching, switchCases } from './workflowDoc'
+import { NODE_TYPE, isBranching, runsWorkflow, switchCases } from './workflowDoc'
 import { RunStatusBadge, RunMetaRow, BranchLabels } from './NodeRunParts'
 import { isWaitingNode } from '../approvals'
 import { useWorkflow } from '../workflowLookup'
@@ -48,6 +48,13 @@ function bodyOf(step, jobName, incomingCount, subWorkflowName) {
     case NODE_TYPE.subWorkflow:
       return config.workflowId ? { text: subWorkflowLabel(config, subWorkflowName), strong: true } : { problem: 'No workflow selected' }
 
+    case NODE_TYPE.forEach: {
+      if (!config.workflowId) return { problem: 'No workflow selected' }
+      if (typeof config.items !== 'string' || !config.items.trim()) return { problem: 'No list' }
+
+      return { text: `${subWorkflowLabel(config, subWorkflowName)} · ${config.concurrency ?? 5} at a time`, strong: true }
+    }
+
     case NODE_TYPE.approval: {
       const title = typeof config.title === 'string' ? config.title.trim() : ''
       const roles = Array.isArray(config.approverRoles) ? config.approverRoles : []
@@ -88,7 +95,7 @@ function FlowNode({ id, data, selected }) {
 
   // Builder tüm işleri zaten yüklediği için haritadan okuyor. Detay ve run ekranları
   // yalnızca ilgili adımların işlerini biliyor, orada isim adımın üzerinden geliyor.
-  const subWorkflow = useWorkflow(step.nodeType === NODE_TYPE.subWorkflow ? step.config?.workflowId || null : null)
+  const subWorkflow = useWorkflow(runsWorkflow(step) ? step.config?.workflowId || null : null)
   const body = bodyOf(step, jobsMap?.[step.jobId]?.displayName ?? step.jobDisplayName, incomingCount, subWorkflow?.name)
 
   const classNames = [

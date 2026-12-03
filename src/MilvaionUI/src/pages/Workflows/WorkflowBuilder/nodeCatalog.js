@@ -27,6 +27,16 @@ export const nodeCatalog = [
     defaultName: 'Sub-workflow',
   },
   {
+    value: 7,
+    category: 'Actions',
+    className: 'foreach',
+    icon: 'repeat',
+    label: 'For each',
+    description: 'Runs another workflow once for every item of a list, some at a time; goes on through done, or error when an item failed.',
+    keywords: 'loop each list items map batch iterate parallel workflow',
+    defaultName: 'For each',
+  },
+  {
     value: 1,
     category: 'Flow control',
     className: 'condition',

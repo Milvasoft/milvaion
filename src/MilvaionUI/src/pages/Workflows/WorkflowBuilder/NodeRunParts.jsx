@@ -82,14 +82,24 @@ export function RunMetaRow({ run }) {
   // A Delay or a WaitForEvent with a timeout goes on by itself at this time.
   const wakeAt = run.wakeAt && (run.status === 1 || run.status === 6) ? run.wakeAt : null
   const port = ['received', 'approved', 'rejected', 'timeout'].includes(run.port) ? run.port : null
+  // A ForEach: how many of its items ended.
+  const items = run.iterations?.length > 0 ? run.iterations : null
+  const itemsEnded = items ? items.filter(i => [2, 3, 4, 5].includes(i.status)).length : 0
+  const itemsFailed = items ? items.filter(i => i.status === 3 || i.status === 5).length : 0
 
-  if (!duration && !hasRetries && !run.error && !wakeAt && !port) return null
+  if (!duration && !hasRetries && !run.error && !wakeAt && !port && !items) return null
 
   return (
     <div className="wfb-node-meta">
       {duration && (
         <span className="wfb-node-tag">
           <Icon name="timer" size={11} /> {duration}
+        </span>
+      )}
+
+      {items && (
+        <span className={`wfb-node-tag ${itemsFailed ? 'wfb-node-tag--error' : ''}`} title={`${itemsEnded} of ${items.length} items ended, ${itemsFailed} failed`}>
+          <Icon name="repeat" size={11} /> {itemsEnded}/{items.length}{itemsFailed ? ` · ${itemsFailed} failed` : ''}
         </span>
       )}
 

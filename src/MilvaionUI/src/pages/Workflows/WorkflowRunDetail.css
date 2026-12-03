@@ -201,6 +201,8 @@
 }
 
 .wfr-info-card {
+  /* A long value, such as the run input on one line, must not widen the grid past the page. */
+  min-width: 0;
   background: var(--bg-card, var(--bg-secondary));
   border: 1px solid var(--border-color);
   border-radius: 10px;
@@ -722,4 +724,46 @@ button.wfr-timeline-row:hover,
 
 .wfr-parent-depth {
   color: var(--text-secondary);
+}
+
+/* ForEach: progress of its items and the list of them. */
+.wfr-foreach {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.wfr-foreach-bar {
+  position: relative;
+  display: flex;
+  height: 16px;
+  margin: 0 14px 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bg-tertiary, rgba(127, 127, 127, 0.15));
+}
+
+.wfr-foreach-bar-ok {
+  background: #22c55e;
+  transition: width 0.4s ease;
+}
+
+.wfr-foreach-bar-failed {
+  background: #ef4444;
+  transition: width 0.4s ease;
+}
+
+.wfr-foreach-bar-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.wfr-foreach-list {
+  max-height: 320px;
+  overflow: auto;
+  margin: 0 14px 12px;
 }

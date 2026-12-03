@@ -67,7 +67,9 @@ function segmentText(segment) {
  * error; `input` is the input of the run, which belongs to no step.
  */
 export const fieldReference = ({ key, path = [], root = 'result' }) =>
-  root === 'input' ? `input${path.map(segmentText).join('')}` : `steps.${key}.${root}${path.map(segmentText).join('')}`
+  root === 'input' || root === 'item' ? `${root}${path.map(segmentText).join('')}`
+    : root === 'index' ? 'index'
+      : `steps.${key}.${root}${path.map(segmentText).join('')}`
 
 export const fieldExpression = (field) => `{{ ${fieldReference(field)} }}`
 
