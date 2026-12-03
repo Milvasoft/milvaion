@@ -1,93 +1,4 @@
-.settings-page {
-  width: 100%;
-}
-
-/* Cards are spaced apart - they sit inside the form, so the page-level block spacing does not
-   reach them. */
-/* Branding on the left, the taller Notifications card on the right. */
-.settings-page form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-  align-items: start;
-  gap: 1.5rem;
-}
-
-/* Banners span the full width under both cards. */
-.settings-page form > .settings-result {
-  grid-column: 1 / -1;
-}
-
-/* Not enough room for two columns - stack them. */
-@media (max-width: 1100px) {
-  .settings-page form {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* ── Accordion card ────────────────────────────────────────────────────────── */
-
-.settings-card {
-  border: 1px solid var(--border-color);
-  border-radius: 14px;
-  background: var(--bg-card);
-  overflow: hidden;
-}
-
-.settings-card-head {
-  width: 100%;
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 1.15rem 1.5rem;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  text-align: left;
-  color: inherit;
-  transition: background var(--transition-fast);
-}
-
-.settings-card-head:hover {
-  background: var(--bg-hover);
-}
-
-.settings-card-icon {
-  color: var(--accent-color);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.settings-card-head-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.settings-card-head-text h2 {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 650;
-  color: var(--text-primary);
-}
-
-.settings-card-head-text p {
-  margin: 0.25rem 0 0;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-.settings-card-chevron {
-  color: var(--text-muted);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.settings-card-body {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  padding: 1.25rem 1.5rem 1.5rem;
-  border-top: 1px solid var(--border-color);
-}
+/* Fields, switches and chips of the settings forms (branding, alert rules). */
 
 /* ── Fields ────────────────────────────────────────────────────────────────── */
 
@@ -331,16 +242,69 @@
 }
 
 @media (max-width: 768px) {
-  .settings-card-head {
-    padding: 1rem 1.1rem;
-  }
-
-  .settings-card-body {
-    padding: 1.1rem;
-  }
-
   /* On a phone the indent eats too much width; channels go full width under the name. */
   .settings-chip-row {
     padding-left: 0;
   }
+}
+
+/* ── Branding preview ──────────────────────────────────────────────────────── */
+
+.branding-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem 1.1rem;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
+}
+
+.branding-preview-logo {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.branding-preview-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.branding-preview-text strong {
+  font-size: var(--text-lg);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.branding-preview-text span {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ── Alert rules ───────────────────────────────────────────────────────────── */
+
+.alert-rules-channels-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.alert-rules-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent-color);
+  text-decoration: none;
+}
+
+.alert-rules-link:hover {
+  text-decoration: underline;
 }

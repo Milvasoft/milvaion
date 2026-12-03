@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { SkeletonCard } from './components/Skeleton'
-import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { BrandingProvider } from './contexts/BrandingContext'
 import Layout from './components/Layout'
@@ -9,6 +9,7 @@ import Login from './pages/Login/Login'
 import AuthCallback from './pages/Auth/AuthCallback'
 import ApprovalLink from './pages/Approvals/ApprovalLink'
 import Setup from './pages/Setup/Setup'
+import { LEGACY_SETTINGS_ROUTES, settingsPath } from './pages/Settings/settingsSections'
 
 /*
  * Pages are loaded on demand. Imported statically they all landed in one bundle,
@@ -18,10 +19,7 @@ import Setup from './pages/Setup/Setup'
  * Login and Layout stay eager: both are needed for the first paint, so deferring
  * them would only lengthen the blank screen.
  */
-const ActivityLogList = lazy(() => import('./pages/UserManagement/ActivityLogList'))
 const AdminDashboard = lazy(() => import('./pages/Admin/Monitoring'))
-const ApiKeyList = lazy(() => import('./pages/UserManagement/ApiKeyList'))
-const Configuration = lazy(() => import('./pages/Configuration/Configuration'))
 const CronScheduleVsActualReport = lazy(() => import('./pages/Reports/CronScheduleVsActualReport'))
 const Dashboard = lazy(() => import('./pages/Dashboard/Dashboard'))
 const ExecutionList = lazy(() => import('./pages/Executions/ExecutionList'))
@@ -37,21 +35,14 @@ const OccurrenceDetail = lazy(() => import('./pages/Occurrences/OccurrenceDetail
 const PercentileDurationsReport = lazy(() => import('./pages/Reports/PercentileDurationsReport'))
 const Profile = lazy(() => import('./pages/Profile/Profile'))
 const ReportDashboard = lazy(() => import('./pages/Reports/ReportDashboard'))
-const RoleList = lazy(() => import('./pages/UserManagement/RoleList'))
-const Settings = lazy(() => import('./pages/Settings/Settings'))
+const SettingsHub = lazy(() => import('./pages/Settings/SettingsHub'))
 const Tags = lazy(() => import('./pages/Tags'))
 const CalendarList = lazy(() => import('./pages/Calendars/CalendarList'))
-const SecretList = lazy(() => import('./pages/Secrets/SecretList'))
-const IdentityProviderList = lazy(() => import('./pages/IdentityProviders/IdentityProviderList'))
-const NotificationChannelList = lazy(() => import('./pages/NotificationChannels/NotificationChannelList'))
-const AiConnectionList = lazy(() => import('./pages/AiConnections/AiConnectionList'))
-const ConnectorList = lazy(() => import('./pages/Connectors/ConnectorList'))
 const AiUsage = lazy(() => import('./pages/AiUsage/AiUsage'))
 const AiEvalList = lazy(() => import('./pages/AiEvals/AiEvalList'))
 const AiEvalDataset = lazy(() => import('./pages/AiEvals/AiEvalDataset'))
 const TopSlowJobsReport = lazy(() => import('./pages/Reports/TopSlowJobsReport'))
 const UpcomingExecutions = lazy(() => import('./pages/UpcomingExecutions/UpcomingExecutions'))
-const UserList = lazy(() => import('./pages/UserManagement/UserList'))
 const WorkerList = lazy(() => import('./pages/Workers/WorkerList'))
 const WorkerThroughputReport = lazy(() => import('./pages/Reports/WorkerThroughputReport'))
 const WorkerUtilizationTrendReport = lazy(() => import('./pages/Reports/WorkerUtilizationTrendReport'))
@@ -86,6 +77,16 @@ function WorkflowEditRedirect() {
   return <Navigate to={`/workflows/${id}/builder`} replace />
 }
 
+/**
+ * A page that moved into the settings hub. Its old address keeps working for bookmarks and
+ * for links in older alerts and documents; the query and hash go along.
+ */
+function LegacySettingsRedirect({ section }) {
+  const { search, hash } = useLocation()
+
+  return <Navigate to={`${settingsPath(section)}${search}${hash}`} replace />
+}
+
 function App() {
   const basename = (window.__MILVAION_CONFIG__?.basePath ?? import.meta.env.VITE_BASE_PATH ?? '/') || '/'
   return (
@@ -118,23 +119,17 @@ function App() {
                       <Route path="/workers" element={<WorkerList />} />
                       <Route path="/tags" element={<Tags />} />
                       <Route path="/calendars" element={<CalendarList />} />
-                      <Route path="/secrets" element={<SecretList />} />
-                      <Route path="/ai-connections" element={<AiConnectionList />} />
-                      <Route path="/connectors" element={<ConnectorList />} />
                       <Route path="/ai-usage" element={<AiUsage />} />
                       <Route path="/ai-evals" element={<AiEvalList />} />
                       <Route path="/ai-evals/:id" element={<AiEvalDataset />} />
                       <Route path="/failed-executions" element={<FailedOccurrenceList />} />
                       <Route path="/failed-executions/:id" element={<FailedOccurrenceDetail />} />
                       <Route path="/admin" element={<AdminDashboard />} />
-                      <Route path="/configuration" element={<Configuration />} />
-                      <Route path="/settings" element={<Settings />} />
-                      <Route path="/users" element={<UserList />} />
-                      <Route path="/roles" element={<RoleList />} />
-                      <Route path="/api-keys" element={<ApiKeyList />} />
-                      <Route path="/activity-logs" element={<ActivityLogList />} />
-                      <Route path="/identity-providers" element={<IdentityProviderList />} />
-                      <Route path="/notification-channels" element={<NotificationChannelList />} />
+                      <Route path="/settings" element={<SettingsHub />} />
+                      <Route path="/settings/:section" element={<SettingsHub />} />
+                      {Object.entries(LEGACY_SETTINGS_ROUTES).map(([path, section]) => (
+                        <Route key={path} path={path} element={<LegacySettingsRedirect section={section} />} />
+                      ))}
                       <Route path="/profile" element={<Profile />} />
                       <Route path="/approvals" element={<ApprovalInbox />} />
                       <Route path="/workflow-runs/:runId" element={<RunRedirect />} />
