@@ -128,7 +128,7 @@ public class ExternalIdentitySecurityTests(OidcWebApplicationFactory factory, IT
     }
 
     private static ExternalIdentityDescriptor Descriptor(ExternalProvider provider, string issuer, string subject, string userName)
-        => new() { Provider = provider, Issuer = issuer, Subject = subject, UserName = userName };
+        => new() { Provider = provider, Issuer = issuer, Subject = subject, UserName = userName, RoleOwner = issuer }; // Sign-in sets the owner to the directory host or the OIDC authority.
 
     private static string UserId(IEnumerable<Claim> claims) => claims.Single(c => c.Type == MilvaionClaimTypes.UserId).Value;
 
