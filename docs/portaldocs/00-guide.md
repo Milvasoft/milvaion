@@ -23,7 +23,7 @@ Welcome to the official Milvaion documentation. This documentation will help you
 | [Quick Start](02-quick-start.md) | Get running locally in under 10 minutes |
 | [Core Concepts](03-core-concepts.md) | Understand the architecture and key terms |
 | [Upgrading to 2.0](40-upgrading-to-v2.md) | What changes for a 1.6.x installation, upgrade order, license change, rollback |
-| [Upgrade Note: Safer Defaults](42-security-defaults-upgrade.md) | Defaults changed by the December 2026 security review and how to opt out |
+| [Upgrade Note: Safer Defaults](45-security-defaults-upgrade.md) | Defaults changed by the December 2026 security review and how to opt out |
 
 ### Developer Guide
 

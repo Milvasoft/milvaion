@@ -2,7 +2,7 @@
 id: security-defaults-upgrade
 title: "Upgrade Note: Safer Defaults"
 sidebar_label: "Upgrade Note: Safer Defaults"
-sidebar_position: 132
+sidebar_position: 135
 description: "Defaults that changed after the December 2026 security review, what each one can break in an existing installation, and the setting that restores the earlier behaviour."
 keywords: [milvaion upgrade, security defaults, http worker private networks, cors, metrics, sql worker read-only]
 ---
