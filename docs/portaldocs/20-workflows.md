@@ -631,8 +631,7 @@ Click **Add Step** in the toolbar (or press `Ctrl+K`) to open the node palette. 
 - **Delay** — waits for a number of seconds or until a date
 - **Wait for event** and **Approval** — wait for an event or for people
 - **Sub-workflow** and **For each** — run another workflow, once or for every item
-
-Agent nodes are not in the builder yet; add them through the API or MCP with the configuration in [Agent Nodes](#agent-nodes).
+- **Agent** — lets a model call jobs, workflows and MCP tools (see [Agent Nodes](#agent-nodes))
 
 The **+** beside a node's output opens the same palette and connects the new node to that output.
 
