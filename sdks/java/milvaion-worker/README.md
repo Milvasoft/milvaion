@@ -80,7 +80,7 @@ How the handler ends decides the outcome:
 | is cancelled from the dashboard | `Cancelled` |
 | is still running when the worker stops | The job goes back to the queue and runs again. |
 
-When a job is aborted, its thread is interrupted and the occurrence settles right away. Blocking calls such as `Thread.sleep` and most I/O react to the interrupt. CPU-bound loops should check `ctx.throwIfAborted()`.
+When a job is aborted, its thread is interrupted and the occurrence settles right away. Blocking calls such as `Thread.sleep` and most I/O react to the interrupt. CPU-bound loops should check `ctx.throwIfAborted()`. A handler that ignores both still ends as `TimedOut` (or `Cancelled`) on time: the worker stops waiting for it, logs a warning and leaves it running in the background, and ignores whatever it returns or throws later.
 
 ### Retry at a specific time
 
@@ -218,7 +218,7 @@ MilvaionWorker worker = new MilvaionWorker(new WorkerOptions()
 How it works:
 
 - **Registration.** `start()` registers the instance (`POST register`) and fails if the gateway refuses the key or the worker id, or cannot be reached within `startupTimeout`. Heartbeats go to `POST heartbeat` on the heartbeat interval. If the API forgets the worker, it registers again.
-- **Leasing.** The worker long-polls `POST lease` for as many jobs as it has free slots. A job type that has reached its own `maxParallelJobs` is left out of the request. While jobs run, their leases are renewed every third of the lease time. A job whose lease is lost (`409`) is delivered again by the API; the worker carries on.
+- **Leasing.** The worker long-polls `POST lease` for as many jobs as it has free slots. A job type that has reached its own `maxParallelJobs` is left out of the request. While jobs run, their leases are renewed every third of the lease time. A job whose lease is lost (`409`) is delivered again by the API; the worker carries on. If the gateway hands out a job that still runs on this instance (its lease expired while the API was away), the worker does not start it twice: the running attempt carries on under the new lease. If the renewal answer says another instance took a lease over, the worker cancels that run and sends nothing more for it; the new holder reports the outcome.
 - **Outcomes.** A finished job is acknowledged with `POST settle`. A failed attempt with retries left is settled as a retry with the backoff delay, and the API runs it again when it is due, so the job holds no slot of the worker meanwhile. When the retries are used up, or the failure is permanent, it is settled as a dead letter. Status updates and logs go to `POST status` and `POST logs`.
 - **Cancellation.** The worker long-polls `POST cancellations` with the occurrences it runs, instead of listening on Redis.
 - **Errors.** Requests that fail are retried with a delay. They do not stop the worker.
