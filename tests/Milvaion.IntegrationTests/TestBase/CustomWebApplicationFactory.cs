@@ -130,7 +130,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<IApiMarker>, IA
         try
         {
             Environment.SetEnvironmentVariable("IsTestEnv", "true");
-            Environment.SetEnvironmentVariable("ConnectionStrings__DefaultConnectionString", $"{GetConnectionString()};Pooling=false;");
+            Environment.SetEnvironmentVariable("ConnectionStrings__DefaultConnectionString", GetPooledConnectionString());
             Environment.SetEnvironmentVariable("MilvaionConfig__Redis__ConnectionString", GetRedisConnectionString());
             Environment.SetEnvironmentVariable("MilvaionConfig__RabbitMQ__Host", GetRabbitMqHost());
             Environment.SetEnvironmentVariable("MilvaionConfig__RabbitMQ__Port", GetRabbitMqPort().ToString());
@@ -261,6 +261,17 @@ public class CustomWebApplicationFactory : WebApplicationFactory<IApiMarker>, IA
     }
 
     /// <summary>
+    /// Connection string of the application and of the tests' own contexts.
+    /// </summary>
+    /// <remarks>
+    /// Pooled. Without a pool every command opened a new TCP connection, and Windows keeps each closed one in TIME_WAIT
+    /// for two minutes: a full run reached about 15 000 of them, the whole ephemeral port range, and connections then
+    /// failed with "Only one usage of each socket address". The cap keeps every pool of a container, including those
+    /// of hosts a test builds for itself, under Postgres's 100 connections; idle ones are closed after 15 seconds.
+    /// </remarks>
+    public string GetPooledConnectionString() => $"{GetConnectionString()};Maximum Pool Size=20;Connection Idle Lifetime=15";
+
+    /// <summary>
     /// Gets Redis connection string.
     /// </summary>
     public string GetRedisConnectionString() => UsesBrokers ? _redisContainer.GetConnectionString() : "127.0.0.1:1";
@@ -294,7 +305,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<IApiMarker>, IA
                                                                          {
                                                                              config.AddInMemoryCollection(new Dictionary<string, string>
                                                                              {
-                                                                                 ["ConnectionStrings:DefaultConnectionString"] = $"{GetConnectionString()};Pooling=false;",
+                                                                                 ["ConnectionStrings:DefaultConnectionString"] = GetPooledConnectionString(),
                                                                                  ["MilvaionConfig:Redis:ConnectionString"] = GetRedisConnectionString(),
                                                                                  ["MilvaionConfig:RabbitMQ:Host"] = GetRabbitMqHost(),
                                                                                  ["MilvaionConfig:RabbitMQ:Port"] = GetRabbitMqPort().ToString(),
