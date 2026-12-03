@@ -9895,34 +9895,16 @@
             The cost, or null when no call's cost is known: the database adds up nothing to zero.
             </summary>
         </member>
-        <member name="T:Milvaion.Application.Features.Ai.WorkflowTools.IWorkflowToolSwitch">
-            <summary>
-            Whether a workflow is offered as a tool. The workflow engine decides it from the workflow; until then none is.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Features.Ai.WorkflowTools.IWorkflowToolSwitch.IsExposed(Milvasoft.Milvaion.Sdk.Domain.Workflow)">
-            <summary>
-            Whether <paramref name="workflow"/> is a tool.
-            </summary>
-        </member>
-        <member name="T:Milvaion.Application.Features.Ai.WorkflowTools.NoWorkflowTools">
-            <summary>
-            Offers no workflow as a tool.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Application.Features.Ai.WorkflowTools.NoWorkflowTools.IsExposed(Milvasoft.Milvaion.Sdk.Domain.Workflow)">
-            <inheritdoc/>
-        </member>
         <member name="T:Milvaion.Application.Features.Ai.WorkflowTools.WorkflowToolCatalog">
             <summary>
-            The workflows of the current project that are tools: for the MCP server and the assistant. Calling one starts a run with
+            The workflows of the current project that are tools (<see cref="P:Milvasoft.Milvaion.Sdk.Domain.Workflow.ExposeAsTool"/>): for the MCP server and the assistant. Calling one starts a run with
             the arguments as its input, as the caller and through the normal trigger, so its input schema, permission and project
             apply.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Ai.WorkflowTools.WorkflowToolCatalog.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Milvaion.Application.Features.Ai.WorkflowTools.IWorkflowToolSwitch,MediatR.IMediator,Microsoft.AspNetCore.Http.IHttpContextAccessor,Milvaion.Application.Interfaces.IProjectContext)">
+        <member name="M:Milvaion.Application.Features.Ai.WorkflowTools.WorkflowToolCatalog.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,MediatR.IMediator,Microsoft.AspNetCore.Http.IHttpContextAccessor,Milvaion.Application.Interfaces.IProjectContext)">
             <summary>
-            The workflows of the current project that are tools: for the MCP server and the assistant. Calling one starts a run with
+            The workflows of the current project that are tools (<see cref="P:Milvasoft.Milvaion.Sdk.Domain.Workflow.ExposeAsTool"/>): for the MCP server and the assistant. Calling one starts a run with
             the arguments as its input, as the caller and through the normal trigger, so its input schema, permission and project
             apply.
             </summary>

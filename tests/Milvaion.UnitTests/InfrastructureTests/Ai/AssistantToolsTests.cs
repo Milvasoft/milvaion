@@ -31,7 +31,7 @@ public class AssistantToolsTests
                                                   .SelectMany(t => t.GetMethods().Where(m => m.GetCustomAttribute<McpServerToolAttribute>() != null))
                                                   .Select(m => McpServerTool.Create(m, _ => null));
 
-        var workflowTools = new Milvaion.Application.Features.Ai.WorkflowTools.WorkflowToolCatalog(Mock.Of<Milvaion.Application.Interfaces.IMilvaionDbContextAccessor>(), new Milvaion.Application.Features.Ai.WorkflowTools.NoWorkflowTools(), Mock.Of<MediatR.IMediator>(), services.GetRequiredService<IHttpContextAccessor>(), null);
+        var workflowTools = new Milvaion.Application.Features.Ai.WorkflowTools.WorkflowToolCatalog(Mock.Of<Milvaion.Application.Interfaces.IMilvaionDbContextAccessor>(), Mock.Of<MediatR.IMediator>(), services.GetRequiredService<IHttpContextAccessor>(), null);
 
         return new AssistantTools(serverTools, services, workflowTools, NullLogger<AssistantTools>.Instance);
     }

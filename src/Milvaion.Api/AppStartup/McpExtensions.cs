@@ -1,6 +1,5 @@
 ﻿using Milvaion.Api.Mcp;
 using Milvaion.Api.Services;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Milvaion.Application.Features.Ai.WorkflowTools;
 using Milvaion.Application.Interfaces.Ai;
 using ModelContextProtocol;
@@ -28,7 +27,6 @@ public static class McpExtensions
         services.AddScoped<McpPermissionGuard>();
         services.AddScoped<IAssistantTools, AssistantTools>();
         services.AddScoped<WorkflowToolCatalog>();
-        services.TryAddSingleton<IWorkflowToolSwitch, NoWorkflowTools>();
 
         services.AddMcpServer(options =>
         {
