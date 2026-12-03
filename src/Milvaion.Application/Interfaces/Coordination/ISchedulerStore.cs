@@ -103,6 +103,17 @@ public interface ISchedulerStore
     /// <returns>The latest outage, or null when none has been recorded (or the store is unavailable).</returns>
     Task<Milvaion.Application.Utils.Scheduling.DispatcherOutage> RecordDispatcherPollAsync(DateTime nowUtc, TimeSpan gapThreshold, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Records <paramref name="outage"/> as the latest dispatcher outage, and its end as the last poll, but only when the
+    /// store has no record of any dispatcher poll - it is empty, as after a restore, a flush or the loss of Redis.
+    /// </summary>
+    /// <remarks>
+    /// Startup recovery derives the outage from the database (the last occurrence it holds) when the coordination store
+    /// lost its own record, so runs that were due while the installation was down still follow each job's missed-run policy.
+    /// </remarks>
+    /// <returns>True when the outage was recorded; false when a poll was already recorded (or the store is unavailable).</returns>
+    Task<bool> SeedDispatcherOutageAsync(Milvaion.Application.Utils.Scheduling.DispatcherOutage outage, CancellationToken cancellationToken = default);
+
     // ============ JOB CACHING METHODS ============
 
     /// <summary>

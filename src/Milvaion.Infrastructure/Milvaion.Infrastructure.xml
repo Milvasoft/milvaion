@@ -515,7 +515,7 @@
             </summary>
             <returns>False when Redis did not take the change, in which case the job must not be published.</returns>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.PerformStartupRecoveryAsync(System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.DeriveOutageForLostScheduleAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Threading.CancellationToken)">
              <summary>
              Performs startup recovery (zombie detection and Redis repopulation).
              Uses distributed lock to ensure only one instance performs recovery at a time (multi-instance safe).
@@ -527,6 +527,11 @@
              Occurrences are deliberately left alone. Workers are separate processes, so an API restart says
              nothing about the jobs they are running; ZombieOccurrenceDetectorService judges those by heartbeat.
              </summary>
+             <summary>
+             When the schedule store has no record of any dispatcher poll, records the outage that the database shows: from the
+             newest occurrence it holds (the last time anything was dispatched) until now.
+             </summary>
+             <returns>The recorded outage, or null when the store still had its own record or nothing was missed.</returns>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.WaitForDatabaseReadyAsync(System.Threading.CancellationToken)">
             <summary>
@@ -2039,7 +2044,7 @@
              column that cannot be current.
              </remarks>
         </member>
-        <member name="M:Milvaion.Infrastructure.Scheduling.StartupScheduleResolver.Resolve(System.String,System.DateTime,System.Nullable{System.DateTime},System.Nullable{System.DateTime},System.DateTime,System.String)">
+        <member name="M:Milvaion.Infrastructure.Scheduling.StartupScheduleResolver.Resolve(System.String,System.DateTime,System.Nullable{System.DateTime},System.Nullable{System.DateTime},System.DateTime,System.String,Milvaion.Application.Utils.Scheduling.DispatcherOutage)">
             <summary>
             Returns the time recovery should write, or null to leave the schedule untouched.
             </summary>
@@ -2049,6 +2054,11 @@
             <param name="existingScheduleTime">Current sorted set score, or null when absent.</param>
             <param name="now">Current time, UTC.</param>
             <param name="timeZoneId">IANA zone the cron expression is evaluated in; null or empty means UTC.</param>
+            <param name="lostScheduleOutage">
+            Set when the schedule store lost its state (empty after a restore) and recovery derived the outage from the
+            database. A recurring job then gets the first run after the outage began, when that run is already a misfire,
+            so the dispatcher meets it as a missed run and applies the job's missed-run policy.
+            </param>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.AccountManager">
             <summary>
@@ -4372,6 +4382,9 @@
         <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.RecordDispatcherPollAsync(System.DateTime,System.TimeSpan,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.SeedDispatcherOutageAsync(Milvaion.Application.Utils.Scheduling.DispatcherOutage,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresSchedulerStore.CacheJobDetailsAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Nullable{System.TimeSpan},System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
@@ -5311,6 +5324,14 @@
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Redis.RedisSchedulerService.RecordDispatcherPollAsync(System.DateTime,System.TimeSpan,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Redis.RedisSchedulerService._seedOutageScript">
+            <summary>
+            Writes the outage and the last poll only when no poll was ever recorded.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Redis.RedisSchedulerService.SeedDispatcherOutageAsync(Milvaion.Application.Utils.Scheduling.DispatcherOutage,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Redis.RedisSchedulerService.GetUnixTimestamp(System.DateTime)">

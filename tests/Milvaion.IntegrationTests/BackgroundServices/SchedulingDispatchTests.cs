@@ -27,7 +27,7 @@ public class SchedulingDispatchTests(ServicesWebApplicationFactory factory, ITes
 {
     private const string _everyMinute = "0 * * * * *";
 
-    private JobDispatcherService CreateDispatcher() => new(
+    private JobDispatcherService CreateDispatcher(bool startupRecovery = false) => new(
             _serviceProvider,
             _serviceProvider.GetRequiredService<ISchedulerStore>(),
             _serviceProvider.GetRequiredService<ILockService>(),
@@ -41,7 +41,7 @@ public class SchedulingDispatchTests(ServicesWebApplicationFactory factory, ITes
                 PollingIntervalSeconds = 1,
                 BatchSize = 100,
                 LockTtlSeconds = 30,
-                EnableStartupRecovery = false
+                EnableStartupRecovery = startupRecovery
             }),
             _serviceProvider.GetRequiredService<IDispatcherControlService>(),
             _serviceProvider.GetRequiredService<ILoggerFactory>(),
@@ -259,6 +259,61 @@ public class SchedulingDispatchTests(ServicesWebApplicationFactory factory, ITes
                                               .CountAsync();
 
         catchUpRuns.Should().Be(1, "RunOnce runs a single catch-up for all the missed runs");
+    }
+
+    [Fact]
+    public async Task StartupRecovery_ShouldCatchUpMissedRuns_WhenTheScheduleStoreIsEmptyAfterARestore()
+    {
+        await InitializeAsync();
+
+        // A restore: the database has the job and its history, the schedule store has nothing - no schedule for the
+        // job and no record of dispatcher polls, so no record of the outage either.
+        var now = DateTime.UtcNow;
+
+        var job = new ScheduledJob
+        {
+            Id = Guid.CreateVersion7(),
+            DisplayName = $"Restored {Guid.NewGuid():N}",
+            JobNameInWorker = "TestJob",
+            JobData = "{}",
+            ExecuteAt = now.AddDays(-30),
+            CronExpression = _everyMinute,
+            IsActive = true,
+            RoutingPattern = "worker.*",
+            ConcurrentExecutionPolicy = ConcurrentExecutionPolicy.Queue,
+            MissedRunPolicy = MissedRunPolicy.RunOnce,
+            CreationDate = now.AddDays(-30),
+            CreatorUserName = "TestUser"
+        };
+
+        var dbContext = GetDbContext();
+        await dbContext.ScheduledJobs.AddAsync(job);
+        await dbContext.SaveChangesAsync();
+
+        // The last run before the installation went down, ten minutes ago.
+        var lastRun = await SeedJobOccurrenceAsync(job.Id, status: JobOccurrenceStatus.Completed, createdAt: now.AddMinutes(-10));
+
+        var store = _serviceProvider.GetRequiredService<ISchedulerStore>();
+        await store.RemoveFromScheduledSetBulkAsync([job.Id]);
+
+        var dispatcher = CreateDispatcher(startupRecovery: true);
+        await dispatcher.StartAsync(CancellationToken.None);
+
+        var occurrences = await WaitForOccurrencesAsync(job.Id, atLeast: 2);
+
+        await dispatcher.StopAsync(CancellationToken.None);
+
+        var newIds = occurrences.Where(o => o.Id != lastRun.Id).Select(o => o.Id).ToList();
+
+        var catchUps = await GetDbContext().JobOccurrenceLogs.AsNoTracking()
+                                           .Where(l => newIds.Contains(l.OccurrenceId) && l.Category == "Scheduler" && l.Message.StartsWith("Catch-up run"))
+                                           .ToListAsync();
+
+        catchUps.Should().ContainSingle("the runs due while the installation was down follow the RunOnce policy");
+        catchUps[0].Message.Should().Contain("missed while the scheduler was down");
+
+        var next = await store.GetScheduledTimeAsync(job.Id);
+        next.Should().BeAfter(now, "after the catch-up the job is back on its regular schedule");
     }
 
     [Fact]
