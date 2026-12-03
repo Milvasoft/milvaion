@@ -369,6 +369,16 @@
         <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.ExecuteWithMemoryTrackingAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.CheckScheduleLostAsync(System.Threading.CancellationToken)">
+            <summary>
+            Rebuilds the schedule when the store lost it while the API kept running.
+            </summary>
+            <remarks>
+            Startup recovery is the only other place the schedule is built from the database. Without this check a Redis that
+            was flushed, or restarted without persistence, left every job unscheduled until the next API restart: one-time
+            jobs never ran and recurring jobs stopped. Found by the failure-injection suite.
+            </remarks>
+        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.WaitAsync(System.TimeSpan,System.Threading.CancellationToken)">
             <returns>False when the dispatcher is stopping.</returns>
         </member>
@@ -5318,6 +5328,9 @@
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Redis.RedisSchedulerService.RecordDispatcherPollAsync(System.DateTime,System.TimeSpan,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Redis.RedisSchedulerService.TryMarkScheduleLoadedAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Redis.RedisSchedulerService.GetUnixTimestamp(System.DateTime)">

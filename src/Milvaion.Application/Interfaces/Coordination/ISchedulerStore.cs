@@ -264,4 +264,16 @@ public interface ISchedulerStore
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>Number of entries removed.</returns>
     Task<long> RemoveRunningJobsAsync(IEnumerable<Guid> jobIds, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sets the marker that says the schedule has been loaded from the database, unless it is set already.
+    /// </summary>
+    /// <remarks>
+    /// The dispatcher sets it after it rebuilt the schedule and checks it while it runs. A store that comes back without
+    /// it has lost its data (a Redis that was flushed, or replaced by an empty one), and with it the schedule: no job would
+    /// fire again until an API restart. Only the caller that finds the marker missing gets true, so one instance rebuilds.
+    /// A store that keeps the schedule in the application's own database cannot lose it on its own and keeps the default.
+    /// </remarks>
+    /// <returns>True when the marker was missing.</returns>
+    Task<bool> TryMarkScheduleLoadedAsync(CancellationToken cancellationToken = default) => Task.FromResult(false);
 }

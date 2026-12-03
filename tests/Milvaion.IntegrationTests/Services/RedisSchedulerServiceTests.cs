@@ -17,6 +17,23 @@ namespace Milvaion.IntegrationTests.Services;
 public class RedisSchedulerServiceTests(ServicesWebApplicationFactory factory, ITestOutputHelper output) : RedisServiceTestBase(factory, output)
 {
     [Fact]
+    public async Task TryMarkScheduleLoadedAsync_ShouldReportTheMarkerMissingOnlyOnce_AndAgainAfterAFlush()
+    {
+        // The dispatcher rebuilds the schedule when this returns true: a flushed Redis has lost it.
+        await InitializeAsync();
+        await FlushRedisAsync();
+
+        var schedulerService = GetRedisSchedulerService();
+
+        (await schedulerService.TryMarkScheduleLoadedAsync()).Should().BeTrue("the marker is missing in an empty store");
+        (await schedulerService.TryMarkScheduleLoadedAsync()).Should().BeFalse("only one caller rebuilds");
+
+        await FlushRedisAsync();
+
+        (await schedulerService.TryMarkScheduleLoadedAsync()).Should().BeTrue("a flush loses the schedule and its marker");
+    }
+
+    [Fact]
     public async Task AddToScheduledSetAsync_ShouldAddJobToZSet()
     {
         // Arrange

@@ -150,6 +150,8 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                 else
                     _isRunning = true;
 
+                await CheckScheduleLostAsync(stoppingToken);
+
                 await DispatchDueJobsAsync(stoppingToken);
 
                 // Independent of the dispatch above: a cycle with no due jobs must still retry earlier publish failures.
@@ -206,6 +208,32 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         }
 
         _logger.Information("Job dispatcher polling stopped.");
+    }
+
+    private DateTime _nextScheduleCheckUtc = DateTime.MinValue;
+    private static readonly TimeSpan _scheduleCheckInterval = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// Rebuilds the schedule when the store lost it while the API kept running.
+    /// </summary>
+    /// <remarks>
+    /// Startup recovery is the only other place the schedule is built from the database. Without this check a Redis that
+    /// was flushed, or restarted without persistence, left every job unscheduled until the next API restart: one-time
+    /// jobs never ran and recurring jobs stopped. Found by the failure-injection suite.
+    /// </remarks>
+    private async Task CheckScheduleLostAsync(CancellationToken cancellationToken)
+    {
+        if (!_options.EnableStartupRecovery || DateTime.UtcNow < _nextScheduleCheckUtc)
+            return;
+
+        _nextScheduleCheckUtc = DateTime.UtcNow + _scheduleCheckInterval;
+
+        if (!await _redisScheduler.TryMarkScheduleLoadedAsync(cancellationToken))
+            return;
+
+        _logger.Warning("The schedule store has lost its data (its loaded marker is gone). Rebuilding the schedule from the database.");
+
+        await PerformStartupRecoveryAsync(cancellationToken);
     }
 
     /// <returns>False when the dispatcher is stopping.</returns>
@@ -1405,6 +1433,9 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             }
 
             _logger.Information("Startup recovery completed. Schedule: {Added} added, {Kept} already scheduled. Cache: {Cached} warmed. Total active jobs: {Total}.", addedCount, keptCount, cachedCount, activeJobs.Count);
+
+            // From now on a store that comes back without this marker has lost the schedule; see CheckScheduleLostAsync.
+            await _redisScheduler.TryMarkScheduleLoadedAsync(cancellationToken);
         }
         finally
         {
