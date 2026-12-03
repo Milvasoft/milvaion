@@ -72,14 +72,16 @@ public class JobExecutor(ILoggerFactory loggerFactory)
         {
             // Setup timeout if configured (executionTimeoutSeconds > 0)
             if (timeoutSeconds > 0)
-            {
                 timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds));
-                linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
-                executionToken = linkedCts.Token;
 
-                // Reconfigure context with timeout-aware cancellation token
-                context.ReconfigureTimeout(executedJobConsumerConfig, executionToken);
-            }
+            // The body's token has a source of its own, so a run that stops waiting for its body can cancel that token itself.
+            linkedCts = timeoutCts != null
+                ? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token)
+                : CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            executionToken = linkedCts.Token;
+
+            // Reconfigure context with timeout-aware cancellation token
+            context.ReconfigureTimeout(executedJobConsumerConfig, executionToken);
 
             // Start periodic heartbeat task if outbox service is available and interval is configured
             if (outboxService != null && jobHeartbeatIntervalSeconds > 0)
@@ -103,6 +105,17 @@ public class JobExecutor(ILoggerFactory loggerFactory)
             }
             catch (OperationCanceledException) when (!execution.IsCompleted)
             {
+                // The wait can end inside the Cancel call that stops it, before that call reaches the body's token, and the run
+                // then disposes the sources linking them. Cancel the body's token here, so the body is always told to stop.
+                try
+                {
+                    linkedCts.Cancel();
+                }
+                catch (AggregateException ex)
+                {
+                    _logger.Warning(ex, "A cancellation callback of job {JobName} (OccurrenceId: {OccurrenceId}) failed", scheduledJob.JobNameInWorker, correlationId);
+                }
+
                 // Abandoned: it may still finish or fail later, and nothing waits for it.
                 _ = execution.ContinueWith(t => _logger.Warning(t.Exception, "Job {JobName} (OccurrenceId: {OccurrenceId}) failed after it was abandoned", scheduledJob.JobNameInWorker, correlationId),
                                            CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
