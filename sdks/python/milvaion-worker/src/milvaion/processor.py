@@ -6,6 +6,7 @@ import inspect
 import json
 import logging
 import re
+import threading
 import time
 from collections.abc import Awaitable, Callable, Coroutine
 from dataclasses import dataclass, field
@@ -255,13 +256,33 @@ class Processor:
         )
 
         handler = registered.handler
+        # Set once the run stopped waiting for the body; whatever the body returns or raises later is only logged.
+        abandoned = threading.Event()
+        thread_done = threading.Event()
+        job_name = run.job["jobNameInWorker"]
+        is_async = inspect.iscoroutinefunction(handler)
 
         # Async handlers are cancelled when the job is aborted; synchronous ones run in a thread that
         # cannot be stopped, so the job settles right away and the thread finishes in the background.
-        if inspect.iscoroutinefunction(handler):
+        if is_async:
             task = loop.create_task(handler(context))
         else:
-            task = loop.create_task(asyncio.to_thread(handler, context))
+            def call_in_thread() -> Any:
+                try:
+                    result = handler(context)
+                except BaseException as error:
+                    if abandoned.is_set():
+                        self._log_late(run, job_name, None, error)
+                    raise
+                finally:
+                    thread_done.set()
+
+                if abandoned.is_set():
+                    self._log_late(run, job_name, result, None)
+
+                return result
+
+            task = loop.create_task(asyncio.to_thread(call_in_thread))
 
         abort_waiter = loop.create_task(aborted.wait())
 
@@ -279,10 +300,24 @@ class Processor:
 
                 return _Outcome(error=error)
 
+            # Stop waiting for the body. asyncio.wait never awaits the task itself, so a body that swallows
+            # CancelledError (or a thread that ignores the abort) cannot hold the run open.
+            abandoned.set()
             task.cancel()
 
             with contextlib.suppress(BaseException):
                 await asyncio.wait({task}, timeout=0)
+
+            # A thread cannot be stopped, and cancelling its task does not wait for it.
+            still_running = not task.done() if is_async else not thread_done.is_set()
+
+            if still_running:
+                self.logger.warning("Job %s (occurrence %s) did not stop after it was aborted (%s). Abandoning it; whatever it returns "
+                                    "or raises later is ignored.", run.job["id"], run.occurrence_id,
+                                    (abort.reason or AbortReason.CANCELLED).value)
+
+                if not task.done():
+                    task.add_done_callback(lambda finished: self._log_late_task(run, job_name, finished))
 
             return _Outcome(abort=abort.reason or AbortReason.CANCELLED, abort_message=abort.message)
         finally:
@@ -296,6 +331,28 @@ class Processor:
 
             if task.done() and not task.cancelled():
                 task.exception()  # mark retrieved
+
+    def _log_late_task(self, run: _JobRun, job_name: str, task: asyncio.Task[Any]) -> None:
+        """Done callback of an abandoned async body."""
+        if task.cancelled():
+            self.logger.debug("Abandoned job %s (occurrence %s) stopped after all.", run.job["id"], run.occurrence_id)
+            return
+
+        error = task.exception()  # also marks it retrieved
+        self._log_late(run, job_name, None if error is not None else task.result(), error)
+
+    def _log_late(self, run: _JobRun, job_name: str, result: Any, error: BaseException | None) -> None:
+        """Logs what an abandoned body returned or raised after its run had already been reported. Called from handler threads too."""
+        if error is not None:
+            if isinstance(error, (asyncio.CancelledError, JobAborted)):
+                self.logger.debug("Abandoned job %s (occurrence %s) stopped after all.", run.job["id"], run.occurrence_id)
+            else:
+                self.logger.warning("Abandoned job %s (occurrence %s) raised after its run had ended; ignored: %s",
+                                    run.job["id"], run.occurrence_id, format_error(error))
+            return
+
+        self.logger.warning("Abandoned job %s (occurrence %s) returned after its run had ended; ignored: %s",
+                            run.job["id"], run.occurrence_id, serialize_result(result, job_name))
 
     async def _job_heartbeats(self, run: _JobRun) -> None:
         while True:
