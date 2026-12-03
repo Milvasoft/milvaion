@@ -449,8 +449,8 @@ Failed with retry-after → Delayed (until the requested time) → Running
 |--------|---------|
 | `Pending` | Run created, engine has not processed it yet. A run triggered for later stays here until its scheduled time. |
 | `Running` | At least one step is active |
-| `Completed` | All steps completed successfully |
-| `PartiallyCompleted` | Some steps were skipped, or some failed while at least one succeeded (Continue on Failure) |
+| `Completed` | Every step that ran completed. Steps on branches that were not taken are skipped and do not change this. |
+| `PartiallyCompleted` | A step failed while at least one succeeded (Continue on Failure), a failure was handled by an `error` edge, or steps were skipped because a step they depend on failed |
 | `Failed` | A step failed with Stop on First Failure; or, with Continue on Failure, steps failed and none succeeded; or the remaining steps can never run |
 | `Cancelled` | Run was cancelled manually or due to a timeout, or the run whose step started it ended |
 

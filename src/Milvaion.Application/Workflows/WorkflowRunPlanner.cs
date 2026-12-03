@@ -58,6 +58,12 @@ public sealed class WorkflowRunPlan
     public Dictionary<Guid, string> Skipped { get; } = [];
 
     /// <summary>
+    /// Steps and nodes that are skipped because a step they depend on failed. A step on a branch that was not taken is
+    /// skipped too, but is not here.
+    /// </summary>
+    public HashSet<Guid> SkippedByFailure { get; } = [];
+
+    /// <summary>
     /// Failed steps (Task, SubWorkflow, ForEach, Agent) whose <c>error</c> port is connected.
     /// </summary>
     public HashSet<Guid> HandledFailures { get; } = [];
@@ -173,6 +179,9 @@ public sealed class WorkflowRunPlanner
 
             if (outcome?.Status == WorkflowStepStatus.Failed && planner.HasErrorEdge(step.Id))
                 planner._plan.HandledFailures.Add(step.Id);
+
+            if (outcome is { Status: WorkflowStepStatus.Skipped, Blocked: true })
+                planner._plan.SkippedByFailure.Add(step.Id);
         }
 
         return planner._plan;

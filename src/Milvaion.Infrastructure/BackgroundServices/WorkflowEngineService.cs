@@ -1004,10 +1004,12 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         if (allTasksComplete && allVirtualNodesComplete)
         {
             var hasFailures = failedOccs.Count > 0 || nodeErrors.Count > 0;
-            var hasSkipped = run.StepOccurrences.Any(o => o.StepStatus == WorkflowStepStatus.Skipped);
+            // A failure an error edge handled, or steps skipped because of a failure, make the run partial. A step on a branch
+            // that was not taken is the normal course of the run.
+            var hasSkipped = plan.SkippedByFailure.Count > 0 || plan.HandledFailures.Count > 0;
             var hasCompleted = run.StepOccurrences.Any(o => o.StepStatus == WorkflowStepStatus.Completed);
 
-            // Failures with no completions → Failed; failures alongside completions/skips → PartiallyCompleted
+            // Failures with no completions → Failed; failures alongside completions, or steps skipped because of a failure → PartiallyCompleted
             run.Status = hasFailures && !hasCompleted
                 ? WorkflowStatus.Failed
                 : hasFailures || hasSkipped

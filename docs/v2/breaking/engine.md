@@ -66,6 +66,10 @@ What changes for upgraded workflows:
 - They end with the run that started them: cancelling a run, or its failing or timing out, cancels the runs its steps started.
 - Runs can be nested 5 deep.
 
+## Run outcome
+
+- A run whose skipped steps were all on branches that were not taken (a Condition, a Switch, a port of a waiting node) ends `Completed`. It ended `PartiallyCompleted` before. `PartiallyCompleted` now means that a step failed while another succeeded, that an `error` edge handled a failure, or that steps were skipped because a step they depend on failed.
+
 ## Failed nodes
 
 - A node whose failure ends the run (Stop on First Failure) is recorded as `Failed`, with its port `error`, its error, its result and its times. Before, a node that failed in the pass that ended the run was recorded as `Skipped`, without port, error or times.

@@ -23212,6 +23212,12 @@
             Pending Task steps that will never start, with the reason.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowRunPlan.SkippedByFailure">
+            <summary>
+            Steps and nodes that are skipped because a step they depend on failed. A step on a branch that was not taken is
+            skipped too, but is not here.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Workflows.WorkflowRunPlan.HandledFailures">
             <summary>
             Failed steps (Task, SubWorkflow, ForEach, Agent) whose <c>error</c> port is connected.
