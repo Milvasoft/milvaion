@@ -1,0 +1,58 @@
+{
+  "title": "助手",
+  "open": "打开助手",
+  "newConversation": "新建对话",
+  "conversations": "对话",
+  "noConversations": "此项目中没有对话。",
+  "deleteConversation": "删除 {{title}}",
+  "intro": "你可以询问此项目的任务、执行记录、日志和工作流。你输入的内容以及助手查询的数据会发送到你选择的 AI 连接。任何会更改内容的操作都会先向你展示。",
+  "starts": {
+    "draftJob": {
+      "label": "起草任务",
+      "text": "创建一个任务，用于"
+    },
+    "draftWorkflow": {
+      "label": "起草工作流",
+      "text": "创建一个工作流，用于"
+    },
+    "failedToday": {
+      "label": "今天有什么失败了？",
+      "text": "今天有哪些任务失败了？原因是什么？"
+    }
+  },
+  "working": "处理中…",
+  "stopped": "已停止。",
+  "noConnection": "此项目没有已启用的 AI 连接。",
+  "connection": "AI 连接",
+  "placeholder": "输入消息",
+  "message": "消息",
+  "send": "发送",
+  "doneNotes": {
+    "maxTokens": "回答因达到 token 上限而被截断。",
+    "turns": "助手已达到步骤上限。发送消息让它继续。"
+  },
+  "toolStatus": {
+    "queued": "<b>{{tool}}</b>：排队中",
+    "waitsForYou": "<b>{{tool}}</b>：等待你确认",
+    "running": "<b>{{tool}}</b>：运行中",
+    "done": "<b>{{tool}}</b>：已完成",
+    "failed": "<b>{{tool}}</b>：失败",
+    "refused": "<b>{{tool}}</b>：已拒绝",
+    "notRun": "<b>{{tool}}</b>：未运行"
+  },
+  "confirm": {
+    "label": "确认 {{tool}}",
+    "title": "助手想要运行 <b>{{tool}}</b>",
+    "noChanges": "这不会更改任何内容。",
+    "arguments": "完整参数",
+    "warning": "将以你的权限、按此内容原样运行一次。该请求可能来自任务或日志中的文本，请仔细检查。",
+    "refuse": "拒绝",
+    "run": "运行"
+  },
+  "errors": {
+    "notAllowed": "你无权使用助手。",
+    "failed": "助手出错了。",
+    "openFailed": "无法打开对话。",
+    "deleteFailed": "无法删除对话。"
+  }
+}

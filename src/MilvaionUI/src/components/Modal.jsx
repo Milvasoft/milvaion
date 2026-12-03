@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
 import './Modal.css'
 
@@ -10,8 +11,8 @@ function Modal({
   title, 
   message, 
   type = 'info',
-  confirmText = 'OK',
-  cancelText = 'Cancel',
+  confirmText,
+  cancelText,
   showCancel = false,
   className = '', // Add className prop
   /**
@@ -27,6 +28,8 @@ function Modal({
    */
   extraAction = null
 }) {
+  const { t } = useTranslation('components')
+
   useEffect(() => {
     const handleEscape = (e) => {
       if (e.key === 'Escape' && isOpen) {
@@ -95,7 +98,7 @@ function Modal({
         <div className="modal-footer">
           {showCancel && (
             <button className="modal-btn modal-btn-cancel" onClick={onClose}>
-              {cancelText}
+              {cancelText ?? t('common:actions.cancel')}
             </button>
           )}
           {extraAction && (
@@ -114,7 +117,7 @@ function Modal({
             className={`modal-btn modal-btn-confirm modal-btn-${type}`}
             onClick={handleConfirm}
           >
-            {confirmText}
+            {confirmText ?? t('modal.ok')}
           </button>
         </div>
       </div>

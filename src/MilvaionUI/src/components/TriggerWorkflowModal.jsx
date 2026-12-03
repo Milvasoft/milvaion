@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
 import DateTimePicker from './DateTimePicker'
 import workerService from '../services/workerService'
@@ -38,10 +39,11 @@ function generateExampleFromSchema(schema) {
 }
 
 function SchemaViewer({ schema, onGenerate }) {
+  const { t } = useTranslation('components')
   const [expanded, setExpanded] = useState(false)
   let parsed = schema
   if (typeof schema === 'string') {
-    try { parsed = JSON.parse(schema) } catch { return <div className="twm-schema-error">Invalid schema</div> }
+    try { parsed = JSON.parse(schema) } catch { return <div className="twm-schema-error">{t('triggerWorkflow.invalidSchema')}</div> }
   }
   if (!parsed?.properties) return null
   const required = parsed.required || []
@@ -49,9 +51,9 @@ function SchemaViewer({ schema, onGenerate }) {
     <div className="twm-schema">
       <div className="twm-schema-header">
         <Icon name="schema" size={14} />
-        <span>Expected Schema</span>
-        <button type="button" className="twm-schema-gen-btn" onClick={onGenerate} title="Fill textarea with example JSON">
-          <Icon name="auto_fix_high" size={14} /> Generate Example
+        <span>{t('triggerWorkflow.expectedSchema')}</span>
+        <button type="button" className="twm-schema-gen-btn" onClick={onGenerate} title={t('triggerWorkflow.generateExampleTitle')}>
+          <Icon name="auto_fix_high" size={14} /> {t('triggerWorkflow.generateExample')}
         </button>
       </div>
       <div className="twm-schema-props">
@@ -59,14 +61,14 @@ function SchemaViewer({ schema, onGenerate }) {
           <div key={key} className="twm-schema-prop">
             <span className="twm-prop-name">{key}</span>
             <span className={`twm-prop-type twm-type-${prop.type}`}>{prop.type}</span>
-            {required.includes(key) && <span className="twm-prop-required">required</span>}
+            {required.includes(key) && <span className="twm-prop-required">{t('triggerWorkflow.required')}</span>}
             {prop.enum && <span className="twm-prop-enum">enum: {prop.enum.join(' | ')}</span>}
             {prop.description && <span className="twm-prop-desc">{prop.description}</span>}
           </div>
         ))}
       </div>
       <button type="button" className="twm-schema-toggle" onClick={() => setExpanded(p => !p)}>
-        {expanded ? 'Hide Raw Schema' : 'Show Raw Schema'}
+        {expanded ? t('triggerWorkflow.hideRawSchema') : t('triggerWorkflow.showRawSchema')}
       </button>
       {expanded && <pre className="twm-schema-raw">{JSON.stringify(parsed, null, 2)}</pre>}
     </div>
@@ -89,6 +91,7 @@ SchemaViewer.propTypes = {
  *   onSuccess  – called with (runId, executeAt) after successful trigger; executeAt is null for a run that starts now
  */
 export default function TriggerWorkflowModal({ workflowId, workflow: workflowProp, onClose, onSuccess }) {
+  const { t } = useTranslation('components')
   const [reason, setReason] = useState('')
   const [executeAt, setExecuteAt] = useState('')
   const [timeError, setTimeError] = useState(null)
@@ -143,13 +146,13 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
       const parsed = JSON.parse(value)
 
       if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        setStepErrors(prev => ({ ...prev, [stepId]: 'Must be a JSON object' }))
+        setStepErrors(prev => ({ ...prev, [stepId]: t('triggerWorkflow.mustBeObject') }))
         return
       }
 
       setStepErrors(prev => { const n = { ...prev }; delete n[stepId]; return n })
     } catch {
-      setStepErrors(prev => ({ ...prev, [stepId]: 'Invalid JSON' }))
+      setStepErrors(prev => ({ ...prev, [stepId]: t('triggerWorkflow.invalidJson') }))
     }
   }
 
@@ -169,7 +172,7 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
     const executeAtIso = localDateTimeInputToIso(executeAt)
 
     if (executeAtIso && new Date(executeAtIso) <= new Date()) {
-      setTimeError('Pick a time in the future, or clear it to run now.')
+      setTimeError(t('triggerWorkflow.timeInPast'))
       return
     }
 
@@ -185,7 +188,7 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
       const result = await workflowService.trigger(workflow.id, reason || 'Manual trigger', stepJobData, executeAtIso, input?.value)
 
       if (!result?.isSuccess) {
-        onClose(result?.message || 'Failed to trigger workflow')
+        onClose(result?.message || t('triggerWorkflow.failed'))
         return
       }
 
@@ -196,7 +199,7 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
       runId = typeof result.data === 'string' ? result.data : result.data?.id
     } catch (err) {
       console.error('Workflow trigger failed:', err)
-      onClose(err.isValidationError ? err.message : 'Failed to trigger workflow')
+      onClose(err.isValidationError ? err.message : t('triggerWorkflow.failed'))
       return
     } finally {
       setLoading(false)
@@ -217,7 +220,7 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
       onSuccess(runId, executeAtIso)
     } catch (err) {
       console.error('Workflow was triggered, but the page failed to handle the result:', err)
-      onClose('The workflow was triggered, but this page could not show the result. Check the runs list.')
+      onClose(t('triggerWorkflow.resultFailed'))
     }
   }
 
@@ -227,7 +230,7 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
 
         {/* Header */}
         <div className="modal-header">
-          <h2><Icon name="play_arrow" size={22} /> Run Workflow</h2>
+          <h2><Icon name="play_arrow" size={22} /> {t('triggerWorkflow.title')}</h2>
           <button className="modal-close-btn" onClick={() => !loading && onClose()} disabled={loading}>
             <Icon name="close" size={20} />
           </button>
@@ -236,14 +239,14 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
         {/* Body */}
         <div className="modal-body twm-body">
           {fetchLoading ? (
-            <div className="twm-fetch-loading"><Icon name="hourglass_empty" size={20} /> Loading...</div>
+            <div className="twm-fetch-loading"><Icon name="hourglass_empty" size={20} /> {t('common:state.loading')}</div>
           ) : (<>
           <div className="twm-field">
-            <label className="twm-label">Trigger Reason</label>
+            <label className="twm-label">{t('triggerWorkflow.reason')}</label>
             <input
               type="text"
               className="form-input"
-              placeholder="Manual trigger"
+              placeholder={t('triggerWorkflow.reasonPlaceholder')}
               value={reason}
               onChange={e => setReason(e.target.value)}
               disabled={loading}
@@ -251,25 +254,25 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
           </div>
 
           <div className="twm-field">
-            <label className="twm-label" htmlFor="twm-execute-at">Run At</label>
+            <label className="twm-label" htmlFor="twm-execute-at">{t('triggerWorkflow.runAt')}</label>
             <DateTimePicker
               id="twm-execute-at"
               value={executeAt}
               onChange={e => { setExecuteAt(e.target.value); setTimeError(null) }}
               min={toLocalDateTimeInput(new Date())}
-              placeholder="Now"
+              placeholder={t('dateTime.now')}
               disabled={loading}
             />
             <span className="twm-hint twm-hint--below">
-              Leave empty to run now. Your local time ({Intl.DateTimeFormat().resolvedOptions().timeZone}).
+              {t('triggerWorkflow.runAtHint', { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })}
             </span>
             {timeError && <span className="twm-error">{timeError}</span>}
           </div>
 
           <div className="twm-field">
             <label className="twm-label">
-              <Icon name="input" size={15} /> Input
-              <span className="twm-hint">{workflow?.inputSchema ? 'Checked against the input schema of the workflow' : 'Expressions read it as input'}</span>
+              <Icon name="input" size={15} /> {t('triggerWorkflow.input')}
+              <span className="twm-hint">{workflow?.inputSchema ? t('triggerWorkflow.inputChecked') : t('triggerWorkflow.inputHint')}</span>
             </label>
             {workflow && <RunInputForm schema={workflow.inputSchema ?? null} onChange={setInput} disabled={loading} />}
           </div>
@@ -279,8 +282,8 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
             <div className="twm-steps">
               <label className="twm-label twm-steps-label">
                 <Icon name="data_object" size={15} />
-                Step Job Data
-                <span className="twm-hint">Leave empty to use each step&apos;s default job data</span>
+                {t('triggerWorkflow.stepJobData')}
+                <span className="twm-hint">{t('triggerWorkflow.stepJobDataHint')}</span>
               </label>
 
               {taskSteps.map(step => {
@@ -327,17 +330,17 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
 
         {/* Footer */}
         <div className="modal-footer">
-          <button className="wfd-btn" onClick={() => onClose()} disabled={loading}>Cancel</button>
+          <button className="wfd-btn" onClick={() => onClose()} disabled={loading}>{t('common:actions.cancel')}</button>
           <button
             className="wfd-btn wfd-btn-primary"
             onClick={handleSubmit}
             disabled={loading || hasErrors}
           >
             {loading
-              ? <><Icon name="hourglass_empty" size={16} /> {executeAt ? 'Scheduling...' : 'Triggering...'}</>
+              ? <><Icon name="hourglass_empty" size={16} /> {executeAt ? t('triggerWorkflow.scheduling') : t('triggerWorkflow.triggering')}</>
               : executeAt
-                ? <><Icon name="schedule" size={16} /> Schedule</>
-                : <><Icon name="play_arrow" size={16} /> Run</>}
+                ? <><Icon name="schedule" size={16} /> {t('triggerWorkflow.schedule')}</>
+                : <><Icon name="play_arrow" size={16} /> {t('common:actions.run')}</>}
           </button>
         </div>
       </div>

@@ -1,0 +1,335 @@
+{
+  "modal": {
+    "ok": "Tamam"
+  },
+  "pagination": {
+    "info_one": "Sayfa {{page}} / {{total}} (toplam {{count}})",
+    "info_other": "Sayfa {{page}} / {{total}} (toplam {{count}})"
+  },
+  "table": {
+    "search": "Ara…",
+    "clearSearch": "Aramayı temizle",
+    "selected_one": "{{count}} seçili",
+    "selected_other": "{{count}} seçili",
+    "countWithNoun": "{{value}} {{noun}}",
+    "records_one": "{{formatted}} kayıt",
+    "records_other": "{{formatted}} kayıt",
+    "rows": "Satır"
+  },
+  "select": {
+    "search": "Ara…",
+    "searchOptions": "Seçeneklerde ara",
+    "noMatch": "Eşleşme yok"
+  },
+  "viewToggle": {
+    "label": "Görünüm"
+  },
+  "collapsible": {
+    "collapse": "Bölümü daralt",
+    "expand": "Bölümü genişlet"
+  },
+  "autoRefresh": {
+    "enable": "Otomatik yenilemeyi aç",
+    "disable": "Otomatik yenilemeyi kapat",
+    "on": "Otomatik yenileme AÇIK",
+    "off": "Otomatik yenileme KAPALI"
+  },
+  "audit": {
+    "title": "Denetim bilgileri",
+    "createdBy": "Oluşturan",
+    "createdAt": "Oluşturulma",
+    "lastModifiedBy": "Son değiştiren",
+    "lastModifiedAt": "Son değişiklik"
+  },
+  "aiSummary": {
+    "reportTitle": "Bu raporun özeti",
+    "logsTitle": "Son 24 saatin özeti",
+    "action": "AI ile özetle"
+  },
+  "aiSend": {
+    "prepareFailed": "Gönderilecek bir şey hazırlanamadı.",
+    "callFailed": "Çağrı başarısız oldu.",
+    "refresh": "Gönderilecekleri yenile",
+    "answerNote": "{{model}} · {{input}} girdi, {{output}} çıktı token'ı. AI yanıtı yanlış olabilir; verilerle karşılaştırın.",
+    "answerNoteCutOff": "{{model}} · {{input}} girdi, {{output}} çıktı token'ı. Yanıt token sınırında kesildi. AI yanıtı yanlış olabilir; verilerle karşılaştırın.",
+    "previewNote": "Sağlayıcıya gönderilecek her şey bu. Bilinen gizli değerlerin yerine adları yazılır; loglardaki veya iş verisindeki diğer her şey olduğu gibi gönderilir. Sağlayıcı bu çağrı için ücret alabilir.",
+    "previewNoteTruncated": "Sağlayıcıya gönderilecek her şey bu. Bilinen gizli değerlerin yerine adları yazılır; loglardaki veya iş verisindeki diğer her şey olduğu gibi gönderilir. Uzun bölümler kısaltıldı. Sağlayıcı bu çağrı için ücret alabilir.",
+    "sentText": "Gönderilecek metin",
+    "connection": "AI bağlantısı",
+    "chooseConnection": "Bağlantı seçin",
+    "working": "Çalışıyor…",
+    "send": "Gönder",
+    "noConnection": "Bu projede etkin bir AI bağlantısı yok."
+  },
+  "cron": {
+    "oneTime": "Tek seferlik iş",
+    "invalid": "Geçersiz cron ifadesi",
+    "invalidTitle": "Geçersiz: {{expression}}",
+    "placeholder": "ör. 0 0 9 * * * (her gün 09:00'da)",
+    "generateTitle": "İfadeyi görsel düzenleyiciyle oluştur",
+    "generate": "Oluştur",
+    "format": "Biçim: saniye dakika saat gün ay haftanınGünü",
+    "presetsLabel": "Hazır seçenekler:",
+    "presets": {
+      "everyMinute": "Her dakika",
+      "every5Minutes": "5 dakikada bir",
+      "every10Minutes": "10 dakikada bir",
+      "everyHour": "Her saat",
+      "midnight": "Her gün gece yarısı",
+      "daily9am": "Her gün 09:00'da",
+      "daily6pm": "Her gün 18:00'de",
+      "monday9am": "Her pazartesi 09:00'da",
+      "firstOfMonth": "Her ayın 1'inde"
+    }
+  },
+  "cronBuilder": {
+    "title": "Cron oluşturucu",
+    "frequencies": {
+      "seconds": "Saniye",
+      "minutes": "Dakika",
+      "hourly": "Saatlik",
+      "daily": "Günlük",
+      "weekly": "Haftalık",
+      "monthly": "Aylık",
+      "yearly": "Yıllık"
+    },
+    "nth": {
+      "1": "İlk",
+      "2": "İkinci",
+      "3": "Üçüncü",
+      "4": "Dördüncü",
+      "5": "Son"
+    },
+    "weekdaysQuick": "Pzt-Cum",
+    "weekend": "Hafta sonu",
+    "onlyBetweenHours": "Yalnızca bu saatler arasında",
+    "and": "ile",
+    "endHourIncluded": "Bitiş saati dahildir; yani {{hour}} saati {{hour}}:59'a kadar çalışır.",
+    "onlyOnDays": "Yalnızca bu günlerde",
+    "runEvery": "Çalışma sıklığı",
+    "hours": "Saatler",
+    "days": "Günler",
+    "atMinute": "Dakika",
+    "at": "Saat",
+    "on": "Gün",
+    "units": {
+      "seconds_one": "saniyede bir",
+      "seconds_other": "saniyede bir",
+      "minutes_one": "dakikada bir",
+      "minutes_other": "dakikada bir",
+      "hours_one": "saatte bir",
+      "hours_other": "saatte bir",
+      "days_one": "günde bir",
+      "days_other": "günde bir",
+      "months_one": "ayda bir",
+      "months_other": "ayda bir"
+    },
+    "pastTheHour": "geçe",
+    "dayIntervalHint": "Cron günleri her ayın 1'inden itibaren sayar; bu yüzden aralık her ayın başında yeniden başlar.",
+    "dayOfMonth": "Ayın bir günü",
+    "lastDayInstead": "Bunun yerine son gün",
+    "weekdayOfMonth": "Ayın bir haftanın günü",
+    "lastDayOfMonth": "Ayın son günü",
+    "fields": "saniye dakika saat gün ay haftanın-günü",
+    "nextRuns": "Sonraki çalıştırmalar"
+  },
+  "dateTime": {
+    "selectTime": "Saat seçin",
+    "selectDate": "Tarih seçin",
+    "selectDateTime": "Tarih ve saat seçin",
+    "previousMonth": "Önceki ay",
+    "nextMonth": "Sonraki ay",
+    "time": "Saat",
+    "today": "Bugün",
+    "now": "Şimdi"
+  },
+  "timeZone": {
+    "searchPlaceholder": "Şehir, bölge veya fark ile arayın (ör. Istanbul, +03)",
+    "search": "Saat dilimlerinde ara",
+    "noMatch": "“{{query}}” ile eşleşen saat dilimi yok"
+  },
+  "jobDataChoices": {
+    "notSet": "(ayarlanmadı)",
+    "custom": "{{value}} (özel)",
+    "invalidJson": "Bu alanları kullanmak için iş verisi JSON'unu düzeltin."
+  },
+  "jobSelect": {
+    "placeholder": "Bir iş seçin...",
+    "clear": "Seçimi temizle",
+    "search": "İşlerde ara...",
+    "searching": "Aranıyor…",
+    "noMatch": "Bu aramayla eşleşen iş yok.",
+    "none": "İş bulunamadı.",
+    "loadingMore": "Daha fazlası yükleniyor…",
+    "end": "Listenin sonu"
+  },
+  "jsonString": {
+    "title": "Metin → JSON dizesi",
+    "description": "Herhangi bir metni (SQL, JSON vb.) doğru kaçışlanmış bir JSON dize değerine dönüştürün.",
+    "input": "Girdi (herhangi bir metin)",
+    "convert": "Dönüştür",
+    "output": "Çıktı (kaçışlanmış dize)",
+    "copied": "Kopyalandı!"
+  },
+  "json": {
+    "notSerialisable": "Değer serileştirilemedi.",
+    "items_one": "{{count}} öğe",
+    "items_other": "{{count}} öğe",
+    "keys_one": "{{count}} anahtar",
+    "keys_other": "{{count}} anahtar",
+    "secretReferenceTitle": "Gizli değer referansı. Milvaion bunu yalnızca iş bir worker'a gönderilirken çözer; değer hiçbir zaman saklanmaz veya gösterilmez.",
+    "copyValue": "Değeri kopyala",
+    "copyPath": "Yolu kopyala",
+    "copyPathTitle": "Yolu kopyala: {{path}}",
+    "showMore": "{{shown}} tane daha göster (toplam {{total}})",
+    "noData": "Veri yok.",
+    "peekValue": "değer",
+    "peekText": "metin",
+    "searchPlaceholder": "Anahtar veya değer bulun…",
+    "search": "JSON'da ara",
+    "valid": "Geçerli JSON",
+    "invalid": "Geçersiz JSON",
+    "notJson": "JSON değil — metin olarak gösteriliyor",
+    "secretReferences_one": "{{count}} gizli değer referansı",
+    "secretReferences_other": "{{count}} gizli değer referansı",
+    "hide": "Gizle",
+    "view": "Görünüm",
+    "tree": "Ağaç",
+    "treeTitle": "Belgeyi ağaç olarak göster",
+    "raw": "Ham",
+    "text": "Metin",
+    "beautify": "Biçimlendir",
+    "beautifyTitle": "Belgeyi yeniden girintile",
+    "minify": "Küçült",
+    "minifyTitle": "Boşlukları kaldır",
+    "notValidYet": "Bu henüz geçerli bir JSON değil.",
+    "noHits": "“{{term}}” ile eşleşen bir şey yok.",
+    "keyRange": "anahtarlar {{start}} – {{end}}",
+    "characters_one": "{{formatted}} karakter",
+    "characters_other": "{{formatted}} karakter",
+    "part": "Bölüm {{part}} / {{total}}"
+  },
+  "notifications": {
+    "title": "Bildirimler",
+    "markAllRead": "Tümünü okundu işaretle",
+    "deleteAll": "Tümünü sil",
+    "deleteAllConfirm": "Tüm bildirimleri silmek istediğinizden emin misiniz?",
+    "deleteAllButton": "Tümünü sil",
+    "empty": "Bildirim yok",
+    "fallback": "Bildirim",
+    "openLink": "Bağlantıyı aç",
+    "markRead": "Okundu işaretle",
+    "loadMore": "Daha fazla yükle"
+  },
+  "occurrences": {
+    "loading": "Çalıştırmalar yükleniyor…",
+    "filterByStatus": "Duruma göre filtrele",
+    "columns": {
+      "job": "İş"
+    },
+    "empty": "Geçerli filtreyle eşleşen çalıştırma yok.",
+    "select": "Çalıştırmayı seç",
+    "unknownJob": "Bilinmeyen iş",
+    "noWorker": "worker yok",
+    "notStarted": "başlamadı",
+    "running": "çalışıyor",
+    "noun": "çalıştırma"
+  },
+  "projectSwitcher": {
+    "title": "Proje: {{name}}",
+    "label": "Proje",
+    "archived": "Arşivlendi",
+    "archivedMeta": "arşivlendi",
+    "projects": "Projeler",
+    "find": "Proje bulun",
+    "noMatch": "Eşleşen proje yok",
+    "manage": "Projeleri yönet"
+  },
+  "reportEmpty": {
+    "title": "Bu dönem için veri yok",
+    "fallback": "Seçilen dönemde bu raporun ölçütleriyle eşleşen kayıt yok.",
+    "includes": "Bu rapor neleri kapsar",
+    "reports": {
+      "FailureRateTrend": {
+        "emptyReason": "Seçilen dönemde başlayan iş çalıştırması yok; bu yüzden çizilecek saatlik hata oranı da yok.",
+        "criteria": "Tamamlanan ve başarısız iş çalıştırmalarını saate göre gruplar. Yalnızca başlangıç zamanı analiz aralığına düşen çalıştırmalar sayılır."
+      },
+      "PercentileDurations": {
+        "emptyReason": "Bu dönemde süre yüzdeliklerini hesaplayacak kadar sık çalışan bir iş olmadı.",
+        "criteria": "Yalnızca dönem içinde en az 10 tamamlanmış (süresi ölçülmüş) çalıştırması olan işler dahil edilir; seyrek çalışan işler atlanır."
+      },
+      "TopSlowJobs": {
+        "emptyReason": "Bu dönemde süresi ölçülerek tamamlanan bir iş yok.",
+        "criteria": "İşleri ortalama süreye göre sıralar. Yalnızca süre kaydedilmiş tamamlanan çalıştırmalar sayılır; kuyrukta bekleyen veya hâlâ çalışan çalıştırmalar hariç tutulur."
+      },
+      "WorkerThroughput": {
+        "emptyReason": "Bu dönemde bir worker'a atanmış çalıştırma yok.",
+        "criteria": "Çalıştırmaları onları işleyen worker'a göre gruplar. Yalnızca WorkerId'si olan çalıştırmalar sayılır."
+      },
+      "WorkerUtilizationTrend": {
+        "emptyReason": "Bu dönemde tamamlanmış ve bir worker'a atanmış çalıştırma yok.",
+        "criteria": "Saatlik worker kullanımını, hem WorkerId'si hem de ölçülmüş süresi olan çalıştırmalardan hesaplar."
+      },
+      "CronScheduleVsActual": {
+        "emptyReason": "Bu dönemde planlanan zamanıyla karşılaştırılacak zamanlanmış çalıştırma yok.",
+        "criteria": "Her çalıştırmanın planlanan tetiklenme zamanını gerçekte başladığı zamanla karşılaştırır. Yalnızca iki zaman damgası da olan çalıştırmalar dahil edilir."
+      },
+      "JobHealthScore": {
+        "emptyReason": "Bu dönemde güvenilirliğini puanlayacak kadar sık çalışan bir iş olmadı.",
+        "criteria": "Yalnızca dönem içinde en az 5 çalıştırması olan işler puanlanır; seyrek çalışan işler atlanır."
+      },
+      "WorkflowSuccessRate": {
+        "emptyReason": "Bu dönemde biten iş akışı çalıştırması yok.",
+        "criteria": "Dönem içinde tamamlanan, başarısız olan, kısmen tamamlanan veya iptal edilen iş akışı çalıştırmalarını toplar. Hâlâ süren çalıştırmalar hariç tutulur."
+      },
+      "WorkflowStepBottleneck": {
+        "emptyReason": "Bu dönemde iş akışı adımı çalıştırması yok.",
+        "criteria": "Her iş akışı için ortalama ve en uzun adım sürelerini ayrıntılandırır. Dönem içinde iş akışı adımı çalıştırmaları gerektirir."
+      },
+      "WorkflowDurationTrend": {
+        "emptyReason": "Bu dönemde eğilimi çizilecek iş akışı çalıştırması yok.",
+        "criteria": "Ortalama iş akışı çalıştırma süresini zamana göre çizer. Dönem içinde süresi ölçülmüş iş akışı çalıştırmaları gerektirir."
+      }
+    }
+  },
+  "runInput": {
+    "notJson": "Bu JSON değil.",
+    "fieldsMissing": "Bazı alanlara değer girilmesi gerekiyor.",
+    "editor": "Girdi düzenleyici",
+    "fields": "Alanlar",
+    "noFields": "Şemada alan yok; çalıştırma boş bir girdi alır.",
+    "choose": "Seçin…",
+    "asJson": "JSON olarak girdi"
+  },
+  "triggerResult": {
+    "notReturned": "döndürülmedi",
+    "ok": "Tamam"
+  },
+  "triggerWorkflow": {
+    "invalidSchema": "Geçersiz şema",
+    "expectedSchema": "Beklenen şema",
+    "generateExampleTitle": "Metin alanını örnek JSON ile doldur",
+    "generateExample": "Örnek oluştur",
+    "required": "zorunlu",
+    "hideRawSchema": "Ham şemayı gizle",
+    "showRawSchema": "Ham şemayı göster",
+    "mustBeObject": "Bir JSON nesnesi olmalı",
+    "invalidJson": "Geçersiz JSON",
+    "timeInPast": "Gelecekte bir zaman seçin ya da hemen çalıştırmak için temizleyin.",
+    "failed": "İş akışı tetiklenemedi",
+    "resultFailed": "İş akışı tetiklendi, ancak bu sayfa sonucu gösteremedi. Çalıştırmalar listesine bakın.",
+    "title": "İş akışını çalıştır",
+    "reason": "Tetikleme nedeni",
+    "reasonPlaceholder": "Elle tetikleme",
+    "runAt": "Çalışma zamanı",
+    "runAtHint": "Hemen çalıştırmak için boş bırakın. Yerel saatiniz ({{timeZone}}).",
+    "input": "Girdi",
+    "inputChecked": "İş akışının girdi şemasına göre denetlenir",
+    "inputHint": "İfadeler bunu girdi olarak okur",
+    "stepJobData": "Adım iş verisi",
+    "stepJobDataHint": "Her adımın varsayılan iş verisini kullanmak için boş bırakın",
+    "scheduling": "Zamanlanıyor...",
+    "triggering": "Tetikleniyor...",
+    "schedule": "Zamanla"
+  }
+}

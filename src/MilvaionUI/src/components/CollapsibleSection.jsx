@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
 import { useLocalStorageState } from '../hooks/useLocalStorageState'
 import './CollapsibleSection.css'
@@ -26,6 +27,7 @@ function CollapsibleSection({
   className = '',
   children,
 }) {
+  const { t } = useTranslation('components')
   const [open, setOpen] = useLocalStorageState(storageKey, defaultOpen)
 
   const toggle = () => setOpen(o => !o)
@@ -51,7 +53,7 @@ function CollapsibleSection({
           className="collapsible-chevron"
           onClick={e => { e.stopPropagation(); toggle() }}
           aria-expanded={open}
-          aria-label={open ? 'Collapse section' : 'Expand section'}
+          aria-label={open ? t('collapsible.collapse') : t('collapsible.expand')}
         >
           {/*
             Açık ve kapalı için iki ayrı glif; tek glifi döndürmüyoruz.

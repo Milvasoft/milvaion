@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import Pagination from './Pagination'
 import {
@@ -49,6 +50,7 @@ function OccurrenceTable({
   onNextPage,
   onPreviousPage,
 }) {
+  const { t } = useTranslation('components')
   const navigate = useNavigate()
   const [selected, setSelected] = useState([])
 
@@ -81,7 +83,7 @@ function OccurrenceTable({
   const maxMs = Math.max(0, ...occurrences.map(o => occurrenceDurationMs(o, now) ?? 0))
   const columnCount = showJobName ? 8 : 7
 
-  if (loading) return <div className="loading">Loading executions…</div>
+  if (loading) return <div className="loading">{t('occurrences.loading')}</div>
 
   return (
     <div className="mv-table-card">
@@ -90,7 +92,7 @@ function OccurrenceTable({
           options={OCCURRENCE_STATUS_FILTERS}
           value={filterStatus}
           onChange={onFilterChange}
-          label="Filter by status"
+          label={t('occurrences.filterByStatus')}
         />
       </TableToolbar>
 
@@ -110,22 +112,22 @@ function OccurrenceTable({
                   checked={allSelected}
                   onChange={toggleAll}
                   disabled={selectable.length === 0}
-                  aria-label="Select all"
+                  aria-label={t('common:actions.selectAll')}
                 />
               </th>
-              {showJobName && <th>Job</th>}
-              <th className="mv-col-tight">Status</th>
-              <th className="mv-col-tight mv-col-created">Created</th>
-              <th className="mv-col-tight">Started</th>
-              <th className="mv-col-tight mv-col-completed">Completed</th>
-              <th className="mv-col-tight mv-col-duration">Duration</th>
-              <th className="mv-col-open" aria-label="Open" />
+              {showJobName && <th>{t('occurrences.columns.job')}</th>}
+              <th className="mv-col-tight">{t('common:fields.status')}</th>
+              <th className="mv-col-tight mv-col-created">{t('common:fields.created')}</th>
+              <th className="mv-col-tight">{t('common:fields.startedAt')}</th>
+              <th className="mv-col-tight mv-col-completed">{t('common:fields.completedAt')}</th>
+              <th className="mv-col-tight mv-col-duration">{t('common:fields.duration')}</th>
+              <th className="mv-col-open" aria-label={t('common:actions.open')} />
             </tr>
           </thead>
 
           <tbody>
             {occurrences.length === 0 && (
-              <TableEmpty colSpan={columnCount} message="No executions match the current filter." />
+              <TableEmpty colSpan={columnCount} message={t('occurrences.empty')} />
             )}
 
             {occurrences.map(occurrence => {
@@ -144,7 +146,7 @@ function OccurrenceTable({
                       checked={selected.includes(occurrence.id)}
                       onChange={() => toggleOne(occurrence.id)}
                       disabled={occurrence.status === 0 || occurrence.status === 1}
-                      aria-label="Select execution"
+                      aria-label={t('occurrences.select')}
                     />
                   </td>
 
@@ -157,14 +159,14 @@ function OccurrenceTable({
                           className="mv-table-primary"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          {occurrence.jobDisplayName || occurrence.jobName || 'Unknown job'}
+                          {occurrence.jobDisplayName || occurrence.jobName || t('occurrences.unknownJob')}
                         </Link>
                       ) : (
                         <span className="mv-table-primary">
-                          {occurrence.jobDisplayName || occurrence.jobName || 'Unknown job'}
+                          {occurrence.jobDisplayName || occurrence.jobName || t('occurrences.unknownJob')}
                         </span>
                       )}
-                      <span className="mv-table-muted">{occurrence.workerId || 'no worker'}</span>
+                      <span className="mv-table-muted">{occurrence.workerId || t('occurrences.noWorker')}</span>
                     </td>
                   )}
 
@@ -172,7 +174,7 @@ function OccurrenceTable({
                     <StatusCell status={status} spinning={occurrence.status === 1} />
                     {/* With no job column there is nowhere else for the worker to go. */}
                     {!showJobName && (
-                      <span className="mv-table-muted">{occurrence.workerId || 'no worker'}</span>
+                      <span className="mv-table-muted">{occurrence.workerId || t('occurrences.noWorker')}</span>
                     )}
                   </td>
 
@@ -181,13 +183,13 @@ function OccurrenceTable({
                   </td>
 
                   <td className="mv-col-tight">
-                    <TimeCell value={occurrence.startTime} placeholder="not started" />
+                    <TimeCell value={occurrence.startTime} placeholder={t('occurrences.notStarted')} />
                   </td>
 
                   <td className="mv-col-tight mv-col-completed">
                     <TimeCell
                       value={occurrence.endTime}
-                      placeholder={occurrence.status === 1 ? 'running' : '—'}
+                      placeholder={occurrence.status === 1 ? t('occurrences.running') : '—'}
                     />
                   </td>
 
@@ -206,7 +208,7 @@ function OccurrenceTable({
       {useCursorPagination ? (
         <TableFooter
           totalCount={totalCount}
-          noun="executions"
+          noun={t('occurrences.noun')}
           pageSize={pageSize}
           onPageSizeChange={onPageSizeChange}
           hasNext={hasNextPage}
@@ -215,7 +217,7 @@ function OccurrenceTable({
           onPrevious={onPreviousPage}
         />
       ) : (
-        <TableFooter totalCount={totalCount} noun="executions">
+        <TableFooter totalCount={totalCount} noun={t('occurrences.noun')}>
           <Pagination
             page={currentPage}
             totalCount={totalCount}

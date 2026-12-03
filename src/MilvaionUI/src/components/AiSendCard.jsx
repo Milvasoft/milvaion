@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
 import Select from './Select'
 import { getApiErrorMessage } from '../utils/errorUtils'
+import { formatNumber } from '../i18n/format'
 import './AiSendCard.css'
 
 /**
@@ -13,6 +15,7 @@ import './AiSendCard.css'
  * @param {(preview, connectionId) => Promise} onSend Sends it.
  */
 function AiSendCard({ title, action, onPreview, onSend }) {
+  const { t } = useTranslation('components')
   const [preview, setPreview] = useState(null)
   const [connectionId, setConnectionId] = useState('')
   const [answer, setAnswer] = useState(null)
@@ -28,7 +31,7 @@ function AiSendCard({ title, action, onPreview, onSend }) {
     try {
       const response = await onPreview()
       if (response?.isSuccess === false || !response?.data) {
-        setError(firstMessage(response, 'Nothing could be prepared.'))
+        setError(firstMessage(response, t('aiSend.prepareFailed')))
         return
       }
 
@@ -36,7 +39,7 @@ function AiSendCard({ title, action, onPreview, onSend }) {
       setPreview(response.data)
       setConnectionId(current => (connections.some(c => c.id === current) ? current : connections.length === 1 ? connections[0].id : ''))
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Nothing could be prepared.'))
+      setError(getApiErrorMessage(err, t('aiSend.prepareFailed')))
     } finally {
       setBusy(false)
     }
@@ -49,13 +52,13 @@ function AiSendCard({ title, action, onPreview, onSend }) {
     try {
       const response = await onSend(preview, connectionId)
       if (response?.isSuccess === false || !response?.data) {
-        setError(firstMessage(response, 'The call failed.'))
+        setError(firstMessage(response, t('aiSend.callFailed')))
         return
       }
 
       setAnswer(response.data)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'The call failed.'))
+      setError(getApiErrorMessage(err, t('aiSend.callFailed')))
     } finally {
       setBusy(false)
     }
@@ -67,7 +70,7 @@ function AiSendCard({ title, action, onPreview, onSend }) {
         <div className="fa-title"><Icon name="smart_toy" size={19} />{title}</div>
         <div className="fa-space" />
         <button type="button" className="fa-btn" onClick={loadPreview} disabled={busy}>
-          <Icon name="troubleshoot" size={18} />{preview ? 'Refresh what will be sent' : action}
+          <Icon name="troubleshoot" size={18} />{preview ? t('aiSend.refresh') : action}
         </button>
       </div>
 
@@ -79,8 +82,11 @@ function AiSendCard({ title, action, onPreview, onSend }) {
             <>
               <div className="fa-answer">{answer.text}</div>
               <p className="fa-note">
-                {answer.model} · {(answer.inputTokens ?? 0).toLocaleString()} input, {(answer.outputTokens ?? 0).toLocaleString()} output tokens.
-                {answer.cutOff ? ' The answer was cut off at the token limit.' : ''} An AI answer can be wrong; check it against the data.
+                {t(answer.cutOff ? 'aiSend.answerNoteCutOff' : 'aiSend.answerNote', {
+                  model: answer.model,
+                  input: formatNumber(answer.inputTokens ?? 0),
+                  output: formatNumber(answer.outputTokens ?? 0),
+                })}
               </p>
             </>
           )}
@@ -88,23 +94,22 @@ function AiSendCard({ title, action, onPreview, onSend }) {
           {preview && (
             <>
               <p className="fa-note">
-                This is everything that will be sent to the provider. Known secrets are replaced by their names; anything else in the logs or the job
-                data is sent as it is.{preview.truncated ? ' Long parts are cut.' : ''} The provider may charge for the call.
+                {t(preview.truncated ? 'aiSend.previewNoteTruncated' : 'aiSend.previewNote')}
               </p>
-              <pre className="fa-sent" tabIndex={0} aria-label="Text that will be sent">{`${preview.systemPrompt}\n\n${preview.prompt}`}</pre>
+              <pre className="fa-sent" tabIndex={0} aria-label={t('aiSend.sentText')}>{`${preview.systemPrompt}\n\n${preview.prompt}`}</pre>
 
               {preview.connections?.length > 0 ? (
                 <div className="fa-row">
-                  <Select className="form-input fa-select" value={connectionId} onChange={(e) => setConnectionId(e.target.value)} aria-label="AI connection">
-                    <option value="">Choose a connection</option>
+                  <Select className="form-input fa-select" value={connectionId} onChange={(e) => setConnectionId(e.target.value)} aria-label={t('aiSend.connection')}>
+                    <option value="">{t('aiSend.chooseConnection')}</option>
                     {preview.connections.map(c => <option key={c.id} value={c.id}>{`${c.name} (${c.defaultModel})`}</option>)}
                   </Select>
                   <button type="button" className="fa-btn" onClick={send} disabled={busy || !connectionId}>
-                    <Icon name="send" size={18} />{busy ? 'Working…' : 'Send'}
+                    <Icon name="send" size={18} />{busy ? t('aiSend.working') : t('aiSend.send')}
                   </button>
                 </div>
               ) : (
-                <p className="fa-note">This project has no enabled AI connection.</p>
+                <p className="fa-note">{t('aiSend.noConnection')}</p>
               )}
             </>
           )}

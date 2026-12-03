@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
 import jobService from '../services/jobService'
 import useInfiniteScroll from '../hooks/useInfiniteScroll'
@@ -26,7 +27,8 @@ const _pageSize = 50
  * @param {object[]} knownJobs Jobs the caller already has, used to label the current value.
  * @param {boolean} disabled
  */
-function JobSelect({ value, onChange, knownJobs = [], disabled = false, placeholder = 'Select a job...' }) {
+function JobSelect({ value, onChange, knownJobs = [], disabled = false, placeholder }) {
+  const { t } = useTranslation('components')
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -167,7 +169,7 @@ function JobSelect({ value, onChange, knownJobs = [], disabled = false, placehol
 
   const label = selectedJob
     ? (selectedJob.displayName || selectedJob.jobNameInWorker || selectedJob.jobType)
-    : (value ? value : placeholder)
+    : (value ? value : (placeholder ?? t('jobSelect.placeholder')))
 
   return (
     <div className={'mv-jobselect' + (disabled ? ' is-disabled' : '')} ref={containerRef}>
@@ -180,7 +182,7 @@ function JobSelect({ value, onChange, knownJobs = [], disabled = false, placehol
         <span className="mv-jobselect-label">{label}</span>
 
         {value && !disabled && (
-          <span className="mv-jobselect-clear" onClick={clear} title="Clear selection">
+          <span className="mv-jobselect-clear" onClick={clear} title={t('jobSelect.clear')}>
             <Icon name="close" size={16} />
           </span>
         )}
@@ -196,17 +198,17 @@ function JobSelect({ value, onChange, knownJobs = [], disabled = false, placehol
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Search jobs..."
+              placeholder={t('jobSelect.search')}
               autoFocus
             />
           </div>
 
           <div className="mv-jobselect-results" ref={resultsRef}>
-            {loading && <div className="mv-jobselect-hint">Searching…</div>}
+            {loading && <div className="mv-jobselect-hint">{t('jobSelect.searching')}</div>}
 
             {!loading && results.length === 0 && (
               <div className="mv-jobselect-hint">
-                {debouncedSearch ? 'No jobs match that search.' : 'No jobs found.'}
+                {debouncedSearch ? t('jobSelect.noMatch') : t('jobSelect.none')}
               </div>
             )}
 
@@ -231,10 +233,10 @@ function JobSelect({ value, onChange, knownJobs = [], disabled = false, placehol
                 list has no way to tell "that is all of them" from "still loading". */}
             {!loading && hasMore && <div ref={sentinelRef} className="mv-jobselect-sentinel" />}
 
-            {loadingMore && <div className="mv-jobselect-hint">Loading more…</div>}
+            {loadingMore && <div className="mv-jobselect-hint">{t('jobSelect.loadingMore')}</div>}
 
             {!loading && !hasMore && results.length > 0 && (
-              <div className="mv-jobselect-hint">End of list</div>
+              <div className="mv-jobselect-hint">{t('jobSelect.end')}</div>
             )}
           </div>
         </div>

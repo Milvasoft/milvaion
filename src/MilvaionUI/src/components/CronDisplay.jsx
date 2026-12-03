@@ -1,10 +1,13 @@
-import cronstrue from 'cronstrue'
+import { useTranslation } from 'react-i18next'
+import { describeCron } from '../i18n/format'
 
 export default function CronDisplay({ expression, showTooltip = true }) {
-  if (!expression) return <span className="cron-none">One-time job</span>
+  const { t } = useTranslation('components')
+
+  if (!expression) return <span className="cron-none">{t('cron.oneTime')}</span>
 
   try {
-    const readable = cronstrue.toString(expression)
+    const readable = describeCron(expression)
     
     if (showTooltip) {
       return (
@@ -20,8 +23,8 @@ export default function CronDisplay({ expression, showTooltip = true }) {
     return <span className="cron-readable">{readable}</span>
   } catch (error) {
     return (
-      <span className="cron-error" title={`Invalid: ${expression}`}>
-        Invalid cron expression
+      <span className="cron-error" title={t('cron.invalidTitle', { expression })}>
+        {t('cron.invalid')}
       </span>
     )
   }

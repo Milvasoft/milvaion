@@ -1,0 +1,335 @@
+{
+  "modal": {
+    "ok": "OK"
+  },
+  "pagination": {
+    "info_one": "Page {{page}} of {{total}} ({{count}} total)",
+    "info_other": "Page {{page}} of {{total}} ({{count}} total)"
+  },
+  "table": {
+    "search": "Search…",
+    "clearSearch": "Clear search",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "countWithNoun": "{{value}} {{noun}}",
+    "records_one": "{{formatted}} record",
+    "records_other": "{{formatted}} records",
+    "rows": "Rows"
+  },
+  "select": {
+    "search": "Search…",
+    "searchOptions": "Search options",
+    "noMatch": "No match"
+  },
+  "viewToggle": {
+    "label": "View mode"
+  },
+  "collapsible": {
+    "collapse": "Collapse section",
+    "expand": "Expand section"
+  },
+  "autoRefresh": {
+    "enable": "Enable auto-refresh",
+    "disable": "Disable auto-refresh",
+    "on": "Auto-refresh ON",
+    "off": "Auto-refresh OFF"
+  },
+  "audit": {
+    "title": "Audit Information",
+    "createdBy": "Created By",
+    "createdAt": "Created At",
+    "lastModifiedBy": "Last Modified By",
+    "lastModifiedAt": "Last Modified At"
+  },
+  "aiSummary": {
+    "reportTitle": "Summary of this report",
+    "logsTitle": "Summary of the last 24 hours",
+    "action": "Summarize with AI"
+  },
+  "aiSend": {
+    "prepareFailed": "Nothing could be prepared.",
+    "callFailed": "The call failed.",
+    "refresh": "Refresh what will be sent",
+    "answerNote": "{{model}} · {{input}} input, {{output}} output tokens. An AI answer can be wrong; check it against the data.",
+    "answerNoteCutOff": "{{model}} · {{input}} input, {{output}} output tokens. The answer was cut off at the token limit. An AI answer can be wrong; check it against the data.",
+    "previewNote": "This is everything that will be sent to the provider. Known secrets are replaced by their names; anything else in the logs or the job data is sent as it is. The provider may charge for the call.",
+    "previewNoteTruncated": "This is everything that will be sent to the provider. Known secrets are replaced by their names; anything else in the logs or the job data is sent as it is. Long parts are cut. The provider may charge for the call.",
+    "sentText": "Text that will be sent",
+    "connection": "AI connection",
+    "chooseConnection": "Choose a connection",
+    "working": "Working…",
+    "send": "Send",
+    "noConnection": "This project has no enabled AI connection."
+  },
+  "cron": {
+    "oneTime": "One-time job",
+    "invalid": "Invalid cron expression",
+    "invalidTitle": "Invalid: {{expression}}",
+    "placeholder": "e.g., 0 0 9 * * * (every day at 9 AM)",
+    "generateTitle": "Generate the expression with a visual editor",
+    "generate": "Generate",
+    "format": "Format: second minute hour day month dayOfWeek",
+    "presetsLabel": "Quick presets:",
+    "presets": {
+      "everyMinute": "Every minute",
+      "every5Minutes": "Every 5 minutes",
+      "every10Minutes": "Every 10 minutes",
+      "everyHour": "Every hour",
+      "midnight": "Every day at midnight",
+      "daily9am": "Every day at 9 AM",
+      "daily6pm": "Every day at 6 PM",
+      "monday9am": "Every Monday at 9 AM",
+      "firstOfMonth": "Every 1st of month"
+    }
+  },
+  "cronBuilder": {
+    "title": "Cron Builder",
+    "frequencies": {
+      "seconds": "Seconds",
+      "minutes": "Minutes",
+      "hourly": "Hourly",
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "yearly": "Yearly"
+    },
+    "nth": {
+      "1": "First",
+      "2": "Second",
+      "3": "Third",
+      "4": "Fourth",
+      "5": "Last"
+    },
+    "weekdaysQuick": "Mon-Fri",
+    "weekend": "Weekend",
+    "onlyBetweenHours": "Only between these hours",
+    "and": "and",
+    "endHourIncluded": "The end hour is included, so {{hour}} still runs until {{hour}}:59.",
+    "onlyOnDays": "Only on these days",
+    "runEvery": "Run every",
+    "hours": "Hours",
+    "days": "Days",
+    "atMinute": "At minute",
+    "at": "At",
+    "on": "On",
+    "units": {
+      "seconds_one": "second",
+      "seconds_other": "seconds",
+      "minutes_one": "minute",
+      "minutes_other": "minutes",
+      "hours_one": "hour",
+      "hours_other": "hours",
+      "days_one": "day",
+      "days_other": "days",
+      "months_one": "month",
+      "months_other": "months"
+    },
+    "pastTheHour": "past the hour",
+    "dayIntervalHint": "Cron counts days from the 1st of each month, so the interval restarts at the start of every month.",
+    "dayOfMonth": "A day of the month",
+    "lastDayInstead": "Last day instead",
+    "weekdayOfMonth": "A weekday of the month",
+    "lastDayOfMonth": "Last day of the month",
+    "fields": "second minute hour day month day-of-week",
+    "nextRuns": "Next runs"
+  },
+  "dateTime": {
+    "selectTime": "Select time",
+    "selectDate": "Select date",
+    "selectDateTime": "Select date and time",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "time": "Time",
+    "today": "Today",
+    "now": "Now"
+  },
+  "timeZone": {
+    "searchPlaceholder": "Search by city, region or offset (e.g. Istanbul, +03)",
+    "search": "Search time zones",
+    "noMatch": "No time zone matches “{{query}}”"
+  },
+  "jobDataChoices": {
+    "notSet": "(not set)",
+    "custom": "{{value}} (custom)",
+    "invalidJson": "Fix the job data JSON to use these fields."
+  },
+  "jobSelect": {
+    "placeholder": "Select a job...",
+    "clear": "Clear selection",
+    "search": "Search jobs...",
+    "searching": "Searching…",
+    "noMatch": "No jobs match that search.",
+    "none": "No jobs found.",
+    "loadingMore": "Loading more…",
+    "end": "End of list"
+  },
+  "jsonString": {
+    "title": "Text → JSON String",
+    "description": "Convert any text (SQL, JSON, etc.) to a properly escaped JSON string value.",
+    "input": "Input (Any Text)",
+    "convert": "Convert",
+    "output": "Output (Escaped String)",
+    "copied": "Copied!"
+  },
+  "json": {
+    "notSerialisable": "Value could not be serialised.",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "keys_one": "{{count}} key",
+    "keys_other": "{{count}} keys",
+    "secretReferenceTitle": "Secret reference. Milvaion resolves it only when the job is sent to a worker; the value is never stored or shown.",
+    "copyValue": "Copy value",
+    "copyPath": "Copy path",
+    "copyPathTitle": "Copy path: {{path}}",
+    "showMore": "Show {{shown}} more of {{total}}",
+    "noData": "No data.",
+    "peekValue": "value",
+    "peekText": "text",
+    "searchPlaceholder": "Find a key or value…",
+    "search": "Search JSON",
+    "valid": "Valid JSON",
+    "invalid": "Invalid JSON",
+    "notJson": "Not JSON — showing as text",
+    "secretReferences_one": "{{count}} secret reference",
+    "secretReferences_other": "{{count}} secret references",
+    "hide": "Hide",
+    "view": "View",
+    "tree": "Tree",
+    "treeTitle": "Show the document as a tree",
+    "raw": "Raw",
+    "text": "Text",
+    "beautify": "Beautify",
+    "beautifyTitle": "Re-indent the document",
+    "minify": "Minify",
+    "minifyTitle": "Strip whitespace",
+    "notValidYet": "This is not valid JSON yet.",
+    "noHits": "Nothing matches “{{term}}”.",
+    "keyRange": "keys {{start}} – {{end}}",
+    "characters_one": "{{formatted}} character",
+    "characters_other": "{{formatted}} characters",
+    "part": "Part {{part}} of {{total}}"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Mark all as read",
+    "deleteAll": "Delete all",
+    "deleteAllConfirm": "Are you sure you want to delete all notifications?",
+    "deleteAllButton": "Delete All",
+    "empty": "No notifications",
+    "fallback": "Notification",
+    "openLink": "Open link",
+    "markRead": "Mark as read",
+    "loadMore": "Load more"
+  },
+  "occurrences": {
+    "loading": "Loading executions…",
+    "filterByStatus": "Filter by status",
+    "columns": {
+      "job": "Job"
+    },
+    "empty": "No executions match the current filter.",
+    "select": "Select execution",
+    "unknownJob": "Unknown job",
+    "noWorker": "no worker",
+    "notStarted": "not started",
+    "running": "running",
+    "noun": "executions"
+  },
+  "projectSwitcher": {
+    "title": "Project: {{name}}",
+    "label": "Project",
+    "archived": "Archived",
+    "archivedMeta": "archived",
+    "projects": "Projects",
+    "find": "Find a project",
+    "noMatch": "No project matches",
+    "manage": "Manage projects"
+  },
+  "reportEmpty": {
+    "title": "No data for this period",
+    "fallback": "No records matched this report’s criteria for the selected period.",
+    "includes": "What this report includes",
+    "reports": {
+      "FailureRateTrend": {
+        "emptyReason": "No job executions started within the selected period, so there is no hourly failure rate to plot.",
+        "criteria": "Groups completed and failed job occurrences by hour. Only occurrences whose start time falls inside the analysis window are counted."
+      },
+      "PercentileDurations": {
+        "emptyReason": "No job ran often enough in this period to compute duration percentiles.",
+        "criteria": "Only jobs with at least 10 completed executions (with a measured duration) in the period are included, so infrequent jobs are omitted."
+      },
+      "TopSlowJobs": {
+        "emptyReason": "No job completed with a measured duration in this period.",
+        "criteria": "Ranks jobs by average duration. Only completed occurrences that recorded a duration are counted; queued or still-running executions are excluded."
+      },
+      "WorkerThroughput": {
+        "emptyReason": "No executions were attributed to a worker in this period.",
+        "criteria": "Groups executions by the worker that processed them. Only occurrences with a WorkerId are counted."
+      },
+      "WorkerUtilizationTrend": {
+        "emptyReason": "No completed, worker-attributed executions in this period.",
+        "criteria": "Computes hourly worker utilisation from executions that have both a WorkerId and a measured duration."
+      },
+      "CronScheduleVsActual": {
+        "emptyReason": "No scheduled executions in this period to compare against their planned time.",
+        "criteria": "Compares each occurrence’s scheduled fire time with when it actually started. Only occurrences with both timestamps are included."
+      },
+      "JobHealthScore": {
+        "emptyReason": "No job ran often enough in this period to score its reliability.",
+        "criteria": "Only jobs with at least 5 executions in the period are scored, so infrequent jobs are omitted."
+      },
+      "WorkflowSuccessRate": {
+        "emptyReason": "No workflow runs finished in this period.",
+        "criteria": "Aggregates workflow runs that completed, failed, were partial or cancelled within the period. Runs still in progress are excluded."
+      },
+      "WorkflowStepBottleneck": {
+        "emptyReason": "No workflow step executions in this period.",
+        "criteria": "Breaks down average and max step durations per workflow. Requires workflow step occurrences in the period."
+      },
+      "WorkflowDurationTrend": {
+        "emptyReason": "No workflow runs in this period to trend.",
+        "criteria": "Plots average workflow run duration over time. Requires workflow runs with a measured duration in the period."
+      }
+    }
+  },
+  "runInput": {
+    "notJson": "This is not JSON.",
+    "fieldsMissing": "Some fields need a value.",
+    "editor": "Input editor",
+    "fields": "Fields",
+    "noFields": "The schema has no fields; the run gets an empty input.",
+    "choose": "Choose…",
+    "asJson": "Input as JSON"
+  },
+  "triggerResult": {
+    "notReturned": "not returned",
+    "ok": "OK"
+  },
+  "triggerWorkflow": {
+    "invalidSchema": "Invalid schema",
+    "expectedSchema": "Expected Schema",
+    "generateExampleTitle": "Fill textarea with example JSON",
+    "generateExample": "Generate Example",
+    "required": "required",
+    "hideRawSchema": "Hide Raw Schema",
+    "showRawSchema": "Show Raw Schema",
+    "mustBeObject": "Must be a JSON object",
+    "invalidJson": "Invalid JSON",
+    "timeInPast": "Pick a time in the future, or clear it to run now.",
+    "failed": "Failed to trigger workflow",
+    "resultFailed": "The workflow was triggered, but this page could not show the result. Check the runs list.",
+    "title": "Run Workflow",
+    "reason": "Trigger Reason",
+    "reasonPlaceholder": "Manual trigger",
+    "runAt": "Run At",
+    "runAtHint": "Leave empty to run now. Your local time ({{timeZone}}).",
+    "input": "Input",
+    "inputChecked": "Checked against the input schema of the workflow",
+    "inputHint": "Expressions read it as input",
+    "stepJobData": "Step Job Data",
+    "stepJobDataHint": "Leave empty to use each step's default job data",
+    "scheduling": "Scheduling...",
+    "triggering": "Triggering...",
+    "schedule": "Schedule"
+  }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
 import { formatUtcOffset, listTimeZones } from '../utils/timeZones'
 import './TimeZonePicker.css'
@@ -11,6 +12,7 @@ import './TimeZonePicker.css'
  * "Europe/Istanbul". Typing filters by id, city and current UTC offset ("+03", "istanbul", "new york").
  */
 function TimeZonePicker({ id, value, onChange, disabled }) {
+  const { t } = useTranslation('components')
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [highlight, setHighlight] = useState(0)
@@ -87,14 +89,14 @@ function TimeZonePicker({ id, value, onChange, disabled }) {
             ref={searchRef}
             type="text"
             className="mv-tzpicker-search"
-            placeholder="Search by city, region or offset (e.g. Istanbul, +03)"
+            placeholder={t('timeZone.searchPlaceholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
-            aria-label="Search time zones"
+            aria-label={t('timeZone.search')}
           />
           <ul className="mv-tzpicker-list" role="listbox">
-            {filtered.length === 0 && <li className="mv-tzpicker-empty">No time zone matches “{query}”</li>}
+            {filtered.length === 0 && <li className="mv-tzpicker-empty">{t('timeZone.noMatch', { query })}</li>}
             {filtered.slice(0, 300).map((zone, index) => (
               <li
                 key={zone.id}

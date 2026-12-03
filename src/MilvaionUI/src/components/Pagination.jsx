@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
 import './Pagination.css'
 import Select from './Select'
@@ -29,6 +30,7 @@ function Pagination({
   onPageSizeChange = null,
   pageSizeOptions = [10, 20, 50, 100],
 }) {
+  const { t } = useTranslation('components')
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
 
   if (totalPages <= 1 && !onPageSizeChange) return null
@@ -55,10 +57,10 @@ function Pagination({
     <div className="mv-pagination">
       {totalPages > 1 && (
         <div className="mv-pagination-pages">
-          <button className="mv-page-btn" onClick={() => go(1)} disabled={page === 1} title="First page">
+          <button className="mv-page-btn" onClick={() => go(1)} disabled={page === 1} title={t('common:pagination.first')}>
             <Icon name="first_page" size={18} />
           </button>
-          <button className="mv-page-btn" onClick={() => go(page - 1)} disabled={page === 1} title="Previous page">
+          <button className="mv-page-btn" onClick={() => go(page - 1)} disabled={page === 1} title={t('common:pagination.previous')}>
             <Icon name="chevron_left" size={18} />
           </button>
 
@@ -77,22 +79,22 @@ function Pagination({
 
           {endPage < totalPages && <span className="mv-page-ellipsis">…</span>}
 
-          <button className="mv-page-btn" onClick={() => go(page + 1)} disabled={page === totalPages} title="Next page">
+          <button className="mv-page-btn" onClick={() => go(page + 1)} disabled={page === totalPages} title={t('common:pagination.next')}>
             <Icon name="chevron_right" size={18} />
           </button>
-          <button className="mv-page-btn" onClick={() => go(totalPages)} disabled={page === totalPages} title="Last page">
+          <button className="mv-page-btn" onClick={() => go(totalPages)} disabled={page === totalPages} title={t('common:pagination.last')}>
             <Icon name="last_page" size={18} />
           </button>
 
           <span className="mv-page-info">
-            Page {page} of {totalPages} ({totalCount} total)
+            {t('pagination.info', { page, total: totalPages, count: totalCount })}
           </span>
         </div>
       )}
 
       {onPageSizeChange && (
         <div className="mv-page-size">
-          <label htmlFor="mv-page-size-select">Rows per page</label>
+          <label htmlFor="mv-page-size-select">{t('common:pagination.rowsPerPage')}</label>
           <Select
             id="mv-page-size-select"
             value={pageSize}
