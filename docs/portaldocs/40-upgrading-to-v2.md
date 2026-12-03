@@ -141,6 +141,18 @@ Most of the 2.0 work is here; the [Workflows](20-workflows.md) page describes th
 
 **Scheduling.** A workflow's cron follows the same daylight saving rules as a job's. This matters only outside UTC.
 
+**New node types.** `nodeType` gains WaitForEvent (5), Approval (6), ForEach (7), SubWorkflow (8) and Agent (9). A client that switches over node types must handle them. Waiting nodes stay `Running` without an occurrence while they wait.
+
+**Child runs.** SubWorkflow, ForEach and Agent steps start runs of other workflows. These are ordinary runs of their workflow (with `parentRunId`): they appear in its run list, count against its overlap policy and concurrency limit, and raise its alerts. They are cancelled with the run that started them. Runs nest at most 5 deep.
+
+**Failed nodes.** A node whose failure ends the run is recorded as `Failed` with port `error`, its error and its times; it was recorded as `Skipped`. A failure handled by an `error` edge does not fail the run.
+
+**Large payloads.** Step run inputs and outputs over 256 KB are kept in the `WorkflowPayloads` table, and the step run holds `payloadRef` or `inputRef`. The API, the run page and expressions show them in full; a report that reads `WorkflowStepRuns` directly has to follow the reference.
+
+**Direct database changes.** The engine locks runs and step runs with `FOR NO KEY UPDATE`, several rows in id order. A script that changes many of them while the API runs should do the same, or it can deadlock with the engine.
+
+**Agents.** A new agent service runs Agent nodes; it follows `MilvaionConfig:WorkflowEngine:Enabled`. Jobs an agent starts are occurrences like a manual trigger, with the model's arguments merged into the job's data, and are not steps of the run. Workflows have `exposeAsTool` (default `false`): whether AI clients may start them as a tool.
+
 **Run detail.** `stepRuns` also lists nodes without a job (Condition, Switch, Merge, Delay), with `port` and without `occurrenceId`. `steps` and `edges` of a run are those of the run's version.
 
 ## Identity and Notifications
