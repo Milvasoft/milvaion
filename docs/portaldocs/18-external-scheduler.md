@@ -57,7 +57,7 @@ Milvaion supports integration with external schedulers like **Quartz.NET** and *
 | Scheduler | SDK Package | Status |
 |-----------|-------------|--------|
 | **Quartz.NET** | `Milvasoft.Milvaion.Sdk.Worker.Quartz` | ✅ Available |
-| **Hangfire** | `Milvasoft.Milvaion.Sdk.Worker.Hangfire` | 🚧 Coming Soon |
+| **Hangfire** | `Milvasoft.Milvaion.Sdk.Worker.Hangfire` | ✅ Available |
 
 ---
 
