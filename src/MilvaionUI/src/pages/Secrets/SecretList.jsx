@@ -11,6 +11,7 @@ import { TableToolbar, TableSearch, TableFooter } from '../../components/TablePa
 // Shared list-page styling (header, table, form modal) lives in RoleList.css, scoped under .role-list.
 import '../UserManagement/RoleList.css'
 import './SecretList.css'
+import { PageHeader } from '../Settings/SettingsHubParts'
 
 const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/
 
@@ -182,17 +183,12 @@ function SecretList() {
     <div className="page role-list secret-list">
       <Modal {...modalProps} />
 
-      <div className="page-header">
-        <h1>
-          <Icon name="key" size={28} />
-          <span>Secrets</span>
-          <span>({secrets.length})</span>
-        </h1>
+      <PageHeader icon="key" title="Secrets" count={secrets.length}>
         <button className="create-btn" onClick={openCreate} disabled={!encryptionReady} title={encryptionReady ? undefined : 'The server has no encryption key'}>
           <Icon name="add" size={18} />
           <span>Create Secret</span>
         </button>
-      </div>
+      </PageHeader>
 
       {settings && !encryptionReady && (
         <div className="secret-banner is-warning">

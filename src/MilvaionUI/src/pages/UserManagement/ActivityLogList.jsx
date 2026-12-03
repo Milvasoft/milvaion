@@ -6,6 +6,7 @@ import { getApiErrorMessage } from '../../utils/errorUtils'
 import Pagination from '../../components/Pagination'
 import { TableToolbar, TableSearch, TableFooter, TimeCell } from '../../components/TableParts'
 import './ActivityLogList.css'
+import { PageHeader } from '../Settings/SettingsHubParts'
 
 const activityLabels = {
   0: 'Create User',
@@ -121,13 +122,7 @@ function ActivityLogList() {
 
   return (
     <div className="page activity-log-list">
-      <div className="page-header">
-        <h1>
-          <Icon name="history" size={28} />
-          <span>Activity Logs</span>
-          <span>({totalCount})</span>
-        </h1>
-      </div>
+      <PageHeader icon="history" title="Activity Logs" count={totalCount} />
 
       {logs.length === 0 ? (
         <div className="empty-state-card">

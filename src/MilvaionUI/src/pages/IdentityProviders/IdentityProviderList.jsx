@@ -14,6 +14,7 @@ import { SegmentedFilter, TableEmpty, TableFooter } from '../../components/Table
 import '../UserManagement/RoleList.css'
 import '../Secrets/SecretList.css'
 import './IdentityProviderList.css'
+import { PageHeader } from '../Settings/SettingsHubParts'
 
 const OIDC = 1
 const LDAP = 2
@@ -220,17 +221,12 @@ function IdentityProviderList() {
     <div className="page role-list secret-list identity-provider-list">
       <Modal {...modalProps} />
 
-      <div className="page-header">
-        <h1>
-          <Icon name="passkey" size={28} />
-          <span>Single Sign-On</span>
-          <span>({providers.length})</span>
-        </h1>
+      <PageHeader icon="passkey" title="Single Sign-On" count={providers.length}>
         <button className="create-btn" onClick={openCreate} disabled={!encryptionReady} title={encryptionReady ? undefined : 'The server has no encryption key'}>
           <Icon name="add" size={18} />
           <span>Add Provider</span>
         </button>
-      </div>
+      </PageHeader>
 
       {!encryptionReady && (
         <div className="secret-banner is-warning">

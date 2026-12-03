@@ -18,6 +18,7 @@ const isSuperAdminPermission = (p) => p?.permissionGroup === 'App' && p?.name ==
 import './RoleList.css'
 import './ApiKeyList.css'
 import Select from '../../components/Select'
+import { PageHeader } from '../Settings/SettingsHubParts'
 
 const EXPIRY_OPTIONS = [
   { label: '30 days', days: 30 },
@@ -330,17 +331,12 @@ function ApiKeyList() {
     <div className="page role-list api-key-list">
       <Modal {...modalProps} />
 
-      <div className="page-header">
-        <h1>
-          <Icon name="key" size={28} />
-          <span>Api Keys</span>
-          <span>({totalCount})</span>
-        </h1>
+      <PageHeader icon="key" title="Api Keys" count={totalCount}>
         <button className="create-btn" onClick={handleCreate}>
           <Icon name="add" size={18} />
           <span>Create Api Key</span>
         </button>
-      </div>
+      </PageHeader>
 
       {apiKeys.length === 0 ? (
         <div className="empty-state-card">

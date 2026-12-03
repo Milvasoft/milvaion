@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { Link } from 'react-router-dom'
 import notificationChannelService from '../../services/notificationChannelService'
 import Icon from '../../components/Icon'
 import Modal from '../../components/Modal'
@@ -12,6 +13,7 @@ import { TableEmpty, TableFooter } from '../../components/TableParts'
 import '../UserManagement/RoleList.css'
 import '../Secrets/SecretList.css'
 import '../IdentityProviders/IdentityProviderList.css'
+import { PageHeader } from '../Settings/SettingsHubParts'
 
 const EMAIL = 0
 const TELEGRAM = 3
@@ -247,17 +249,12 @@ function NotificationChannelList() {
     <div className="page role-list secret-list identity-provider-list">
       <Modal {...modalProps} />
 
-      <div className="page-header">
-        <h1>
-          <Icon name="campaign" size={28} />
-          <span>Notification Channels</span>
-          <span>({channels.length})</span>
-        </h1>
+      <PageHeader icon="campaign" title="Notification Channels" count={channels.length}>
         <button className="create-btn" onClick={openCreate} disabled={!encryptionReady} title={encryptionReady ? undefined : 'The server has no encryption key'}>
           <Icon name="add" size={18} />
           <span>Add Channel</span>
         </button>
-      </div>
+      </PageHeader>
 
       {!encryptionReady && (
         <div className="secret-banner is-warning">
@@ -272,7 +269,8 @@ function NotificationChannelList() {
       <div className="secret-banner">
         <Icon name="info" size={20} />
         <span>
-          Alert rules on the Settings page choose among these channels and the ones in the configuration file. Dashboard notifications are always on.
+          A channel is a destination. It sends nothing on its own: <Link to="/settings/alert-rules">Alert rules</Link> choose which alert goes to which
+          channel, among these and the ones in the configuration file. Dashboard notifications are always on.
         </span>
       </div>
 
