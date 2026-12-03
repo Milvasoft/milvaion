@@ -101,7 +101,10 @@ export interface WorkerOptions {
   kafka?: KafkaOptions;
   /** Used when `transport` is `http`: the API's worker gateway (PostgreSQL-only mode). */
   http?: Partial<HttpOptions>;
-  /** Redis is only used to receive cancellation requests. Pass `false` to run without it. Not used on `http`. */
+  /**
+   * Redis receives cancellation requests and, on RabbitMQ, tells whether the scheduler still knows this worker. Pass
+   * `false` to run without it. Not used on `http`.
+   */
   redis?: RedisOptions | false;
   /** Capacity reported for this instance. Default: available parallelism × 2. */
   maxParallelJobs?: number;
@@ -163,7 +166,7 @@ export interface ResolvedWorkerOptions {
   rabbitmqUrl: string;
   queueType: 'classic' | 'quorum';
   amqpHeartbeatSeconds: number;
-  redis: false | { url?: string; host: string; port: number; password?: string; db: number; cancellationChannel: string };
+  redis: false | { url?: string; host: string; port: number; password?: string; db: number; keyPrefix: string; cancellationChannel: string };
   maxParallelJobs: number;
   executionTimeoutSeconds: number;
   heartbeatIntervalSeconds: number;
@@ -445,6 +448,7 @@ function resolveRedis(redis: RedisOptions | false | undefined): ResolvedWorkerOp
     port: redis?.port ?? 6379,
     password: redis?.password || undefined,
     db: redis?.db ?? 0,
+    keyPrefix,
     cancellationChannel: redis?.cancellationChannel ?? `${keyPrefix}cancellation_channel`,
   };
 }

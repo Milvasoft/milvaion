@@ -128,7 +128,7 @@ Only the error the handler throws counts: a `RetryAfterError` wrapped as the `ca
 | `rabbitmq.queueType` | `classic` | Must match the API's `MilvaionConfig:RabbitMQ:QueueType` |
 | `kafka` | see [Kafka](#kafka) | Used when `transport` is `kafka` |
 | `http` | see [HTTP](#http-postgresql-only-mode) | Used when `transport` is `http` |
-| `redis` | `localhost:6379` | `{ url }` or `{ host, port, password, db }`. Pass `false` to disable cancellation. |
+| `redis` | `localhost:6379` | `{ url }` or `{ host, port, password, db }`. Pass `false` to disable cancellation (and, on RabbitMQ, registering again when the scheduler forgot the worker). |
 | `redis.keyPrefix` | `Milvaion:JobScheduler:` | Must match the API's `MilvaionConfig:Redis:KeyPrefix` |
 | `maxParallelJobs` | CPU count × 2 | Capacity reported for this instance |
 | `executionTimeoutSeconds` | 3600 | Default job timeout |
@@ -156,6 +156,8 @@ For containers, `workerOptionsFromEnv(overrides?)` reads the following variables
 ## Reliability
 
 - **Reconnects.** If RabbitMQ goes away, the worker reconnects with backoff, then redeclares its queues and registers again. The Kafka client reconnects and rejoins its group on its own, as does Redis.
+- **Registering again.** On RabbitMQ a heartbeat gets no answer, so after its heartbeats (at most once every `max(10, heartbeatIntervalSeconds)` seconds) the worker checks in Redis that the scheduler still knows it, and registers again when its worker or instance key is gone, for example after Redis lost its data. Skipped while Redis is disabled or unreachable.
+- **Jobs that ignore their signal.** A job is reported `TimedOut` at its timeout (or `Cancelled`) and its message settled even if the handler never looks at `ctx.signal`; the handler is left running in the background with a warning, and its late result or error is only logged. A handler that blocks the event loop with synchronous work cannot be interrupted: no timer fires until it returns, so split long synchronous work or use `worker_threads` inside the handler.
 - **At-least-once delivery.** A message is acknowledged only after its outcome has been reported, so a crash makes the job run again. Make handlers idempotent; `ctx.occurrenceId` helps with that.
 - **Graceful shutdown.** `stop()` does the following in order:
   1. Stops taking new jobs.
@@ -233,7 +235,7 @@ How it differs from the brokers:
 
 - **Registration.** The worker registers on every start, then sends its heartbeat, status updates and logs to the gateway.
 - **Leasing.** Jobs are fetched with long polls, only for the instance's free slots. Job types at their own `maxParallelJobs` are left out of the request.
-- **Leases.** A leased job is renewed every third of the lease time while it runs. If the worker dies, the lease expires and the API delivers the job again with `redelivered` set. If a lease is lost anyway (`409`), the worker logs it and goes on; the job runs again.
+- **Leases.** A leased job is renewed every third of the lease time while it runs. If the worker dies, the lease expires and the API delivers the job again with `redelivered` set. If a lease is lost anyway (`409`), the worker logs it and goes on; the job runs again. If the job is delivered again to this instance while it still runs here, it is not started twice: the running attempt takes over the new lease. If another instance took the lease over, the renewal says so and the worker stops its own run, without reporting or settling it.
 - **Retries.** A failed attempt is handed back to the API with its backoff delay, so it holds no slot of the worker while it waits.
 - **Cancellation.** Cancellations come from the gateway with long polls, so no Redis is needed.
 - **Errors.** Failed requests are retried with a delay; they do not stop the worker. `start()` fails if the gateway cannot be reached within `startupTimeoutSeconds` or refuses the key.
