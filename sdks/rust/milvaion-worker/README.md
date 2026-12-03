@@ -8,7 +8,7 @@ cargo add tokio --features macros,rt-multi-thread
 cargo add serde --features derive
 ```
 
-It requires Rust 1.89 or later and the [Tokio](https://tokio.rs) runtime, and connects to the same RabbitMQ and Redis instances as your Milvaion API. Apache Kafka can replace RabbitMQ with the `kafka` feature; see [Kafka](#kafka).
+It requires Rust 1.89 or later and the [Tokio](https://tokio.rs) runtime, and connects to the same RabbitMQ and Redis instances as your Milvaion API. Apache Kafka can replace RabbitMQ with the `kafka` feature; see [Kafka](#kafka). With an API on PostgreSQL only, the worker talks to the API over HTTP instead, without a broker or Redis; see [HTTP (PostgreSQL-only mode)](#http-postgresql-only-mode).
 
 ## Quick start
 
@@ -150,6 +150,7 @@ When a job is stopped, the occurrence settles right away and the handler's task 
 | `worker_id` | required | Identifies the worker application. Use the same value on every replica. |
 | `transport` | `Transport::RabbitMq` | `Transport::Kafka` uses Kafka (needs the `kafka` feature), see [Kafka](#kafka) |
 | `kafka` | `KafkaOptions::default()` | Kafka settings, used when `transport` is `Transport::Kafka` |
+| `http` | `HttpOptions::default()` | Worker gateway settings, used when `transport` is `Transport::Http` (needs the `http` feature), see [HTTP](#http-postgresql-only-mode) |
 | `rabbitmq_url` | `amqp://guest:guest@localhost:5672/` | `amqps://` uses TLS (the default `rustls` feature) |
 | `queue_type` | `QueueType::Classic` | Must match the API's `MilvaionConfig:RabbitMQ:QueueType` |
 | `redis_url` | `Some("redis://localhost:6379")` | Redis only carries cancellation requests. `None` runs without it. |
@@ -173,7 +174,7 @@ For containers, `WorkerOptions::from_env()` reads the following variables. Chang
 - `MILVAION_MAX_PARALLEL_JOBS`
 - `MILVAION_EXECUTION_TIMEOUT_SECONDS`
 - `MILVAION_HEARTBEAT_INTERVAL_SECONDS`
-- `MILVAION_TRANSPORT` (`rabbitmq` or `kafka`) and the `MILVAION_KAFKA_*` variables listed under [Kafka](#kafka)
+- `MILVAION_TRANSPORT` (`rabbitmq`, `kafka` or `http`), the `MILVAION_KAFKA_*` variables listed under [Kafka](#kafka) and the `MILVAION_HTTP_*` variables listed under [HTTP](#http-postgresql-only-mode)
 
 The SDK logs through [`tracing`](https://docs.rs/tracing). Install a subscriber, such as `tracing-subscriber`, to see its messages.
 
@@ -189,7 +190,7 @@ stop.send(()).ok();
 worker.await??;
 ```
 
-`run` returns an error if the broker (RabbitMQ or Kafka) or Redis cannot be reached within `startup_timeout`.
+`run` returns an error if the broker (RabbitMQ or Kafka), Redis or the API's worker gateway cannot be reached within `startup_timeout`.
 
 ## Kafka
 
@@ -248,6 +249,60 @@ How it works on Kafka:
 
 The full wire contract is in [KAFKA-TRANSPORT.md](https://github.com/Milvasoft/milvaion/blob/master/docs/githubdocs/KAFKA-TRANSPORT.md).
 
+## HTTP (PostgreSQL-only mode)
+
+With `MilvaionConfig:Transport:Type` set to `Postgres`, the API has no broker. Workers then lease their jobs from the API's [worker gateway](https://github.com/Milvasoft/milvaion/blob/master/docs/portaldocs/37-worker-gateway.md) over HTTP, with an API key that has the `WorkerGateway.Connect` permission. The worker needs no RabbitMQ, Kafka or Redis, and connects to none of them; `rabbitmq_url` and `redis_url` are ignored.
+
+HTTP support is behind the `http` feature:
+
+```bash
+cargo add milvaion-worker --features http
+```
+
+The feature uses [reqwest](https://crates.io/crates/reqwest) (HTTP/1.1) with rustls and the system's CA certificates.
+
+```rust
+use milvaion_worker::{HttpOptions, Transport, Worker, WorkerOptions};
+
+let mut options = WorkerOptions::new("mail-worker");
+options.transport = Transport::Http;
+options.http = HttpOptions {
+    base_url: "https://milvaion.example.com".into(), // with the API's base path, if it has one
+    api_key: std::env::var("MILVAION_API_KEY")?,     // keep it out of source control
+    ..HttpOptions::default()
+};
+
+let mut worker = Worker::new(options)?;
+```
+
+Handlers do not change. Jobs, outcomes, retries, logs and cancellation behave as on RabbitMQ.
+
+| `HttpOptions` field | Default | Description |
+|---|---|---|
+| `base_url` | required | Address of the API, with its base path if it has one. Serve it over HTTPS. |
+| `api_key` | required | API key, sent in the `X-ApiKey` header. It is never logged. |
+| `request_timeout` | 30 s | Timeout of one request, on top of the time a long poll waits |
+| `lease_wait` | 20 s | How long a request for jobs waits for one, at most 30 s |
+
+`WorkerOptions::from_env()` reads them from `MILVAION_TRANSPORT` (`http`), `MILVAION_HTTP_BASE_URL` (or `MILVAION_BASE_URL`), `MILVAION_HTTP_API_KEY` (or `MILVAION_API_KEY`), `MILVAION_HTTP_REQUEST_TIMEOUT_SECONDS` and `MILVAION_HTTP_LEASE_WAIT_SECONDS`. `Worker::new` returns an error for `Transport::Http` when the crate was built without the `http` feature.
+
+How it works over HTTP:
+
+- **Start.** The worker checks the key (`GET ping`; a refused key fails `run` at once), then registers the instance (`POST register`) on every start. Heartbeats go to `POST heartbeat`; when the API refuses one because it no longer knows the worker, the worker registers again.
+- **Leasing.** One long poll (`POST lease`) asks for as many jobs as the instance has free slots, up to 20 at a time, and leaves out job types whose `max_parallel_jobs` is reached. Unlike Kafka, the per job `max_parallel_jobs` of `JobOptions` applies.
+- **Leases.** While a job runs, its lease is renewed (`POST renew`) every third of the lease time the API reports. A worker that dies stops renewing, and the API delivers the job again, with `redelivered` set. Make handlers idempotent.
+- **Outcomes.** A finished job is settled (`POST settle`): acked on success, retried after `base_retry_delay × 2^n` (the wait is in the API, so the instance slot is free meanwhile), or dead-lettered after the last retry or on a permanent error. A `409` means the lease was lost; the job is delivered again and the worker carries on.
+- **Status and logs** go to `POST status` and `POST logs`, logs in batches.
+- **Cancellation.** A long poll (`POST cancellations`) asks the API which of the running jobs were cancelled in the dashboard.
+- **Errors.** Failed requests are tried again after a pause; an unreachable API does not stop the worker.
+- **Shutdown.** The worker stops leasing, waits up to `shutdown_timeout`, and gives the jobs that are still running back to the API (requeue).
+
+A runnable example is in `examples/http.rs`:
+
+```bash
+MILVAION_BASE_URL=https://milvaion.example.com MILVAION_API_KEY=<api key> MILVAION_WORKER_ID=rust-http-worker   cargo run --features http --example http
+```
+
 ## Reliability
 
 - **Reconnects.** If RabbitMQ goes away, the worker reconnects with backoff, then redeclares its queues and registers again. On Kafka, librdkafka reconnects by itself and the worker registers again once heartbeats get through. If Redis goes away, it reconnects and subscribes again.
@@ -260,7 +315,7 @@ The full wire contract is in [KAFKA-TRANSPORT.md](https://github.com/Milvasoft/m
 
 ## How it works
 
-The SDK implements the language-neutral [worker protocol](https://github.com/Milvasoft/milvaion/blob/master/docs/githubdocs/WORKER-PROTOCOL.md): the RabbitMQ queues and message formats the .NET SDK uses. It uses [lapin](https://crates.io/crates/lapin) for RabbitMQ, [rdkafka](https://crates.io/crates/rdkafka) for Kafka (with the `kafka` feature) and [redis](https://crates.io/crates/redis) for Redis.
+The SDK implements the language-neutral [worker protocol](https://github.com/Milvasoft/milvaion/blob/master/docs/githubdocs/WORKER-PROTOCOL.md): the RabbitMQ queues and message formats the .NET SDK uses. It uses [lapin](https://crates.io/crates/lapin) for RabbitMQ, [rdkafka](https://crates.io/crates/rdkafka) for Kafka (with the `kafka` feature), [reqwest](https://crates.io/crates/reqwest) for the worker gateway (with the `http` feature) and [redis](https://crates.io/crates/redis) for Redis.
 
 Heartbeats report memory and CPU from the container's cgroup, or from `/proc` on Linux outside a container. On other systems both figures are 0.
 
@@ -269,6 +324,7 @@ Heartbeats report memory and CPU from the container's cgroup, or from `/proc` on
 ```bash
 cargo test                       # unit tests, plus the integration test when Docker is available
 cargo test --features kafka      # adds the Kafka unit tests, and the Kafka integration tests when MILVAION_KAFKA_BROKERS is set
+cargo test --features http       # adds the HTTP transport tests, against an in-process fake of the worker gateway
 cargo run --example basic        # configure with MILVAION_* variables
 ```
 

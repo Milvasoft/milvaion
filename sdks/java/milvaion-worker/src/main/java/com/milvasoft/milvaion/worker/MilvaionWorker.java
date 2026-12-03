@@ -38,7 +38,11 @@ public final class MilvaionWorker implements AutoCloseable {
 
     public MilvaionWorker(WorkerOptions options) {
         this.options = options.resolve();
-        this.transport = this.options.transport() == TransportType.KAFKA ? new KafkaTransport(this.options) : new RabbitMqTransport(this.options);
+        this.transport = switch (this.options.transport()) {
+            case KAFKA -> new KafkaTransport(this.options);
+            case HTTP -> new HttpTransport(this.options, cancellations);
+            default -> new RabbitMqTransport(this.options);
+        };
         this.logs = new LogBuffer(batch -> transport.publishLogs(batch.path("logs").path(0).path("occurrenceId").asText(""), Json.bytes(batch)));
         this.processor = new JobProcessor(this.options, jobs, transport.jobs(), logs, cancellations);
         this.processor.onCountChanged = this::sendImmediateHeartbeat;
@@ -82,7 +86,7 @@ public final class MilvaionWorker implements AutoCloseable {
         stopped.await();
     }
 
-    /** Connects, registers this instance and starts consuming. Throws if the broker or Redis cannot be reached in time. */
+    /** Connects, registers this instance and starts consuming. Throws if the broker, Redis or the worker gateway cannot be reached in time. */
     public synchronized void start() throws Exception {
         if (!state.equals("idle")) throw new IllegalStateException("Worker cannot be started from state '" + state + "'.");
         if (jobs.isEmpty()) throw new IllegalStateException("Add at least one job before start().");
@@ -91,7 +95,9 @@ public final class MilvaionWorker implements AutoCloseable {
         LOG.info("Starting worker {} (instance {}) with {} job type(s).", options.workerId(), options.instanceId(), jobs.size());
 
         try {
-            if (options.redisUri() != null) {
+            if (!transport.usesRedis()) {
+                LOG.debug("Cancellations come from the {} transport; Redis is not used.", transport.name());
+            } else if (options.redisUri() != null) {
                 listener = new CancellationListener(options.redisUri(), options.cancellationChannel(), cancellations);
                 listener.start(options.startupTimeout());
             } else {

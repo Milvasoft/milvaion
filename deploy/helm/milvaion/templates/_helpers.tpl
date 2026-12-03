@@ -123,6 +123,12 @@ generated values survive upgrades), else a new random string. Call with (dict "r
 {{- if and (not .Values.postgresql.enabled) (not .Values.externalDatabase.existingSecret) (not .Values.externalDatabase.password) -}}
 {{- $missing = append $missing "externalDatabase.existingSecret or externalDatabase.password" -}}
 {{- end -}}
+{{- if not (has (lower (toString .Values.transport)) (list "rabbitmq" "kafka" "postgres")) -}}
+{{- fail (printf "transport must be rabbitmq, kafka or postgres, not %q." (toString .Values.transport)) -}}
+{{- end -}}
+{{- if not (has (lower (toString .Values.coordination)) (list "redis" "postgres")) -}}
+{{- fail (printf "coordination must be redis or postgres, not %q." (toString .Values.coordination)) -}}
+{{- end -}}
 {{- if include "milvaion.usesKafka" . -}}
 {{- if not .Values.kafka.bootstrapServers -}}
 {{- $missing = append $missing "kafka.bootstrapServers" -}}
@@ -130,7 +136,7 @@ generated values survive upgrades), else a new random string. Call with (dict "r
 {{- if and (include "milvaion.kafka.sasl" .) (not .Values.kafka.existingSecret) (not .Values.kafka.password) -}}
 {{- $missing = append $missing "kafka.existingSecret or kafka.password (SASL is on)" -}}
 {{- end -}}
-{{- else -}}
+{{- else if include "milvaion.usesRabbitmq" . -}}
 {{- if and (not .Values.rabbitmq.enabled) (not .Values.externalRabbitmq.host) -}}
 {{- $missing = append $missing "externalRabbitmq.host (or rabbitmq.enabled=true)" -}}
 {{- end -}}
@@ -138,11 +144,14 @@ generated values survive upgrades), else a new random string. Call with (dict "r
 {{- $missing = append $missing "externalRabbitmq.existingSecret or externalRabbitmq.password" -}}
 {{- end -}}
 {{- end -}}
-{{- if and (not .Values.redis.enabled) (not .Values.externalRedis.host) -}}
+{{- if and (include "milvaion.usesRedis" .) (not .Values.redis.enabled) (not .Values.externalRedis.host) -}}
 {{- $missing = append $missing "externalRedis.host (or redis.enabled=true)" -}}
 {{- end -}}
+{{- if and (include "milvaion.usesGateway" .) (include "milvaion.anyWorker" .) (not .Values.workerGateway.existingSecret) (not .Values.workerGateway.apiKey) -}}
+{{- $missing = append $missing "workerGateway.existingSecret or workerGateway.apiKey (the built-in workers connect over HTTP; create the key in the dashboard first)" -}}
+{{- end -}}
 {{- if $missing -}}
-{{- fail (printf "\n\nMilvaion needs PostgreSQL, a message broker (RabbitMQ or Kafka) and Redis. Set:\n  - %s\n\nFor a quick evaluation install, enable the bundled ones: --set postgresql.enabled=true,rabbitmq.enabled=true,redis.enabled=true\nThey are single pods without backups; see the chart README before using them in production.\n" (join "\n  - " $missing)) -}}
+{{- fail (printf "\n\nMilvaion needs PostgreSQL, a message transport (RabbitMQ, Kafka or PostgreSQL) and, unless transport and coordination are postgres, Redis. Set:\n  - %s\n\nFor a quick evaluation install, enable the bundled ones: --set postgresql.enabled=true,rabbitmq.enabled=true,redis.enabled=true\nThey are single pods without backups; see the chart README before using them in production.\n" (join "\n  - " $missing)) -}}
 {{- end -}}
 {{- end -}}
 
@@ -290,14 +299,14 @@ Call with (dict "root" $ "parameters" "Npgsql settings to append").
       name: {{ default (include "milvaion.secretName" .) .Values.kafka.existingSecret }}
       key: {{ .Values.kafka.existingSecretPasswordKey }}
 {{- end }}
-{{- else }}
+{{- else if include "milvaion.usesRabbitmq" . }}
 - name: MILVAION_RABBITMQ_PASSWORD
   valueFrom:
     secretKeyRef:
       name: {{ include "milvaion.rabbitmq.secretName" . }}
       key: {{ include "milvaion.rabbitmq.secretKey" . }}
 {{- end }}
-{{- if include "milvaion.redis.authEnabled" . }}
+{{- if and (include "milvaion.usesRedis" .) (include "milvaion.redis.authEnabled" .) }}
 - name: MILVAION_REDIS_PASSWORD
   valueFrom:
     secretKeyRef:
@@ -315,6 +324,38 @@ Call with (dict "root" $ "parameters" "Npgsql settings to append").
 {{- if eq (lower (toString .Values.transport)) "kafka" -}}true{{- end -}}
 {{- end -}}
 
+{{/* Non-empty when the release runs on RabbitMQ. */}}
+{{- define "milvaion.usesRabbitmq" -}}
+{{- if eq (lower (toString .Values.transport)) "rabbitmq" -}}true{{- end -}}
+{{- end -}}
+
+{{/* Non-empty when the queue is in PostgreSQL and the workers connect to the API's gateway. */}}
+{{- define "milvaion.usesGateway" -}}
+{{- if eq (lower (toString .Values.transport)) "postgres" -}}true{{- end -}}
+{{- end -}}
+
+{{/* Non-empty when the API keeps its coordination state in Redis. */}}
+{{- define "milvaion.api.usesRedis" -}}
+{{- if eq (lower (toString .Values.coordination)) "redis" -}}true{{- end -}}
+{{- end -}}
+
+{{/* Non-empty when a built-in worker is enabled. */}}
+{{- define "milvaion.anyWorker" -}}
+{{- range $k, $w := .Values.workers }}{{ if $w.enabled }}true{{ end }}{{ end -}}
+{{- end -}}
+
+{{/* Non-empty when anything in the release needs Redis: the API, or workers on RabbitMQ or Kafka. */}}
+{{- define "milvaion.usesRedis" -}}
+{{- if or (include "milvaion.api.usesRedis" .) (and (not (include "milvaion.usesGateway" .)) (include "milvaion.anyWorker" .)) -}}true{{- end -}}
+{{- end -}}
+
+{{/* Address of the API inside the cluster, with the base path, for the workers' gateway connection. */}}
+{{- define "milvaion.api.internalUrl" -}}
+{{- $base := "" -}}
+{{- with .Values.config -}}{{- with .MilvaionConfig -}}{{- with .BasePath -}}{{- $base = printf "/%s" (trimAll "/" .) -}}{{- end -}}{{- end -}}{{- end -}}
+{{- printf "http://%s:%v%s" (include "milvaion.api.fullname" .) .Values.api.service.port $base -}}
+{{- end -}}
+
 {{/* Non-empty when the Kafka connection uses SASL. */}}
 {{- define "milvaion.kafka.sasl" -}}
 {{- if has (toString .Values.kafka.securityProtocol) (list "SaslPlaintext" "SaslSsl") -}}true{{- end -}}
@@ -324,7 +365,24 @@ Call with (dict "root" $ "parameters" "Npgsql settings to append").
 {{- define "milvaion.env.transport" -}}
 {{- $root := .root -}}
 {{- $p := .prefix -}}
-{{- if include "milvaion.usesKafka" $root }}
+{{- if include "milvaion.usesGateway" $root }}
+{{- if eq $p "Worker" }}
+- name: MILVAION_WORKER_API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ default (include "milvaion.secretName" $root) $root.Values.workerGateway.existingSecret }}
+      key: {{ $root.Values.workerGateway.existingSecretKey }}
+- name: Worker__Transport__Type
+  value: "Http"
+- name: Worker__Http__BaseUrl
+  value: {{ include "milvaion.api.internalUrl" $root | quote }}
+- name: Worker__Http__ApiKey
+  value: "$(MILVAION_WORKER_API_KEY)"
+{{- else }}
+- name: MilvaionConfig__Transport__Type
+  value: "Postgres"
+{{- end }}
+{{- else if include "milvaion.usesKafka" $root }}
 - name: {{ $p }}__Transport__Type
   value: "Kafka"
 - name: {{ $p }}__Kafka__BootstrapServers
@@ -369,13 +427,19 @@ Call with (dict "root" $ "parameters" "Npgsql settings to append").
 {{- end }}
 {{- end -}}
 
-{{/* host:port of the broker the API waits for at startup: RabbitMQ, or the first Kafka bootstrap server. */}}
-{{- define "milvaion.broker.waitTarget" -}}
+{{/* host:port list the API waits for at startup: PostgreSQL, the broker (RabbitMQ or the first Kafka bootstrap
+     server) and Redis, as far as the API uses them. */}}
+{{- define "milvaion.api.waitTargets" -}}
+{{- $targets := list (printf "%s:%s" (include "milvaion.database.host" .) (include "milvaion.database.port" .)) -}}
 {{- if include "milvaion.usesKafka" . -}}
-{{- trim (first (splitList "," .Values.kafka.bootstrapServers)) -}}
-{{- else -}}
-{{- include "milvaion.rabbitmq.host" . }}:{{ include "milvaion.rabbitmq.port" . -}}
+{{- $targets = append $targets (trim (first (splitList "," .Values.kafka.bootstrapServers))) -}}
+{{- else if include "milvaion.usesRabbitmq" . -}}
+{{- $targets = append $targets (printf "%s:%s" (include "milvaion.rabbitmq.host" .) (include "milvaion.rabbitmq.port" .)) -}}
 {{- end -}}
+{{- if include "milvaion.api.usesRedis" . -}}
+{{- $targets = append $targets (printf "%s:%s" (include "milvaion.redis.host" .) (include "milvaion.redis.port" .)) -}}
+{{- end -}}
+{{- join " " $targets -}}
 {{- end -}}
 
 {{- define "milvaion.env.dbPassword" -}}

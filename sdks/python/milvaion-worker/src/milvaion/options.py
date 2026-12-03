@@ -7,6 +7,7 @@ import secrets
 from dataclasses import dataclass, field
 from typing import Any
 
+from .gateway import TRANSPORT_HTTP, HttpOptions, ResolvedHttp, http_options_from_env, resolve_http
 from .kafka import TRANSPORT_KAFKA, TRANSPORT_RABBITMQ, KafkaOptions, ResolvedKafka, kafka_options_from_env, resolve_kafka
 from .protocol import QUEUE_JOBS
 
@@ -42,10 +43,14 @@ class WorkerOptions:
     """Overrides the generated "{worker_id}-{8 hex}" id. Must be unique per process."""
     logger: logging.Logger | None = None
     transport: str = TRANSPORT_RABBITMQ
-    """The message broker: "rabbitmq" (default) or "kafka". The API and every worker of a deployment must use the same one."""
+    """The message broker: "rabbitmq" (default) or "kafka", or "http" for the API's worker gateway (PostgreSQL-only
+    mode). The API and every worker of a deployment must use the same one."""
     kafka: KafkaOptions | None = None
     """Kafka settings, used when ``transport`` is "kafka". Needs ``pip install milvaion-worker[kafka]``."""
     kafka_resolved: ResolvedKafka | None = field(default=None, init=False, repr=False, compare=False)
+    http: HttpOptions | None = None
+    """Worker gateway settings, used when ``transport`` is "http". No broker and no Redis is used then."""
+    http_resolved: ResolvedHttp | None = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         self.worker_id = (self.worker_id or "").strip()
@@ -63,11 +68,14 @@ class WorkerOptions:
 
         self.transport = (self.transport or TRANSPORT_RABBITMQ).strip().lower()
 
-        if self.transport not in (TRANSPORT_RABBITMQ, TRANSPORT_KAFKA):
-            raise ValueError(f'transport must be "rabbitmq" or "kafka", got {self.transport!r}')
+        if self.transport not in (TRANSPORT_RABBITMQ, TRANSPORT_KAFKA, TRANSPORT_HTTP):
+            raise ValueError(f'transport must be "rabbitmq", "kafka" or "http", got {self.transport!r}')
 
         if self.transport == TRANSPORT_KAFKA:
             self.kafka_resolved = resolve_kafka(self.kafka, self.max_parallel_jobs)
+
+        if self.transport == TRANSPORT_HTTP:
+            self.http_resolved = resolve_http(self.http)
 
         if not self.instance_id:
             self.instance_id = f"{self.worker_id}-{secrets.token_hex(4)}"
@@ -84,9 +92,10 @@ class WorkerOptions:
         """Reads MILVAION_WORKER_ID, MILVAION_RABBITMQ_URL, MILVAION_RABBITMQ_QUEUE_TYPE,
         MILVAION_REDIS_URL ("false" disables Redis), MILVAION_REDIS_KEY_PREFIX,
         MILVAION_MAX_PARALLEL_JOBS, MILVAION_EXECUTION_TIMEOUT_SECONDS,
-        MILVAION_HEARTBEAT_INTERVAL_SECONDS, MILVAION_TRANSPORT and the MILVAION_KAFKA_* variables
-        (see the README). Keyword arguments win over the environment; a ``kafka`` argument replaces
-        the Kafka settings read from the environment as a whole."""
+        MILVAION_HEARTBEAT_INTERVAL_SECONDS, MILVAION_TRANSPORT and the MILVAION_KAFKA_* and
+        MILVAION_HTTP_* variables (see the README). Keyword arguments win over the environment; a
+        ``kafka`` or ``http`` argument replaces the settings of that transport read from the
+        environment as a whole."""
         env: dict[str, Any] = {}
         mapping = {
             "MILVAION_WORKER_ID": ("worker_id", str),
@@ -115,8 +124,13 @@ class WorkerOptions:
         elif redis_url:
             env["redis_url"] = redis_url
 
-        if "kafka" not in overrides and (overrides.get("transport") or env.get("transport") or "").strip().lower() == TRANSPORT_KAFKA:
+        transport = (overrides.get("transport") or env.get("transport") or "").strip().lower()
+
+        if "kafka" not in overrides and transport == TRANSPORT_KAFKA:
             env["kafka"] = kafka_options_from_env()
+
+        if "http" not in overrides and transport == TRANSPORT_HTTP:
+            env["http"] = http_options_from_env()
 
         env.update(overrides)
         env.setdefault("worker_id", "")
@@ -200,6 +214,7 @@ def _trim_job_suffix(name: str) -> str:
 
 
 __all__ = [
+    "HttpOptions",
     "JobOptions",
     "KafkaOptions",
     "WorkerOptions",

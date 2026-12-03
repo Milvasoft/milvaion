@@ -130,5 +130,6 @@ public static class MessageKey
     public const string ApprovalLinkUnusable = nameof(ApprovalLinkUnusable);
     public const string ApprovalLinkNotAllowed = nameof(ApprovalLinkNotAllowed);
     public const string ApprovalLinkSignInRequired = nameof(ApprovalLinkSignInRequired);
+    public const string SetupTokenInvalid = nameof(SetupTokenInvalid);
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
 }

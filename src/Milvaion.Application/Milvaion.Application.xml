@@ -13270,6 +13270,71 @@
         <member name="M:Milvaion.Application.Features.Settings.UpdateSettings.UpdateSettingsCommandValidator.#ctor">
             <inheritdoc cref="T:Milvaion.Application.Features.Settings.UpdateSettings.UpdateSettingsCommandValidator"/>
         </member>
+        <member name="T:Milvaion.Application.Features.Setup.CompleteSetupCommand">
+            <summary>
+            Finishes the first-run setup.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Setup.CompleteSetupCommand.Token">
+            <summary>Token that was printed to the console of the API.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Setup.CompleteSetupCommand.Password">
+            <summary>Password of the administrator.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Setup.CompleteSetupCommand.Title">
+            <summary>Application title. Blank keeps the default.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Setup.CompleteSetupCommand.Subtitle">
+            <summary>Application subtitle. Blank keeps the default.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Setup.CompleteSetupCommand.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Setup.CompleteSetupCommandValidator">
+            <summary>
+            Setup validations. The password rules are checked in the handler.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Setup.CompleteSetupCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <inheritdoc cref="T:Milvaion.Application.Features.Setup.CompleteSetupCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Setup.CompleteSetupCommandHandler">
+            <summary>
+            Handles the setup.
+            </summary>
+            <remarks>
+            Deliberately without the [Log] interceptor: the request carries secrets.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Setup.CompleteSetupCommandHandler.#ctor(Milvaion.Application.Interfaces.ISetupService,Milvaion.Application.Interfaces.ISettingsProvider,Milvasoft.Identity.Abstract.IMilvaUserManager{Milvaion.Domain.User,System.Int32},Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <summary>
+            Handles the setup.
+            </summary>
+            <remarks>
+            Deliberately without the [Log] interceptor: the request carries secrets.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Setup.CompleteSetupCommandHandler.Handle(Milvaion.Application.Features.Setup.CompleteSetupCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Setup.GetSetupStatusQuery">
+            <summary>
+            Returns whether the first-run setup is open.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Setup.GetSetupStatusQueryHandler">
+            <summary>
+            Handles the query.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Setup.GetSetupStatusQueryHandler.#ctor(Milvaion.Application.Interfaces.ISetupService)">
+            <summary>
+            Handles the query.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Setup.GetSetupStatusQueryHandler.Handle(Milvaion.Application.Features.Setup.GetSetupStatusQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Application.Features.Users.CreateUser.CreateUserCommand">
             <summary>
             Data transfer object for user creation.
@@ -17330,6 +17395,33 @@
             Persists the settings, refreshes the local cache and notifies the other instances to
             refresh theirs.
             </summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.ISetupService">
+            <summary>
+            First-run setup: sets the password of the first administrator for whoever has the token that was printed to the console.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.ISetupService.IsRequiredAsync(System.Threading.CancellationToken)">
+            <summary>
+            Whether setup is open: there is no administrator and a token was issued.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.ISetupService.AnnounceAsync(System.Threading.CancellationToken)">
+            <summary>
+            Issues a token and prints it to the console, once. Does nothing when there is an administrator.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.ISetupService.IssueTokenAsync(System.Threading.CancellationToken)">
+            <summary>
+            Issues a new token, which replaces an earlier one. Only its hash is stored.
+            </summary>
+            <returns>The token, or null when there is an administrator.</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.ISetupService.CompleteAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Sets the password of the first administrator and uses up the token.
+            </summary>
+            <returns>False when the token is wrong or used, or there is an administrator.</returns>
         </member>
         <member name="T:Milvaion.Application.Interfaces.IUIService">
             <summary>

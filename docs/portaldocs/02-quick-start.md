@@ -144,10 +144,10 @@ You'll see the Milvaion dashboard.
 
 ![Milvaion Dashboard](./src/dashboard_login.png)
 
-Default username is `rootuser`. System-wide access is permitted. If you didn't set `MILVAION_ROOT_PASSWORD` in docker-compose, to get the initial user password:
+Default username is `rootuser`. System-wide access is permitted. If you didn't set `MILVAION_ROOT_PASSWORD` in docker-compose, the dashboard asks for a [setup token](07-deployment.md#first-run-setup) to set the password:
 
 ```bash
-docker logs milvaion-api 2>&1 | grep -i "password"
+docker logs milvaion-api 2>&1 | grep "setup token"
 ```
 
 ### Rest Client 

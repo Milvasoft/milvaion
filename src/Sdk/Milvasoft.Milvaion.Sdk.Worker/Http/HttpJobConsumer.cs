@@ -86,6 +86,8 @@ public sealed class HttpJobConsumer : JobConsumer
 
         try
         {
+            await _client.WaitUntilRegisteredAsync(stoppingToken);
+
             while (!stoppingToken.IsCancellationRequested)
                 await LeaseOnceAsync(stoppingToken);
         }
