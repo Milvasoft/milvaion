@@ -351,6 +351,13 @@ The configuration is checked when the workflow is saved. The instructions take n
 - When the agent answers, the node takes `success` and `steps.<key>.result` is `{ text }` (with `json` when the answer is JSON). When it fails, it takes `error`. A failure that may pass (the provider is down) is tried again later, up to 5 times.
 - The run detail shows, on the step run of the node, `agent: { stepRunId, iterations: [{ index, kind, status, model, text, toolCalls, toolName, arguments, result, decidedBy, inputTokens, outputTokens }], awaitingApproval: [index], tokens }`.
 
+
+In the builder, **Agent** is under *Actions*. Its panel picks the AI connection (from AI Connections) and the model (the connection's default, or one of its models), takes the instructions as fixed text and the input like a Task's, and lists the tools: a job (picked from the jobs), a workflow (picked from the workflows) or an MCP server (its address, the tools the agent may use and headers, where a value may be a secret reference). Each tool has a name and **Ask before a call**. **Decisions** chooses between every call waiting for a decision (no `approveTools`, the default) and only the marked tools; the panel says so when no call would wait. **Limits** sets the turns, the tokens in all and per answer. MCP servers are called only when the API allows them (`MilvaionConfig:Agents:AllowedMcpServers`); the panel cannot list them and takes the address as typed.
+
+On the run page the card shows the tokens used and **Awaiting decision** while a call waits. Selecting the step shows the agent as a conversation: the tools it started with, every model turn with its text, the calls it asked for and its tokens, and every tool call with its arguments, result, status and who decided it. Users with the Trigger permission approve or refuse a waiting call there; a refused call is not run and the model is told so.
+
+**Expose as Tool** is in the builder's settings, with a note on what it allows.
+
 ---
 
 ## Expressions

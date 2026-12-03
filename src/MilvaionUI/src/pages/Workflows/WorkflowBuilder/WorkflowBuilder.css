@@ -570,6 +570,7 @@
 .wfb-approval-node  { --wfb-node-accent: #14b8a6; }
 .wfb-subworkflow-node { --wfb-node-accent: #6366f1; }
 .wfb-foreach-node   { --wfb-node-accent: #ec4899; }
+.wfb-agent-node     { --wfb-node-accent: #a855f7; }
 
 .wfb-node:hover {
   border-color: var(--wfb-node-accent);
@@ -2219,4 +2220,57 @@
 .wfb-warning .icon {
   color: #f59e0b;
   flex-shrink: 0;
+}
+
+/* ── Agent node settings ──────────────────────────────────────────────────── */
+
+.wfb-agent-instructions,
+.wfb-agent-headers {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.wfb-agent-headers {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8rem;
+}
+
+.wfb-agent-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.wfb-agent-tool-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.wfb-agent-tool-head .wfb-connection-remove {
+  margin-left: auto;
+}
+
+.wfb-agent-tool-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wfb-agent-tool-row > label:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 140px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
 }

@@ -396,6 +396,22 @@ describe('a save', () => {
     expect(findSaveError(doc([each]))).toBeNull()
   })
 
+  it('gives an Agent success and error ports, a safe default, and sends its input', () => {
+    const agent = step('g', { nodeType: NODE_TYPE.agent, config: { connection: 'main', instructions: 'Do it.', tools: [] }, inputText: '{"orders": "{{ input.orders }}"}' })
+
+    expect(drawnPorts(agent, []).map(p => p.id)).toEqual(['success', 'error'])
+    expect(defaultConfig(NODE_TYPE.agent).approveTools).toBeUndefined()
+    expect(toPayload(doc([agent])).steps[0].input).toEqual({ orders: '{{ input.orders }}' })
+    expect(findSaveError(doc([agent]))).toBeNull()
+    expect(findSaveError(doc([{ ...agent, config: { connection: 'main', instructions: 'Use {{ input.x }}' } }])).message).toMatch(/expressions/)
+  })
+
+  it('keeps exposeAsTool through opening and saving', () => {
+    expect(formFromApi({ name: 'W', exposeAsTool: true }).exposeAsTool).toBe(true)
+    expect(toPayload(doc([], [], { form: { ...form, exposeAsTool: true } })).exposeAsTool).toBe(true)
+    expect(toPayload(doc([])).exposeAsTool).toBe(false)
+  })
+
   it('gives a Sub-workflow the success and error ports of a Task', () => {
     const sub = step('s', { nodeType: NODE_TYPE.subWorkflow, config: {} })
 
