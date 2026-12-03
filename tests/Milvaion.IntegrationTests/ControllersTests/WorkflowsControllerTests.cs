@@ -1491,6 +1491,80 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
     }
 
     [Fact]
+    public async Task Publish_ShouldSaveLayoutChanges_WithoutANewVersion()
+    {
+        await InitializeAsync();
+        var client = await GetClient();
+        var job = await SeedScheduledJobAsync($"LayoutJob_{Guid.CreateVersion7():N}");
+
+        // Created over the API, as the CLI or MCP do: no positions.
+        var created = await (await client.PostAsJsonAsync("/api/v1/workflows/workflow", new CreateWorkflowCommand
+        {
+            Name = "Layout Workflow",
+            Steps =
+            [
+                new CreateWorkflowStepDto { TempId = "a", Key = "a", StepName = "A", NodeType = WorkflowNodeType.Task, JobId = job.Id },
+                new CreateWorkflowStepDto { TempId = "b", Key = "b", StepName = "B", NodeType = WorkflowNodeType.Task, JobId = job.Id },
+            ],
+            Edges = [new CreateWorkflowEdgeDto { SourceTempId = "a", TargetTempId = "b" }],
+            Notes = JsonNode.Parse("""[{"text":"hi","x":0,"y":0,"width":200,"height":80}]""").AsArray(),
+        })).Content.ReadFromJsonAsync<Response<Guid>>();
+        created!.IsSuccess.Should().BeTrue();
+
+        var stored = (await GetDbContext().Workflows.AsNoTracking().FirstAsync(w => w.Id == created.Data))!.Definition;
+        var a = stored.Steps.Single(s => s.Key == "a").Id.ToString();
+        var b = stored.Steps.Single(s => s.Key == "b").Id.ToString();
+
+        UpdateWorkflowCommand Save(double x, double noteX, string noteText, bool publish) => new()
+        {
+            WorkflowId = created.Data,
+            Publish = publish,
+            Steps = Updated<List<CreateWorkflowStepDto>>(
+            [
+                new() { TempId = a, Key = "a", StepName = "A", NodeType = WorkflowNodeType.Task, JobId = job.Id, PositionX = x, PositionY = 40 },
+                new() { TempId = b, Key = "b", StepName = "B", NodeType = WorkflowNodeType.Task, JobId = job.Id, PositionX = x + 300, PositionY = 40 },
+            ]),
+            Edges = Updated<List<CreateWorkflowEdgeDto>>([new() { SourceTempId = a, TargetTempId = b }]),
+            Notes = Updated(JsonNode.Parse($$"""[{"text":"{{noteText}}","x":{{noteX}},"y":0,"width":200,"height":80}]""").AsArray()),
+        };
+
+        async Task<Workflow> SendAsync(UpdateWorkflowCommand command)
+        {
+            var response = await (await client.PutAsJsonAsync("/api/v1/workflows/workflow", command)).Content.ReadFromJsonAsync<Response<Guid>>();
+            response!.IsSuccess.Should().BeTrue();
+
+            return await GetDbContext().Workflows.AsNoTracking().FirstAsync(w => w.Id == created.Data);
+        }
+
+        async Task<Workflow> PublishAsync()
+        {
+            var response = JsonDocument.Parse(await (await client.PostAsJsonAsync("/api/v1/workflows/workflow/publish", new { workflowId = created.Data })).Content.ReadAsStringAsync()).RootElement;
+            response.GetProperty("isSuccess").GetBoolean().Should().BeTrue();
+
+            return await GetDbContext().Workflows.AsNoTracking().FirstAsync(w => w.Id == created.Data);
+        }
+
+        // The builder lays the steps out and moves the note, saves a draft and publishes it, as on the first save.
+        await SendAsync(Save(40, 25, "hi", publish: false));
+        var published = await PublishAsync();
+
+        published.Version.Should().Be(1, "only the layout changed");
+        published.Versions.Should().BeNullOrEmpty();
+        published.DraftDefinition.Should().BeNull();
+        published.Definition.Steps.Single(s => s.Key == "a").PositionX.Should().Be(40, "the layout is saved");
+        published.Definition.Notes[0]!["x"]!.GetValue<double>().Should().Be(25);
+
+        // Saved and published at once.
+        var moved = await SendAsync(Save(90, 60, "hi", publish: true));
+
+        moved.Version.Should().Be(1);
+        moved.Definition.Steps.Single(s => s.Key == "b").PositionX.Should().Be(390);
+
+        // What a version is about still makes one.
+        (await SendAsync(Save(90, 60, "changed", publish: true))).Version.Should().Be(2, "the text of a note changed");
+    }
+
+    [Fact]
     public async Task Notes_ShouldBeKeptAsTheyAre_AndAnEmptyListIsNoChange()
     {
         await InitializeAsync();
