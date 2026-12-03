@@ -1,8 +1,5 @@
 using FluentAssertions;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Http;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.IntegrationTests.TestBase;
 using System.Net;
@@ -20,58 +17,53 @@ public class MetricsEndpointTests(CustomWebApplicationFactory factory, ITestOutp
 {
     private const string _metricsPath = "/api/metrics";
 
-    /// <summary>The test server has no remote address; this gives requests the one a scraper would have.</summary>
-    private sealed class RemoteAddressFilter(IPAddress address) : IStartupFilter
+    /// <summary>
+    /// Sends a request through the shared test server with the remote address a scraper would have. TestServer leaves the
+    /// address empty, and a second host (WithWebHostBuilder) would start its own background services next to the shared one.
+    /// </summary>
+    private async Task<(int Status, string Body)> ScrapeAsync(string address, string forwardedFor = null)
     {
-        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        var context = await _factory.Server.SendAsync(c =>
         {
-            app.Use((context, nextMiddleware) =>
-            {
-                context.Connection.RemoteIpAddress = address;
+            c.Request.Method = HttpMethods.Get;
+            c.Request.Path = _metricsPath;
+            c.Connection.RemoteIpAddress = IPAddress.Parse(address);
 
-                return nextMiddleware(context);
-            });
+            if (forwardedFor != null)
+                c.Request.Headers["X-Forwarded-For"] = forwardedFor;
+        });
 
-            next(app);
-        };
+        using var reader = new StreamReader(context.Response.Body);
+
+        return (context.Response.StatusCode, await reader.ReadToEndAsync());
     }
-
-    private HttpClient ClientFrom(string address)
-        => _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddSingleton<IStartupFilter>(new RemoteAddressFilter(IPAddress.Parse(address)))))
-                   .CreateClient();
 
     [Fact]
     public async Task Scrape_FromAnAllowedNetwork_ShouldReturnPrometheusMetrics()
     {
-        var client = ClientFrom("10.42.0.17");
-
         // Something to measure
-        await client.GetAsync($"{GlobalConstant.RoutePrefix}/v1/healthcheck/live");
+        await _factory.CreateClient().GetAsync($"{GlobalConstant.RoutePrefix}/v1/healthcheck/live");
 
-        var response = await client.GetAsync(_metricsPath);
-        var body = await response.Content.ReadAsStringAsync();
+        var (status, body) = await ScrapeAsync("10.42.0.17");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        status.Should().Be(StatusCodes.Status200OK);
         body.Should().Contain("# TYPE").And.Contain("http_server_request_duration_seconds");
     }
 
     [Fact]
     public async Task Scrape_FromAPublicAddress_ShouldNotFindTheEndpoint()
     {
-        var response = await ClientFrom("203.0.113.7").GetAsync(_metricsPath);
+        var (status, body) = await ScrapeAsync("203.0.113.7");
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await response.Content.ReadAsStringAsync()).Should().NotContain("# TYPE");
+        status.Should().Be(StatusCodes.Status404NotFound);
+        body.Should().NotContain("# TYPE");
     }
 
     [Fact]
     public async Task Scrape_ThroughAProxy_ShouldNotFindTheEndpoint()
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, _metricsPath);
-        request.Headers.Add("X-Forwarded-For", "203.0.113.7");
+        var (status, _) = await ScrapeAsync("10.42.0.17", forwardedFor: "203.0.113.7");
 
-        var response = await ClientFrom("10.42.0.17").SendAsync(request);
-
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        status.Should().Be(StatusCodes.Status404NotFound);
     }
 }
