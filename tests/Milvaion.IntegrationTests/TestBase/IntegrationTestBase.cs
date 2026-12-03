@@ -30,7 +30,7 @@ public abstract class IntegrationTestBase(CustomWebApplicationFactory factory, I
 
     public virtual async Task InitializeAsync(Action<IServiceCollection> configureServices = null, Action<IApplicationBuilder> configureApp = null)
     {
-        var connectionString = $"{_factory.GetConnectionString()};Pooling=false;";
+        var connectionString = _factory.GetPooledConnectionString();
 
         // Host is already built in the fixture's InitializeAsync (with correct env vars).
         // ConfigureWebHost adds in-memory config as an additional override for late-bound reads.
