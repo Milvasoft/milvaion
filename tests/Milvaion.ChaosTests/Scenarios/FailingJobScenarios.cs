@@ -55,13 +55,13 @@ public abstract class FailingJobScenarios(ChaosStack stack, ITestOutputHelper ou
         await Stack.StartWorkerAsync(workerId);
 
         var failing = await Api.CreateJobAsync(workerId, "ChaosFailingJob");
-        var healthy = await Api.CreateJobAsync(workerId, "ChaosJob", new { durationMs = 500, tickMs = 250 });
 
         var failingOccurrence = await Api.TriggerAsync(failing);
         var healthyOccurrences = new List<Guid>();
 
+        // Separate jobs: a job with a running occurrence refuses another trigger.
         for (var i = 0; i < 5; i++)
-            healthyOccurrences.Add(await Api.TriggerAsync(healthy));
+            healthyOccurrences.Add(await Api.TriggerAsync(await Api.CreateJobAsync(workerId, "ChaosJob", new { durationMs = 500, tickMs = 250 })));
 
         // Healthy jobs go through while the failing one waits for its retries.
         foreach (var id in healthyOccurrences)
@@ -101,7 +101,7 @@ public abstract class FailingJobScenarios(ChaosStack stack, ITestOutputHelper ou
         var after = new List<Guid>();
 
         for (var i = 0; i < 5; i++)
-            after.Add(await Api.TriggerAsync(healthy));
+            after.Add(await Api.TriggerAsync(await Api.CreateJobAsync(workerId, "ChaosJob", new { durationMs = 300, tickMs = 100 })));
 
         foreach (var id in after)
             await WaitForStatusAsync(id, JobOccurrenceStatus.Completed);
