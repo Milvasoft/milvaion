@@ -44,23 +44,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
         // Act - Start workflow engine
         var engine = CreateWorkflowEngineService();
 
-        var engineTask = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                _output.WriteLine("Workflow engine cancelled");
-            }
-            catch (Exception ex)
-            {
-                _output.WriteLine($"Workflow engine error: {ex}");
-                throw;
-            }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         // Wait for run to start (it may complete quickly, so accept Running or Completed)
         var started = await WaitForConditionAsync(
@@ -76,12 +61,6 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         await cts.CancelAsync();
         await engine.StopAsync(CancellationToken.None);
-
-        // Check if engine task had exception
-        if (engineTask.IsFaulted)
-        {
-            throw engineTask.Exception!.GetBaseException();
-        }
 
         // Assert
         started.Should().BeTrue("workflow run should transition from Pending to Running/Completed");
@@ -116,15 +95,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act - Start workflow engine
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         // Wait for step occurrence to be dispatched (Status changed to Queued)
         var dispatched = await WaitForConditionAsync(
@@ -174,15 +146,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act - Start workflow engine
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         // Wait for workflow run to be created by cron trigger
         var triggered = await WaitForConditionAsync(
@@ -289,15 +254,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act - Start workflow engine
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         // Wait for first step to be dispatched
         var step1Dispatched = await WaitForConditionAsync(
@@ -345,15 +303,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act - Start workflow engine
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         // Wait for run to be cancelled due to timeout
         var timedOut = await WaitForConditionAsync(
@@ -412,15 +363,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act - Start workflow engine
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         // Wait for workflow to fail
         var failed = await WaitForConditionAsync(
@@ -485,15 +429,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         // Wait for retry (step should be reset to Pending with incremented retry count)
         var retried = await WaitForConditionAsync(
@@ -555,15 +492,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         var failed = await WaitForConditionAsync(
             async () =>
@@ -643,15 +573,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         // First failure: retried, and nothing is skipped yet.
         (await WaitForStepStatusAsync(runId, failingId, WorkflowStepStatus.Running, cts.Token)).Should().BeTrue("the step has one retry left");
@@ -726,15 +649,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         (await WaitForStepStatusAsync(runId, failingId, WorkflowStepStatus.Running, cts.Token)).Should().BeTrue("the policy allows a second attempt");
 
@@ -809,15 +725,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         var failed = await WaitForConditionAsync(
             async () => (await GetDbContext().WorkflowRuns.AsNoTracking().FirstAsync(r => r.Id == runId, cts.Token)).Status == WorkflowStatus.Failed,
@@ -903,15 +812,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         // Wait for condition to be evaluated and true branch dispatched
         var trueDispatched = await WaitForConditionAsync(
@@ -1013,15 +915,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act - first pass: only branch A complete
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         // Give engine a few iterations
         await Task.Delay(TimeSpan.FromSeconds(3), cts.Token);
@@ -1108,15 +1003,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         // First, step should transition to Delayed with a scheduled time
         var delayed = await WaitForConditionAsync(
@@ -1187,15 +1075,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         var completed = await WaitForConditionAsync(
             async () =>
@@ -1290,15 +1171,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         var partiallyCompleted = await WaitForConditionAsync(
             async () =>
@@ -1443,15 +1317,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         var failed = await WaitForConditionAsync(
             async () =>
@@ -1560,15 +1427,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         var cancelled = await WaitForConditionAsync(
             async () =>
@@ -1616,15 +1476,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         await Task.Delay(TimeSpan.FromSeconds(5), cts.Token);
         await engine.StopAsync(cts.Token);
@@ -1706,15 +1559,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         // Wait for false branch to be dispatched (condition evaluates to false since price < 50)
         var falseDispatched = await WaitForConditionAsync(
@@ -1819,15 +1665,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         // Condition: stepId:@status != 'Completed' → source IS Completed → condition false → false branch dispatched
         var falseDispatched = await WaitForConditionAsync(
@@ -1925,15 +1764,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         // Wait for step 2 to be dispatched (ApplyDataMappings is called during dispatch resolution)
         var dispatched = await WaitForConditionAsync(
@@ -1941,7 +1773,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
             {
                 var db = GetDbContext();
                 var step2Occ = await db.JobOccurrences.FirstOrDefaultAsync(o => o.WorkflowRunId == runId && o.WorkflowStepId == step2Id);
-                return step2Occ?.StepStatus == WorkflowStepStatus.Running || step2Occ?.Status == JobOccurrenceStatus.Queued;
+                // Queued is where every occurrence starts: only the step status shows the dispatch.
+                return step2Occ?.StepStatus == WorkflowStepStatus.Running;
             },
             timeout: TimeSpan.FromSeconds(15),
             pollInterval: TimeSpan.FromMilliseconds(500),
@@ -2036,15 +1869,8 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
 
         // Act
         var engine = CreateWorkflowEngineService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cts.Token);
 
         var failed = await WaitForConditionAsync(
             async () =>

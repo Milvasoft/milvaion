@@ -36,6 +36,13 @@ namespace Milvaion.Infrastructure.BackgroundServices;
 /// with <c>FOR UPDATE SKIP LOCKED</c>, works on them alone until it releases them or its claim expires, and publishes steps
 /// only while it holds the claim. Events mark runs through <see cref="IWorkflowEngineSignal"/>; a sweep marks runs nobody
 /// looked at for a while and runs whose claim expired, so a lost event or a stopped instance only delays a run.
+/// <para>
+/// Lock order. A pass locks, in its transaction: its runs, their step runs, the workflows whose runs it starts (advisory
+/// locks), then the occurrences it writes; each kind in the order of the ids. Every other writer of several rows of one kind
+/// (the signal, the sweep, the release, the status tracker) locks them in the order of their ids too and holds no row of a
+/// kind that comes earlier in this list while it waits. Row locks are <c>FOR NO KEY UPDATE</c>, so the inserts of rows that
+/// refer to them (logs, occurrences) do not wait for them.
+/// </para>
 /// </remarks>
 public class WorkflowEngineService(IServiceProvider serviceProvider,
                                     IOptions<WorkflowEngineOptions> options,
@@ -207,11 +214,16 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         var now = DateTime.UtcNow;
         var staleBefore = now.AddSeconds(-Math.Max(1, _options.SweepIntervalSeconds));
 
+        // Rows are locked in the order of their ids, like every writer of several runs.
         var marked = await dbContext.Database.ExecuteSqlAsync($"""
-            UPDATE "WorkflowRuns" SET "NextEvaluationAt" = {now}
-            WHERE "Status" IN (0, 1) AND "NextEvaluationAt" IS NULL
-              AND ("Status" = 1 OR "ScheduledAt" IS NULL OR "ScheduledAt" <= {now})
-              AND (("ClaimExpiresAt" IS NOT NULL AND "ClaimExpiresAt" < {now}) OR ("ClaimedBy" IS NULL AND ("EvaluatedAt" IS NULL OR "EvaluatedAt" < {staleBefore})))
+            UPDATE "WorkflowRuns" r SET "NextEvaluationAt" = {now}
+            FROM (SELECT "Id" FROM "WorkflowRuns"
+                  WHERE "Status" IN (0, 1) AND "NextEvaluationAt" IS NULL
+                    AND ("Status" = 1 OR "ScheduledAt" IS NULL OR "ScheduledAt" <= {now})
+                    AND (("ClaimExpiresAt" IS NOT NULL AND "ClaimExpiresAt" < {now}) OR ("ClaimedBy" IS NULL AND ("EvaluatedAt" IS NULL OR "EvaluatedAt" < {staleBefore})))
+                  ORDER BY "Id"
+                  FOR NO KEY UPDATE) due
+            WHERE r."Id" = due."Id"
             """, cancellationToken);
 
         if (marked > 0)
@@ -255,7 +267,11 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 UPDATE "WorkflowRuns" r
                 SET "ClaimedBy" = NULL, "ClaimExpiresAt" = NULL, "EvaluatedAt" = {now},
                     "NextEvaluationAt" = CASE WHEN r."Status" NOT IN (0, 1) THEN NULL WHEN r."NextEvaluationAt" IS NULL THEN w.wake WHEN w.wake IS NULL THEN r."NextEvaluationAt" ELSE LEAST(r."NextEvaluationAt", w.wake) END
-                FROM unnest({ids}, {times}) AS w(id, wake)
+                FROM (SELECT l."Id" AS id, u.wake
+                      FROM "WorkflowRuns" l JOIN unnest({ids}, {times}) AS u(id, wake) ON l."Id" = u.id
+                      WHERE l."ClaimedBy" = {_instanceId}
+                      ORDER BY l."Id"
+                      FOR NO KEY UPDATE OF l) w
                 WHERE r."Id" = w.id AND r."ClaimedBy" = {_instanceId}
                 """, cancellationToken);
         }
@@ -266,8 +282,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         if (ended.Length > 0)
         {
             await dbContext.Database.ExecuteSqlAsync($"""
-                UPDATE "WorkflowRuns" SET "NextEvaluationAt" = {now}
-                WHERE "ParentRunId" = ANY({ended}) AND "Status" IN (0, 1)
+                UPDATE "WorkflowRuns" r SET "NextEvaluationAt" = {now}
+                FROM (SELECT "Id" FROM "WorkflowRuns" WHERE "ParentRunId" = ANY({ended}) AND "Status" IN (0, 1) ORDER BY "Id" FOR NO KEY UPDATE) c
+                WHERE r."Id" = c."Id"
                 """, cancellationToken);
         }
 
@@ -277,8 +294,12 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         if (workflowIds.Length > 0)
         {
             await dbContext.Database.ExecuteSqlAsync($"""
-                UPDATE "WorkflowRuns" SET "NextEvaluationAt" = {now}
-                WHERE "WorkflowId" = ANY({workflowIds}) AND "Status" = 0 AND "NextEvaluationAt" IS NULL AND ("ScheduledAt" IS NULL OR "ScheduledAt" <= {now})
+                UPDATE "WorkflowRuns" r SET "NextEvaluationAt" = {now}
+                FROM (SELECT "Id" FROM "WorkflowRuns"
+                      WHERE "WorkflowId" = ANY({workflowIds}) AND "Status" = 0 AND "NextEvaluationAt" IS NULL AND ("ScheduledAt" IS NULL OR "ScheduledAt" <= {now})
+                      ORDER BY "Id"
+                      FOR NO KEY UPDATE) q
+                WHERE r."Id" = q."Id"
                 """, cancellationToken);
         }
     }
@@ -1690,7 +1711,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     {
         var ids = runs.Select(r => r.Id).ToArray();
 
-        var held = await dbContext.Database.SqlQuery<Guid>($"""SELECT "Id" AS "Value" FROM "WorkflowRuns" WHERE "Id" = ANY({ids}) AND "ClaimedBy" = {_instanceId} ORDER BY "Id" FOR UPDATE""").ToListAsync(cancellationToken);
+        var held = await dbContext.Database.SqlQuery<Guid>($"""SELECT "Id" AS "Value" FROM "WorkflowRuns" WHERE "Id" = ANY({ids}) AND "ClaimedBy" = {_instanceId} ORDER BY "Id" FOR NO KEY UPDATE""").ToListAsync(cancellationToken);
 
         var lost = ids.Except(held).ToHashSet();
 
@@ -1707,7 +1728,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     {
         var gated = new HashSet<Guid>();
 
-        foreach (var group in runs.Where(r => passes.GetValueOrDefault(r.Id)?.Started == true && r.Status == WorkflowStatus.Running).GroupBy(r => r.WorkflowId))
+        // Workflows in the order of their ids: two passes that start runs of the same workflows take their locks in one order.
+        foreach (var group in runs.Where(r => passes.GetValueOrDefault(r.Id)?.Started == true && r.Status == WorkflowStatus.Running).GroupBy(r => r.WorkflowId).OrderBy(g => g.Key))
         {
             if (WorkflowOverlap.GetLimit(group.First().Workflow) is not int limit)
                 continue;
@@ -1884,7 +1906,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         if (runIds.Length == 0)
             return [];
 
-        var stamps = await dbContext.Database.SqlQuery<StepRunStamp>($"""SELECT "Id", "RunId", "UpdatedAt" FROM "WorkflowStepRuns" WHERE "RunId" = ANY({runIds}) ORDER BY "Id" FOR UPDATE""").ToListAsync(cancellationToken);
+        var stamps = await dbContext.Database.SqlQuery<StepRunStamp>($"""SELECT "Id", "RunId", "UpdatedAt" FROM "WorkflowStepRuns" WHERE "RunId" = ANY({runIds}) ORDER BY "Id" FOR NO KEY UPDATE""").ToListAsync(cancellationToken);
         var loaded = runs.SelectMany(r => r.StepRuns).ToDictionary(r => r.Id, r => r.UpdatedAt);
 
         return [.. stamps.Where(s => !loaded.TryGetValue(s.Id, out var updatedAt) || updatedAt != s.UpdatedAt).Select(s => s.RunId)];

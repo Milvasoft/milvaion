@@ -849,6 +849,13 @@
             with <c>FOR UPDATE SKIP LOCKED</c>, works on them alone until it releases them or its claim expires, and publishes steps
             only while it holds the claim. Events mark runs through <see cref="T:Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal"/>; a sweep marks runs nobody
             looked at for a while and runs whose claim expired, so a lost event or a stopped instance only delays a run.
+            <para>
+            Lock order. A pass locks, in its transaction: its runs, their step runs, the workflows whose runs it starts (advisory
+            locks), then the occurrences it writes; each kind in the order of the ids. Every other writer of several rows of one kind
+            (the signal, the sweep, the release, the status tracker) locks them in the order of their ids too and holds no row of a
+            kind that comes earlier in this list while it waits. Row locks are <c>FOR NO KEY UPDATE</c>, so the inserts of rows that
+            refer to them (logs, occurrences) do not wait for them.
+            </para>
             </remarks>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.#ctor(System.IServiceProvider,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.WorkflowEngineOptions},Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Infrastructure.BackgroundServices.Base.IMemoryStatsRegistry)">
@@ -860,6 +867,13 @@
             with <c>FOR UPDATE SKIP LOCKED</c>, works on them alone until it releases them or its claim expires, and publishes steps
             only while it holds the claim. Events mark runs through <see cref="T:Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal"/>; a sweep marks runs nobody
             looked at for a while and runs whose claim expired, so a lost event or a stopped instance only delays a run.
+            <para>
+            Lock order. A pass locks, in its transaction: its runs, their step runs, the workflows whose runs it starts (advisory
+            locks), then the occurrences it writes; each kind in the order of the ids. Every other writer of several rows of one kind
+            (the signal, the sweep, the release, the status tracker) locks them in the order of their ids too and holds no row of a
+            kind that comes earlier in this list while it waits. Row locks are <c>FOR NO KEY UPDATE</c>, so the inserts of rows that
+            refer to them (logs, occurrences) do not wait for them.
+            </para>
             </remarks>
         </member>
         <member name="P:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ServiceName">
@@ -1843,6 +1857,8 @@
             <summary>
             Locks the rows of the occurrences for the current transaction and returns their state. A consistent lock order
             prevents deadlocks between concurrent batches, so a transaction with several batches locks all of them here first.
+            The lock is the one an update that keeps the key takes: it serializes the writers, but not the inserts of logs
+            that refer to the occurrences, which would otherwise wait for it, and could deadlock with it, in their own order.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Persistence.JobOccurrenceConcurrencyExtensions.RestrictToIncludedColumns(Milvasoft.BulkExtensions.BulkConfig,System.Action{Milvasoft.BulkExtensions.BulkConfig})">

@@ -76,7 +76,14 @@ public record CancelWorkflowCommandHandler(IMilvaionRepositoryBase<WorkflowRun> 
             return Response<bool>.Error(false, "The workflow run finished before it could be cancelled.");
 
         // Runs that SubWorkflow and ForEach steps of this run started end with it; the engine cancels them when it looks at them.
-        var children = await _workflowRunRepository.ExecuteUpdateAsync(r => r.ParentRunId == run.Id && (r.Status == WorkflowStatus.Pending || r.Status == WorkflowStatus.Running),
+        // One at a time, in the order of their ids, the order an engine pass locks runs in.
+        var childIds = (await _workflowRunRepository.GetAllAsync(r => r.ParentRunId == run.Id && (r.Status == WorkflowStatus.Pending || r.Status == WorkflowStatus.Running),
+                                                                 projection: r => new WorkflowRun { Id = r.Id },
+                                                                 cancellationToken: cancellationToken)).Select(r => r.Id).Order().ToList();
+        var children = 0;
+
+        foreach (var childId in childIds)
+            children += await _workflowRunRepository.ExecuteUpdateAsync(r => r.Id == childId && (r.Status == WorkflowStatus.Pending || r.Status == WorkflowStatus.Running),
                                                                         new SetPropertyBuilder<WorkflowRun>().SetPropertyValue(r => r.NextEvaluationAt, (DateTime?)now),
                                                                         cancellationToken: cancellationToken);
 

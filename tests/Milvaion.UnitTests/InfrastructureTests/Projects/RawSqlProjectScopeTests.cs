@@ -17,6 +17,7 @@ public partial class RawSqlProjectScopeTests
     {
         ["src/Milvaion.Infrastructure/HealthChecks/DbContextHealthCheck.cs"] = "SELECT 1 health probe, reads no data.",
         ["src/Milvaion.Infrastructure/BackgroundServices/WorkflowEngineService.cs"] = "Claims, releases and sweeps of workflow runs by id, across projects on purpose: the engine works for every project.",
+        ["src/Milvaion.Infrastructure/Services/Workflows/WorkflowEngineSignal.cs"] = "Marks workflow runs by id for the engine, which works for every project; the callers are background services and commands that read the runs through the model.",
         ["src/Milvaion.Infrastructure/Services/Workflows/WorkflowApprovalStore.cs"] = "Inserts the token of an answer, by id; the approval itself is read and changed through the model.",
         ["src/Milvaion.Infrastructure/Persistence/DatabaseMigrator.cs"] = "Schema setup and seeding, runs outside any request.",
         ["src/Milvaion.Infrastructure/Persistence/JobOccurrenceConcurrencyExtensions.cs"] = "Locks occurrence rows by id for background services, which work across projects.",

@@ -75,10 +75,12 @@ public static class JobOccurrenceConcurrencyExtensions
     /// <summary>
     /// Locks the rows of the occurrences for the current transaction and returns their state. A consistent lock order
     /// prevents deadlocks between concurrent batches, so a transaction with several batches locks all of them here first.
+    /// The lock is the one an update that keeps the key takes: it serializes the writers, but not the inserts of logs
+    /// that refer to the occurrences, which would otherwise wait for it, and could deadlock with it, in their own order.
     /// </summary>
     public static Task<Dictionary<Guid, LockedOccurrenceRow>> LockOccurrencesAsync(this MilvaionDbContext dbContext, IEnumerable<Guid> occurrenceIds, CancellationToken cancellationToken)
         => dbContext.Database
-                    .SqlQueryRaw<LockedOccurrenceRow>($"""SELECT "Id", "Status", "LastHeartbeat", "ProjectId", "StepRetryCount" + "StepRetryAfterCount" AS "StepAttempt" FROM "{TableNames.JobOccurrences}" WHERE "Id" = ANY(@ids) ORDER BY "Id" FOR UPDATE""",
+                    .SqlQueryRaw<LockedOccurrenceRow>($"""SELECT "Id", "Status", "LastHeartbeat", "ProjectId", "StepRetryCount" + "StepRetryAfterCount" AS "StepAttempt" FROM "{TableNames.JobOccurrences}" WHERE "Id" = ANY(@ids) ORDER BY "Id" FOR NO KEY UPDATE""",
                                                       new NpgsqlParameter("ids", occurrenceIds.Distinct().ToArray()))
                     .ToDictionaryAsync(r => r.Id, cancellationToken);
 
