@@ -22,12 +22,17 @@ import AuditInfoCard from '../../components/AuditInfoCard'
 import { useTranslation, Trans } from 'react-i18next'
 import { t as translate } from '../../i18n'
 import { formatNumber, formatPercent } from '../../i18n/format'
+import { useWorkerCoverage } from '../../hooks/useWorkerCoverage'
+import { unservedReason } from '../../utils/workerCoverage'
+import { UnservedWorkerBanner } from '../../components/UnservedWorkerBadge'
 
 function JobDetail() {
 const { t } = useTranslation('jobs')
 const { id } = useParams()
 const navigate = useNavigate()
 const [job, setJob] = useState(null)
+// Worker ids no worker of this project serves: this job would stay queued.
+const unserved = useWorkerCoverage()
 const [occurrences, setOccurrences] = useState([])
 // Ids of executions that just streamed in, so their row flashes on arrival.
 const [flashIds, setFlashIds] = useState(() => new Set())
@@ -627,6 +632,8 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
 
       {/* Sağlık özeti: bir işe bakan önce "sağlıklı mı, ne zaman çalışacak" diye
           soruyor. Bu üç sayı grid'in üçüncü kartında gömülüydü. */}
+      {!job.isExternal && <UnservedWorkerBanner item={unservedReason(unserved, job.workerId)} />}
+
       <div className="jd-summary">
         <div className={`jd-summary-metric jd-summary-metric--${healthTone}`}>
           <label>{t('summary.successRate')}</label>

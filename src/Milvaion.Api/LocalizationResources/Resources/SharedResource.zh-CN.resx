@@ -546,6 +546,15 @@
   <data name="ExternalIdentityManaged" xml:space="preserve">
     <value>此账户由外部身份提供商管理，请在该处修改密码。</value>
   </data>
+  <data name="ProjectMoveWorkerOfAnotherProject" xml:space="preserve">
+    <value>'{0}' 中没有工作节点服务 {1}（{2} 在其上运行）：它通过工作节点网关使用其他项目的密钥连接，只接收该项目的任务。迁移后，这些任务会一直排队，直到 '{0}' 中有工作节点服务它们：请在该项目中创建具有 WorkerGateway.Connect 权限的 API 密钥，并用它以新的工作节点 ID 运行工作节点。</value>
+  </data>
+  <data name="ProjectMoveWorkerNotRegistered" xml:space="preserve">
+    <value>没有以 {0} 注册的工作节点（{1} 在其上运行）。</value>
+  </data>
+  <data name="ProjectMoveWorkersOnBroker" xml:space="preserve">
+    <value>{0} 从消息代理获取任务，迁移后会继续在 '{1}' 中接收这些任务。</value>
+  </data>
   <data name="WrongPassword" xml:space="preserve">
     <value>旧密码错误！</value>
   </data>

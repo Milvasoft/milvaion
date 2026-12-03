@@ -54,5 +54,32 @@
   },
   "errors": {
     "load": "Failed to load workers"
+  },
+  "scope": {
+    "label": "Which workers",
+    "thisProject": "This project",
+    "allProjects": "All projects"
+  },
+  "connection": {
+    "gateway": "Gateway · {{project}}",
+    "gatewayTitle": "Connects through the worker gateway with an API key of {{project}}, and receives that project's jobs only.",
+    "itsKey": "its key",
+    "broker": "Broker · every project",
+    "brokerTitle": "Takes its jobs from RabbitMQ or Kafka, so it serves every project."
+  },
+  "emptyProject": {
+    "title": "No worker serves {{project}}",
+    "thisProject": "this project",
+    "text": "Workers on RabbitMQ or Kafka serve every project. A worker that connects through the worker gateway serves the project of its API key only, so the workers of other projects do not show here and do not run this project's jobs. Its jobs stay queued until a worker serves them.",
+    "stepKey": "Create an API key with <code>WorkerGateway.Connect</code> in this project in <navlink>Settings → API keys</navlink>.",
+    "stepKeyAsk": "Create an API key with <code>WorkerGateway.Connect</code> in this project (ask someone who may create API keys here).",
+    "stepRun": "Run a worker with that key and a new worker id: a worker id belongs to the project that registered it first."
+  },
+  "coverage": {
+    "badge": "No worker",
+    "gatewayOfAnotherProject": "No worker in this project serves {{workerId}}. It connects through the worker gateway with an API key of {{where}}, so it only receives that project's jobs. Jobs here stay queued until a worker serves them: create an API key with WorkerGateway.Connect in this project and run a worker with it under a new worker id.",
+    "projectNamed": "project {{name}}",
+    "anotherProject": "another project",
+    "notRegistered": "No worker in this project serves {{workerId}}: no worker with this id is registered. Jobs on it stay queued until one connects."
   }
 }

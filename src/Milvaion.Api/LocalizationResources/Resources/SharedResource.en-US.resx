@@ -546,6 +546,15 @@
   <data name="ExternalIdentityManaged" xml:space="preserve">
     <value>This account is managed by an external identity provider. Change the password there.</value>
   </data>
+  <data name="ProjectMoveWorkerOfAnotherProject" xml:space="preserve">
+    <value>No worker in '{0}' serves {1}, which {2} run on: it connects through the worker gateway with a key of another project, and receives that project's jobs only. After the move these jobs wait in the queue until a worker serves them in '{0}': create an API key with WorkerGateway.Connect there and run a worker with it, under a new worker id.</value>
+  </data>
+  <data name="ProjectMoveWorkerNotRegistered" xml:space="preserve">
+    <value>No worker is registered as {0}, which {1} run on.</value>
+  </data>
+  <data name="ProjectMoveWorkersOnBroker" xml:space="preserve">
+    <value>{0} take their jobs from the message broker and keep receiving the moved jobs in '{1}'.</value>
+  </data>
   <data name="WrongPassword" xml:space="preserve">
     <value>Old password is wrong!</value>
   </data>

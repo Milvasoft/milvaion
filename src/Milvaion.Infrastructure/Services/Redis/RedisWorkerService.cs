@@ -25,11 +25,12 @@ public class RedisWorkerService(IConnectionMultiplexer redis,
                                 IRedisCircuitBreaker circuitBreaker,
                                 IOptions<RedisOptions> options,
                                 ILoggerFactory loggerFactory,
-                                IProjectContext projectContext = null) : IWorkerStore
+                                IProjectContext projectContext = null,
+                                IWorkerProjectDirectory workerProjects = null) : IWorkerStore
 {
     private readonly IProjectContext _projectContext = projectContext;
 
-    private bool CanSeeWorkers => _projectContext?.CanSeeDefaultProjectResources ?? true;
+    private readonly IWorkerProjectDirectory _workerProjects = workerProjects;
 
     private readonly IRedisCircuitBreaker _circuitBreaker = circuitBreaker;
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<RedisWorkerService>();
@@ -235,7 +236,7 @@ public class RedisWorkerService(IConnectionMultiplexer redis,
     public Task<CachedWorker> GetWorkerAsync(string workerId, CancellationToken cancellationToken = default) => _circuitBreaker.ExecuteAsync(
             operation: async () =>
             {
-                if (!CanSeeWorkers)
+                if (!await Projects.WorkerVisibility.CanSeeAsync(workerId, _projectContext, _workerProjects, cancellationToken))
                     return null;
 
                 var workerKey = $"{_options.KeyPrefix}workers:{workerId}";
@@ -351,7 +352,7 @@ public class RedisWorkerService(IConnectionMultiplexer redis,
     public Task<List<CachedWorker>> GetAllWorkersAsync(CancellationToken cancellationToken = default) => _circuitBreaker.ExecuteAsync(
             operation: async () =>
             {
-                if (!CanSeeWorkers)
+                if (_projectContext is { Kind: ProjectScopeKind.Unresolved })
                     return [];
 
                 // O(1) fetch from index set
@@ -469,7 +470,7 @@ public class RedisWorkerService(IConnectionMultiplexer redis,
 
                 _logger.Debug("Fetched {Count} workers with {InstanceCount} total instances", workers.Count, workers.Sum(w => w.Instances.Count));
 
-                return workers;
+                return await Projects.WorkerVisibility.FilterAsync(workers, _projectContext, _workerProjects, cancellationToken);
             },
             fallback: async () => [],
             operationName: "GetAllWorkers",
@@ -721,7 +722,7 @@ public class RedisWorkerService(IConnectionMultiplexer redis,
     public Task<bool> RemoveWorkerAsync(string workerId, CancellationToken cancellationToken = default) => _circuitBreaker.ExecuteAsync(
             operation: async () =>
             {
-                if (!CanSeeWorkers)
+                if (!await Projects.WorkerVisibility.CanRemoveAsync(workerId, _projectContext, _workerProjects, cancellationToken))
                     return false;
 
                 try

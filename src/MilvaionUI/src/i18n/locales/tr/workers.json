@@ -54,5 +54,32 @@
   },
   "errors": {
     "load": "Worker'lar yüklenemedi"
+  },
+  "scope": {
+    "label": "Gösterilecek worker'lar",
+    "thisProject": "Bu proje",
+    "allProjects": "Tüm projeler"
+  },
+  "connection": {
+    "gateway": "Gateway · {{project}}",
+    "gatewayTitle": "Worker gateway üzerinden {{project}} projesinin API anahtarıyla bağlanır ve yalnızca o projenin işlerini alır.",
+    "itsKey": "anahtarının projesi",
+    "broker": "Broker · tüm projeler",
+    "brokerTitle": "İşlerini RabbitMQ veya Kafka'dan alır, bu yüzden tüm projelere hizmet verir."
+  },
+  "emptyProject": {
+    "title": "Bu projeye hizmet veren worker yok: {{project}}",
+    "thisProject": "bu proje",
+    "text": "RabbitMQ veya Kafka üzerindeki worker'lar tüm projelere hizmet verir. Worker gateway üzerinden bağlanan bir worker ise yalnızca API anahtarının projesine hizmet verir; bu yüzden diğer projelerin worker'ları burada görünmez ve bu projenin işlerini çalıştırmaz. Bir worker hizmet verene kadar işler kuyrukta bekler.",
+    "stepKey": "<navlink>Ayarlar → API anahtarları</navlink> sayfasında bu projede <code>WorkerGateway.Connect</code> yetkisine sahip bir API anahtarı oluşturun.",
+    "stepKeyAsk": "Bu projede <code>WorkerGateway.Connect</code> yetkisine sahip bir API anahtarı oluşturun (burada API anahtarı oluşturabilen birinden isteyin).",
+    "stepRun": "Bu anahtarla ve yeni bir worker ID'siyle bir worker çalıştırın: bir worker ID'si onu ilk kaydeden projeye aittir."
+  },
+  "coverage": {
+    "badge": "Worker yok",
+    "gatewayOfAnotherProject": "Bu projede {{workerId}} için hizmet veren worker yok. Bu worker, worker gateway üzerinden şu API anahtarıyla bağlanıyor: {{where}}. Bu yüzden yalnızca o projenin işlerini alır. Buradaki işler bir worker hizmet verene kadar kuyrukta bekler: bu projede WorkerGateway.Connect yetkisine sahip bir API anahtarı oluşturun ve bu anahtarla yeni bir worker ID'si altında bir worker çalıştırın.",
+    "projectNamed": "{{name}} projesi",
+    "anotherProject": "başka bir proje",
+    "notRegistered": "Bu projede {{workerId}} için hizmet veren worker yok: bu ID ile kayıtlı bir worker bulunmuyor. Bir worker bağlanana kadar bu işler kuyrukta bekler."
   }
 }

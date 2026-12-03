@@ -17,7 +17,8 @@ Create an API key with the `WorkerGateway.Connect` permission.
 
 - The key receives jobs of its own project only, and only for workers it has registered.
 - A worker id belongs to the project that registered it first. Another project gets `409` until the keys of the first one are revoked.
-- To serve another [project](41-projects.md), run a worker with a key created in that project, under its own worker id. Moving a job to another project moves it away from gateway workers of the old project.
+- To serve another [project](41-projects.md), run a worker with a key created in that project, under its own worker id. Moving a job to another project moves it away from gateway workers of the old project; the move plan warns about it.
+- A gateway worker shows on the Workers page of its key's project only, marked **Gateway**. Jobs of another project that name it are marked **No worker** and stay queued.
 - Status updates and logs about other projects' occurrences are ignored.
 - `{{secret:name}}` references and the AI connection of a job are resolved when the job is handed out. Serve the API over HTTPS.
 - AI budgets are checked when a job is dispatched and again when it is handed out. A job whose budget runs out while it waits in the queue fails.

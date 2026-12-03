@@ -53,5 +53,32 @@
   },
   "errors": {
     "load": "无法加载工作节点"
+  },
+  "scope": {
+    "label": "显示哪些工作节点",
+    "thisProject": "当前项目",
+    "allProjects": "所有项目"
+  },
+  "connection": {
+    "gateway": "网关 · {{project}}",
+    "gatewayTitle": "通过工作节点网关使用 {{project}} 的 API 密钥连接，只接收该项目的任务。",
+    "itsKey": "密钥所属项目",
+    "broker": "消息代理 · 所有项目",
+    "brokerTitle": "从 RabbitMQ 或 Kafka 获取任务，因此服务所有项目。"
+  },
+  "emptyProject": {
+    "title": "没有工作节点服务 {{project}}",
+    "thisProject": "当前项目",
+    "text": "RabbitMQ 或 Kafka 上的工作节点服务所有项目。通过工作节点网关连接的工作节点只服务其 API 密钥所属的项目，因此其他项目的工作节点不会显示在这里，也不会运行本项目的任务。在有工作节点服务之前，任务会一直排队。",
+    "stepKey": "在<navlink>设置 → API 密钥</navlink>中，为本项目创建具有 <code>WorkerGateway.Connect</code> 权限的 API 密钥。",
+    "stepKeyAsk": "为本项目创建具有 <code>WorkerGateway.Connect</code> 权限的 API 密钥（请联系有权创建 API 密钥的人员）。",
+    "stepRun": "使用该密钥和新的工作节点 ID 运行工作节点：工作节点 ID 属于最先注册它的项目。"
+  },
+  "coverage": {
+    "badge": "无工作节点",
+    "gatewayOfAnotherProject": "本项目中没有工作节点服务 {{workerId}}。它通过工作节点网关使用 {{where}} 的 API 密钥连接，因此只接收该项目的任务。在有工作节点服务之前，这里的任务会一直排队：请在本项目中创建具有 WorkerGateway.Connect 权限的 API 密钥，并用它以新的工作节点 ID 运行工作节点。",
+    "projectNamed": "项目 {{name}}",
+    "anotherProject": "其他项目",
+    "notRegistered": "本项目中没有工作节点服务 {{workerId}}：没有以此 ID 注册的工作节点。在有工作节点连接之前，其任务会一直排队。"
   }
 }

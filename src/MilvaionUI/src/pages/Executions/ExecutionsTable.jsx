@@ -16,6 +16,9 @@ import {
 import { formatDurationMs } from '../../utils/dateUtils'
 import { occurrenceStatusOf, occurrenceDurationMs, OCCURRENCE_STATUS_FILTERS } from '../../utils/occurrenceStatus'
 import { useTranslation } from 'react-i18next'
+import { useWorkerCoverage } from '../../hooks/useWorkerCoverage'
+import { unservedReason } from '../../utils/workerCoverage'
+import { UnservedWorkerBadge } from '../../components/UnservedWorkerBadge'
 
  
 
@@ -57,6 +60,8 @@ function ExecutionsTable({
   onBulkDelete,
 }) {
   const { t } = useTranslation('executions')
+  // Worker ids no worker of this project serves: queued executions on them are never picked up.
+  const unserved = useWorkerCoverage()
   const navigate = useNavigate()
   const [selected, setSelected] = useState([])
 
@@ -180,6 +185,7 @@ function ExecutionsTable({
 
                   <td className="mv-col-tight">
                     <StatusCell status={status} spinning={occurrence.status === 1} />
+                    {(occurrence.status === 0 || (occurrence.status === 3 && !occurrence.startTime)) && <UnservedWorkerBadge item={unservedReason(unserved, occurrence.workerId)} />}
                   </td>
 
                   <td className="mv-col-tight mv-col-created">

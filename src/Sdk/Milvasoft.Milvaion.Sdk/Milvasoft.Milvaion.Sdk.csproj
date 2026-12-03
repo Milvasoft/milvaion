@@ -25,7 +25,9 @@
 
 	<PropertyGroup>
 		<PackageId>Milvasoft.Milvaion.Sdk</PackageId>
-		<PackageVersion>11.3.0</PackageVersion>
+		<PackageVersion>11.3.1</PackageVersion>
+		<!-- The assembly carries the package version, which workers report as their SDK version. -->
+		<Version>$(PackageVersion)</Version>
 		<Authors>Milvasoft Corporation</Authors>
 		<Product>Milvasoft.Milvaion.Sdk</Product>
 		<Description>Core SDK for Milvaion Scheduler - Domain models and shared types.</Description>

@@ -161,7 +161,11 @@ Moving needs `ProjectManagement.Move`. It is a separate operation on purpose: ev
 
 - Workers on **RabbitMQ or Kafka** receive the jobs routed to them whatever project the job is in. A moved job keeps reaching the same worker.
 - A worker that connects through the [worker gateway](37-worker-gateway.md) receives the jobs of its API key's project only. To serve another project, run a worker with a key created in that project (with `WorkerGateway.Connect`). A worker id belongs to the project that registered it first, so give that worker its own id, or revoke the first project's keys.
-- The Workers page lists the workers of the Default project. Workers do not declare a project yet.
+- The **Workers** page of a project lists the workers that can run its jobs: every broker worker, and the gateway workers registered with a key of that project. Each card says how the worker connects (**Broker · every project** or **Gateway · project**). A project without any shows what to do instead of an empty list.
+- Super admins and holders of `WorkerAdministration.List` (instance-wide) can switch the page to **All projects**, which lists every worker with the project it serves.
+- A job whose worker no worker of its project serves is marked **No worker** on the Jobs page, on its queued executions and on the job page, which says why: such a job stays queued and is never picked up. `GET /api/v1/workers/coverage` returns the same for the current project.
+- Moving jobs warns when no worker of the target serves them.
+- The dashboard counts the workers that serve the current project. Choosing a worker for a job offers only those, and a job cannot be put on a gateway worker of another project.
 
 ## API
 

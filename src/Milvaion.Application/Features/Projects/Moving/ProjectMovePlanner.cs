@@ -1,3 +1,4 @@
+﻿using Milvasoft.Core.Abstractions.Localization;
 using Milvaion.Ai;
 using Milvaion.Application.Connectors;
 using Milvaion.Application.Dtos.ProjectDtos;
@@ -79,6 +80,12 @@ public sealed class ProjectMoveSnapshot
 
     /// <summary>Names of the notification channels usable in the target: its own and the global ones.</summary>
     public IReadOnlySet<string> TargetChannels { get; init; } = new HashSet<string>();
+
+    /// <summary>The project of every worker that connects through the worker gateway, by worker id in lower case.</summary>
+    public IReadOnlyDictionary<string, int> GatewayProjects { get; init; } = new Dictionary<string, int>();
+
+    /// <summary>Ids of the workers that are registered, in lower case.</summary>
+    public IReadOnlySet<string> RegisteredWorkers { get; init; } = new HashSet<string>();
 }
 
 /// <summary>
@@ -102,7 +109,7 @@ public static class ProjectMovePlanner
     /// <summary>
     /// The plan for <paramref name="request"/>.
     /// </summary>
-    public static ProjectMovePlanDto Plan(ProjectMoveRequest request, ProjectMoveSnapshot snapshot)
+    public static ProjectMovePlanDto Plan(ProjectMoveRequest request, ProjectMoveSnapshot snapshot, IMilvaLocalizer localizer = null)
     {
         var plan = new ProjectMovePlanDto { SourceProjectId = request.SourceProjectId, TargetProjectId = request.TargetProjectId };
 
@@ -176,15 +183,61 @@ public static class ProjectMovePlanner
         plan.Occurrences = movingJobs.Keys.Sum(id => jobs[id].Occurrences);
         plan.WorkflowRuns = movingWorkflows.Keys.Sum(id => workflows[id].Runs);
 
-        var workers = movingJobs.Keys.Select(id => jobs[id].WorkerId).Where(w => !string.IsNullOrWhiteSpace(w)).Distinct(_names).OrderBy(w => w, _names).ToList();
-
-        if (workers.Count > 0)
-            plan.Warnings.Add($"The moved jobs run on {string.Join(", ", workers)}. Workers on RabbitMQ or Kafka keep receiving them. A worker that connects through the worker gateway receives only the jobs of its API key's project: give it a key with WorkerGateway.Connect created in '{snapshot.TargetName}'.");
+        AddWorkerWarnings(request, snapshot, movingJobs.Keys.Select(id => jobs[id]).ToList(), plan, localizer);
 
         if (plan.Jobs.Count == 0 && plan.Workflows.Count == 0 && plan.Blockers.Count == 0)
             plan.Blockers.Add(new() { Kind = ProjectMoveResourceKind.Job, Name = null, Message = "Choose at least one job or workflow to move." });
 
         return plan;
+    }
+
+    /// <summary>
+    /// Warns about moved jobs that no worker of the target serves: a gateway worker takes the jobs of its key's project
+    /// only, so after the move they would wait in the queue.
+    /// </summary>
+    private static void AddWorkerWarnings(ProjectMoveRequest request, ProjectMoveSnapshot snapshot, List<ProjectMoveJob> jobs, ProjectMovePlanDto plan, IMilvaLocalizer localizer)
+    {
+        var byWorker = jobs.Where(j => !string.IsNullOrWhiteSpace(j.WorkerId))
+                           .GroupBy(j => j.WorkerId, _names)
+                           .OrderBy(g => g.Key, _names);
+
+        var broker = new List<string>();
+
+        foreach (var group in byWorker)
+        {
+            var workerId = group.Key;
+            var registered = snapshot.RegisteredWorkers.Contains(workerId.ToLowerInvariant());
+            var gatewayProject = WorkerProjects.ProjectOf(snapshot.GatewayProjects, workerId);
+            var names = string.Join(", ", group.Select(j => $"'{j.Name}'"));
+
+            if (gatewayProject is { } projectId && registered && projectId != request.TargetProjectId)
+                plan.Warnings.Add(Text(localizer, MessageKey.ProjectMoveWorkerOfAnotherProject, snapshot.TargetName, workerId, names));
+            else if (!registered)
+                plan.Warnings.Add(Text(localizer, MessageKey.ProjectMoveWorkerNotRegistered, workerId, names));
+            else if (gatewayProject is null)
+                broker.Add(workerId);
+        }
+
+        if (broker.Count > 0)
+            plan.Warnings.Add(Text(localizer, MessageKey.ProjectMoveWorkersOnBroker, string.Join(", ", broker), snapshot.TargetName));
+    }
+
+    /// <summary>
+    /// The English texts of the worker warnings, used when there is no localizer (tests, tools). With one, the
+    /// warning is in the language of the request, from the SharedResource files.
+    /// </summary>
+    private static readonly Dictionary<string, string> _englishWorkerWarnings = new()
+    {
+        [MessageKey.ProjectMoveWorkerOfAnotherProject] = "No worker in '{0}' serves {1}, which {2} run on: it connects through the worker gateway with a key of another project, and receives that project's jobs only. After the move these jobs wait in the queue until a worker serves them in '{0}': create an API key with WorkerGateway.Connect there and run a worker with it, under a new worker id.",
+        [MessageKey.ProjectMoveWorkerNotRegistered] = "No worker is registered as {0}, which {1} run on.",
+        [MessageKey.ProjectMoveWorkersOnBroker] = "{0} take their jobs from the message broker and keep receiving the moved jobs in '{1}'.",
+    };
+
+    private static string Text(IMilvaLocalizer localizer, string key, params object[] args)
+    {
+        var localized = localizer?[key, args];
+
+        return localized?.ResourceFound == true ? localized.ToString() : string.Format(System.Globalization.CultureInfo.InvariantCulture, _englishWorkerWarnings[key], args);
     }
 
     private static bool CheckProjects(ProjectMoveRequest request, ProjectMoveSnapshot snapshot, ProjectMovePlanDto plan)

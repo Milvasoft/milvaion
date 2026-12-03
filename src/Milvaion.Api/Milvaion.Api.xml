@@ -2183,6 +2183,11 @@
             <param name="cancellation"></param>
             <returns></returns>
         </member>
+        <member name="M:Milvaion.Api.Controllers.WorkersController.GetCoverageAsync(System.Threading.CancellationToken)">
+            <summary>
+            The worker ids the jobs of the current project name, and those no worker of the project serves.
+            </summary>
+        </member>
         <member name="M:Milvaion.Api.Controllers.WorkersController.GetWorkerAsync(Milvaion.Application.Features.Workers.GetWorkerDetail.GetWorkerDetailQuery,System.Threading.CancellationToken)">
             <summary>
             Get worker according to worker id.

@@ -20,6 +20,9 @@ import './JobList.css'
 import Select from '../../components/Select'
 import { useTranslation, Trans } from 'react-i18next'
 import { t as translate } from '../../i18n'
+import { useWorkerCoverage } from '../../hooks/useWorkerCoverage'
+import { unservedReason } from '../../utils/workerCoverage'
+import { UnservedWorkerBadge } from '../../components/UnservedWorkerBadge'
 
 // Values of JobOccurrenceStatus, as the API numbers them.
 const LAST_STATUS_OPTIONS = [
@@ -71,6 +74,8 @@ const readFilters = (params) => ({
 
 function JobList() {
   const { t } = useTranslation('jobs')
+  // Worker ids no worker of this project serves: their jobs stay queued.
+  const unserved = useWorkerCoverage()
   const location = useLocation()
   const navigate = useNavigate()
   const [jobs, setJobs] = useState([])
@@ -843,6 +848,7 @@ function JobList() {
                         {job.displayName || job.name}
                         {job.isExternal && <span className="external-badge" title={t('badges.externalTitle')}>{t('badges.external')}</span>}
                         {job.completedAt && <span className="completed-badge" title={t('badges.completedTitle')}>{t('badges.completed')}</span>}
+                        <UnservedWorkerBadge item={unservedReason(unserved, job.workerId)} />
                       </Link>
                     </div>
 
@@ -967,6 +973,7 @@ function JobList() {
                           {job.displayName || job.name}
                           {job.isExternal && <span className="external-badge" title={t('badges.externalTitle')}>{t('badges.external')}</span>}
                           {job.completedAt && <span className="completed-badge" title={t('badges.completedTitle')}>{t('badges.completed')}</span>}
+                          <UnservedWorkerBadge item={unservedReason(unserved, job.workerId)} />
                         </Link>
                         <span className="mv-table-muted">{job.jobType}</span>
                       </td>

@@ -10,3 +10,5 @@
 - The migration adds `Projects.Color`.
 - `UserActivity` gains `CreateProject`, `UpdateProject`, `ArchiveProject`, `RestoreProject`, `DeleteProject`, `SaveProjectMember`, `RemoveProjectMember`, `MoveProjectResources` and `SwitchProjects`, appended after the connector activities.
 - MCP gains two read-only tools, `list_projects` and `get_current_project`.
+- **Workers per project.** The Workers page, worker detail, the dashboard and the worker checks of job forms show, in a project, the workers that can run its jobs: broker workers in every project, gateway workers in the project of their key. Before, every project other than Default saw no workers at all, and the Default project also saw gateway workers of other projects. A broker worker can be removed from the Default project only. `WorkerDto` gains `connectsThrough`, `projectId`, `projectSlug` and `projectName`; `PATCH /workers` takes `allProjects`, honoured for super admins and the new `WorkerAdministration.List` permission. New: `GET /workers/coverage`.
+- **SDK version.** The .NET SDK assemblies carry the package version (`11.3.0`) instead of `1.0.0`, so workers report their real SDK version once rebuilt.

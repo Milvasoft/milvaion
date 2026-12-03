@@ -16,6 +16,9 @@ import {
 } from './TableParts'
 import { formatDurationMs } from '../utils/dateUtils'
 import { occurrenceStatusOf, occurrenceDurationMs, OCCURRENCE_STATUS_FILTERS } from '../utils/occurrenceStatus'
+import { useWorkerCoverage } from '../hooks/useWorkerCoverage'
+import { unservedReason } from '../utils/workerCoverage'
+import { UnservedWorkerBadge } from './UnservedWorkerBadge'
 
  
 
@@ -51,6 +54,8 @@ function OccurrenceTable({
   onPreviousPage,
 }) {
   const { t } = useTranslation('components')
+  // Worker ids no worker of this project serves: queued executions on them are never picked up.
+  const unserved = useWorkerCoverage()
   const navigate = useNavigate()
   const [selected, setSelected] = useState([])
 
@@ -172,6 +177,7 @@ function OccurrenceTable({
 
                   <td className="mv-col-tight">
                     <StatusCell status={status} spinning={occurrence.status === 1} />
+                    {(occurrence.status === 0 || (occurrence.status === 3 && !occurrence.startTime)) && <UnservedWorkerBadge item={unservedReason(unserved, occurrence.workerId)} />}
                     {/* With no job column there is nowhere else for the worker to go. */}
                     {!showJobName && (
                       <span className="mv-table-muted">{occurrence.workerId || t('occurrences.noWorker')}</span>
