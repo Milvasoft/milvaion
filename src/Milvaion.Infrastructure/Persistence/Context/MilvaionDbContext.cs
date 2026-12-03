@@ -66,6 +66,8 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
     public DbSet<AiEvalResult> AiEvalResults { get; set; }
     public DbSet<WorkflowTrigger> WorkflowTriggers { get; set; }
     public DbSet<WorkflowTriggerReceipt> WorkflowTriggerReceipts { get; set; }
+    public DbSet<Connector> Connectors { get; set; }
+    public DbSet<ConnectorConnection> ConnectorConnections { get; set; }
     public DbSet<Project> Projects { get; set; }
     public DbSet<ProjectMembership> ProjectMemberships { get; set; }
     public DbSet<IdentityProvider> IdentityProviders { get; set; }
@@ -191,6 +193,8 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
         modelBuilder.Entity<AiEvalRun>().HasOne<AiEvalDataset>().WithMany().HasForeignKey(e => e.DatasetId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AiEvalResult>().HasOne<AiEvalRun>().WithMany().HasForeignKey(e => e.RunId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<WorkflowTrigger>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Connector>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ConnectorConnection>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<MilvaionApiKey>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         // Unique per project, so that a taken name tells nothing about another project. Two global channels cannot share one.
         modelBuilder.Entity<NotificationChannel>().HasIndex(e => new { e.ProjectId, e.NormalizedName }).IsUnique().AreNullsDistinct(false);

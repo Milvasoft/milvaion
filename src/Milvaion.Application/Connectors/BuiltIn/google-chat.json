@@ -1,0 +1,85 @@
+{
+  "key": "google-chat",
+  "name": "Google Chat",
+  "version": 1,
+  "description": "Post messages to a Google Chat space through its webhook.",
+  "icon": "chat",
+  "baseUrl": "${secret.url}",
+  "auth": [
+    {
+      "key": "url",
+      "label": "Webhook address",
+      "type": "url",
+      "secrets": [
+        {
+          "name": "url",
+          "label": "Webhook address",
+          "required": true,
+          "description": "The whole address, as Google Chat gives it."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.error.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "sendMessage",
+      "title": "Send message",
+      "description": "Posts a text message.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Message text.",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "",
+        "body": {
+          "text": "${input.text}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ]
+}

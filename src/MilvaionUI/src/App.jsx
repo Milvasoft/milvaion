@@ -45,6 +45,7 @@ const SecretList = lazy(() => import('./pages/Secrets/SecretList'))
 const IdentityProviderList = lazy(() => import('./pages/IdentityProviders/IdentityProviderList'))
 const NotificationChannelList = lazy(() => import('./pages/NotificationChannels/NotificationChannelList'))
 const AiConnectionList = lazy(() => import('./pages/AiConnections/AiConnectionList'))
+const ConnectorList = lazy(() => import('./pages/Connectors/ConnectorList'))
 const AiUsage = lazy(() => import('./pages/AiUsage/AiUsage'))
 const AiEvalList = lazy(() => import('./pages/AiEvals/AiEvalList'))
 const AiEvalDataset = lazy(() => import('./pages/AiEvals/AiEvalDataset'))
@@ -117,6 +118,7 @@ function App() {
                       <Route path="/calendars" element={<CalendarList />} />
                       <Route path="/secrets" element={<SecretList />} />
                       <Route path="/ai-connections" element={<AiConnectionList />} />
+                      <Route path="/connectors" element={<ConnectorList />} />
                       <Route path="/ai-usage" element={<AiUsage />} />
                       <Route path="/ai-evals" element={<AiEvalList />} />
                       <Route path="/ai-evals/:id" element={<AiEvalDataset />} />

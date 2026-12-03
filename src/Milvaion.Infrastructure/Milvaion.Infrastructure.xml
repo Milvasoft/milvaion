@@ -2635,6 +2635,37 @@
         <member name="M:Milvaion.Infrastructure.Services.Approvals.ApproverRoleChecker.HoldsAnyAsync(System.Int32,System.Collections.Generic.IReadOnlyCollection{System.String},System.Nullable{System.Int32},System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.Connectors.ConnectorDocumentFetcher">
+            <summary>
+            Downloads OpenAPI documents through the outbound address guard, so the API cannot be made to read an internal address.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Connectors.ConnectorDocumentFetcher.#ctor(System.Net.Http.IHttpClientFactory)">
+            <summary>
+            Downloads OpenAPI documents through the outbound address guard, so the API cannot be made to read an internal address.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Connectors.ConnectorDocumentFetcher.ClientName">
+            <summary>
+            Name of the HTTP client.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Connectors.ConnectorDocumentFetcher.FetchAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Connectors.ConnectorJobExpander">
+            <summary>
+            Builds the request of a connector job from the connection of the occurrence's own project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Connectors.ConnectorJobExpander.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory)">
+            <summary>
+            Builds the request of a connector job from the connection of the occurrence's own project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Connectors.ConnectorJobExpander.ExpandAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Coordination.CachedJobFields">
             <summary>
             Field names and formats of a cached job, shared by every coordination store.
@@ -3102,7 +3133,7 @@
             Dispatches jobs to <c>milvaion.jobs.{worker}</c>, keyed by job id.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Kafka.KafkaJobPublisher.#ctor(Milvaion.Infrastructure.Services.Kafka.KafkaClientFactory,Milvaion.Infrastructure.Services.Kafka.KafkaLagReader,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.Secrets.ISecretTemplateStore,Milvaion.Application.Interfaces.Ai.IAiJobConnectionExpander)">
+        <member name="M:Milvaion.Infrastructure.Services.Kafka.KafkaJobPublisher.#ctor(Milvaion.Infrastructure.Services.Kafka.KafkaClientFactory,Milvaion.Infrastructure.Services.Kafka.KafkaLagReader,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.Secrets.ISecretTemplateStore,Milvaion.Application.Interfaces.Ai.IAiJobConnectionExpander,Milvaion.Application.Interfaces.IConnectorJobExpander)">
             <summary>
             Initializes a new instance of the <see cref="T:Milvaion.Infrastructure.Services.Kafka.KafkaJobPublisher"/> class.
             </summary>
@@ -3249,7 +3280,7 @@
             Serializes a job for its worker, the same way for every transport.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Messaging.JobMessageBodyBuilder.#ctor(Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.Secrets.ISecretTemplateStore,Milvaion.Application.Interfaces.Ai.IAiJobConnectionExpander)">
+        <member name="M:Milvaion.Infrastructure.Services.Messaging.JobMessageBodyBuilder.#ctor(Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.Secrets.ISecretTemplateStore,Milvaion.Application.Interfaces.Ai.IAiJobConnectionExpander,Milvaion.Application.Interfaces.IConnectorJobExpander)">
             <summary>
             Serializes a job for its worker, the same way for every transport.
             </summary>
@@ -3261,7 +3292,7 @@
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Messaging.JobMessageBodyBuilder.BuildAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Guid,System.Threading.CancellationToken)">
             <summary>
-            Serializes the job for the worker, with the AI connection and the secret references in its job data resolved.
+            Serializes the job for the worker, with the connector action, the AI connection and the secret references in its job data resolved.
             </summary>
             <remarks>
             The job object itself is never changed: it may be the cached or tracked instance, and anything written
@@ -3855,7 +3886,7 @@
             used up budget early, and again by <see cref="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.ResolveAsync(System.Byte[],System.Guid,System.Int32,Milvaion.Infrastructure.Services.Messaging.JobMessageBodyBuilder,System.Threading.CancellationToken)"/> when the message is handed to a worker.
             </remarks>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.#ctor(Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.Ai.IAiJobConnectionExpander)">
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresJobPublisher.#ctor(Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.Ai.IAiJobConnectionExpander,Milvaion.Application.Interfaces.IConnectorJobExpander)">
             <summary>
             Dispatches jobs to the queue of their worker.
             </summary>
@@ -4419,7 +4450,7 @@
             that the same API key registered.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.#ctor(Npgsql.NpgsqlDataSource,Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Milvaion.Infrastructure.Services.Postgres.PostgresSignalBus,Milvaion.Application.Interfaces.Coordination.ISignalBus,Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.IProjectContext,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.PostgresTransportOptions},Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.CoordinationOptions},Microsoft.Extensions.Hosting.IHostApplicationLifetime,Microsoft.Extensions.Logging.ILoggerFactory,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions},Milvaion.Application.Interfaces.Ai.IAiJobConnectionExpander)">
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.#ctor(Npgsql.NpgsqlDataSource,Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Milvaion.Infrastructure.Services.Postgres.PostgresSignalBus,Milvaion.Application.Interfaces.Coordination.ISignalBus,Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.IProjectContext,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.PostgresTransportOptions},Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.CoordinationOptions},Microsoft.Extensions.Hosting.IHostApplicationLifetime,Microsoft.Extensions.Logging.ILoggerFactory,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions},Milvaion.Application.Interfaces.Ai.IAiJobConnectionExpander,Milvaion.Application.Interfaces.IConnectorJobExpander)">
             <summary>
             Serves HTTP workers from the PostgreSQL transport. Every operation is limited to the caller's project and to a worker
             that the same API key registered.
@@ -4679,7 +4710,7 @@
             RabbitMQ publisher implementation for job dispatching.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.RabbitMQPublisher.#ctor(Milvaion.Infrastructure.Services.RabbitMQ.RabbitMQConnectionFactory,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.Secrets.ISecretTemplateStore,Milvaion.Application.Interfaces.Ai.IAiJobConnectionExpander)">
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.RabbitMQPublisher.#ctor(Milvaion.Infrastructure.Services.RabbitMQ.RabbitMQConnectionFactory,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.Secrets.ISecretTemplateStore,Milvaion.Application.Interfaces.Ai.IAiJobConnectionExpander,Milvaion.Application.Interfaces.IConnectorJobExpander)">
             <summary>
             Initializes a new instance of the <see cref="T:Milvaion.Infrastructure.Services.RabbitMQ.RabbitMQPublisher"/> class.
             </summary>

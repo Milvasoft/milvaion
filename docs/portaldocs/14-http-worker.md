@@ -446,6 +446,24 @@ After successful execution, the job stores a result summary:
 
 > **Note:** Response bodies larger than 2000 characters are truncated in the result.
 
+With `"resultFormat": "Body"` the result is the response itself, when it is JSON and not longer than `maxResponseLength`. Otherwise it is the summary above.
+
+### Error Rules
+
+`errorRules` mark responses as failed that the status code alone does not, such as `200` with `{"ok": false}`. They are checked in order, before anything else; the first that matches fails the job.
+
+```json
+"errorRules": [
+  { "jsonPath": "$.error", "value": "ratelimited", "messagePath": "$.error" },
+  { "jsonPath": "$.ok", "value": "false", "permanent": true, "messagePath": "$.error" },
+  { "statusCodes": [409, 410], "permanent": true }
+]
+```
+
+`statusCodes` and `jsonPath`/`value` must all match. `permanent` rules fail without a retry. `messagePath` picks the message out of the body.
+
+Set `"hideUrl": true` when the URL itself holds a credential: the logs then show only its host. [Connectors](39-connectors.md) use these settings.
+
 ### Deployment
 
 The HTTP Worker is included in the Milvaion distribution and can be deployed as a Docker container:

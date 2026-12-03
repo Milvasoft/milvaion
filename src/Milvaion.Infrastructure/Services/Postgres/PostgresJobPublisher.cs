@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Interfaces.Secrets;
@@ -20,13 +21,13 @@ namespace Milvaion.Infrastructure.Services.Postgres;
 /// and the name of its AI connection. They are resolved here only to reject a missing secret, a disabled connection or a
 /// used up budget early, and again by <see cref="ResolveAsync"/> when the message is handed to a worker.
 /// </remarks>
-public sealed class PostgresJobPublisher(PostgresMessageQueue queue, ILoggerFactory loggerFactory, ISecretResolver secretResolver = null, IAiJobConnectionExpander connectionExpander = null) : IJobPublisher
+public sealed class PostgresJobPublisher(PostgresMessageQueue queue, ILoggerFactory loggerFactory, ISecretResolver secretResolver = null, IAiJobConnectionExpander connectionExpander = null, IConnectorJobExpander connectorExpander = null) : IJobPublisher
 {
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<PostgresJobPublisher>();
 
     private readonly JobMessageBodyBuilder _bodyBuilder = new();
 
-    private readonly JobMessageBodyBuilder _resolver = new(secretResolver, connectionExpander: connectionExpander);
+    private readonly JobMessageBodyBuilder _resolver = new(secretResolver, connectionExpander: connectionExpander, connectorExpander: connectorExpander);
 
     /// <inheritdoc/>
     public async Task<bool> PublishJobAsync(ScheduledJob job, Guid occurrenceId, CancellationToken cancellationToken = default)
@@ -127,7 +128,7 @@ public sealed class PostgresJobPublisher(PostgresMessageQueue queue, ILoggerFact
     public static async Task<byte[]> ResolveAsync(byte[] body, Guid occurrenceId, int projectId, JobMessageBodyBuilder resolver, CancellationToken cancellationToken)
     {
         var node = JsonNode.Parse(body)!.AsObject();
-        var job = new ScheduledJob { JobNameInWorker = (string)node["jobNameInWorker"], JobData = (string)node["jobData"], ProjectId = projectId };
+        var job = new ScheduledJob { JobNameInWorker = (string)node["jobNameInWorker"], JobData = (string)node["jobData"], MaxWorkerRetries = (int?)node["maxWorkerRetries"], ProjectId = projectId };
 
         if (await resolver.ResolveJobDataAsync(job, occurrenceId, cancellationToken) is not { } jobData)
             return body;

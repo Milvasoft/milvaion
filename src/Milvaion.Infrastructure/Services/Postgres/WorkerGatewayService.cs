@@ -58,9 +58,10 @@ public sealed partial class WorkerGatewayService(NpgsqlDataSource dataSource,
                                                  IHostApplicationLifetime lifetime,
                                                  ILoggerFactory loggerFactory,
                                                  IOptions<RedisOptions> redisOptions = null,
-                                                 IAiJobConnectionExpander connectionExpander = null)
+                                                 IAiJobConnectionExpander connectionExpander = null,
+                                                 IConnectorJobExpander connectorExpander = null)
 {
-    private readonly JobMessageBodyBuilder _resolver = new(secretResolver, connectionExpander: connectionExpander);
+    private readonly JobMessageBodyBuilder _resolver = new(secretResolver, connectionExpander: connectionExpander, connectorExpander: connectorExpander);
 
     private const int _maxWaitSeconds = 30;
     private const int _maxJobs = 100;

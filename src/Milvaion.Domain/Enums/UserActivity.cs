@@ -75,5 +75,10 @@ public enum UserActivity : byte
     UpdateWorkflowTrigger,
     DeleteWorkflowTrigger,
     RotateWorkflowTriggerToken,
+    ImportConnector,
+    DeleteConnector,
+    CreateConnectorConnection,
+    UpdateConnectorConnection,
+    DeleteConnectorConnection,
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

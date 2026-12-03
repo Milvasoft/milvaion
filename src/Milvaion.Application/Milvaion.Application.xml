@@ -251,6 +251,579 @@
         <member name="M:Milvaion.Application.Behaviours.ValidationBehaviorForResponse`2.Handle(`0,MediatR.RequestHandlerDelegate{`1},System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="T:Milvaion.Application.Connectors.BuiltInConnectors">
+            <summary>
+            The connectors that come with Milvaion.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.BuiltInConnectors.All">
+            <summary>Every built-in connector.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.BuiltInConnectors.Find(System.String,System.Nullable{System.Int32})">
+            <summary>The connector with that key and version, the newest without a version, or null.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.ConnectorConnectionRules">
+            <summary>
+            Checks what a connection sets against its connector.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.ConnectorConnectionRules.Read(Milvaion.Domain.Connector)">
+            <summary>
+            The stored definition of an imported connector.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.ConnectorConnectionRules.ToSettings(Milvaion.Domain.ConnectorConnection)">
+            <summary>
+            What <see cref="T:Milvaion.Application.Connectors.ConnectorRequestBuilder"/> takes.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.ConnectorConnectionRules.Check(Milvaion.Application.Connectors.ConnectorDefinition,Milvaion.Domain.ConnectorConnection)">
+            <summary>
+            The problem of the connection, or null.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.ConnectorDefinition">
+            <summary>
+            A versioned set of actions of one service. Data only. See docs/v2/connectors.md.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorDefinition.JsonOptions">
+            <summary>How definitions are written and read.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorDefinition.Key">
+            <summary>Name jobs and connections use.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorDefinition.Name">
+            <summary>Name shown to people.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorDefinition.Version">
+            <summary>Version of the set of actions.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorDefinition.Description">
+            <summary>What the connector is for.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorDefinition.Icon">
+            <summary>Icon name in the dashboard's icon font.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorDefinition.BaseUrl">
+            <summary>Base URL of connections that set none. Empty when every connection has its own.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorDefinition.Settings">
+            <summary>Settings a connection can have.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorDefinition.Auth">
+            <summary>How a connection can authenticate.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorDefinition.Errors">
+            <summary>Error rules of every action.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorDefinition.Actions">
+            <summary>The actions.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorDefinition.HasSecretUrl">
+            <summary>Whether the whole address is a secret, so a connection has no base URL.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.ConnectorField">
+            <summary>
+            A value a connection holds: a setting, or a slot for the name of a secret.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorField.Name">
+            <summary>Name in templates.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorField.Label">
+            <summary>Label in the dashboard.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorField.Description">
+            <summary>Hint in the dashboard.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorField.Required">
+            <summary>Whether a connection must set it.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorField.Default">
+            <summary>Value of a setting a connection leaves empty.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.ConnectorAuth">
+            <summary>
+            How requests authenticate. Values are templates of <c>${secret.x}</c> and <c>${setting.x}</c>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAuth.Key">
+            <summary>Name of the scheme within the connector.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAuth.Label">
+            <summary>Label in the dashboard.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAuth.Type">
+            <summary>Kind of authentication.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAuth.Credential">
+            <summary>Token, API key, user name or refresh token.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAuth.Secret">
+            <summary>Password of basic authentication.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAuth.KeyName">
+            <summary>Header, query parameter or cookie of an API key.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAuth.KeyLocation">
+            <summary>Where the API key goes: Header, Query or Cookie.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAuth.TokenUrl">
+            <summary>OAuth 2 token endpoint.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAuth.ClientId">
+            <summary>OAuth 2 client id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAuth.ClientSecret">
+            <summary>OAuth 2 client secret.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAuth.Scopes">
+            <summary>OAuth 2 scopes.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAuth.Secrets">
+            <summary>Secret slots the scheme needs.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.ConnectorAuthType">
+            <summary>
+            Kind of authentication.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Connectors.ConnectorAuthType.None">
+            <summary>Nothing is sent.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Connectors.ConnectorAuthType.Bearer">
+            <summary>Authorization header with a token.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Connectors.ConnectorAuthType.Basic">
+            <summary>User name and password.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Connectors.ConnectorAuthType.ApiKey">
+            <summary>Key in a header, query parameter or cookie.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Connectors.ConnectorAuthType.ClientCredentials">
+            <summary>OAuth 2 client credentials.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Connectors.ConnectorAuthType.RefreshToken">
+            <summary>OAuth 2 refresh token.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Connectors.ConnectorAuthType.Url">
+            <summary>The secret is part of the URL.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.ConnectorAction">
+            <summary>
+            One request a connector can make.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAction.Name">
+            <summary>Name jobs use.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAction.Title">
+            <summary>Name shown to people.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAction.Description">
+            <summary>What the action does.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAction.InputSchema">
+            <summary>JSON Schema of the input.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAction.OutputSchema">
+            <summary>JSON Schema of the result. Informational.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAction.Request">
+            <summary>Request template.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorAction.Retry">
+            <summary>Retries. None when empty.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.ConnectorRequest">
+            <summary>
+            Request template of an action.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorRequest.Method">
+            <summary>HTTP method.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorRequest.Path">
+            <summary>Path below the base URL.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorRequest.Query">
+            <summary>Query parameters.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorRequest.Headers">
+            <summary>Headers.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorRequest.BodyType">
+            <summary>How the body is sent.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorRequest.Body">
+            <summary>Body. Null sends none.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.ConnectorBodyType">
+            <summary>
+            How a body is sent.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Connectors.ConnectorBodyType.Json">
+            <summary>As JSON.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Connectors.ConnectorBodyType.Form">
+            <summary>URL encoded.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.ConnectorRetry">
+            <summary>
+            Retries of an action.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorRetry.MaxRetries">
+            <summary>Retries after the first attempt.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorRetry.StatusCodes">
+            <summary>Statuses that are retried.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorRetry.OnConnectionError">
+            <summary>Whether timeouts and connection errors are retried. Only for requests that can be repeated.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.ConnectorErrorRule">
+            <summary>
+            Recognises a failed response.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorErrorRule.StatusCodes">
+            <summary>Statuses the rule applies to. Any when empty.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorErrorRule.JsonPath">
+            <summary>Path in the JSON body that must have <see cref="P:Milvaion.Application.Connectors.ConnectorErrorRule.Value"/>.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorErrorRule.Value">
+            <summary>The value, as text.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorErrorRule.Permanent">
+            <summary>Whether a retry cannot help.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorErrorRule.MessagePath">
+            <summary>Path of the message in the JSON body.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.ConnectorJobData">
+            <summary>
+            Job data of a connector job. Nothing else in the job data is read.
+            </summary>
+            <param name="Connection">Name of the connection.</param>
+            <param name="Action">Name of the action.</param>
+            <param name="Version">Version of the connector, or null for the newest.</param>
+            <param name="Input">Input of the action.</param>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.ConnectorJobData.#ctor(System.String,System.String,System.Nullable{System.Int32},System.Text.Json.Nodes.JsonNode)">
+            <summary>
+            Job data of a connector job. Nothing else in the job data is read.
+            </summary>
+            <param name="Connection">Name of the connection.</param>
+            <param name="Action">Name of the action.</param>
+            <param name="Version">Version of the connector, or null for the newest.</param>
+            <param name="Input">Input of the action.</param>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorJobData.Connection">
+            <summary>Name of the connection.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorJobData.Action">
+            <summary>Name of the action.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorJobData.Version">
+            <summary>Version of the connector, or null for the newest.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorJobData.Input">
+            <summary>Input of the action.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Connectors.ConnectorJobData.JobName">
+            <summary>
+            Job of the HTTP worker that runs connector actions.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.ConnectorJobData.Create(System.String,System.String,System.Int32,System.Text.Json.Nodes.JsonNode)">
+            <summary>
+            Job data for the action.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.ConnectorJobData.Parse(System.String)">
+            <summary>
+            Reads the job data. Null when it is not that of a connector job.
+            </summary>
+            <exception cref="T:Milvaion.Application.Connectors.ConnectorException">It is meant to be, but is malformed.</exception>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.ConnectorException">
+            <summary>
+            A connector job cannot be turned into a request. The occurrence fails and nothing is published, as for a missing secret.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.ConnectorException.#ctor(System.String)">
+            <summary>
+            A connector job cannot be turned into a request. The occurrence fails and nothing is published, as for a missing secret.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.ConnectorConnectionSettings">
+            <summary>
+            What a connection adds to an action.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorConnectionSettings.BaseUrl">
+            <summary>Base URL. Empty uses the connector's.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorConnectionSettings.Auth">
+            <summary>Key of the auth scheme.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorConnectionSettings.Settings">
+            <summary>Settings by name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Connectors.ConnectorConnectionSettings.Secrets">
+            <summary>Names of project secrets by slot.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.ConnectorRequestBuilder">
+            <summary>
+            Turns an action and its input into the job data of the HTTP worker. Secrets are references in the result.
+            </summary>
+            <remarks>
+            The definition decides every name and the connection decides the target. Input only fills in values, and cannot bring
+            in secret references.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.ConnectorRequestBuilder.PlaceholderPattern">
+            <remarks>
+            Pattern:<br/>
+            <code>\$\{(?&lt;root&gt;input|setting|secret)\.(?&lt;name&gt;[A-Za-z0-9_-]{1,100})\}</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match the string "${".<br/>
+            ○ "root" capture group.<br/>
+                ○ Match with 2 alternative expressions.<br/>
+                    ○ Match the string "input".<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match the string "se".<br/>
+                        ○ Match with 2 alternative expressions.<br/>
+                            ○ Match the string "tting".<br/>
+                            ○ Match the string "cret".<br/>
+            ○ Match '.'.<br/>
+            ○ "name" capture group.<br/>
+                ○ Match a character in the set [\-0-9A-Z_a-z] atomically at least 1 and at most 100 times.<br/>
+            ○ Match '}'.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.ConnectorRequestBuilder.HeaderNamePattern">
+            <remarks>
+            Pattern:<br/>
+            <code>^[A-Za-z0-9!#$%&amp;'*+.^_`|~-]{1,100}\z</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match a character in the set [!#-'*+\-.0-9A-Z^-z|~] atomically at least 1 and at most 100 times.<br/>
+            ○ Match if at the end of the string.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.ConnectorRequestBuilder.IsHeaderAllowed(System.String)">
+            <summary>
+            Whether a definition may set the header.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.ConnectorRequestBuilder.CheckBaseUrl(System.String)">
+            <summary>
+            The problem of a base URL, or null.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.ConnectorRequestBuilder.Build(Milvaion.Application.Connectors.ConnectorDefinition,Milvaion.Application.Connectors.ConnectorAction,Milvaion.Application.Connectors.ConnectorConnectionSettings,System.Text.Json.Nodes.JsonNode,System.Boolean)">
+            <summary>
+            Builds the job data of the HTTP worker.
+            </summary>
+            <param name="connector">The connector.</param>
+            <param name="action">Its action.</param>
+            <param name="connection">The connection.</param>
+            <param name="input">Input of the action.</param>
+            <param name="withRetry">False when something else owns the retries.</param>
+            <exception cref="T:Milvaion.Application.Connectors.ConnectorException">The request cannot be built. The message holds no input values.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.ConnectorRequestBuilder.Render(System.Text.Json.Nodes.JsonNode)">
+            <summary>
+            The template with its placeholders filled in. Null when its only placeholder has no value.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.ConnectorSchema">
+            <summary>
+            Checks a value against the part of JSON Schema that describes action inputs. Keywords it does not know are ignored;
+            <c>pattern</c> is one of them, since a pattern from an imported document could take forever to match.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.ConnectorSchema.Validate(System.Text.Json.Nodes.JsonNode,System.Text.Json.Nodes.JsonNode)">
+            <summary>
+            The first problem of <paramref name="value"/>, or null.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.OpenApiImportException">
+            <summary>
+            The document cannot be imported. The message says why.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.OpenApiImportException.#ctor(System.String)">
+            <summary>
+            The document cannot be imported. The message says why.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.OpenApiImporter">
+            <summary>
+            Turns an OpenAPI 3 document, JSON or YAML, into a connector: one action per operation.
+            </summary>
+            <remarks>
+            A document can come from anybody, so everything about it is limited: its size and depth, the number of operations,
+            how often a <c>$ref</c> is followed and how large the schemas become once the references are inlined. A
+            <c>$ref</c> must point into the document itself.
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Application.Connectors.OpenApiImporter.MaxDocumentBytes">
+            <summary>Largest document.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Connectors.OpenApiImporter.MaxDepth">
+            <summary>Deepest nesting of the document.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Connectors.OpenApiImporter.MaxOperations">
+            <summary>Most operations.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Connectors.OpenApiImporter.MaxReferences">
+            <summary>Most <c>$ref</c>s followed in all.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Connectors.OpenApiImporter.MaxSchemaNodes">
+            <summary>Most schema nodes after the references are inlined.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.OpenApiImporter.KeyPattern">
+            <remarks>
+            Pattern:<br/>
+            <code>^[a-z0-9][a-z0-9._-]{0,99}\z</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match a character in the set [0-9a-z].<br/>
+            ○ Match a character in the set [\-.0-9_a-z] atomically at most 99 times.<br/>
+            ○ Match if at the end of the string.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.OpenApiImporter.PathParameterPattern">
+            <remarks>
+            Pattern:<br/>
+            <code>\{([^{}/]+)\}</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match '{'.<br/>
+            ○ 1st capture group.<br/>
+                ○ Match a character in the set [^/{}] atomically at least once.<br/>
+            ○ Match '}'.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.OpenApiImporter.UnsafeNameCharacters">
+            <remarks>
+            Pattern:<br/>
+            <code>[^A-Za-z0-9_-]+</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match a character in the set [^\-0-9A-Z_a-z] atomically at least once.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.OpenApiImporter.IsValidKey(System.String)">
+            <summary>
+            Whether <paramref name="key"/> can name an imported connector.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.OpenApiImporter.Import(System.String,System.String,System.String)">
+            <summary>
+            Reads the document.
+            </summary>
+            <param name="document">The document, JSON or YAML.</param>
+            <param name="key">Key of the connector.</param>
+            <param name="name">Name of the connector. The title of the document when empty.</param>
+            <exception cref="T:Milvaion.Application.Connectors.OpenApiImportException">The document cannot be imported.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.OpenApiImporter.Resolve(System.Text.Json.Nodes.JsonNode)">
+            <summary>
+            Follows a <c>$ref</c> at the top of an object, such as that of a parameter.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.OpenApiImporter.Inline(System.Text.Json.Nodes.JsonNode)">
+            <summary>
+            A copy of a schema with every <c>$ref</c> replaced by what it points to.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Connectors.OpenApiYaml">
+            <summary>
+            Reads a YAML document into the JSON model. Anchors and aliases are refused outright, so a document cannot expand
+            itself; tags other than the standard scalar ones are refused as well.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.OpenApiYaml.IntegerPattern">
+            <remarks>
+            Pattern:<br/>
+            <code>^[-+]?(0|[1-9][0-9]*)\z</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match a character in the set [+\-] atomically, optionally.<br/>
+            ○ 1st capture group.<br/>
+                ○ Match with 2 alternative expressions.<br/>
+                    ○ Match '0'.<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [1-9].<br/>
+                        ○ Match a character in the set [0-9] atomically any number of times.<br/>
+            ○ Match if at the end of the string.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.OpenApiYaml.FloatPattern">
+            <remarks>
+            Pattern:<br/>
+            <code>^[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?\z</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match a character in the set [+\-] atomically, optionally.<br/>
+            ○ 1st capture group.<br/>
+                ○ Match with 2 alternative expressions.<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match '.'.<br/>
+                        ○ Match a character in the set [0-9] greedily at least once.<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [0-9] greedily at least once.<br/>
+                        ○ Optional (greedy).<br/>
+                            ○ 2nd capture group.<br/>
+                                ○ Match '.'.<br/>
+                                ○ Match a character in the set [0-9] greedily any number of times.<br/>
+            ○ Optional (greedy).<br/>
+                ○ 3rd capture group.<br/>
+                    ○ Match a character in the set [Ee].<br/>
+                    ○ Match a character in the set [+\-] atomically, optionally.<br/>
+                    ○ Match a character in the set [0-9] atomically at least once.<br/>
+            ○ Match if at the end of the string.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Connectors.OpenApiYaml.Parse(System.String,System.Int32)">
+            <summary>
+            The document as JSON.
+            </summary>
+            <exception cref="T:Milvaion.Application.Connectors.OpenApiImportException">It is not valid YAML, uses anchors, aliases or other tags, holds more than one document, or is nested too deeply.</exception>
+        </member>
         <member name="T:Milvaion.Application.Dtos.AccountDtos.AccountDetailDto">
             <summary>
             Data transfer object for account details.
@@ -2934,6 +3507,63 @@
             Reading process counters and drive information can be denied in a hardened container. Saying so is worth
             more than silently returning zeros, which read as "nothing is being used".
             </remarks>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.ConnectorDtos.ConnectorDto">
+            <summary>
+            A connector of the catalog.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ConnectorDtos.ConnectorDto.IsBuiltIn">
+            <summary>Whether it comes with Milvaion.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ConnectorDtos.ConnectorDto.Versions">
+            <summary>Every version there is, newest first.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ConnectorDtos.ConnectorDto.Definition">
+            <summary>The newest version.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.ConnectorDtos.ConnectorConnectionListDto">
+            <summary>
+            A connection as listed. Holds the names of secrets, never their values.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ConnectorDtos.ConnectorConnectionListDto.Name">
+            <summary>Name jobs use.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ConnectorDtos.ConnectorConnectionListDto.Description">
+            <summary>What the connection is for.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ConnectorDtos.ConnectorConnectionListDto.ConnectorKey">
+            <summary>Key of the connector.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ConnectorDtos.ConnectorConnectionListDto.BaseUrl">
+            <summary>Where requests go. Empty uses the address of a built-in connector.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ConnectorDtos.ConnectorConnectionListDto.Auth">
+            <summary>Key of the authentication scheme.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ConnectorDtos.ConnectorConnectionListDto.Settings">
+            <summary>Settings by name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ConnectorDtos.ConnectorConnectionListDto.Secrets">
+            <summary>Names of project secrets by slot.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ConnectorDtos.ConnectorConnectionListDto.IsEnabled">
+            <summary>Whether the connection can be used.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ConnectorDtos.ConnectorConnectionListDto.AuditInfo">
+            <summary>Who created and last changed the connection, and when.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ConnectorDtos.ConnectorConnectionListDto.Projection">
+            <summary>Projection from the entity.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.ConnectorDtos.ConnectorSettingsDto">
+            <summary>
+            What the caller may do on the connectors page.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ConnectorDtos.ConnectorSettingsDto.CanChooseSecretTarget">
+            <summary>Whether the caller may decide which secret goes where.</summary>
         </member>
         <member name="T:Milvaion.Application.Dtos.ContentManagementDtos.ContentDtos.ContentDetailDto">
             <summary>
@@ -9652,6 +10282,300 @@
             </remarks>
         </member>
         <member name="M:Milvaion.Application.Features.Configuration.GetSystemResourceUsage.GetSystemResourceUsageQueryHandler.Handle(Milvaion.Application.Features.Configuration.GetSystemResourceUsage.GetSystemResourceUsageQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.ConnectorConnectionFields">
+            <summary>
+            The fields of a connection that can be set on create and changed later.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.ConnectorConnectionFields.Description">
+            <summary>What the connection is for.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.ConnectorConnectionFields.BaseUrl">
+            <summary>Where requests go. Empty uses the address of a built-in connector.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.ConnectorConnectionFields.Auth">
+            <summary>Key of the authentication scheme.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.ConnectorConnectionFields.Settings">
+            <summary>Settings by name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.ConnectorConnectionFields.Secrets">
+            <summary>Names of project secrets by slot.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.ConnectorConnectionFields.IsEnabled">
+            <summary>Whether the connection can be used.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.ConnectorConnectionFields.ApplyTo(Milvaion.Domain.ConnectorConnection,Milvaion.Application.Connectors.ConnectorDefinition,System.Boolean)">
+            <summary>
+            Writes the fields to <paramref name="connection"/>. An imported connector's address is copied, so that a later
+            version of it cannot move the secrets.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.ConnectorConnectionFieldsValidator`1">
+            <summary>
+            Validations shared by create and update.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.ConnectorConnectionFieldsValidator`1.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Connectors.ConnectorConnectionFieldsValidator`1"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.ConnectorConnectionChecks">
+            <summary>
+            Finds connectors and checks connections.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.ConnectorConnectionChecks.FindNewestAsync(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Connector},System.String,System.Threading.CancellationToken)">
+            <summary>
+            The newest version of a connector of the current project, built-in or imported.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.ConnectorConnectionChecks.CheckAsync(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectSecret},Milvaion.Application.Connectors.ConnectorDefinition,Milvaion.Domain.ConnectorConnection,System.Threading.CancellationToken)">
+            <summary>
+            The problem of a connection, or null. A secret must belong to the current project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.ConnectorConnectionChecks.ChangesSecretTarget(Milvaion.Domain.ConnectorConnection,Milvaion.Domain.ConnectorConnection)">
+            <summary>
+            Whether the change sends another secret, or sends it elsewhere.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.CreateConnectorConnectionCommand">
+            <summary>
+            Creates a connection in the current project. Needs <see cref="F:Milvaion.Application.Features.Ai.Connections.AiConnectionSecretAccess.RequiredPermission"/> too.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.CreateConnectorConnectionCommand.Name">
+            <summary>Name jobs use: letters, digits, dot, dash, underscore. Case-insensitive.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.CreateConnectorConnectionCommand.ConnectorKey">
+            <summary>Key of the connector.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.CreateConnectorConnectionCommandValidator">
+            <summary>
+            Connection creation validations.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.CreateConnectorConnectionCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Connectors.CreateConnectorConnectionCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.CreateConnectorConnectionCommandHandler">
+            <summary>
+            Handles connection creation.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.CreateConnectorConnectionCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ConnectorConnection},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Connector},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectSecret},Milvaion.Application.Interfaces.IProjectContext,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Handles connection creation.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.CreateConnectorConnectionCommandHandler.Handle(Milvaion.Application.Features.Connectors.CreateConnectorConnectionCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.UpdateConnectorConnectionCommand">
+            <summary>
+            Replaces the settings of a connection. Its name and connector cannot change. Changing anything that decides which
+            secret goes where needs <see cref="F:Milvaion.Application.Features.Ai.Connections.AiConnectionSecretAccess.RequiredPermission"/> too.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.UpdateConnectorConnectionCommand.Id">
+            <summary>Id of the connection.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.UpdateConnectorConnectionCommandValidator">
+            <summary>
+            Connection update validations.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.UpdateConnectorConnectionCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Connectors.UpdateConnectorConnectionCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.UpdateConnectorConnectionCommandHandler">
+            <summary>
+            Handles connection updates.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.UpdateConnectorConnectionCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ConnectorConnection},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Connector},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectSecret},Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Handles connection updates.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.UpdateConnectorConnectionCommandHandler.Handle(Milvaion.Application.Features.Connectors.UpdateConnectorConnectionCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.DeleteConnectorConnectionCommand">
+            <summary>
+            Deletes a connection. The secrets it names stay.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.DeleteConnectorConnectionCommand.ConnectionId">
+            <summary>Id of the connection.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.DeleteConnectorConnectionCommandHandler">
+            <summary>
+            Handles connection deletion.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.DeleteConnectorConnectionCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ConnectorConnection})">
+            <summary>
+            Handles connection deletion.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.DeleteConnectorConnectionCommandHandler.Handle(Milvaion.Application.Features.Connectors.DeleteConnectorConnectionCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.ImportConnectorCommand">
+            <summary>
+            Imports an OpenAPI 3 document as a connector of the current project. An import under a key that exists adds a version.
+            Needs <see cref="F:Milvaion.Application.Features.Ai.Connections.AiConnectionSecretAccess.RequiredPermission"/> too, since the actions decide how the secrets of the
+            connector's connections are sent.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.ImportConnectorCommand.Key">
+            <summary>Key of the connector.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.ImportConnectorCommand.Name">
+            <summary>Name of the connector. The title of the document when empty.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.ImportConnectorCommand.Document">
+            <summary>The document, JSON or YAML. Either this or <see cref="P:Milvaion.Application.Features.Connectors.ImportConnectorCommand.Url"/>.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.ImportConnectorCommand.Url">
+            <summary>Public address of the document.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.ImportConnectorCommandValidator">
+            <summary>
+            Import validations.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.ImportConnectorCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Connectors.ImportConnectorCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.ImportConnectorCommandHandler">
+            <summary>
+            Handles the import. Returns the version created.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.ImportConnectorCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Connector},Milvaion.Application.Interfaces.IConnectorDocumentFetcher,Milvaion.Application.Interfaces.IProjectContext,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Handles the import. Returns the version created.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.ImportConnectorCommandHandler.Handle(Milvaion.Application.Features.Connectors.ImportConnectorCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.DeleteConnectorCommand">
+            <summary>
+            Deletes every version of an imported connector. Refused while a connection uses it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.DeleteConnectorCommand.Key">
+            <summary>Key of the connector.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.DeleteConnectorCommandHandler">
+            <summary>
+            Handles connector deletion.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.DeleteConnectorCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Connector},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ConnectorConnection})">
+            <summary>
+            Handles connector deletion.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.DeleteConnectorCommandHandler.Handle(Milvaion.Application.Features.Connectors.DeleteConnectorCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.GetConnectorsQuery">
+            <summary>
+            The connectors of the current project: built-in ones first, then imported ones.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.GetConnectorsQueryHandler">
+            <summary>
+            Handles the catalog.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.GetConnectorsQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Connector})">
+            <summary>
+            Handles the catalog.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.GetConnectorsQueryHandler.Handle(Milvaion.Application.Features.Connectors.GetConnectorsQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.GetConnectorConnectionListQuery">
+            <summary>
+            Lists the connections of the current project.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.GetConnectorConnectionListQueryHandler">
+            <summary>
+            Handles the connection list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.GetConnectorConnectionListQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ConnectorConnection})">
+            <summary>
+            Handles the connection list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.GetConnectorConnectionListQueryHandler.Handle(Milvaion.Application.Features.Connectors.GetConnectorConnectionListQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.GetConnectorSettingsQuery">
+            <summary>
+            Reports what the caller may do on the connectors page.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.GetConnectorSettingsQueryHandler">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.Connectors.GetConnectorSettingsQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.GetConnectorSettingsQueryHandler.#ctor(Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.Connectors.GetConnectorSettingsQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.GetConnectorSettingsQueryHandler.Handle(Milvaion.Application.Features.Connectors.GetConnectorSettingsQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.TestConnectorActionCommand">
+            <summary>
+            Runs an action of a saved connection once, through the HTTP worker, as an occurrence of the project's connector test
+            job. It sends the request, so it runs only when a user asks for it. Needs <c>ScheduledJobManagement.Trigger</c> too.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.TestConnectorActionCommand.ConnectionId">
+            <summary>Id of the connection.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.TestConnectorActionCommand.Action">
+            <summary>Name of the action.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Connectors.TestConnectorActionCommand.Input">
+            <summary>Input of the action.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.TestConnectorActionCommandValidator">
+            <summary>
+            Test validations.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.TestConnectorActionCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Connectors.TestConnectorActionCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Connectors.TestConnectorActionCommandHandler">
+            <summary>
+            Handles the test. Returns the occurrence, whose status and result tell how it went.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.TestConnectorActionCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ConnectorConnection},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Connector},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.Coordination.IWorkerStore,Milvaion.Application.Interfaces.IProjectContext,Microsoft.AspNetCore.Http.IHttpContextAccessor,MediatR.IMediator)">
+            <summary>
+            Handles the test. Returns the occurrence, whose status and result tell how it went.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Connectors.TestConnectorActionCommandHandler.TestJobTag">
+            <summary>Tag of the job that runs the tests of a project.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Connectors.TestConnectorActionCommandHandler.Handle(Milvaion.Application.Features.Connectors.TestConnectorActionCommand,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="T:Milvaion.Application.Features.ContentManagement.Contents.CreateBulkContent.CreateBulkContentCommand">
@@ -16628,6 +17552,53 @@
             Masks a generated key for display and storage.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Interfaces.IConnectorDocumentFetcher">
+            <summary>
+            Downloads an OpenAPI document to import.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IConnectorDocumentFetcher.FetchAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            The document at <paramref name="url"/>. Only public addresses are contacted, redirects are not followed and the
+            answer is limited in size and time.
+            </summary>
+            <exception cref="T:Milvaion.Application.Connectors.OpenApiImportException">The document could not be downloaded. The message says why.</exception>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.IConnectorJobExpander">
+            <summary>
+            Turns the job data of a connector job into the request its worker makes.
+            </summary>
+            <remarks>
+            The result holds references to secrets, not secrets. It must never be written back to the database, the cache, the
+            logs or an API response.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IConnectorJobExpander.ExpandAsync(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            The request of the job, or null when it is not a connector job.
+            </summary>
+            <exception cref="T:Milvaion.Application.Connectors.ConnectorException">The connection or action cannot be used, or the input is not valid.</exception>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.ConnectorJobRequest">
+            <summary>
+            Job data for the worker, and the project its secrets belong to.
+            </summary>
+            <param name="JobData">The job data.</param>
+            <param name="ProjectId">Project of the occurrence. The job object of a workflow step does not carry it.</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.ConnectorJobRequest.#ctor(System.String,System.Int32)">
+            <summary>
+            Job data for the worker, and the project its secrets belong to.
+            </summary>
+            <param name="JobData">The job data.</param>
+            <param name="ProjectId">Project of the occurrence. The job object of a workflow step does not carry it.</param>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ConnectorJobRequest.JobData">
+            <summary>The job data.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.ConnectorJobRequest.ProjectId">
+            <summary>Project of the occurrence. The job object of a workflow step does not carry it.</summary>
+        </member>
         <member name="T:Milvaion.Application.Interfaces.IDeveloperService">
             <summary>
             Developer service.
@@ -21882,450 +22853,674 @@
             An edge as it is stored in a workflow version.
             </summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NameRegex_0">
+        <member name="T:System.Text.RegularExpressions.Generated.PlaceholderPattern_0">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the PlaceholderPattern method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.PlaceholderPattern_0.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PlaceholderPattern_0.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.PlaceholderPattern_0.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PlaceholderPattern_0.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.PlaceholderPattern_0.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PlaceholderPattern_0.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PlaceholderPattern_0.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PlaceholderPattern_0.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.HeaderNamePattern_1">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the HeaderNamePattern method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.HeaderNamePattern_1.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.HeaderNamePattern_1.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.HeaderNamePattern_1.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.HeaderNamePattern_1.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.HeaderNamePattern_1.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.HeaderNamePattern_1.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.HeaderNamePattern_1.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.HeaderNamePattern_1.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.KeyPattern_2">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the KeyPattern method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.KeyPattern_2.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.KeyPattern_2.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.KeyPattern_2.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.KeyPattern_2.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.KeyPattern_2.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.KeyPattern_2.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.KeyPattern_2.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.KeyPattern_2.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.PathParameterPattern_3">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the PathParameterPattern method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.PathParameterPattern_3.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PathParameterPattern_3.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.PathParameterPattern_3.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PathParameterPattern_3.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.PathParameterPattern_3.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PathParameterPattern_3.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PathParameterPattern_3.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PathParameterPattern_3.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.UnsafeNameCharacters_4">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the UnsafeNameCharacters method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.UnsafeNameCharacters_4.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.UnsafeNameCharacters_4.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.UnsafeNameCharacters_4.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.UnsafeNameCharacters_4.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.UnsafeNameCharacters_4.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.UnsafeNameCharacters_4.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.UnsafeNameCharacters_4.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.UnsafeNameCharacters_4.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.IntegerPattern_5">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the IntegerPattern method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.IntegerPattern_5.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.IntegerPattern_5.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.IntegerPattern_5.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.IntegerPattern_5.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.IntegerPattern_5.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.IntegerPattern_5.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.IntegerPattern_5.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.IntegerPattern_5.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.FloatPattern_6">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the FloatPattern method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.FloatPattern_6.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.FloatPattern_6.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.FloatPattern_6.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.FloatPattern_6.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.FloatPattern_6.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.FloatPattern_6.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.FloatPattern_6.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.FloatPattern_6.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.NameRegex_7">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the NameRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.NameRegex_0.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.NameRegex_7.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NameRegex_0.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.NameRegex_7.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NameRegex_0.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.NameRegex_7.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NameRegex_0.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.NameRegex_7.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NameRegex_0.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.NameRegex_7.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NameRegex_0.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.NameRegex_7.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NameRegex_0.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.NameRegex_7.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NameRegex_0.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.NameRegex_7.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NotNameCharacters_1">
+        <member name="T:System.Text.RegularExpressions.Generated.NotNameCharacters_8">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the NotNameCharacters method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.NotNameCharacters_1.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.NotNameCharacters_8.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NotNameCharacters_1.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.NotNameCharacters_8.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NotNameCharacters_1.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.NotNameCharacters_8.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NotNameCharacters_1.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.NotNameCharacters_8.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NotNameCharacters_1.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.NotNameCharacters_8.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NotNameCharacters_1.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.NotNameCharacters_8.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NotNameCharacters_1.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.NotNameCharacters_8.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NotNameCharacters_1.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.NotNameCharacters_8.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_2">
+        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_9">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the NamePattern method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.NamePattern_2.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.NamePattern_9.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_2.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_9.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_2.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_9.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_2.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_9.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_2.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_9.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_2.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_9.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_2.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_9.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_2.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_9.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.HostPattern_3">
+        <member name="T:System.Text.RegularExpressions.Generated.HostPattern_10">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the HostPattern method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.HostPattern_3.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.HostPattern_10.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.HostPattern_3.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.HostPattern_10.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.HostPattern_3.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.HostPattern_10.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.HostPattern_3.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.HostPattern_10.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.HostPattern_3.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.HostPattern_10.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.HostPattern_3.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.HostPattern_10.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.HostPattern_3.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.HostPattern_10.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.HostPattern_3.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.HostPattern_10.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.BotTokenPattern_4">
+        <member name="T:System.Text.RegularExpressions.Generated.BotTokenPattern_11">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the BotTokenPattern method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.BotTokenPattern_4.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.BotTokenPattern_11.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.BotTokenPattern_4.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.BotTokenPattern_11.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.BotTokenPattern_4.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.BotTokenPattern_11.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.BotTokenPattern_4.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.BotTokenPattern_11.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.BotTokenPattern_4.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.BotTokenPattern_11.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.BotTokenPattern_4.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.BotTokenPattern_11.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.BotTokenPattern_4.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.BotTokenPattern_11.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.BotTokenPattern_4.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.BotTokenPattern_11.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ChatIdPattern_5">
+        <member name="T:System.Text.RegularExpressions.Generated.ChatIdPattern_12">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the ChatIdPattern method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.ChatIdPattern_5.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.ChatIdPattern_12.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ChatIdPattern_5.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.ChatIdPattern_12.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ChatIdPattern_5.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.ChatIdPattern_12.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ChatIdPattern_5.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.ChatIdPattern_12.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ChatIdPattern_5.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.ChatIdPattern_12.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ChatIdPattern_5.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ChatIdPattern_12.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ChatIdPattern_5.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ChatIdPattern_12.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ChatIdPattern_5.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ChatIdPattern_12.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_6">
+        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_13">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the NamePattern method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.NamePattern_6.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.NamePattern_13.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_6.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_13.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_6.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_13.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_6.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_13.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_6.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_13.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_6.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_13.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_6.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_13.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_6.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_13.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_7">
+        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_14">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the ReferenceRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.ReferenceRegex_7.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.ReferenceRegex_14.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_7.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_14.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_7.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_14.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_7.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_14.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_7.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_14.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_7.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_14.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_7.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_14.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_7.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_14.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_8">
+        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_15">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the DataUriRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.DataUriRegex_8.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.DataUriRegex_15.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_8.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_15.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_8.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_15.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_8.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_15.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_8.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_15.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_8.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_15.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_8.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_15.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_8.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_15.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_9">
+        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the ReplaceAndToLowerRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_9.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_9.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_9.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_9.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_9.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_9.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_9.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_9.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_10">
+        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_17">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the UrlRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.UrlRegex_10.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.UrlRegex_17.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_10.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_17.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_10.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_17.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_10.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_17.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_10.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_17.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_10.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_17.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_10.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_17.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_10.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_17.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_11">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_18">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the Pattern method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.Pattern_11.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.Pattern_18.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_11.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_18.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_11.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_18.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_11.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_18.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_11.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_18.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_11.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_18.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_11.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_18.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_11.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_18.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_12">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_19">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the Pattern method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.Pattern_12.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.Pattern_19.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_12.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_19.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_12.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_19.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_12.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_19.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_12.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_19.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_12.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_19.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_12.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_19.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_12.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_19.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_13">
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_20">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the PermanentFailure method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.PermanentFailure_13.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.PermanentFailure_20.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_13.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_20.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_13.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_20.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_13.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_20.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_13.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_20.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_13.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_20.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_13.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_20.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_13.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_20.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
@@ -22354,6 +23549,9 @@
         <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_asciiLettersAndDigits">
             <summary>Supports searching for characters in or not in "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".</summary>
         </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_asciiLettersAndDigitsAndDashUnderscore">
+            <summary>Supports searching for characters in or not in "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz".</summary>
+        </member>
         <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_asciiLettersLowerAndDigits">
             <summary>Supports searching for characters in or not in "0123456789abcdefghijklmnopqrstuvwxyz".</summary>
         </member>
@@ -22362,6 +23560,9 @@
         </member>
         <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_ascii_F8F8FF83FEFFFF97FEFFFF07">
             <summary>Supports searching for characters in or not in "#$%&amp;'+,-./0123456789?ABCDEFGHIJKLMNOPQRSTUVWXYZ\\_abcdefghijklmnopqrstuvwxyz".</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_indexOfString_0EB7C57F1E1613EE8D069A853AC87996AAC4AB66EE1DBD194489F3BEE08ED9A3">
+            <summary>Supports searching for the string "${".</summary>
         </member>
         <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_indexOfString_BB1C8D594CD963F65D3EAF61D3D969FEE92730B1764726818716F84676CA8389">
             <summary>Supports searching for the string "{{".</summary>

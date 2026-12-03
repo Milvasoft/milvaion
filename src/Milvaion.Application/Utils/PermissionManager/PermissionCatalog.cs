@@ -357,6 +357,23 @@ public static partial class PermissionCatalog
         public const string Delete = "AiConnectionManagement.Delete";
     }
 
+    [Description("Connector Management")]
+    [PermissionScope(PermissionScopeKind.Project)]
+    public static class ConnectorManagement
+    {
+        [Description("Connector list permission.")]
+        public const string List = "ConnectorManagement.List";
+
+        [Description("Connector import and connection create permission")]
+        public const string Create = "ConnectorManagement.Create";
+
+        [Description("Connector connection update and test permission")]
+        public const string Update = "ConnectorManagement.Update";
+
+        [Description("Connector and connection delete permission")]
+        public const string Delete = "ConnectorManagement.Delete";
+    }
+
     [Description("AI Budget Management")]
     [PermissionScope(PermissionScopeKind.Project)]
     public static class AiBudgetManagement

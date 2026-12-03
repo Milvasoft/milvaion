@@ -1,0 +1,213 @@
+using FluentAssertions;
+using HttpWorker.Jobs;
+using HttpWorker.Options;
+using HttpWorker.Security;
+using Milvaion.Application.Connectors;
+using Milvaion.Application.Interfaces.Secrets;
+using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
+using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
+using Moq;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Milvaion.UnitTests.ConnectorTests;
+
+/// <summary>
+/// The built-in connectors through the job of the HTTP worker, against a local server that stands in for the service.
+/// </summary>
+[Trait("Application Unit Tests", "Connector actions through the HTTP worker.")]
+public sealed class ConnectorWorkerTests : IDisposable
+{
+    private readonly HttpListener _listener = new();
+    private readonly List<(string Method, string Path, Dictionary<string, string> Headers, string Body)> _requests = [];
+    private readonly Queue<(int Status, string Body)> _answers = new();
+    private readonly List<string> _logs = [];
+    private readonly string _url;
+
+    public ConnectorWorkerTests()
+    {
+        using (var probe = new TcpListener(IPAddress.Loopback, 0))
+        {
+            probe.Start();
+            _url = $"http://localhost:{((IPEndPoint)probe.LocalEndpoint).Port}";
+        }
+
+        _listener.Prefixes.Add(_url + "/");
+        _listener.Start();
+        _ = ServeAsync();
+    }
+
+    public void Dispose() => _listener.Close();
+
+    public static TheoryData<string, string, string, string, string, string> Actions => new()
+    {
+        { "slack", "sendMessage", """{"channel":"#ops","text":"hi"}""", "POST /chat.postMessage", "Bearer token-value", """{"channel":"#ops","text":"hi"}""" },
+        { "slack", "updateMessage", """{"channel":"C1","ts":"1.2","text":"new"}""", "POST /chat.update", "Bearer token-value", """{"channel":"C1","ts":"1.2","text":"new"}""" },
+        { "telegram", "sendMessage", """{"chatId":42,"text":"hi"}""", "POST /bottoken-value/sendMessage", null, """{"chat_id":42,"text":"hi"}""" },
+        { "google-chat", "sendMessage", """{"text":"hi"}""", "POST /hook", null, """{"text":"hi"}""" },
+        { "github", "createIssue", """{"owner":"o","repo":"r","title":"t","labels":["a"]}""", "POST /repos/o/r/issues", "Bearer token-value", """{"title":"t","labels":["a"]}""" },
+        { "github", "runWorkflow", """{"owner":"o","repo":"r","workflow":"ci.yml","ref":"main"}""", "POST /repos/o/r/actions/workflows/ci.yml/dispatches", "Bearer token-value", """{"ref":"main"}""" },
+        { "github", "getIssue", """{"owner":"o","repo":"r","number":7}""", "GET /repos/o/r/issues/7", "Bearer token-value", "" },
+        { "jira", "createIssue", """{"project":"OPS","issueType":"Bug","summary":"s"}""", "POST /rest/api/2/issue", "Basic bWVAZXhhbXBsZS5jb206dG9rZW4tdmFsdWU=", """{"fields":{"project":{"key":"OPS"},"issuetype":{"name":"Bug"},"summary":"s"}}""" },
+        { "jira", "addComment", """{"issue":"OPS-1","body":"b"}""", "POST /rest/api/2/issue/OPS-1/comment", "Basic bWVAZXhhbXBsZS5jb206dG9rZW4tdmFsdWU=", """{"body":"b"}""" },
+        { "google-sheets", "appendRows", """{"spreadsheetId":"abc","range":"Sheet1!A:C","values":[[1,"x"]]}""", "POST /v4/spreadsheets/abc/values/Sheet1%21A%3AC:append?valueInputOption=USER_ENTERED", "Bearer fresh", """{"values":[[1,"x"]]}""" },
+        { "google-sheets", "readRange", """{"spreadsheetId":"abc","range":"A1:B2"}""", "GET /v4/spreadsheets/abc/values/A1%3AB2", "Bearer fresh", "" },
+        { "webhook", "post", """{"body":{"any":[1]}}""", "POST /", null, """{"any":[1]}""" }
+    };
+
+    [Theory]
+    [MemberData(nameof(Actions))]
+    public async Task Action_ShouldSendTheRequest(string key, string action, string input, string request, string authorization, string body)
+    {
+        if (key == "google-sheets")
+            _answers.Enqueue((200, """{"access_token":"fresh"}"""));
+
+        _answers.Enqueue((200, """{"ok":true,"id":"1"}"""));
+
+        JsonNode.Parse(await RunAsync(key, action, input))!["id"]!.GetValue<string>().Should().Be("1", "the result is the response");
+
+        var sent = _requests[^1];
+
+        $"{sent.Method} {sent.Path}".Should().Be(request);
+        sent.Headers.GetValueOrDefault("Authorization").Should().Be(authorization);
+        sent.Body.Should().Be(body);
+
+        if (key == "google-sheets")
+            _requests[0].Body.Should().Be("grant_type=refresh_token&client_id=client&client_secret=clientsecret-value&refresh_token=refreshtoken-value");
+
+        _logs.Should().NotContain(l => l.Contains("-value", StringComparison.Ordinal), "secrets are not logged");
+    }
+
+    [Fact]
+    public async Task Teams_ShouldSendACard()
+    {
+        _answers.Enqueue((202, ""));
+
+        await RunAsync("teams", "sendMessage", """{"text":"hi"}""");
+
+        _requests[^1].Path.Should().Be("/hook");
+
+        var card = JsonNode.Parse(_requests[^1].Body)!["attachments"]![0]!["content"]!["body"]!.AsArray();
+
+        card[^1]!["text"]!.GetValue<string>().Should().Be("hi");
+    }
+
+    [Theory]
+    [InlineData("slack", "sendMessage", """{"channel":"c","text":"t"}""", 200, """{"ok":false,"error":"channel_not_found"}""", true, "channel_not_found")]
+    [InlineData("slack", "sendMessage", """{"channel":"c","text":"t"}""", 200, """{"ok":false,"error":"ratelimited"}""", false, "ratelimited")]
+    [InlineData("telegram", "sendMessage", """{"chatId":1,"text":"t"}""", 400, """{"ok":false,"error_code":400,"description":"chat not found"}""", true, "chat not found")]
+    [InlineData("github", "getIssue", """{"owner":"o","repo":"r","number":1}""", 404, """{"message":"Not Found"}""", true, "Not Found")]
+    [InlineData("github", "createIssue", """{"owner":"o","repo":"r","title":"t"}""", 409, """{"message":"Conflict here"}""", true, "Conflict here")]
+    [InlineData("github", "createIssue", """{"owner":"o","repo":"r","title":"t"}""", 500, "{}", false, "500")]
+    [InlineData("jira", "getIssue", """{"issue":"A-1"}""", 400, """{"errorMessages":["No such issue"]}""", true, "No such issue")]
+    [InlineData("webhook", "post", """{"body":{}}""", 302, "", false, "302")]
+    public async Task Error_ShouldBeMapped(string key, string action, string input, int status, string body, bool permanent, string message)
+    {
+        for (var i = 0; i < 6; i++)
+            _answers.Enqueue((status, body));
+
+        var act = () => RunAsync(key, action, input, withRetry: false);
+
+        if (permanent)
+            (await act.Should().ThrowAsync<PermanentJobException>()).WithMessage($"*{message}*");
+        else
+            (await act.Should().ThrowAsync<HttpRequestException>()).WithMessage($"*{message}*");
+
+        _requests.Should().HaveCount(1, "redirects are not followed");
+    }
+
+    [Theory]
+    [InlineData("createIssue", """{"owner":"o","repo":"r","title":"t"}""", 503, 2)]
+    [InlineData("createIssue", """{"owner":"o","repo":"r","title":"t"}""", 500, 1)]
+    [InlineData("getIssue", """{"owner":"o","repo":"r","number":1}""", 500, 2)]
+    public async Task Retry_ShouldNotRepeatWhatMayHaveHappened(string action, string input, int status, int requests)
+    {
+        _answers.Enqueue((status, "{}"));
+        _answers.Enqueue((200, "{}"));
+
+        var act = () => RunAsync("github", action, input);
+
+        if (requests == 1)
+            await act.Should().ThrowAsync<HttpRequestException>();
+        else
+            await act.Should().NotThrowAsync();
+
+        _requests.Should().HaveCount(requests);
+    }
+
+    [Fact]
+    public async Task PlainHttpJob_ShouldBeUnchanged()
+    {
+        _answers.Enqueue((200, """{"a":1}"""));
+
+        var result = await ExecuteAsync(JsonSerializer.Serialize(new { url = $"{_url}/x?key=visible" }));
+
+        JsonNode.Parse(result)!["statusCode"]!.GetValue<int>().Should().Be(200);
+        JsonNode.Parse(result)!["body"]!.GetValue<string>().Should().Be("""{"a":1}""");
+        _logs.Should().Contain(l => l.Contains("key=visible", StringComparison.Ordinal));
+    }
+
+    private Task<string> RunAsync(string key, string action, string input, bool withRetry = true)
+    {
+        var connector = BuiltInConnectors.Find(key);
+        var connection = ConnectorRequestBuilderTests.Connection(connector, connector.Auth[0], _url);
+
+        if (key == "jira")
+            connection.Settings["email"] = "me@example.com";
+
+        if (key == "google-sheets")
+            connection.Settings = new() { ["clientId"] = "client", ["tokenUrl"] = $"{_url}/token" };
+
+        var data = ConnectorRequestBuilder.Build(connector, connector.Actions.Single(a => a.Name == action), connection.ToSettings(), JsonNode.Parse(input), withRetry);
+
+        // As the resolver does.
+        return ExecuteAsync(SecretReferences.Pattern.Replace(data, m => m.Groups["ref"].Value == "db:url" ? $"{_url}/hook" : m.Groups["ref"].Value["db:".Length..] + "-value"));
+    }
+
+    private Task<string> ExecuteAsync(string jobData)
+    {
+        var options = Microsoft.Extensions.Options.Options.Create(new HttpWorkerOptions());
+        var factory = new Mock<IHttpClientFactory>();
+        var context = new Mock<IJobContext>();
+
+        factory.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(() => new HttpClient());
+        context.Setup(c => c.GetData<HttpJobData>()).Returns(JsonSerializer.Deserialize<HttpJobData>(jobData, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }));
+        context.Setup(c => c.LogInformation(It.IsAny<string>(), It.IsAny<Dictionary<string, object>>())).Callback((string message, Dictionary<string, object> _) => _logs.Add(message));
+        context.Setup(c => c.LogWarning(It.IsAny<string>(), It.IsAny<Dictionary<string, object>>())).Callback((string message, Dictionary<string, object> _) => _logs.Add(message));
+
+        return new HttpRequestSenderJob(factory.Object, new HttpTargetPolicy(options), options).ExecuteAsync(context.Object);
+    }
+
+    private async Task ServeAsync()
+    {
+        try
+        {
+            while (true)
+            {
+                var context = await _listener.GetContextAsync();
+                using var reader = new StreamReader(context.Request.InputStream);
+                var body = await reader.ReadToEndAsync();
+
+                _requests.Add((context.Request.HttpMethod, context.Request.RawUrl, context.Request.Headers.AllKeys.ToDictionary(k => k, k => context.Request.Headers[k]), body));
+
+                var (status, answer) = _answers.Count > 0 ? _answers.Dequeue() : (200, "{}");
+
+                context.Response.StatusCode = status;
+                context.Response.ContentType = "application/json";
+
+                if (status == 302)
+                    context.Response.RedirectLocation = $"{_url}/elsewhere";
+
+                await context.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(answer));
+                context.Response.Close();
+            }
+        }
+        catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException)
+        {
+            // Closed.
+        }
+    }
+}

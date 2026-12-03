@@ -1,0 +1,235 @@
+{
+  "key": "jira",
+  "name": "Jira",
+  "version": 1,
+  "description": "Create, comment on and read Jira issues.",
+  "icon": "task",
+  "baseUrl": "",
+  "settings": [
+    {
+      "name": "email",
+      "label": "Account e-mail",
+      "description": "Needed with an API token."
+    }
+  ],
+  "auth": [
+    {
+      "key": "apiToken",
+      "label": "E-mail and API token",
+      "type": "basic",
+      "credential": "${setting.email}",
+      "secret": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "API token",
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "pat",
+      "label": "Personal access token",
+      "type": "bearer",
+      "credential": "${secret.token}",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Personal access token",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.errorMessages[0]"
+    }
+  ],
+  "actions": [
+    {
+      "name": "createIssue",
+      "title": "Create issue",
+      "description": "Creates an issue.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "project",
+          "issueType",
+          "summary"
+        ],
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Key of the project.",
+            "minLength": 1
+          },
+          "issueType": {
+            "type": "string",
+            "description": "Name of the issue type.",
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string",
+            "description": "Summary.",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "description": "Description."
+          },
+          "labels": {
+            "type": "array",
+            "description": "Labels.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/rest/api/2/issue",
+        "body": {
+          "fields": {
+            "project": {
+              "key": "${input.project}"
+            },
+            "issuetype": {
+              "name": "${input.issueType}"
+            },
+            "summary": "${input.summary}",
+            "description": "${input.description}",
+            "labels": "${input.labels}"
+          }
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "addComment",
+      "title": "Add comment",
+      "description": "Comments on an issue.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "issue",
+          "body"
+        ],
+        "properties": {
+          "issue": {
+            "type": "string",
+            "description": "Key of the issue, for example OPS-12.",
+            "minLength": 1
+          },
+          "body": {
+            "type": "string",
+            "description": "Text.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/rest/api/2/issue/${input.issue}/comment",
+        "body": {
+          "body": "${input.body}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    },
+    {
+      "name": "getIssue",
+      "title": "Get issue",
+      "description": "Reads an issue.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "issue"
+        ],
+        "properties": {
+          "issue": {
+            "type": "string",
+            "description": "Key of the issue, for example OPS-12.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/rest/api/2/issue/${input.issue}"
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          408,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "onConnectionError": true
+      }
+    }
+  ]
+}

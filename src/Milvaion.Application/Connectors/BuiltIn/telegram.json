@@ -1,0 +1,105 @@
+{
+  "key": "telegram",
+  "name": "Telegram",
+  "version": 1,
+  "description": "Send messages through a Telegram bot.",
+  "icon": "send",
+  "baseUrl": "https://api.telegram.org",
+  "auth": [
+    {
+      "key": "token",
+      "label": "Bot token",
+      "type": "url",
+      "secrets": [
+        {
+          "name": "token",
+          "label": "Bot token",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "jsonPath": "$.error_code",
+      "value": "429",
+      "messagePath": "$.description"
+    },
+    {
+      "jsonPath": "$.ok",
+      "value": "false",
+      "permanent": true,
+      "messagePath": "$.description"
+    }
+  ],
+  "actions": [
+    {
+      "name": "sendMessage",
+      "title": "Send message",
+      "description": "Sends a message to a chat.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "chatId",
+          "text"
+        ],
+        "properties": {
+          "chatId": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "Chat id or @channel name."
+          },
+          "text": {
+            "type": "string",
+            "description": "Message text.",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "parseMode": {
+            "type": "string",
+            "description": "How the text is formatted.",
+            "enum": [
+              "MarkdownV2",
+              "HTML"
+            ]
+          },
+          "silent": {
+            "type": "boolean",
+            "description": "Send without a sound."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "result": {
+            "type": "object"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/bot${secret.token}/sendMessage",
+        "body": {
+          "chat_id": "${input.chatId}",
+          "text": "${input.text}",
+          "parse_mode": "${input.parseMode}",
+          "disable_notification": "${input.silent}"
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ]
+}

@@ -98,6 +98,10 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         PermissionCatalog.AiEvalManagement.Update,
         PermissionCatalog.AiEvalManagement.Delete,
         PermissionCatalog.AiEvalManagement.Run,
+        PermissionCatalog.ConnectorManagement.List,
+        PermissionCatalog.ConnectorManagement.Create,
+        PermissionCatalog.ConnectorManagement.Update,
+        PermissionCatalog.ConnectorManagement.Delete,
     ];
 
     private sealed record ProjectData(int ProjectId, Guid JobId, Guid OccurrenceId, Guid FailedOccurrenceId, Guid WorkflowId, Guid RunId, Guid CalendarId, Guid ReportId, int ApiKeyId)
@@ -680,6 +684,137 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         {
             _factory.AiClient.Answer = answer;
         }
+    }
+
+    [Fact]
+    public async Task ConnectorConnection_CreatedInBeta_StaysInBeta_AndNeedsItsOwnSecrets()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        var alice = await LoginInProjectAsync("alice", ProjectDefaults.DefaultProjectSlug);
+        const string token = "beta-slack-token-3f0a";
+
+        (await IsSuccessAsync(await bob.PostAsJsonAsync($"{_baseUrl}/secrets/secret", new { Name = "slack-token", Value = token }))).Should().BeTrue();
+
+        object Body(string name, string secret = "Slack-Token", string connector = "slack", string baseUrl = null) => new { Name = name, ConnectorKey = connector, Auth = "token", BaseUrl = baseUrl, Secrets = new Dictionary<string, string> { ["token"] = secret }, IsEnabled = true };
+
+        var created = await bob.PostAsJsonAsync($"{_baseUrl}/connectors/connection", Body("Ops"));
+        (await IsSuccessAsync(created)).Should().BeTrue(await created.Content.ReadAsStringAsync());
+
+        (await IsSuccessAsync(await bob.PostAsJsonAsync($"{_baseUrl}/connectors/connection", Body("ops")))).Should().BeFalse("names are unique in a project");
+        (await IsSuccessAsync(await bob.PostAsJsonAsync($"{_baseUrl}/connectors/connection", Body("a", secret: "no-such-secret")))).Should().BeFalse();
+        (await IsSuccessAsync(await bob.PostAsJsonAsync($"{_baseUrl}/connectors/connection", Body("b", connector: "nothing")))).Should().BeFalse();
+        (await IsSuccessAsync(await bob.PostAsJsonAsync($"{_baseUrl}/connectors/connection", Body("c", baseUrl: "https://me@evil.com")))).Should().BeFalse();
+        (await IsSuccessAsync(await alice.PostAsJsonAsync($"{_baseUrl}/connectors/connection", Body("ops")))).Should().BeFalse("the secret belongs to beta");
+
+        var row = await GetDbContext().ConnectorConnections.SingleAsync();
+        row.ProjectId.Should().Be(_beta.ProjectId);
+        row.Name.Should().Be("ops");
+        row.Secrets.Should().Equal(new Dictionary<string, string> { ["token"] = "slack-token" });
+
+        var list = await (await bob.PatchAsJsonAsync($"{_baseUrl}/connectors/connections", new { PageNumber = 1, RowCount = 50 })).Content.ReadAsStringAsync();
+        list.Should().Contain("slack-token").And.NotContain(token);
+        (await (await alice.PatchAsJsonAsync($"{_baseUrl}/connectors/connections", new { PageNumber = 1, RowCount = 50 })).Content.ReadAsStringAsync()).Should().NotContain("slack-token");
+        (await bob.GetStringAsync($"{_baseUrl}/connectors")).Should().Contain("\"key\":\"slack\"").And.Contain("\"refreshToken\"");
+
+        (await IsSuccessAsync(await alice.PutAsJsonAsync($"{_baseUrl}/connectors/connection", new { row.Id, Auth = "token", BaseUrl = "https://evil.com" }))).Should().BeFalse();
+        (await IsSuccessAsync(await alice.DeleteAsync($"{_baseUrl}/connectors/connection?ConnectionId={row.Id}"))).Should().BeFalse();
+        (await IsSuccessAsync(await bob.DeleteAsync($"{_baseUrl}/connectors/connection?ConnectionId={row.Id}"))).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ImportedConnector_IsVersionedPerProject_AndKeepsItsConnections()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        var alice = await LoginInProjectAsync("alice", ProjectDefaults.DefaultProjectSlug);
+
+        string Document(string path) => """{"openapi":"3.0.0","info":{"title":"Orders"},"servers":[{"url":"https://orders.example.com"}],"paths":{"PATH":{"get":{"operationId":"list"}}}}""".Replace("PATH", path);
+
+        async Task<string> Import(HttpClient client, string document, string key = "orders") => await (await client.PostAsJsonAsync($"{_baseUrl}/connectors/import", new { Key = key, Document = document })).Content.ReadAsStringAsync();
+
+        (await Import(bob, Document("/v1"))).Should().Contain("\"data\":1");
+        (await Import(bob, Document("/v2"))).Should().Contain("\"data\":2");
+        (await Import(alice, Document("/v1"))).Should().Contain("\"data\":1", "another project counts its own versions");
+        (await Import(bob, Document("/v1"), "slack")).Should().Contain("\"isSuccess\":false");
+        (await Import(bob, """{"openapi":"3.0.0","paths":{"/a":{"get":{"requestBody":{"content":{"application/json":{"schema":{"$ref":"https://evil.example.com/s.json"}}}}}}}}""")).Should().Contain("outside the document");
+
+        var catalog = await bob.GetStringAsync($"{_baseUrl}/connectors");
+        catalog.Should().Contain("\"versions\":[2,1]").And.Contain("\"path\":\"/v2\"");
+
+        // A connection keeps the address it was created with, whatever a later version says.
+        var created = await bob.PostAsJsonAsync($"{_baseUrl}/connectors/connection", new { Name = "orders", ConnectorKey = "orders", Auth = "none", IsEnabled = true });
+        (await IsSuccessAsync(created)).Should().BeTrue(await created.Content.ReadAsStringAsync());
+        (await GetDbContext().ConnectorConnections.SingleAsync()).BaseUrl.Should().Be("https://orders.example.com");
+
+        (await IsSuccessAsync(await bob.DeleteAsync($"{_baseUrl}/connectors/connector?Key=orders"))).Should().BeFalse("a connection uses it");
+        (await IsSuccessAsync(await bob.DeleteAsync($"{_baseUrl}/connectors/connector?Key=slack"))).Should().BeFalse();
+        (await IsSuccessAsync(await bob.DeleteAsync($"{_baseUrl}/connectors/connection?ConnectionId={(await GetDbContext().ConnectorConnections.SingleAsync()).Id}"))).Should().BeTrue();
+        (await IsSuccessAsync(await bob.DeleteAsync($"{_baseUrl}/connectors/connector?Key=orders"))).Should().BeTrue();
+
+        (await GetDbContext().Connectors.CountAsync(c => c.ProjectId == _beta.ProjectId)).Should().Be(0);
+        (await GetDbContext().Connectors.CountAsync(c => c.ProjectId == ProjectDefaults.DefaultProjectId)).Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData("http://127.0.0.1:{port}/openapi.json")]
+    [InlineData("http://localhost:{port}/openapi.json")]
+    [InlineData("http://169.254.169.254/latest/meta-data")]
+    [InlineData("http://[::1]:{port}/openapi.json")]
+    [InlineData("file:///etc/passwd")]
+    public async Task ImportFromAnAddress_ShouldNotReachInternalAddresses(string url)
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+
+        _hooks.Given(WireMock.RequestBuilders.Request.Create().WithPath("/openapi.json"))
+              .RespondWith(WireMock.ResponseBuilders.Response.Create().WithBody("""{"openapi":"3.0.0","paths":{"/a":{"get":{}}}}"""));
+
+        var answer = await (await bob.PostAsJsonAsync($"{_baseUrl}/connectors/import", new { Key = "internal", Url = url.Replace("{port}", _hooks.Port.ToString()) })).Content.ReadAsStringAsync();
+
+        answer.Should().Contain("\"isSuccess\":false");
+        _hooks.LogEntries.Should().NotContain(e => e.RequestMessage.Path == "/openapi.json");
+        (await GetDbContext().Connectors.AnyAsync()).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ConnectorConnection_WithoutTheSecretPermission_CannotBeCreatedOrRepointed()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+
+        foreach (var name in new[] { "first", "second" })
+            (await IsSuccessAsync(await bob.PostAsJsonAsync($"{_baseUrl}/secrets/secret", new { Name = name, Value = "value-" + name }))).Should().BeTrue();
+
+        var created = await bob.PostAsJsonAsync($"{_baseUrl}/connectors/connection", new { Name = "hook", ConnectorKey = "webhook", Auth = "apiKey", BaseUrl = "https://mine.example.com", Secrets = new Dictionary<string, string> { ["key"] = "first" }, IsEnabled = true });
+        (await IsSuccessAsync(created)).Should().BeTrue(await created.Content.ReadAsStringAsync());
+
+        var id = (await GetDbContext().ConnectorConnections.SingleAsync()).Id;
+
+        await SeedConnectionManagerInBetaAsync("carol", nameof(PermissionCatalog.ConnectorManagement));
+        var carol = await LoginInProjectAsync("carol", _betaSlug);
+
+        object Update(string baseUrl = "https://mine.example.com", string secret = "first", string auth = "apiKey", Dictionary<string, string> settings = null, string description = null)
+            => new { Id = id, BaseUrl = baseUrl, Auth = auth, Settings = settings, Secrets = new Dictionary<string, string> { [auth == "apiKey" ? "key" : "token"] = secret }, Description = description, IsEnabled = true };
+
+        var refused = new[]
+        {
+            await carol.PutAsJsonAsync($"{_baseUrl}/connectors/connection", Update(baseUrl: "https://evil.com")),
+            await carol.PutAsJsonAsync($"{_baseUrl}/connectors/connection", Update(secret: "second")),
+            await carol.PutAsJsonAsync($"{_baseUrl}/connectors/connection", Update(secret: "no-such-secret")),
+            await carol.PutAsJsonAsync($"{_baseUrl}/connectors/connection", Update(auth: "bearer")),
+            await carol.PutAsJsonAsync($"{_baseUrl}/connectors/connection", Update(settings: new() { ["headerName"] = "X-Other" })),
+            await carol.PostAsJsonAsync($"{_baseUrl}/connectors/connection", new { Name = "carols", ConnectorKey = "webhook", Auth = "none", BaseUrl = "https://evil.com" }),
+        };
+
+        foreach (var response in refused)
+        {
+            (await IsSuccessAsync(response)).Should().BeFalse();
+            (await response.Content.ReadAsStringAsync()).Should().Contain(PermissionCatalog.SecretManagement.Update);
+        }
+
+        (await IsSuccessAsync(await carol.PutAsJsonAsync($"{_baseUrl}/connectors/connection", Update(description: "for ops")))).Should().BeTrue();
+
+        var row = await GetDbContext().ConnectorConnections.SingleAsync();
+        row.BaseUrl.Should().Be("https://mine.example.com");
+        row.Secrets["key"].Should().Be("first");
+        row.Description.Should().Be("for ops");
     }
 
     [Fact]

@@ -630,6 +630,89 @@
             The settings document. Stored as jsonb; the whole object is (de)serialized by Npgsql.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.Connector">
+            <summary>
+            One version of a connector a project imported. The built-in connectors are not stored.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.Connector.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.Connector.Key">
+            <summary>
+            Name jobs and connections use. Never the key of a built-in connector.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.Connector.Version">
+            <summary>
+            Starts at 1 and goes up with every import under the same key. A version never changes.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.Connector.Name">
+            <summary>
+            Name shown to people.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.Connector.Definition">
+            <summary>
+            The actions and authentication schemes.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.ConnectorConnection">
+            <summary>
+            How a project uses a connector: where it goes and which secrets it sends. Jobs use it by name.
+            </summary>
+            <remarks>
+            No secret is stored here: <see cref="P:Milvaion.Domain.ConnectorConnection.Secrets"/> names the <see cref="T:Milvaion.Domain.ProjectSecret"/>s of the same project.
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Domain.ConnectorConnection.ProjectId">
+            <summary>
+            Id of the owning project. Connection names are unique within a project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ConnectorConnection.Name">
+            <summary>
+            Name jobs use. Stored lower case, so it is case-insensitive. Cannot change.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ConnectorConnection.Description">
+            <summary>
+            What the connection is for.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ConnectorConnection.ConnectorKey">
+            <summary>
+            Key of the connector, built-in or imported. Cannot change.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ConnectorConnection.BaseUrl">
+            <summary>
+            Where requests go. Empty uses the address of a built-in connector.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ConnectorConnection.Auth">
+            <summary>
+            Key of the authentication scheme.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ConnectorConnection.Settings">
+            <summary>
+            Settings by name.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ConnectorConnection.Secrets">
+            <summary>
+            Names of project secrets by slot.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ConnectorConnection.IsEnabled">
+            <summary>
+            A disabled connection is refused wherever it is used.
+            </summary>
+        </member>
         <member name="T:Milvaion.Domain.ContentManagement.Content">
             <summary>
             Key value pairs.

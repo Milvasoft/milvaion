@@ -1,0 +1,105 @@
+{
+  "key": "teams",
+  "name": "Microsoft Teams",
+  "version": 1,
+  "description": "Post cards to a Teams channel through a Workflows webhook.",
+  "icon": "groups",
+  "baseUrl": "${secret.url}",
+  "auth": [
+    {
+      "key": "url",
+      "label": "Webhook address",
+      "type": "url",
+      "secrets": [
+        {
+          "name": "url",
+          "label": "Webhook address",
+          "required": true,
+          "description": "The whole address, as Teams gives it."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "statusCodes": [
+        400,
+        401,
+        403,
+        404,
+        405,
+        409,
+        410,
+        413,
+        415,
+        422
+      ],
+      "permanent": true,
+      "messagePath": "$.error.message"
+    }
+  ],
+  "actions": [
+    {
+      "name": "sendMessage",
+      "title": "Send message",
+      "description": "Posts a card with a title and a text.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Title of the card."
+          },
+          "text": {
+            "type": "string",
+            "description": "Text of the card.",
+            "minLength": 1,
+            "maxLength": 20000
+          }
+        },
+        "additionalProperties": false
+      },
+      "request": {
+        "method": "POST",
+        "path": "",
+        "body": {
+          "type": "message",
+          "attachments": [
+            {
+              "contentType": "application/vnd.microsoft.card.adaptive",
+              "content": {
+                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                "type": "AdaptiveCard",
+                "version": "1.4",
+                "body": [
+                  {
+                    "type": "TextBlock",
+                    "text": "${input.title}",
+                    "weight": "Bolder",
+                    "size": "Medium",
+                    "wrap": true
+                  },
+                  {
+                    "type": "TextBlock",
+                    "text": "${input.text}",
+                    "wrap": true
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "retry": {
+        "maxRetries": 3,
+        "statusCodes": [
+          429,
+          503
+        ]
+      }
+    }
+  ]
+}
