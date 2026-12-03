@@ -37,6 +37,14 @@ describe('settings hub sections', () => {
     expect(groups.flatMap(group => group.sections.map(section => section.id))).toEqual(['secrets', 'users'])
   })
 
+  it('opens the projects section to project managers and to member managers of a project', () => {
+    for (const permission of ['ProjectManagement.List', 'ProjectMemberManagement.List']) {
+      const ids = visibleSettingsGroups(can(tokenWith(permission))).flatMap(group => group.sections.map(section => section.id))
+
+      expect(ids).toEqual(['projects'])
+    }
+  })
+
   it('shows nothing to a user without any settings permission', () => {
     expect(visibleSettingsGroups(can(tokenWith('ScheduledJobManagement.List')))).toEqual([])
   })

@@ -11,6 +11,8 @@ import Pagination from '../../components/Pagination'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { TableToolbar, TableSearch, TableFooter } from '../../components/TableParts'
 import './RoleList.css'
+import Select from '../../components/Select'
+import { ROLE_SCOPES, isProjectPermissionGroup } from '../../utils/permissionScopes'
 import { PageHeader } from '../Settings/SettingsHubParts'
 
 // Maps the ExternalProvider enum (number or name) to a label and whether the role is externally managed.
@@ -37,7 +39,7 @@ function RoleList() {
   // Form state
   const [showFormModal, setShowFormModal] = useState(false)
   const [editingRole, setEditingRole] = useState(null)
-  const [formData, setFormData] = useState({ name: '', permissionIdList: [] })
+  const [formData, setFormData] = useState({ name: '', permissionIdList: [], scope: ROLE_SCOPES.instance })
   const [formLoading, setFormLoading] = useState(false)
   const [formError, setFormError] = useState('')
 
@@ -113,7 +115,7 @@ function RoleList() {
   const handleCreate = async () => {
     await loadPermissions()
     setEditingRole(null)
-    setFormData({ name: '', permissionIdList: [] })
+    setFormData({ name: '', permissionIdList: [], scope: ROLE_SCOPES.instance })
     setFormError('')
     setPermissionSearch('')
     setShowFormModal(true)
@@ -131,7 +133,8 @@ function RoleList() {
       setEditingRole(detail)
       setFormData({
         name: detail.name || '',
-        permissionIdList: detail.permissions?.map(p => p.id) || []
+        permissionIdList: detail.permissions?.map(p => p.id) || [],
+        scope: detail.scope ?? ROLE_SCOPES.instance
       })
       setShowFormModal(true)
     } catch (err) {
@@ -191,6 +194,7 @@ function RoleList() {
       } else {
         const response = await roleService.create({
           name: formData.name,
+          scope: formData.scope,
           permissionIdList: formData.permissionIdList
         })
         if (response?.isSuccess === false) {
@@ -239,6 +243,8 @@ function RoleList() {
   }, {})
 
   const filteredGroups = Object.entries(groupedPermissions).filter(([groupName, group]) => {
+    // A project role holds project permissions only.
+    if (formData.scope === ROLE_SCOPES.project && !isProjectPermissionGroup(groupName)) return false
     if (!permissionSearch) return true
     const search = permissionSearch.toLowerCase()
     return groupName.toLowerCase().includes(search) ||
@@ -295,6 +301,7 @@ function RoleList() {
               <thead>
                 <tr>
                   <th>Role</th>
+                  <th>Scope</th>
                   <th className="mv-col-tight">ID</th>
                   <th className="mv-table-actions">Actions</th>
                 </tr>
@@ -304,6 +311,11 @@ function RoleList() {
                   <tr key={role.id} className="mv-table-row is-clickable" onClick={() => handleEdit(role)}>
                     <td>
                       <span className="mv-table-primary">{role.name}</span>
+                    </td>
+                    <td>
+                      <span className={`role-scope-chip${role.scope === ROLE_SCOPES.project ? ' is-project' : ''}`}>
+                        {role.scope === ROLE_SCOPES.project ? 'Project' : 'Instance'}
+                      </span>
                     </td>
                     <td className="mv-col-tight">
                       <code className="mv-table-code">{role.id}</code>
@@ -364,6 +376,30 @@ function RoleList() {
                   className="form-input"
                   disabled={isExternalRole}
                 />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="roleScope">Scope</label>
+                <Select
+                  id="roleScope"
+                  className="form-input"
+                  value={String(formData.scope)}
+                  disabled={!!editingRole}
+                  onChange={(e) => {
+                    const scope = Number(e.target.value)
+                    const projectIds = new Set(Object.entries(groupedPermissions).filter(([name]) => isProjectPermissionGroup(name)).flatMap(([, group]) => group.permissions.map(p => p.id)))
+                    setFormData(prev => ({ ...prev, scope, permissionIdList: scope === ROLE_SCOPES.project ? prev.permissionIdList.filter(id => projectIds.has(id)) : prev.permissionIdList }))
+                  }}
+                >
+                  <option value={ROLE_SCOPES.instance}>Instance: given to users directly</option>
+                  <option value={ROLE_SCOPES.project}>Project: given to members of a project</option>
+                </Select>
+                <span className="field-hint">
+                  {formData.scope === ROLE_SCOPES.project
+                    ? 'Holds project permissions only, and applies in the projects where it is given to a member.'
+                    : 'Given to users in Users. Its project permissions apply in the Default project.'}
+                  {editingRole ? ' The scope cannot change.' : ''}
+                </span>
               </div>
 
               <div className="form-group">

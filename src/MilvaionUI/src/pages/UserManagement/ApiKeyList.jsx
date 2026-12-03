@@ -19,6 +19,8 @@ import './RoleList.css'
 import './ApiKeyList.css'
 import Select from '../../components/Select'
 import { PageHeader } from '../Settings/SettingsHubParts'
+import { useProjects } from '../../contexts/ProjectContext'
+import { inProject } from '../../services/projectService'
 
 const EXPIRY_OPTIONS = [
   { label: '30 days', days: 30 },
@@ -51,7 +53,12 @@ function ApiKeyList() {
   // Form state
   const [showFormModal, setShowFormModal] = useState(false)
   const [editingApiKey, setEditingApiKey] = useState(null)
-  const [formData, setFormData] = useState({ name: '', description: '', expiryDays: 90, permissionIdList: [] })
+  const [formData, setFormData] = useState({ name: '', description: '', expiryDays: 90, permissionIdList: [], project: null })
+  const projectState = useProjects()
+  // A key belongs to one project. It can be created in any project where the user may create keys.
+  const keyProjects = projectState.enabled
+    ? projectState.projects.filter(p => !p.isArchived && (p.permissions.includes('App.SuperAdmin') || p.permissions.includes('ApiKeyManagement.Create')))
+    : []
   const [formLoading, setFormLoading] = useState(false)
   const [formError, setFormError] = useState('')
 
@@ -135,7 +142,7 @@ function ApiKeyList() {
   const handleCreate = async () => {
     await loadPermissions()
     setEditingApiKey(null)
-    setFormData({ name: '', description: '', expiryDays: 90, permissionIdList: [] })
+    setFormData({ name: '', description: '', expiryDays: 90, permissionIdList: [], project: projectState.current?.slug ?? null })
     setFormError('')
     setPermissionSearch('')
     setShowFormModal(true)
@@ -242,12 +249,14 @@ function ApiKeyList() {
           ? new Date(Date.now() + formData.expiryDays * 24 * 60 * 60 * 1000).toISOString()
           : null
 
+        const otherProject = formData.project && formData.project !== projectState.current?.slug ? formData.project : null
+
         const response = await apiKeyService.create({
           name: formData.name,
           description: formData.description,
           expiresAt,
           permissionIdList: formData.permissionIdList
-        })
+        }, otherProject ? inProject(otherProject) : undefined)
 
         if (response?.isSuccess === false) {
           setFormError(response.messages?.[0]?.message || 'Failed to create api key.')
@@ -260,7 +269,7 @@ function ApiKeyList() {
         setShowFormModal(false)
         setFormLoading(false)
         setKeyCopied(false)
-        setCreatedKey(created)
+        setCreatedKey({ ...created, project: keyProjects.find(p => p.slug === (formData.project ?? projectState.current?.slug))?.name ?? null })
         loadApiKeys(true)
       }
     } catch (err) {
@@ -439,6 +448,30 @@ function ApiKeyList() {
             <div className="form-modal-body">
               {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
+              {!editingApiKey && keyProjects.length > 0 && (
+                <div className="form-group">
+                  <label htmlFor="apiKeyProject">Project</label>
+                  <Select
+                    id="apiKeyProject"
+                    className="form-input"
+                    value={formData.project ?? ''}
+                    onChange={(e) => setFormData(prev => ({ ...prev, project: e.target.value }))}
+                    disabled={keyProjects.length < 2}
+                  >
+                    {keyProjects.map(p => <option key={p.slug} value={p.slug}>{p.name}</option>)}
+                  </Select>
+                  <span className="field-hint">
+                    The key works in this project only, with the permissions below, which you must hold there. A worker that connects through the worker gateway receives this project&apos;s jobs. It cannot be moved to another project later.
+                  </span>
+                </div>
+              )}
+              {editingApiKey && projectState.enabled && (
+                <div className="form-group">
+                  <span className="form-label">Project</span>
+                  <span className="field-hint">{projectState.current?.name}: a key stays in the project it was created in.</span>
+                </div>
+              )}
+
               <div className="form-group">
                 <label htmlFor="apiKeyName">Name *</label>
                 <input
@@ -581,7 +614,7 @@ function ApiKeyList() {
               </div>
 
               <div className="form-group">
-                <label>{createdKey.name}</label>
+                <label>{createdKey.name}{createdKey.project ? ` · project ${createdKey.project}` : ''}</label>
                 <div className="key-reveal-box">
                   <code>{createdKey.key}</code>
                   <button className="key-copy-btn" onClick={handleCopyKey} title="Copy to clipboard">

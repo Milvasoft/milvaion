@@ -26,6 +26,7 @@ const SECTION_PAGES = {
   roles: lazy(() => import('../UserManagement/RoleList')),
   'api-keys': lazy(() => import('../UserManagement/ApiKeyList')),
   'activity-logs': lazy(() => import('../UserManagement/ActivityLogList')),
+  projects: lazy(() => import('../Projects/ProjectList')),
 }
 
 /**
