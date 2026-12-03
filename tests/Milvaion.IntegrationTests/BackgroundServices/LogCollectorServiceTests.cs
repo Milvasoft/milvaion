@@ -69,15 +69,8 @@ public class LogCollectorServiceTests(ServicesWebApplicationFactory factory, ITe
 
         // Act - Start the collector first
         var collector = CreateLogCollectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await collector.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await collector.StartAsync(cts.Token);
 
         // Give collector time to start
         await Task.Delay(3000, cts.Token);
@@ -129,15 +122,8 @@ public class LogCollectorServiceTests(ServicesWebApplicationFactory factory, ITe
 
         // Act - Start the collector first
         var collector = CreateLogCollectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await collector.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await collector.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -225,15 +211,8 @@ public class LogCollectorServiceTests(ServicesWebApplicationFactory factory, ITe
 
         // Act - Start the collector first
         var collector = CreateLogCollectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await collector.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await collector.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -328,15 +307,8 @@ public class LogCollectorServiceTests(ServicesWebApplicationFactory factory, ITe
 
         // Act - Start the collector first
         var collector = CreateLogCollectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await collector.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await collector.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -414,15 +386,8 @@ public class LogCollectorServiceTests(ServicesWebApplicationFactory factory, ITe
 
         // Act - Start the collector first
         var collector = CreateLogCollectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await collector.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await collector.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -491,15 +456,8 @@ public class LogCollectorServiceTests(ServicesWebApplicationFactory factory, ITe
 
         // Act - Start the collector first
         var collector = CreateLogCollectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await collector.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await collector.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -579,15 +537,8 @@ public class LogCollectorServiceTests(ServicesWebApplicationFactory factory, ITe
 
         // Act
         var collector = CreateLogCollectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await collector.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await collector.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -777,15 +728,8 @@ public class LogCollectorServiceTests(ServicesWebApplicationFactory factory, ITe
 
         // Act - Start disabled collector
         var collector = CreateDisabledLogCollectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await collector.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await collector.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -817,15 +761,8 @@ public class LogCollectorServiceTests(ServicesWebApplicationFactory factory, ITe
 
         // Act - Start collector
         var collector = CreateLogCollectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await collector.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await collector.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -891,15 +828,8 @@ public class LogCollectorServiceTests(ServicesWebApplicationFactory factory, ITe
 
         // Act - Start collector
         var collector = CreateLogCollectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await collector.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await collector.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -967,15 +897,8 @@ public class LogCollectorServiceTests(ServicesWebApplicationFactory factory, ITe
 
         // Act - Start collector
         var collector = CreateLogCollectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await collector.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await collector.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -1062,15 +985,8 @@ public class LogCollectorServiceTests(ServicesWebApplicationFactory factory, ITe
 
         // Act - Start collector
         var collector = CreateLogCollectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await collector.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await collector.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -1137,15 +1053,8 @@ public class LogCollectorServiceTests(ServicesWebApplicationFactory factory, ITe
 
         // Act - Start collector
         var collector = CreateLogCollectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await collector.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await collector.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 

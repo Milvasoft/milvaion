@@ -45,15 +45,8 @@ public class ExternalJobTrackerServiceTests(ServicesWebApplicationFactory factor
 
         // Act - Start the tracker first
         var tracker = CreateExternalJobTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -116,15 +109,8 @@ public class ExternalJobTrackerServiceTests(ServicesWebApplicationFactory factor
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(90));
 
         var tracker = CreateExternalJobTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -211,15 +197,8 @@ public class ExternalJobTrackerServiceTests(ServicesWebApplicationFactory factor
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(90));
 
         var tracker = CreateExternalJobTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -310,15 +289,8 @@ public class ExternalJobTrackerServiceTests(ServicesWebApplicationFactory factor
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(90));
 
         var tracker = CreateExternalJobTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -441,15 +413,8 @@ public class ExternalJobTrackerServiceTests(ServicesWebApplicationFactory factor
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(90));
 
         var tracker = CreateExternalJobTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -571,15 +536,8 @@ public class ExternalJobTrackerServiceTests(ServicesWebApplicationFactory factor
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(90));
 
         var tracker = CreateExternalJobTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -698,15 +656,8 @@ public class ExternalJobTrackerServiceTests(ServicesWebApplicationFactory factor
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
         var tracker = CreateExternalJobTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 

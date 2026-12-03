@@ -50,15 +50,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act - Start the tracker first
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -111,15 +104,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act - Start the tracker first
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -179,15 +165,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act - Start the tracker first
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -245,15 +224,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act - Start the tracker first
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -312,15 +284,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act - Start the tracker first
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -384,15 +349,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act - Start the tracker first
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -456,15 +414,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act - Start the tracker first
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -519,15 +470,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -581,15 +525,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -642,15 +579,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -782,15 +712,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -879,15 +802,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -941,15 +857,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -999,15 +908,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -1056,15 +958,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -1151,15 +1046,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
         var tracker = CreateStatusTrackerServiceWithAutoDisable(threshold: 1);
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -1275,15 +1163,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -1528,15 +1409,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act - Start disabled tracker
         var tracker = CreateDisabledStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -1568,15 +1442,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act - Start tracker
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -1628,15 +1495,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act - Start tracker
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -1681,15 +1541,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act - Start tracker
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -1768,15 +1621,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act - Start tracker with threshold of 3
         var tracker = CreateStatusTrackerServiceWithAutoDisable(threshold: 3);
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -1859,15 +1705,8 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Act
         var tracker = CreateStatusTrackerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await tracker.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await tracker.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 

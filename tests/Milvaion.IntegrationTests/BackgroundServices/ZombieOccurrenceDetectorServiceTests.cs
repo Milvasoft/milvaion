@@ -48,15 +48,8 @@ public class ZombieOccurrenceDetectorServiceTests(ServicesWebApplicationFactory 
 
         // Act - Start the service
         var service = CreateZombieDetectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         // Wait for zombie detection
         var found = await WaitForConditionAsync(
@@ -110,15 +103,8 @@ public class ZombieOccurrenceDetectorServiceTests(ServicesWebApplicationFactory 
 
         // Act
         var service = CreateZombieDetectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         // Wait a reasonable time for detection cycle
         await Task.Delay(2000, cts.Token);
@@ -150,15 +136,8 @@ public class ZombieOccurrenceDetectorServiceTests(ServicesWebApplicationFactory 
 
         // Act
         var service = CreateZombieDetectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         // Wait for zombie detection
         var found = await WaitForConditionAsync(
@@ -204,15 +183,8 @@ public class ZombieOccurrenceDetectorServiceTests(ServicesWebApplicationFactory 
 
         // Act
         var service = CreateZombieDetectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         // Wait for zombie detection
         var found = await WaitForConditionAsync(
@@ -259,15 +231,8 @@ public class ZombieOccurrenceDetectorServiceTests(ServicesWebApplicationFactory 
 
         // Act
         var service = CreateZombieDetectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         // Wait enough time for detection cycles
         await Task.Delay(2000, cts.Token);
@@ -299,15 +264,8 @@ public class ZombieOccurrenceDetectorServiceTests(ServicesWebApplicationFactory 
 
         // Act
         var service = CreateZombieDetectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         // Wait for zombie detection
         var found = await WaitForConditionAsync(
@@ -362,15 +320,8 @@ public class ZombieOccurrenceDetectorServiceTests(ServicesWebApplicationFactory 
 
         // Act
         var service = CreateZombieDetectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         await Task.Delay(2000, cts.Token);
 
@@ -419,15 +370,8 @@ public class ZombieOccurrenceDetectorServiceTests(ServicesWebApplicationFactory 
 
         // Act
         var service = CreateZombieDetectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         // Wait for all zombies to be detected
         var found = await WaitForConditionAsync(
@@ -497,15 +441,8 @@ public class ZombieOccurrenceDetectorServiceTests(ServicesWebApplicationFactory 
 
         // Act
         var service = CreateZombieDetectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         // Wait for zombie detection
         var found = await WaitForConditionAsync(
@@ -552,15 +489,8 @@ public class ZombieOccurrenceDetectorServiceTests(ServicesWebApplicationFactory 
 
         // Act
         var service = CreateZombieDetectorService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         var found = await WaitForConditionAsync(
             async () =>
