@@ -2553,6 +2553,9 @@
             Reads the dashboard counters from the database, to seed or repair the shared counters.
             </summary>
         </member>
+        <member name="F:Milvaion.Infrastructure.Services.Coordination.StatsDatabaseSnapshot.ExactCountRows">
+            <summary>Tables with fewer rows than this are counted exactly.</summary>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Coordination.StatsSyncDto">
             <summary>
             DTO for stats sync query result.
