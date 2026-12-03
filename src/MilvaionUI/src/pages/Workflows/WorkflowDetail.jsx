@@ -275,6 +275,26 @@ function WorkflowDetail() {
             <span>{workflow.steps?.length || 0}</span>
           </div>
           <div className="info-card">
+            <label>Time Zone</label>
+            <span>{workflow.timeZoneId || 'UTC'}</span>
+          </div>
+          <div className="info-card">
+            <label>Overlap</label>
+            <span title="What happens to a run that is due while as many runs as allowed are active">
+              {[`Allow`, `Skip above ${workflow.maxConcurrentRuns ?? 1} active`, `Queue above ${workflow.maxConcurrentRuns ?? 1} active`][workflow.overlapPolicy] ?? 'Allow'}
+            </span>
+          </div>
+          <div className="info-card">
+            <label>Deadline</label>
+            <span>{workflow.deadlineSeconds ? `${workflow.deadlineSeconds}s` : 'None'}</span>
+          </div>
+          {workflow.scheduleInput != null && (
+            <div className="info-card">
+              <label>Schedule Input</label>
+              <code title={JSON.stringify(workflow.scheduleInput, null, 2)}>{JSON.stringify(workflow.scheduleInput)}</code>
+            </div>
+          )}
+          <div className="info-card">
             <label>Schedule</label>
             <span>
               {workflow.cronExpression ? (

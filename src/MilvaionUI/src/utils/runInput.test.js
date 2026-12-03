@@ -15,6 +15,10 @@ const schema = {
 }
 
 describe('the run input form', () => {
+  it('puts required fields first', () => {
+    expect(inputFields({ required: ['b'], properties: { a: { type: 'string' }, b: { type: 'string' } } }).map(f => f.name)).toEqual(['b', 'a'])
+  })
+
   it('has a field for each property, and JSON for the rest', () => {
     expect(inputFields(schema).map(f => [f.name, f.type, f.required, f.enum])).toEqual([
       ['postId', 'integer', true, null],

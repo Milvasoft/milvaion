@@ -28,7 +28,8 @@ export function inputFields(schema) {
     }
   })
 
-  return fields
+  // Required fields first; the store may have changed the order of the rest (jsonb sorts keys).
+  return [...fields.filter(f => f.required), ...fields.filter(f => !f.required)]
 }
 
 /** What the form starts with: the defaults of the schema, as text. */

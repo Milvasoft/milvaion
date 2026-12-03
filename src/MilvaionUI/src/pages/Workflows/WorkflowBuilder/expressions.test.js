@@ -72,6 +72,12 @@ describe('inserting a reference', () => {
     expect(JSON.parse(insertIntoJson('{"k": "id "}', 10, { key: 'a', path: ["it's"] }))).toEqual({ k: "id {{ steps.a.result['it\\'s'] }}" })
     expect(JSON.parse(insertIntoJson('{"k": "{{ lower() }}"}', 16, { key: 'a', path: ['x'] }))).toEqual({ k: '{{ lower(steps.a.result.x) }}' })
     expect(JSON.parse(insertIntoJson('{"q\\"": "v"}', 9, { key: 'a', path: ['x'] }))).toEqual({ 'q"': '{{ steps.a.result.x }}v' })
+    // Between fields, or after the last one, it becomes a field of its own.
+    expect(JSON.parse(insertIntoJson('{"text": "x"}', 12, { key: 'a', path: ['id'] }))).toEqual({ text: 'x', id: '{{ steps.a.result.id }}' })
+    expect(JSON.parse(insertIntoJson('{"id": 1}', 1, { key: 'a', path: ['id'] }))).toEqual({ id_2: '{{ steps.a.result.id }}', id: 1 })
+    expect(JSON.parse(insertIntoJson('{"a": 1, "b": 2}', 8, { root: 'input', path: ['n'] }))).toEqual({ a: 1, n: '{{ input.n }}', b: 2 })
+    expect(JSON.parse(insertIntoJson('{}', 1, { root: 'input', path: ['n'] }))).toEqual({ n: '{{ input.n }}' })
+    expect(JSON.parse(insertIntoJson('[1, ]', 4, { root: 'input', path: ['n'] }))).toEqual([1, '{{ input.n }}'])
   })
 })
 
