@@ -1,4 +1,4 @@
-export const NODE_WIDTH = 220
+export const NODE_WIDTH = 240
 export const NODE_HEIGHT = 90
 export const H_GAP = 90
 export const V_GAP = 40

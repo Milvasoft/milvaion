@@ -129,62 +129,65 @@ function FlowNode({ id, data, selected }) {
         <Handle type="target" position={Position.Left} isConnectable={!readOnly} />
       )}
 
-      <div className="wfb-node-header">
-        <span className="wfb-node-kind" title={type.label}>
-          <Icon name={type.icon} size={12} />
-        </span>
+      {/* The kind of node is the left of the card: a tile in its colour. */}
+      <div className="wfb-node-icon" title={type.label} aria-hidden="true">
+        <Icon name={type.icon} size={22} />
+      </div>
 
-        <span className="wfb-node-title" title={step.key ? `${step.stepName} (${step.key})` : step.stepName}>
-          {step.stepName || <em>Unnamed step</em>}
-        </span>
+      <div className="wfb-node-main">
+        <div className="wfb-node-header">
+          <span className="wfb-node-title" title={step.key ? `${step.stepName} (${step.key})` : step.stepName}>
+            {step.stepName || <em>Unnamed step</em>}
+          </span>
 
-        {/* The API reports no outcome for nodes without a job; a run must not call them idle. */}
-        {readOnly
-          ? inRun && (run || isTask) && <RunStatusBadge run={run} waiting={waiting} label={step.nodeType === NODE_TYPE.approval ? 'Awaiting approval' : step.nodeType === NODE_TYPE.agent ? 'Awaiting decision' : 'Waiting'} />
-          : (
-            <button
-              className="wfb-node-delete nodrag"
-              onClick={e => { e.stopPropagation(); onDelete(step.tempId) }}
-              title="Delete step"
-            >
-              <Icon name="close" size={13} />
-            </button>
+          {/* The API reports no outcome for nodes without a job; a run must not call them idle. */}
+          {readOnly
+            ? inRun && (run || isTask) && <RunStatusBadge run={run} waiting={waiting} label={step.nodeType === NODE_TYPE.approval ? 'Awaiting approval' : step.nodeType === NODE_TYPE.agent ? 'Awaiting decision' : 'Waiting'} />
+            : (
+              <button
+                className="wfb-node-delete nodrag"
+                onClick={e => { e.stopPropagation(); onDelete(step.tempId) }}
+                title="Delete step"
+              >
+                <Icon name="close" size={13} />
+              </button>
+            )}
+        </div>
+
+        <div className="wfb-node-body">
+          {body.problem && <span className="wfb-node-placeholder wfb-node-placeholder--danger">{body.problem}</span>}
+          {body.code && <code className="wfb-condition-expr" title={body.code}>{body.code}</code>}
+          {body.text && <span className={body.strong ? 'wfb-node-job' : 'wfb-node-placeholder'} title={body.text}>{body.text}</span>}
+        </div>
+
+        <BranchLabels branches={branches} />
+
+        {run
+          ? <RunMetaRow run={run} />
+          : isTask && (step.delaySeconds > 0 || step.policy) && (
+            <div className="wfb-node-meta">
+              {step.delaySeconds > 0 && (
+                <span className="wfb-node-tag">
+                  <Icon name="schedule" size={11} /> {step.delaySeconds}s delay
+                </span>
+              )}
+              {step.policy && (
+                <span className="wfb-node-tag" title="Retry policy of this step">
+                  <Icon name="replay" size={11} /> {step.policy.maxAttempts} attempt{step.policy.maxAttempts === 1 ? '' : 's'}
+                </span>
+              )}
+            </div>
           )}
+
+        <NodePorts
+          stepId={step.tempId}
+          ports={ports}
+          branching={isBranching(step)}
+          readOnly={readOnly}
+          connected={connectedPorts}
+          onAddNext={onAddNext}
+        />
       </div>
-
-      <div className="wfb-node-body">
-        {body.problem && <span className="wfb-node-placeholder wfb-node-placeholder--danger">{body.problem}</span>}
-        {body.code && <code className="wfb-condition-expr" title={body.code}>{body.code}</code>}
-        {body.text && <span className={body.strong ? 'wfb-node-job' : 'wfb-node-placeholder'} title={body.text}>{body.text}</span>}
-      </div>
-
-      <BranchLabels branches={branches} />
-
-      {run
-        ? <RunMetaRow run={run} />
-        : isTask && (step.delaySeconds > 0 || step.policy) && (
-          <div className="wfb-node-meta">
-            {step.delaySeconds > 0 && (
-              <span className="wfb-node-tag">
-                <Icon name="schedule" size={11} /> {step.delaySeconds}s delay
-              </span>
-            )}
-            {step.policy && (
-              <span className="wfb-node-tag" title="Retry policy of this step">
-                <Icon name="replay" size={11} /> {step.policy.maxAttempts} attempt{step.policy.maxAttempts === 1 ? '' : 's'}
-              </span>
-            )}
-          </div>
-        )}
-
-      <NodePorts
-        stepId={step.tempId}
-        ports={ports}
-        branching={isBranching(step)}
-        readOnly={readOnly}
-        connected={connectedPorts}
-        onAddNext={onAddNext}
-      />
     </div>
   )
 }

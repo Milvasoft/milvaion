@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  NODE_TYPE, connectionProblem, defaultConfig, drawnPort, drawnPorts, drawnTarget, docFromApi, findCycle, findSaveError,
+  NODE_TYPE, connectionProblem, portsOf, defaultConfig, drawnPort, drawnPorts, drawnTarget, docFromApi, findCycle, findSaveError,
   formFromApi, isTempId, isValidKey, makeKey, nextOrder, parseInput, remapStepIds, storedPort, toPayload,
   upstreamTasks, withKey, withStep, without,
 } from './workflowDoc'
@@ -20,6 +20,17 @@ const condition = (id, more) => step(id, { nodeType: NODE_TYPE.condition, jobId:
 const switchStep = (id, ports) => step(id, { nodeType: NODE_TYPE.switch, jobId: '', config: { cases: ports.map(port => ({ port, expression: '{{ true }}' })) } })
 
 describe('ports', () => {
+  it.each(Object.entries(NODE_TYPE))('gives every edge out of a %s node a handle to start from', (_name, nodeType) => {
+    const node = step('n', { nodeType, config: defaultConfig(nodeType) })
+
+    // Every port the node has, no port (its usual outcome, or any), and one an edge still names.
+    for (const port of [...portsOf(node), null, 'gone']) {
+      const handles = drawnPorts(node, [port]).map(p => p.id)
+
+      expect(handles).toContain(drawnPort(node, port))
+    }
+  })
+
   it('draws the usual outcome for an edge without a port, and any for a branching node', () => {
     expect(drawnPort(step('a'), null)).toBe('success')
     expect(drawnPort(step('a', { nodeType: NODE_TYPE.merge }), null)).toBe('out')

@@ -22,3 +22,16 @@ export function keepNodeState(next, previous) {
     return { ...node, ...kept }
   })
 }
+
+/**
+ * Steps on the canvas whose handles React Flow has not measured, so that their edges cannot be
+ * drawn. Every step has an output handle; notes have none and are left out.
+ *
+ * @param {object[]} nodes Nodes on the canvas.
+ * @param {(id: string) => ({ source?: object[], target?: object[] }|null|undefined)} handleBoundsOf What React Flow measured.
+ */
+export function nodesWithoutHandles(nodes, handleBoundsOf) {
+  return nodes
+    .filter(node => node.type === 'flow' && !node.hidden && !(handleBoundsOf(node.id)?.source?.length > 0))
+    .map(node => node.id)
+}
