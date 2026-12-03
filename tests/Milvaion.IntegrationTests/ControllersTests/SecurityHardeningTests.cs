@@ -12,7 +12,10 @@ using Milvaion.Domain.Enums;
 using Milvaion.Infrastructure.Persistence.Context;
 using Milvaion.IntegrationTests.TestBase;
 using Milvasoft.Components.Rest.MilvaResponse;
+using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Helpers;
+using Milvasoft.Milvaion.Sdk.Domain;
+using Milvasoft.Milvaion.Sdk.Domain.Enums;
 using Milvasoft.DataAccess.EfCore.Utils.LookupModels;
 using Milvasoft.Identity.Abstract;
 using Milvasoft.Types.Structs;
@@ -59,6 +62,26 @@ public class SecurityHardeningTests(CustomWebApplicationFactory factory, ITestOu
         var response = await _factory.CreateClient().PostAsync("/hubs/jobs/negotiate?negotiateVersion=1", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task JobsHub_WithProjectsDisabled_ShouldStillDeliverOccurrenceEvents()
+    {
+        await SeedRootUserAndSuperAdminRoleAsync();
+        var client = await _factory.CreateClient().LoginAsync();
+
+        // The setting is off here, so every connection and every occurrence is in the Default project.
+        using var hub = await HubSocket.OpenAsync(_factory, client.DefaultRequestHeaders.Authorization!.Parameter);
+
+        (await hub.IsConnectedAsync()).Should().BeTrue();
+
+        var publisher = _factory.Services.GetRequiredService<IJobOccurrenceEventPublisher>();
+        var logger = _factory.Services.GetRequiredService<IMilvaLogger>();
+        var occurrence = new JobOccurrence { Id = Guid.CreateVersion7(), ProjectId = ProjectDefaults.DefaultProjectId, JobId = Guid.CreateVersion7(), JobName = "visible-signal", Status = JobOccurrenceStatus.Running, CreatedAt = DateTime.UtcNow };
+
+        await publisher.PublishOccurrenceCreatedAsync([occurrence], logger);
+
+        (await hub.ReceivesWithinAsync("visible-signal", TimeSpan.FromSeconds(10))).Should().BeTrue();
     }
 
     [Fact]
