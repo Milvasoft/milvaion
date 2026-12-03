@@ -2,12 +2,17 @@
 
 ## Supported Versions
 
-The following versions of Milvaion are currently being supported with security updates:
+Security fixes are released for the API, the panel, the official worker images and the Helm chart of these versions:
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 1.0.x   | :white_check_mark: |
-| < 1.0   | :x:                |
+| Version | Supported | Until |
+| ------- | --------- | ----- |
+| 2.x     | :white_check_mark: Full support: features, bug fixes and security fixes | Latest minor only; upgrade within 2.x to get fixes |
+| 1.6.x   | :warning: Security fixes only | 2027-06-30 |
+| < 1.6   | :x:       | - |
+
+The .NET worker SDK packages, the worker template and the language SDKs follow their own version numbers; security fixes go to their latest release.
+
+When 1.6.x support ends, the [upgrade guide to v2](docs/portaldocs/40-upgrading-to-v2.md) is the way forward.
 
 ## Reporting a Vulnerability
 
@@ -31,7 +36,15 @@ Include the following information in your report:
 
 ### What to Expect
 
-You should receive a response within **96 hours** acknowledging your report. We will keep you informed about the progress towards a fix and announcement.
+| Step | Target |
+| ---- | ------ |
+| Acknowledgement of your report | within 96 hours |
+| Triage: confirmed or not, and a severity (CVSS 3.1) | within 7 days |
+| Fix released for Critical and High | within 30 days of triage |
+| Fix released for Medium | within 90 days of triage |
+| Fix released for Low and informational | in a regular release |
+
+We will keep you informed about the progress towards a fix and announcement, and agree the disclosure date with you. If a target cannot be met, we will tell you why and when to expect the fix.
 
 After the initial reply to your report, our security team will:
 
