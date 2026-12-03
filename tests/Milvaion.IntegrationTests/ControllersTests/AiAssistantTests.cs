@@ -634,6 +634,7 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
             Name = name,
             Description = "Closes the month.",
             IsActive = active,
+            ExposeAsTool = exposed,
             Definition = new WorkflowDefinition
             {
                 SchemaVersion = WorkflowDefinition.CurrentSchemaVersion,
@@ -646,9 +647,6 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
         var db = GetDbContext();
         db.Workflows.Add(workflow);
         await db.SaveChangesAsync();
-
-        if (exposed)
-            _factory.WorkflowTools.Exposed[workflow.Id] = true;
 
         return workflow;
     }

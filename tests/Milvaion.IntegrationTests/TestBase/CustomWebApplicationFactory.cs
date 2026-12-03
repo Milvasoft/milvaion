@@ -26,10 +26,6 @@ public class CustomWebApplicationFactory : WebApplicationFactory<IApiMarker>, IA
     /// </summary>
     public FakeAiClient AiClient { get; } = new();
 
-    /// <summary>
-    /// Decides which workflows are tools.
-    /// </summary>
-    public TestWorkflowToolSwitch WorkflowTools { get; } = new();
 
     private Respawner _respawner;
     private NpgsqlConnection _connection;
@@ -323,7 +319,6 @@ public class CustomWebApplicationFactory : WebApplicationFactory<IApiMarker>, IA
                                                                          .ConfigureTestServices(services =>
                                                                          {
                                                                              services.Replace(ServiceDescriptor.Singleton<IAiClient>(AiClient));
-                                                                             services.Replace(ServiceDescriptor.Singleton<Milvaion.Application.Features.Ai.WorkflowTools.IWorkflowToolSwitch>(WorkflowTools));
                                                                          });
 
     public virtual HttpClient CreateClientWithHeaders(params KeyValuePair<string, string>[] headers)
