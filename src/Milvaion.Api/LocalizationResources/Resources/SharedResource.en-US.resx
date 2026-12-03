@@ -1322,4 +1322,10 @@ Maximum file size:
   <data name="SetupTokenInvalid" xml:space="preserve">
     <value>The setup token is wrong or was already used.</value>
   </data>
+  <data name="PG.ImportManagement" xml:space="preserve">
+    <value>Import permissions</value>
+  </data>
+  <data name="Global.ImportedItem" xml:space="preserve">
+    <value>Imported item</value>
+  </data>
 </root>

@@ -1322,4 +1322,10 @@ Maksimum dosya boyutu:
   <data name="SetupTokenInvalid" xml:space="preserve">
     <value>Kurulum anahtarı yanlış veya daha önce kullanılmış.</value>
   </data>
+  <data name="PG.ImportManagement" xml:space="preserve">
+    <value>İçe aktarma yetkileri</value>
+  </data>
+  <data name="Global.ImportedItem" xml:space="preserve">
+    <value>İçe aktarılan öğe</value>
+  </data>
 </root>
