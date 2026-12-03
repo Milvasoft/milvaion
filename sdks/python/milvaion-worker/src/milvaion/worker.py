@@ -18,7 +18,7 @@ from aio_pika.abc import AbstractChannel, AbstractIncomingMessage, AbstractQueue
 from .cancellation import CancellationListener
 from .errors import AbortReason
 from .gateway import TRANSPORT_HTTP
-from .kafka import TRANSPORT_KAFKA
+from .kafka import TRANSPORT_KAFKA, TRANSPORT_RABBITMQ
 from .log_buffer import LogBuffer
 from .metrics import ResourceSampler, local_ip_address
 from .options import JobOptions, ResolvedJob, WorkerOptions, resolve_job
@@ -66,6 +66,9 @@ class Worker:
         self._state = "idle"
         self._connected = False
         self._stop_task: asyncio.Task[None] | None = None
+        self._last_forgotten_check: float | None = None
+        self._redis: Any = None
+        """Regular Redis connection for the forgotten-instance check; the listener's connection is a subscriber."""
 
     @property
     def worker_id(self) -> str:
@@ -339,9 +342,59 @@ class Worker:
         }
 
     async def _heartbeat_loop(self) -> None:
+        # The first forgotten-instance check waits one interval, so the API has processed the registration sent at startup.
+        self._last_forgotten_check = asyncio.get_running_loop().time()
+
         while True:
             await asyncio.sleep(self.options.heartbeat_interval)
             await self._send_heartbeat(False)
+
+            try:
+                await self._register_again_if_forgotten()
+            except Exception as error:  # noqa: BLE001
+                self.logger.warning("Could not register again with the scheduler: %s", error)
+
+    async def _register_again_if_forgotten(self) -> None:
+        """Registers again when the scheduler no longer knows this instance.
+
+        Over RabbitMQ a heartbeat gets no answer, and the API drops heartbeats of instances it does not know. An
+        instance is forgotten when Redis loses its data, or when the API removes it after its heartbeats stopped for a
+        while (a long broker outage); it then never came back until restarted. Both keys the API's worker store writes
+        are checked: a heartbeat recreates the instance key, but not the worker key. Kafka and http are not checked
+        (the http transport registers again on a refused lease)."""
+        if self.options.transport != TRANSPORT_RABBITMQ or not self.options.redis_url:
+            return
+
+        now = asyncio.get_running_loop().time()
+
+        if self._last_forgotten_check is not None and now - self._last_forgotten_check < max(10.0, self.options.heartbeat_interval):
+            return
+
+        self._last_forgotten_check = now
+        prefix = self.options.redis_key_prefix
+        exists = await self._worker_keys_exist([f"{prefix}workers:{self.worker_id}", f"{prefix}workers:{self.worker_id}:instances:{self.instance_id}"])
+
+        if exists is None or exists:
+            return
+
+        self.logger.warning("The scheduler does not know worker instance %s any more. Registering again.", self.instance_id)
+        await self._register()
+
+    async def _worker_keys_exist(self, keys: list[str]) -> bool | None:
+        """Whether all keys exist in Redis; None when Redis cannot be reached (the check is skipped then)."""
+        if self._listener is None:
+            return None
+
+        try:
+            if self._redis is None:
+                from redis import asyncio as aioredis
+
+                self._redis = aioredis.from_url(self.options.redis_url or "", decode_responses=True, socket_timeout=5, socket_connect_timeout=5)
+
+            return int(await self._redis.exists(*keys)) == len(keys)
+        except Exception as error:  # noqa: BLE001
+            self.logger.debug("Could not check the registration of the instance in Redis: %s", error)
+            return None
 
     async def _send_heartbeat(self, stopping: bool) -> None:
         body = json.dumps({
@@ -438,6 +491,12 @@ class Worker:
 
         if self._listener is not None:
             await self._listener.stop()
+
+        if self._redis is not None:
+            with contextlib.suppress(Exception):
+                await self._redis.aclose()
+
+            self._redis = None
 
         self._amqp.detach()
 

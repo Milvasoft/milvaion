@@ -130,7 +130,7 @@ Pass these to `Worker(...)` or `WorkerOptions(...)`:
 | `worker_id` | required | Identifies the worker application. Use the same value on every replica. |
 | `rabbitmq_url` | `amqp://guest:guest@localhost:5672/` | |
 | `queue_type` | `classic` | Must match the API's `MilvaionConfig:RabbitMQ:QueueType` |
-| `redis_url` | `redis://localhost:6379` | Redis only carries cancellation requests. `None` disables them. |
+| `redis_url` | `redis://localhost:6379` | Redis carries cancellation requests; on RabbitMQ the worker also checks there that the scheduler still knows it. `None` disables both. |
 | `redis_key_prefix` | `Milvaion:JobScheduler:` | Must match the API's `MilvaionConfig:Redis:KeyPrefix` |
 | `max_parallel_jobs` | CPU count × 2 | Capacity reported for this instance |
 | `execution_timeout` | 3600 | Default job timeout in seconds |
@@ -255,7 +255,7 @@ See [examples/http_worker.py](examples/http_worker.py).
 
 ## Reliability
 
-- **Reconnects.** If RabbitMQ goes away, the connection is restored with its queues and consumers, and the worker registers again. The Redis listener reconnects and resubscribes.
+- **Reconnects.** If RabbitMQ goes away, the connection is restored with its queues and consumers, and the worker registers again. The Redis listener reconnects and resubscribes. On RabbitMQ, if the scheduler has forgotten the instance (Redis lost its data, or the API removed the instance during a long broker outage), the worker notices within `max(10, heartbeat_interval)` seconds by checking its registration keys in Redis, and registers again.
 - **At-least-once delivery.** A message is acknowledged only after its outcome has been reported, so a crash makes the job run again. Make handlers idempotent; `ctx.occurrence_id` helps with that.
 - **Graceful shutdown.** `stop()` does the following in order:
   1. Stops taking new jobs.
