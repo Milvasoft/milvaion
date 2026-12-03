@@ -351,6 +351,40 @@ spec:
 
 ---
 
+## PostgreSQL-Only Mode Compared
+
+The PostgreSQL-only mode (`Transport:Type` and `Coordination:Type` set to `Postgres`, workers over the
+[worker gateway](37-worker-gateway.md)) needs fewer services, but moves less work per second than Redis and RabbitMQ.
+Measured on one machine with the same load in both modes:
+
+| Mode | Run | All 1000 dispatched after | All 1000 done after | Throughput | Wait in queue, p50 / p95 |
+|------|-----|---------------------------|---------------------|------------|--------------------------|
+| PostgreSQL only | 1 | 0.5 s | 23.0 s | 45 jobs/s | 12.1 s / 21.6 s |
+| PostgreSQL only | 2 | 0.1 s | 17.7 s | 57 jobs/s | 10.2 s / 17.0 s |
+| Redis + RabbitMQ | 1 | 0.2 s | 5.8 s | 187 jobs/s | 3.2 s / 5.5 s |
+| Redis + RabbitMQ | 2 | 1.0 s | 7.6 s | 154 jobs/s | 3.4 s / 6.3 s |
+
+Method:
+
+- Machine: one Windows 11 PC with 16 logical processors and Docker Desktop, shared with other work during the runs, so
+  treat the numbers as a ratio, not as a capacity.
+- Stacks: `deploy/compose/standalone.yml` and `deploy/compose/all-in-one.yml` (PostgreSQL, Redis, RabbitMQ and the API
+  only), images built from the same commit, one API instance, default settings (dispatcher polling every second, batch
+  size 1000).
+- Worker: one HTTP worker container with `Worker:MaxParallelJobs` and the job's `MaxParallelJobs` set to 64, on `Http`
+  in the first mode and on RabbitMQ in the second.
+- Load: 1000 one-time `HttpRequestSenderJob` jobs, all due at the same second, each a GET of the API's
+  `/api/v1/healthcheck/live`. Times are taken from the occurrences in the database: dispatched is the last `CreatedAt`,
+  done the last `EndTime`, both from the due time; throughput is completed jobs over first `StartTime` to last `EndTime`.
+- Every job completed once in all four runs; there were no duplicates.
+
+Dispatching is as fast in both modes. The difference is in delivery: an HTTP worker leases at most 20 jobs per request,
+and every job then costs further requests to the API (status, logs, settlement), each of which writes to PostgreSQL.
+Choose the PostgreSQL-only mode when fewer moving parts matter more than throughput, or when the load stays well below
+these numbers. More API and worker instances should raise it until the database becomes the limit; that was not measured here.
+
+---
+
 ## What's Next?
 
 * **[Monitoring](10-monitoring.md)** – Metrics and alerting
