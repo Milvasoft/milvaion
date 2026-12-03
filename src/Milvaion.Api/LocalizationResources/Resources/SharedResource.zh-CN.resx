@@ -1420,6 +1420,7 @@
   </data>
   <data name="Global.ImportedItem" xml:space="preserve">
     <value>导入的项目</value>
+  </data>
   <data name="BulkJobFilterRequired" xml:space="preserve">
     <value>请选择作业：发送 jobIds、标签、Worker ID 或 all。</value>
   </data>

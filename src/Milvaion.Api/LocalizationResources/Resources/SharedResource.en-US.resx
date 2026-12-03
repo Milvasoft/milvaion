@@ -1420,6 +1420,7 @@ Maximum file size:
   </data>
   <data name="Import.NoGeneratedFiles" xml:space="preserve">
     <value>This import generates no files.</value>
+  </data>
   <data name="BulkJobFilterRequired" xml:space="preserve">
     <value>Choose the jobs: send jobIds, a tag, a worker id, or all.</value>
   </data>

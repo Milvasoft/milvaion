@@ -1420,6 +1420,7 @@
   </data>
   <data name="Global.ImportedItem" xml:space="preserve">
     <value>インポートされた項目</value>
+  </data>
   <data name="BulkJobFilterRequired" xml:space="preserve">
     <value>対象のジョブを指定してください: jobIds、タグ、ワーカー ID、または all を送信します。</value>
   </data>
