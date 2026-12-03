@@ -350,7 +350,7 @@ async fn message_limits_the_retries_of_the_worker() {
     let mut d = delivery("FlakyJob", None, None, &settled);
     let mut body: serde_json::Value = serde_json::from_slice(&d.body).unwrap();
     body["maxWorkerRetries"] = json!(0);
-    d.body = serde_json::to_vec(&body).unwrap().into();
+    d.body = serde_json::to_vec(&body).unwrap();
 
     h.run(d).await;
 

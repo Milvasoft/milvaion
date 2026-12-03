@@ -68,10 +68,6 @@ impl LogBuffer {
         }
     }
 
-    pub fn len(&self) -> usize {
-        self.state.lock().unwrap().buffer.len()
-    }
-
     /// Sends everything buffered so far. On error the unsent batch stays buffered. A caller whose logs went out with an
     /// earlier flush sends nothing itself: jobs waiting for one request each limited the throughput of a worker.
     pub async fn flush(&self) -> Result<(), String> {
