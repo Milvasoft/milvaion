@@ -5378,6 +5378,325 @@
             Projection expression for mapping Permission entity to PermissionListDto.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Dtos.ProjectDtos.ProjectDto">
+            <summary>
+            A project as the projects page lists it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectDto.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectDto.Slug">
+            <summary>Lowercase identifier used in the <c>X-Milvaion-Project</c> header. Never changes.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectDto.Name">
+            <summary>Display name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectDto.Description">
+            <summary>Description.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectDto.Color">
+            <summary>Color of its badge, as <c>#rrggbb</c>, or null.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectDto.IsDefault">
+            <summary>True for the Default project.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectDto.ArchivedAt">
+            <summary>When it was archived, or null.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectDto.CreationDate">
+            <summary>When it was created.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectDto.MemberCount">
+            <summary>Members with a membership in it.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectDto.Usage">
+            <summary>What it holds. Null when not asked for.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.ProjectDtos.ProjectUsageDto">
+            <summary>
+            What a project holds.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectUsageDto.Jobs">
+            <summary>Jobs.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectUsageDto.Workflows">
+            <summary>Workflows.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectUsageDto.Occurrences">
+            <summary>Executions of jobs.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectUsageDto.WorkflowRuns">
+            <summary>Runs of workflows.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectUsageDto.Secrets">
+            <summary>Secrets.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectUsageDto.ApiKeys">
+            <summary>API keys, revoked ones included.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectUsageDto.Other">
+            <summary>AI connections, connector connections, imported connectors, calendars, budgets and channels.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectUsageDto.IsEmpty">
+            <summary>True when the project holds nothing that deleting it would lose.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.ProjectDtos.MyProjectsDto">
+            <summary>
+            The projects the signed-in caller can work in, for the project switcher.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.MyProjectsDto.Enabled">
+            <summary>True when projects are on. While they are off every request runs in the Default project.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.MyProjectsDto.Source">
+            <summary>What decided <see cref="P:Milvaion.Application.Dtos.ProjectDtos.MyProjectsDto.Enabled"/>: Default, Settings or Configuration.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.MyProjectsDto.CurrentSlug">
+            <summary>Slug of the project this request ran in.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.MyProjectsDto.IsSuperAdmin">
+            <summary>True when the caller is a super admin, who sees every project.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.MyProjectsDto.Projects">
+            <summary>The projects, Default first.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.ProjectDtos.MyProjectDto">
+            <summary>
+            A project the caller can work in, with what the caller may do there.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.MyProjectDto.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.MyProjectDto.Slug">
+            <summary>Slug.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.MyProjectDto.Name">
+            <summary>Name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.MyProjectDto.Color">
+            <summary>Color, or null.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.MyProjectDto.IsDefault">
+            <summary>True for the Default project.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.MyProjectDto.IsArchived">
+            <summary>True when the project is archived and read-only.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.MyProjectDto.Role">
+            <summary>Name of the caller's project role there, or null (Default project through global roles, or super admin).</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.MyProjectDto.Permissions">
+            <summary>The permissions the caller holds while working in this project: instance permissions and the project's.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.ProjectDtos.ProjectMemberDto">
+            <summary>
+            A member of a project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMemberDto.UserId">
+            <summary>Id of the user.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMemberDto.UserName">
+            <summary>User name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMemberDto.FullName">
+            <summary>Full name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMemberDto.Email">
+            <summary>E-mail.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMemberDto.RoleId">
+            <summary>Id of the project role.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMemberDto.RoleName">
+            <summary>Name of the project role.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMemberDto.Source">
+            <summary>Where the membership comes from. Local ones are managed here; the others are replaced at every sign-in.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.ProjectDtos.ProjectRoleOptionDto">
+            <summary>
+            A project role that can be given to members.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectRoleOptionDto.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectRoleOptionDto.Name">
+            <summary>Name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectRoleOptionDto.PermissionCount">
+            <summary>How many permissions it holds.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.ProjectDtos.ProjectUserOptionDto">
+            <summary>
+            A user that can be added to a project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectUserOptionDto.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectUserOptionDto.UserName">
+            <summary>User name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectUserOptionDto.FullName">
+            <summary>Full name.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveResourceKind">
+            <summary>
+            Kinds of resources a move looks at.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveResourceKind.Job">
+            <summary>A job.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveResourceKind.Workflow">
+            <summary>A workflow.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveResourceKind.Secret">
+            <summary>A project secret, referenced as <c>{{secret:name}}</c>.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveResourceKind.AiConnection">
+            <summary>An AI connection, referenced by name.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveResourceKind.ConnectorConnection">
+            <summary>A connector connection, referenced by name.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveResourceKind.Connector">
+            <summary>An imported connector, referenced by its key.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveResourceKind.Calendar">
+            <summary>An exclusion calendar.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveResourceKind.NotificationChannel">
+            <summary>A notification channel of an Approval step.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveDependencyStatus">
+            <summary>
+            What happens to a resource that moved jobs or workflows refer to by name.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveDependencyStatus.InTarget">
+            <summary>The target project has one of the same name, which the moved resources use from then on.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveDependencyStatus.Copy">
+            <summary>It is copied into the target project. The source keeps its own.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveDependencyStatus.Missing">
+            <summary>The target has none and it is not copied: the move is refused.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveDependencyStatus.Global">
+            <summary>It is instance-wide (a global channel or a built-in connector) and works in every project.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest">
+            <summary>
+            Which jobs and workflows to move, from where and to where.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest.SourceProjectId">
+            <summary>Project the resources are in.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest.TargetProjectId">
+            <summary>Project to move them to.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest.JobIds">
+            <summary>Jobs to move, with their executions, logs and failures.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest.WorkflowIds">
+            <summary>Workflows to move, with their runs and triggers. The jobs and workflows they use move with them.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest.CopyMissingDependencies">
+            <summary>
+            Copy the secrets, AI connections, connector connections and calendars the target lacks. Without it, a missing
+            one refuses the move.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto">
+            <summary>
+            What a move would do, or did.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto.SourceProjectId">
+            <summary>Source project.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto.TargetProjectId">
+            <summary>Target project.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto.Jobs">
+            <summary>Jobs that move: the chosen ones and the ones the moved workflows use.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto.Workflows">
+            <summary>Workflows that move: the chosen ones and the ones they run as sub-workflows.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto.Dependencies">
+            <summary>What the moved resources refer to by name, and what happens to each.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto.Blockers">
+            <summary>Why the move cannot be done. Empty when it can.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto.Warnings">
+            <summary>Things to know that do not stop the move.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto.Occurrences">
+            <summary>Executions of the moved jobs, which move with them.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto.WorkflowRuns">
+            <summary>Runs of the moved workflows, which move with them.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto.CanMove">
+            <summary>True when nothing blocks the move.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto.Moved">
+            <summary>True once the move was carried out.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveItemDto">
+            <summary>
+            A job or workflow in a move.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveItemDto.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveItemDto.Name">
+            <summary>Name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveItemDto.Reason">
+            <summary>Why it moves: null when it was chosen, otherwise what pulls it in.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveDependencyDto">
+            <summary>
+            A resource the moved ones refer to by name.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveDependencyDto.Kind">
+            <summary>Kind.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveDependencyDto.Name">
+            <summary>Name (the key of a connector).</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveDependencyDto.Status">
+            <summary>What happens to it.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveDependencyDto.UsedBy">
+            <summary>The moved resources that use it.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveProblemDto">
+            <summary>
+            Something that stops a move.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveProblemDto.Kind">
+            <summary>Kind of the resource it is about.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveProblemDto.Name">
+            <summary>Name of the resource it is about.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveProblemDto.Message">
+            <summary>What is wrong and what to do about it.</summary>
+        </member>
         <member name="T:Milvaion.Application.Dtos.RoleDtos.RoleDetailDto">
             <summary>
             Data transfer object for role details.
@@ -12063,7 +12382,10 @@
             <summary>Trims the mappings for storage.</summary>
         </member>
         <member name="M:Milvaion.Application.Features.IdentityProviders.IdentityProviderRules.FindUnknownLocalRoleAsync(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},System.Collections.Generic.List{Milvaion.Domain.JsonModels.IdentityProviderRoleMapping},System.Threading.CancellationToken)">
-            <summary>Returns the first mapped role that is not an existing local role, or null.</summary>
+            <summary>
+            Returns the first mapped role that does not exist with the right scope, or null: roles a mapping grants directly
+            must be local instance roles, roles of project memberships must be project roles.
+            </summary>
         </member>
         <member name="M:Milvaion.Application.Features.IdentityProviders.IdentityProviderRules.LocalIssuer(Milvasoft.Identity.Concrete.Options.MilvaIdentityOptions)">
             <summary>The issuer of Milvaion's own tokens. Null unless configured.</summary>
@@ -12953,6 +13275,671 @@
         </member>
         <member name="M:Milvaion.Application.Features.Permissions.GetPermissionList.GetPermissionListQueryValidator.#ctor">
             <inheritdoc cref="T:Milvaion.Application.Features.Permissions.GetPermissionList.GetPermissionListQueryValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.Moving.PlanProjectMoveQuery">
+            <summary>
+            Works out what moving jobs and workflows to another project takes and what stops it, without changing anything.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.Moving.MoveProjectResourcesCommand">
+            <summary>
+            Moves jobs and workflows to another project with their history, when nothing stops it.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.Moving.PlanProjectMoveQueryHandler">
+            <summary>
+            Handles the plan.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.Moving.PlanProjectMoveQueryHandler.#ctor(Milvaion.Application.Interfaces.IProjectAdministration)">
+            <summary>
+            Handles the plan.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.Moving.PlanProjectMoveQueryHandler.Handle(Milvaion.Application.Features.Projects.Moving.PlanProjectMoveQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.Moving.MoveProjectResourcesCommandHandler">
+            <summary>
+            Handles the move. A move that something stops changes nothing and answers with the plan and its blockers.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.Moving.MoveProjectResourcesCommandHandler.#ctor(Milvaion.Application.Interfaces.IProjectAdministration)">
+            <summary>
+            Handles the move. A move that something stops changes nothing and answers with the plan and its blockers.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.Moving.MoveProjectResourcesCommandHandler.Handle(Milvaion.Application.Features.Projects.Moving.MoveProjectResourcesCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.Moving.ProjectMoveJob">
+            <summary>
+            A job as the planner sees it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMoveJob.#ctor(System.Guid,System.String,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.Guid},System.Int32,System.Int64)">
+            <summary>
+            A job as the planner sees it.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.Moving.ProjectMoveWorkflow">
+            <summary>
+            A workflow as the planner sees it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMoveWorkflow.#ctor(System.Guid,System.String,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Int32,System.Int64)">
+            <summary>
+            A workflow as the planner sees it.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.Moving.ProjectMoveConnection">
+            <summary>
+            A connector connection as the planner sees it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMoveConnection.#ctor(System.String,System.String,System.Collections.Generic.IReadOnlyCollection{System.String})">
+            <summary>
+            A connector connection as the planner sees it.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot">
+            <summary>
+            Everything the planner needs to know about the two projects, loaded in one go.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.SourceName">
+            <summary>Name of the source, or null when it does not exist.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.TargetName">
+            <summary>Name of the target, or null when it does not exist.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.SourceArchived">
+            <summary>True when the source is archived.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.TargetArchived">
+            <summary>True when the target is archived.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.SourceJobs">
+            <summary>Every job of the source.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.SourceWorkflows">
+            <summary>Every workflow of the source.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.SourceSecrets">
+            <summary>Secret names of the source.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.TargetSecrets">
+            <summary>Secret names of the target.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.SourceAiConnections">
+            <summary>AI connections of the source: name and the secret that holds the key.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.TargetAiConnections">
+            <summary>AI connection names of the target.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.SourceConnections">
+            <summary>Connector connections of the source by name.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.TargetConnections">
+            <summary>Connector connection names of the target.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.SourceConnectorKeys">
+            <summary>Keys of the connectors imported into the source.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.TargetConnectorKeys">
+            <summary>Keys of the connectors imported into the target.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.SourceCalendars">
+            <summary>Calendars of the source by id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.TargetCalendars">
+            <summary>Calendar names of the target.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.TargetChannels">
+            <summary>Names of the notification channels usable in the target: its own and the global ones.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner">
+            <summary>
+            Works out what moving jobs and workflows to another project takes, and what stops it. Pure, so it can be tested
+            without a database; the caller loads a <see cref="T:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot"/> and carries the plan out.
+            </summary>
+            <remarks>
+            <list type="bullet">
+            <item>A workflow takes the jobs its steps run and the workflows it runs (SubWorkflow, ForEach, Agent tools) along,
+            recursively, in its published definition and its draft.</item>
+            <item>A job or workflow that moves must not be used by a workflow that stays: that workflow would point at nothing.</item>
+            <item>Secrets, AI connections, connector connections, imported connectors and calendars are referred to by name.
+            The target must have one of the same name, or it is copied when asked for. A notification channel cannot be copied.</item>
+            <item>A job with a queued or running execution, or a workflow with an active run, cannot move.</item>
+            </list>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner.Plan(Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest,Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot)">
+            <summary>
+            The plan for <paramref name="request"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner.References(Milvaion.Application.Features.Projects.Moving.ProjectMoveWorkflow)">
+            <summary>
+            The jobs and workflows a workflow runs, in its published definition and its draft.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.ProjectCaller">
+            <summary>
+            The caller of a projects request: who it is, whether it is a super admin, and what it may do with the members of a
+            project. The permissions in the principal are the ones of the request's project (see the claims transformation).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.ProjectCaller.#ctor(Microsoft.AspNetCore.Http.IHttpContextAccessor,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.IProjectDirectory)">
+            <summary>
+            The caller of a projects request: who it is, whether it is a super admin, and what it may do with the members of a
+            project. The permissions in the principal are the ones of the request's project (see the claims transformation).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.ProjectCaller.IsSuperAdmin">
+            <summary>
+            True for a super admin.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.ProjectCaller.RequestProjectId">
+            <summary>
+            The project the request runs in, or null when it has none.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.ProjectCaller.Has(System.String)">
+            <summary>
+            True when the caller holds <paramref name="permission"/> in the request's project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.ProjectCaller.Permissions">
+            <summary>
+            The caller's permissions in the request's project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.ProjectCaller.GetUserIdAsync(System.Threading.CancellationToken)">
+            <summary>
+            The caller's user id, or null for an api key.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.ProjectCaller.CanListMembers(System.Int32)">
+            <summary>
+            True when the caller may see the members of <paramref name="projectId"/>: with the instance permission for every
+            project, or with the member permission of that project while working in it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.ProjectCaller.CanManageMembers(System.Int32)">
+            <summary>
+            True when the caller may change the members of <paramref name="projectId"/>.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.CreateProjectCommand">
+            <summary>
+            Creates a project. A caller who is not a super admin becomes its owner.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.CreateProjectCommand.Name">
+            <summary>Display name, unique.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.CreateProjectCommand.Slug">
+            <summary>Lowercase identifier, unique and never changed. Used in the <c>X-Milvaion-Project</c> header.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.CreateProjectCommand.Description">
+            <summary>Description.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.CreateProjectCommand.Color">
+            <summary>Badge color as <c>#rrggbb</c>.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.UpdateProjectCommand">
+            <summary>
+            Changes the name, description and color of a project. The slug never changes.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.UpdateProjectCommand.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.UpdateProjectCommand.Name">
+            <summary>Display name, unique.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.UpdateProjectCommand.Description">
+            <summary>Description.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.UpdateProjectCommand.Color">
+            <summary>Badge color as <c>#rrggbb</c>.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.ArchiveProjectCommand">
+            <summary>
+            Archives a project: it becomes read-only and its schedules pause. The Default project cannot be archived.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.ArchiveProjectCommand.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.RestoreProjectCommand">
+            <summary>
+            Restores an archived project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.RestoreProjectCommand.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.DeleteProjectCommand">
+            <summary>
+            Deletes a project. An empty project goes at once. One that holds data must be archived first, and the request must
+            repeat its slug in <see cref="P:Milvaion.Application.Features.Projects.DeleteProjectCommand.ConfirmSlug"/>; everything it holds is deleted with it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.DeleteProjectCommand.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.DeleteProjectCommand.ConfirmSlug">
+            <summary>The project's slug, typed by the person deleting it. Required when it holds data.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.SetProjectsEnabledCommand">
+            <summary>
+            Turns projects on or off at runtime. Refused while <c>MilvaionConfig:Projects:Enabled</c> is set.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.SetProjectsEnabledCommand.Enabled">
+            <summary>On or off.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.CreateProjectCommandValidator">
+            <summary>
+            Project creation validations.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.CreateProjectCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Projects.CreateProjectCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.UpdateProjectCommandValidator">
+            <summary>
+            Project update validations.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.UpdateProjectCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Projects.UpdateProjectCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.CreateProjectCommandHandler">
+            <summary>
+            Handles project creation.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.CreateProjectCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Project},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectMembership},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},Milvaion.Application.Features.Projects.ProjectCaller,Milvaion.Application.Interfaces.IProjectDirectory,Milvaion.Application.Interfaces.IProjectsFeature)">
+            <summary>
+            Handles project creation.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.CreateProjectCommandHandler.Handle(Milvaion.Application.Features.Projects.CreateProjectCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.UpdateProjectCommandHandler">
+            <summary>
+            Handles project updates.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.UpdateProjectCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Project},Milvaion.Application.Interfaces.IProjectDirectory)">
+            <summary>
+            Handles project updates.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.UpdateProjectCommandHandler.Handle(Milvaion.Application.Features.Projects.UpdateProjectCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.ArchiveProjectCommandHandler">
+            <summary>
+            Handles archiving.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.ArchiveProjectCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Project},Milvaion.Application.Interfaces.IProjectDirectory)">
+            <summary>
+            Handles archiving.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.ArchiveProjectCommandHandler.Handle(Milvaion.Application.Features.Projects.ArchiveProjectCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.RestoreProjectCommandHandler">
+            <summary>
+            Handles restoring.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.RestoreProjectCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Project},Milvaion.Application.Interfaces.IProjectDirectory)">
+            <summary>
+            Handles restoring.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.RestoreProjectCommandHandler.Handle(Milvaion.Application.Features.Projects.RestoreProjectCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.DeleteProjectCommandHandler">
+            <summary>
+            Handles deletion. Nothing is lost by accident: a project that holds data must be archived first and its slug typed.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.DeleteProjectCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Project},Milvaion.Application.Interfaces.IProjectAdministration,Milvaion.Application.Interfaces.IProjectDirectory,Milvaion.Application.Interfaces.IProjectsFeature)">
+            <summary>
+            Handles deletion. Nothing is lost by accident: a project that holds data must be archived first and its slug typed.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.DeleteProjectCommandHandler.Handle(Milvaion.Application.Features.Projects.DeleteProjectCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.SetProjectsEnabledCommandHandler">
+            <summary>
+            Handles the runtime switch.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.SetProjectsEnabledCommandHandler.#ctor(Milvaion.Application.Interfaces.IProjectsFeature)">
+            <summary>
+            Handles the runtime switch.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.SetProjectsEnabledCommandHandler.Handle(Milvaion.Application.Features.Projects.SetProjectsEnabledCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.GetProjectMembersQuery">
+            <summary>
+            The members of a project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.GetProjectMembersQuery.ProjectId">
+            <summary>Project.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.GetProjectRoleOptionsQuery">
+            <summary>
+            The project roles that can be given to members.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.GetProjectUserOptionsQuery">
+            <summary>
+            Users matching a search, for adding members. At most 20.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.GetProjectUserOptionsQuery.ProjectId">
+            <summary>Project the users are for.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.GetProjectUserOptionsQuery.Search">
+            <summary>Part of the user name, name or e-mail.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.SaveProjectMemberCommand">
+            <summary>
+            Adds a user to a project with a project role, or changes the role of a member.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.SaveProjectMemberCommand.ProjectId">
+            <summary>Project.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.SaveProjectMemberCommand.UserId">
+            <summary>User.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.SaveProjectMemberCommand.RoleId">
+            <summary>A role with the Project scope.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.RemoveProjectMemberCommand">
+            <summary>
+            Removes a member from a project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.RemoveProjectMemberCommand.ProjectId">
+            <summary>Project.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.RemoveProjectMemberCommand.UserId">
+            <summary>User.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.GetProjectMembersQueryHandler">
+            <summary>
+            Handles the member list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.GetProjectMembersQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Milvaion.Application.Features.Projects.ProjectCaller,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Handles the member list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.GetProjectMembersQueryHandler.Handle(Milvaion.Application.Features.Projects.GetProjectMembersQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.GetProjectRoleOptionsQueryHandler">
+            <summary>
+            Handles the role options.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.GetProjectRoleOptionsQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor)">
+            <summary>
+            Handles the role options.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.GetProjectRoleOptionsQueryHandler.Handle(Milvaion.Application.Features.Projects.GetProjectRoleOptionsQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.GetProjectUserOptionsQueryHandler">
+            <summary>
+            Handles the user options.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.GetProjectUserOptionsQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Milvaion.Application.Features.Projects.ProjectCaller,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Handles the user options.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.GetProjectUserOptionsQueryHandler.Handle(Milvaion.Application.Features.Projects.GetProjectUserOptionsQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.SaveProjectMemberCommandHandler">
+            <summary>
+            Handles adding a member or changing a member's role.
+            </summary>
+            <remarks>
+            Only project roles can be given, and only roles whose permissions the caller holds where the request runs, so a
+            project owner cannot hand out more than they have. Memberships that come from single sign-on are replaced at every
+            sign-in, so they are changed at the identity provider instead.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.SaveProjectMemberCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectMembership},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Project},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvaion.Application.Interfaces.IPrivilegeGuard,Milvaion.Application.Interfaces.IProjectDirectory,Milvaion.Application.Features.Projects.ProjectCaller,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Handles adding a member or changing a member's role.
+            </summary>
+            <remarks>
+            Only project roles can be given, and only roles whose permissions the caller holds where the request runs, so a
+            project owner cannot hand out more than they have. Memberships that come from single sign-on are replaced at every
+            sign-in, so they are changed at the identity provider instead.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.SaveProjectMemberCommandHandler.Handle(Milvaion.Application.Features.Projects.SaveProjectMemberCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.RemoveProjectMemberCommandHandler">
+            <summary>
+            Handles removing a member.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.RemoveProjectMemberCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectMembership},Milvaion.Application.Interfaces.IPrivilegeGuard,Milvaion.Application.Interfaces.IProjectDirectory,Milvaion.Application.Features.Projects.ProjectCaller,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Handles removing a member.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.RemoveProjectMemberCommandHandler.Handle(Milvaion.Application.Features.Projects.RemoveProjectMemberCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.GetProjectListQuery">
+            <summary>
+            Lists every project, for the projects page.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.GetProjectListQuery.IncludeUsage">
+            <summary>Also count what each project holds (jobs, workflows, secrets, keys). Executions and runs are not counted here.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.GetProjectDetailQuery">
+            <summary>
+            One project with what it holds, executions and runs included.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.GetProjectDetailQuery.Id">
+            <summary>Id.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.GetMyProjectsQuery">
+            <summary>
+            The projects the caller can work in, with the caller's permissions in each. Needs no permission.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.GetProjectListQueryHandler">
+            <summary>
+            Handles the project list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.GetProjectListQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Milvaion.Application.Interfaces.IProjectAdministration)">
+            <summary>
+            Handles the project list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.GetProjectListQueryHandler.Handle(Milvaion.Application.Features.Projects.GetProjectListQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.GetProjectDetailQueryHandler">
+            <summary>
+            Handles the project detail.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.GetProjectDetailQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Milvaion.Application.Interfaces.IProjectAdministration)">
+            <summary>
+            Handles the project detail.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.GetProjectDetailQueryHandler.Handle(Milvaion.Application.Features.Projects.GetProjectDetailQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.GetMyProjectsQueryHandler">
+            <summary>
+            Handles the caller's projects.
+            </summary>
+            <remarks>
+            The permissions in each project follow the request resolution: super admins hold everything everywhere; in the
+            Default project a user holds the permissions of their roles and of a Default membership; in any other project the
+            instance permissions of their roles and the permissions of the membership's project role.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.GetMyProjectsQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Milvaion.Application.Interfaces.IProjectsFeature,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Features.Projects.ProjectCaller)">
+            <summary>
+            Handles the caller's projects.
+            </summary>
+            <remarks>
+            The permissions in each project follow the request resolution: super admins hold everything everywhere; in the
+            Default project a user holds the permissions of their roles and of a Default membership; in any other project the
+            instance permissions of their roles and the permissions of the membership's project role.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.GetMyProjectsQueryHandler.Handle(Milvaion.Application.Features.Projects.GetMyProjectsQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.ProjectReads">
+            <summary>
+            Project reads shared by the list and the detail.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.ProjectRoleSeeds">
+            <summary>
+            The project roles every installation starts with. Created once at startup when no role of that name exists (a
+            deleted one included), so an admin can change or remove them for good.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Projects.ProjectRoleSeeds.OwnerRoleName">
+            <summary>Every project permission.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Projects.ProjectRoleSeeds.EditorRoleName">
+            <summary>Works with jobs, workflows and their configuration; does not manage members, API keys, channels or budgets.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Projects.ProjectRoleSeeds.ViewerRoleName">
+            <summary>Reads only.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.ProjectRoleSeeds.Roles">
+            <summary>
+            The seeded roles and whether each permission (group and name) belongs to it. Only project permissions are offered.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Projects.ProjectRules">
+            <summary>
+            Shape of project names, slugs and colors.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Projects.ProjectRules.MaxNameLength">
+            <summary>Longest name.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Projects.ProjectRules.MaxDescriptionLength">
+            <summary>Longest description.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Projects.ProjectRules.ReservedSlugs">
+            <summary>
+            Slugs that cannot be taken: <c>all</c> is kept for an all-projects view, the others for routes.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.ProjectRules.SlugPattern">
+            <remarks>
+            Pattern:<br/>
+            <code>^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match a character in the set [0-9a-z].<br/>
+            ○ Match a character in the set [\-0-9a-z] greedily at most 38 times.<br/>
+            ○ Match a character in the set [0-9a-z].<br/>
+            ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.ProjectRules.ColorPattern">
+            <remarks>
+            Pattern:<br/>
+            <code>^#[0-9a-fA-F]{6}$</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match '#'.<br/>
+            ○ Match a hexadecimal digit exactly 6 times.<br/>
+            ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.ProjectRules.CheckSlug(System.String)">
+            <summary>
+            Why <paramref name="slug"/> cannot be used, or null.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.ProjectRules.SuggestSlug(System.String)">
+            <summary>
+            A slug made from a name, for the form to suggest.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.ProjectRules.NormalizeColor(System.String)">
+            <summary>
+            The color in lower case, or null when none was given.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.ProjectRules.NonSlugCharacters">
+            <remarks>
+            Pattern:<br/>
+            <code>[^a-z0-9]+</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match a character in the set [^0-9a-z] atomically at least once.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.ProjectRules.Dashes">
+            <remarks>
+            Pattern:<br/>
+            <code>-{2,}</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match '-' atomically at least twice.<br/>
+            </code>
+            </remarks>
         </member>
         <member name="T:Milvaion.Application.Features.Roles.CreateRole.CreateRoleCommand">
             <summary>
@@ -18182,6 +19169,11 @@
         <member name="P:Milvaion.Application.Interfaces.ExternalIdentityDescriptor.LocalRoleNames">
             <summary>Existing local role names granted through an explicit mapping. These are never created.</summary>
         </member>
+        <member name="P:Milvaion.Application.Interfaces.ExternalIdentityDescriptor.ProjectGrants">
+            <summary>
+            Project memberships the provider's mappings grant. They replace the user's memberships from this provider at sign-in.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Interfaces.IHasActiviyLogDecision">
             <summary>
             Indicates that the implementing class has a decision on whether to log the activity or not. Classes implementing this interface can control the logging behavior of their activities by setting the <see cref="P:Milvaion.Application.Interfaces.IHasActiviyLogDecision.ShouldLogActivity"/> property.
@@ -18754,6 +19746,33 @@
             The super admin permission can never be put on a key, whoever asks.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Interfaces.IProjectAdministration">
+            <summary>
+            Work on projects that spans every table of a project: counting what it holds, deleting it with its data, and moving
+            jobs and workflows between projects. Runs across projects, so callers check permissions first.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IProjectAdministration.GetUsageAsync(System.Collections.Generic.IReadOnlyCollection{System.Int32},System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            What each project holds. <paramref name="countHistory"/> also counts executions and runs, which costs more on
+            large installations.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IProjectAdministration.LoadMoveSnapshotAsync(System.Int32,System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Loads what <see cref="T:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner"/> needs to plan a move between the two projects.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IProjectAdministration.MoveAsync(Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest,System.Threading.CancellationToken)">
+            <summary>
+            Plans the move again and carries it out in one transaction when nothing blocks it. Returns the plan either way.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IProjectAdministration.DeleteProjectAsync(System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Deletes the project and everything it holds. Its memberships go with it; activity log entries stay without a project.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Interfaces.ProjectScopeKind">
             <summary>
             The state of the current project context.
@@ -18877,6 +19896,67 @@
         <member name="M:Milvaion.Application.Interfaces.IProjectDirectory.InvalidateUser(System.Int32)">
             <summary>
             Forgets cached memberships of a user, after a membership or role change.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IProjectDirectory.InvalidateProject(System.Int32,System.String)">
+            <summary>
+            Forgets the cached lookups of a project, after it was created, renamed, archived, restored or deleted. Other API
+            instances see the change when their cache expires.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.ProjectsSwitchSource">
+            <summary>
+            Where the projects switch takes its value from.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.ProjectsSwitchSource.Default">
+            <summary>
+            Nothing set it: projects are off.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.ProjectsSwitchSource.Settings">
+            <summary>
+            The switch in Settings, changed at runtime by a super admin.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.ProjectsSwitchSource.Configuration">
+            <summary>
+            <c>MilvaionConfig:Projects:Enabled</c> in the configuration. It wins over the switch in Settings.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.IProjectsFeature">
+            <summary>
+            Whether projects are on. Read on every request, so it answers from memory.
+            </summary>
+            <remarks>
+            <c>MilvaionConfig:Projects:Enabled</c>, when it is set, wins. Otherwise the switch in Settings decides; it is stored
+            in the settings row and every API instance picks up a change at once.
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.IProjectsFeature.Enabled">
+            <summary>
+            True when projects are on.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.IProjectsFeature.Source">
+            <summary>
+            What decided <see cref="P:Milvaion.Application.Interfaces.IProjectsFeature.Enabled"/>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.IProjectsFeature.OnlyDefaultProjectExists">
+            <summary>
+            True when only the Default project exists, so while projects are off every row belongs to it and the project
+            filter can be left out. False when other projects exist or it is not known yet: their rows must stay hidden.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IProjectsFeature.SetEnabledAsync(System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Turns the switch in Settings on or off.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IProjectsFeature.InvalidateProjectCount">
+            <summary>
+            Forgets the cached project count after a project was created or deleted.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Interfaces.IQueueDepthMonitor">
@@ -20744,6 +21824,18 @@
             as provider roles with an empty permission set.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.OidcOptions.ProjectMappings">
+            <summary>
+            Grants from a provider role to project memberships, comma-separated <c>project-slug:Project Role</c> entries, for
+            example <c>payments-devs = payments:Project Editor</c>. <c>*</c> as the slug means every project. Memberships made
+            this way are replaced at every sign-in.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Models.Options.OidcOptions.ResolveProjects(System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            The project memberships the asserted roles grant through <see cref="P:Milvaion.Application.Utils.Models.Options.OidcOptions.ProjectMappings"/>.
+            </summary>
+        </member>
         <member name="M:Milvaion.Application.Utils.Models.Options.OidcOptions.GetValidIssuers">
             <summary>
             The issuer values in <see cref="P:Milvaion.Application.Utils.Models.Options.OidcOptions.ValidIssuers"/>.
@@ -20797,9 +21889,19 @@
             Explicit grants from a directory group to existing local roles (comma-separated), as in <see cref="P:Milvaion.Application.Utils.Models.Options.OidcOptions.RoleMappings"/>.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.LdapOptions.ProjectMappings">
+            <summary>
+            Grants from a directory group to project memberships, as in <see cref="P:Milvaion.Application.Utils.Models.Options.OidcOptions.ProjectMappings"/>.
+            </summary>
+        </member>
         <member name="M:Milvaion.Application.Utils.Models.Options.LdapOptions.ResolveRoles(System.Collections.Generic.IEnumerable{System.String})">
             <summary>
             Splits the user's groups into roles to mirror and local roles granted by <see cref="P:Milvaion.Application.Utils.Models.Options.LdapOptions.RoleMappings"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Models.Options.LdapOptions.ResolveProjects(System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            The project memberships the user's groups grant through <see cref="P:Milvaion.Application.Utils.Models.Options.LdapOptions.ProjectMappings"/>.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.BackgroundServiceOptions">
@@ -21241,10 +22343,14 @@
         </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.ProjectsOptions.Enabled">
             <summary>
-            When false (the default) every request runs in the Default project, the project header is ignored and
-            permissions come from roles exactly as before projects existed. When true the API resolves the project of each
-            request and evaluates project permissions per project.
+            When false every request runs in the Default project, the project header is ignored and permissions come from
+            roles exactly as before projects existed. When true the API resolves the project of each request and evaluates
+            project permissions per project.
             </summary>
+            <remarks>
+            Optional. When set it wins over the switch in Settings, which then shows it read-only. When not set (the default)
+            the switch in Settings decides, and it is off until a super admin turns it on. See <c>IProjectsFeature</c>.
+            </remarks>
         </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.ProjectsOptions.RequireExplicitProject">
             <summary>
@@ -21445,20 +22551,54 @@
             Default lock TTL in seconds (10 minutes).
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Utils.Models.Options.ProjectGrant">
+            <summary>
+            A project membership an identity provider grants: a project role in a project, or in every project (<c>*</c>).
+            </summary>
+            <param name="Project">Slug of the project, or <see cref="F:Milvaion.Application.Utils.Models.Options.ProjectGrant.AllProjects"/>.</param>
+            <param name="Role">Name of the project role.</param>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Models.Options.ProjectGrant.#ctor(System.String,System.String)">
+            <summary>
+            A project membership an identity provider grants: a project role in a project, or in every project (<c>*</c>).
+            </summary>
+            <param name="Project">Slug of the project, or <see cref="F:Milvaion.Application.Utils.Models.Options.ProjectGrant.AllProjects"/>.</param>
+            <param name="Role">Name of the project role.</param>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.ProjectGrant.Project">
+            <summary>Slug of the project, or <see cref="F:Milvaion.Application.Utils.Models.Options.ProjectGrant.AllProjects"/>.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.ProjectGrant.Role">
+            <summary>Name of the project role.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Models.Options.ProjectGrant.AllProjects">
+            <summary>
+            The slug that stands for every project.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.RoleMappingResolver">
             <summary>
             Splits the roles an identity provider asserted into roles to mirror and local roles granted by explicit mappings.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Utils.Models.Options.RoleMappingResolver.Resolve(System.String,System.Collections.Generic.Dictionary{System.String,System.String},System.Collections.Generic.IEnumerable{System.String})">
+        <member name="M:Milvaion.Application.Utils.Models.Options.RoleMappingResolver.Resolve(System.String,System.Collections.Generic.Dictionary{System.String,System.String},System.Collections.Generic.IEnumerable{System.String},System.Collections.Generic.Dictionary{System.String,System.String})">
             <summary>
             Keys are matched case-insensitively because environment variable names may be upper-cased by the deployment.
+            A role that is mapped to local roles or to projects is not mirrored.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Models.Options.RoleMappingResolver.ResolveProjects(System.String,System.Collections.Generic.Dictionary{System.String,System.String},System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            The project memberships the asserted roles grant. Entries are <c>slug:Role Name</c>; one without a colon is ignored.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Utils.Models.Options.RoleMappingResolver.ToDictionary(System.Collections.Generic.IEnumerable{Milvaion.Domain.JsonModels.IdentityProviderRoleMapping})">
             <summary>The form the configuration files use.</summary>
         </member>
-        <member name="M:Milvaion.Application.Utils.Models.Options.RoleMappingResolver.ToList(System.Collections.Generic.Dictionary{System.String,System.String})">
+        <member name="M:Milvaion.Application.Utils.Models.Options.RoleMappingResolver.ToProjectDictionary(System.Collections.Generic.IEnumerable{Milvaion.Domain.JsonModels.IdentityProviderRoleMapping})">
+            <summary>The project part in the form the configuration files use.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Models.Options.RoleMappingResolver.ToList(System.Collections.Generic.Dictionary{System.String,System.String},System.Collections.Generic.Dictionary{System.String,System.String})">
             <summary>The form the panel edits.</summary>
         </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.SecretsOptions">
@@ -23966,258 +25106,386 @@
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_13">
+        <member name="T:System.Text.RegularExpressions.Generated.SlugPattern_13">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the SlugPattern method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.SlugPattern_13.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.SlugPattern_13.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.SlugPattern_13.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.SlugPattern_13.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.SlugPattern_13.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.SlugPattern_13.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.SlugPattern_13.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.SlugPattern_13.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.ColorPattern_14">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the ColorPattern method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.ColorPattern_14.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ColorPattern_14.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.ColorPattern_14.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ColorPattern_14.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.ColorPattern_14.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ColorPattern_14.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ColorPattern_14.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ColorPattern_14.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.NonSlugCharacters_15">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the NonSlugCharacters method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.NonSlugCharacters_15.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NonSlugCharacters_15.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.NonSlugCharacters_15.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NonSlugCharacters_15.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.NonSlugCharacters_15.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NonSlugCharacters_15.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NonSlugCharacters_15.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NonSlugCharacters_15.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.Dashes_16">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the Dashes method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Dashes_16.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Dashes_16.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.Dashes_16.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Dashes_16.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.Dashes_16.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Dashes_16.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Dashes_16.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Dashes_16.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_17">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the NamePattern method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.NamePattern_13.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.NamePattern_17.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_13.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_17.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_13.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_17.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_13.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_17.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_13.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.NamePattern_17.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_13.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_17.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_13.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_17.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_13.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.NamePattern_17.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_14">
+        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_18">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the ReferenceRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.ReferenceRegex_14.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.ReferenceRegex_18.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_14.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_18.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_14.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_18.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_14.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_18.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_14.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.ReferenceRegex_18.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_14.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_18.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_14.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_18.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_14.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReferenceRegex_18.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_15">
+        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_19">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the DataUriRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.DataUriRegex_15.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.DataUriRegex_19.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_15.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_19.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_15.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_19.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_15.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_19.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_15.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.DataUriRegex_19.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_15.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_19.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_15.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_19.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_15.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.DataUriRegex_19.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16">
+        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_20">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the ReplaceAndToLowerRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_20.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_20.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_20.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_20.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_20.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_20.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_20.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_16.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ReplaceAndToLowerRegex_20.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_17">
+        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_21">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the UrlRegex method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.UrlRegex_17.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.UrlRegex_21.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_17.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_21.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_17.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_21.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_17.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_21.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_17.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.UrlRegex_21.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_17.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_21.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_17.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_21.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_17.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.UrlRegex_21.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_18">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_22">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the Pattern method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.Pattern_18.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.Pattern_22.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_18.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_22.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_18.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_22.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_18.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_22.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_18.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_22.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_18.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_22.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_18.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_22.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_18.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_22.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_19">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_23">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the Pattern method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.Pattern_19.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.Pattern_23.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_19.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_23.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_19.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_23.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_19.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_23.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_19.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_23.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_19.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_23.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_19.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_23.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_19.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_23.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_20">
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_24">
             <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the PermanentFailure method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.PermanentFailure_20.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.PermanentFailure_24.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_20.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_24.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_20.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_24.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_20.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_24.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_20.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_24.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_20.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_24.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_20.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_24.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_20.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_24.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
@@ -24263,6 +25531,9 @@
         </member>
         <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_indexOfString_BB1C8D594CD963F65D3EAF61D3D969FEE92730B1764726818716F84676CA8389">
             <summary>Supports searching for the string "{{".</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_indexOfString_E9B12A10F93AEB4E9720A2C27CB6562AC15838B44CB5A1D62A146965CC06B2A9">
+            <summary>Supports searching for the string "--".</summary>
         </member>
         <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_whitespace">
             <summary>Supports searching for characters in or not in "\t\n\v\f\r \u0085             \u2028\u2029  　".</summary>

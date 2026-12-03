@@ -169,6 +169,7 @@ public static class InfraServiceCollectionExtensions
 
         services.AddMemoryCache();
         services.Configure<ProjectsOptions>(configurationManager.GetSection(ProjectsOptions.SectionKey));
+        services.AddSingleton<IProjectsFeature, ProjectsFeature>();
         services.AddSingleton<IProjectContext, ProjectContext>();
         services.AddSingleton<IProjectDirectory, ProjectDirectory>();
 
@@ -425,6 +426,8 @@ public static class InfraServiceCollectionExtensions
 
         // Channels added in the panel
         services.AddScoped<Application.Features.NotificationChannels.NotificationChannelAccess>();
+        services.AddScoped<Application.Features.Projects.ProjectCaller>();
+        services.AddScoped<IProjectAdministration, ProjectAdministration>();
         services.AddSingleton<NotificationChannelFactory>();
         services.AddSingleton<NotificationChannelRegistry>();
         services.AddSingleton<INotificationChannelRegistry>(sp => sp.GetRequiredService<NotificationChannelRegistry>());

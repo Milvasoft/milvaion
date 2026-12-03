@@ -328,6 +328,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         var cronWorkflows = await dbContext.Workflows.AsNoTracking()
                                                      .Where(w => w.IsActive && w.CronExpression != null)
+                                                     // The schedules of archived projects are paused.
+                                                     .Where(w => !dbContext.Projects.Any(p => p.Id == w.ProjectId && p.ArchivedAt != null))
                                                      .Select(Workflow.Projections.CheckCron)
                                                      .ToListAsync(cancellationToken);
 

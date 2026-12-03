@@ -1771,6 +1771,98 @@
             </summary>
             <returns></returns>
         </member>
+        <member name="T:Milvaion.Api.Controllers.ProjectsController">
+            <summary>
+            Projects: the list, creating and changing them, archiving and deleting, their members, moving jobs and workflows
+            between them, and the switch that turns projects on.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ProjectsController.#ctor(MediatR.IMediator)">
+            <summary>
+            Projects: the list, creating and changing them, archiving and deleting, their members, moving jobs and workflows
+            between them, and the switch that turns projects on.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ProjectsController.GetMyProjectsAsync(System.Threading.CancellationToken)">
+            <summary>
+            The projects the caller can work in, with the caller's permissions in each, and whether projects are on.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ProjectsController.GetProjectsAsync(Milvaion.Application.Features.Projects.GetProjectListQuery,System.Threading.CancellationToken)">
+            <summary>
+            Every project, with what it holds.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ProjectsController.GetProjectAsync(Milvaion.Application.Features.Projects.GetProjectDetailQuery,System.Threading.CancellationToken)">
+            <summary>
+            One project, executions and runs counted.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ProjectsController.CreateProjectAsync(Milvaion.Application.Features.Projects.CreateProjectCommand,System.Threading.CancellationToken)">
+            <summary>
+            Creates a project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ProjectsController.UpdateProjectAsync(Milvaion.Application.Features.Projects.UpdateProjectCommand,System.Threading.CancellationToken)">
+            <summary>
+            Changes the name, description and color of a project. The slug never changes.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ProjectsController.ArchiveProjectAsync(Milvaion.Application.Features.Projects.ArchiveProjectCommand,System.Threading.CancellationToken)">
+            <summary>
+            Archives a project: read-only, schedules paused.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ProjectsController.RestoreProjectAsync(Milvaion.Application.Features.Projects.RestoreProjectCommand,System.Threading.CancellationToken)">
+            <summary>
+            Restores an archived project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ProjectsController.DeleteProjectAsync(Milvaion.Application.Features.Projects.DeleteProjectCommand,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a project. One that holds data must be archived and its slug repeated in <c>confirmSlug</c>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ProjectsController.GetMembersAsync(Milvaion.Application.Features.Projects.GetProjectMembersQuery,System.Threading.CancellationToken)">
+            <summary>
+            The members of a project. Needs ProjectManagement.List, or ProjectMemberManagement.List in that project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ProjectsController.SaveMemberAsync(Milvaion.Application.Features.Projects.SaveProjectMemberCommand,System.Threading.CancellationToken)">
+            <summary>
+            Adds a member or changes a member's project role. Needs ProjectManagement.Update, or ProjectMemberManagement.Update in that project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ProjectsController.RemoveMemberAsync(Milvaion.Application.Features.Projects.RemoveProjectMemberCommand,System.Threading.CancellationToken)">
+            <summary>
+            Removes a member.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ProjectsController.GetRoleOptionsAsync(System.Threading.CancellationToken)">
+            <summary>
+            The project roles that can be given to members.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ProjectsController.GetUserOptionsAsync(Milvaion.Application.Features.Projects.GetProjectUserOptionsQuery,System.Threading.CancellationToken)">
+            <summary>
+            Users to add as members, by part of their name.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ProjectsController.PlanMoveAsync(Milvaion.Application.Features.Projects.Moving.PlanProjectMoveQuery,System.Threading.CancellationToken)">
+            <summary>
+            What moving jobs and workflows to another project takes, and what stops it. Changes nothing.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ProjectsController.MoveAsync(Milvaion.Application.Features.Projects.Moving.MoveProjectResourcesCommand,System.Threading.CancellationToken)">
+            <summary>
+            Moves jobs and workflows to another project with their history. Refused, with the reasons, when anything would be left pointing at nothing.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ProjectsController.SetEnabledAsync(Milvaion.Application.Features.Projects.SetProjectsEnabledCommand,System.Threading.CancellationToken)">
+            <summary>
+            Turns projects on or off at runtime. Super admins only; refused while the configuration sets it.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.RolesController">
             <summary>
             Role endpoints.
@@ -3805,6 +3897,18 @@
         <member name="M:Milvaion.Api.Migrations._20261203052945_AddAgentSteps.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Milvaion.Api.Migrations._20261203104545_AddProjectColor">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203104545_AddProjectColor.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203104545_AddProjectColor.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203104545_AddProjectColor.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">
             <summary>
             Applies migrations when the application starts.
@@ -4098,7 +4202,7 @@
             </list>
             </remarks>
         </member>
-        <member name="M:Milvaion.Api.Services.Projects.ProjectRequestResolver.#ctor(Milvaion.Application.Interfaces.IProjectDirectory,Microsoft.Extensions.Options.IOptionsMonitor{Milvaion.Application.Utils.Models.Options.ProjectsOptions})">
+        <member name="M:Milvaion.Api.Services.Projects.ProjectRequestResolver.#ctor(Milvaion.Application.Interfaces.IProjectDirectory,Microsoft.Extensions.Options.IOptionsMonitor{Milvaion.Application.Utils.Models.Options.ProjectsOptions},Milvaion.Application.Interfaces.IProjectsFeature)">
             <summary>
             Decides which project a request runs in and what the caller may do there. See docs/githubdocs/PROJECTS-DESIGN.md.
             </summary>

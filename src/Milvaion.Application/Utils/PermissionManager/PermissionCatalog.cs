@@ -427,6 +427,39 @@ public static partial class PermissionCatalog
         public const string Run = "AiEvalManagement.Run";
     }
 
+    [Description("Project Management")]
+    public static class ProjectManagement
+    {
+        [Description("List every project, with its members and what it holds.")]
+        public const string List = "ProjectManagement.List";
+
+        [Description("Create projects.")]
+        public const string Create = "ProjectManagement.Create";
+
+        [Description("Change the name, description and color of any project, and its members.")]
+        public const string Update = "ProjectManagement.Update";
+
+        [Description("Archive and restore projects. An archived project is read-only and its schedules are paused.")]
+        public const string Archive = "ProjectManagement.Archive";
+
+        [Description("Delete projects. A project that holds data can be deleted only once it is archived, with its slug typed as confirmation.")]
+        public const string Delete = "ProjectManagement.Delete";
+
+        [Description("Move jobs and workflows, with their history, from one project to another.")]
+        public const string Move = "ProjectManagement.Move";
+    }
+
+    [Description("Project Member Management")]
+    [PermissionScope(PermissionScopeKind.Project)]
+    public static class ProjectMemberManagement
+    {
+        [Description("List the members of the project.")]
+        public const string List = "ProjectMemberManagement.List";
+
+        [Description("Add members to the project, change their project role and remove them. Only roles whose permissions the caller holds can be given.")]
+        public const string Update = "ProjectMemberManagement.Update";
+    }
+
     /// <summary>
     /// Gets all permissions in the system as grouped by permission group.
     /// </summary>

@@ -397,7 +397,11 @@ public class DatabaseMigrator(IServiceProvider serviceProvider)
 
             try
             {
-                return await permissionManager.MigratePermissionsAsync(cancellationToken, removeObsolete: false);
+                var result = await permissionManager.MigratePermissionsAsync(cancellationToken, removeObsolete: false);
+
+                await SeedProjectRolesAsync(cancellationToken);
+
+                return result;
             }
             finally
             {
@@ -408,6 +412,46 @@ public class DatabaseMigrator(IServiceProvider serviceProvider)
         {
             await _dbContext.Database.CloseConnectionAsync();
         }
+    }
+
+    /// <summary>
+    /// Creates the Project Owner, Editor and Viewer roles when no role of that name exists, a deleted one included, so a
+    /// role an admin removed stays removed. Runs under the permission lock, after the permissions are in place.
+    /// </summary>
+    public async Task SeedProjectRolesAsync(CancellationToken cancellationToken = default)
+    {
+        var names = Application.Features.Projects.ProjectRoleSeeds.Roles.Select(r => r.Name).ToList();
+
+        var existing = await _dbContext.Roles.IgnoreQueryFilters()
+                                             .Where(r => names.Contains(r.Name))
+                                             .Select(r => r.Name)
+                                             .ToListAsync(cancellationToken);
+
+        var missing = Application.Features.Projects.ProjectRoleSeeds.Roles.Where(r => !existing.Contains(r.Name)).ToList();
+
+        if (missing.Count == 0)
+            return;
+
+        var projectGroups = PermissionScopes.ProjectGroups.ToList();
+
+        var permissions = await _dbContext.Permissions.AsNoTracking()
+                                                      .Where(p => projectGroups.Contains(p.PermissionGroup))
+                                                      .Select(p => new { p.Id, p.PermissionGroup, p.Name })
+                                                      .ToListAsync(cancellationToken);
+
+        foreach (var (name, includes) in missing)
+        {
+            _dbContext.Roles.Add(new Role
+            {
+                Name = name,
+                Scope = RoleScope.Project,
+                CreationDate = DateTime.UtcNow,
+                CreatorUserName = GlobalConstant.SystemUsername,
+                RolePermissionRelations = [.. permissions.Where(p => includes(p.PermissionGroup, p.Name)).Select(p => new RolePermissionRelation { PermissionId = p.Id })]
+            });
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>

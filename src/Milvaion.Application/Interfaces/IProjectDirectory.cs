@@ -37,4 +37,10 @@ public interface IProjectDirectory
     /// Forgets cached memberships of a user, after a membership or role change.
     /// </summary>
     void InvalidateUser(int userId);
+
+    /// <summary>
+    /// Forgets the cached lookups of a project, after it was created, renamed, archived, restored or deleted. Other API
+    /// instances see the change when their cache expires.
+    /// </summary>
+    void InvalidateProject(int projectId, string slug);
 }

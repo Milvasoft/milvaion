@@ -66,6 +66,15 @@ public sealed class ProjectDirectory(IServiceScopeFactory scopeFactory, IMemoryC
     /// <inheritdoc/>
     public void InvalidateUser(int userId) => _cache.Remove(MembershipKey(userId));
 
+    /// <inheritdoc/>
+    public void InvalidateProject(int projectId, string slug)
+    {
+        _cache.Remove($"milvaion:project:id:{projectId}");
+
+        if (!string.IsNullOrWhiteSpace(slug))
+            _cache.Remove($"milvaion:project:slug:{slug.Trim().ToLowerInvariant()}");
+    }
+
     private static async Task<Dictionary<int, IReadOnlyList<string>>> LoadMembershipsAsync(MilvaionDbContext db, int userId, CancellationToken cancellationToken)
     {
         var rows = await db.ProjectMemberships.Where(m => m.UserId == userId)

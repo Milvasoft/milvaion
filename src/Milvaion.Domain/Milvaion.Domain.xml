@@ -1439,6 +1439,21 @@
             Slack/Email/... are configured) stays in appsettings and is display-only.
             </summary>
         </member>
+        <member name="P:Milvaion.Domain.JsonModels.AppSettingsDocument.Projects">
+            <summary>
+            The runtime switch for projects. <c>MilvaionConfig:Projects:Enabled</c>, when set, wins over it.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.JsonModels.ProjectsSettings">
+            <summary>
+            Runtime settings of projects.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.ProjectsSettings.Enabled">
+            <summary>
+            Whether projects are on, unless <c>MilvaionConfig:Projects:Enabled</c> is set.
+            </summary>
+        </member>
         <member name="T:Milvaion.Domain.JsonModels.NotificationSettings">
             <summary>
             Runtime notification settings - one rule per alert type.
@@ -1521,6 +1536,26 @@
         <member name="P:Milvaion.Domain.JsonModels.IdentityProviderRoleMapping.LocalRoles">
             <summary>
             Names of the local roles it grants.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.IdentityProviderRoleMapping.Projects">
+            <summary>
+            Project memberships it grants: a project role in a project. Replaced at every sign-in, like the roles.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.JsonModels.IdentityProviderProjectGrant">
+            <summary>
+            A project membership granted by a provider role or group.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.IdentityProviderProjectGrant.Project">
+            <summary>
+            Slug of the project, or <c>*</c> for every project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.JsonModels.IdentityProviderProjectGrant.Role">
+            <summary>
+            Name of a role with the Project scope.
             </summary>
         </member>
         <member name="T:Milvaion.Domain.JsonModels.MenuGroupTranslation">
@@ -1892,6 +1927,11 @@
         <member name="P:Milvaion.Domain.Project.Description">
             <summary>
             Optional description.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.Project.Color">
+            <summary>
+            Color of the project's badge in the dashboard, as <c>#rrggbb</c>. Optional.
             </summary>
         </member>
         <member name="P:Milvaion.Domain.Project.IsDefault">
