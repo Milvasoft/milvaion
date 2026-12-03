@@ -12,4 +12,18 @@ public record GetWorkflowRunDetailQuery : IQuery<WorkflowRunDetailDto>
     /// Workflow run ID.
     /// </summary>
     public Guid RunId { get; set; }
+
+    /// <summary>
+    /// The same as <see cref="RunId"/>, under the name the schedule and cancel requests use for it.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Guid WorkflowRunId
+    {
+        get => RunId;
+        set
+        {
+            if (value != Guid.Empty)
+                RunId = value;
+        }
+    }
 }

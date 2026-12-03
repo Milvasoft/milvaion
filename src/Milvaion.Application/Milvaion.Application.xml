@@ -15531,6 +15531,11 @@
             Workflow run ID.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Features.Workflows.GetWorkflowRunDetail.GetWorkflowRunDetailQuery.WorkflowRunId">
+            <summary>
+            The same as <see cref="P:Milvaion.Application.Features.Workflows.GetWorkflowRunDetail.GetWorkflowRunDetailQuery.RunId"/>, under the name the schedule and cancel requests use for it.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.GetWorkflowRunDetail.GetWorkflowRunDetailQueryHandler">
             <summary>
             Handles the workflow run detail query.

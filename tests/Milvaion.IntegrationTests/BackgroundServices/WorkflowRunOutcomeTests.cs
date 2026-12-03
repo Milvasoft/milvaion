@@ -108,6 +108,41 @@ public class WorkflowRunOutcomeTests(ServicesWebApplicationFactory factory, ITes
         occurrence.JobDisplayName.Should().Be(job.DisplayName);
     }
 
+    [Theory]
+    [InlineData("runId")]
+    [InlineData("workflowRunId")]
+    public async Task RunDetail_ShouldTakeTheRunIdUnderEitherName(string parameter)
+    {
+        await InitializeAsync();
+
+        var workflow = new Workflow
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = ProjectDefaults.DefaultProjectId,
+            Name = $"Lookup_{Guid.CreateVersion7():N}",
+            IsActive = true,
+            Definition = new WorkflowDefinition
+            {
+                SchemaVersion = WorkflowDefinition.CurrentSchemaVersion,
+                Steps = [new WorkflowStepDefinition { Id = Guid.CreateVersion7(), Key = "wait", StepName = "Wait", NodeType = WorkflowNodeType.Delay, Config = new JsonObject { ["seconds"] = 60 } }],
+                Edges = []
+            }
+        };
+
+        var db = GetDbContext();
+        db.Workflows.Add(workflow);
+        await db.SaveChangesAsync();
+
+        var runId = await TriggerAsync(workflow, new JsonObject());
+
+        await SeedRootUserAndSuperAdminRoleAsync();
+        var client = await _factory.CreateClient().LoginAsync();
+        var answer = JsonNode.Parse(await client.GetStringAsync($"/api/v1/workflows/runs/run?{parameter}={runId}"))!;
+
+        ((bool)answer["isSuccess"]!).Should().BeTrue(answer.ToJsonString());
+        ((Guid)answer["data"]!["id"]!).Should().Be(runId);
+    }
+
     private async Task<Guid> TriggerAsync(Workflow workflow, JsonObject input)
     {
         var response = await _serviceProvider.GetRequiredService<MediatR.IMediator>().Send(new TriggerWorkflowCommand { WorkflowId = workflow.Id, Reason = "branch", Input = input });
