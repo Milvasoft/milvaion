@@ -112,6 +112,91 @@ public class OpenApiImporterTests
     }
 
     [Fact]
+    public void YamlDocument_ShouldBeReadLikeJson()
+    {
+        const string yaml = """
+            openapi: 3.0.3
+            info:
+              title: Pet Store
+            servers:
+              - url: https://pets.example.com/v2
+            components:
+              securitySchemes:
+                key: { type: apiKey, in: header, name: X-Pet-Key }
+              schemas:
+                Pet:
+                  type: object
+                  required: [name]
+                  properties:
+                    name: { type: string }
+                    age: { type: integer, maximum: 30 }
+            paths:
+              /pets/{petId}:
+                put:
+                  operationId: updatePet
+                  parameters:
+                    - name: petId
+                      in: path
+                      required: true
+                      schema: { type: integer }
+                  requestBody:
+                    required: true
+                    content:
+                      application/json:
+                        schema:
+                          $ref: '#/components/schemas/Pet'
+            """;
+
+        var connector = OpenApiImporter.Import(yaml, "pets");
+        var action = connector.Actions.Single();
+
+        connector.BaseUrl.Should().Be("https://pets.example.com/v2");
+        action.Name.Should().Be("updatePet");
+        action.InputSchema["properties"]!["body"]!["properties"]!["age"]!["maximum"]!.GetValue<long>().Should().Be(30);
+
+        var connection = new ConnectorConnectionSettings { BaseUrl = connector.BaseUrl, Auth = "key", Secrets = new Dictionary<string, string> { ["key"] = "pet-key" } };
+        var data = JsonNode.Parse(ConnectorRequestBuilder.Build(connector, action, connection, JsonNode.Parse("""{"petId":7,"body":{"name":"Rex","age":3}}""")))!;
+
+        data["url"]!.GetValue<string>().Should().Be("https://pets.example.com/v2/pets/7");
+    }
+
+    [Fact]
+    public void YamlAliasBomb_ShouldBeRefused()
+    {
+        // Nine levels of nine aliases: 9^9 nodes once expanded.
+        var bomb = new StringBuilder("openapi: 3.0.0\na0: &a0 [x, x, x, x, x, x, x, x, x]\n");
+
+        for (var i = 1; i < 10; i++)
+            bomb.Append($"a{i}: &a{i} [{string.Join(", ", Enumerable.Repeat($"*a{i - 1}", 9))}]\n");
+
+        Importing(bomb.ToString()).Should().Throw<OpenApiImportException>().WithMessage("*anchors*");
+    }
+
+    [Theory]
+    [InlineData("openapi: 3.0.0\nx: &a 1\ny: 2")]
+    [InlineData("openapi: 3.0.0\nx: *a")]
+    [InlineData("openapi: 3.0.0\nbase: &b {a: 1}\nx:\n  <<: *b")]
+    public void YamlAnchorOrAlias_ShouldBeRefused(string yaml) => Importing(yaml).Should().Throw<OpenApiImportException>().WithMessage("*not accepted*");
+
+    [Fact]
+    public void DeepYamlDocument_ShouldBeRefused()
+    {
+        var yaml = new StringBuilder("openapi: 3.0.0\nx:\n");
+
+        for (var i = 1; i < 100; i++)
+            yaml.Append(new string(' ', i * 2)).Append($"a{i}:\n");
+
+        yaml.Append(new string(' ', 200)).Append("end: 1\n");
+
+        Importing(yaml.ToString()).Should().Throw<OpenApiImportException>().WithMessage("*deeper than*");
+        Importing("openapi: 3.0.0\nx: " + new string('[', 100) + new string(']', 100)).Should().Throw<OpenApiImportException>().WithMessage("*deeper than*");
+    }
+
+    [Fact]
+    public void LargeYamlDocument_ShouldBeRefused()
+        => Importing("openapi: 3.0.0\nx: " + new string('a', OpenApiImporter.MaxDocumentBytes)).Should().Throw<OpenApiImportException>().WithMessage("*5 MB*");
+
+    [Fact]
     public void DeepDocument_ShouldBeRefused()
     {
         var deep = string.Concat(Enumerable.Repeat("{\"a\":", 100)) + "1" + new string('}', 100);
@@ -135,8 +220,14 @@ public class OpenApiImporterTests
 
     [Theory]
     [InlineData("""{"swagger":"2.0"}""", "*OpenAPI 3*")]
-    [InlineData("openapi: 3.0.0", "*not JSON*")]
-    [InlineData("""{"openapi":"3.0.0","openapi":"3.1.0"}""", "*not JSON*")]
+    [InlineData("openapi: 3.0.0", "*no operations*")]
+    [InlineData("""{"openapi":"3.0.0","openapi":"3.1.0"}""", "*not valid JSON*")]
+    [InlineData("openapi: 3.0.0\nopenapi: 3.1.0", "*appears twice*")]
+    [InlineData("openapi: '3.0.0'\npaths: [unclosed", "*not valid YAML*")]
+    [InlineData("openapi: 3.0.0\n---\nopenapi: 3.0.0", "*more than one*")]
+    [InlineData("openapi: !!binary aGk=", "*tags*")]
+    [InlineData("openapi: 3.0.0\npaths: !custom {}", "*tags*")]
+    [InlineData("swagger: '2.0'", "*OpenAPI 3*")]
     [InlineData("""{"openapi":"3.0.0","paths":{}}""", "*no operations*")]
     [InlineData("""{"openapi":"3.0.0","paths":{"/a/{id}":{"get":{}}}}""", "*not described*")]
     [InlineData("""{"openapi":"3.0.0","paths":{"/a/../b":{"get":{}}}}""", "*not valid*")]

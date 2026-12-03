@@ -11,7 +11,7 @@ namespace Milvaion.Application.Connectors;
 public class OpenApiImportException(string message) : Exception(message);
 
 /// <summary>
-/// Turns an OpenAPI 3 document into a connector: one action per operation.
+/// Turns an OpenAPI 3 document, JSON or YAML, into a connector: one action per operation.
 /// </summary>
 /// <remarks>
 /// A document can come from anybody, so everything about it is limited: its size and depth, the number of operations,
@@ -60,7 +60,7 @@ public sealed partial class OpenApiImporter
     /// <summary>
     /// Reads the document.
     /// </summary>
-    /// <param name="document">The document, JSON.</param>
+    /// <param name="document">The document, JSON or YAML.</param>
     /// <param name="key">Key of the connector.</param>
     /// <param name="name">Name of the connector. The title of the document when empty.</param>
     /// <exception cref="OpenApiImportException">The document cannot be imported.</exception>
@@ -77,15 +77,20 @@ public sealed partial class OpenApiImporter
 
         JsonNode root;
 
-        try
+        if (!document.TrimStart().StartsWith('{'))
+            root = OpenApiYaml.Parse(document, MaxDepth);
+        else
         {
-            root = JsonNode.Parse(document, documentOptions: new JsonDocumentOptions { MaxDepth = MaxDepth, AllowDuplicateProperties = false });
-        }
-        catch (JsonException ex)
-        {
-            throw new OpenApiImportException(ex.Message.Contains("depth", StringComparison.OrdinalIgnoreCase)
-                ? $"The document is nested deeper than {MaxDepth} levels."
-                : "The document is not JSON. Convert a YAML document to JSON first.");
+            try
+            {
+                root = JsonNode.Parse(document, documentOptions: new JsonDocumentOptions { MaxDepth = MaxDepth, AllowDuplicateProperties = false });
+            }
+            catch (JsonException ex)
+            {
+                throw new OpenApiImportException(ex.Message.Contains("depth", StringComparison.OrdinalIgnoreCase)
+                    ? $"The document is nested deeper than {MaxDepth} levels."
+                    : "The document is not valid JSON.");
+            }
         }
 
         if (root is not JsonObject obj || obj["openapi"] is not JsonValue version || !version.TryGetValue<string>(out var text) || !text.StartsWith("3.", StringComparison.Ordinal))

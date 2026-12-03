@@ -23,7 +23,7 @@ public record ImportConnectorCommand : ICommand<int>
     /// <summary>Name of the connector. The title of the document when empty.</summary>
     public string Name { get; set; }
 
-    /// <summary>The document, JSON. Either this or <see cref="Url"/>.</summary>
+    /// <summary>The document, JSON or YAML. Either this or <see cref="Url"/>.</summary>
     public string Document { get; set; }
 
     /// <summary>Public address of the document.</summary>

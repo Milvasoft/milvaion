@@ -528,13 +528,13 @@ function ConnectorList() {
                 </div>
               </div>
               <div className="form-group">
-                <label htmlFor="importFile">OpenAPI 3 document (JSON, up to 5 MB)</label>
-                <input id="importFile" type="file" accept=".json,application/json" className="form-input" onChange={(e) => handleFile(e.target.files?.[0])} />
+                <label htmlFor="importFile">OpenAPI 3 document (JSON or YAML, up to 5 MB)</label>
+                <input id="importFile" type="file" accept=".json,.yaml,.yml,application/json,application/yaml" className="form-input" onChange={(e) => handleFile(e.target.files?.[0])} />
               </div>
               <div className="form-group">
                 <label htmlFor="importUrl">Or its address</label>
                 <input id="importUrl" type="text" className="form-input" value={importData.url} disabled={!!importData.document}
-                  onChange={(e) => setImportData(prev => ({ ...prev, url: e.target.value }))} placeholder="https://…/openapi.json" autoComplete="off" spellCheck={false} />
+                  onChange={(e) => setImportData(prev => ({ ...prev, url: e.target.value }))} placeholder="https://…/openapi.yaml" autoComplete="off" spellCheck={false} />
                 <span className="field-hint">Only public addresses are read, and redirects are not followed. References must point into the document.</span>
               </div>
             </div>

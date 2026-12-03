@@ -65,9 +65,9 @@ The page also shows the job data that makes the same call, ready for a job or a 
 
 ## Importing an OpenAPI document
 
-**Import OpenAPI** turns an OpenAPI 3 document into a connector of the project, with one action per operation. Upload the file or give its address. Importing again under the same key adds a version; jobs keep the version they name.
+**Import OpenAPI** turns an OpenAPI 3 document into a connector of the project, with one action per operation. Upload the file (JSON or YAML) or give its address. Importing again under the same key adds a version; jobs keep the version they name.
 
-- JSON only. Convert a YAML document first.
+- JSON or YAML. YAML anchors, aliases and tags other than the standard ones are refused, so a document cannot expand itself.
 - An address is read only when it is public: private, loopback and link-local addresses are refused, and redirects are not followed.
 - Up to 5 MB, 64 levels of nesting, 500 operations, 2 000 followed references and 20 000 schema parts once the references are inlined.
 - A `$ref` must point into the document itself (`#/…`). A schema that contains itself is left open at that point.
