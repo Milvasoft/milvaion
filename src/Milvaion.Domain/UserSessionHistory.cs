@@ -17,12 +17,12 @@ public class UserSessionHistory : AuditableEntity<long>
     public string UserName { get; set; }
 
     /// <summary>
-    /// Gets or sets the access token.
+    /// No longer written (always null): an archived session has no use for its tokens.
     /// </summary>
     public string AccessToken { get; set; }
 
     /// <summary>
-    /// Gets or sets the refresh token.
+    /// No longer written (always null): an archived session has no use for its tokens.
     /// </summary>
     public string RefreshToken { get; set; }
 
