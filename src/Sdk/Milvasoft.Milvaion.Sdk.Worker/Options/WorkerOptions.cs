@@ -112,38 +112,13 @@ public class WorkerOptions
     }
 
     /// <summary>
-    /// Generates a unique InstanceId using WorkerId, container hostname, and a short GUID.
-    /// Format: {WorkerId}-{shortGuid}
-    /// Example: test-worker-4817786d
-    /// Uses timestamp-based GUID (Version 7) combined with container-specific entropy for uniqueness.
+    /// Generates a unique InstanceId: the WorkerId and 8 random hex digits, for example test-worker-4817786d.
     /// </summary>
-    public void RegenerateInstanceId()
-    {
-        // Generate a truly unique instance ID using:
-        // 1. Timestamp (Guid.CreateVersion7 - sortable, time-based)
-        // 2. Machine/Container name entropy
-        // 3. Process ID entropy
-        var timeBasedGuid = Guid.CreateVersion7();
-        var machineName = Environment.MachineName;
-        var processId = Environment.ProcessId;
-
-        // Combine machine name and process ID for additional entropy
-        var entropy = $"{machineName}-{processId}";
-        var entropyHash = entropy.GetHashCode();
-
-        // XOR the GUID with entropy hash to ensure uniqueness across containers
-        var guidBytes = timeBasedGuid.ToByteArray();
-        var entropyBytes = BitConverter.GetBytes(entropyHash);
-
-        for (var i = 0; i < Math.Min(guidBytes.Length, entropyBytes.Length); i++)
-            guidBytes[i] ^= entropyBytes[i % entropyBytes.Length];
-
-        var uniqueGuid = new Guid(guidBytes);
-        var shortGuid = uniqueGuid.ToString("N")[..8];
-
-        // Final format: WorkerId-shortGuid
-        InstanceId = $"{WorkerId}-{shortGuid}";
-    }
+    /// <remarks>
+    /// The digits used to come from the start of a version 7 GUID, which is the time and changes about once a minute, so two
+    /// instances created in one process within a minute got the same id.
+    /// </remarks>
+    public void RegenerateInstanceId() => InstanceId = $"{WorkerId}-{Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(4))}";
 
     /// <summary>
     /// Sets the InstanceId explicitly (used when copying from base options).
