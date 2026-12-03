@@ -36,6 +36,39 @@
   background: var(--bg-card);
   color: var(--text-primary);
   box-shadow: -8px 0 24px rgba(0, 0, 0, 0.2);
+  animation: as-panel-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.as-panel.is-closing {
+  animation: as-panel-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+  pointer-events: none;
+}
+
+.as-open {
+  animation: as-open-in 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes as-panel-in {
+  from { transform: translateX(100%); opacity: 0.4; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes as-panel-out {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(100%); opacity: 0.4; }
+}
+
+@keyframes as-open-in {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .as-panel,
+  .as-panel.is-closing,
+  .as-open {
+    animation: none;
+  }
 }
 
 .as-head {

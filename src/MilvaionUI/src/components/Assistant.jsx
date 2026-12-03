@@ -89,6 +89,7 @@ ToolCall.propTypes = { call: PropTypes.object.isRequired, onDecide: PropTypes.fu
 function Assistant() {
   const [settings, setSettings] = useState(null)
   const [open, setOpen] = useState(false)
+  const [closing, setClosing] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const [conversations, setConversations] = useState([])
   const [conversationId, setConversationId] = useState(null)
@@ -232,6 +233,18 @@ function Assistant() {
     }
   }
 
+  // The panel slides out before it unmounts. Without motion there is no animation to wait for.
+  const close = () => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) setOpen(false)
+    else setClosing(true)
+  }
+
+  const closed = (event) => {
+    if (event.target !== event.currentTarget || !closing) return
+    setClosing(false)
+    setOpen(false)
+  }
+
   if (!settings) return null
 
   if (!open) {
@@ -243,14 +256,14 @@ function Assistant() {
   }
 
   return (
-    <aside className="as-panel" aria-label="Assistant">
+    <aside className={`as-panel${closing ? ' is-closing' : ''}`} aria-label="Assistant" onAnimationEnd={closed}>
       <header className="as-head">
         <Icon name="smart_toy" size={20} />
         <b>Assistant</b>
         <div className="as-space" />
         <button type="button" className="as-icon" onClick={startNew} title="New conversation" aria-label="New conversation"><Icon name="add_comment" size={18} /></button>
         <button type="button" className="as-icon" onClick={() => { loadConversations(); setShowHistory(v => !v) }} title="Conversations" aria-label="Conversations" aria-pressed={showHistory}><Icon name="history" size={18} /></button>
-        <button type="button" className="as-icon" onClick={() => setOpen(false)} title="Close" aria-label="Close"><Icon name="close" size={18} /></button>
+        <button type="button" className="as-icon" onClick={close} disabled={closing} title="Close" aria-label="Close"><Icon name="close" size={18} /></button>
       </header>
 
       {showHistory ? (
