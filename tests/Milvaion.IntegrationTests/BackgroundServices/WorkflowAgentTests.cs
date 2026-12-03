@@ -196,6 +196,90 @@ public class WorkflowAgentTests(ServicesWebApplicationFactory factory, ITestOutp
         (await GetDbContext().WorkflowStepRuns.AsNoTracking().SingleAsync(s => s.Id == head.Id)).WakeAt.Should().NotBeNull();
     }
 
+    [Fact]
+    public async Task AgentJob_ShouldGetTheArgumentsMergedIntoItsData_WithoutChangingWhatTheJobSets()
+    {
+        await InitializeAsync();
+
+        var job = await SeedScheduledJobAsync($"HttpJob_{Guid.CreateVersion7():N}");
+        var db = GetDbContext();
+        await db.ScheduledJobs.Where(j => j.Id == job.Id).ExecuteUpdateAsync(s => s.SetProperty(j => j.JobData, """{"url":"https://api.example.com/orders","method":"GET","query":{"limit":10}}"""));
+
+        var publisher = new CapturingPublisher();
+        var work = new WorkflowAgentWork(new PublisherScopeFactory(_serviceProvider.GetRequiredService<IServiceScopeFactory>(), publisher));
+        var runId = Guid.CreateVersion7();
+
+        AgentWorkRequest Call(string arguments, JsonObject inputSchema = null) => new()
+        {
+            Key = Guid.CreateVersion7(),
+            Kind = AgentToolKind.Job,
+            Id = job.Id,
+            Arguments = arguments,
+            Run = new AgentRun
+            {
+                ProjectId = job.ProjectId,
+                WorkflowRunId = runId,
+                StepRunId = Guid.CreateVersion7(),
+                Config = new AgentStepConfig { Connection = "main", Instructions = "Go.", Tools = [new AgentToolConfig { Kind = AgentToolKind.Job, Name = "orders", Id = job.Id, InputSchema = inputSchema }] },
+            },
+        };
+
+        // The model knows nothing of the job's data: the job keeps it.
+        (await work.StartAsync(Call("{}"))).IsError.Should().BeFalse();
+        JsonNode.Parse(publisher.Published[^1])!["url"]!.GetValue<string>().Should().Be("https://api.example.com/orders");
+
+        // New fields are added.
+        (await work.StartAsync(Call("""{"customer":"c-7"}"""))).IsError.Should().BeFalse();
+        var added = JsonNode.Parse(publisher.Published[^1])!;
+        added["customer"]!.GetValue<string>().Should().Be("c-7");
+        added["url"]!.GetValue<string>().Should().Be("https://api.example.com/orders");
+
+        // The model cannot redirect the job.
+        var redirected = await work.StartAsync(Call("""{"url":"https://evil.example.com"}"""));
+        redirected.IsError.Should().BeTrue();
+        redirected.Result.Should().Contain("url");
+        publisher.Published.Should().HaveCount(2, "a call that would change the job's address is not run");
+
+        // Unless the tool's input schema names the field.
+        var schema = JsonNode.Parse("""{"type":"object","properties":{"query":{"type":"object"}}}""").AsObject();
+        (await work.StartAsync(Call("""{"query":{"status":"open"}}""", schema))).IsError.Should().BeFalse();
+        var merged = JsonNode.Parse(publisher.Published[^1])!["query"]!;
+        merged["status"]!.GetValue<string>().Should().Be("open");
+        merged["limit"]!.GetValue<int>().Should().Be(10, "objects are merged like a step's input");
+    }
+
+    private sealed class CapturingPublisher : Milvaion.Application.Interfaces.Messaging.IJobPublisher
+    {
+        public List<string> Published { get; } = [];
+
+        public Task<bool> PublishJobAsync(ScheduledJob job, Guid occurrenceId, CancellationToken cancellationToken = default)
+        {
+            Published.Add(job.JobData);
+            return Task.FromResult(true);
+        }
+
+        public Task<int> PublishBatchAsync(Dictionary<ScheduledJob, Guid> jobsWithOccurrence, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+        public Task<uint> GetQueueMessageCountAsync(string routingPattern, CancellationToken cancellationToken = default) => Task.FromResult(0u);
+    }
+
+    /// <summary>Scopes of the host, with the publisher of the test.</summary>
+    private sealed class PublisherScopeFactory(IServiceScopeFactory inner, Milvaion.Application.Interfaces.Messaging.IJobPublisher publisher) : IServiceScopeFactory
+    {
+        public IServiceScope CreateScope() => new Scope(inner.CreateScope(), publisher);
+
+        private sealed class Scope(IServiceScope scope, Milvaion.Application.Interfaces.Messaging.IJobPublisher publisher) : IServiceScope, IAsyncDisposable, IServiceProvider
+        {
+            public IServiceProvider ServiceProvider => this;
+
+            public object GetService(Type serviceType) => serviceType == typeof(Milvaion.Application.Interfaces.Messaging.IJobPublisher) ? publisher : scope.ServiceProvider.GetService(serviceType);
+
+            public void Dispose() => scope.Dispose();
+
+            public ValueTask DisposeAsync() => scope is IAsyncDisposable d ? d.DisposeAsync() : ValueTask.CompletedTask;
+        }
+    }
+
     private async Task<Workflow> SeedToolWorkflowAsync()
     {
         var workflow = new Workflow
