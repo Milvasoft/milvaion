@@ -70,4 +70,4 @@ Retries wait in the API, so a failed job holds no slot of the worker. Quartz and
 
 ## Other languages
 
-The Node.js, Python, Go, Java and Rust SDKs have the same transport. Set it to `http` and give the base URL and the API key; each SDK's README lists its option names. They also read `MILVAION_BASE_URL` and `MILVAION_API_KEY` from the environment. In Rust it is behind the `http` cargo feature. The PHP and Ruby SDKs do not support it yet.
+The Node.js, Python, Go, Java, Rust, PHP and Ruby SDKs have the same transport. Set it to `http` and give the base URL and the API key; each SDK's README lists its option names. They also read `MILVAION_BASE_URL` and `MILVAION_API_KEY` from the environment. In Rust it is behind the `http` cargo feature. A PHP worker runs one job at a time, so it asks for cancellations of its running job every 2 seconds instead of waiting for them.

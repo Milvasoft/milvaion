@@ -40,6 +40,11 @@ module Milvaion
       true
     end
 
+    # Occurrence ids (lower case) of the jobs running on this instance.
+    def running_ids
+      @mutex.synchronize { @running.keys }
+    end
+
     def abort_all(reason, message)
       @mutex.synchronize { @running.values.dup }.each { |abort| abort.trigger(reason, message) }
     end

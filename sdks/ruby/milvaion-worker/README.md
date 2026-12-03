@@ -12,7 +12,7 @@ Or add it to your Gemfile:
 gem "milvaion-worker", "~> 1.1"
 ```
 
-It requires Ruby 3.1 or later, and connects to the same RabbitMQ and Redis instances as your Milvaion API. It uses [bunny](https://github.com/ruby-amqp/bunny) for RabbitMQ and [redis-rb](https://github.com/redis/redis-rb) for Redis. Apache Kafka can replace RabbitMQ; see [Kafka](#kafka).
+It requires Ruby 3.1 or later, and connects to the same RabbitMQ and Redis instances as your Milvaion API. It uses [bunny](https://github.com/ruby-amqp/bunny) for RabbitMQ and [redis-rb](https://github.com/redis/redis-rb) for Redis. Apache Kafka can replace RabbitMQ; see [Kafka](#kafka). In PostgreSQL-only mode the worker talks to the API over HTTP instead, with no broker and no Redis; see [HTTP (PostgreSQL-only mode)](#http-postgresql-only-mode).
 
 ## Quick start
 
@@ -174,8 +174,9 @@ Pass these to `Milvaion::Worker.new(...)` or `Milvaion::WorkerOptions.new(...)`:
 | `version` | `1.0.0` | Shown in the dashboard |
 | `instance_id` | `{worker_id}-{8 hex}` | Must be unique per process |
 | `logger` | a `Logger` on `$stdout` at INFO | |
-| `transport` | `rabbitmq` | `rabbitmq` or `kafka`, see [Kafka](#kafka) |
+| `transport` | `rabbitmq` | `rabbitmq`, `kafka` or `http`, see [Kafka](#kafka) and [HTTP](#http-postgresql-only-mode) |
 | `kafka` | none | Kafka settings, a Hash, see [Kafka](#kafka) |
+| `http` | none | Worker gateway settings, a Hash, see [HTTP](#http-postgresql-only-mode) |
 
 For containers, `Milvaion::Worker.new(Milvaion::WorkerOptions.from_env)` reads the following variables. Keyword arguments to `from_env` take precedence.
 
@@ -188,6 +189,7 @@ For containers, `Milvaion::Worker.new(Milvaion::WorkerOptions.from_env)` reads t
 - `MILVAION_EXECUTION_TIMEOUT_SECONDS`
 - `MILVAION_HEARTBEAT_INTERVAL_SECONDS`
 - `MILVAION_TRANSPORT` and the `MILVAION_KAFKA_*` variables listed under [Kafka](#kafka)
+- `MILVAION_BASE_URL`, `MILVAION_API_KEY` and the other variables listed under [HTTP](#http-postgresql-only-mode)
 
 ## Kafka
 
@@ -244,6 +246,43 @@ How it works on Kafka:
 
 The full wire contract is in [KAFKA-TRANSPORT.md](https://github.com/Milvasoft/milvaion/blob/master/docs/githubdocs/KAFKA-TRANSPORT.md).
 
+## HTTP (PostgreSQL-only mode)
+
+With the API's `MilvaionConfig:Transport:Type` set to `Postgres`, workers do not connect to RabbitMQ, Kafka or Redis. They talk to the API's [worker gateway](https://github.com/Milvasoft/milvaion/blob/master/docs/portaldocs/37-worker-gateway.md) over HTTP with an API key that has the `WorkerGateway.Connect` permission. The transport uses `net/http` from the standard library, so it needs no extra gem, and no broker or Redis connection is made.
+
+```ruby
+worker = Milvaion::Worker.new(
+  worker_id: "mail-worker",
+  transport: "http",
+  http: {
+    base_url: "https://milvaion.example.com",
+    api_key: ENV.fetch("MILVAION_API_KEY")
+  }
+)
+```
+
+Handlers do not change. Jobs, outcomes, retries, logs and cancellation behave as on RabbitMQ.
+
+| `http:` key | Default | Description |
+|---|---|---|
+| `base_url` | required | Address of the API, with its base path if it has one |
+| `api_key` | required | API key, sent in the `X-ApiKey` header. Keep it out of committed files; it is never logged. |
+| `request_timeout` | 30 | Timeout of a request in seconds, on top of the time a long poll waits |
+| `lease_wait` | 20 | How long a request for jobs waits for one, in seconds, at most 30 |
+
+`WorkerOptions.from_env` reads them from `MILVAION_TRANSPORT` (`http`), `MILVAION_HTTP_BASE_URL` (or `MILVAION_BASE_URL`), `MILVAION_HTTP_API_KEY` (or `MILVAION_API_KEY`), `MILVAION_HTTP_REQUEST_TIMEOUT_SECONDS` and `MILVAION_HTTP_LEASE_WAIT_SECONDS`. Keys of an `http:` Hash passed to `from_env` take precedence. [examples/http_worker.rb](examples/http_worker.rb) runs with just `MILVAION_BASE_URL`, `MILVAION_API_KEY` and `MILVAION_WORKER_ID`.
+
+How it works over HTTP:
+
+- **Registration and heartbeats** are posted to `register` (on every start) and `heartbeat`. If heartbeats fail and then get through again, the worker registers again.
+- **Jobs** are leased with a long poll (`lease`) for as many jobs as the instance has free slots. Job types at their own `max_parallel_jobs` are left out of the request.
+- **Leases** are renewed every third of their lifetime while the jobs run. A `409` means the lease is gone: the worker stops renewing it and the API delivers the job again.
+- **Outcomes** are settled: ack on success, retry with the backoff delay (`base × 2^n`) on a failure with retries left, dead letter after the last retry or on a permanent error, requeue on shutdown. Retries wait in the API, so a failed job holds no slot of the worker.
+- **Status updates** are posted to `status`, one per request, and **logs** to `logs`, at most 1000 per request.
+- **Cancellations** are asked for with a long poll (`cancellations`); Redis is not used.
+- **Errors** talking to the API are retried after a delay and do not stop the worker. `start` gives up after `startup_timeout` if the API cannot be reached, and at once if it refuses the key.
+- **Shutdown.** `stop` stops leasing, waits up to `shutdown_timeout` and requeues the jobs that are still running.
+
 ## Reliability
 
 - **Reconnects.** If RabbitMQ goes away, bunny's automatic recovery restores the connection with its queues and consumers, and the worker registers again. The Redis listener reconnects and subscribes again.
@@ -264,6 +303,7 @@ The SDK implements the language-neutral [worker protocol](https://github.com/Mil
 bundle install
 bundle exec rspec
 bundle exec ruby examples/basic_worker.rb   # configure with MILVAION_* variables
+MILVAION_BASE_URL=http://localhost:5000 MILVAION_API_KEY=<key> MILVAION_WORKER_ID=rb-http-worker bundle exec ruby examples/http_worker.rb
 gem build milvaion-worker.gemspec
 ```
 
