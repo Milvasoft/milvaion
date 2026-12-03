@@ -4,6 +4,7 @@ using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
+using Milvasoft.Milvaion.Sdk.Worker.Exceptions;
 using System.Diagnostics;
 
 namespace EmailWorker.Services;
@@ -38,13 +39,19 @@ public class SmtpEmailSender(IOptions<EmailWorkerOptions> options) : IEmailSende
             return EmailSendResult.Failed($"SMTP configuration '{configName ?? _options.DefaultConfigName}' not found. Available: {string.Join(", ", GetAvailableConfigNames())}");
         }
 
+        // Refused by configuration, so a retry cannot help
+        var violation = EmailSendPolicy.FindViolation(emailData, config);
+
+        if (violation != null)
+            throw new PermanentJobException(violation);
+
         try
         {
             // Build the email message
             var message = BuildMimeMessage(emailData, config);
 
             // Send via SMTP
-            using var client = new SmtpClient();
+            using var client = new SmtpClient { Timeout = config.TimeoutSeconds > 0 ? config.TimeoutSeconds * 1000 : -1 };
 
             // Configure SSL certificate validation
             if (config.IgnoreCertificateErrors)
