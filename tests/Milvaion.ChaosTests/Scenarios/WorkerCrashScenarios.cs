@@ -41,7 +41,7 @@ public abstract class WorkerCrashScenarios(ChaosStack stack, ITestOutputHelper o
         entries.Where(e => e.IsStart).Last().At.Should().BeAfter(killedAt, "the second attempt may only start after the first one died");
         AssertEachBodyFinishedExactlyOnce([occurrence]);
 
-        var logs = await Db.LogsAsync(occurrenceId);
+        var logs = await WaitForLogsAsync(occurrenceId, l => l.Any(x => x.Message == "chaos body finished"), "the last log line of the second attempt");
 
         logs.Should().Contain(l => l.Message == $"chaos body started in process {firstPid}", "the killed attempt's logs are kept");
         logs.Should().Contain(l => l.Category == "Redelivery", "the second attempt is recorded as a redelivery");
@@ -66,7 +66,7 @@ public abstract class WorkerCrashScenarios(ChaosStack stack, ITestOutputHelper o
         var zombie = await WaitForStatusAsync(occurrenceId, JobOccurrenceStatus.Unknown);
 
         zombie.Exception.Should().Contain("heartbeat", "the detector says why it gave up on the occurrence");
-        (await Db.LogsAsync(occurrenceId)).Should().Contain(l => l.Category == "ZombieDetector");
+        await WaitForLogsAsync(occurrenceId, l => l.Any(x => x.Category == "ZombieDetector"), "the zombie detector's log line");
 
         // The message itself was never acknowledged, so a worker that comes back still finishes the job, once.
         await Stack.StartWorkerAsync(workerId);

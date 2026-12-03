@@ -57,7 +57,7 @@ public abstract class DatabaseOutageScenarios(ChaosStack stack, ITestOutputHelpe
         AssertEachBodyFinishedExactlyOnce(occurrences);
 
         foreach (var occurrence in occurrences)
-            (await Db.LogsAsync(occurrence.Id)).Should().Contain(l => l.Message == "chaos body finished", $"the logs of {occurrence.Id} written during the outage are kept");
+            await WaitForLogsAsync(occurrence.Id, logs => logs.Any(l => l.Message == "chaos body finished"), "the last log line written by the body during the outage");
 
         Stack.Api(0).IsRunning.Should().BeTrue("the API rides out a database outage without dying");
     }

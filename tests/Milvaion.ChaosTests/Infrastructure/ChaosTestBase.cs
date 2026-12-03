@@ -81,6 +81,20 @@ public abstract class ChaosTestBase(ChaosStack stack, ITestOutputHelper output) 
         return row;
     }
 
+    /// <summary>
+    /// Logs reach the database in batches, after the status that ends the occurrence: waits until the expected ones are
+    /// there. A log that never arrives fails the test.
+    /// </summary>
+    protected async Task<List<(string Category, string Message)>> WaitForLogsAsync(Guid occurrenceId, Func<List<(string Category, string Message)>, bool> complete, string what)
+    {
+        List<(string Category, string Message)> logs = [];
+
+        await Wait.UntilAsync(async () => complete(logs = await Db.LogsAsync(occurrenceId)), TimeSpan.FromSeconds(60),
+                              () => $"{what} of occurrence {occurrenceId} (has {logs.Count} log lines: {string.Join(" | ", logs.TakeLast(5).Select(l => l.Message))})");
+
+        return logs;
+    }
+
     protected Task WaitForLedgerStartsAsync(Guid occurrenceId, int count)
         => Wait.UntilAsync(() => Ledger.Starts(occurrenceId) >= count, Outcome, () => $"{count} start(s) of the body of {occurrenceId} (seen {Ledger.Starts(occurrenceId)})");
 

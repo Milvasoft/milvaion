@@ -63,7 +63,7 @@ public abstract class ApiCrashScenarios(ChaosStack stack, ITestOutputHelper outp
         AssertEachBodyFinishedExactlyOnce(occurrences);
 
         foreach (var occurrence in occurrences)
-            (await Db.LogsAsync(occurrence.Id)).Should().Contain(l => l.Message == "chaos body finished", $"the logs of {occurrence.Id} are kept");
+            await WaitForLogsAsync(occurrence.Id, logs => logs.Any(l => l.Message == "chaos body finished"), "the last log line written by the body");
     }
 }
 

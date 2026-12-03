@@ -79,7 +79,7 @@ public abstract class FailingJobScenarios(ChaosStack stack, ITestOutputHelper ou
         record!.Value.RetryCount.Should().Be(2);
         (await Db.FailedOccurrenceCountAsync(failingOccurrence)).Should().Be(1, "one failure record per occurrence");
 
-        var logs = await Db.LogsAsync(failingOccurrence);
+        var logs = await WaitForLogsAsync(failingOccurrence, l => l.Count(x => x.Message == "chaos failing body started") >= 3, "the logs of every attempt");
 
         logs.Count(l => l.Message == "chaos failing body started").Should().Be(3, "the logs of every attempt are kept");
     }
