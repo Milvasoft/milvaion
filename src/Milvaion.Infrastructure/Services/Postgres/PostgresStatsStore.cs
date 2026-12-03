@@ -35,6 +35,10 @@ public class PostgresStatsStore(NpgsqlDataSource dataSource, PostgresOutageGuard
         count > 0 ? AddAsync(_total, count, cancellationToken) : Task.CompletedTask);
 
     /// <inheritdoc/>
+    public Task DecrementTotalOccurrencesAsync(int count, CancellationToken cancellationToken = default) => outage.RunAsync(() =>
+        count > 0 ? AddAsync(_total, -count, cancellationToken) : Task.CompletedTask);
+
+    /// <inheritdoc/>
     public Task IncrementStatusCounterAsync(JobOccurrenceStatus status, CancellationToken cancellationToken = default)
         => IncrementStatusCounterAsync(status, 1, cancellationToken);
 

@@ -13362,7 +13362,7 @@
             Handles the deletion of a job occurrence.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.ScheduledJobs.DeleteJobOccurrence.DeleteJobOccurrenceCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence})">
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.DeleteJobOccurrence.DeleteJobOccurrenceCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.Coordination.IStatsStore)">
             <summary>
             Handles the deletion of a job occurrence.
             </summary>
@@ -17499,6 +17499,11 @@
             </summary>
             <param name="count">Number to increment by</param>
             <param name="cancellationToken">Cancellation token</param>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.DecrementTotalOccurrencesAsync(System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Decrements the total occurrences counter by the given count, for occurrences that were deleted. It does not go below 0.
+            </summary>
         </member>
         <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.IncrementStatusCounterAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Threading.CancellationToken)">
             <summary>

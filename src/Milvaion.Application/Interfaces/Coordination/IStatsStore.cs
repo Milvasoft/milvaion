@@ -21,6 +21,11 @@ public interface IStatsStore
     Task IncrementTotalOccurrencesAsync(int count, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Decrements the total occurrences counter by the given count, for occurrences that were deleted. It does not go below 0.
+    /// </summary>
+    Task DecrementTotalOccurrencesAsync(int count, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Increments status-specific counter atomically.
     /// </summary>
     /// <param name="status">Job occurrence status</param>

@@ -285,6 +285,16 @@ public sealed class WorkflowAgentWork(IServiceScopeFactory scopeFactory) : IAgen
         dbContext.JobOccurrences.Add(occurrence);
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        // Counted like a manual trigger, so the counters of the lists and the dashboard know it.
+        var stats = services.GetService<Application.Interfaces.Coordination.IStatsStore>();
+
+        if (stats != null)
+        {
+            await stats.IncrementTotalOccurrencesAsync(CancellationToken.None);
+            await stats.IncrementStatusCounterAsync(JobOccurrenceStatus.Queued, CancellationToken.None);
+            await stats.TrackExecutionAsync(occurrence.Id, CancellationToken.None);
+        }
+
         string failure = null;
 
         try
@@ -300,10 +310,13 @@ public sealed class WorkflowAgentWork(IServiceScopeFactory scopeFactory) : IAgen
         if (failure == null)
             return new AgentWorkState(false, false, null);
 
-        await dbContext.JobOccurrences.Where(o => o.Id == occurrence.Id && o.Status == JobOccurrenceStatus.Queued)
-                                      .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, JobOccurrenceStatus.Failed)
-                                                                .SetProperty(o => o.Exception, failure)
-                                                                .SetProperty(o => o.EndTime, (DateTime?)DateTime.UtcNow), CancellationToken.None);
+        var failed = await dbContext.JobOccurrences.Where(o => o.Id == occurrence.Id && o.Status == JobOccurrenceStatus.Queued)
+                                                   .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, JobOccurrenceStatus.Failed)
+                                                                             .SetProperty(o => o.Exception, failure)
+                                                                             .SetProperty(o => o.EndTime, (DateTime?)DateTime.UtcNow), CancellationToken.None);
+
+        if (failed > 0 && stats != null)
+            await stats.UpdateStatusCountersAsync(JobOccurrenceStatus.Queued, JobOccurrenceStatus.Failed, CancellationToken.None);
 
         return Refused(failure);
     }

@@ -4442,6 +4442,9 @@
         <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.IncrementTotalOccurrencesAsync(System.Int32,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.DecrementTotalOccurrencesAsync(System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.IncrementStatusCounterAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
@@ -5283,6 +5286,9 @@
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Redis.RedisStatsService.IncrementTotalOccurrencesAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Redis.RedisStatsService.DecrementTotalOccurrencesAsync(System.Int32,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Redis.RedisStatsService.IncrementTotalOccurrencesAsync(System.Int32,System.Threading.CancellationToken)">
