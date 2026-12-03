@@ -37,6 +37,9 @@ module Milvaion
     TIMED_OUT = :timed_out
     # The worker is shutting down; the job goes back to the queue.
     SHUTDOWN = :shutdown
+    # http transport: the gateway said another instance holds the job's lease now. The run stops without a final
+    # status or settlement; the other instance reports the occurrence.
+    LEASE_LOST = :lease_lost
   end
 
   # Raised by JobContext#raise_if_aborted and JobContext#sleep once the job has been aborted.

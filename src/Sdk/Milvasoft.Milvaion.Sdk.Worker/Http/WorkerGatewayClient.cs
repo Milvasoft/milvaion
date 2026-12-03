@@ -186,6 +186,7 @@ public sealed class WorkerGatewayClient : IDisposable
         => PostAsync<GatewayLeaseResponse>("lease", new GatewayLeaseRequest
         {
             WorkerId = _options.WorkerId,
+            InstanceId = _options.InstanceId,
             MaxJobs = maxJobs,
             WaitSeconds = LeaseWaitSeconds,
             ExcludedJobTypes = excludedJobTypes
@@ -195,8 +196,15 @@ public sealed class WorkerGatewayClient : IDisposable
     /// Renews leases.
     /// </summary>
     /// <returns>How many were still held.</returns>
-    public async Task<int> RenewAsync(List<GatewayLease> leases, CancellationToken cancellationToken)
-        => (await PostAsync<GatewayRenewResponse>("renew", new GatewayRenewRequest { WorkerId = _options.WorkerId, Leases = leases }, TimeSpan.Zero, cancellationToken)).Renewed;
+    public async Task<GatewayRenewResponse> RenewAsync(List<GatewayLease> leases, CancellationToken cancellationToken)
+    {
+        var response = await PostAsync<GatewayRenewResponse>("renew", new GatewayRenewRequest { WorkerId = _options.WorkerId, Leases = leases }, TimeSpan.Zero, cancellationToken);
+
+        // An older API leaves the list out.
+        response.Lost ??= [];
+
+        return response;
+    }
 
     /// <summary>
     /// Settles a job.

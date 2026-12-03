@@ -140,6 +140,42 @@ public sealed class ManagedProcess : IDisposable
         }
     }
 
+    /// <summary>
+    /// Freezes the process, like a machine that stops answering: nothing it holds is released and it reaches nobody.
+    /// </summary>
+    public void Suspend() => Signal(suspend: true);
+
+    /// <summary>
+    /// Lets a frozen process run on.
+    /// </summary>
+    public void Resume() => Signal(suspend: false);
+
+    private void Signal(bool suspend)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            var status = suspend ? NtSuspendProcess(_process.Handle) : NtResumeProcess(_process.Handle);
+
+            if (status != 0)
+                throw new InvalidOperationException($"Could not {(suspend ? "suspend" : "resume")} process {Id}: NTSTATUS 0x{status:X8}.");
+
+            return;
+        }
+
+        using var kill = Process.Start("kill", [suspend ? "-STOP" : "-CONT", Id.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
+
+        kill.WaitForExit(10_000);
+
+        if (kill.ExitCode != 0)
+            throw new InvalidOperationException($"Could not {(suspend ? "stop" : "continue")} process {Id}.");
+    }
+
+    [System.Runtime.InteropServices.DllImport("ntdll.dll")]
+    private static extern int NtSuspendProcess(IntPtr processHandle);
+
+    [System.Runtime.InteropServices.DllImport("ntdll.dll")]
+    private static extern int NtResumeProcess(IntPtr processHandle);
+
     public void Dispose()
     {
         Kill();

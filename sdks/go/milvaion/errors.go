@@ -79,6 +79,9 @@ var (
 	ErrJobTimedOut = errors.New("milvaion: job exceeded its execution timeout")
 	// ErrWorkerStopping: the worker is shutting down; the job goes back to the queue.
 	ErrWorkerStopping = errors.New("milvaion: worker is shutting down")
+	// ErrLeaseLost: on the HTTP transport, another instance took over the job's lease while this one
+	// could not renew it. The run stops without reporting an outcome; the other instance owns the job.
+	ErrLeaseLost = errors.New("milvaion: the job's lease was lost to another instance")
 )
 
 // panicError is a recovered panic from a job handler.

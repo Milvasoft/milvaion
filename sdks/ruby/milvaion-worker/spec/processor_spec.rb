@@ -197,6 +197,37 @@ Message: quota exhausted")
     release << :go
   end
 
+  it "ignores what a timed out handler that ignores the context returns or raises later" do
+    [-> { "late result" }, -> { raise "late failure" }].each do |finish|
+      release = Queue.new
+      done = Queue.new
+      h = Harness.new({ "TestJob" => lambda { |_ctx|
+        release.pop
+        begin
+          finish.call
+        ensure
+          done << true
+        end
+      } }, execution_timeout: 0.05)
+      warnings = Queue.new
+      allow(h.options.logger).to receive(:warn) { |message| warnings << message }
+      d = FakeDelivery.new
+      h.handle(d)
+
+      expect(h.pub.statuses).to eq([s::RUNNING, s::TIMED_OUT])
+      expect(d.settled).to eq(["ack"])
+      expect(warnings.pop).to include("keeps running in the background")
+
+      release << :go
+      done.pop
+
+      expect(warnings.pop).to include("finished after its occurrence had settled")
+      expect(h.pub.statuses).to eq([s::RUNNING, s::TIMED_OUT])
+      expect(d.settled).to eq(["ack"])
+      expect(h.pub.dead_lettered).to be_empty
+    end
+  end
+
   it "interrupts the handler thread when the job opts in" do
     finished = Queue.new
     h = Harness.new({ "TestJob" => lambda { |_ctx|
@@ -226,6 +257,21 @@ Message: quota exhausted")
     expect(h.pub.statuses).to eq([s::RUNNING, s::CANCELLED])
     expect(h.pub.last_status["result"]).to eq("Job cancelled by user or system")
     expect(h.pub.logs).to include(a_hash_including("message" => "Job execution was cancelled", "data" => { "Reason" => "Job was cancelled: Cancelled by user" }))
+  end
+
+  it "stops a job whose lease was lost without a final status or settlement" do
+    h = Harness.new({ "TestJob" => lambda { |ctx|
+      loop { ctx.sleep(0.01) }
+    } })
+    d = FakeDelivery.new
+    thread = h.handle_async(d)
+
+    wait_until { h.cancellations.abort_run(OCCURRENCE_ID, Milvaion::AbortReason::LEASE_LOST, "Another worker instance took over the lease of the job.") }
+    thread.join(5)
+
+    expect(d.settled).to be_empty
+    expect(h.pub.statuses).to eq([s::RUNNING])
+    expect(h.pub.logs).to include(a_hash_including("message" => "Job execution was stopped: another worker instance took over its lease"))
   end
 
   it "lets the handler see the abort" do

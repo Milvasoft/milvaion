@@ -32,8 +32,8 @@ All endpoints are under `/api/v1/worker-gateway`. Send the key in the `X-ApiKey`
 | `GET ping` | Checks the key and the gateway |
 | `POST register` | Registers a worker instance and declares its queue. Repeat it on every start |
 | `POST heartbeat` | Instance heartbeat |
-| `POST lease` | `{ workerId, maxJobs, waitSeconds, excludedJobTypes }`. Waits up to 30 seconds for a job |
-| `POST renew` | `{ workerId, leases: [{ id, leaseId }] }`. Call it every third of `leaseSeconds` while jobs run |
+| `POST lease` | `{ workerId, instanceId, maxJobs, waitSeconds, excludedJobTypes }`. Waits up to 30 seconds for a job. `instanceId` makes the instance the holder of the leases, see [fencing](#delivery) |
+| `POST renew` | `{ workerId, leases: [{ id, leaseId }] }`. Call it every third of `leaseSeconds` while jobs run. Returns `{ renewed, lost }`: `lost` lists the ids whose leases are gone; stop those runs and do not settle them |
 | `POST settle` | `{ workerId, id, leaseId, settlement, retryCount, maxRetries, delaySeconds, exception, status }` |
 | `POST status` | Status update of an occurrence |
 | `POST status/batch` | Up to 1000 status updates of one worker, as a JSON array. Send the updates that wait while a request is on its way together |
@@ -45,6 +45,10 @@ All endpoints are under `/api/v1/worker-gateway`. Send the key in the `X-ApiKey`
 ## Delivery
 
 Delivery is at least once. A lease that is not renewed expires after `PostgresTransport:LeaseSeconds`, and the job is delivered again with `redelivered` set. After `PostgresTransport:MaxDeliveries` such deliveries the job becomes a failed occurrence.
+
+Leases are fenced. When another instance takes over a lease that expired while the first instance still ran the job, the
+first instance finds the job's id in `lost` on its next renewal, and the gateway refuses its settle and its status updates
+for that occurrence. Its body can run until then; [Failure Testing](08-reliability.md#failure-testing) gives the bound.
 
 ## .NET workers
 

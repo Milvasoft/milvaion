@@ -48,7 +48,7 @@ module Milvaion
       @jobs = jobs
       @cancellations = cancellations
       @logger = options.logger
-      @client = Gateway::Client.new(@settings, options.worker_id, @logger)
+      @client = Gateway::Client.new(@settings, options.worker_id, @logger, instance_id: options.instance_id)
 
       @error_delay = 5
       @min_poll_time = 1
@@ -286,9 +286,26 @@ module Milvaion
         lost: false
       )
 
-      @mutex.synchronize do
+      attempt = @mutex.synchronize do
+        current = @held[lease.id]
+
+        if current && !current.settled
+          # Delivered again while it still runs here (its lease expired while the API could not be reached): the
+          # running attempt takes over the new lease, renews it and settles with it. No slot was taken for it.
+          current.lease_id = lease.lease_id
+          current.lost = false
+          next current
+        end
+
         @held[lease.id] = lease
         @running += 1
+        nil
+      end
+
+      if attempt
+        @logger.warn("Job message #{lease.id} (occurrence #{lease.occurrence_id}) was delivered again while it still runs here. " \
+                     "Keeping the running attempt, which takes over the new lease.")
+        return
       end
 
       delivery = build_delivery(lease)
@@ -306,6 +323,9 @@ module Milvaion
       counted = nil
 
       begin
+        # Its lease was lost to another instance before it could start.
+        return if @mutex.synchronize { lease.settled }
+
         if registered
           over = @mutex.synchronize do
             next true if @per_type[key] >= registered.max_parallel_jobs
@@ -383,18 +403,20 @@ module Milvaion
     end
 
     def settle(lease, settlement, fields = {})
-      # Also after a failure nothing renews the lease any more.
-      first = @mutex.synchronize do
-        next false if lease.settled
+      # Also after a failure nothing renews the lease any more. The lease id is read under the lock: a redelivery of
+      # the running job replaces it.
+      lease_id = @mutex.synchronize do
+        next nil if lease.settled
 
         lease.settled = true
+        lease.lease_id
       end
 
-      return unless first
+      return if lease_id.nil?
 
       request = {
         "id" => lease.id,
-        "leaseId" => lease.lease_id,
+        "leaseId" => lease_id,
         "settlement" => settlement,
         "retryCount" => 0,
         "maxRetries" => 0,
@@ -450,8 +472,11 @@ module Milvaion
     end
 
     def renew(leases)
+      # The lease ids as sent: a redelivery of a running job can replace one meanwhile.
+      sent = @mutex.synchronize { leases.map { |l| [l, l.lease_id] } }
+
       begin
-        renewed = @client.renew(leases.map { |l| { "id" => l.id, "leaseId" => l.lease_id } })
+        result = @client.renew(sent.map { |l, lease_id| { "id" => l.id, "leaseId" => lease_id } })
       rescue Gateway::GatewayError => e
         unless e.status == 409
           @logger.warn("Could not renew the leases of running jobs: #{e.message}")
@@ -471,8 +496,33 @@ module Milvaion
         return
       end
 
+      lose(sent, result.lost) unless result.lost.empty?
+
       expected = @mutex.synchronize { leases.count { |l| !l.settled && @held[l.id].equal?(l) } }
-      @logger.warn("Lost the lease of a running job. The API delivers it again.") if renewed < expected
+      @logger.warn("Lost the lease of a running job. The API delivers it again.") if result.lost.empty? && result.renewed < expected
+    end
+
+    # The gateway said these leases are not held any more: another instance may run the jobs now. A job that still
+    # runs here with the lease that was sent stops, without a final status or settlement. One whose lease was replaced
+    # meanwhile by a redelivery keeps running.
+    def lose(sent, lost_ids)
+      lost_ids.uniq.each do |id|
+        lease, sent_lease_id = sent.find { |l, _lease_id| l.id == id }
+        next if lease.nil?
+
+        lost = @mutex.synchronize do
+          next false unless @held[lease.id].equal?(lease) && !lease.settled && lease.lease_id == sent_lease_id
+
+          # Nothing renews or settles it any more.
+          lease.settled = true
+          lease.lost = true
+        end
+
+        next unless lost
+
+        @logger.warn("Lost the lease of job message #{lease.id} (occurrence #{lease.occurrence_id}) to another instance. Cancelling its run.")
+        @cancellations.abort_run(lease.occurrence_id, AbortReason::LEASE_LOST, "Another worker instance took over the lease of the job.")
+      end
     end
 
     # Cancellations

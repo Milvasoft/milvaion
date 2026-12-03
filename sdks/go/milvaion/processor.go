@@ -92,6 +92,19 @@ func (r *cancelRegistry) cancel(occurrenceID, reason string) bool {
 	return ok
 }
 
+// abort stops a running job with the given cause; it returns false when the job does not run here.
+func (r *cancelRegistry) abort(occurrenceID string, cause error) bool {
+	r.mu.Lock()
+	cancel, ok := r.running[strings.ToLower(occurrenceID)]
+	r.mu.Unlock()
+
+	if ok {
+		cancel(cause)
+	}
+
+	return ok
+}
+
 // ids returns up to limit occurrence ids of the running jobs.
 func (r *cancelRegistry) ids(limit int) []string {
 	r.mu.Lock()
@@ -358,16 +371,50 @@ func (p *processor) runHandler(registered *resolvedJob, run *jobRun, jobCtx cont
 
 		return result
 	case <-jobCtx.Done():
-		return outcome{abort: context.Cause(jobCtx)}
+		cause := context.Cause(jobCtx)
+
+		select {
+		case result := <-done:
+			// Finished together with the abort; nothing is left running.
+			if result.err != nil {
+				return outcome{abort: cause}
+			}
+
+			return result
+		default:
+		}
+
+		// Abandoned: the handler may still finish or fail later, and nothing waits for it.
+		p.opts.logger.Warn("job handler did not stop when it was aborted; it is reported as stopped and left to run in the background",
+			"job", run.job.JobNameInWorker, "occurrence", run.occurrenceID, "reason", cause)
+
+		go func() {
+			late := <-done
+
+			if late.err != nil {
+				p.opts.logger.Warn("abandoned job handler failed after it was aborted", "job", run.job.JobNameInWorker, "occurrence", run.occurrenceID, "error", late.err)
+			} else {
+				p.opts.logger.Info("abandoned job handler returned after it was aborted; its result is ignored", "job", run.job.JobNameInWorker, "occurrence", run.occurrenceID)
+			}
+		}()
+
+		return outcome{abort: cause}
 	}
 }
 
 func isAbort(cause error) bool {
-	return errors.Is(cause, ErrJobCancelled) || errors.Is(cause, ErrJobTimedOut) || errors.Is(cause, ErrWorkerStopping)
+	return errors.Is(cause, ErrJobCancelled) || errors.Is(cause, ErrJobTimedOut) || errors.Is(cause, ErrWorkerStopping) || errors.Is(cause, ErrLeaseLost)
 }
 
 func (p *processor) finishAborted(d delivery, run *jobRun, cause error, timing statusFields, timeout time.Duration) {
 	switch {
+	case errors.Is(cause, ErrLeaseLost):
+		// Another instance owns the job now: no final status and no settlement, the API refuses both.
+		run.log(LevelWarning, "Job run stopped: its lease was taken over by another instance", map[string]any{"WorkerId": p.opts.instanceID}, "Lease")
+		run.flushLogs()
+
+		return
+
 	case errors.Is(cause, ErrWorkerStopping):
 		// Nobody cancelled this job; it goes back to the queue and runs again.
 		p.opts.logger.Warn("job was interrupted by worker shutdown; returning it to the queue", "job", run.job.ID, "occurrence", run.occurrenceID)

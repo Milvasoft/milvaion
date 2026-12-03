@@ -28,6 +28,7 @@ from .gateway import (
     get_property,
     is_transient,
 )
+from .errors import AbortReason
 from .processor import Delivery, RetryRequest, parse_job, parse_retry_count
 from .protocol import DEAD_LETTER_ROUTING_KEY, EXCHANGE_DEAD_LETTER, QUEUE_WORKER_HEARTBEAT, QUEUE_WORKER_LOGS, Status
 
@@ -81,7 +82,7 @@ class HttpTransport:
         self.w = worker
         self.cfg: ResolvedHttp = cfg
         self.logger: logging.Logger = worker.logger
-        self.client = GatewayClient(cfg, worker.worker_id, worker.logger)
+        self.client = GatewayClient(cfg, worker.worker_id, worker.logger, worker.instance_id)
         self._lease_seconds: float = 60
         self._held: dict[int, _Lease] = {}
         self._running = 0
@@ -240,10 +241,25 @@ class HttpTransport:
                 await asyncio.sleep(self.min_poll_time)
 
     def _start(self, job: dict[str, Any]) -> None:
+        message_id = int(get_property(job, "id") or 0)
+        lease_id = str(get_property(job, "leaseId") or "")
+        running = self._held.get(message_id)
+
+        # A lease that expired while its job still runs here (the API or its database was away for longer than a
+        # lease) is handed out again, usually to this same instance. Starting it beside the running attempt ran the
+        # body twice at once. The running attempt takes over the new lease instead, renews it and settles with it.
+        # Its slot was never taken: the lease loop counts running jobs only.
+        if running is not None and not running.settled:
+            running.lease_id = lease_id
+            running.lost = False
+            self.logger.warning("Job message %s (occurrence %s) was delivered again while it still runs here. "
+                                "Keeping the running attempt under the new lease.", message_id, running.occurrence_id)
+            return
+
         body = get_property(job, "body")
         lease = _Lease(
-            id=int(get_property(job, "id") or 0),
-            lease_id=str(get_property(job, "leaseId") or ""),
+            id=message_id,
+            lease_id=lease_id,
             occurrence_id=str(get_property(job, "occurrenceId") or ""),
             retry_count=int(get_property(job, "retryCount") or 0),
             redelivered=bool(get_property(job, "redelivered")),
@@ -387,8 +403,11 @@ class HttpTransport:
                 await self._renew(held[start:start + MAX_RENEW_PER_REQUEST])
 
     async def _renew(self, leases: list[_Lease]) -> None:
+        # The lease ids as sent: a lease taken over meanwhile (a redelivery of a running job) must not be judged by this answer.
+        sent = [(x, x.lease_id) for x in leases]
+
         try:
-            renewed = await self.client.renew([{"id": x.id, "leaseId": x.lease_id} for x in leases])
+            result = await self.client.renew([{"id": x.id, "leaseId": lease_id} for x, lease_id in sent])
         except asyncio.CancelledError:
             raise
         except GatewayError as error:
@@ -409,8 +428,25 @@ class HttpTransport:
             self.logger.warning("Could not renew the leases of running jobs: %s", error)
             return
 
-        if renewed < sum(1 for x in leases if not x.settled and self._held.get(x.id) is x):
+        if result.lost:
+            lost = set(result.lost)
+
+            for lease, lease_id in sent:
+                if lease.id in lost:
+                    self._lose(lease, lease_id)
+        elif result.renewed < sum(1 for x in leases if not x.settled and self._held.get(x.id) is x):
             self.logger.warning("Lost the lease of a running job. The API delivers it again.")
+
+    def _lose(self, lease: _Lease, lease_id: str) -> None:
+        """The gateway gave the lease to another instance, which may run the job now: stop this run. Nothing renews,
+        settles or reports it any more; the API would refuse that from this instance."""
+        if lease.settled or self._held.get(lease.id) is not lease or lease.lease_id != lease_id:
+            return
+
+        lease.settled = True
+        lease.lost = True
+        self.logger.warning("Lost the lease of job message %s (occurrence %s) to another instance. Cancelling its run.", lease.id, lease.occurrence_id)
+        self.w._cancellations.abort(lease.occurrence_id, AbortReason.LEASE_LOST, "Another worker instance took over the lease of the job.")
 
     # Cancellations
 

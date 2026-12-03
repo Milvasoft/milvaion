@@ -130,7 +130,7 @@ module Milvaion
       @abort.aborted?
     end
 
-    # :cancelled, :timed_out, :shutdown or nil.
+    # :cancelled, :timed_out, :shutdown, :lease_lost or nil.
     def abort_reason
       @abort.reason
     end

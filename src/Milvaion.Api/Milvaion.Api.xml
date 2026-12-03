@@ -4042,6 +4042,18 @@
         <member name="M:Milvaion.Api.Migrations._20261203161721_AddImportedItems.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Milvaion.Api.Migrations.AddTransportLeaseHolder">
+            <summary>
+            Records which worker instance holds the lease of a transport message, so the worker gateway can refuse status updates
+            of an instance whose lease another instance took over. Used through plain SQL only, see <see cref="T:Milvaion.Api.Migrations.AddPostgresTransport"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Migrations.AddTransportLeaseHolder.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations.AddTransportLeaseHolder.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">
             <summary>
             Applies migrations when the application starts.

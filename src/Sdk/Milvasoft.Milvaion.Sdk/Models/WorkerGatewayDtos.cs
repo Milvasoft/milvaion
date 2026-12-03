@@ -11,6 +11,12 @@ public class GatewayLeaseRequest
     /// <summary>Registered worker id.</summary>
     public string WorkerId { get; set; }
 
+    /// <summary>
+    /// Instance that asks. The gateway records it as the holder of the leases it hands out, and refuses status updates of
+    /// an instance whose lease another instance has taken over. Optional for older workers, which are not fenced.
+    /// </summary>
+    public string InstanceId { get; set; }
+
     /// <summary>Most jobs to hand out (1 to 100).</summary>
     public int MaxJobs { get; set; } = 1;
 
@@ -82,6 +88,12 @@ public class GatewayRenewResponse
 {
     /// <summary>Number of leases that were still held.</summary>
     public int Renewed { get; set; }
+
+    /// <summary>
+    /// Message ids of the request whose leases were not held any more: the job has been settled or handed out again,
+    /// possibly to another instance. The worker stops such a run; its settle and status updates are refused.
+    /// </summary>
+    public List<long> Lost { get; set; } = [];
 }
 
 /// <summary>

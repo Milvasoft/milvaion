@@ -40,6 +40,16 @@ module Milvaion
       true
     end
 
+    # Aborts the run of an occurrence with another reason (see AbortReason). Returns false when the job is not running
+    # on this instance.
+    def abort_run(occurrence_id, reason, message)
+      abort = @mutex.synchronize { @running[occurrence_id.to_s.downcase] }
+      return false if abort.nil?
+
+      abort.trigger(reason, message)
+      true
+    end
+
     # Occurrence ids (lower case) of the jobs running on this instance.
     def running_ids
       @mutex.synchronize { @running.keys }
@@ -60,6 +70,8 @@ module Milvaion
 
     GUID = /\A\h{8}-?\h{4}-?\h{4}-?\h{4}-?\h{12}\z/.freeze
     STATUS_RETRY_DELAYS = [0.5, 2, 5].freeze
+    # Seconds an aborted handler gets to return before it is left running in the background.
+    ABANDON_GRACE = 0.05
 
     Outcome = Struct.new(:result, :error, :abort, :abort_message, keyword_init: true)
 
@@ -281,6 +293,8 @@ module Milvaion
       mutex = Mutex.new
       finished = ConditionVariable.new
       box = nil
+      # Set once the occurrence has settled without the handler: what it returns or raises later is only logged.
+      abandoned = false
 
       abort.on_abort { mutex.synchronize { finished.broadcast } }
 
@@ -304,13 +318,28 @@ module Milvaion
             [:error, e]
           end
 
-        mutex.synchronize do
+        late = mutex.synchronize do
           box = outcome
           finished.broadcast
+          abandoned
         end
+
+        log_late_outcome(run, outcome) if late
       end
 
       wait_for_handler(run, abort, timeout, mutex, finished) { box }
+
+      # The handler has not returned: the occurrence settles now and the handler is left running. A handler that
+      # checks the context gets a moment to notice the abort first.
+      left_running = mutex.synchronize do
+        finished.wait(mutex, ABANDON_GRACE) if box.nil?
+        box.nil? && (abandoned = true)
+      end
+
+      if left_running
+        logger.warn("Job #{run.job['id']} (occurrence #{run.occurrence_id}) did not stop when it was #{abort_description(abort)}. " \
+                    "It keeps running in the background; what it returns or raises is ignored.")
+      end
 
       if box && !abort.aborted?
         kind, value = box
@@ -328,6 +357,31 @@ module Milvaion
       end
 
       Outcome.new(abort: abort.reason || AbortReason::CANCELLED, abort_message: abort.message)
+    end
+
+    def abort_description(abort)
+      case abort.reason
+      when AbortReason::TIMED_OUT then "timed out"
+      when AbortReason::SHUTDOWN then "returned to the queue at shutdown"
+      when AbortReason::LEASE_LOST then "stopped after losing its lease"
+      else "cancelled"
+      end
+    end
+
+    # The handler of an occurrence that has already settled returned or raised.
+    def log_late_outcome(run, outcome)
+      kind, value = outcome
+      prefix = "Job #{run.job['id']} (occurrence #{run.occurrence_id}) finished after its occurrence had settled"
+
+      if kind == :ok
+        logger.warn("#{prefix}; its result is ignored.")
+      elsif value.is_a?(JobAborted)
+        logger.debug("#{prefix}: #{value.message}")
+      else
+        logger.warn("#{prefix}; its error is ignored: #{value.class}: #{value.message}")
+      end
+    rescue StandardError
+      nil
     end
 
     def invoke(handler, context)
@@ -383,6 +437,15 @@ module Milvaion
         logger.warn("Job #{run.job['id']} (occurrence #{run.occurrence_id}) was interrupted by worker shutdown. Returning it to the queue.")
         run.flush_logs
         settle { delivery.nack.call(true) }
+        return
+      end
+
+      if outcome.abort == AbortReason::LEASE_LOST
+        # Another instance holds the job now and reports the occurrence; the API would refuse a status or a settle
+        # from this one.
+        logger.warn("Job #{run.job['id']} (occurrence #{run.occurrence_id}) stopped after losing its lease. No final status is sent.")
+        run.log("Warning", "Job execution was stopped: another worker instance took over its lease", { "Reason" => outcome.abort_message })
+        run.flush_logs
         return
       end
 

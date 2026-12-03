@@ -1,4 +1,4 @@
-import { Redis } from 'ioredis';
+import { Redis, type RedisOptions } from 'ioredis';
 import { JobAbortedError, type AbortKind } from './errors.ts';
 import type { Logger, ResolvedWorkerOptions } from './options.ts';
 import type { CancellationRequest } from './protocol.ts';
@@ -32,10 +32,34 @@ export class CancellationRegistry {
     return true;
   }
 
+  /** Aborts one job for another reason than a user cancellation. Returns false when it is not running here. */
+  abort(occurrenceId: string, kind: AbortKind, message: string): boolean {
+    const controller = this.running.get(occurrenceId.toLowerCase());
+
+    if (!controller)
+      return false;
+
+    controller.abort(new JobAbortedError(kind, message));
+
+    return true;
+  }
+
   abortAll(kind: AbortKind, message: string): void {
     for (const controller of this.running.values())
       controller.abort(new JobAbortedError(kind, message));
   }
+}
+
+/** A Redis connection to the server in `options`, reconnecting with a capped backoff. */
+export function createRedisClient(options: Exclude<ResolvedWorkerOptions['redis'], false>, extra: RedisOptions): Redis {
+  const common: RedisOptions = {
+    retryStrategy: (attempt: number) => Math.min(attempt * 500, 10_000),
+    ...extra,
+  };
+
+  return options.url
+    ? new Redis(options.url, common)
+    : new Redis({ ...common, host: options.host, port: options.port, password: options.password, db: options.db });
 }
 
 /** Listens on the Redis cancellation channel the API publishes to. */
@@ -52,16 +76,11 @@ export class CancellationListener {
   }
 
   async start(): Promise<void> {
-    const common = {
+    const client = createRedisClient(this.options, {
       lazyConnect: true,
       // A subscriber must not fail commands while reconnecting; it resubscribes on its own.
       maxRetriesPerRequest: null,
-      retryStrategy: (attempt: number) => Math.min(attempt * 500, 10_000),
-    };
-
-    const client = this.options.url
-      ? new Redis(this.options.url, common)
-      : new Redis({ ...common, host: this.options.host, port: this.options.port, password: this.options.password, db: this.options.db });
+    });
 
     client.on('error', error => this.logger.warn(`Redis cancellation listener error: ${error.message}`));
     client.on('message', (_channel: string, message: string) => this.onMessage(message));

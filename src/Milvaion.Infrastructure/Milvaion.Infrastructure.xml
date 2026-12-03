@@ -4306,7 +4306,7 @@
             </summary>
             <returns>How many were stored: 0 if the queue was never declared.</returns>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.ClaimAsync(System.String,System.Int32,System.Threading.CancellationToken,System.Collections.Generic.IReadOnlyCollection{System.String})">
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.ClaimAsync(System.String,System.Int32,System.Threading.CancellationToken,System.Collections.Generic.IReadOnlyCollection{System.String},System.String)">
             <summary>
             Leases up to <paramref name="limit"/> messages, highest priority first. Concurrent callers never get the same message.
             </summary>
@@ -4314,6 +4314,10 @@
             <param name="limit">Most messages to lease.</param>
             <param name="cancellationToken">Cancellation token</param>
             <param name="excludedJobTypes">Values of the <c>JobType</c> header to leave in the queue.</param>
+            <param name="holder">
+            Worker instance that takes the leases, or null. When a message whose lease expired unsettled under another holder is
+            taken, that holder is fenced for the message's occurrence: see <see cref="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.GetFencedAsync(System.String,System.Collections.Generic.IReadOnlyCollection{System.ValueTuple{System.Guid,System.String}},System.Threading.CancellationToken)"/>.
+            </param>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.AckAsync(Milvaion.Infrastructure.Services.Postgres.PostgresMessage,System.Threading.CancellationToken)">
             <summary>
@@ -4357,6 +4361,21 @@
             Extends leases, optionally only those of one queue.
             </summary>
             <returns>How many leases were still held.</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.RenewHeldAsync(System.ValueTuple{System.Int64,System.Guid}[],System.String,System.Threading.CancellationToken)">
+            <summary>
+            Extends leases of one queue and returns those still held.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.GetFencedAsync(System.String,System.Collections.Generic.IReadOnlyCollection{System.ValueTuple{System.Guid,System.String}},System.Threading.CancellationToken)">
+            <summary>
+            Occurrences of a queue for which the given instances may no longer report: the job message is leased by another
+            instance, or another instance took the message over after the instance's lease expired unsettled.
+            </summary>
+            <param name="queue">Job queue of the worker.</param>
+            <param name="reports">Occurrence id and reporting instance id pairs.</param>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>The fenced pairs, occurrence ids lower case.</returns>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue.SweepAsync(System.Threading.CancellationToken)">
             <summary>
@@ -4743,12 +4762,13 @@
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.StatusAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Domain.JsonModels.JobStatusUpdateMessage,System.Threading.CancellationToken)">
             <summary>
-            Passes a status update on if its occurrence is the worker's.
+            Passes a status update on if its occurrence is the worker's and its instance has not lost the job's lease to another instance.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.StatusesAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.JobStatusUpdateMessage},System.Threading.CancellationToken)">
             <summary>
-            Passes the status updates on whose occurrences are the worker's, in one write.
+            Passes the status updates on whose occurrences are the worker's, in one write. Updates of an instance that lost the
+            job's lease to another instance are left out.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.LogsAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkerLogMessage},System.Threading.CancellationToken)">
@@ -4763,7 +4783,7 @@
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.RenewAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewayRenewRequest,System.Threading.CancellationToken)">
             <summary>
-            Renews leases of the worker's queue.
+            Renews leases of the worker's queue, and names those that are not held any more, so their runs can be stopped.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.SettleAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewaySettleRequest,System.Threading.CancellationToken)">
@@ -4779,6 +4799,12 @@
             <remarks>
             The database is asked rather than the signal alone, so a cancellation between two polls is not lost.
             </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.GetFencedAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.JobStatusUpdateMessage},System.Threading.CancellationToken)">
+            <summary>
+            Fencing: status updates of an instance whose lease of the job another instance holds now, or took over after it expired.
+            Updates without an instance id come from workers that do not send one with their leases either, and are not fenced.
+            </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Projects.ProjectAdministration">
             <summary>

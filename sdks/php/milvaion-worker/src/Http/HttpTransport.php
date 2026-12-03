@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Milvasoft\Milvaion\Worker\Http;
 
+use Milvasoft\Milvaion\Worker\AbortReason;
 use Milvasoft\Milvaion\Worker\CancellationRegistry;
 use Milvasoft\Milvaion\Worker\Delivery;
 use Milvasoft\Milvaion\Worker\JobStatus;
@@ -369,7 +370,7 @@ final class HttpTransport implements Publisher
     private function renew(array $leases): void
     {
         try {
-            $renewed = $this->client->renew(array_map(static fn (Lease $lease): array => $lease->key(), $leases));
+            $answer = $this->client->renew(array_map(static fn (Lease $lease): array => $lease->key(), $leases));
         } catch (GatewayException $e) {
             if ($e->status !== 409) {
                 $this->logger->warning("Could not renew the lease of the running job: {$e->getMessage()}");
@@ -395,9 +396,40 @@ final class HttpTransport implements Publisher
             return;
         }
 
-        if ($renewed < count($leases)) {
+        $lost = 0;
+
+        foreach ($answer['lost'] as $id) {
+            foreach ($leases as $lease) {
+                if ($lease->id === $id && $this->loseLease($lease)) {
+                    $lost++;
+                }
+            }
+        }
+
+        if ($answer['renewed'] + $lost < count($leases)) {
             $this->logger->warning('Lost the lease of a running job. The API delivers it again.');
         }
+    }
+
+    /**
+     * The gateway does not hold the lease of a running job for this instance any more: another
+     * instance may run the job now. Stops this run without a final status or settlement, which the
+     * API would refuse. Lease ids are never replaced here (a worker process leases again only after
+     * its job has ended), so the lease sent in the renew request is still the job's lease.
+     */
+    private function loseLease(Lease $lease): bool
+    {
+        if ($lease->settled || $lease->lost || ($this->held[$lease->id] ?? null) !== $lease) {
+            return false;
+        }
+
+        // Nothing renews or settles it any more.
+        $lease->lost = true;
+        $lease->settled = true;
+        $this->logger->warning("Lost the lease of job message {$lease->id} (occurrence {$lease->occurrenceId}) to another instance. Cancelling its run.");
+        $this->cancellations->abort($lease->occurrenceId, AbortReason::LeaseLost, 'The lease of the job was taken over by another worker instance.');
+
+        return true;
     }
 
     /** Asks whether a running job was cancelled. Does not wait: a running job keeps this process busy. */

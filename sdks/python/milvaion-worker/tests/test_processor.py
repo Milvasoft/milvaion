@@ -322,6 +322,61 @@ async def test_times_out_sync_handler_that_ignores_abort() -> None:
     assert h.pub.statuses() == [S.RUNNING, S.TIMED_OUT]
 
 
+async def test_async_handler_that_swallows_cancellation_times_out_and_is_abandoned(caplog: pytest.LogCaptureFixture) -> None:
+    finished = asyncio.Event()
+
+    async def handler(ctx):
+        try:
+            await asyncio.sleep(60)
+        except asyncio.CancelledError:
+            pass  # ignores the cancellation and carries on
+
+        await asyncio.sleep(0.2)
+        finished.set()
+        return "late result"
+
+    h = Harness({"TestJob": handler})
+    d = FakeDelivery({"executionTimeoutSeconds": 0.05})
+
+    with caplog.at_level(logging.DEBUG, logger="milvaion-test"):
+        await asyncio.wait_for(h.handle(d), 1)
+
+        assert d.settled == ["ack"]
+        assert h.pub.statuses() == [S.RUNNING, S.TIMED_OUT]
+        assert any("abandon" in r.getMessage().lower() and r.levelno == logging.WARNING for r in caplog.records)
+
+        await asyncio.wait_for(finished.wait(), 2)
+        await asyncio.sleep(0.05)
+
+    # The late result is only logged, never reported.
+    assert h.pub.statuses() == [S.RUNNING, S.TIMED_OUT]
+    assert d.settled == ["ack"]
+    assert any("late result" in r.getMessage() for r in caplog.records)
+
+
+async def test_late_exception_of_an_abandoned_sync_handler_is_only_logged(caplog: pytest.LogCaptureFixture) -> None:
+    release = threading.Event()
+    finished = threading.Event()
+
+    def handler(ctx):
+        release.wait(5)
+        finished.set()
+        raise RuntimeError("late failure")
+
+    h = Harness({"TestJob": handler})
+    d = FakeDelivery({"executionTimeoutSeconds": 0.05})
+
+    with caplog.at_level(logging.DEBUG, logger="milvaion-test"):
+        await asyncio.wait_for(h.handle(d), 1)
+        release.set()
+        await asyncio.to_thread(finished.wait, 2)
+        await asyncio.sleep(0.05)
+
+    assert d.settled == ["ack"]
+    assert h.pub.statuses() == [S.RUNNING, S.TIMED_OUT]
+    assert any("late failure" in r.getMessage() for r in caplog.records)
+
+
 async def test_cancels_running_job() -> None:
     started = asyncio.Event()
 

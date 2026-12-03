@@ -18,6 +18,9 @@ use tokio_util::sync::CancellationToken;
 /// permanent failure by it.
 const PERMANENT_PREFIX: &str = "[PERMANENT FAILURE] ";
 
+/// How long a stopped handler has to reach an await before it counts as abandoned.
+const ABANDON_GRACE: Duration = Duration::from_secs(1);
+
 /// A registered handler: takes the context, returns the result serialized to JSON.
 pub(crate) type Handler = Arc<dyn Fn(JobContext) -> BoxFuture<'static, Result<Value, JobError>> + Send + Sync>;
 
@@ -48,6 +51,23 @@ impl CancelRegistry {
         match control {
             Some(control) => {
                 control.abort(AbortReason::Cancelled(reason));
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Stops a job whose lease another instance took over. The handler sees a cancellation; the run
+    /// sends no final status and does not settle. Returns false when the job is not running here.
+    #[cfg_attr(not(feature = "http"), allow(dead_code))]
+    pub fn lose_lease(&self, occurrence_id: &str) -> bool {
+        let control = self.running.lock().unwrap().get(&occurrence_id.to_lowercase()).cloned();
+
+        match control {
+            Some(control) => {
+                control.lease_lost.store(true, Ordering::SeqCst);
+                control
+                    .abort(AbortReason::Cancelled(Some("the job's lease was taken over by another instance".into())));
                 true
             }
             None => false,
@@ -247,6 +267,11 @@ impl Processor {
         };
 
         match outcome {
+            // Another instance runs the job now and reports it; the API would refuse anything sent from here.
+            Outcome::Aborted(_) if control.lease_lost.load(Ordering::SeqCst) => {
+                tracing::warn!(job = %run.job.id, occurrence = %run.occurrence_id, "stopped a job whose lease was taken over by another instance; it is not reported or settled from here");
+                run.flush_logs().await;
+            }
             Outcome::Aborted(reason) => self.finish_aborted(d, run, reason, timing, timeout).await,
             Outcome::Failed(error) => self.finish_failed(d, queue, &registered, run, error, timing).await,
             Outcome::Completed(result) => {
@@ -305,26 +330,33 @@ impl Processor {
             }
         };
 
+        // Set when the handler's result was taken: its handle must not be awaited again.
+        let mut finished = false;
+
         let outcome = tokio::select! {
             biased;
 
-            joined = &mut task => match joined {
-                Ok(Ok(value)) => Outcome::Completed(serialize_result(value, &run.job.job_name_in_worker)),
-                // A handler that fails because it was stopped reports the stop, not the error.
-                Ok(Err(error)) => match control.reason() {
-                    Some(reason) => Outcome::Aborted(reason),
-                    None => Outcome::Failed(error),
-                },
-                Err(join_error) if join_error.is_panic() => {
-                    let payload = join_error.into_panic();
-                    let message = payload
-                        .downcast_ref::<&str>()
-                        .map(|s| s.to_string())
-                        .or_else(|| payload.downcast_ref::<String>().cloned())
-                        .unwrap_or_else(|| "handler panicked".to_string());
-                    Outcome::Failed(JobError::panic(format!("panic: {message}")))
+            joined = &mut task => {
+                finished = true;
+
+                match joined {
+                    Ok(Ok(value)) => Outcome::Completed(serialize_result(value, &run.job.job_name_in_worker)),
+                    // A handler that fails because it was stopped reports the stop, not the error.
+                    Ok(Err(error)) => match control.reason() {
+                        Some(reason) => Outcome::Aborted(reason),
+                        None => Outcome::Failed(error),
+                    },
+                    Err(join_error) if join_error.is_panic() => {
+                        let payload = join_error.into_panic();
+                        let message = payload
+                            .downcast_ref::<&str>()
+                            .map(|s| s.to_string())
+                            .or_else(|| payload.downcast_ref::<String>().cloned())
+                            .unwrap_or_else(|| "handler panicked".to_string());
+                        Outcome::Failed(JobError::panic(format!("panic: {message}")))
+                    }
+                    Err(_) => Outcome::Aborted(control.reason().unwrap_or(AbortReason::WorkerStopping)),
                 }
-                Err(_) => Outcome::Aborted(control.reason().unwrap_or(AbortReason::WorkerStopping)),
             },
             _ = control.token.cancelled() => Outcome::Aborted(control.reason().unwrap_or(AbortReason::Cancelled(None))),
             _ = deadline => {
@@ -334,8 +366,41 @@ impl Processor {
         };
 
         // The occurrence settles as soon as the job is stopped; the handler is dropped at its next await.
-        if matches!(outcome, Outcome::Aborted(_)) {
+        // A handler that blocks its thread without awaiting cannot be dropped: it is left running, and
+        // whatever it returns later is only logged.
+        if let (Outcome::Aborted(reason), false) = (&outcome, finished) {
             task.abort();
+
+            let job = run.job.id.clone();
+            let occurrence = run.occurrence_id.clone();
+            let reason = reason.to_string();
+
+            tokio::spawn(async move {
+                let joined = match tokio::time::timeout(ABANDON_GRACE, &mut task).await {
+                    Ok(joined) => joined,
+                    Err(_) => {
+                        tracing::warn!(
+                            job = %job,
+                            %occurrence,
+                            %reason,
+                            "the job did not stop when asked; it is left running in the background and its result will be ignored"
+                        );
+                        task.await
+                    }
+                };
+
+                match joined {
+                    // Dropped at an await, as it should be.
+                    Err(error) if error.is_cancelled() => {}
+                    Err(_) => tracing::warn!(job = %job, %occurrence, "a stopped job panicked; the panic is ignored"),
+                    Ok(Ok(_)) => {
+                        tracing::warn!(job = %job, %occurrence, "a stopped job returned a result; it is ignored")
+                    }
+                    Ok(Err(error)) => {
+                        tracing::warn!(job = %job, %occurrence, %error, "a stopped job failed; the error is ignored")
+                    }
+                }
+            });
         }
 
         outcome

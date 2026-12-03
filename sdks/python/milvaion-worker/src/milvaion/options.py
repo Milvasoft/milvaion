@@ -24,7 +24,7 @@ class WorkerOptions:
     queue_type: str = "classic"
     """Must match the API's MilvaionConfig:RabbitMQ:QueueType: "classic" or "quorum"."""
     redis_url: str | None = "redis://localhost:6379"
-    """Redis only carries cancellation requests. None disables them."""
+    """Redis carries cancellation requests; on RabbitMQ the worker also checks there that the scheduler still knows it. None disables both."""
     redis_key_prefix: str = DEFAULT_KEY_PREFIX
     """Must match the API's MilvaionConfig:Redis:KeyPrefix."""
     max_parallel_jobs: int = field(default_factory=lambda: (os.cpu_count() or 1) * 2)

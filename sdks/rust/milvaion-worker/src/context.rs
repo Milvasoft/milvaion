@@ -5,6 +5,7 @@ use crate::log_buffer::LogBuffer;
 use crate::protocol::{now, LogLevel, OccurrenceLog, ScheduledJob};
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use tokio_util::sync::CancellationToken;
 
@@ -12,11 +13,14 @@ use tokio_util::sync::CancellationToken;
 pub(crate) struct RunControl {
     pub token: CancellationToken,
     reason: Mutex<Option<AbortReason>>,
+    /// Set when another instance took over the job's lease (HTTP transport): the run reports and
+    /// settles nothing more.
+    pub lease_lost: AtomicBool,
 }
 
 impl RunControl {
     pub fn new() -> Self {
-        Self { token: CancellationToken::new(), reason: Mutex::new(None) }
+        Self { token: CancellationToken::new(), reason: Mutex::new(None), lease_lost: AtomicBool::new(false) }
     }
 
     /// The first reason wins; later aborts do not change it.

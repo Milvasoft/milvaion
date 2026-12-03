@@ -54,13 +54,23 @@ struct State {
     /// Running jobs by lowercased job type.
     per_type: HashMap<String, usize>,
     /// Leases to renew, by message id.
-    held: HashMap<i64, (String, Arc<AtomicBool>)>,
+    held: HashMap<i64, Held>,
+}
+
+/// The lease of a job running here.
+struct Held {
+    /// The current lease id. A delivery of the same message while it runs here replaces it, so
+    /// renewals and the settlement use the new lease.
+    lease_id: Arc<Mutex<String>>,
+    /// Set once the job is settled; nothing renews or settles it after that.
+    settled: Arc<AtomicBool>,
+    occurrence_id: String,
 }
 
 impl HttpTransport {
     pub fn new(opts: Arc<ResolvedOptions>, jobs: &[Arc<Registered>]) -> Result<Arc<Self>, WorkerError> {
         let cfg = opts.http.as_ref().expect("the HTTP transport needs HTTP options");
-        let client = GatewayClient::new(cfg, &opts.worker_id).map_err(WorkerError::Config)?;
+        let client = GatewayClient::new(cfg, &opts.worker_id, &opts.instance_id).map_err(WorkerError::Config)?;
 
         let job_types = jobs
             .iter()
@@ -281,12 +291,29 @@ impl HttpTransport {
         let body = job.body.clone().unwrap_or_default().into_bytes();
         let job_type = job_type_of(&body).map(|t| t.to_lowercase());
         let settled = Arc::new(AtomicBool::new(false));
+        let lease_id = Arc::new(Mutex::new(job.lease_id.clone()));
 
         // A job type that arrived more often than it may run is given back; the next lease leaves it out.
         let counted_type = {
             let mut st = self.state.lock().unwrap();
+
+            // The API delivers a message again once its lease expired, for example while its database was
+            // away. The run still going here takes over the new lease instead of a second run starting.
+            if let Some(held) = st.held.get(&job.id).filter(|h| !h.settled.load(Ordering::SeqCst)) {
+                *held.lease_id.lock().unwrap() = job.lease_id.clone();
+                tracing::warn!(
+                    message = job.id,
+                    occurrence = %job.occurrence_id,
+                    "the API delivered a job again that still runs here; the running attempt takes over the new lease"
+                );
+                return;
+            }
+
             st.running += 1;
-            st.held.insert(job.id, (job.lease_id.clone(), settled.clone()));
+            st.held.insert(
+                job.id,
+                Held { lease_id: lease_id.clone(), settled: settled.clone(), occurrence_id: job.occurrence_id.clone() },
+            );
 
             match job_type.as_ref().and_then(|t| self.job_types.get(t).map(|(_, limit, _)| (t, *limit))) {
                 Some((t, limit)) => {
@@ -306,15 +333,15 @@ impl HttpTransport {
         let settler = HttpSettler {
             transport: this.clone(),
             id: job.id,
-            lease_id: job.lease_id.clone(),
+            lease_id,
             retry_count: job.retry_count.clamp(0, u32::MAX as i64) as u32,
-            settled,
+            settled: settled.clone(),
         };
 
         let Ok(counted_type) = counted_type else {
             tokio::spawn(async move {
                 let _ = settler.nack(true).await;
-                this.release(job.id, None);
+                this.release(job.id, &settled, None);
             });
             return;
         };
@@ -339,16 +366,20 @@ impl HttpTransport {
 
         tokio::spawn(async move {
             processor.handle(delivery, queue).await;
-            this.release(job.id, counted_type);
+            this.release(job.id, &settled, counted_type);
         });
     }
 
-    /// Frees the slots of a finished job and stops renewing its lease.
-    fn release(&self, id: i64, job_type: Option<String>) {
+    /// Frees the slots of a finished job and stops renewing its lease. `settled` tells this run's
+    /// lease from that of a later delivery of the same message.
+    fn release(&self, id: i64, settled: &Arc<AtomicBool>, job_type: Option<String>) {
         {
             let mut st = self.state.lock().unwrap();
             st.running = st.running.saturating_sub(1);
-            st.held.remove(&id);
+
+            if st.held.get(&id).is_some_and(|h| Arc::ptr_eq(&h.settled, settled)) {
+                st.held.remove(&id);
+            }
 
             if let Some(count) = job_type.and_then(|t| st.per_type.get_mut(&t)) {
                 *count = count.saturating_sub(1);
@@ -373,8 +404,8 @@ impl HttpTransport {
                 let st = self.state.lock().unwrap();
                 st.held
                     .iter()
-                    .filter(|(_, (_, settled))| !settled.load(Ordering::SeqCst))
-                    .map(|(id, (lease_id, _))| Lease { id: *id, lease_id: lease_id.clone() })
+                    .filter(|(_, h)| !h.settled.load(Ordering::SeqCst))
+                    .map(|(id, h)| Lease { id: *id, lease_id: h.lease_id.lock().unwrap().clone() })
                     .collect()
             };
 
@@ -398,16 +429,22 @@ impl HttpTransport {
                 };
 
                 match renewed {
-                    Ok(renewed) => {
+                    Ok(response) => {
+                        if !response.lost.is_empty() {
+                            self.lose_leases(chunk, &response.lost);
+                            continue;
+                        }
+
+                        // An API without lease fencing only says how many leases it renewed.
                         let still_held = {
                             let st = self.state.lock().unwrap();
                             chunk
                                 .iter()
-                                .filter(|l| st.held.get(&l.id).is_some_and(|(_, s)| !s.load(Ordering::SeqCst)))
+                                .filter(|l| st.held.get(&l.id).is_some_and(|h| !h.settled.load(Ordering::SeqCst)))
                                 .count()
                         };
 
-                        if renewed < still_held {
+                        if response.renewed < still_held {
                             tracing::warn!("lost the lease of a running job; the API delivers it again");
                         }
                     }
@@ -423,6 +460,40 @@ impl HttpTransport {
                     Err(error) => tracing::warn!(%error, "could not renew leases"),
                 }
             }
+        }
+    }
+
+    /// Stops the runs whose lease the API says is lost: another instance took the job over, so this
+    /// run must neither renew nor settle it, and runs no further. A lease replaced by a redelivery
+    /// since `sent` was sent is not lost.
+    fn lose_leases(&self, sent: &[Lease], lost: &[i64]) {
+        let stopped: Vec<(i64, String)> = {
+            let st = self.state.lock().unwrap();
+
+            lost.iter()
+                .filter_map(|id| {
+                    let sent = sent.iter().find(|l| l.id == *id)?;
+                    let held = st.held.get(id)?;
+
+                    if held.settled.load(Ordering::SeqCst) || *held.lease_id.lock().unwrap() != sent.lease_id {
+                        return None;
+                    }
+
+                    held.settled.store(true, Ordering::SeqCst);
+                    Some((*id, held.occurrence_id.clone()))
+                })
+                .collect()
+        };
+
+        let Some(processor) = self.processor() else { return };
+
+        for (id, occurrence_id) in stopped {
+            tracing::warn!(
+                message = id,
+                occurrence = %occurrence_id,
+                "lost the lease of job message {id} (occurrence {occurrence_id}) to another instance; cancelling its run"
+            );
+            processor.cancels.lose_lease(&occurrence_id);
         }
     }
 
@@ -559,7 +630,8 @@ impl Publisher for HttpTransport {
 struct HttpSettler {
     transport: Arc<HttpTransport>,
     id: i64,
-    lease_id: String,
+    /// Shared with the held lease: a redelivery while the job runs replaces it.
+    lease_id: Arc<Mutex<String>>,
     retry_count: u32,
     settled: Arc<AtomicBool>,
 }
@@ -567,7 +639,8 @@ struct HttpSettler {
 impl HttpSettler {
     fn settle(&self, request: SettleRequest) -> BoxFuture<'_, Result<(), String>> {
         Box::pin(async move {
-            self.transport.settle(self.id, &self.lease_id, &self.settled, request).await;
+            let lease_id = self.lease_id.lock().unwrap().clone();
+            self.transport.settle(self.id, &lease_id, &self.settled, request).await;
             Ok(())
         })
     }

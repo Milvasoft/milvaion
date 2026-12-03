@@ -8,7 +8,7 @@ use crate::log_buffer::LogBuffer;
 use crate::options::*;
 use crate::processor::*;
 use crate::protocol::*;
-use crate::worker::{build_registration, Worker};
+use crate::worker::{build_registration, ForgottenCheck, KeyProbe, Worker};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -466,6 +466,35 @@ async fn times_out_even_if_handler_ignores_cancellation() {
         .as_str()
         .unwrap()
         .starts_with("Job execution exceeded maximum timeout of 0.05 seconds"));
+}
+
+// A body that blocks its thread without ever awaiting cannot be dropped, so it is left running; the
+// occurrence still ends TimedOut at its timeout and the late result is ignored.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn times_out_a_handler_that_blocks_its_thread() {
+    let h = harness(
+        "BlockingJob",
+        JobOptions::new().execution_timeout(Duration::from_millis(100)),
+        handler(|_| async {
+            std::thread::sleep(Duration::from_millis(1500));
+            Ok(json!("late result"))
+        }),
+    );
+    let settled = Settled::default();
+    let started = std::time::Instant::now();
+
+    h.run(delivery("BlockingJob", None, None, &settled)).await;
+
+    assert!(started.elapsed() < Duration::from_millis(1000), "waited for the body: {:?}", started.elapsed());
+    assert_eq!(settled.get(), vec!["ack"]);
+    assert_eq!(h.publisher.final_status().unwrap()["status"], 5);
+
+    // The body returns later; its result changes nothing.
+    tokio::time::sleep(Duration::from_millis(2000)).await;
+    assert_eq!(settled.get(), vec!["ack"]);
+    let finals: Vec<Value> = h.publisher.statuses().into_iter().filter(|s| s["status"] != 1).collect();
+    assert_eq!(finals.len(), 1, "{finals:?}");
+    assert_eq!(finals[0]["status"], 5);
 }
 
 #[tokio::test]
@@ -1063,6 +1092,84 @@ fn registration_metadata_is_pascal_case() {
     assert_eq!(metadata["JobConfigs"][0]["ConsumerId"], "sendemail-consumer");
     assert_eq!(metadata["JobConfigs"][0]["MaxParallelJobs"], 4);
     assert_eq!(metadata["JobConfigs"][0]["ExecutionTimeoutSeconds"], 3600);
+}
+
+/// Answers key-existence checks from a list, recording the keys it was asked about.
+struct FakeProbe {
+    answers: Mutex<std::collections::VecDeque<Option<bool>>>,
+    asked: Mutex<Vec<Vec<String>>>,
+}
+
+impl FakeProbe {
+    fn new(answers: &[Option<bool>]) -> Arc<Self> {
+        Arc::new(Self { answers: Mutex::new(answers.iter().copied().collect()), asked: Mutex::new(Vec::new()) })
+    }
+}
+
+impl KeyProbe for Arc<FakeProbe> {
+    fn all_exist<'a>(&'a self, keys: &'a [String]) -> BoxFuture<'a, Option<bool>> {
+        self.asked.lock().unwrap().push(keys.to_vec());
+        let answer = self.answers.lock().unwrap().pop_front().flatten();
+        Box::pin(async move { answer })
+    }
+}
+
+fn registrations(publisher: &FakePublisher) -> usize {
+    publisher.to(QUEUE_WORKER_REGISTRATION).len()
+}
+
+// Over RabbitMQ a heartbeat gets no answer: the worker learns that the scheduler forgot it (Redis lost
+// its data, or the API removed the instance after a long outage) from the keys the API keeps for it.
+#[tokio::test(start_paused = true)]
+async fn registers_again_when_the_scheduler_forgot_the_worker() {
+    let mut o = WorkerOptions::new("test-worker");
+    o.instance_id = Some("test-worker-0000abcd".into());
+    o.heartbeat_interval = Duration::from_secs(5);
+    o.redis_key_prefix = "Prefix:".into();
+    let opts = resolve_options(o).unwrap();
+    let publisher = FakePublisher::default();
+    let probe = FakeProbe::new(&[Some(true), Some(false), None, Some(false)]);
+    let check = ForgottenCheck::new(&opts, Box::new(probe.clone()));
+    let body = || br#"{"workerId":"test-worker"}"#.to_vec();
+
+    // The first check waits one interval (at least 10 s), so the API has handled the first registration.
+    check.register_again_if_forgotten(&publisher, &opts, body()).await;
+    tokio::time::advance(Duration::from_secs(9)).await;
+    check.register_again_if_forgotten(&publisher, &opts, body()).await;
+    assert!(probe.asked.lock().unwrap().is_empty());
+
+    // Both keys there: nothing to do.
+    tokio::time::advance(Duration::from_secs(1)).await;
+    check.register_again_if_forgotten(&publisher, &opts, body()).await;
+    assert_eq!(
+        probe.asked.lock().unwrap()[0],
+        vec![
+            "Prefix:workers:test-worker".to_string(),
+            "Prefix:workers:test-worker:instances:test-worker-0000abcd".into()
+        ]
+    );
+    assert_eq!(registrations(&publisher), 0);
+
+    // Checked at most once an interval.
+    check.register_again_if_forgotten(&publisher, &opts, body()).await;
+    assert_eq!(probe.asked.lock().unwrap().len(), 1);
+
+    // A key is gone: the registration is sent again.
+    tokio::time::advance(Duration::from_secs(10)).await;
+    check.register_again_if_forgotten(&publisher, &opts, body()).await;
+    assert_eq!(registrations(&publisher), 1);
+    let sent = &publisher.to(QUEUE_WORKER_REGISTRATION)[0];
+    assert_eq!(sent.body, json!({"workerId": "test-worker"}));
+    assert!(sent.options.persistent);
+
+    // Redis cannot be asked: skipped silently.
+    tokio::time::advance(Duration::from_secs(10)).await;
+    check.register_again_if_forgotten(&publisher, &opts, body()).await;
+    assert_eq!(registrations(&publisher), 1);
+
+    tokio::time::advance(Duration::from_secs(10)).await;
+    check.register_again_if_forgotten(&publisher, &opts, body()).await;
+    assert_eq!(registrations(&publisher), 2);
 }
 
 #[test]

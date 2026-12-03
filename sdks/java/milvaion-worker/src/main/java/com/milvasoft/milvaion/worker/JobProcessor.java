@@ -173,7 +173,11 @@ final class JobProcessor implements AutoCloseable {
         Outcome outcome = runHandler(registered, run, abort, timeout);
         timing.end = Instant.now();
 
-        if (outcome.abort != null) {
+        if (abort.leaseLost()) {
+            // Another instance holds the job now: it reports the outcome. This run's status and settle would be refused.
+            run.log("Warning", "Job execution was cancelled: its lease was taken over by another worker instance.", null, "UserCode");
+            run.flushLogs();
+        } else if (outcome.abort != null) {
             finishAborted(delivery, run, outcome, timing, timeout);
         } else if (outcome.error != null) {
             finishFailed(delivery, consumer, registered, run, outcome.error, timing);
@@ -206,16 +210,28 @@ final class JobProcessor implements AutoCloseable {
         JobContext context = new JobContext(run.occurrenceId, run.job, run.retryCount, options.instanceId(), abort,
                 log -> logs.add(run.occurrenceId, options.instanceId(), log));
 
-        // A handler that ignores the interrupt keeps running, but the job is settled as soon as it is
-        // aborted so its slot and message are released.
+        // The wait ends when the handler returns or when the job is aborted (timeout, cancellation, shutdown),
+        // whichever comes first. A handler that ignores the abort and the interrupt keeps running in the
+        // background, but the job is reported and settled at once so its slot and message are released;
+        // whatever the handler returns or throws later is ignored.
         Future<?> task = handlers.submit(() -> {
+            Outcome finished;
+
             try {
                 Object value = registered.handler().handle(context);
-                race.complete(new Outcome(serializeResult(value, run.jobName()), null, null, null));
+                finished = new Outcome(serializeResult(value, run.jobName()), null, null, null);
             } catch (Throwable error) {
-                race.complete(error instanceof JobAbortedException aborted
+                finished = error instanceof JobAbortedException aborted
                         ? new Outcome(null, null, aborted.reason(), aborted.getMessage())
-                        : new Outcome(null, error, null, null));
+                        : new Outcome(null, error, null, null);
+            }
+
+            // An InterruptedException is the handler stopping as asked, not a late failure.
+            if (!race.complete(finished) && finished.abort == null && !(finished.error instanceof InterruptedException)) {
+                if (finished.error != null)
+                    LOG.warn("Job {} (occurrence {}) failed after it had been abandoned; the late error is ignored: {}", run.jobId(), run.occurrenceId, finished.error.toString());
+                else
+                    LOG.warn("Job {} (occurrence {}) finished after it had been abandoned; the late result is ignored.", run.jobId(), run.occurrenceId);
             }
         });
 
@@ -224,7 +240,11 @@ final class JobProcessor implements AutoCloseable {
 
             if (outcome.error != null && abort.reason() != null) outcome = new Outcome(null, null, abort.reason(), abort.message());
 
-            if (outcome.abort != null) task.cancel(true);
+            if (outcome.abort != null && !task.isDone()) {
+                task.cancel(true);
+                LOG.warn("Job {} (occurrence {}) was {} but its handler has not returned yet. Not waiting for it any more; it keeps running in the background until it stops by itself.",
+                        run.jobId(), run.occurrenceId, outcome.abort.name().toLowerCase(Locale.ROOT).replace('_', ' '));
+            }
 
             return outcome;
         } finally {

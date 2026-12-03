@@ -33,6 +33,7 @@ public final class MilvaionWorker implements AutoCloseable {
     private final CountDownLatch stopped = new CountDownLatch(1);
     private volatile String state = "idle";
     private CancellationListener listener;
+    private volatile RegistrationWatch registrationWatch;
     private long lastImmediateHeartbeat;
     private boolean heartbeatPending;
 
@@ -121,8 +122,11 @@ public final class MilvaionWorker implements AutoCloseable {
             throw e;
         }
 
+        if (RegistrationWatch.applies(options))
+            registrationWatch = new RegistrationWatch(options, RegistrationWatch.redis(options.redisUri()), this::registerQuietly);
+
         long interval = options.heartbeatInterval().toMillis();
-        heartbeats.scheduleAtFixedRate(() -> sendHeartbeat(false), interval, interval, TimeUnit.MILLISECONDS);
+        heartbeats.scheduleAtFixedRate(this::sendPeriodicHeartbeat, interval, interval, TimeUnit.MILLISECONDS);
         state = "running";
     }
 
@@ -130,7 +134,23 @@ public final class MilvaionWorker implements AutoCloseable {
         try {
             register();
         } catch (Exception e) {
-            LOG.warn("Re-registering after a reconnect failed: {}", e.getMessage());
+            LOG.warn("Registering again failed: {}", e.getMessage());
+        }
+    }
+
+    /** The heartbeat of every interval; over RabbitMQ it is followed by the check that the scheduler still knows the worker. */
+    private void sendPeriodicHeartbeat() {
+        sendHeartbeat(false);
+
+        RegistrationWatch watch = registrationWatch;
+
+        if (watch == null) return;
+
+        try {
+            watch.afterHeartbeat();
+        } catch (RuntimeException e) {
+            // Never stop the heartbeats
+            LOG.warn("Checking the worker registration failed: {}", e.getMessage());
         }
     }
 
@@ -279,6 +299,7 @@ public final class MilvaionWorker implements AutoCloseable {
 
     private void closeConnections() {
         if (listener != null) listener.close();
+        if (registrationWatch != null) registrationWatch.close();
 
         transport.close();
     }

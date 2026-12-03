@@ -8,11 +8,11 @@ It requires Java 17 or later, and connects to the same message broker (RabbitMQ 
 <dependency>
   <groupId>com.milvasoft</groupId>
   <artifactId>milvaion-worker</artifactId>
-  <version>1.3.0</version>
+  <version>1.3.1</version>
 </dependency>
 ```
 
-With Gradle: `implementation("com.milvasoft:milvaion-worker:1.3.0")`.
+With Gradle: `implementation("com.milvasoft:milvaion-worker:1.3.1")`.
 
 The SDK logs through SLF4J. Add a binding such as `slf4j-simple` or Logback to see its output.
 
@@ -80,7 +80,7 @@ How the handler ends decides the outcome:
 | is cancelled from the dashboard | `Cancelled` |
 | is still running when the worker stops | The job goes back to the queue and runs again. |
 
-When a job is aborted, its thread is interrupted and the occurrence settles right away. Blocking calls such as `Thread.sleep` and most I/O react to the interrupt. CPU-bound loops should check `ctx.throwIfAborted()`.
+When a job is aborted, its thread is interrupted and the occurrence settles right away. Blocking calls such as `Thread.sleep` and most I/O react to the interrupt. CPU-bound loops should check `ctx.throwIfAborted()`. A handler that ignores both still ends as `TimedOut` (or `Cancelled`) on time: the worker stops waiting for it, logs a warning and leaves it running in the background, and ignores whatever it returns or throws later.
 
 ### Retry at a specific time
 
@@ -218,7 +218,7 @@ MilvaionWorker worker = new MilvaionWorker(new WorkerOptions()
 How it works:
 
 - **Registration.** `start()` registers the instance (`POST register`) and fails if the gateway refuses the key or the worker id, or cannot be reached within `startupTimeout`. Heartbeats go to `POST heartbeat` on the heartbeat interval. If the API forgets the worker, it registers again.
-- **Leasing.** The worker long-polls `POST lease` for as many jobs as it has free slots. A job type that has reached its own `maxParallelJobs` is left out of the request. While jobs run, their leases are renewed every third of the lease time. A job whose lease is lost (`409`) is delivered again by the API; the worker carries on.
+- **Leasing.** The worker long-polls `POST lease` for as many jobs as it has free slots. A job type that has reached its own `maxParallelJobs` is left out of the request. While jobs run, their leases are renewed every third of the lease time. A job whose lease is lost (`409`) is delivered again by the API; the worker carries on. If the gateway hands out a job that still runs on this instance (its lease expired while the API was away), the worker does not start it twice: the running attempt carries on under the new lease. If the renewal answer says another instance took a lease over, the worker cancels that run and sends nothing more for it; the new holder reports the outcome.
 - **Outcomes.** A finished job is acknowledged with `POST settle`. A failed attempt with retries left is settled as a retry with the backoff delay, and the API runs it again when it is due, so the job holds no slot of the worker meanwhile. When the retries are used up, or the failure is permanent, it is settled as a dead letter. Status updates and logs go to `POST status` and `POST logs`.
 - **Cancellation.** The worker long-polls `POST cancellations` with the occurrences it runs, instead of listening on Redis.
 - **Errors.** Requests that fail are retried with a delay. They do not stop the worker.
@@ -229,6 +229,7 @@ Serve the API over HTTPS: the key and the jobs' resolved secrets travel in these
 ## Reliability
 
 - **Reconnects.** On RabbitMQ, the client restores the connection, queues and consumers after an outage, and the worker registers again. The Redis listener reconnects and resubscribes.
+- **Forgotten workers.** Over RabbitMQ a heartbeat gets no answer, so when Redis loses its data or the API drops the instance after a long outage, the worker would not know. With Redis configured, it checks its worker and instance keys after its heartbeats (at most every `max(10s, heartbeatInterval)`) and registers again when one is gone.
 - **At-least-once delivery.** A message is acknowledged only after its outcome has been reported, so a crash makes the job run again. Make handlers idempotent; `ctx.occurrenceId()` helps with that.
 - **Graceful shutdown.** `close()` does the following in order:
   1. Stops taking new jobs.
@@ -248,5 +249,5 @@ mvn test
 MILVAION_KAFKA_BROKERS=localhost:9092 mvn test
 mvn -q package dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/lib
 java -cp "target/milvaion-worker-1.0.0.jar:target/lib/*" examples/BasicWorker.java   # configure with MILVAION_* variables
-MILVAION_BASE_URL=http://localhost:5000 MILVAION_API_KEY=... MILVAION_WORKER_ID=java-http-worker   java -cp "target/milvaion-worker-1.3.0.jar:target/lib/*" examples/HttpWorker.java
+MILVAION_BASE_URL=http://localhost:5000 MILVAION_API_KEY=... MILVAION_WORKER_ID=java-http-worker   java -cp "target/milvaion-worker-1.3.1.jar:target/lib/*" examples/HttpWorker.java
 ```

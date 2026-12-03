@@ -4,6 +4,7 @@ import { HttpTransport } from './http/http-transport.ts';
 import { KafkaTransport } from './kafka/kafka-transport.ts';
 import { LogBuffer } from './log-buffer.ts';
 import { localIpAddress, ResourceSampler } from './metrics.ts';
+import { ForgottenWorkerCheck, RedisKeyChecker } from './presence.ts';
 import { resolveJobOptions, resolveWorkerOptions, type JobOptions, type Logger, type ResolvedWorkerOptions, type WorkerOptions } from './options.ts';
 import { JobProcessor, type JobHandler, type RegisteredJob } from './processor.ts';
 import { SdkVersion, type WorkerDiscoveryRequest, type WorkerHeartbeatMessage, type WorkerMetadata } from './protocol.ts';
@@ -27,6 +28,8 @@ export class MilvaionWorker {
   private readonly logs: LogBuffer;
   private readonly processor: JobProcessor;
   private cancellationListener: CancellationListener | null = null;
+  private redisKeys: RedisKeyChecker | null = null;
+  private forgottenCheck: ForgottenWorkerCheck | null = null;
   private heartbeatTimer: NodeJS.Timeout | null = null;
   private lastImmediateHeartbeat = 0;
   private pendingHeartbeat: NodeJS.Timeout | null = null;
@@ -123,7 +126,23 @@ export class MilvaionWorker {
       throw error;
     }
 
-    this.heartbeatTimer = setInterval(() => void this.sendHeartbeat(false), this.options.heartbeatIntervalSeconds * 1000);
+    // RabbitMQ gives heartbeats no answer: the worker looks in Redis whether the scheduler still knows it.
+    if (this.options.transport === 'rabbitmq' && this.options.redis) {
+      const redisKeys = new RedisKeyChecker(this.options.redis, this.logger);
+
+      this.redisKeys = redisKeys;
+      this.forgottenCheck = new ForgottenWorkerCheck({
+        keyPrefix: this.options.redis.keyPrefix,
+        workerId: this.options.workerId,
+        instanceId: this.options.instanceId,
+        heartbeatIntervalSeconds: this.options.heartbeatIntervalSeconds,
+        logger: this.logger,
+        keysExist: keys => redisKeys.keysExist(keys),
+        register: () => this.register(),
+      });
+    }
+
+    this.heartbeatTimer = setInterval(() => void this.heartbeatTick(), this.options.heartbeatIntervalSeconds * 1000);
     this.state = 'running';
   }
 
@@ -190,6 +209,19 @@ export class MilvaionWorker {
     };
   }
 
+  private async heartbeatTick(): Promise<void> {
+    await this.sendHeartbeat(false);
+
+    if (this.state !== 'running')
+      return;
+
+    try {
+      await this.forgottenCheck?.afterHeartbeat();
+    } catch (error) {
+      this.logger.debug(`Registering again failed; will retry on a later heartbeat: ${(error as Error).message}`);
+    }
+  }
+
   private async sendHeartbeat(isStopping: boolean): Promise<void> {
     const heartbeat: WorkerHeartbeatMessage = {
       workerId: this.options.workerId,
@@ -254,6 +286,7 @@ export class MilvaionWorker {
     this.logs.dispose();
 
     await this.cancellationListener?.stop();
+    await this.redisKeys?.close();
     await this.transport.close().catch(error => this.logger.warn('Error while disconnecting from the broker.', error));
 
     this.state = 'stopped';

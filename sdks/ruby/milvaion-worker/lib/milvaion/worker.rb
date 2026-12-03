@@ -28,7 +28,12 @@ module Milvaion
   #   worker.job("SendEmailJob") { |ctx| ctx.log("hi"); { sent: true } }
   #   worker.run
   class Worker
+    # The shortest time between two checks that the scheduler still knows this instance, in seconds.
+    MIN_REGISTRATION_CHECK_INTERVAL = 10
+
     attr_reader :options
+    # Opens the Redis connection the registration check uses, from a URL. Replaceable in tests.
+    attr_writer :redis_factory
 
     def initialize(options = nil, **kwargs)
       @options = options || WorkerOptions.new(**kwargs)
@@ -45,6 +50,9 @@ module Milvaion
       @heartbeat_stopped = false
       @last_immediate = 0.0
       @stop_thread = nil
+      @redis_factory = ->(url) { Redis.new(url: url, connect_timeout: 5, reconnect_attempts: 0) }
+      @registration_redis = nil
+      @last_registration_check = nil
     end
 
     def logger
@@ -186,6 +194,8 @@ module Milvaion
         raise
       end
 
+      # The first check waits one interval, so the API has processed the registration sent at startup.
+      @last_registration_check = monotonic
       @heartbeat_thread = Thread.new do
         Thread.current.name = "milvaion-heartbeat"
         heartbeat_loop
@@ -206,6 +216,29 @@ module Milvaion
 
       thread.join
       nil
+    end
+
+    # RabbitMQ: registers again when the scheduler no longer knows this instance. Over RabbitMQ a heartbeat gets no
+    # answer, and the API drops heartbeats of instances it does not know; an instance is forgotten when Redis loses its
+    # data, or when the API removes it after its heartbeats stopped for a while (a long broker outage). Checks the
+    # worker key and the instance key the API writes, at most once every max(10, heartbeat_interval) seconds. The
+    # worker key matters: a heartbeat recreates the instance key, not the worker's job types and limits. Skipped
+    # without Redis or while it cannot be reached. Kafka has no such check; the http transport registers again when a
+    # lease is refused. Called after the heartbeats; public for tests.
+    def register_again_if_forgotten
+      return if options.kafka? || options.http? || options.redis_url.nil?
+
+      now = monotonic
+      interval = [MIN_REGISTRATION_CHECK_INTERVAL, options.heartbeat_interval.to_f].max
+      return if @last_registration_check && now - @last_registration_check < interval
+
+      @last_registration_check = now
+      return unless scheduler_knows_instance? == false
+
+      logger.warn("The scheduler does not know worker instance #{instance_id} any more. Registering again.")
+      register
+    rescue StandardError => e
+      logger.warn("Registering again failed; will retry on the next check: #{e.message}")
     end
 
     # The registration message. Public for tests.
@@ -367,6 +400,27 @@ module Milvaion
       logger.info("Registered #{worker_id} (instance #{instance_id}).")
     end
 
+    # True when Redis has both keys, false when one is missing, nil when Redis cannot be asked. Uses a connection of
+    # its own: the cancellation listener's is subscribed and cannot run EXISTS.
+    def scheduler_knows_instance?
+      @registration_redis ||= @redis_factory.call(options.redis_url)
+      worker_key = "#{options.redis_key_prefix}workers:#{worker_id}"
+
+      @registration_redis.exists?(worker_key) && @registration_redis.exists?("#{worker_key}:instances:#{instance_id}")
+    rescue StandardError => e
+      logger.debug("Could not check the registration in Redis: #{e.message}")
+      close_registration_redis
+      nil
+    end
+
+    def close_registration_redis
+      redis = @registration_redis
+      @registration_redis = nil
+      redis&.close
+    rescue StandardError
+      nil
+    end
+
     def heartbeat_loop
       interval = options.heartbeat_interval.to_f
       next_regular = monotonic + interval
@@ -395,6 +449,7 @@ module Milvaion
         end
 
         send_heartbeat(false)
+        register_again_if_forgotten
       end
     end
 
@@ -483,6 +538,7 @@ module Milvaion
 
     def close
       @listener&.stop
+      close_registration_redis
       @logs&.close
       @publisher.detach
       @kafka&.close

@@ -3,7 +3,7 @@
 //! transport in `crate::gateway`.
 
 use crate::broker::amqp::{self, AmqpPublisher};
-use crate::broker::{PublishOptions, Publisher};
+use crate::broker::{BoxFuture, PublishOptions, Publisher};
 use crate::cancellation;
 use crate::context::JobContext;
 use crate::error::{AbortReason, JobError, WorkerError};
@@ -330,10 +330,24 @@ impl Worker {
 
         heartbeats.enabled.store(true, Ordering::SeqCst);
 
+        // Only over RabbitMQ, like the .NET SDK. The HTTP transport registers again when the gateway
+        // refuses a heartbeat.
+        let forgotten = match (&opts.transport, &opts.redis_url) {
+            (Transport::RabbitMq, Some(url)) => redis::Client::open(url.as_str()).ok().map(|client| {
+                let probe = RedisKeyProbe { client, connection: tokio::sync::Mutex::new(None) };
+                Arc::new(ForgottenCheck::new(&opts, Box::new(probe)))
+            }),
+            _ => None,
+        };
+
         let heartbeat_task = {
             let heartbeats = heartbeats.clone();
             let stop = stop_background.clone();
             let interval = opts.heartbeat_interval;
+            let forgotten = forgotten.clone();
+            let publisher = amqp_publisher.clone();
+            let opts = opts.clone();
+            let jobs = self.jobs.clone();
 
             tokio::spawn(async move {
                 let mut ticker = tokio::time::interval_at(tokio::time::Instant::now() + interval, interval);
@@ -341,7 +355,15 @@ impl Worker {
                 loop {
                     tokio::select! {
                         _ = stop.cancelled() => return,
-                        _ = ticker.tick() => heartbeats.send(false).await,
+                        _ = ticker.tick() => {
+                            heartbeats.send(false).await;
+
+                            if let Some(check) = &forgotten {
+                                check
+                                    .register_again_if_forgotten(publisher.as_ref(), &opts, registration_body(&opts, &jobs))
+                                    .await;
+                            }
+                        }
                     }
                 }
             })
@@ -355,6 +377,12 @@ impl Worker {
         broker.drained().await;
 
         heartbeat_task.abort();
+        let _ = heartbeat_task.await;
+
+        if let Some(check) = &forgotten {
+            check.close().await;
+        }
+
         heartbeats.enabled.store(false, Ordering::SeqCst);
         heartbeats.send(true).await;
 
@@ -815,6 +843,136 @@ pub(crate) fn build_registration(opts: &ResolvedOptions, jobs: &[Arc<Registered>
         max_parallel_jobs: opts.max_parallel_jobs,
         version: opts.version.clone(),
         metadata: serde_json::to_string(&metadata).expect("metadata always serializes"),
+    }
+}
+
+/// Asks Redis whether keys exist.
+pub(crate) trait KeyProbe: Send + Sync {
+    /// Whether all `keys` exist, or `None` when Redis cannot be asked right now.
+    fn all_exist<'a>(&'a self, keys: &'a [String]) -> BoxFuture<'a, Option<bool>>;
+
+    /// Closes the connection, if any.
+    fn close(&self) -> BoxFuture<'_, ()> {
+        Box::pin(async {})
+    }
+}
+
+/// A regular Redis connection, opened on first use. The cancellation listener's connection is a
+/// subscriber and cannot run other commands.
+struct RedisKeyProbe {
+    client: redis::Client,
+    connection: tokio::sync::Mutex<Option<redis::aio::MultiplexedConnection>>,
+}
+
+impl KeyProbe for RedisKeyProbe {
+    fn all_exist<'a>(&'a self, keys: &'a [String]) -> BoxFuture<'a, Option<bool>> {
+        Box::pin(async move {
+            const TIMEOUT: Duration = Duration::from_secs(5);
+            let mut connection = self.connection.lock().await;
+
+            if connection.is_none() {
+                match tokio::time::timeout(TIMEOUT, self.client.get_multiplexed_async_connection()).await {
+                    Ok(Ok(connected)) => *connection = Some(connected),
+                    Ok(Err(error)) => {
+                        tracing::debug!(%error, "Redis is not reachable; skipping the registration check");
+                        return None;
+                    }
+                    Err(_) => {
+                        tracing::debug!("Redis did not answer in time; skipping the registration check");
+                        return None;
+                    }
+                }
+            }
+
+            let command = redis::cmd("EXISTS").arg(keys).clone();
+            let asked = tokio::time::timeout(
+                TIMEOUT,
+                command.query_async::<usize>(connection.as_mut().expect("connected above")),
+            )
+            .await;
+
+            match asked {
+                Ok(Ok(count)) => Some(count == keys.len()),
+                failed => {
+                    let error = match failed {
+                        Ok(Err(error)) => error.to_string(),
+                        _ => "timed out".to_string(),
+                    };
+                    tracing::debug!(%error, "could not ask Redis for the worker's keys; skipping the registration check");
+                    *connection = None;
+                    None
+                }
+            }
+        })
+    }
+
+    fn close(&self) -> BoxFuture<'_, ()> {
+        Box::pin(async move {
+            self.connection.lock().await.take();
+        })
+    }
+}
+
+/// Registers again when the scheduler has forgotten this instance. Over RabbitMQ a heartbeat gets
+/// no answer, and the API drops heartbeats of instances it does not know: an instance it forgot,
+/// because Redis lost its data or because it removed the instance after a long broker outage,
+/// never came back by itself. The keys are those the API's worker store writes. The worker key
+/// matters: a heartbeat recreates the instance key, but not the worker's job types and limits,
+/// which only a registration carries.
+pub(crate) struct ForgottenCheck {
+    keys: Vec<String>,
+    interval: Duration,
+    next: Mutex<tokio::time::Instant>,
+    probe: Box<dyn KeyProbe>,
+}
+
+impl ForgottenCheck {
+    pub fn new(opts: &ResolvedOptions, probe: Box<dyn KeyProbe>) -> Self {
+        let worker_key = format!("{}workers:{}", opts.redis_key_prefix, opts.worker_id);
+        let instance_key = format!("{worker_key}:instances:{}", opts.instance_id);
+        let interval = opts.heartbeat_interval.max(Duration::from_secs(10));
+
+        // The first check waits one interval, so the API has handled the registration sent at startup.
+        Self {
+            keys: vec![worker_key, instance_key],
+            interval,
+            next: Mutex::new(tokio::time::Instant::now() + interval),
+            probe,
+        }
+    }
+
+    /// Checks the keys at most once an interval and sends `registration` when one is missing.
+    /// Does nothing when Redis cannot be asked.
+    pub async fn register_again_if_forgotten(
+        &self,
+        publisher: &dyn Publisher,
+        opts: &ResolvedOptions,
+        registration: Vec<u8>,
+    ) {
+        {
+            let mut next = self.next.lock().unwrap();
+            let now = tokio::time::Instant::now();
+
+            if now < *next {
+                return;
+            }
+
+            *next = now + self.interval;
+        }
+
+        if self.probe.all_exist(&self.keys).await != Some(false) {
+            return;
+        }
+
+        tracing::warn!(instance = %opts.instance_id, "the scheduler does not know this worker instance any more; registering again");
+
+        if let Err(error) = register(publisher, opts, registration).await {
+            tracing::warn!(%error, "could not register again; trying after the next heartbeat interval");
+        }
+    }
+
+    pub async fn close(&self) {
+        self.probe.close().await;
     }
 }
 

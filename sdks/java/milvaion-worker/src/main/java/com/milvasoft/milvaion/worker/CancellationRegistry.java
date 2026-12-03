@@ -27,6 +27,20 @@ final class CancellationRegistry {
         return true;
     }
 
+    /**
+     * Cancels a job whose lease another instance took over. The job sees an ordinary cancellation, but sends no final
+     * status and is not settled. Returns false when the job is not running on this instance.
+     */
+    boolean loseLease(String occurrenceId) {
+        Abort abort = running.get(occurrenceId.toLowerCase(Locale.ROOT));
+
+        if (abort == null) return false;
+
+        abort.loseLease("Job was cancelled: its lease was taken over by another worker instance.");
+
+        return true;
+    }
+
     /** Occurrence ids of the jobs running on this instance, at most {@code limit}. */
     List<String> runningOccurrenceIds(int limit) {
         return running.keySet().stream().limit(limit).toList();

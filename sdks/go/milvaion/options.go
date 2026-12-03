@@ -33,7 +33,8 @@ type Options struct {
 	// QueueType must match the API's MilvaionConfig:RabbitMQ:QueueType: "classic" (default) or "quorum".
 	QueueType string
 
-	// RedisURL, e.g. "redis://:password@localhost:6379/0". Redis only carries cancellation requests.
+	// RedisURL, e.g. "redis://:password@localhost:6379/0". Redis carries cancellation requests; on RabbitMQ the worker
+	// also reads it to register again when the scheduler has forgotten the instance.
 	// Default: redis://localhost:6379. Set DisableRedis to run without it.
 	RedisURL     string
 	DisableRedis bool
@@ -96,6 +97,7 @@ type resolvedOptions struct {
 	quorum               bool
 	redisURL             string
 	cancellationChannel  string
+	redisKeyPrefix       string
 	maxParallelJobs      int
 	executionTimeout     time.Duration
 	heartbeatInterval    time.Duration
@@ -224,6 +226,7 @@ func resolveOptions(o Options) (resolvedOptions, error) {
 		quorum:               queueType == "quorum",
 		redisURL:             redisURL,
 		cancellationChannel:  keyPrefix + "cancellation_channel",
+		redisKeyPrefix:       keyPrefix,
 		maxParallelJobs:      maxParallel,
 		executionTimeout:     orDefault(o.ExecutionTimeout, time.Hour),
 		heartbeatInterval:    positiveOr(o.HeartbeatInterval, 30*time.Second),

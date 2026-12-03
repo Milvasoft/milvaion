@@ -333,6 +333,8 @@ export class JobProcessor {
 
     aborted.catch(() => undefined);
 
+    let body: Promise<unknown> | undefined;
+
     try {
       const ctx = createJobContext({
         occurrenceId: run.occurrenceId,
@@ -343,12 +345,17 @@ export class JobProcessor {
         sink: log => run.addLog(log),
       });
 
-      const value = await Promise.race([Promise.resolve().then(() => registered.handler(ctx)), aborted]);
+      body = Promise.resolve().then(() => registered.handler(ctx));
+
+      const value = await Promise.race([body, aborted]);
 
       return { kind: 'completed', result: serializeResult(value, run.job.jobNameInWorker) };
     } catch (error) {
       if (signal.aborted) {
         const reason = signal.reason;
+
+        if (body)
+          await this.abandonIfRunning(body, run, reason);
 
         return reason instanceof JobAbortedError
           ? { kind: 'aborted', reason: reason.kind, message: reason.message }
@@ -365,9 +372,55 @@ export class JobProcessor {
     }
   }
 
+  /**
+   * A body that does not stop on its signal is left running in the background: the occurrence is reported and the
+   * delivery settled without it. Its late result or late error is only logged. A body that is a synchronous loop
+   * cannot be left behind: it blocks the event loop, so no timer (and no timeout) fires until it returns.
+   */
+  private async abandonIfRunning(body: Promise<unknown>, run: JobRun, reason: unknown): Promise<void> {
+    const name = `Job ${run.job.id} (occurrence ${run.occurrenceId})`;
+    let done = false;
+    let abandoned = false;
+
+    body.then(
+      () => {
+        done = true;
+
+        if (abandoned)
+          this.logger.debug(`${name} finished in the background after it was abandoned. Its result is ignored.`);
+      },
+      error => {
+        done = true;
+
+        if (abandoned)
+          this.logger.debug(`${name} failed in the background after it was abandoned. The error is ignored: ${error instanceof Error ? error.message : String(error)}`);
+      });
+
+    // A body that stops on its signal ends within a few ticks.
+    await new Promise(resolve => setImmediate(resolve));
+
+    if (done)
+      return;
+
+    abandoned = true;
+
+    const why = reason instanceof JobAbortedError ? reason.kind : 'cancelled';
+
+    const when = { timeout: 'it was timed out', shutdown: 'it was interrupted by shutdown', leaseLost: 'its lease was lost', cancelled: 'it was cancelled' }[why];
+
+    this.logger.warn(`${name} did not stop when ${when}. It keeps running in the background and its outcome is ignored.`);
+  }
+
   private async finishAborted(delivery: Delivery, run: JobRun, outcome: Extract<Outcome, { kind: 'aborted' }>,
     timing: { startTime: Date; endTime: Date; durationMs: number; timeoutSeconds: number }): Promise<void> {
     const { startTime, endTime, durationMs, timeoutSeconds } = timing;
+
+    if (outcome.reason === 'leaseLost') {
+      // Another instance holds the job now and reports it: this run reports nothing and settles nothing.
+      run.log('Warning', 'Job execution was stopped: another worker instance took over its lease.', { Reason: outcome.message });
+      await run.flushLogs();
+      return;
+    }
 
     if (outcome.reason === 'shutdown') {
       // Nobody cancelled this job; it goes back to the queue and runs again.

@@ -54,14 +54,16 @@ final class GatewayClient {
     private final URI base;
     private final String apiKey;
     private final String workerId;
+    private final String instanceId;
     private final Duration requestTimeout;
     private final int leaseWaitSeconds;
     private final HttpClient http;
 
-    GatewayClient(HttpOptions options, String workerId) {
+    GatewayClient(HttpOptions options, String workerId, String instanceId) {
         this.base = URI.create(options.baseUrl() + "/api/v1/worker-gateway/");
         this.apiKey = options.apiKey();
         this.workerId = workerId;
+        this.instanceId = instanceId;
         this.requestTimeout = options.requestTimeout();
         this.leaseWaitSeconds = options.leaseWaitSeconds();
         // Redirects are refused: they would send the API key to another address.
@@ -102,6 +104,8 @@ final class GatewayClient {
     JsonNode lease(int maxJobs, Collection<String> excludedJobTypes) throws IOException, InterruptedException {
         ObjectNode request = Json.object();
         request.put("workerId", workerId);
+        // The lease holder: the API refuses settles and status updates for a lease another instance took over.
+        request.put("instanceId", instanceId);
         request.put("maxJobs", maxJobs);
         request.put("waitSeconds", leaseWaitSeconds);
         ArrayNode excluded = request.putArray("excludedJobTypes");
@@ -110,8 +114,15 @@ final class GatewayClient {
         return parse(send("POST", "lease", Json.bytes(request), Duration.ofSeconds(leaseWaitSeconds)));
     }
 
-    /** Renews leases given as {@code id -> leaseId}. Returns how many were still held. */
-    int renew(Map<Long, String> leases) throws IOException, InterruptedException {
+    /**
+     * The answer to a renewal: how many leases were still held, and the message ids of those that were not
+     * (taken over by another instance, or expired). APIs from before lease fencing do not send {@code lost}.
+     */
+    record Renewal(int renewed, List<Long> lost) {
+    }
+
+    /** Renews leases given as {@code id -> leaseId}. */
+    Renewal renew(Map<Long, String> leases) throws IOException, InterruptedException {
         ObjectNode request = Json.object();
         request.put("workerId", workerId);
         ArrayNode array = request.putArray("leases");
@@ -122,7 +133,18 @@ final class GatewayClient {
             lease.put("leaseId", leaseId);
         });
 
-        return field(parse(send("POST", "renew", Json.bytes(request), Duration.ZERO)), "renewed").asInt(0);
+        JsonNode answer = parse(send("POST", "renew", Json.bytes(request), Duration.ZERO));
+        JsonNode lostNode = field(answer, "lost");
+        List<Long> lost = new ArrayList<>();
+
+        if (lostNode.isArray()) {
+            for (JsonNode id : lostNode) {
+                if (id.canConvertToLong()) lost.add(id.asLong());
+                else if (id.isTextual() && id.asText().trim().matches("-?\\d+")) lost.add(Long.parseLong(id.asText().trim()));
+            }
+        }
+
+        return new Renewal(field(answer, "renewed").asInt(0), lost);
     }
 
     /** Settles a job. Returns false when the lease is not held any more (409): the job is delivered again. */

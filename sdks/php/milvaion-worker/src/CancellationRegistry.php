@@ -44,6 +44,14 @@ final class CancellationRegistry
         return true;
     }
 
+    /** Aborts one running job for the given reason. Returns false when the job is not running in this process. */
+    public function abort(string $occurrenceId, AbortReason $reason, string $message): bool
+    {
+        $abort = $this->running[strtolower($occurrenceId)] ?? null;
+
+        return $abort !== null && $abort->trigger($reason, $message);
+    }
+
     public function abortAll(AbortReason $reason, string $message): void
     {
         foreach ($this->running as $abort) {

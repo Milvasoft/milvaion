@@ -26,6 +26,13 @@ export interface GatewayJob extends GatewayLease {
   body: string;
 }
 
+export interface GatewayRenewResponse {
+  /** How many of the leases were still held and were renewed. */
+  renewed: number;
+  /** Message ids whose lease was no longer held by this instance. Empty on API versions that do not send it. */
+  lost: number[];
+}
+
 export interface GatewayLeaseResponse {
   leaseSeconds: number;
   jobs: GatewayJob[];
@@ -72,15 +79,17 @@ export class WorkerGatewayClient {
   private readonly apiKey: string;
   private readonly requestTimeoutMs: number;
   private readonly workerId: string;
+  private readonly instanceId: string;
   private readonly logger: Logger;
   readonly leaseWaitSeconds: number;
 
-  constructor(options: ResolvedHttpOptions, workerId: string, logger: Logger) {
+  constructor(options: ResolvedHttpOptions, workerId: string, logger: Logger, instanceId: string) {
     this.root = `${options.baseUrl}/api/v1/worker-gateway/`;
     this.apiKey = options.apiKey;
     this.requestTimeoutMs = Math.max(1, options.requestTimeoutSeconds) * 1000;
     this.leaseWaitSeconds = Math.min(30, Math.max(0, Math.trunc(options.leaseWaitSeconds)));
     this.workerId = workerId;
+    this.instanceId = instanceId;
     this.logger = logger;
   }
 
@@ -109,6 +118,8 @@ export class WorkerGatewayClient {
   async lease(maxJobs: number, excludedJobTypes: string[], signal?: AbortSignal): Promise<GatewayLeaseResponse> {
     const response = await this.send('POST', 'lease', {
       workerId: this.workerId,
+      // The holder of the leases: the API refuses settles and status updates of a lease another instance took over.
+      instanceId: this.instanceId,
       maxJobs,
       waitSeconds: this.leaseWaitSeconds,
       excludedJobTypes,
@@ -117,11 +128,14 @@ export class WorkerGatewayClient {
     return { leaseSeconds: Number(response?.leaseSeconds) || 0, jobs: Array.isArray(response?.jobs) ? response.jobs : [] };
   }
 
-  /** Renews leases. Returns how many were still held. */
-  async renew(leases: GatewayLease[], signal?: AbortSignal): Promise<number> {
-    const response = await this.send('POST', 'renew', { workerId: this.workerId, leases }, 0, signal) as { renewed?: number } | null;
+  /** Renews leases. Returns how many were still held, and the message ids whose lease was lost. */
+  async renew(leases: GatewayLease[], signal?: AbortSignal): Promise<GatewayRenewResponse> {
+    const response = await this.send('POST', 'renew', { workerId: this.workerId, leases }, 0, signal) as Partial<GatewayRenewResponse> | null;
 
-    return Number(response?.renewed) || 0;
+    return {
+      renewed: Number(response?.renewed) || 0,
+      lost: Array.isArray(response?.lost) ? response.lost.map(Number).filter(Number.isFinite) : [],
+    };
   }
 
   /** Settles a job. Returns false when the lease is not held any more (409): the job is delivered again. */

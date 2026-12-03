@@ -281,6 +281,114 @@ RSpec.describe "Milvaion units" do
     end
   end
 
+  describe "registering again when the scheduler has forgotten the worker" do
+    # Answers EXISTS from a set of keys, or fails like a Redis that cannot be reached.
+    fake_redis = Class.new do
+      attr_reader :asked
+      attr_accessor :keys, :failing
+
+      def initialize(keys)
+        @keys = keys
+        @asked = []
+        @failing = false
+      end
+
+      def exists?(key)
+        raise IOError, "Redis is down" if failing
+
+        @asked << key
+        keys.include?(key)
+      end
+
+      def close; end
+    end
+
+    worker_key = "Milvaion:JobScheduler:workers:rb-worker"
+    instance_key = "#{worker_key}:instances:rb-worker-abcd1234"
+
+    let(:redis) { fake_redis.new([worker_key, instance_key]) }
+    let(:publisher) { FakePublisher.new }
+
+    def build(redis, **options)
+      defaults = { worker_id: "rb-worker", instance_id: "rb-worker-abcd1234", redis_url: "redis://unused", heartbeat_interval: 5, logger: test_logger }
+      worker = Milvaion::Worker.new(**defaults.merge(options))
+      worker.job("TestJob") { |_ctx| nil }
+      worker.redis_factory = ->(_url) { redis }
+      worker.instance_variable_set(:@publisher, publisher)
+      worker
+    end
+
+    def registrations
+      publisher.to(Milvaion::Protocol::QUEUE_WORKER_REGISTRATION)
+    end
+
+    it "does nothing while Redis has the worker and instance keys" do
+      build(redis).register_again_if_forgotten
+
+      expect(redis.asked).to eq([worker_key, instance_key])
+      expect(registrations).to be_empty
+    end
+
+    it "registers again when the instance key is missing" do
+      redis.keys = [worker_key]
+      build(redis).register_again_if_forgotten
+
+      expect(registrations.size).to eq(1)
+      expect(registrations.first[:body]).to include("workerId" => "rb-worker", "instanceId" => "rb-worker-abcd1234", "jobTypes" => ["TestJob"])
+      expect(publisher.to(Milvaion::Protocol::QUEUE_WORKER_HEARTBEAT)).not_to be_empty
+    end
+
+    it "registers again when the worker key is missing, though a heartbeat recreated the instance key" do
+      redis.keys = [instance_key]
+      build(redis).register_again_if_forgotten
+
+      expect(registrations.size).to eq(1)
+    end
+
+    it "checks at most once every max(10, heartbeat interval) seconds" do
+      redis.keys = []
+      worker = build(redis)
+
+      worker.register_again_if_forgotten
+      worker.register_again_if_forgotten
+
+      expect(registrations.size).to eq(1)
+      expect(redis.asked).to eq([worker_key])
+    end
+
+    it "skips the check while Redis cannot be reached" do
+      redis.failing = true
+
+      expect { build(redis).register_again_if_forgotten }.not_to raise_error
+      expect(registrations).to be_empty
+    end
+
+    it "uses the configured key prefix" do
+      redis.keys = ["X:workers:rb-worker", "X:workers:rb-worker:instances:rb-worker-abcd1234"]
+      build(redis, redis_key_prefix: "X:").register_again_if_forgotten
+
+      expect(registrations).to be_empty
+    end
+
+    it "checks only on RabbitMQ with Redis" do
+      redis.keys = []
+      factory_calls = 0
+      without_redis = build(redis, redis_url: nil)
+      over_http = build(redis, transport: "http", http: { base_url: "http://127.0.0.1:1", api_key: "k" })
+
+      [without_redis, over_http].each do |worker|
+        worker.redis_factory = lambda { |_url|
+          factory_calls += 1
+          redis
+        }
+        worker.register_again_if_forgotten
+      end
+
+      expect(factory_calls).to eq(0)
+      expect(registrations).to be_empty
+    end
+  end
+
   describe Milvaion::CancellationListener do
     it "cancels a job running here and ignores the rest" do
       registry = Milvaion::CancellationRegistry.new

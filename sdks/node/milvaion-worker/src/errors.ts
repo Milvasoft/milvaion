@@ -28,7 +28,11 @@ export class RetryAfterError extends Error {
   }
 }
 
-export type AbortKind = 'cancelled' | 'timeout' | 'shutdown';
+/**
+ * Why a running job's signal was aborted. `leaseLost`: over the worker gateway, another instance took over the job's
+ * lease; the run is abandoned without reporting an outcome.
+ */
+export type AbortKind = 'cancelled' | 'timeout' | 'shutdown' | 'leaseLost';
 
 /** Reason a running job's signal was aborted. Available as `ctx.signal.reason`. */
 export class JobAbortedError extends Error {

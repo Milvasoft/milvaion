@@ -64,6 +64,9 @@ pub(crate) struct LeaseResponse {
 #[serde(rename_all = "camelCase")]
 struct LeaseRequest<'a> {
     worker_id: &'a str,
+    /// The holder of the leases: the API refuses settlements and status updates of a job from an
+    /// instance that no longer holds its lease.
+    instance_id: &'a str,
     max_jobs: usize,
     wait_seconds: u64,
     excluded_job_types: Vec<String>,
@@ -76,10 +79,14 @@ struct RenewRequest<'a> {
     leases: &'a [Lease],
 }
 
-#[derive(Default, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-struct RenewResponse {
-    renewed: usize,
+pub(crate) struct RenewResponse {
+    /// Leases still held and renewed.
+    pub renewed: usize,
+    /// Message ids of the request whose lease is no longer held, for example because another
+    /// instance took the job over. Missing in API versions without lease fencing.
+    pub lost: Vec<i64>,
 }
 
 /// Settles a leased job.
@@ -164,12 +171,13 @@ pub(crate) struct GatewayClient {
     http: reqwest::Client,
     base: String,
     worker_id: String,
+    instance_id: String,
     request_timeout: Duration,
     lease_wait_seconds: u64,
 }
 
 impl GatewayClient {
-    pub fn new(cfg: &ResolvedHttp, worker_id: &str) -> Result<Self, String> {
+    pub fn new(cfg: &ResolvedHttp, worker_id: &str, instance_id: &str) -> Result<Self, String> {
         let mut headers = HeaderMap::new();
         let mut key = HeaderValue::from_str(&cfg.api_key).map_err(|_| "http.api_key contains invalid characters")?;
         // Keeps the key out of reqwest's debug output.
@@ -189,6 +197,7 @@ impl GatewayClient {
             http,
             base: cfg.gateway_url.clone(),
             worker_id: worker_id.to_string(),
+            instance_id: instance_id.to_string(),
             request_timeout: cfg.request_timeout,
             lease_wait_seconds: cfg.lease_wait_seconds,
         })
@@ -224,6 +233,7 @@ impl GatewayClient {
     pub async fn lease(&self, max_jobs: usize, excluded_job_types: Vec<String>) -> Result<LeaseResponse, GatewayError> {
         let request = LeaseRequest {
             worker_id: &self.worker_id,
+            instance_id: &self.instance_id,
             max_jobs,
             wait_seconds: self.lease_wait_seconds,
             excluded_job_types,
@@ -232,11 +242,11 @@ impl GatewayClient {
         self.post("lease", &request, Duration::from_secs(self.lease_wait_seconds)).await
     }
 
-    /// Renews leases and returns how many were still held.
-    pub async fn renew(&self, leases: &[Lease]) -> Result<usize, GatewayError> {
+    /// Renews leases; the answer says how many were still held and which were lost.
+    pub async fn renew(&self, leases: &[Lease]) -> Result<RenewResponse, GatewayError> {
         let request = RenewRequest { worker_id: &self.worker_id, leases };
 
-        Ok(self.post::<RenewResponse>("renew", &request, Duration::ZERO).await?.renewed)
+        self.post::<RenewResponse>("renew", &request, Duration::ZERO).await
     }
 
     /// Settles a job. Returns false when the lease was not held any more (409).
@@ -408,6 +418,15 @@ mod tests {
                 "maxRetries": 3, "delaySeconds": 10, "exception": null, "status": 3
             })
         );
+    }
+
+    #[test]
+    fn renew_response_without_lost_leases_reads() {
+        let old: RenewResponse = serde_json::from_str(r#"{"renewed":2}"#).unwrap();
+        assert_eq!((old.renewed, old.lost), (2, vec![]));
+
+        let fenced: RenewResponse = serde_json::from_str(r#"{"renewed":1,"lost":[7]}"#).unwrap();
+        assert_eq!((fenced.renewed, fenced.lost), (1, vec![7]));
     }
 
     #[test]

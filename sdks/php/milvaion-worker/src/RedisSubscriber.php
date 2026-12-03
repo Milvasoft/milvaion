@@ -115,6 +115,12 @@ final class RedisSubscriber
         return $messages;
     }
 
+    /** Whether the subscription is up (it is reconnected by poll() after a drop). */
+    public function connected(): bool
+    {
+        return $this->socket !== null;
+    }
+
     public function close(): void
     {
         if ($this->socket !== null) {

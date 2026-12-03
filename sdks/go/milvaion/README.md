@@ -87,7 +87,7 @@ The handler receives a context and a `*Job`:
 | `job.Log` / `Logf` / `Debug` / `Warn` / `Error(msg, err, data)` | Write to the occurrence log in the dashboard. |
 | `job.Scheduled` | The scheduled job as the API sent it. |
 
-The context is cancelled when the job is cancelled from the dashboard, times out or the worker shuts down. `context.Cause(ctx)` is then `milvaion.ErrJobCancelled`, `ErrJobTimedOut` or `ErrWorkerStopping`.
+The context is cancelled when the job is cancelled from the dashboard, times out or the worker shuts down. `context.Cause(ctx)` is then `milvaion.ErrJobCancelled`, `ErrJobTimedOut` or `ErrWorkerStopping` (on the HTTP transport also `ErrLeaseLost`, see below). A handler that ignores its context is not waited for: the job is reported as stopped right away and the handler is left to run in the background, its late result or error only logged.
 
 How the handler ends decides the outcome:
 
@@ -150,7 +150,7 @@ The worker does not retry the job and does not send it to the dead letter queue.
 | `HTTP` | see [HTTP](#http-postgresql-only-mode) | Worker gateway settings, used when `Transport` is `http` |
 | `RabbitMQURL` | `amqp://guest:guest@localhost:5672/` | |
 | `QueueType` | `classic` | Must match the API's `MilvaionConfig:RabbitMQ:QueueType` |
-| `RedisURL`, `DisableRedis` | `redis://localhost:6379` | Redis only carries cancellation requests |
+| `RedisURL`, `DisableRedis` | `redis://localhost:6379` | Redis carries cancellation requests; on RabbitMQ the worker also reads it to see whether the scheduler still knows it |
 | `RedisKeyPrefix` | `Milvaion:JobScheduler:` | Must match the API's `MilvaionConfig:Redis:KeyPrefix` |
 | `MaxParallelJobs` | CPU count × 2 | Capacity reported for this instance |
 | `ExecutionTimeout` | 1h | Default job timeout |
@@ -248,7 +248,7 @@ Handlers do not change. Jobs, outcomes, retries, logs and cancellation behave as
 How it works over HTTP:
 
 - **Registration and heartbeats.** The worker registers on every start and sends its heartbeat every `HeartbeatInterval`. If heartbeats fail and then get through again, it registers again.
-- **Leasing.** The worker asks for jobs with long polls, only as many as it has free slots (`MaxParallelJobs`), and leaves out job types at their own `MaxParallelJobs`. While a job runs, its lease is renewed every third of the lease time. A worker that dies stops renewing and the API delivers its jobs again.
+- **Leasing.** The worker asks for jobs with long polls, only as many as it has free slots (`MaxParallelJobs`), and leaves out job types at their own `MaxParallelJobs`. While a job runs, its lease is renewed every third of the lease time. A worker that dies stops renewing and the API delivers its jobs again. Each lease names the instance that holds it. If another instance takes over a lease this one could not renew in time, the renewal reports it lost: the run is cancelled with `ErrLeaseLost` and reports nothing more. If the API hands a job out again to the instance that still runs it, the running attempt takes over the new lease instead of starting a second run.
 - **Outcomes.** A finished job is acknowledged. A failed job with retries left is handed back with the delay `base × 2^n`, and the API waits it out, so it holds no slot of the worker. A job that fails for good, or with a `PermanentError`, goes to the failed occurrences. A `409` answer means the lease is not held any more: the worker logs it and goes on, and the API delivers the job again.
 - **Cancellation.** The worker asks the API for cancelled jobs with long polls.
 - **Errors.** A request that fails is retried after a delay; it does not stop the worker. At startup, `Run` returns an error if it cannot register within `StartupTimeout`.
@@ -262,7 +262,7 @@ MILVAION_BASE_URL=http://localhost:5000 MILVAION_API_KEY=<key> MILVAION_WORKER_I
 
 ## Reliability
 
-- **Reconnects.** If RabbitMQ goes away, the worker reconnects with backoff, then redeclares its queues and registers again. Redis reconnects and resubscribes on its own.
+- **Reconnects.** If RabbitMQ goes away, the worker reconnects with backoff, then redeclares its queues and registers again. Redis reconnects and resubscribes on its own. With Redis, a RabbitMQ worker also checks every max(10s, HeartbeatInterval) that the scheduler still has its worker and instance keys, and registers again when one is gone (Redis lost its data, or the API removed the instance after a long outage).
 - **At-least-once delivery.** A message is acknowledged only after its outcome has been reported, so a crash makes the job run again. Make handlers idempotent; `job.OccurrenceID` helps with that.
 - **Graceful shutdown.** When `Run`'s context is cancelled, the worker does the following in order:
   1. Stops taking new jobs.
