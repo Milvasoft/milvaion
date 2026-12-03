@@ -26,8 +26,8 @@ jobs:
       run:
         working-directory: tools/milvaion-cli
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: tools/milvaion-cli/go.mod
           cache-dependency-path: tools/milvaion-cli/go.sum
@@ -47,12 +47,12 @@ jobs:
       run:
         working-directory: tools/terraform-provider-milvaion
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: tools/terraform-provider-milvaion/go.mod
           cache-dependency-path: tools/terraform-provider-milvaion/go.sum
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_wrapper: false
       - name: Check formatting

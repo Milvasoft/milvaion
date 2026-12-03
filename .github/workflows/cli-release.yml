@@ -8,18 +8,19 @@ on:
 
 permissions:
   contents: write
+  id-token: write # cosign keyless signing of the checksums (Sigstore)
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: tools/milvaion-cli/go.mod
           cache-dependency-path: tools/milvaion-cli/go.sum
@@ -41,7 +42,7 @@ jobs:
       # The repository carries several kinds of release tags, so GoReleaser is
       # given the plain semver and does not publish; the next step uploads dist/.
       - name: Build with GoReleaser
-        uses: goreleaser/goreleaser-action@v6
+        uses: goreleaser/goreleaser-action@e435ccd777264be153ace6237001ef4d979d3a7a # v6
         with:
           distribution: goreleaser
           version: '~> v2'
@@ -50,13 +51,41 @@ jobs:
         env:
           GORELEASER_CURRENT_TAG: v${{ steps.version.outputs.version }}
 
+      - name: Generate the SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: tools/milvaion-cli
+          format: spdx-json
+          output-file: tools/milvaion-cli/dist/milvaion_${{ steps.version.outputs.version }}_sbom.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      # The SBOM joins the checksums, and the checksums are signed keylessly, bound to this workflow's identity.
+      - name: Sign the checksums
+        working-directory: tools/milvaion-cli/dist
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          sha256sum "milvaion_${VERSION}_sbom.spdx.json" >> "milvaion_${VERSION}_checksums.txt"
+          cosign sign-blob --yes --bundle "milvaion_${VERSION}_checksums.txt.sigstore.json" "milvaion_${VERSION}_checksums.txt"
+
       - name: Publish GitHub release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           name: milvaion CLI ${{ steps.version.outputs.version }}
           body: |
             Download the archive for your platform, extract `milvaion` and put it on your PATH.
-            Verify the download against `milvaion_${{ steps.version.outputs.version }}_checksums.txt`.
+            Verify the download against `milvaion_${{ steps.version.outputs.version }}_checksums.txt`, and the checksums against their signature:
+
+            ```bash
+            cosign verify-blob milvaion_${{ steps.version.outputs.version }}_checksums.txt --bundle milvaion_${{ steps.version.outputs.version }}_checksums.txt.sigstore.json --certificate-identity-regexp 'https://github.com/${{ github.repository }}/.github/workflows/cli-release.yml@.*' --certificate-oidc-issuer https://token.actions.githubusercontent.com
+            sha256sum --ignore-missing -c milvaion_${{ steps.version.outputs.version }}_checksums.txt
+            ```
+
+            The SBOM (SPDX) is `milvaion_${{ steps.version.outputs.version }}_sbom.spdx.json`.
 
             See https://github.com/${{ github.repository }}/blob/master/docs/portaldocs/29-jobs-as-code.md
           prerelease: ${{ contains(steps.version.outputs.version, '-') }}
@@ -66,3 +95,5 @@ jobs:
             tools/milvaion-cli/dist/*.tar.gz
             tools/milvaion-cli/dist/*.zip
             tools/milvaion-cli/dist/*_checksums.txt
+            tools/milvaion-cli/dist/*_checksums.txt.sigstore.json
+            tools/milvaion-cli/dist/*_sbom.spdx.json
