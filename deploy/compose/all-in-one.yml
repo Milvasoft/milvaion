@@ -160,7 +160,10 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      # A port check, not rabbitmq-diagnostics: the healthcheck runs as root, and on a slow first start the CLI created
+      # a root-owned Erlang cookie before the broker did, which then failed with eacces. The AMQP listener opens last in
+      # the broker's boot, after the default user exists.
+      test: ["CMD-SHELL", "nc -z -w 3 127.0.0.1 5672"]
       interval: 10s
       timeout: 10s
       retries: 20
