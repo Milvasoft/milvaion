@@ -53,3 +53,39 @@ What changes for upgraded workflows:
 - Outcomes of Condition, Switch, Merge and Delay nodes are recorded and not evaluated again. A condition with `now()` keeps its first answer.
 - New settings under `MilvaionConfig:WorkflowEngine`: `SweepIntervalSeconds` (30), `ClaimSeconds` (60), `BatchSize` (100).
 - Runs started before the upgrade continue: they get their step runs on their first pass.
+
+## New node types
+
+- `nodeType` has new values: WaitForEvent (5), Approval (6), ForEach (7), SubWorkflow (8), Agent (9). A client that switches over the node types must handle them; their outcomes, ports and results are in the workflow documentation.
+- Waiting nodes stay `Running` for as long as they wait, without an occurrence. A client that treated a running step without an occurrence as a node about to be evaluated has to look at `nodeType`.
+- Steps of these types take an `input` (SubWorkflow, ForEach, Agent) or a `config`; an `input` sent for any other node type except Task is dropped, as before.
+
+## Runs started by runs
+
+- SubWorkflow, ForEach and Agent steps start runs of other workflows. These runs are ordinary runs of their workflow: they appear in its run list and in the run lists of the API (with `parentRunId`), count against its overlap policy and concurrent run limit, and raise its alerts. A client that counts runs per workflow counts them too.
+- They end with the run that started them: cancelling a run, or its failing or timing out, cancels the runs its steps started.
+- Runs can be nested 5 deep.
+
+## Failed nodes
+
+- A node whose failure ends the run (Stop on First Failure) is recorded as `Failed`, with its port `error`, its error, its result and its times. Before, a node that failed in the pass that ended the run was recorded as `Skipped`, without port, error or times.
+- A failure handled by an `error` edge (Task, SubWorkflow, ForEach, Agent) does not fail the run, also when the failed step is a node.
+
+## Large outputs and inputs
+
+- Outputs and inputs of step runs over 256 KB are kept in the new `WorkflowPayloads` table; the step run holds `payloadRef` or `inputRef` (`db:<id>`) and an empty `output` or `input`. The API, the run page and expressions show them in full. A report or tool that reads `WorkflowStepRuns` directly has to follow the reference. Results of Task steps stay in their occurrence.
+
+## Locks
+
+- The engine, the status tracker, the zombie detector, the signal and the sweep take row locks with `FOR NO KEY UPDATE`, and several rows in the order of their ids. A tool that changes many runs or step runs directly in the database while the API runs should do the same, or it can deadlock with an engine pass.
+
+## Agents and tools
+
+- A new hosted service, the agent service, runs the Agent nodes. It follows `MilvaionConfig:WorkflowEngine:Enabled` and its polling interval; a model call may take up to `MilvaionConfig:Agents:ModelTimeoutSeconds`, which lengthens its claims.
+- The agents of workflows start jobs and workflows. The jobs are occurrences of the job like a manual trigger, with the model's arguments merged into the job's data (fields the job's data has only when the tool's input schema names them) and the id of the agent's run as their correlation id; they are not steps of the run.
+- Workflows have `exposeAsTool` (default `false`, not versioned): whether AI clients may start the workflow as a tool.
+
+## Database
+
+- New tables `WorkflowStepRuns` (from the engine instances above), `WorkflowApprovalTokens`, `WorkflowPayloads`, `WorkflowAgentDecisions`; new columns of `WorkflowRuns`: `ParentRunId`, `ParentStepId`, `ParentIteration`, `Depth`, `NextEvaluationAt`, `EvaluatedAt`, `ClaimedBy`, `ClaimExpiresAt`; of `Workflows`: `ExposeAsTool`. All come with the migrations; nothing has to be done by hand.
+

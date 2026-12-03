@@ -7,7 +7,7 @@ description: Build multi-step job pipelines with conditional branching, data pas
 
 # Workflows
 
-Workflows let you chain multiple jobs into a **directed acyclic graph (DAG)** where each step runs a scheduled job and the engine coordinates execution order, data passing, conditional branching, and failure handling automatically.
+Workflows let you chain jobs into a **directed acyclic graph (DAG)**. Steps run scheduled jobs, route by expressions, wait for events, people or time, run other workflows (once or for every item of a list) and let an AI agent work; the engine coordinates execution order, data passing, branching and failure handling.
 
 ## What Is a Workflow?
 
@@ -15,7 +15,7 @@ A workflow is a named, versionable pipeline made up of:
 
 | Concept | Description |
 |---------|-------------|
-| **Step** | A node in the DAG — either a Job (Task), a Condition, or a Merge point |
+| **Step** | A node in the DAG: a Task that runs a job, or one of the other [node types](#node-types) |
 | **Edge** | A directed connection from one step to another |
 | **Run** | A single execution instance of the workflow |
 | **Input** | The job data of a step, with expressions that read the results of earlier steps |
@@ -41,7 +41,7 @@ Every step in a workflow is one of these node types:
 | **ForEach** | Runs another workflow of the project once for every item of a list, some at a time, and waits for all of them. |
 | **Agent** | An AI agent: a model that uses jobs, workflows and tools of MCP servers until it answers. |
 
-> **Condition**, **Switch**, **Merge** and **Delay** are *virtual nodes* — they control flow without dispatching any job.
+> **Condition**, **Switch**, **Merge** and **Delay** are *virtual nodes*: they control flow without dispatching any job. **WaitForEvent**, **Approval**, **SubWorkflow**, **ForEach** and **Agent** wait: they stay `Running` until what they wait for happens, without holding a worker.
 
 ### Edges and Ports
 
@@ -66,7 +66,7 @@ Condition ──── true  ────► Step B
 | ForEach | `done`, `error` |
 | Agent | `success`, `error` |
 
-An edge without a port follows `success` on a Task or a SubWorkflow, and any outcome of the other nodes. A port that does not exist is rejected on save.
+An edge without a port follows every outcome except a failure: on a Task, SubWorkflow and Agent that is `success`, on a ForEach `done`. A port that does not exist is rejected on save.
 
 A step whose incoming edges all come from branches that were not taken is skipped, and so is everything after it, up to a step that another branch also leads to.
 
@@ -76,8 +76,9 @@ Each time a workflow is triggered (manually or by cron), a **WorkflowRun** is cr
 
 - Overall status (`Pending` → `Running` → `Completed / Failed / PartiallyCompleted / Cancelled`)
 - Start/end time, total duration
-- Individual step statuses (one `JobOccurrence` per Task step)
+- Individual step statuses: one `JobOccurrence` per Task step, and a step run for every step and node
 - Trigger reason
+- For a run that a SubWorkflow, ForEach or Agent step started: `parentRunId`, `parentStepId` and `depth` (the list has `parentRunId`). Such runs are in the run lists too.
 
 The run page follows a running workflow live. The panel under the graph has a **Timeline** of when each step ran and the **Logs** and output of the step selected in the graph or the timeline; large outputs open in chunks. A connection shows how many items its source step returned: the length of a JSON array, or 1 for any other result.
 
@@ -122,7 +123,7 @@ When creating or editing a workflow, the following settings are available:
 
 With both strategies a step has failed once its retries are used up: those of its [policy](#step-policy), or the workflow's **Max Step Retries**.
 
-An edge from a step's `error` port handles its failure, with either strategy: the run goes on along that edge, the steps after `success` are skipped, and the run does not fail because of this step.
+An edge from the `error` port of a Task, SubWorkflow, ForEach or Agent handles its failure, with either strategy: the run goes on along that edge, the steps after `success` are skipped, and the run does not fail because of this step.
 
 With **Continue on Failure**, a Condition node right after a step can handle its failure: if the expression reads that step's `status` or `error` (for example `{{ steps.load.status == 'Failed' }}`), the condition is evaluated and routes to its `true` or `false` port instead of being skipped.
 
@@ -313,7 +314,7 @@ On the run page, a Sub-workflow step links to the run it started (**Open its run
 The step's **Input** is the input of the run of each item, and reads the item as `item` and its position (from 0) as `index`: `{ "orderId": "{{ item.id }}" }`. Without an Input, an item that is an object is the input itself, and any other item is given as `{ "item": … }`.
 
 - `items` is one expression that gives a list, evaluated when the node starts; at most 1000 items. `concurrency` (1–50, default 5) is how many runs of items may be active at once; the next item starts when one ends. `workflowId` and `version` are as on a SubWorkflow, and there is no `timeoutSeconds`.
-- Every item is a step run of the node with its number (from 1) as its iteration, and the run detail lists them under the step: `iterations: [{ iteration, status, childRunId, error, startedAt, endedAt }]`. The runs of items have `parentRunId`, `parentStepId` and `parentIteration`.
+- Every item is a step run of the node with its number (from 1) as its iteration, and the run detail lists them under the step: `iterations: [{ iteration, status, childRunId, error, startedAt, endedAt }]`. The run of an item has `parentRunId` and `parentStepId`, and the item's number is stored with it; the item lists its `childRunId`.
 - When every item has ended, `steps.<key>.result` is the list of the results of their runs (as on a SubWorkflow: the results of their last steps, by key), in the order of the items, with `null` for an item whose run failed. All succeeded: the node takes `done`. One failed: the node fails with `n of m items failed. Item k: <error>`, takes `error`, and has the same result.
 - An item whose run cannot start (its input does not fit the workflow's schema, the workflow is not active, …) fails alone; the other items still run. A list without items gives `done` at once with `[]`.
 - When the run of the node ends, the runs of its items that are still active are cancelled.
@@ -346,7 +347,7 @@ On the run page the card shows how many items ended and failed (`4/10 · 1 faile
 The configuration is checked when the workflow is saved. The instructions take no expressions: what earlier steps produced goes into the step's **Input**, which is evaluated once, when the node starts, and given to the model as data. `approveTools` names the tools whose calls wait for a decision; without it every call waits, `[]` lets every call run.
 
 - The engine starts the node; the agent service (one instance at a time per node) runs it. Every model call and every tool call is stored as a step run of the node, with its index + 1 as its iteration, before the next one is made, so a restart goes on from the last one.
-- A job tool starts an occurrence of the job with the model's arguments as its data; a workflow tool starts a run of the workflow (a child run, ended with the node's run) with the arguments as its input. A call started again finds what it started.
+- A job tool starts an occurrence of the job. The model's arguments (a JSON object, never evaluated) are merged into the job's data like a step's input: objects are merged, everything else is replaced. They may add fields, but may change a field the job's data has only when the tool's `inputSchema` names it under `properties`; a call that would change another one is not run, so the model cannot, for example, send an HTTP job to another address. The occurrence is not a step of the run; when it ends the agent goes on. A workflow tool starts a run of the workflow (a child run, ended with the node's run) with the arguments as its input. A call started again finds what it started.
 - A call that waits for a decision stays until someone with the permission to trigger workflows decides: `POST /api/v1/workflows/agents/decisions` `{ stepRunId, index, approve }`. A call is decided once.
 - When the agent answers, the node takes `success` and `steps.<key>.result` is `{ text }` (with `json` when the answer is JSON). When it fails, it takes `error`. A failure that may pass (the provider is down) is tried again later, up to 5 times.
 - The run detail shows, on the step run of the node, `agent: { stepRunId, iterations: [{ index, kind, status, model, text, toolCalls, toolName, arguments, result, decidedBy, inputTokens, outputTokens }], awaitingApproval: [index], tokens }`.
@@ -395,7 +396,7 @@ The answer has `value`, `type` (`string`, `number`, `boolean`, `object`, `array`
 
 ## Execution Engine
 
-The Workflow Engine runs as a **background service** inside the Milvaion API, polling at a configurable interval (`WorkflowEngine:PollingIntervalSeconds`).
+The Workflow Engine runs as a **background service** inside the Milvaion API. It is woken when something happens to a run and also polls at `WorkflowEngine:PollingIntervalSeconds`. A second service, the agent service, runs the Agent nodes (see [Agent Nodes](#agent-nodes)); both follow `WorkflowEngine:Enabled`.
 
 ### Execution Loop
 
@@ -407,7 +408,8 @@ On a signal, or every PollingIntervalSeconds (5):
   2. Claim up to BatchSize (100) marked runs with FOR UPDATE SKIP LOCKED, for ClaimSeconds (60)
   3. For each run:
      a. Apply the overlap policy, the timeout, retry-after reruns, step retries and the failure strategy
-     b. Evaluate virtual nodes (Condition, Switch, Merge, Delay) in dependency order; their outcomes are recorded and not evaluated again
+     b. Evaluate virtual nodes (Condition, Switch, Merge, Delay) in dependency order; their outcomes are recorded and not evaluated again.
+        Waiting nodes start to wait (their correlation, approval text, input or items are evaluated once), and SubWorkflow and ForEach start their runs
      c. Skip steps that can no longer run; find Task steps whose dependencies are all satisfied
   4. Evaluate the input of the ready steps and build their job data
   5. In one transaction, only for the runs this instance still holds: save runs, steps, step runs and logs
@@ -443,7 +445,7 @@ Failed with retry-after → Delayed (until the requested time) → Running
 | `Completed` | All steps completed successfully |
 | `PartiallyCompleted` | Some steps were skipped, or some failed while at least one succeeded (Continue on Failure) |
 | `Failed` | A step failed with Stop on First Failure; or, with Continue on Failure, steps failed and none succeeded; or the remaining steps can never run |
-| `Cancelled` | Run was cancelled manually or due to a timeout |
+| `Cancelled` | Run was cancelled manually or due to a timeout, or the run whose step started it ended |
 
 ### Zombie Detection
 
@@ -620,6 +622,10 @@ Click **Add Step** in the toolbar (or press `Ctrl+K`) to open the node palette. 
 - **Switch** — routes by the first case that is true
 - **Merge** — joins branches: all, any, or a number of them
 - **Delay** — waits for a number of seconds or until a date
+- **Wait for event** and **Approval** — wait for an event or for people
+- **Sub-workflow** and **For each** — run another workflow, once or for every item
+
+Agent nodes are not in the builder yet; add them through the API or MCP with the configuration in [Agent Nodes](#agent-nodes).
 
 The **+** beside a node's output opens the same palette and connects the new node to that output.
 
@@ -707,7 +713,8 @@ The published version is the workflow's `version`. The draft is in the `draft` f
 |------------|--------|
 | **No cycles** | The DAG must be acyclic. The builder refuses a connection that would make a loop, and the API rejects a definition that has one. |
 | **Delay (seconds) of a step** | Only Task steps have it. Use a Delay node in front of other nodes. |
-| **Result size** | Step results are stored in PostgreSQL as plain JSON strings. Very large results (> a few MB) may impact performance. |
+| **Result size** | Step results are stored in PostgreSQL as JSON. Node outputs and inputs over 256 KB go to the [payload store](#large-outputs); results of Task steps stay in their occurrence. Very large results (> a few MB) may impact performance. |
+| **Nesting** | Runs started by SubWorkflow, ForEach and Agent steps can be nested 5 deep. A ForEach takes at most 1000 items. |
 
 ---
 
