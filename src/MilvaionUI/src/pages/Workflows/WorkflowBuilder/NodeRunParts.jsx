@@ -1,4 +1,6 @@
 import Icon from '../../../components/Icon'
+import { formatDate } from '../../../utils/dateUtils'
+import { isWaitingForEvent } from '../workflowEvents'
 
 /**
  * Node kartlarının çalışma durumuyla ilgili ortak parçaları.
@@ -52,6 +54,15 @@ export function RunStatusBadge({ run }) {
     )
   }
 
+  // A node that waits for an event is running for the engine, but nothing runs.
+  if (isWaitingForEvent(run)) {
+    return (
+      <span className="wfb-node-badge wfb-node-badge--waiting">
+        <Icon name="notifications_paused" size={11} /> Waiting
+      </span>
+    )
+  }
+
   return (
     <span className={`wfb-node-badge wfb-node-badge--${run.status}`}>
       <Icon name={statusIcons[run.status] ?? 'help'} size={11} />
@@ -69,14 +80,29 @@ export function RunMetaRow({ run }) {
 
   const duration = formatDuration(run.durationMs)
   const hasRetries = run.retryCount > 0
+  // A Delay or a WaitForEvent with a timeout goes on by itself at this time.
+  const wakeAt = run.wakeAt && (run.status === 1 || run.status === 6) ? run.wakeAt : null
+  const port = run.eventName && run.port
 
-  if (!duration && !hasRetries && !run.error) return null
+  if (!duration && !hasRetries && !run.error && !wakeAt && !port) return null
 
   return (
     <div className="wfb-node-meta">
       {duration && (
         <span className="wfb-node-tag">
           <Icon name="timer" size={11} /> {duration}
+        </span>
+      )}
+
+      {wakeAt && (
+        <span className="wfb-node-tag" title={`Goes on by itself at ${formatDate(wakeAt)}`}>
+          <Icon name="alarm" size={11} /> {formatDate(wakeAt)}
+        </span>
+      )}
+
+      {port && (
+        <span className={`wfb-node-tag ${port === 'timeout' ? 'wfb-node-tag--warn' : ''}`} title={port === 'timeout' ? 'No event came in time' : 'The event came'}>
+          <Icon name={port === 'timeout' ? 'timer_off' : 'mark_email_read'} size={11} /> {port}
         </span>
       )}
 

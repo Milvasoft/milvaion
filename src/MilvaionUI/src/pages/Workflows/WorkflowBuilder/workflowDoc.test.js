@@ -42,6 +42,16 @@ describe('ports', () => {
     ])
   })
 
+  it('gives a WaitForEvent node a received and a timeout port, and any for an edge without one', () => {
+    const wait = step('w', { nodeType: NODE_TYPE.waitForEvent, jobId: '', config: { eventName: 'order.paid' } })
+
+    expect(drawnPorts(wait, [])).toEqual([{ id: 'received', valid: true }, { id: 'timeout', valid: true }])
+    expect(drawnPort(wait, null)).toBe('any')
+    expect(storedPort(wait, null)).toBe('received')
+    expect(storedPort(wait, 'timeout')).toBe('timeout')
+    expect(defaultConfig(NODE_TYPE.waitForEvent)).toEqual({ eventName: '' })
+  })
+
   it('knows the two inputs of a merge and no other', () => {
     expect(drawnTarget(step('m', { nodeType: NODE_TYPE.merge }), 'input-2')).toBe('input-2')
     expect(drawnTarget(step('m', { nodeType: NODE_TYPE.merge }), 'x')).toBeNull()
@@ -175,13 +185,15 @@ describe('save checks', () => {
   const ok = step('a', { key: 'a' })
   const errorOf = (steps, edges) => findSaveError(doc(steps, edges))?.message ?? null
   const delay = (config) => step('d', { nodeType: NODE_TYPE.delay, jobId: '', config })
+  const wait = (config) => step('w', { nodeType: NODE_TYPE.waitForEvent, jobId: '', config })
 
   it('accept a workflow of every node type', () => {
     const steps = [
       ok, condition('c'), switchStep('s', ['x']), step('m', { nodeType: NODE_TYPE.merge, jobId: '', config: null }), delay({ seconds: 5 }),
+      wait({ eventName: 'order.paid', correlation: '{{ input.orderId }}', timeoutSeconds: 3600 }),
     ]
 
-    expect(errorOf(steps, [edge('a', 'c'), edge('c', 's', 'true'), edge('c', 'm', 'false'), edge('s', 'm', 'x'), edge('m', 'd')])).toBeNull()
+    expect(errorOf(steps, [edge('a', 'c'), edge('c', 's', 'true'), edge('c', 'm', 'false'), edge('s', 'm', 'x'), edge('m', 'd'), edge('d', 'w')])).toBeNull()
   })
 
   it.each([
@@ -204,6 +216,13 @@ describe('save checks', () => {
     ['negative delay', [delay({ seconds: -1 })], /not negative/],
     ['delay text', [delay({ seconds: 'soon' })], /one expression/],
     ['empty date', [delay({ until: ' ' })], /date/],
+    ['event without a name', [wait({ eventName: ' ' })], /name of the event/],
+    ['event without config', [wait(null)], /name of the event/],
+    ['event name expression', [wait({ eventName: '{{ input.x }}' })], /without expressions/],
+    ['long event name', [wait({ eventName: 'e'.repeat(101) })], /100/],
+    ['correlation number', [wait({ eventName: 'e', correlation: 5 })], /correlation/],
+    ['zero timeout', [wait({ eventName: 'e', timeoutSeconds: 0 })], /timeout of 1/],
+    ['timeout over a year', [wait({ eventName: 'e', timeoutSeconds: 366 * 24 * 3600 + 1 })], /timeout of 1/],
     ['attempts', [step('a', { policy: { maxAttempts: 0 } })], /attempts/],
     ['wait', [step('a', { policy: { maxAttempts: 1, backoffSeconds: 700000 } })], /wait/],
     ['time limit', [step('a', { policy: { maxAttempts: 1, timeoutSeconds: 0 } })], /time limit/],

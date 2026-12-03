@@ -240,6 +240,10 @@ A Condition node has one expression in its configuration and routes execution th
 - The node then takes `received`, and `steps.<key>.result` is the payload. Without an event it takes `timeout` when the time is up, with no result.
 - A correlation that cannot be evaluated fails the node. The run detail shows a waiting node as `Running` with `eventName`, `correlation` and `wakeAt`.
 
+In the builder, **Wait for event** is under *Flow control*. Its panel has the event name, the correlation (with the field picker) and an optional timeout; its card shows the event and correlation and has the ports `received` and `timeout`. An edge without a port follows both.
+
+On the run page a waiting node is shown as **Waiting**, with when its timeout ends. Selecting it shows the event, the correlation, since when it waits and when it times out; a finished one shows whether it received the event or timed out, and the payload as its output. Users with the Trigger permission get **Send event** there: the name and correlation are filled in from the node, and the payload is optional JSON. Like the API call, the event reaches every waiting node of the project with that name and correlation, not only the selected one. The page checks a waiting run every few seconds, so an event sent from elsewhere shows up without a reload.
+
 ---
 
 ## Expressions

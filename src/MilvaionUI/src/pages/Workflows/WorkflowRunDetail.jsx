@@ -7,6 +7,9 @@ import Icon from '../../components/Icon'
 import Modal from '../../components/Modal'
 import RescheduleRunModal from './RescheduleRunModal'
 import RerunDialog from './RerunDialog'
+import SendEventDialog from './SendEventDialog'
+import { WAIT_FOR_EVENT, isWaitingForEvent, wakeDescription, waitOutcome } from './workflowEvents'
+import { userCan } from '../../utils/permissions'
 import { isScheduledForLater } from './runSchedule'
 import RunTimeline from './RunTimeline'
 import WorkflowCanvas from './WorkflowCanvas'
@@ -23,6 +26,11 @@ const workflowStatusColors = { 0: 'pending', 1: 'running', 2: 'completed', 3: 'f
 const stepStatusLabels = { 0: 'Pending', 1: 'Running', 2: 'Completed', 3: 'Failed', 4: 'Skipped', 5: 'Cancelled', 6: 'Delayed' }
 const stepStatusColors = { 0: 'pending', 1: 'running', 2: 'completed', 3: 'failed', 4: 'skipped', 5: 'cancelled', 6: 'delayed' }
 
+const EMPTY_GUID = '00000000-0000-0000-0000-000000000000'
+
+// Nodes without a job report an empty job id.
+const hasJob = (stepRun) => !!stepRun.jobId && stepRun.jobId !== EMPTY_GUID
+
 const FINAL_RUN_STATUS = new Set([2, 3, 4, 5])   // Completed, Failed, Cancelled, PartiallyCompleted
 const STEP_RUNNING = 1
 
@@ -32,11 +40,51 @@ const SAFETY_RELOAD_MS = 30000
 const TICK_MS = 5000
 
 /**
- * The engine's own decisions (a condition taken, a step skipped or delayed, the run finishing)
- * send no event. They can only be happening while no step is on a worker.
+ * The engine's own decisions (a condition taken, a step skipped or delayed, an event received,
+ * the run finishing) send no event. They can only be happening while no step is on a worker; a
+ * node that waits for an event runs on none.
  */
 function waitsForEngine(run) {
-  return !isScheduledForLater(run) && !(run.stepRuns ?? []).some(step => step.status === STEP_RUNNING)
+  return !isScheduledForLater(run) && !(run.stepRuns ?? []).some(step => step.status === STEP_RUNNING && step.occurrenceId)
+}
+
+/** The status of a step run in words: a node that waits for an event is not "running". */
+const stepStatusLabel = (stepRun) => isWaitingForEvent(stepRun) ? 'Waiting' : stepStatusLabels[stepRun.status]
+const stepStatusColor = (stepRun) => isWaitingForEvent(stepRun) ? 'waiting' : stepStatusColors[stepRun.status]
+
+/** The event a WaitForEvent node waits for, or got, and when it goes on by itself. */
+function WaitDetails({ stepRun }) {
+  const outcome = waitOutcome(stepRun)
+  const waiting = isWaitingForEvent(stepRun)
+
+  return (
+    <dl className="wfr-wait">
+      <dt>Event</dt>
+      <dd><code>{stepRun.eventName}</code></dd>
+      <dt>Correlation</dt>
+      <dd>{stepRun.correlation ? <code>{stepRun.correlation}</code> : 'Any'}</dd>
+      {stepRun.startTime && (
+        <>
+          <dt>{waiting ? 'Waiting since' : 'Waited from'}</dt>
+          <dd>{formatDate(stepRun.startTime)}</dd>
+        </>
+      )}
+      {waiting && stepRun.wakeAt && (
+        <>
+          <dt>Times out</dt>
+          <dd>{formatDate(stepRun.wakeAt)}</dd>
+        </>
+      )}
+      {outcome && (
+        <>
+          <dt>Outcome</dt>
+          <dd>{outcome}{stepRun.endTime ? `, ${formatDate(stepRun.endTime)}` : ''}</dd>
+        </>
+      )}
+      {waiting && <span className="wfr-wait-note">{wakeDescription(stepRun)}</span>}
+      {stepRun.port === 'received' && !stepRun.outputData && <span className="wfr-wait-note">The event had no payload.</span>}
+    </dl>
+  )
 }
 
 function WorkflowRunDetail() {
@@ -49,6 +97,9 @@ function WorkflowRunDetail() {
   const [rescheduling, setRescheduling] = useState(false)
   // `{ fromStep }` while the dialog is open; fromStep null reruns the whole run.
   const [rerun, setRerun] = useState(null)
+  // The waiting step run an event is being sent to.
+  const [eventFor, setEventFor] = useState(null)
+  const canSendEvents = userCan('WorkflowManagement.Trigger')
 
   // DAG'da seçili adım ve o adımın logları. Bir adım patladığında logu görmek için
   // ayrı bir sayfaya gitmek gerekiyordu; asıl aranan şey oysa bu gereksiz bir sıçrama.
@@ -453,14 +504,19 @@ function WorkflowRunDetail() {
                 </div>
                 {selectedStep && <strong>{selectedStep.stepName || 'Unnamed step'}</strong>}
                 {selectedRun && (
-                  <span className={`wfr-status-badge wfr-status-${stepStatusColors[selectedRun.status]}`}>
-                    {stepStatusLabels[selectedRun.status]}
+                  <span className={`wfr-status-badge wfr-status-${stepStatusColor(selectedRun)}`}>
+                    {stepStatusLabel(selectedRun)}
                   </span>
                 )}
               </div>
 
               {selectedStep && (
                 <div className="wfr-step-inspector-actions">
+                  {canSendEvents && isWaitingForEvent(selectedRun) && (
+                    <button className="dtl-btn dtl-btn--primary dtl-btn--sm" onClick={() => setEventFor(selectedRun)} title="Send the event this step waits for">
+                      <Icon name="send" size={14} /> Send event
+                    </button>
+                  )}
                   {FINAL_RUN_STATUS.has(run.status) && (
                     <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => setRerun({ fromStep: selectedStep })} title="Run again, starting at this step">
                       <Icon name="replay" size={14} /> Run again from here
@@ -505,11 +561,15 @@ function WorkflowRunDetail() {
                   <div className="wfr-step-inspector-error">{selectedRun.error}</div>
                 )}
 
+                {selectedRun && selectedStep?.nodeType === WAIT_FOR_EVENT && selectedRun.eventName && <WaitDetails stepRun={selectedRun} />}
+
                 <div className="wfr-step-inspector-logs">
                   {!selectedStep
                     ? <span className="wfr-step-inspector-empty">Select a step to see its logs.</span>
                     : !selectedRun
                       ? <span className="wfr-step-inspector-empty">This step did not run.</span>
+                      : !selectedRun.occurrenceId
+                        ? <span className="wfr-step-inspector-empty">This step runs no job, so it has no logs.</span>
                       : stepLogs.loading
                         ? <span className="wfr-step-inspector-empty">Loading logs…</span>
                         : stepLogs.error
@@ -588,17 +648,21 @@ function WorkflowRunDetail() {
                         to the job definition - two destinations, so the inner one stops
                         the row handler. */}
                     <span className="mv-table-primary">{step.stepName}</span>
-                    <Link
-                      to={`/jobs/${step.jobId}`}
-                      className="mv-table-muted"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {step.jobDisplayName || step.jobId?.substring(0, 8)}
-                    </Link>
+                    {hasJob(step) ? (
+                      <Link
+                        to={`/jobs/${step.jobId}`}
+                        className="mv-table-muted"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {step.jobDisplayName || step.jobId.substring(0, 8)}
+                      </Link>
+                    ) : step.eventName && (
+                      <span className="mv-table-muted">Event {step.eventName}{step.port ? ` · ${step.port}` : ''}</span>
+                    )}
                   </td>
                   <td className="mv-col-tight">
-                    <span className={`wfr-status-badge wfr-status-${stepStatusColors[step.status]}`}>
-                      {stepStatusLabels[step.status]}
+                    <span className={`wfr-status-badge wfr-status-${stepStatusColor(step)}`}>
+                      {stepStatusLabel(step)}
                     </span>
                   </td>
                   <td className="mv-col-tight">
@@ -643,6 +707,18 @@ function WorkflowRunDetail() {
           onDone={newRunId => {
             setRerun(null)
             if (newRunId) navigate(`/workflows/${id}/runs/${newRunId}`)
+          }}
+        />
+      )}
+
+      {eventFor && (
+        <SendEventDialog
+          stepRun={eventFor}
+          onClose={() => setEventFor(null)}
+          onSent={async received => {
+            setEventFor(null)
+            await showSuccess(received === 1 ? 'One waiting step received the event.' : `${received} waiting steps received the event.`)
+            reloadSoon()
           }}
         />
       )}

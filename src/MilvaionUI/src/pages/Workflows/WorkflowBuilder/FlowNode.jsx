@@ -6,6 +6,7 @@ import { nodeTypeOf } from './nodeCatalog'
 import { isSingleExpression } from './expressions'
 import { NODE_TYPE, isBranching, switchCases } from './workflowDoc'
 import { RunStatusBadge, RunMetaRow, BranchLabels } from './NodeRunParts'
+import { isWaitingForEvent } from '../workflowEvents'
 
 /** The second line of the card: what the node does. */
 function bodyOf(step, jobName, incomingCount) {
@@ -35,6 +36,12 @@ function bodyOf(step, jobName, incomingCount) {
       if (config.until != null) return { text: `Until ${config.until}` }
 
       return { text: typeof config.seconds === 'string' ? `Waits ${config.seconds} seconds` : `Waits ${config.seconds ?? 0}s` }
+
+    case NODE_TYPE.waitForEvent: {
+      const name = typeof config.eventName === 'string' ? config.eventName.trim() : ''
+
+      return name ? { code: config.correlation ? `${name} · ${config.correlation}` : name } : { problem: 'No event' }
+    }
 
     default:
       return jobName ? { text: jobName, strong: true } : { problem: 'No job selected' }
@@ -75,7 +82,7 @@ function FlowNode({ id, data, selected }) {
     (body.problem || body.invalid) && !readOnly && 'wfb-node--invalid',
     readOnly && 'wfb-node--readonly',
     dimmed && 'wfb-node--dimmed',
-    run && `wfb-node--status-${run.status}`,
+    run && (isWaitingForEvent(run) ? 'wfb-node--waiting' : `wfb-node--status-${run.status}`),
   ].filter(Boolean).join(' ')
 
   return (

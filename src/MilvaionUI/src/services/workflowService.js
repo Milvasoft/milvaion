@@ -122,6 +122,9 @@ export const workflowService = {
   rerun: async ({ runId, fromStepId = null, useOriginalVersion = null, reason = null }) =>
     api.post('/workflows/runs/rerun', { runId, fromStepId, useOriginalVersion, reason }),
 
+  // An event for the WaitForEvent steps of the project that wait for it. The answer is how many took it.
+  sendEvent: async ({ eventName, correlation = null, payload = null }) => api.post('/workflows/events', { eventName, correlation, payload }),
+
   getTriggers: async (workflowId) => api.get('/workflows/workflow/triggers', { params: { workflowId } }),
 
   // Answers the token once, with the path it is used on.

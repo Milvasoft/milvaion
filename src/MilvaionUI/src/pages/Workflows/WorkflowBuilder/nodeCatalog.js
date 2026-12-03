@@ -56,6 +56,16 @@ export const nodeCatalog = [
     keywords: 'wait sleep until time date pause',
     defaultName: 'Delay',
   },
+  {
+    value: 5,
+    category: 'Flow control',
+    className: 'event',
+    icon: 'notifications_active',
+    label: 'Wait for event',
+    description: 'Runs no job. Waits for an event sent to the API, then goes on through received, or through timeout.',
+    keywords: 'event webhook signal callback approval external wait message',
+    defaultName: 'Wait for event',
+  },
 ]
 
 export const nodeTypeOf = (nodeType) => nodeCatalog.find(t => t.value === nodeType) ?? nodeCatalog[0]
