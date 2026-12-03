@@ -33,7 +33,7 @@ public static class HangfireImporter
         }
 
         if (jobs.Count == 0)
-            throw new ImportException("No Hangfire recurring job was found. Export the rows of the Hash table whose key starts with 'recurring-job:', or a JSON list of recurring jobs.");
+            throw ImportMessages.Error(ImportMessages.NoHangfireJob);
 
         foreach (var (id, fields) in jobs)
             ReadJob(id, fields, context);

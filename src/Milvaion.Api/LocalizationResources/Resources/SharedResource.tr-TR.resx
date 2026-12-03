@@ -1340,4 +1340,85 @@ Maksimum dosya boyutu:
   <data name="Global.ImportedItem" xml:space="preserve">
     <value>İçe aktarılan öğe</value>
   </data>
+  <data name="Import.NoFiles" xml:space="preserve">
+    <value>En az bir dosya yükleyin veya yapıştırın.</value>
+  </data>
+  <data name="Import.TooManyFiles" xml:space="preserve">
+    <value>Bir içe aktarma en fazla {0} dosya alır.</value>
+  </data>
+  <data name="Import.TooLarge" xml:space="preserve">
+    <value>Dosyalar toplamda {0} MB'tan büyük.</value>
+  </data>
+  <data name="Import.TooManyItems" xml:space="preserve">
+    <value>Bir içe aktarma en fazla {0} öğe planlar. Kaynağı daha küçük dosyalara bölün.</value>
+  </data>
+  <data name="Import.InvalidJson" xml:space="preserve">
+    <value>'{0}' geçerli bir JSON değil (satır {1}).</value>
+  </data>
+  <data name="Import.InvalidYaml" xml:space="preserve">
+    <value>'{0}' geçerli bir YAML değil (satır {1}).</value>
+  </data>
+  <data name="Import.InvalidXml" xml:space="preserve">
+    <value>'{0}' geçerli bir XML değil ya da DTD içeriyor (satır {1}).</value>
+  </data>
+  <data name="Import.TooDeep" xml:space="preserve">
+    <value>'{0}' {1} seviyeden daha derin iç içe.</value>
+  </data>
+  <data name="Import.YamlAliases" xml:space="preserve">
+    <value>'{0}' YAML çapaları, takma adları veya birleştirme anahtarları kullanıyor. Bunlar olmadan yazın.</value>
+  </data>
+  <data name="Import.YamlTags" xml:space="preserve">
+    <value>'{0}' YAML etiketleri kullanıyor. Bunlar kabul edilmez.</value>
+  </data>
+  <data name="Import.YamlKey" xml:space="preserve">
+    <value>'{0}' düz metin olmayan bir anahtar içeriyor.</value>
+  </data>
+  <data name="Import.YamlUnreadable" xml:space="preserve">
+    <value>'{0}' okunamayan bir YAML bölümü içeriyor.</value>
+  </data>
+  <data name="Import.UnknownSource" xml:space="preserve">
+    <value>'{0}', Milvaion'un içe aktardığı bir kaynak değil.</value>
+  </data>
+  <data name="Import.NothingFound" xml:space="preserve">
+    <value>Dosyalarda içe aktarılacak bir şey bulunamadı.</value>
+  </data>
+  <data name="Import.NotN8n" xml:space="preserve">
+    <value>'{0}' bir n8n iş akışı dışa aktarımı değil: 'nodes' alanı yok.</value>
+  </data>
+  <data name="Import.NoN8nWorkflow" xml:space="preserve">
+    <value>Dosyalarda n8n iş akışı bulunamadı.</value>
+  </data>
+  <data name="Import.TooManyNodes" xml:space="preserve">
+    <value>'{0}' iş akışında {1} taneden fazla düğüm veya görev var.</value>
+  </data>
+  <data name="Import.NotKestra" xml:space="preserve">
+    <value>'{0}' bir Kestra akışı değil: bir akışın id'si ve görevleri olur.</value>
+  </data>
+  <data name="Import.NoKestraFlow" xml:space="preserve">
+    <value>Dosyalarda Kestra akışı bulunamadı.</value>
+  </data>
+  <data name="Import.NoHangfireJob" xml:space="preserve">
+    <value>Hangfire yinelenen işi bulunamadı. Hash tablosunun anahtarı 'recurring-job:' ile başlayan satırlarını veya yinelenen işlerin JSON listesini dışa aktarın.</value>
+  </data>
+  <data name="Import.NotQuartzTable" xml:space="preserve">
+    <value>'{0}' bir QRTZ tablo dışa aktarımı değil. Dosyayı tablonun adıyla adlandırın, örneğin QRTZ_TRIGGERS.csv.</value>
+  </data>
+  <data name="Import.NoQuartzJob" xml:space="preserve">
+    <value>Quartz işi bulunamadı. quartz_jobs.xml dosyasını veya QRTZ_CRON_TRIGGERS ve QRTZ_SIMPLE_TRIGGERS ile birlikte QRTZ_JOB_DETAILS ve QRTZ_TRIGGERS tablolarını yükleyin.</value>
+  </data>
+  <data name="Import.NoTemporalSchedule" xml:space="preserve">
+    <value>Temporal zamanlaması bulunamadı. 'temporal schedule list --output json' veya 'temporal schedule describe --output json' çıktısını kullanın.</value>
+  </data>
+  <data name="Import.MissingDependency" xml:space="preserve">
+    <value>'{0}', ne seçilmiş ne de daha önce içe aktarılmış olan '{1}' iş akışını çalıştırıyor. Onu da seçin.</value>
+  </data>
+  <data name="Import.UnknownItems" xml:space="preserve">
+    <value>Planda {0} öğesi yok. İçe aktarmayı yeniden planlayın.</value>
+  </data>
+  <data name="Import.MissingPermissions" xml:space="preserve">
+    <value>Bu içe aktarmayı uygulamak için ayrıca şu izin(ler) gerekir: {0}.</value>
+  </data>
+  <data name="Import.NoGeneratedFiles" xml:space="preserve">
+    <value>Bu içe aktarma dosya üretmiyor.</value>
+  </data>
 </root>

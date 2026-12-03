@@ -13,7 +13,14 @@ namespace Milvaion.Application.Importing;
 /// <summary>
 /// An import that cannot be read at all. The message is shown to the user and never holds file content.
 /// </summary>
-public sealed class ImportException(string message) : Exception(message);
+public sealed class ImportException(string key, string message, object[] args) : Exception(message)
+{
+    /// <summary>The resx key of the message; see <see cref="ImportMessages"/>.</summary>
+    public string Key { get; } = key;
+
+    /// <summary>The values of its placeholders.</summary>
+    public object[] Args { get; } = args;
+}
 
 /// <summary>
 /// Limits on what an import reads. Imported files are untrusted: nothing in them is executed, and these keep a file
@@ -43,15 +50,15 @@ public static class ImportLimits
     public static void Check(IReadOnlyCollection<ImportFile> files)
     {
         if (files is not { Count: > 0 } || files.All(f => string.IsNullOrWhiteSpace(f?.Content)))
-            throw new ImportException("Upload or paste at least one file.");
+            throw ImportMessages.Error(ImportMessages.NoFiles);
 
         if (files.Count > MaxFiles)
-            throw new ImportException($"An import takes at most {MaxFiles} files.");
+            throw ImportMessages.Error(ImportMessages.TooManyFiles, MaxFiles);
 
         long total = files.Sum(f => (long)Encoding.UTF8.GetByteCount(f?.Content ?? string.Empty));
 
         if (total > MaxTotalBytes)
-            throw new ImportException($"The files are larger than {MaxTotalBytes / 1024 / 1024} MB together.");
+            throw ImportMessages.Error(ImportMessages.TooLarge, MaxTotalBytes / 1024 / 1024);
     }
 }
 
@@ -74,7 +81,7 @@ public static partial class ImportParsing
         }
         catch (JsonException ex)
         {
-            throw new ImportException($"{Describe(fileName)} is not valid JSON (line {(ex.LineNumber ?? 0) + 1}).");
+            throw ImportMessages.Error(ImportMessages.InvalidJson, ImportMessages.FileName(fileName), (ex.LineNumber ?? 0) + 1);
         }
     }
 
@@ -117,7 +124,7 @@ public static partial class ImportParsing
         }
         catch (YamlException ex)
         {
-            throw new ImportException($"{Describe(fileName)} is not valid YAML (line {ex.Start.Line}).");
+            throw ImportMessages.Error(ImportMessages.InvalidYaml, ImportMessages.FileName(fileName), ex.Start.Line);
         }
 
         return documents;
@@ -126,13 +133,13 @@ public static partial class ImportParsing
     private static JsonNode ReadYaml(IParser parser, int depth, string fileName)
     {
         if (depth > ImportLimits.MaxDepth)
-            throw new ImportException($"{Describe(fileName)} is nested deeper than {ImportLimits.MaxDepth} levels.");
+            throw ImportMessages.Error(ImportMessages.TooDeep, ImportMessages.FileName(fileName), ImportLimits.MaxDepth);
 
         if (parser.Accept<AnchorAlias>(out _))
-            throw new ImportException($"{Describe(fileName)} uses YAML aliases. Write it without anchors and aliases.");
+            throw ImportMessages.Error(ImportMessages.YamlAliases, ImportMessages.FileName(fileName));
 
         if (parser.Accept<NodeEvent>(out var node) && !node.Anchor.IsEmpty)
-            throw new ImportException($"{Describe(fileName)} uses YAML anchors. Write it without anchors and aliases.");
+            throw ImportMessages.Error(ImportMessages.YamlAliases, ImportMessages.FileName(fileName));
 
         if (parser.TryConsume<Scalar>(out var scalar))
             return ReadScalar(scalar, fileName);
@@ -158,12 +165,12 @@ public static partial class ImportParsing
             while (!parser.TryConsume<MappingEnd>(out _))
             {
                 if (ReadYaml(parser, depth + 1, fileName) is not JsonValue keyNode)
-                    throw new ImportException($"{Describe(fileName)} has a key that is not plain text.");
+                    throw ImportMessages.Error(ImportMessages.YamlKey, ImportMessages.FileName(fileName));
 
                 var key = keyNode.ToString();
 
                 if (key == "<<")
-                    throw new ImportException($"{Describe(fileName)} uses YAML merge keys. Write it without anchors and aliases.");
+                    throw ImportMessages.Error(ImportMessages.YamlAliases, ImportMessages.FileName(fileName));
 
                 // The last one wins, as in most YAML readers; a duplicate is not worth refusing a whole import for.
                 obj[key] = ReadYaml(parser, depth + 1, fileName);
@@ -172,13 +179,13 @@ public static partial class ImportParsing
             return obj;
         }
 
-        throw new ImportException($"{Describe(fileName)} has a YAML part that cannot be read.");
+        throw ImportMessages.Error(ImportMessages.YamlUnreadable, ImportMessages.FileName(fileName));
     }
 
     private static void CheckTag(TagName tag, string allowed, string fileName)
     {
         if (!tag.IsEmpty && !tag.IsNonSpecific && tag.Value != allowed)
-            throw new ImportException($"{Describe(fileName)} uses YAML tags. They are not accepted.");
+            throw ImportMessages.Error(ImportMessages.YamlTags, ImportMessages.FileName(fileName));
     }
 
     private static JsonNode ReadScalar(Scalar scalar, string fileName)
@@ -190,7 +197,7 @@ public static partial class ImportParsing
             return scalar.Tag.Value switch
             {
                 "tag:yaml.org,2002:str" => JsonValue.Create(text),
-                _ => throw new ImportException($"{Describe(fileName)} uses YAML tags. They are not accepted.")
+                _ => throw ImportMessages.Error(ImportMessages.YamlTags, ImportMessages.FileName(fileName))
             };
         }
 
@@ -239,7 +246,7 @@ public static partial class ImportParsing
         }
         catch (XmlException ex)
         {
-            throw new ImportException($"{Describe(fileName)} is not valid XML (line {ex.LineNumber}).");
+            throw ImportMessages.Error(ImportMessages.InvalidXml, ImportMessages.FileName(fileName), ex.LineNumber);
         }
     }
 

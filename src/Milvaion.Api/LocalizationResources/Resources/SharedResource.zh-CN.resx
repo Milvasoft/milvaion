@@ -1334,4 +1334,91 @@
   <data name="SetupTokenInvalid" xml:space="preserve">
     <value>设置令牌错误或已被使用。</value>
   </data>
+  <data name="Import.NoFiles" xml:space="preserve">
+    <value>请至少上传或粘贴一个文件。</value>
+  </data>
+  <data name="Import.TooManyFiles" xml:space="preserve">
+    <value>一次导入最多接受 {0} 个文件。</value>
+  </data>
+  <data name="Import.TooLarge" xml:space="preserve">
+    <value>文件总大小超过 {0} MB。</value>
+  </data>
+  <data name="Import.TooManyItems" xml:space="preserve">
+    <value>一次导入最多规划 {0} 个项目。请将源拆分为更小的文件。</value>
+  </data>
+  <data name="Import.InvalidJson" xml:space="preserve">
+    <value>'{0}' 不是有效的 JSON（第 {1} 行）。</value>
+  </data>
+  <data name="Import.InvalidYaml" xml:space="preserve">
+    <value>'{0}' 不是有效的 YAML（第 {1} 行）。</value>
+  </data>
+  <data name="Import.InvalidXml" xml:space="preserve">
+    <value>'{0}' 不是有效的 XML，或包含 DTD（第 {1} 行）。</value>
+  </data>
+  <data name="Import.TooDeep" xml:space="preserve">
+    <value>'{0}' 的嵌套超过 {1} 层。</value>
+  </data>
+  <data name="Import.YamlAliases" xml:space="preserve">
+    <value>'{0}' 使用了 YAML 锚点、别名或合并键。请不使用它们重新编写。</value>
+  </data>
+  <data name="Import.YamlTags" xml:space="preserve">
+    <value>'{0}' 使用了 YAML 标签。不接受标签。</value>
+  </data>
+  <data name="Import.YamlKey" xml:space="preserve">
+    <value>'{0}' 含有不是纯文本的键。</value>
+  </data>
+  <data name="Import.YamlUnreadable" xml:space="preserve">
+    <value>'{0}' 含有无法读取的 YAML 部分。</value>
+  </data>
+  <data name="Import.UnknownSource" xml:space="preserve">
+    <value>'{0}' 不是 Milvaion 支持导入的来源。</value>
+  </data>
+  <data name="Import.NothingFound" xml:space="preserve">
+    <value>文件中没有找到可导入的内容。</value>
+  </data>
+  <data name="Import.NotN8n" xml:space="preserve">
+    <value>'{0}' 不是 n8n 工作流导出：没有 'nodes'。</value>
+  </data>
+  <data name="Import.NoN8nWorkflow" xml:space="preserve">
+    <value>文件中没有找到 n8n 工作流。</value>
+  </data>
+  <data name="Import.TooManyNodes" xml:space="preserve">
+    <value>工作流 '{0}' 的节点或任务超过 {1} 个。</value>
+  </data>
+  <data name="Import.NotKestra" xml:space="preserve">
+    <value>'{0}' 不是 Kestra 流程：流程需要有 id 和 tasks。</value>
+  </data>
+  <data name="Import.NoKestraFlow" xml:space="preserve">
+    <value>文件中没有找到 Kestra 流程。</value>
+  </data>
+  <data name="Import.NoHangfireJob" xml:space="preserve">
+    <value>没有找到 Hangfire 定期作业。请导出 Hash 表中键以 'recurring-job:' 开头的行，或定期作业的 JSON 列表。</value>
+  </data>
+  <data name="Import.NotQuartzTable" xml:space="preserve">
+    <value>'{0}' 不是 QRTZ 表导出。请用表名命名文件，例如 QRTZ_TRIGGERS.csv。</value>
+  </data>
+  <data name="Import.NoQuartzJob" xml:space="preserve">
+    <value>没有找到 Quartz 作业。请上传 quartz_jobs.xml，或 QRTZ_JOB_DETAILS 和 QRTZ_TRIGGERS 表以及 QRTZ_CRON_TRIGGERS 和 QRTZ_SIMPLE_TRIGGERS。</value>
+  </data>
+  <data name="Import.NoTemporalSchedule" xml:space="preserve">
+    <value>没有找到 Temporal 计划。请使用 'temporal schedule list --output json' 或 'temporal schedule describe --output json' 的输出。</value>
+  </data>
+  <data name="Import.MissingDependency" xml:space="preserve">
+    <value>'{0}' 会运行工作流 '{1}'，但它既未被选中，也未曾导入。请一并选择它。</value>
+  </data>
+  <data name="Import.UnknownItems" xml:space="preserve">
+    <value>计划中没有项目 {0}。请重新规划导入。</value>
+  </data>
+  <data name="Import.MissingPermissions" xml:space="preserve">
+    <value>应用此导入还需要以下权限：{0}。</value>
+  </data>
+  <data name="Import.NoGeneratedFiles" xml:space="preserve">
+    <value>此导入不会生成任何文件。</value>
+  </data>
+  <data name="PG.ImportManagement" xml:space="preserve">
+    <value>导入权限</value>
+  </data>
+  <data name="Global.ImportedItem" xml:space="preserve">
+    <value>导入的项目</value>
+  </data>
 </root>

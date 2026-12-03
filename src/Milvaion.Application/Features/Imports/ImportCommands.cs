@@ -5,6 +5,7 @@ using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.CQRS.Query;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
+using Milvasoft.Core.Abstractions.Localization;
 
 namespace Milvaion.Application.Features.Imports;
 
@@ -69,7 +70,7 @@ public sealed class ImportFilesDto
 /// <summary>
 /// Plans an import.
 /// </summary>
-public record PlanImportCommandHandler(IImportStore ImportStore) : IInterceptable, ICommandHandler<PlanImportCommand, ImportPlan>
+public record PlanImportCommandHandler(IImportStore ImportStore, IMilvaLocalizer Localizer) : IInterceptable, ICommandHandler<PlanImportCommand, ImportPlan>
 {
     /// <inheritdoc/>
     public async Task<Response<ImportPlan>> Handle(PlanImportCommand request, CancellationToken cancellationToken)
@@ -82,7 +83,7 @@ public record PlanImportCommandHandler(IImportStore ImportStore) : IInterceptabl
         }
         catch (ImportException ex)
         {
-            return Response<ImportPlan>.Error(null, ex.Message);
+            return Response<ImportPlan>.Error(null, Localizer.Translate(ex));
         }
     }
 }
@@ -94,7 +95,7 @@ public record PlanImportCommandHandler(IImportStore ImportStore) : IInterceptabl
 /// No [Log]: the log interceptor writes the request, and the files may hold credentials.
 /// </remarks>
 [UserActivityTrack(UserActivity.ApplyImport)]
-public record ApplyImportCommandHandler(IImportStore ImportStore, IHttpContextAccessor HttpContextAccessor) : IInterceptable, ICommandHandler<ApplyImportCommand, ImportReport>
+public record ApplyImportCommandHandler(IImportStore ImportStore, IHttpContextAccessor HttpContextAccessor, IMilvaLocalizer Localizer) : IInterceptable, ICommandHandler<ApplyImportCommand, ImportReport>
 {
     /// <inheritdoc/>
     public async Task<Response<ImportReport>> Handle(ApplyImportCommand request, CancellationToken cancellationToken)
@@ -109,13 +110,13 @@ public record ApplyImportCommandHandler(IImportStore ImportStore, IHttpContextAc
         }
         catch (ImportException ex)
         {
-            return Response<ImportReport>.Error(null, ex.Message);
+            return Response<ImportReport>.Error(null, Localizer.Translate(ex));
         }
 
         var unknown = (request.Keys ?? []).Where(k => plan.Items.All(i => i.Key != k)).ToList();
 
         if (unknown.Count > 0)
-            return Response<ImportReport>.Error(null, $"The plan has no item {string.Join(", ", unknown.Take(5).Select(k => $"'{k}'"))}. Plan the import again.");
+            return Response<ImportReport>.Error(null, Localizer.Translate(ImportMessages.UnknownItems, string.Join(", ", unknown.Take(5).Select(k => $"'{k}'"))));
 
         var keys = request.Keys is { Count: > 0 } ? request.Keys : [.. plan.Items.Select(i => i.Key)];
         var selected = plan.Items.Where(i => keys.Contains(i.Key) || i.Status != ImportItemStatus.Unsupported && plan.Items.Any(s => keys.Contains(s.Key) && s.DependsOn.Contains(i.Key))).ToList();
@@ -123,7 +124,7 @@ public record ApplyImportCommandHandler(IImportStore ImportStore, IHttpContextAc
         var missing = MissingPermissions(selected);
 
         if (missing.Count > 0)
-            return Response<ImportReport>.Error(null, $"Applying this import also needs the permission(s) {string.Join(", ", missing.Select(m => $"'{m}'"))}.");
+            return Response<ImportReport>.Error(null, Localizer.Translate(ImportMessages.MissingPermissions, string.Join(", ", missing.Select(m => $"'{m}'"))));
 
         try
         {
@@ -131,7 +132,7 @@ public record ApplyImportCommandHandler(IImportStore ImportStore, IHttpContextAc
         }
         catch (ImportException ex)
         {
-            return Response<ImportReport>.Error(null, ex.Message);
+            return Response<ImportReport>.Error(null, Localizer.Translate(ex));
         }
     }
 
@@ -165,7 +166,7 @@ public record ApplyImportCommandHandler(IImportStore ImportStore, IHttpContextAc
 /// <summary>
 /// Builds the zip of generated files.
 /// </summary>
-public record GetImportFilesCommandHandler(IImportStore ImportStore) : IInterceptable, ICommandHandler<GetImportFilesCommand, ImportFilesDto>
+public record GetImportFilesCommandHandler(IImportStore ImportStore, IMilvaLocalizer Localizer) : IInterceptable, ICommandHandler<GetImportFilesCommand, ImportFilesDto>
 {
     /// <inheritdoc/>
     public async Task<Response<ImportFilesDto>> Handle(GetImportFilesCommand request, CancellationToken cancellationToken)
@@ -176,7 +177,7 @@ public record GetImportFilesCommandHandler(IImportStore ImportStore) : IIntercep
             var plan = ImportPlanner.Plan(request.Source, request.Files, request.Options, environment);
 
             if (plan.Files.Count == 0)
-                return Response<ImportFilesDto>.Error(null, "This import generates no files.");
+                return Response<ImportFilesDto>.Error(null, Localizer.Translate(ImportMessages.NoGeneratedFiles));
 
             return Response<ImportFilesDto>.Success(new ImportFilesDto
             {
@@ -187,7 +188,7 @@ public record GetImportFilesCommandHandler(IImportStore ImportStore) : IIntercep
         }
         catch (ImportException ex)
         {
-            return Response<ImportFilesDto>.Error(null, ex.Message);
+            return Response<ImportFilesDto>.Error(null, Localizer.Translate(ex));
         }
     }
 }
@@ -200,4 +201,25 @@ public record GetImportedItemsQueryHandler(IImportStore ImportStore) : IIntercep
     /// <inheritdoc/>
     public async Task<Response<List<ImportedItemDto>>> Handle(GetImportedItemsQuery request, CancellationToken cancellationToken)
         => Response<List<ImportedItemDto>>.Success(await ImportStore.ListAsync(request.Source, cancellationToken));
+}
+
+/// <summary>
+/// Import messages in the language of the request.
+/// </summary>
+public static class ImportLocalization
+{
+    /// <summary>
+    /// The message of a key with its values, translated; English when the resources lack the key.
+    /// </summary>
+    public static string Translate(this IMilvaLocalizer localizer, string key, params object[] args)
+    {
+        var text = localizer?[key, args]?.ToString();
+
+        return string.IsNullOrWhiteSpace(text) || text == key ? ImportMessages.Format(key, args) : text;
+    }
+
+    /// <summary>
+    /// The message of an import error, translated.
+    /// </summary>
+    public static string Translate(this IMilvaLocalizer localizer, ImportException exception) => localizer.Translate(exception.Key, exception.Args);
 }

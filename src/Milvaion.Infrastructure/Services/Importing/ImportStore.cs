@@ -339,7 +339,7 @@ public sealed class ImportStore(MilvaionDbContext dbContext,
             if (earlier != null && await dbContext.Workflows.AnyAsync(w => w.Id == earlier.EntityId, cancellationToken))
                 run.Workflows[reference] = earlier.EntityId;
             else
-                throw new ImportException($"'{spec.Name}' runs the workflow '{reference}', which is neither selected nor imported before. Select it too.");
+                throw ImportMessages.Error(ImportMessages.MissingDependency, spec.Name, reference);
         }
 
         var command = ImportWorkflows.ToCommand(spec, r => jobIds[r], r => run.Workflows[r]);

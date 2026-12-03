@@ -50,7 +50,7 @@ public static class TemporalImporter
         }
 
         if (schedules.Count == 0)
-            throw new ImportException("No Temporal schedule was found. Use the output of 'temporal schedule list --output json' or 'temporal schedule describe --output json'.");
+            throw ImportMessages.Error(ImportMessages.NoTemporalSchedule);
 
         foreach (var (schedule, fileName) in schedules)
             ReadSchedule(schedule, fileName, context);

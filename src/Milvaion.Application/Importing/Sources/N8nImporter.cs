@@ -37,12 +37,12 @@ public static partial class N8nImporter
                     workflows.AddRange(data.OfType<JsonObject>().Where(w => w["nodes"] is JsonArray));
                     break;
                 default:
-                    throw new ImportException($"{ImportParsing.Describe(file.Name)} is not an n8n workflow export: it has no 'nodes'.");
+                    throw ImportMessages.Error(ImportMessages.NotN8n, ImportMessages.FileName(file.Name));
             }
         }
 
         if (workflows.Count == 0)
-            throw new ImportException("No n8n workflow was found in the files.");
+            throw ImportMessages.Error(ImportMessages.NoN8nWorkflow);
 
         var ids = workflows.Select(WorkflowId).ToHashSet(StringComparer.Ordinal);
 
@@ -144,7 +144,7 @@ public static partial class N8nImporter
             var nodes = workflow["nodes"] as JsonArray ?? [];
 
             if (nodes.Count > ImportLimits.MaxSteps)
-                throw new ImportException($"The n8n workflow '{_name}' has more than {ImportLimits.MaxSteps} nodes.");
+                throw ImportMessages.Error(ImportMessages.TooManyNodes, _name, ImportLimits.MaxSteps);
 
             var taken = new HashSet<string>(StringComparer.Ordinal);
 

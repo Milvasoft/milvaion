@@ -76,12 +76,12 @@ public static class QuartzImporter
                 }
                 else
                 {
-                    throw new ImportException($"{ImportParsing.Describe(file.Name)} is not a QRTZ table export. Name the file after the table, for example QRTZ_TRIGGERS.json.");
+                    throw ImportMessages.Error(ImportMessages.NotQuartzTable, ImportMessages.FileName(file.Name));
                 }
             }
             else
             {
-                var table = Table(file.Name) ?? throw new ImportException($"{ImportParsing.Describe(file.Name)} is not a QRTZ table export. Name the file after the table, for example QRTZ_CRON_TRIGGERS.csv.");
+                var table = Table(file.Name) ?? throw ImportMessages.Error(ImportMessages.NotQuartzTable, ImportMessages.FileName(file.Name));
 
                 tables.TryAdd(table, []);
                 tables[table].AddRange(ImportParsing.Csv(file.Content));
@@ -92,7 +92,7 @@ public static class QuartzImporter
             ReadTables(tables, jobs, context);
 
         if (jobs.Count == 0)
-            throw new ImportException("No Quartz job was found. Upload quartz_jobs.xml, or the QRTZ_JOB_DETAILS and QRTZ_TRIGGERS tables with QRTZ_CRON_TRIGGERS and QRTZ_SIMPLE_TRIGGERS.");
+            throw ImportMessages.Error(ImportMessages.NoQuartzJob);
 
         foreach (var job in jobs.Values)
             ReadJob(job, context);

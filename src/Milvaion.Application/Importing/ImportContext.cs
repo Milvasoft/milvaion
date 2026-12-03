@@ -103,7 +103,7 @@ public sealed class ImportContext
     public ImportPlanItem Add(ImportItemKind kind, string originalId, string name)
     {
         if (Items.Count >= ImportLimits.MaxItems)
-            throw new ImportException($"An import plans at most {ImportLimits.MaxItems} items. Split the source into smaller files.");
+            throw ImportMessages.Error(ImportMessages.TooManyItems, ImportLimits.MaxItems);
 
         var item = new ImportPlanItem
         {

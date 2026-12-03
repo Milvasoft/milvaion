@@ -1340,4 +1340,85 @@ Maximum file size:
   <data name="Global.ImportedItem" xml:space="preserve">
     <value>Imported item</value>
   </data>
+  <data name="Import.NoFiles" xml:space="preserve">
+    <value>Upload or paste at least one file.</value>
+  </data>
+  <data name="Import.TooManyFiles" xml:space="preserve">
+    <value>An import takes at most {0} files.</value>
+  </data>
+  <data name="Import.TooLarge" xml:space="preserve">
+    <value>The files are larger than {0} MB together.</value>
+  </data>
+  <data name="Import.TooManyItems" xml:space="preserve">
+    <value>An import plans at most {0} items. Split the source into smaller files.</value>
+  </data>
+  <data name="Import.InvalidJson" xml:space="preserve">
+    <value>'{0}' is not valid JSON (line {1}).</value>
+  </data>
+  <data name="Import.InvalidYaml" xml:space="preserve">
+    <value>'{0}' is not valid YAML (line {1}).</value>
+  </data>
+  <data name="Import.InvalidXml" xml:space="preserve">
+    <value>'{0}' is not valid XML, or it has a DTD (line {1}).</value>
+  </data>
+  <data name="Import.TooDeep" xml:space="preserve">
+    <value>'{0}' is nested deeper than {1} levels.</value>
+  </data>
+  <data name="Import.YamlAliases" xml:space="preserve">
+    <value>'{0}' uses YAML anchors, aliases or merge keys. Write it without them.</value>
+  </data>
+  <data name="Import.YamlTags" xml:space="preserve">
+    <value>'{0}' uses YAML tags. They are not accepted.</value>
+  </data>
+  <data name="Import.YamlKey" xml:space="preserve">
+    <value>'{0}' has a key that is not plain text.</value>
+  </data>
+  <data name="Import.YamlUnreadable" xml:space="preserve">
+    <value>'{0}' has a YAML part that cannot be read.</value>
+  </data>
+  <data name="Import.UnknownSource" xml:space="preserve">
+    <value>'{0}' is not a source Milvaion imports from.</value>
+  </data>
+  <data name="Import.NothingFound" xml:space="preserve">
+    <value>Nothing to import was found in the files.</value>
+  </data>
+  <data name="Import.NotN8n" xml:space="preserve">
+    <value>'{0}' is not an n8n workflow export: it has no 'nodes'.</value>
+  </data>
+  <data name="Import.NoN8nWorkflow" xml:space="preserve">
+    <value>No n8n workflow was found in the files.</value>
+  </data>
+  <data name="Import.TooManyNodes" xml:space="preserve">
+    <value>The workflow '{0}' has more than {1} nodes or tasks.</value>
+  </data>
+  <data name="Import.NotKestra" xml:space="preserve">
+    <value>'{0}' is not a Kestra flow: a flow has an id and tasks.</value>
+  </data>
+  <data name="Import.NoKestraFlow" xml:space="preserve">
+    <value>No Kestra flow was found in the files.</value>
+  </data>
+  <data name="Import.NoHangfireJob" xml:space="preserve">
+    <value>No Hangfire recurring job was found. Export the rows of the Hash table whose key starts with 'recurring-job:', or a JSON list of recurring jobs.</value>
+  </data>
+  <data name="Import.NotQuartzTable" xml:space="preserve">
+    <value>'{0}' is not a QRTZ table export. Name the file after the table, for example QRTZ_TRIGGERS.csv.</value>
+  </data>
+  <data name="Import.NoQuartzJob" xml:space="preserve">
+    <value>No Quartz job was found. Upload quartz_jobs.xml, or the QRTZ_JOB_DETAILS and QRTZ_TRIGGERS tables with QRTZ_CRON_TRIGGERS and QRTZ_SIMPLE_TRIGGERS.</value>
+  </data>
+  <data name="Import.NoTemporalSchedule" xml:space="preserve">
+    <value>No Temporal schedule was found. Use the output of 'temporal schedule list --output json' or 'temporal schedule describe --output json'.</value>
+  </data>
+  <data name="Import.MissingDependency" xml:space="preserve">
+    <value>'{0}' runs the workflow '{1}', which is neither selected nor imported before. Select it too.</value>
+  </data>
+  <data name="Import.UnknownItems" xml:space="preserve">
+    <value>The plan has no item {0}. Plan the import again.</value>
+  </data>
+  <data name="Import.MissingPermissions" xml:space="preserve">
+    <value>Applying this import also needs the permission(s) {0}.</value>
+  </data>
+  <data name="Import.NoGeneratedFiles" xml:space="preserve">
+    <value>This import generates no files.</value>
+  </data>
 </root>

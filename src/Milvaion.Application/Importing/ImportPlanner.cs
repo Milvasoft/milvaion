@@ -45,11 +45,11 @@ public static partial class ImportPlanner
                 TemporalImporter.Read(files, context);
                 break;
             default:
-                throw new ImportException($"'{source}' is not a source Milvaion imports from.");
+                throw ImportMessages.Error(ImportMessages.UnknownSource, source);
         }
 
         if (context.Items.Count == 0)
-            throw new ImportException("Nothing to import was found in the files.");
+            throw ImportMessages.Error(ImportMessages.NothingFound);
 
         return Finish(context);
     }

@@ -27,12 +27,12 @@ public static partial class KestraImporter
                 else if (document is JsonArray list)
                     flows.AddRange(list.OfType<JsonObject>().Where(f => f.Text("id") != null && f["tasks"] is JsonArray));
                 else
-                    throw new ImportException($"{ImportParsing.Describe(file.Name)} is not a Kestra flow: a flow has an id and tasks.");
+                    throw ImportMessages.Error(ImportMessages.NotKestra, ImportMessages.FileName(file.Name));
             }
         }
 
         if (flows.Count == 0)
-            throw new ImportException("No Kestra flow was found in the files.");
+            throw ImportMessages.Error(ImportMessages.NoKestraFlow);
 
         var ids = flows.Select(FlowId).ToHashSet(StringComparer.Ordinal);
 
@@ -89,7 +89,7 @@ public static partial class KestraImporter
             var tasks = flow["tasks"] as JsonArray ?? [];
 
             if (tasks.Count > ImportLimits.MaxSteps)
-                throw new ImportException($"The Kestra flow '{_id}' has more than {ImportLimits.MaxSteps} tasks.");
+                throw ImportMessages.Error(ImportMessages.TooManyNodes, _id, ImportLimits.MaxSteps);
 
             Compile(spec, tasks, [], inLoop: false);
 
