@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chaos panel</title>
+<style>
+  :root {
+    --bg: #0d1117; --card: #161b22; --line: #30363d; --text: #e6edf3; --muted: #8b949e;
+    --ok: #3fb950; --warn: #d29922; --bad: #f85149; --info: #58a6ff; --accent: #bc8cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 15px/1.35 "Segoe UI", system-ui, sans-serif; }
+  body { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
+  h1 small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; margin-top: 2px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+  .services { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+  .svc { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); flex: none; }
+  .svc.down .dot { background: var(--bad); box-shadow: 0 0 10px var(--bad); }
+  .svc.down { color: var(--bad); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { background: #0b0f14; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .stat .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  .v.ok { color: var(--ok); } .v.warn { color: var(--warn); } .v.bad { color: var(--bad); } .v.info { color: var(--info); } .v.accent { color: var(--accent); }
+  .terminal { flex: 1; min-height: 0; background: #010409; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: 13px/1.45 Consolas, "Cascadia Mono", monospace; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+  .terminal .l { white-space: pre-wrap; word-break: break-all; color: #c9d1d9; }
+  .terminal .cmd { color: var(--ok); }
+  .terminal .cmd::before { content: "$ "; color: var(--muted); }
+  .terminal .err { color: var(--bad); }
+  .terminal .note { color: var(--info); }
+  .summary { display: none; position: fixed; inset: 0; background: rgba(1,4,9,.94); align-items: center; justify-content: center; flex-direction: column; gap: 22px; text-align: center; padding: 30px; }
+  .summary.show { display: flex; }
+  .summary .big { font-size: 64px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .summary .row { display: flex; flex-direction: column; gap: 4px; }
+  .summary .lbl { color: var(--muted); font-size: 16px; text-transform: uppercase; letter-spacing: 1px; }
+  .summary h3 { font-size: 22px; margin: 0; color: var(--muted); font-weight: 500; }
+</style>
+</head>
+<body>
+  <h1>Milvaion under failure<small id="clock">waiting…</small></h1>
+
+  <div class="card">
+    <h2>Services</h2>
+    <div class="services" id="services"></div>
+  </div>
+
+  <div class="card">
+    <h2>Occurrences (from the API's database)</h2>
+    <div class="grid">
+      <div class="stat"><div class="v info" id="queued">0</div><div class="k">Queued</div></div>
+      <div class="stat"><div class="v accent" id="running">0</div><div class="k">Running</div></div>
+      <div class="stat"><div class="v ok" id="completed">0</div><div class="k">Completed</div></div>
+      <div class="stat"><div class="v warn" id="redelivered">0</div><div class="k">Retried after a crash</div></div>
+      <div class="stat"><div class="v bad" id="failed">0</div><div class="k">Failed</div></div>
+      <div class="stat"><div class="v" id="jobs">0</div><div class="k">Jobs scheduled</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Job bodies (independent ledger written by the job code)</h2>
+    <div class="grid">
+      <div class="stat"><div class="v" id="starts">0</div><div class="k">Body starts</div></div>
+      <div class="stat"><div class="v ok" id="finishes">0</div><div class="k">Bodies finished</div></div>
+      <div class="stat"><div class="v" id="dups">0</div><div class="k">Finished twice</div></div>
+    </div>
+  </div>
+
+  <div class="terminal" id="terminal"></div>
+
+  <div class="summary" id="summary">
+    <h3>All failures injected. Final count:</h3>
+    <div class="row"><div class="big ok" id="s-exec" style="color: var(--ok)">0</div><div class="lbl">executions completed</div></div>
+    <div class="row"><div class="big" id="s-lost">0</div><div class="lbl">lost</div></div>
+    <div class="row"><div class="big" id="s-dup">0</div><div class="lbl">duplicated</div></div>
+    <h3 id="s-note"></h3>
+  </div>
+
+<script>
+  const set = (id, v) => { document.getElementById(id).textContent = v; };
+
+  async function tick() {
+    try {
+      const s = await (await fetch('/state', { cache: 'no-store' })).json();
+
+      set('clock', s.clock);
+      document.getElementById('services').innerHTML = s.services
+        .map(x => `<div class="svc ${x.up ? '' : 'down'}"><span class="dot"></span>${x.name}${x.up ? '' : ' — down'}</div>`).join('');
+
+      for (const k of ['queued', 'running', 'completed', 'redelivered', 'failed', 'jobs', 'starts', 'finishes', 'dups'])
+        set(k, s.stats[k] ?? 0);
+
+      document.getElementById('dups').className = 'v ' + ((s.stats.dups ?? 0) > 0 ? 'bad' : 'ok');
+
+      document.getElementById('terminal').innerHTML = s.terminal.slice(-26)
+        .map(l => `<div class="l ${l.kind}">${l.text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</div>`).join('');
+
+      const summary = document.getElementById('summary');
+
+      if (s.summary) {
+        set('s-exec', s.summary.executions);
+        set('s-lost', s.summary.lost);
+        set('s-dup', s.summary.duplicated);
+        document.getElementById('s-lost').style.color = s.summary.lost ? 'var(--bad)' : 'var(--ok)';
+        document.getElementById('s-dup').style.color = s.summary.duplicated ? 'var(--bad)' : 'var(--ok)';
+        set('s-note', s.summary.note || '');
+        summary.classList.add('show');
+      } else {
+        summary.classList.remove('show');
+      }
+    } catch { /* the script restarts things on purpose */ }
+  }
+
+  setInterval(tick, 400);
+  tick();
+</script>
+</body>
+</html>
