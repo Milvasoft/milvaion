@@ -163,7 +163,7 @@ services:
       retries: 20
 
   api:
-    image: milvasoft/milvaion-api:${MILVAION_VERSION:-2.0.0}
+    image: milvasoft/milvaion-api:${MILVAION_VERSION:-2.0.1}
     entrypoint: ["sh", "-c", "set -a; . /run/milvaion/api.env; set +a; exec dotnet Milvaion.Api.dll"]
     environment:
       ASPNETCORE_ENVIRONMENT: Production
@@ -191,41 +191,41 @@ services:
 
   http-worker:
     <<: *worker
-    image: milvasoft/milvaion-http-worker:${MILVAION_VERSION:-2.0.0}
+    image: milvasoft/milvaion-http-worker:${MILVAION_VERSION:-2.0.1}
     entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet HttpWorker.dll"]
 
   sql-worker:
     <<: *worker
-    image: milvasoft/milvaion-sql-worker:${MILVAION_VERSION:-2.0.0}
+    image: milvasoft/milvaion-sql-worker:${MILVAION_VERSION:-2.0.1}
     entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet SqlWorker.dll"]
 
   email-worker:
     <<: *worker
-    image: milvasoft/milvaion-email-worker:${MILVAION_VERSION:-2.0.0}
+    image: milvasoft/milvaion-email-worker:${MILVAION_VERSION:-2.0.1}
     entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet EmailWorker.dll"]
 
   ai-worker:
     <<: *worker
-    image: milvasoft/milvaion-ai-worker:${MILVAION_VERSION:-2.0.0}
+    image: milvasoft/milvaion-ai-worker:${MILVAION_VERSION:-2.0.1}
     entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet AiWorker.dll"]
 
   maintenance-worker:
     <<: *worker
-    image: milvasoft/milvaion-maintenance-worker:${MILVAION_VERSION:-2.0.0}
+    image: milvasoft/milvaion-maintenance-worker:${MILVAION_VERSION:-2.0.1}
     entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet MilvaionMaintenanceWorker.dll"]
     volumes:
       - secrets_worker_db:/run/milvaion:ro
 
   reporter-worker:
     <<: *worker
-    image: milvasoft/milvaion-reporter-worker:${MILVAION_VERSION:-2.0.0}
+    image: milvasoft/milvaion-reporter-worker:${MILVAION_VERSION:-2.0.1}
     entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet ReporterWorker.dll"]
     volumes:
       - secrets_worker_db:/run/milvaion:ro
 
   command-worker:
     <<: *worker
-    image: milvasoft/milvaion-command-worker:${MILVAION_VERSION:-2.0.0}
+    image: milvasoft/milvaion-command-worker:${MILVAION_VERSION:-2.0.1}
     entrypoint: ["sh", "-c", "set -a; . /run/milvaion/worker.env; set +a; exec dotnet CommandWorker.dll"]
     profiles: ["command"]
 
