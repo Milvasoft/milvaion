@@ -21,6 +21,7 @@
 		<PackageReference Include="Azure.Identity" Version="1.21.0" />
 		<PackageReference Include="Bogus" Version="35.6.5" />
 		<PackageReference Include="Dapper" Version="2.1.100" />
+		<PackageReference Include="Hangfire.InMemory" Version="1.0.0" />
 		<PackageReference Include="FluentAssertions" Version="[7.2.2]" />
 		<PackageReference Include="Microsoft.AspNetCore.DataProtection" Version="11.0.0" />
 		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />

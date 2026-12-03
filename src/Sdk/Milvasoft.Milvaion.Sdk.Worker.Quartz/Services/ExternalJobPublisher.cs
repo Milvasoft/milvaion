@@ -1,12 +1,8 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Milvasoft.Core.Abstractions;
 using Milvasoft.Milvaion.Sdk.Domain.JsonModels;
-using Milvasoft.Milvaion.Sdk.Utils;
+using Milvasoft.Milvaion.Sdk.Worker.ExternalScheduler;
 using Milvasoft.Milvaion.Sdk.Worker.Options;
-using RabbitMQ.Client;
-using System.Text;
-using System.Text.Json;
 
 namespace Milvasoft.Milvaion.Sdk.Worker.Quartz.Services;
 
@@ -27,137 +23,23 @@ public interface IExternalJobPublisher : IAsyncDisposable
 }
 
 /// <summary>
-/// Publishes external job messages to Milvaion via RabbitMQ.
+/// Publishes external job messages to Milvaion via RabbitMQ without blocking the caller.
+/// Messages go into a bounded in-memory buffer and a local durable outbox; a background publisher sends them in order
+/// and catches up when the broker comes back. See <see cref="BufferedExternalEventPublisher"/>.
 /// </summary>
-public class ExternalJobPublisher(IOptions<WorkerOptions> workerOptions, ILoggerFactory loggerFactory) : IExternalJobPublisher
+public class ExternalJobPublisher : ExternalJobPublisherBase, IExternalJobPublisher
 {
-    private readonly WorkerOptions _workerOptions = workerOptions.Value;
-    private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<ExternalJobPublisher>();
-    private IConnection _connection;
-    private IChannel _channel;
-    private readonly SemaphoreSlim _connectionLock = new(1, 1);
-    private bool _disposed;
-
-    public async Task PublishJobRegistrationAsync(ExternalJobRegistrationMessage message, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Creates the publisher from the worker options.
+    /// </summary>
+    public ExternalJobPublisher(IOptions<WorkerOptions> workerOptions, ILoggerFactory loggerFactory) : base(workerOptions, loggerFactory)
     {
-        ArgumentNullException.ThrowIfNull(message);
-
-        try
-        {
-            await EnsureConnectionAsync(cancellationToken);
-
-            var json = JsonSerializer.Serialize(message);
-            var body = Encoding.UTF8.GetBytes(json);
-
-            await _channel!.BasicPublishAsync(exchange: string.Empty,
-                                              routingKey: WorkerConstant.Queues.ExternalJobRegistration,
-                                              mandatory: false,
-                                              body: body,
-                                              cancellationToken: cancellationToken);
-
-            _logger?.Debug("Published job registration for {ExternalJobId}", message.ExternalJobId);
-        }
-        catch (Exception ex)
-        {
-            _logger?.Error(ex, "Failed to publish job registration for {ExternalJobId}", message.ExternalJobId);
-        }
     }
 
-    public async Task PublishOccurrenceEventAsync(ExternalJobOccurrenceMessage message, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Creates the publisher on top of an existing buffer.
+    /// </summary>
+    public ExternalJobPublisher(BufferedExternalEventPublisher buffer) : base(buffer)
     {
-        ArgumentNullException.ThrowIfNull(message);
-
-        try
-        {
-            await EnsureConnectionAsync(cancellationToken);
-
-            var json = JsonSerializer.Serialize(message);
-            var body = Encoding.UTF8.GetBytes(json);
-
-            await _channel!.BasicPublishAsync(exchange: string.Empty,
-                                              routingKey: WorkerConstant.Queues.ExternalJobOccurrence,
-                                              mandatory: false,
-                                              body: body,
-                                              cancellationToken: cancellationToken);
-
-            _logger?.Debug("Published occurrence event {EventType} for {ExternalJobId}, CorrelationId: {CorrelationId}", message.EventType, message.ExternalJobId, message.CorrelationId);
-        }
-        catch (Exception ex)
-        {
-            _logger?.Error(ex, "Failed to publish occurrence event for {ExternalJobId}, CorrelationId: {CorrelationId}", message.ExternalJobId, message.CorrelationId);
-        }
-    }
-
-    private async Task EnsureConnectionAsync(CancellationToken cancellationToken)
-    {
-        if (_connection?.IsOpen == true && _channel?.IsOpen == true)
-            return;
-
-        await _connectionLock.WaitAsync(cancellationToken);
-
-        try
-        {
-            if (_connection?.IsOpen == true && _channel?.IsOpen == true)
-                return;
-
-            var factory = new ConnectionFactory
-            {
-                HostName = _workerOptions.RabbitMQ.Host,
-                Port = _workerOptions.RabbitMQ.Port,
-                UserName = _workerOptions.RabbitMQ.Username,
-                Password = _workerOptions.RabbitMQ.Password,
-                VirtualHost = _workerOptions.RabbitMQ.VirtualHost
-            };
-
-            _connection = await factory.CreateConnectionAsync(cancellationToken);
-
-            // With PublisherConfirms on (the default), BasicPublishAsync below awaits the broker's ack, per https://www.rabbitmq.com/docs/publishers#data-safety.
-            _channel = await _connection.CreateChannelAsync(_workerOptions.RabbitMQ.BuildChannelOptions(), cancellationToken);
-
-            // Declare queues
-            await _channel.QueueDeclareAsync(queue: WorkerConstant.Queues.ExternalJobRegistration,
-                                             durable: true,
-                                             exclusive: false,
-                                             autoDelete: false,
-                                             arguments: _workerOptions.RabbitMQ.BuildQueueArguments(),
-                                             cancellationToken: cancellationToken);
-
-            await _channel.QueueDeclareAsync(queue: WorkerConstant.Queues.ExternalJobOccurrence,
-                                             durable: true,
-                                             exclusive: false,
-                                             autoDelete: false,
-                                             arguments: _workerOptions.RabbitMQ.BuildQueueArguments(),
-                                             cancellationToken: cancellationToken);
-
-            _logger?.Information("Connected to RabbitMQ at {Host}:{Port}", _workerOptions.RabbitMQ.Host, _workerOptions.RabbitMQ.Port);
-        }
-        finally
-        {
-            _connectionLock.Release();
-        }
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_disposed)
-            return;
-
-        _disposed = true;
-
-        if (_channel != null)
-        {
-            await _channel.CloseAsync();
-            await _channel.DisposeAsync();
-        }
-
-        if (_connection != null)
-        {
-            await _connection.CloseAsync();
-            await _connection.DisposeAsync();
-        }
-
-        _connectionLock.Dispose();
-
-        GC.SuppressFinalize(this);
     }
 }

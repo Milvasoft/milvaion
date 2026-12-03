@@ -93,18 +93,7 @@ public class MilvaionJobFilter(IExternalJobPublisher publisher,
                 IsActive = true
             };
 
-            Task.Run(async () =>
-            {
-                try
-                {
-                    await _publisher.PublishJobRegistrationAsync(message);
-                    _logger?.Debug("Registered Hangfire job with Milvaion: {ExternalJobId}", externalJobId);
-                }
-                catch (Exception ex)
-                {
-                    _logger?.Error(ex, "Failed to publish job registration for {ExternalJobId}", externalJobId);
-                }
-            });
+            Observe(_publisher.PublishJobRegistrationAsync(message), "job registration", externalJobId);
         }
         catch (Exception ex)
         {
@@ -151,18 +140,8 @@ public class MilvaionJobFilter(IExternalJobPublisher publisher,
                 StartTime = startTime
             };
 
-            // Publish asynchronously (fire and forget in filter context)
-            Task.Run(async () =>
-            {
-                try
-                {
-                    await _publisher.PublishOccurrenceEventAsync(message);
-                }
-                catch (Exception ex)
-                {
-                    _logger?.Error(ex, "Failed to publish job starting event for {JobId}", context.BackgroundJob.Id);
-                }
-            });
+            // The publisher only queues the event (it never waits for the broker); queuing it here, on the job's thread, keeps the events of a job in order.
+            Observe(_publisher.PublishOccurrenceEventAsync(message), "job starting event", context.BackgroundJob.Id);
 
             _logger?.Debug("Job starting: {JobType}.{Method}, CorrelationId: {CorrelationId}", jobType.Name, methodName, correlationId);
         }
@@ -214,18 +193,8 @@ public class MilvaionJobFilter(IExternalJobPublisher publisher,
                 Exception = context.Exception?.ToString()
             };
 
-            // Publish asynchronously (fire and forget in filter context)
-            Task.Run(async () =>
-            {
-                try
-                {
-                    await _publisher.PublishOccurrenceEventAsync(message);
-                }
-                catch (Exception ex)
-                {
-                    _logger?.Error(ex, "Failed to publish job completed event for {JobId}", context.BackgroundJob.Id);
-                }
-            });
+            // The publisher only queues the event (it never waits for the broker); queuing it here, on the job's thread, keeps the events of a job in order.
+            Observe(_publisher.PublishOccurrenceEventAsync(message), "job completed event", context.BackgroundJob.Id);
 
             _logger?.Debug("Job completed: {JobType}.{Method}, Status: {Status}, Duration: {Duration}ms, CorrelationId: {CorrelationId}",
                 jobType.Name, methodName, status, durationMs, correlationId);
@@ -276,17 +245,7 @@ public class MilvaionJobFilter(IExternalJobPublisher publisher,
                     Result = "Job was deleted/cancelled"
                 };
 
-                Task.Run(async () =>
-                {
-                    try
-                    {
-                        await _publisher.PublishOccurrenceEventAsync(message);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger?.Error(ex, "Failed to publish job cancelled event for {JobId}", context.BackgroundJob.Id);
-                    }
-                });
+                Observe(_publisher.PublishOccurrenceEventAsync(message), "job cancelled event", context.BackgroundJob.Id);
 
                 _logger?.Debug("Job cancelled: {JobType}.{Method}, CorrelationId: {CorrelationId}", jobType.Name, methodName, correlationId);
             }
@@ -300,6 +259,25 @@ public class MilvaionJobFilter(IExternalJobPublisher publisher,
     #endregion
 
     #region Helper Methods
+
+    /// <summary>
+    /// Logs a failed publish without waiting for it.
+    /// </summary>
+    private void Observe(Task publish, string what, string id)
+    {
+        if (publish == null)
+            return;
+
+        if (publish.IsCompleted)
+        {
+            if (publish.IsFaulted)
+                LogSafeError(publish.Exception?.GetBaseException(), $"publish {what}", id);
+
+            return;
+        }
+
+        publish.ContinueWith(t => LogSafeError(t.Exception?.GetBaseException(), $"publish {what}", id), CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+    }
 
     /// <summary>
     /// Safely logs an error without throwing.
