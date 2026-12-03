@@ -2441,12 +2441,12 @@
         </member>
         <member name="P:Milvaion.Domain.UserSession.AccessToken">
             <summary>
-            Gets or sets the access token.
+            SHA-256 hash (lower case hex) of the access token. The token itself is never stored, see <see cref="M:Milvaion.Domain.UserSession.HashToken(System.String)"/>.
             </summary>
         </member>
         <member name="P:Milvaion.Domain.UserSession.RefreshToken">
             <summary>
-            Gets or sets the refresh token.
+            SHA-256 hash (lower case hex) of the refresh token. The token itself is never stored, see <see cref="M:Milvaion.Domain.UserSession.HashToken(System.String)"/>.
             </summary>
         </member>
         <member name="P:Milvaion.Domain.UserSession.ExpiryDate">
@@ -2474,6 +2474,20 @@
             Navigation property of user relation.
             </summary>
         </member>
+        <member name="M:Milvaion.Domain.UserSession.HashToken(System.String)">
+            <summary>
+            Hashes a session token for storage and lookup. A database read must not hand out working tokens.
+            </summary>
+            <param name="token"></param>
+            <returns>SHA-256 of the UTF-8 bytes as lower case hex, or null for an empty token.</returns>
+        </member>
+        <member name="M:Milvaion.Domain.UserSession.TokenMatches(System.String,System.String)">
+            <summary>
+            Whether <paramref name="token"/> is the token whose hash is <paramref name="storedHash"/>. False when either is empty.
+            </summary>
+            <param name="storedHash"></param>
+            <param name="token"></param>
+        </member>
         <member name="T:Milvaion.Domain.UserSessionHistory">
             <summary>
             Entity of the Users table.
@@ -2486,12 +2500,12 @@
         </member>
         <member name="P:Milvaion.Domain.UserSessionHistory.AccessToken">
             <summary>
-            Gets or sets the access token.
+            No longer written (always null): an archived session has no use for its tokens.
             </summary>
         </member>
         <member name="P:Milvaion.Domain.UserSessionHistory.RefreshToken">
             <summary>
-            Gets or sets the refresh token.
+            No longer written (always null): an archived session has no use for its tokens.
             </summary>
         </member>
         <member name="P:Milvaion.Domain.UserSessionHistory.ExpiryDate">

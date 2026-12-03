@@ -4065,6 +4065,43 @@
         <member name="M:Milvaion.Api.Migrations.AddTransportLeaseHolder.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Milvaion.Api.Migrations.ClearSessionHistoryTokens">
+            <summary>
+            Archived sessions were written with their access and refresh tokens in plain text. The archive has no use for them
+            (new rows are written without tokens), so the tokens of existing rows are removed. Data only; the model is unchanged.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Api.Migrations.ClearSessionHistoryTokens.MigrationId">
+            <summary>
+            Id of this migration.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Migrations.ClearSessionHistoryTokens.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations.ClearSessionHistoryTokens.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations.HashSessionTokens">
+            <summary>
+            Active sessions stored their access and refresh tokens in plain text, so a database read handed out working tokens.
+            They now store the SHA-256 hash (lower case hex of the UTF-8 bytes, see <c>UserSession.HashToken</c>). Existing rows are
+            hashed in place, so signed-in users stay signed in. A value that already is a 64 character hex hash is left alone:
+            JWT access tokens contain dots and refresh tokens are base64, so neither matches by accident.
+            Data only; the model is unchanged.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Api.Migrations.HashSessionTokens.MigrationId">
+            <summary>
+            Id of this migration.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Migrations.HashSessionTokens.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations.HashSessionTokens.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">
             <summary>
             Applies migrations when the application starts.
