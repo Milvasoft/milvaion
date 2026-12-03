@@ -40,6 +40,11 @@ type Worker struct {
 	pendingHeartbeat bool
 	lastConnectErrMu sync.Mutex
 	lastConnectErr   error
+
+	// keysExist reports whether all the Redis keys exist. Set on the RabbitMQ transport with Redis;
+	// nil skips the check. Used only by the heartbeat loop, like lastForgottenCheck.
+	keysExist          func(ctx context.Context, keys ...string) (bool, error)
+	lastForgottenCheck time.Time
 }
 
 type consumer struct {
@@ -165,6 +170,11 @@ func (w *Worker) Run(ctx context.Context) error {
 		}
 
 		defer listener.close()
+
+		// Over RabbitMQ a heartbeat gets no answer, so Redis is the only way to see that the scheduler forgot this instance.
+		if w.opts.transport == transportRabbitMQ && w.keysExist == nil {
+			w.keysExist = listener.keysExist
+		}
 	} else if w.opts.transport != transportHTTP {
 		w.opts.logger.Warn("Redis is disabled: jobs cannot be cancelled from the dashboard")
 	}
@@ -177,6 +187,8 @@ func (w *Worker) Run(ctx context.Context) error {
 
 	heartbeatCtx, stopHeartbeats := context.WithCancel(context.Background())
 	heartbeatsDone := make(chan struct{})
+	// The first check waits one interval, so the API has processed the registration sent at startup.
+	w.lastForgottenCheck = time.Now()
 
 	go func() {
 		defer close(heartbeatsDone)
@@ -187,6 +199,7 @@ func (w *Worker) Run(ctx context.Context) error {
 			select {
 			case <-ticker.C:
 				w.sendHeartbeat(false)
+				w.registerAgainIfForgotten()
 			case <-heartbeatCtx.Done():
 				return
 			}
@@ -460,6 +473,43 @@ func (w *Worker) register(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+// registerAgainIfForgotten registers again when the scheduler no longer knows this instance, checked
+// at most every max(10s, HeartbeatInterval). Over RabbitMQ a heartbeat gets no answer, and the API
+// drops heartbeats of instances it does not know: an instance is forgotten when Redis loses its data,
+// or when the API removes it after its heartbeats stopped for a while (a long broker outage), and it
+// then never came back until it was restarted. The keys are those the API's worker store writes. The
+// worker key is checked too: a heartbeat recreates the instance key, but not the worker's job types
+// and limits, which only a registration carries. Without a Redis connection the check is skipped.
+func (w *Worker) registerAgainIfForgotten() {
+	if w.keysExist == nil || time.Since(w.lastForgottenCheck) < max(10*time.Second, w.opts.heartbeatInterval) {
+		return
+	}
+
+	w.lastForgottenCheck = time.Now()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	workerKey := w.opts.redisKeyPrefix + "workers:" + w.opts.workerID
+	instanceKey := workerKey + ":instances:" + w.opts.instanceID
+	known, err := w.keysExist(ctx, workerKey, instanceKey)
+
+	if err != nil {
+		w.opts.logger.Debug("could not check whether the scheduler knows this instance", "error", err)
+		return
+	}
+
+	if known {
+		return
+	}
+
+	w.opts.logger.Warn("the scheduler does not know this worker instance any more; registering again", "instance", w.opts.instanceID)
+
+	if err := w.register(ctx); err != nil {
+		w.opts.logger.Warn("could not register again", "error", err)
+	}
 }
 
 func (w *Worker) buildRegistration() registrationMessage {

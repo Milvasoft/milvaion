@@ -150,7 +150,7 @@ The worker does not retry the job and does not send it to the dead letter queue.
 | `HTTP` | see [HTTP](#http-postgresql-only-mode) | Worker gateway settings, used when `Transport` is `http` |
 | `RabbitMQURL` | `amqp://guest:guest@localhost:5672/` | |
 | `QueueType` | `classic` | Must match the API's `MilvaionConfig:RabbitMQ:QueueType` |
-| `RedisURL`, `DisableRedis` | `redis://localhost:6379` | Redis only carries cancellation requests |
+| `RedisURL`, `DisableRedis` | `redis://localhost:6379` | Redis carries cancellation requests; on RabbitMQ the worker also reads it to see whether the scheduler still knows it |
 | `RedisKeyPrefix` | `Milvaion:JobScheduler:` | Must match the API's `MilvaionConfig:Redis:KeyPrefix` |
 | `MaxParallelJobs` | CPU count × 2 | Capacity reported for this instance |
 | `ExecutionTimeout` | 1h | Default job timeout |
@@ -262,7 +262,7 @@ MILVAION_BASE_URL=http://localhost:5000 MILVAION_API_KEY=<key> MILVAION_WORKER_I
 
 ## Reliability
 
-- **Reconnects.** If RabbitMQ goes away, the worker reconnects with backoff, then redeclares its queues and registers again. Redis reconnects and resubscribes on its own.
+- **Reconnects.** If RabbitMQ goes away, the worker reconnects with backoff, then redeclares its queues and registers again. Redis reconnects and resubscribes on its own. With Redis, a RabbitMQ worker also checks every max(10s, HeartbeatInterval) that the scheduler still has its worker and instance keys, and registers again when one is gone (Redis lost its data, or the API removed the instance after a long outage).
 - **At-least-once delivery.** A message is acknowledged only after its outcome has been reported, so a crash makes the job run again. Make handlers idempotent; `job.OccurrenceID` helps with that.
 - **Graceful shutdown.** When `Run`'s context is cancelled, the worker does the following in order:
   1. Stops taking new jobs.

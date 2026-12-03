@@ -70,6 +70,18 @@ func (l *cancellationListener) listen() {
 	}
 }
 
+// keysExist reports whether all the keys exist. The client is a connection pool apart from the
+// subscription's own connection, so it can run commands while subscribed.
+func (l *cancellationListener) keysExist(ctx context.Context, keys ...string) (bool, error) {
+	n, err := l.client.Exists(ctx, keys...).Result()
+
+	if err != nil {
+		return false, err
+	}
+
+	return n == int64(len(keys)), nil
+}
+
 func (l *cancellationListener) close() {
 	_ = l.pubsub.Close()
 	_ = l.client.Close()
