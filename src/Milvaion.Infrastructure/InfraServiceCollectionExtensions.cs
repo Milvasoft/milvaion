@@ -172,6 +172,7 @@ public static class InfraServiceCollectionExtensions
         services.AddSingleton<IProjectsFeature, ProjectsFeature>();
         services.AddSingleton<IProjectContext, ProjectContext>();
         services.AddSingleton<IProjectDirectory, ProjectDirectory>();
+        services.AddSingleton<IWorkerProjectDirectory, WorkerProjectDirectory>();
 
         services.AddScoped<MilvaionDbContextScopedFactory>();
         services.AddScoped(sp => sp.GetRequiredService<MilvaionDbContextScopedFactory>().CreateDbContext());

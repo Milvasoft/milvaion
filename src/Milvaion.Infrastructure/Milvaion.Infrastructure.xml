@@ -4561,7 +4561,7 @@
             after an outage brings the worker back. Project visibility is the same as on Redis.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore.#ctor(Npgsql.NpgsqlDataSource,Milvaion.Infrastructure.Services.Postgres.PostgresOutageGuard,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Application.Interfaces.IProjectContext)">
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresWorkerStore.#ctor(Npgsql.NpgsqlDataSource,Milvaion.Infrastructure.Services.Postgres.PostgresOutageGuard,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.IWorkerProjectDirectory)">
             <summary>
             PostgreSQL worker registry. An instance without a heartbeat expires; its worker's metadata is kept longer, so a heartbeat
             after an outage brings the worker back. Project visibility is the same as on Redis.
@@ -4639,7 +4639,7 @@
             that the same API key registered.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.#ctor(Npgsql.NpgsqlDataSource,Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Milvaion.Infrastructure.Services.Postgres.PostgresSignalBus,Milvaion.Application.Interfaces.Coordination.ISignalBus,Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.IProjectContext,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.PostgresTransportOptions},Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.CoordinationOptions},Microsoft.Extensions.Hosting.IHostApplicationLifetime,Microsoft.Extensions.Logging.ILoggerFactory,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions},Milvaion.Application.Interfaces.Ai.IAiJobConnectionExpander,Milvaion.Application.Interfaces.IConnectorJobExpander)">
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.#ctor(Npgsql.NpgsqlDataSource,Milvaion.Infrastructure.Services.Postgres.PostgresMessageQueue,Milvaion.Infrastructure.Services.Postgres.PostgresSignalBus,Milvaion.Application.Interfaces.Coordination.ISignalBus,Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Secrets.ISecretResolver,Milvaion.Application.Interfaces.IProjectContext,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.PostgresTransportOptions},Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.CoordinationOptions},Microsoft.Extensions.Hosting.IHostApplicationLifetime,Microsoft.Extensions.Logging.ILoggerFactory,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions},Milvaion.Application.Interfaces.Ai.IAiJobConnectionExpander,Milvaion.Application.Interfaces.IConnectorJobExpander,Milvaion.Application.Interfaces.IWorkerProjectDirectory)">
             <summary>
             Serves HTTP workers from the PostgreSQL transport. Every operation is limited to the caller's project and to a worker
             that the same API key registered.
@@ -4720,7 +4720,7 @@
             ignores the project filter, and writes run in a system scope.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectAdministration.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Projects.ProjectAdministration})">
+        <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectAdministration.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Projects.ProjectAdministration},Milvaion.Application.Interfaces.Coordination.IWorkerStore,Milvaion.Application.Interfaces.IWorkerProjectDirectory)">
             <summary>
             Default <see cref="T:Milvaion.Application.Interfaces.IProjectAdministration"/>. Works across projects: every query names its project explicitly and
             ignores the project filter, and writes run in a system scope.
@@ -4849,6 +4849,56 @@
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectsFeature.InvalidateProjectCount">
             <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Projects.WorkerProjectDirectory">
+            <summary>
+            Default <see cref="T:Milvaion.Application.Interfaces.IWorkerProjectDirectory"/>: reads the gateway registrations, cached for a few seconds.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Projects.WorkerProjectDirectory.#ctor(Npgsql.NpgsqlDataSource,Microsoft.Extensions.Caching.Memory.IMemoryCache,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Projects.WorkerProjectDirectory})">
+            <summary>
+            Default <see cref="T:Milvaion.Application.Interfaces.IWorkerProjectDirectory"/>: reads the gateway registrations, cached for a few seconds.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Projects.WorkerProjectDirectory.GetGatewayProjectsAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Projects.WorkerProjectDirectory.Invalidate">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Projects.WorkerVisibility">
+            <summary>
+            Which workers the current code may see and remove. Shared by the Redis and PostgreSQL worker stores.
+            </summary>
+            <remarks>
+            <list type="bullet">
+            <item>System scopes (background services) see every worker.</item>
+            <item>A request sees the workers that can run its project's jobs: gateway workers of that project, and every worker
+            that takes its jobs from the broker. A request whose project is unresolved sees none.</item>
+            <item>A request may remove a gateway worker of its own project. A broker worker serves every project, so it is
+            removed from the Default project only.</item>
+            </list>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Projects.WorkerVisibility.SeesAll(Milvaion.Application.Interfaces.IProjectContext)">
+            <summary>
+            True when nothing has to be checked: no project context, or a system scope.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Projects.WorkerVisibility.FilterAsync(System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Models.CachedWorker},Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.IWorkerProjectDirectory,System.Threading.CancellationToken)">
+            <summary>
+            The workers of <paramref name="workers"/> the current code may see.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Projects.WorkerVisibility.CanSeeAsync(System.String,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.IWorkerProjectDirectory,System.Threading.CancellationToken)">
+            <summary>
+            True when the current code may see <paramref name="workerId"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Projects.WorkerVisibility.CanRemoveAsync(System.String,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.IWorkerProjectDirectory,System.Threading.CancellationToken)">
+            <summary>
+            True when the current code may remove <paramref name="workerId"/>.
+            </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.RabbitMQ.RabbitMQConnectionFactory">
              <summary>
@@ -5425,7 +5475,7 @@
             in any other project see no workers. Background services run in a system scope and see all of them.
             </remarks>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Redis.RedisWorkerService.#ctor(StackExchange.Redis.IConnectionMultiplexer,Milvaion.Infrastructure.Services.Redis.IRedisCircuitBreaker,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions},Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Application.Interfaces.IProjectContext)">
+        <member name="M:Milvaion.Infrastructure.Services.Redis.RedisWorkerService.#ctor(StackExchange.Redis.IConnectionMultiplexer,Milvaion.Infrastructure.Services.Redis.IRedisCircuitBreaker,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions},Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.IWorkerProjectDirectory)">
             <summary>
             Redis-based worker tracking implementation.
             Uses Redis Hashes with TTL for automatic zombie detection.
