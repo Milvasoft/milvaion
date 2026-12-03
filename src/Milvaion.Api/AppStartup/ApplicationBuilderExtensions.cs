@@ -119,6 +119,33 @@ public static partial class StartupExtensions
     }
 
     /// <summary>
+    /// Adds X-Content-Type-Options, X-Frame-Options, a frame-ancestors Content-Security-Policy and Referrer-Policy to every
+    /// response unless <c>MilvaionConfig:SecurityHeaders:Enabled</c> is false.
+    /// </summary>
+    public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, IConfiguration configuration)
+    {
+        if (!configuration.GetValue("MilvaionConfig:SecurityHeaders:Enabled", true))
+            return app;
+
+        return app.Use((context, next) =>
+        {
+            context.Response.OnStarting(() =>
+            {
+                var headers = context.Response.Headers;
+
+                headers.TryAdd("X-Content-Type-Options", "nosniff");
+                headers.TryAdd("X-Frame-Options", "DENY");
+                headers.TryAdd("Content-Security-Policy", "frame-ancestors 'none'");
+                headers.TryAdd("Referrer-Policy", "no-referrer");
+
+                return Task.CompletedTask;
+            });
+
+            return next(context);
+        });
+    }
+
+    /// <summary>
     /// Maps the Prometheus scraping endpoint for metrics.
     /// Call this after building the app: app.UseOpenTelemetryPrometheusScrapingEndpoint();
     /// </summary>
@@ -128,6 +155,20 @@ public static partial class StartupExtensions
     public static IApplicationBuilder UsePrometheusMetrics(this WebApplication app, IConfigurationManager configuration)
     {
         var exportPath = configuration.GetSection("MilvaionConfig:OpenTelemetry:ExportPath").Get<string>();
+        var allowedNetworks = Utils.MetricsScrapeGuard.ParseNetworks(configuration.GetSection("MilvaionConfig:OpenTelemetry:ScrapeAllowedNetworks").Get<string[]>());
+
+        // The endpoint has no authentication, so it answers only callers from the allowed networks (MLV-API-05)
+        app.UseWhen(context => string.Equals(context.Request.Path.Value?.TrimEnd('/'), exportPath?.TrimEnd('/'), StringComparison.OrdinalIgnoreCase),
+                    branch => branch.Use(async (context, next) =>
+                    {
+                        if (Utils.MetricsScrapeGuard.IsAllowed(context, allowedNetworks))
+                        {
+                            await next(context);
+                            return;
+                        }
+
+                        context.Response.StatusCode = StatusCodes.Status404NotFound;
+                    }));
 
         app.UseOpenTelemetryPrometheusScrapingEndpoint(exportPath);
         Log.Logger.Information("Prometheus metrics endpoint enabled at {Path}", exportPath);

@@ -46,6 +46,18 @@ public class SecurityHardeningTests(CustomWebApplicationFactory factory, ITestOu
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    // MLV-API-08: security headers on every response, and no cross-origin access by default
+    [Fact]
+    public async Task Responses_ShouldCarrySecurityHeaders()
+    {
+        var response = await _factory.CreateClient().GetAsync($"{GlobalConstant.RoutePrefix}/v1/healthcheck/live");
+
+        response.Headers.GetValues("X-Content-Type-Options").Should().Contain("nosniff");
+        response.Headers.GetValues("X-Frame-Options").Should().Contain("DENY");
+        response.Headers.GetValues("Referrer-Policy").Should().Contain("no-referrer");
+        response.Headers.GetValues("Content-Security-Policy").Single().Should().Contain("frame-ancestors 'none'");
+    }
+
     [Fact]
     public async Task DeveloperEndpoints_WithoutSuperAdmin_ShouldReturnForbidden()
     {

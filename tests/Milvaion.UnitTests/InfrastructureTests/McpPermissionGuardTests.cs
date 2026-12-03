@@ -65,6 +65,19 @@ public class McpPermissionGuardTests
         CreateGuard(new ClaimsPrincipal(new ClaimsIdentity())).Has(_permission).Should().BeFalse();
     }
 
+    // MLV-API-07: the cancel tools ask for the permission the REST endpoints ask for, not Trigger
+    [Fact]
+    public async Task CancelTools_WithTriggerOnly_ShouldBeRefused()
+    {
+        var mediator = new Moq.Mock<MediatR.IMediator>(Moq.MockBehavior.Strict).Object;
+
+        var cancelOccurrence = () => new MilvaionJobTools(mediator, CreateGuard(Authenticated(PermissionCatalog.ScheduledJobManagement.Trigger))).CancelOccurrenceAsync(Guid.NewGuid());
+        var cancelRun = () => new MilvaionOpsTools(mediator, CreateGuard(Authenticated(PermissionCatalog.WorkflowManagement.Trigger))).CancelWorkflowRunAsync(Guid.NewGuid());
+
+        await cancelOccurrence.Should().ThrowAsync<McpException>().WithMessage($"*'{PermissionCatalog.ScheduledJobManagement.Cancel}'*");
+        await cancelRun.Should().ThrowAsync<McpException>().WithMessage($"*'{PermissionCatalog.WorkflowManagement.Update}'*");
+    }
+
     private static ClaimsPrincipal Authenticated(params string[] roles) => new(new ClaimsIdentity(roles.Select(role => new Claim(ClaimTypes.Role, role)), "Test"));
 
     private static McpPermissionGuard CreateGuard(ClaimsPrincipal user) => new(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = user } });
