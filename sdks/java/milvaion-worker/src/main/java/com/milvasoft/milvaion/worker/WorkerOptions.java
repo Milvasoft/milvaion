@@ -210,6 +210,7 @@ public final class WorkerOptions {
     String rabbitMqUri() { return rabbitMqUri; }
     boolean quorum() { return "quorum".equals(queueType); }
     String redisUri() { return redisUri; }
+    String redisKeyPrefix() { return redisKeyPrefix; }
     String cancellationChannel() { return redisKeyPrefix + "cancellation_channel"; }
     int maxParallelJobs() { return maxParallelJobs; }
     Duration executionTimeout() { return executionTimeout; }

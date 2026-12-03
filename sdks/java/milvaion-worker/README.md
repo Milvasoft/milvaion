@@ -229,6 +229,7 @@ Serve the API over HTTPS: the key and the jobs' resolved secrets travel in these
 ## Reliability
 
 - **Reconnects.** On RabbitMQ, the client restores the connection, queues and consumers after an outage, and the worker registers again. The Redis listener reconnects and resubscribes.
+- **Forgotten workers.** Over RabbitMQ a heartbeat gets no answer, so when Redis loses its data or the API drops the instance after a long outage, the worker would not know. With Redis configured, it checks its worker and instance keys after its heartbeats (at most every `max(10s, heartbeatInterval)`) and registers again when one is gone.
 - **At-least-once delivery.** A message is acknowledged only after its outcome has been reported, so a crash makes the job run again. Make handlers idempotent; `ctx.occurrenceId()` helps with that.
 - **Graceful shutdown.** `close()` does the following in order:
   1. Stops taking new jobs.
