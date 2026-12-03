@@ -206,6 +206,11 @@ public class CustomWebApplicationFactory : WebApplicationFactory<IApiMarker>, IA
             }
             await _dbContainer.ExecScriptAsync(ResetAutoIncrementQuery);
             await EnsureDefaultProjectAsync();
+
+            // Ids start again after the reset, so in-memory caches keyed by them (project memberships, project lookups and
+            // counts) would answer with the previous test's data.
+            (Services.GetService<Microsoft.Extensions.Caching.Memory.IMemoryCache>() as Microsoft.Extensions.Caching.Memory.MemoryCache)?.Clear();
+            (Services.GetService<Milvaion.Application.Interfaces.IProjectsFeature>() as Milvaion.Infrastructure.Services.Projects.ProjectsFeature)?.InvalidateProjectCount();
         }
     }
 
