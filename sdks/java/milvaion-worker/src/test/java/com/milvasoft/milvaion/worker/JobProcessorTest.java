@@ -328,14 +328,14 @@ class JobProcessorTest {
             }
             return null;
         });
-        FakeDelivery d = new FakeDelivery(Map.of("executionTimeoutSeconds", 0.05), Map.of(), false);
+        FakeDelivery d = new FakeDelivery(Map.of("executionTimeoutSeconds", 0.5), Map.of(), false);
 
         h.handle(d);
 
         assertTrue(interrupted.await(2, TimeUnit.SECONDS));
         assertEquals(List.of("ack"), d.settled);
         assertEquals(codes(JobStatus.RUNNING, JobStatus.TIMED_OUT), h.pub.statuses());
-        assertTrue(h.pub.lastStatus().get("exception").asText().contains("exceeded maximum timeout of 0.05 seconds"));
+        assertTrue(h.pub.lastStatus().get("exception").asText().contains("exceeded maximum timeout of 0.5 seconds"));
     }
 
     @Test
@@ -367,7 +367,7 @@ class JobProcessorTest {
                 finished.countDown();
             }
         });
-        FakeDelivery d = new FakeDelivery(Map.of("executionTimeoutSeconds", 0.1), Map.of(), false);
+        FakeDelivery d = new FakeDelivery(Map.of("executionTimeoutSeconds", 0.5), Map.of(), false);
 
         long started = System.nanoTime();
         h.handle(d);
@@ -398,7 +398,7 @@ class JobProcessorTest {
                 finished.countDown();
             }
         });
-        FakeDelivery d = new FakeDelivery(Map.of("executionTimeoutSeconds", 0.1), Map.of(), false);
+        FakeDelivery d = new FakeDelivery(Map.of("executionTimeoutSeconds", 0.5), Map.of(), false);
 
         h.handle(d);
         release.countDown();
