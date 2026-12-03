@@ -51,8 +51,8 @@ public class WorkflowEngineRecoveryTests(ServicesWebApplicationFactory factory, 
 
         var engine = CreateWorkflowEngineService();
         var tracker = CreateStatusTrackerService();
-        StartInBackground(engine, cts.Token);
-        StartInBackground(tracker, cts.Token);
+        await engine.StartAsync(cts.Token);
+        await tracker.StartAsync(cts.Token);
 
         var step1 = await WaitForStepAsync(runId, step1Id, o => o.StepStatus == WorkflowStepStatus.Running, cts.Token);
         step1.Should().NotBeNull("the engine should dispatch the first step");
@@ -115,7 +115,7 @@ public class WorkflowEngineRecoveryTests(ServicesWebApplicationFactory factory, 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
         var engine = CreateWorkflowEngineService();
-        StartInBackground(engine, cts.Token);
+        await engine.StartAsync(cts.Token);
 
         var step2 = await WaitForStepAsync(rerun.Data.Id, step2Id, o => o.StepStatus == WorkflowStepStatus.Running, cts.Token);
 
@@ -156,7 +156,7 @@ public class WorkflowEngineRecoveryTests(ServicesWebApplicationFactory factory, 
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var engine = CreateWorkflowEngineService();
-        StartInBackground(engine, cts.Token);
+        await engine.StartAsync(cts.Token);
 
         var step2 = await WaitForStepAsync(runId, step2Id, o => o.StepStatus == WorkflowStepStatus.Running, cts.Token);
 
@@ -184,7 +184,7 @@ public class WorkflowEngineRecoveryTests(ServicesWebApplicationFactory factory, 
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var engine = CreateWorkflowEngineService();
-        StartInBackground(engine, cts.Token);
+        await engine.StartAsync(cts.Token);
 
         var failed = await WaitForRunAsync(runId, WorkflowStatus.Failed, cts.Token);
 
@@ -212,7 +212,7 @@ public class WorkflowEngineRecoveryTests(ServicesWebApplicationFactory factory, 
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var engine = CreateWorkflowEngineService();
-        StartInBackground(engine, cts.Token);
+        await engine.StartAsync(cts.Token);
 
         var failed = await WaitForRunAsync(runId, WorkflowStatus.Failed, cts.Token);
 
@@ -241,7 +241,7 @@ public class WorkflowEngineRecoveryTests(ServicesWebApplicationFactory factory, 
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var engine = CreateWorkflowEngineService();
-        StartInBackground(engine, cts.Token);
+        await engine.StartAsync(cts.Token);
 
         var failed = await WaitForRunAsync(runId, WorkflowStatus.Failed, cts.Token);
 
@@ -294,7 +294,7 @@ public class WorkflowEngineRecoveryTests(ServicesWebApplicationFactory factory, 
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var engine = CreateWorkflowEngineService();
-        StartInBackground(engine, cts.Token);
+        await engine.StartAsync(cts.Token);
 
         var dispatched = await WaitForStepAsync(runId, oldStepId, o => o.StepStatus == WorkflowStepStatus.Running, cts.Token);
 
@@ -335,7 +335,7 @@ public class WorkflowEngineRecoveryTests(ServicesWebApplicationFactory factory, 
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var engine = CreateWorkflowEngineService();
-        StartInBackground(engine, cts.Token);
+        await engine.StartAsync(cts.Token);
 
         // Several passes at one second each.
         await Task.Delay(TimeSpan.FromSeconds(5), cts.Token);
@@ -445,21 +445,6 @@ public class WorkflowEngineRecoveryTests(ServicesWebApplicationFactory factory, 
                                  timeout: TimeSpan.FromSeconds(20),
                                  pollInterval: TimeSpan.FromMilliseconds(300),
                                  cancellationToken: cancellationToken);
-
-    private void StartInBackground(Microsoft.Extensions.Hosting.BackgroundService service, CancellationToken cancellationToken)
-        => _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cancellationToken);
-                await Task.Delay(Timeout.Infinite, cancellationToken);
-            }
-            catch (OperationCanceledException) { }
-            catch (Exception ex)
-            {
-                _output.WriteLine($"{service.GetType().Name} error: {ex}");
-            }
-        }, cancellationToken);
 
     private WorkflowEngineService CreateWorkflowEngineService() => new(_serviceProvider,
                                                                        Options.Create(new WorkflowEngineOptions { Enabled = true, PollingIntervalSeconds = 1, SweepIntervalSeconds = 1 }),

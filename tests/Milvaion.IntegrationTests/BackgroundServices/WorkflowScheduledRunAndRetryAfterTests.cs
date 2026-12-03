@@ -43,7 +43,7 @@ public class WorkflowScheduledRunAndRetryAfterTests(ServicesWebApplicationFactor
         var runId = trigger.Data.Id;
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(45));
-        var engine = StartEngine(cts.Token);
+        var engine = await StartEngineAsync(cts.Token);
 
         // Well before its time the engine leaves the run alone.
         await Task.Delay(TimeSpan.FromSeconds(3), cts.Token);
@@ -134,7 +134,7 @@ public class WorkflowScheduledRunAndRetryAfterTests(ServicesWebApplicationFactor
         var (runId, stepId) = await TriggerAndFailStepAsync(workflow, retryAt, retryAfterCount: 0);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        var engine = StartEngine(cts.Token);
+        var engine = await StartEngineAsync(cts.Token);
 
         var delayed = await WaitForConditionAsync(async () =>
         {
@@ -166,7 +166,7 @@ public class WorkflowScheduledRunAndRetryAfterTests(ServicesWebApplicationFactor
         var (runId, stepId) = await TriggerAndFailStepAsync(workflow, DateTime.UtcNow.AddSeconds(-1), retryAfterCount: 0);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        var engine = StartEngine(cts.Token);
+        var engine = await StartEngineAsync(cts.Token);
 
         var dispatched = await WaitForConditionAsync(async () =>
         {
@@ -192,7 +192,7 @@ public class WorkflowScheduledRunAndRetryAfterTests(ServicesWebApplicationFactor
         var (runId, stepId) = await TriggerAndFailStepAsync(workflow, DateTime.UtcNow.AddHours(1), retryAfterCount: 2);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        var engine = StartEngine(cts.Token);
+        var engine = await StartEngineAsync(cts.Token);
 
         var failed = await WaitForConditionAsync(async () =>
         {
@@ -228,7 +228,7 @@ public class WorkflowScheduledRunAndRetryAfterTests(ServicesWebApplicationFactor
         await stats.IncrementStatusCounterAsync(JobOccurrenceStatus.Failed);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        var engine = StartEngine(cts.Token);
+        var engine = await StartEngineAsync(cts.Token);
 
         var dispatched = await WaitForConditionAsync(async () =>
         {
@@ -280,22 +280,15 @@ public class WorkflowScheduledRunAndRetryAfterTests(ServicesWebApplicationFactor
     private async Task<JobOccurrence> GetStepAsync(Guid runId, Guid stepId)
         => await GetDbContext().JobOccurrences.AsNoTracking().FirstAsync(o => o.WorkflowRunId == runId && o.WorkflowStepId == stepId);
 
-    private WorkflowEngineService StartEngine(CancellationToken cancellationToken)
+    private async Task<WorkflowEngineService> StartEngineAsync(CancellationToken cancellationToken)
     {
         var engine = new WorkflowEngineService(_serviceProvider,
                                                Options.Create(new WorkflowEngineOptions { Enabled = true, PollingIntervalSeconds = 1, SweepIntervalSeconds = 1 }),
                                                _serviceProvider.GetRequiredService<ILoggerFactory>(),
                                                null);
 
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await engine.StartAsync(cancellationToken);
-                await Task.Delay(Timeout.Infinite, cancellationToken);
-            }
-            catch (OperationCanceledException) { }
-        }, cancellationToken);
+        // Started here, not in a task: a stop that came before the start would leave the engine running into the next test.
+        await engine.StartAsync(cancellationToken);
 
         return engine;
     }

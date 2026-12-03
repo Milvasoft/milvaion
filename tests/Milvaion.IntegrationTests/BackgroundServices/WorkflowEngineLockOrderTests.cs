@@ -28,6 +28,7 @@ public class WorkflowEngineLockOrderTests(ServicesWebApplicationFactory factory,
         var second = Guid.CreateVersion7();
         var workflow = await SeedWorkflowAsync();
 
+        // Pending until tomorrow: no engine of another test sweeps or claims them while this one holds them.
         await InsertRunAsync(workflow, second);
         await InsertRunAsync(workflow, first);
 
@@ -42,9 +43,14 @@ public class WorkflowEngineLockOrderTests(ServicesWebApplicationFactory factory,
         await using var transaction = await pass.BeginTransactionAsync();
         await LockAsync(pass, first);
 
+        int passPid;
+
+        await using (var pid = new NpgsqlCommand("SELECT pg_backend_pid()", pass))
+            passPid = (int)(await pid.ExecuteScalarAsync())!;
+
         var signal = Task.Run(() => _serviceProvider.GetRequiredService<IWorkflowEngineSignal>().RunsChangedAsync([second, first]));
 
-        (await WaitForConditionAsync(async () => await CountLockWaitsAsync() > 0, timeout: TimeSpan.FromSeconds(10), pollInterval: TimeSpan.FromMilliseconds(50))).Should().BeTrue("the signal waits for the first run");
+        (await WaitForConditionAsync(async () => await CountWaitingForAsync(passPid) > 0, timeout: TimeSpan.FromSeconds(10), pollInterval: TimeSpan.FromMilliseconds(50))).Should().BeTrue("the signal waits for the first run");
 
         // NOWAIT: a signal that took the second run while it waits for the first would deadlock with the pass here.
         var lockSecond = async () => await LockAsync(pass, second, noWait: true);
@@ -65,8 +71,8 @@ public class WorkflowEngineLockOrderTests(ServicesWebApplicationFactory factory,
         await command.ExecuteNonQueryAsync();
     }
 
-    private async Task<int> CountLockWaitsAsync()
-        => await GetDbContext().Database.SqlQuery<int>($"""SELECT COUNT(*)::int AS "Value" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'""").SingleAsync();
+    private async Task<int> CountWaitingForAsync(int pid)
+        => await GetDbContext().Database.SqlQuery<int>($"""SELECT COUNT(*)::int AS "Value" FROM pg_stat_activity WHERE {pid} = ANY(pg_blocking_pids(pid))""").SingleAsync();
 
     private async Task<Workflow> SeedWorkflowAsync()
     {
@@ -94,7 +100,7 @@ public class WorkflowEngineLockOrderTests(ServicesWebApplicationFactory factory,
     private async Task InsertRunAsync(Workflow workflow, Guid id)
     {
         var db = GetDbContext();
-        db.WorkflowRuns.Add(new WorkflowRun { Id = id, ProjectId = workflow.ProjectId, WorkflowId = workflow.Id, WorkflowVersion = 1, CorrelationId = Guid.CreateVersion7(), Status = WorkflowStatus.Running, CreatedAt = DateTime.UtcNow });
+        db.WorkflowRuns.Add(new WorkflowRun { Id = id, ProjectId = workflow.ProjectId, WorkflowId = workflow.Id, WorkflowVersion = 1, CorrelationId = Guid.CreateVersion7(), Status = WorkflowStatus.Pending, ScheduledAt = DateTime.UtcNow.AddDays(1), CreatedAt = DateTime.UtcNow });
         await db.SaveChangesAsync();
     }
 }
