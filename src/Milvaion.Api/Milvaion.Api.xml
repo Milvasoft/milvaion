@@ -3549,6 +3549,18 @@
         <member name="M:Milvaion.Api.Migrations.AddPostgresTransport.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Milvaion.Api.Migrations._20261203010111_AddAiConnectionPrivateAddress">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203010111_AddAiConnectionPrivateAddress.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203010111_AddAiConnectionPrivateAddress.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203010111_AddAiConnectionPrivateAddress.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Milvaion.Api.Migrations.AddWorkerGateway">
             <summary>
             Workers registered through the HTTP gateway, per API key. Used through plain SQL only, see <see cref="T:Milvaion.Api.Migrations.AddPostgresCoordination"/>.
@@ -3569,18 +3581,6 @@
             <inheritdoc />
         </member>
         <member name="M:Milvaion.Api.Migrations.AddSetupToken.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
-            <inheritdoc />
-        </member>
-        <member name="T:Milvaion.Api.Migrations._20261203003231_AddAiConnectionPrivateAddress">
-            <inheritdoc />
-        </member>
-        <member name="M:Milvaion.Api.Migrations._20261203003231_AddAiConnectionPrivateAddress.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
-            <inheritdoc />
-        </member>
-        <member name="M:Milvaion.Api.Migrations._20261203003231_AddAiConnectionPrivateAddress.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
-            <inheritdoc />
-        </member>
-        <member name="M:Milvaion.Api.Migrations._20261203003231_AddAiConnectionPrivateAddress.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

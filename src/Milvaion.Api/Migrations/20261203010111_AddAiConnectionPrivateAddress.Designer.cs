@@ -15,8 +15,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Milvaion.Api.Migrations;
 
 [DbContext(typeof(MilvaionDbContext))]
-[Migration("20261203003231_AddAiConnectionPrivateAddress")]
-partial class _20261203003231_AddAiConnectionPrivateAddress
+[Migration("20261203010111_AddAiConnectionPrivateAddress")]
+partial class _20261203010111_AddAiConnectionPrivateAddress
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
