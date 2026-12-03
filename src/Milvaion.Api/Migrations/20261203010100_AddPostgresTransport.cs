@@ -10,7 +10,7 @@ namespace Milvaion.Api.Migrations;
 /// Tables of the PostgreSQL message transport. Used through plain SQL only, see <see cref="AddPostgresCoordination"/>.
 /// </summary>
 [DbContext(typeof(MilvaionDbContext))]
-[Migration("20261202230100_AddPostgresTransport")]
+[Migration("20261203010100_AddPostgresTransport")]
 public class AddPostgresTransport : Migration
 {
     /// <inheritdoc />

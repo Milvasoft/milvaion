@@ -29,27 +29,6 @@ public class MigrationHostedService(IServiceScopeFactory scopeFactory) : IHosted
 
         try
         {
-            var languages = await context.Languages.ToListAsync(cancellationToken);
-
-            var languageSeed = languages.Cast<ILanguage>().ToList();
-
-            MultiLanguageManager.UpdateLanguagesList(languageSeed);
-
-            var permissionManager = scope.ServiceProvider.GetRequiredService<IPermissionManager>();
-
-            var permissions = await permissionManager.GetAllPermissionsAsync(cancellationToken);
-
-            foreach (var permission in permissions)
-                PermissionCatalog.Permissions.Add(permission);
-
-        }
-        catch (Exception ex)
-        {
-            Log.Logger.Error(ex, "An error occurred while initializing language list.");
-        }
-
-        try
-        {
             Log.Logger.Information("Database initialization started..");
 
             var pendingMigrations = await context.Database.GetPendingMigrationsAsync(cancellationToken);
@@ -79,11 +58,35 @@ public class MigrationHostedService(IServiceScopeFactory scopeFactory) : IHosted
                 var permissionSync = await migrator.SyncPermissionsOnStartupAsync(permissionManager, cancellationToken);
 
                 Log.Logger.Information("Permission sync: {Result}", permissionSync.Data);
+
+                await scope.ServiceProvider.GetRequiredService<ISetupService>().AnnounceAsync(cancellationToken);
             }
         }
         catch (Exception ex)
         {
             Log.Logger.Error(ex, "An error occurred while database initialization.");
+        }
+
+        // After the migrations: on a new database there are no tables to read before them.
+        try
+        {
+            var languages = await context.Languages.ToListAsync(cancellationToken);
+
+            var languageSeed = languages.Cast<ILanguage>().ToList();
+
+            MultiLanguageManager.UpdateLanguagesList(languageSeed);
+
+            var permissionManager = scope.ServiceProvider.GetRequiredService<IPermissionManager>();
+
+            var permissions = await permissionManager.GetAllPermissionsAsync(cancellationToken);
+
+            foreach (var permission in permissions)
+                PermissionCatalog.Permissions.Add(permission);
+
+        }
+        catch (Exception ex)
+        {
+            Log.Logger.Error(ex, "An error occurred while initializing language list.");
         }
     }
 

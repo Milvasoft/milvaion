@@ -62,6 +62,33 @@ Milvaion. In production, use managed services or operators (for example CloudNat
 Operator) and the `external*` settings below.
 :::
 
+## PostgreSQL only
+
+With `transport: postgres` and `coordination: postgres` the release needs nothing but PostgreSQL: the queue and the
+shared state are tables of the application database, and the built-in workers connect to the API's
+[worker gateway](37-worker-gateway.md) over HTTP.
+
+```yaml
+transport: postgres
+coordination: postgres
+externalDatabase:
+  host: postgres.internal
+  existingSecret: milvaion-external
+```
+
+The workers need an API key with the `WorkerGateway.Connect` permission, which can only be created in the dashboard.
+Install without workers, sign in, create the key, store it in a Secret and upgrade:
+
+```bash
+kubectl -n milvaion create secret generic milvaion-gateway --from-literal=worker-gateway-api-key='...'
+helm upgrade milvaion milvaion/milvaion -n milvaion --reuse-values \
+  --set workerGateway.existingSecret=milvaion-gateway \
+  --set workers.http.enabled=true
+```
+
+`coordination: postgres` also works with RabbitMQ or Kafka. Their workers still need Redis, and a running job of theirs
+cannot be cancelled then. See [Coordination](06-configuration.md#coordination) for the connection requirements.
+
 ## Production install
 
 ### 1. Store the passwords in a Secret

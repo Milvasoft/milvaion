@@ -20,6 +20,9 @@ pub enum Transport {
     RabbitMq,
     /// Apache Kafka. Needs the `kafka` feature of this crate.
     Kafka,
+    /// The API's worker gateway over HTTP, for an API that runs on PostgreSQL only. No broker and
+    /// no Redis is used. Needs the `http` feature of this crate.
+    Http,
 }
 
 /// SASL mechanism of the Kafka transport.
@@ -106,6 +109,45 @@ impl Default for KafkaOptions {
     }
 }
 
+/// Configures the HTTP transport, used when [`WorkerOptions::transport`] is [`Transport::Http`].
+/// The worker then talks to the API's worker gateway with an API key that has the
+/// `WorkerGateway.Connect` permission.
+#[derive(Clone)]
+pub struct HttpOptions {
+    /// Address of the Milvaion API, with its base path if it has one, for example
+    /// `https://milvaion.example.com`. Required.
+    pub base_url: String,
+    /// API key, sent in the `X-ApiKey` header. Required. It is never logged.
+    pub api_key: String,
+    /// Timeout of one request, on top of the time a long poll waits. Default: 30 s.
+    pub request_timeout: Duration,
+    /// How long a request for jobs waits for one. At most 30 s. Default: 20 s.
+    pub lease_wait: Duration,
+}
+
+impl Default for HttpOptions {
+    fn default() -> Self {
+        Self {
+            base_url: String::new(),
+            api_key: String::new(),
+            request_timeout: Duration::from_secs(30),
+            lease_wait: Duration::from_secs(20),
+        }
+    }
+}
+
+/// Leaves the API key out.
+impl std::fmt::Debug for HttpOptions {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("HttpOptions")
+            .field("base_url", &self.base_url)
+            .field("api_key", &if self.api_key.is_empty() { "" } else { "***" })
+            .field("request_timeout", &self.request_timeout)
+            .field("lease_wait", &self.lease_wait)
+            .finish()
+    }
+}
+
 /// Configures a [`Worker`](crate::Worker). Only `worker_id` is required.
 ///
 /// A duration of zero disables the timeout or interval it sets, where the field says so.
@@ -113,16 +155,20 @@ impl Default for KafkaOptions {
 pub struct WorkerOptions {
     /// Identifies the worker application. Use the same value on every replica.
     pub worker_id: String,
-    /// The message broker: RabbitMQ (default) or Kafka. Must match the API's.
+    /// The message broker: RabbitMQ (default) or Kafka, which must match the API's, or the API's
+    /// worker gateway over HTTP.
     pub transport: Transport,
     /// Kafka settings, used when `transport` is [`Transport::Kafka`].
     pub kafka: KafkaOptions,
+    /// Worker gateway settings, used when `transport` is [`Transport::Http`].
+    pub http: HttpOptions,
     /// For example `amqp://guest:guest@localhost:5672/`. Default: guest on localhost.
     pub rabbitmq_url: String,
     /// Must match the API's `MilvaionConfig:RabbitMQ:QueueType`. Default: classic.
     pub queue_type: QueueType,
     /// For example `redis://:password@localhost:6379/0`. Redis only carries cancellation requests.
     /// `None` runs without it, and jobs then cannot be cancelled from the dashboard.
+    /// Not used by the HTTP transport, which asks the API for cancellations.
     /// Default: `redis://localhost:6379`.
     pub redis_url: Option<String>,
     /// Must match the API's `MilvaionConfig:Redis:KeyPrefix`. Default: `Milvaion:JobScheduler:`.
@@ -151,6 +197,7 @@ impl Default for WorkerOptions {
             worker_id: String::new(),
             transport: Transport::RabbitMq,
             kafka: KafkaOptions::default(),
+            http: HttpOptions::default(),
             rabbitmq_url: "amqp://guest:guest@localhost:5672/".to_string(),
             queue_type: QueueType::Classic,
             redis_url: Some("redis://localhost:6379".to_string()),
@@ -183,7 +230,7 @@ impl WorkerOptions {
     /// - `MILVAION_MAX_PARALLEL_JOBS`
     /// - `MILVAION_EXECUTION_TIMEOUT_SECONDS` (0 or less disables the timeout)
     /// - `MILVAION_HEARTBEAT_INTERVAL_SECONDS`
-    /// - `MILVAION_TRANSPORT` (`rabbitmq` or `kafka`)
+    /// - `MILVAION_TRANSPORT` (`rabbitmq`, `kafka` or `http`)
     /// - `MILVAION_KAFKA_BOOTSTRAP_SERVERS` (or `KAFKA_BOOTSTRAP_SERVERS`)
     /// - `MILVAION_KAFKA_TLS` (`true`), `MILVAION_KAFKA_TLS_CA_FILE`, `MILVAION_KAFKA_TLS_CERT_FILE`,
     ///   `MILVAION_KAFKA_TLS_KEY_FILE`
@@ -193,6 +240,8 @@ impl WorkerOptions {
     /// - `MILVAION_KAFKA_AUTO_CREATE_TOPICS` (`false` disables it)
     /// - `MILVAION_KAFKA_PARTITIONS` (or `MILVAION_KAFKA_NUM_PARTITIONS`), `MILVAION_KAFKA_REPLICATION_FACTOR`
     /// - `MILVAION_KAFKA_MAX_IN_FLIGHT_PER_PARTITION`
+    /// - `MILVAION_HTTP_BASE_URL` (or `MILVAION_BASE_URL`), `MILVAION_HTTP_API_KEY` (or `MILVAION_API_KEY`)
+    /// - `MILVAION_HTTP_REQUEST_TIMEOUT_SECONDS`, `MILVAION_HTTP_LEASE_WAIT_SECONDS`
     ///
     /// Change fields afterwards to override them in code.
     pub fn from_env() -> Result<Self, WorkerError> {
@@ -304,6 +353,26 @@ impl WorkerOptions {
             k.max_in_flight_per_partition = v.max(0) as usize;
         }
 
+        let h = &mut o.http;
+
+        if let Some(v) = env("MILVAION_HTTP_BASE_URL").or_else(|| env("MILVAION_BASE_URL")) {
+            h.base_url = v;
+        }
+
+        if let Some(v) = env("MILVAION_HTTP_API_KEY").or_else(|| env("MILVAION_API_KEY")) {
+            h.api_key = v;
+        }
+
+        if let Some(v) = int("MILVAION_HTTP_REQUEST_TIMEOUT_SECONDS")? {
+            if v > 0 {
+                h.request_timeout = Duration::from_secs(v as u64);
+            }
+        }
+
+        if let Some(v) = int("MILVAION_HTTP_LEASE_WAIT_SECONDS")? {
+            h.lease_wait = Duration::from_secs(v.clamp(0, 30) as u64);
+        }
+
         Ok(o)
     }
 }
@@ -312,7 +381,10 @@ fn parse_transport(value: &str) -> Result<Transport, WorkerError> {
     match value.trim().to_ascii_lowercase().as_str() {
         "" | "rabbitmq" => Ok(Transport::RabbitMq),
         "kafka" => Ok(Transport::Kafka),
-        _ => Err(WorkerError::Config(format!("MILVAION_TRANSPORT must be \"rabbitmq\" or \"kafka\", got {value:?}"))),
+        "http" => Ok(Transport::Http),
+        _ => Err(WorkerError::Config(format!(
+            "MILVAION_TRANSPORT must be \"rabbitmq\", \"kafka\" or \"http\", got {value:?}"
+        ))),
     }
 }
 
@@ -411,6 +483,8 @@ pub(crate) struct ResolvedOptions {
     pub transport: Transport,
     /// Set when `transport` is Kafka.
     pub kafka: Option<ResolvedKafka>,
+    /// Set when `transport` is Http.
+    pub http: Option<ResolvedHttp>,
     pub rabbitmq_url: String,
     pub quorum: bool,
     pub redis_url: Option<String>,
@@ -435,7 +509,9 @@ pub(crate) fn resolve_options(o: WorkerOptions) -> Result<ResolvedOptions, Worke
 
     let rabbitmq_url = normalize_amqp_url(&o.rabbitmq_url)?;
 
-    let redis_url = o.redis_url.map(|u| u.trim().to_string()).filter(|u| !u.is_empty());
+    // The HTTP transport asks the API for cancellations; it never connects to Redis.
+    let redis_url =
+        o.redis_url.map(|u| u.trim().to_string()).filter(|u| !u.is_empty() && o.transport != Transport::Http);
 
     let key_prefix =
         if o.redis_key_prefix.is_empty() { "Milvaion:JobScheduler:".to_string() } else { o.redis_key_prefix };
@@ -447,7 +523,7 @@ pub(crate) fn resolve_options(o: WorkerOptions) -> Result<ResolvedOptions, Worke
         .unwrap_or_else(|| generate_instance_id(&worker_id));
 
     let kafka = match o.transport {
-        Transport::RabbitMq => None,
+        Transport::RabbitMq | Transport::Http => None,
         Transport::Kafka if cfg!(feature = "kafka") => Some(resolve_kafka(o.kafka, max_parallel_jobs)?),
         Transport::Kafka => {
             return Err(WorkerError::Config(
@@ -456,11 +532,22 @@ pub(crate) fn resolve_options(o: WorkerOptions) -> Result<ResolvedOptions, Worke
         }
     };
 
+    let http = match o.transport {
+        Transport::Http if cfg!(feature = "http") => Some(resolve_http(o.http)?),
+        Transport::Http => {
+            return Err(WorkerError::Config(
+                "the HTTP transport needs the \"http\" feature of milvaion-worker".to_string(),
+            ))
+        }
+        _ => None,
+    };
+
     Ok(ResolvedOptions {
         worker_id,
         instance_id,
         transport: o.transport,
         kafka,
+        http,
         rabbitmq_url,
         quorum: o.queue_type == QueueType::Quorum,
         redis_url,
@@ -591,8 +678,79 @@ pub(crate) fn resolve_kafka(o: KafkaOptions, max_parallel_jobs: usize) -> Result
     })
 }
 
-/// The address the worker reaches its broker at, used to pick the IP address it reports.
+/// The worker gateway settings, checked.
+#[derive(Clone, PartialEq)]
+pub(crate) struct ResolvedHttp {
+    /// The gateway's address, ending with `/api/v1/worker-gateway/`.
+    pub gateway_url: String,
+    pub api_key: String,
+    pub request_timeout: Duration,
+    /// Seconds a lease request waits for a job, 0 to 30.
+    pub lease_wait_seconds: u64,
+}
+
+/// Leaves the API key out.
+impl std::fmt::Debug for ResolvedHttp {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ResolvedHttp")
+            .field("gateway_url", &self.gateway_url)
+            .field("request_timeout", &self.request_timeout)
+            .field("lease_wait_seconds", &self.lease_wait_seconds)
+            .finish_non_exhaustive()
+    }
+}
+
+pub(crate) fn resolve_http(o: HttpOptions) -> Result<ResolvedHttp, WorkerError> {
+    let base_url = o.base_url.trim().trim_end_matches('/');
+    let scheme_ok =
+        ["http://", "https://"].iter().any(|s| base_url.len() > s.len() && base_url[..s.len()].eq_ignore_ascii_case(s));
+
+    if !scheme_ok || base_url.contains(char::is_whitespace) {
+        return Err(WorkerError::Config(format!(
+            "http.base_url must be the http(s) address of the Milvaion API, got {:?}",
+            o.base_url
+        )));
+    }
+
+    let api_key = o.api_key.trim().to_string();
+
+    if api_key.is_empty() {
+        return Err(WorkerError::Config("http.api_key is required".to_string()));
+    }
+
+    Ok(ResolvedHttp {
+        gateway_url: format!("{base_url}/api/v1/worker-gateway/"),
+        api_key,
+        request_timeout: o.request_timeout.max(Duration::from_secs(1)),
+        lease_wait_seconds: o.lease_wait.as_secs().min(30),
+    })
+}
+
+/// Host and port of an http(s) URL.
+pub(crate) fn http_host_port(url: &str) -> Option<(String, u16)> {
+    let (scheme, rest) = url.split_once("://")?;
+    let default_port = if scheme.eq_ignore_ascii_case("https") { 443 } else { 80 };
+    let authority = rest.split(['/', '?', '#']).next()?;
+    let authority = &authority[authority.rfind('@').map(|i| i + 1).unwrap_or(0)..];
+
+    if let Some(ipv6) = authority.strip_prefix('[') {
+        let (host, after) = ipv6.split_once(']')?;
+        let port = after.strip_prefix(':').and_then(|p| p.parse().ok()).unwrap_or(default_port);
+        return Some((host.to_string(), port));
+    }
+
+    match authority.rsplit_once(':') {
+        Some((host, port)) => Some((host.to_string(), port.parse().ok()?)),
+        None => Some((authority.to_string(), default_port)),
+    }
+}
+
+/// The address the worker reaches its broker (or the API) at, used to pick the IP address it reports.
 pub(crate) fn broker_host_port(opts: &ResolvedOptions) -> Option<(String, u16)> {
+    if let Some(http) = &opts.http {
+        return http_host_port(&http.gateway_url);
+    }
+
     match &opts.kafka {
         Some(kafka) => {
             let broker = kafka.brokers.first()?;

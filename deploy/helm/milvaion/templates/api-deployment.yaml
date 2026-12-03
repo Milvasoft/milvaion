@@ -50,7 +50,7 @@ spec:
       {{- if or $api.waitForDependencies.enabled $api.initContainers }}
       initContainers:
         {{- if $api.waitForDependencies.enabled }}
-        # Waits until PostgreSQL, the message broker and Redis accept TCP connections, so the API does not crash-loop while
+        # Waits until PostgreSQL and the broker and Redis it uses accept TCP connections, so the API does not crash-loop while
         # they start. Uses the API image's bash, so no extra image is pulled.
         - name: wait-for-dependencies
           image: {{ include "milvaion.image" (dict "image" $api.image "root" $ "defaultTag" .Chart.AppVersion) }}
@@ -62,7 +62,7 @@ spec:
             - -c
             - |
               deadline=$((SECONDS + {{ int $api.waitForDependencies.timeoutSeconds }}))
-              for target in {{ include "milvaion.database.host" . }}:{{ include "milvaion.database.port" . }} {{ include "milvaion.broker.waitTarget" . }} {{ include "milvaion.redis.host" . }}:{{ include "milvaion.redis.port" . }}; do
+              for target in {{ include "milvaion.api.waitTargets" . }}; do
                 until (exec 3<>"/dev/tcp/${target%:*}/${target##*:}") 2>/dev/null; do
                   if [ $SECONDS -ge $deadline ]; then echo "Timed out waiting for $target"; exit 1; fi
                   echo "Waiting for $target"; sleep 2
@@ -103,6 +103,7 @@ spec:
             - name: ConnectionStrings__DefaultConnectionString
               value: {{ include "milvaion.database.connectionString" (dict "root" . "parameters" .Values.externalDatabase.connectionParameters) | quote }}
             {{- include "milvaion.env.transport" (dict "root" . "prefix" "MilvaionConfig") | trim | nindent 12 }}
+            {{- if include "milvaion.api.usesRedis" . }}
             - name: MilvaionConfig__Redis__ConnectionString
               value: {{ printf "%s:%s" (include "milvaion.redis.host" .) (include "milvaion.redis.port" .) | quote }}
             - name: MilvaionConfig__Redis__Database
@@ -110,6 +111,10 @@ spec:
             {{- if include "milvaion.redis.authEnabled" . }}
             - name: MilvaionConfig__Redis__Password
               value: "$(MILVAION_REDIS_PASSWORD)"
+            {{- end }}
+            {{- else }}
+            - name: MilvaionConfig__Coordination__Type
+              value: "Postgres"
             {{- end }}
             - name: Milvasoft__Identity__Token__SymmetricPublicKey
               valueFrom:

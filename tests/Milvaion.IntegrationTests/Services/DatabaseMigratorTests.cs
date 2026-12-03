@@ -64,7 +64,7 @@ public class DatabaseMigratorTests(CustomWebApplicationFactory factory, ITestOut
     }
 
     [Fact]
-    public async Task SeedDefaultDataAsync_ShouldGenerateRandomPassword_WhenNullProvided()
+    public async Task SeedDefaultDataAsync_ShouldLeaveTheRootUserWithoutPassword_WhenNoneProvided()
     {
         // Arrange
         await InitializeAsync();
@@ -72,11 +72,11 @@ public class DatabaseMigratorTests(CustomWebApplicationFactory factory, ITestOut
         var migrator = new DatabaseMigrator(_serviceProvider);
 
         // Act
-        var rootPass = await migrator.SeedDefaultDataAsync(null);
+        var rootPass = await migrator.SeedDefaultDataAsync(string.Empty);
 
         // Assert
-        rootPass.Should().NotBeNullOrEmpty("random password should be generated");
-        rootPass.Length.Should().BeGreaterOrEqualTo(16, "generated password should have sufficient length");
+        rootPass.Should().BeNull("there is no default password");
+        (await GetDbContext().Users.AsNoTracking().FirstAsync(u => u.UserName == GlobalConstant.RootUsername)).PasswordHash.Should().BeNull("the first-run setup sets it");
     }
 
     [Fact]

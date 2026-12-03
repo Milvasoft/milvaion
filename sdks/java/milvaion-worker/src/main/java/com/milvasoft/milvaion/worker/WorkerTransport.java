@@ -2,7 +2,7 @@ package com.milvasoft.milvaion.worker;
 
 import java.util.Map;
 
-/** The broker side of a worker: RabbitMQ (default) or Kafka. */
+/** The broker side of a worker: RabbitMQ (default), Kafka, or the API's worker gateway over HTTP. */
 interface WorkerTransport {
     interface Hooks {
         /** Publishes the registration and a heartbeat. Called once consuming has started. */
@@ -33,4 +33,9 @@ interface WorkerTransport {
 
     /** Human readable broker name for log messages. */
     String name();
+
+    /** Whether cancellations come over Redis. The HTTP transport polls the gateway for them instead. */
+    default boolean usesRedis() {
+        return true;
+    }
 }

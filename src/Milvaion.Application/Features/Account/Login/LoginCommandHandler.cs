@@ -50,7 +50,8 @@ public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
 
         // Externally authenticated users (OIDC/LDAP) have no local password hash. LDAP is handled above; any
         // other external user must sign in through its provider, so reject rather than crashing the hasher.
-        if (user.Provider != ExternalProvider.Local)
+        // The root user has none either until the first-run setup is finished.
+        if (user.Provider != ExternalProvider.Local || string.IsNullOrEmpty(user.PasswordHash))
             return Response<LoginResponseDto>.Error(null, MessageKey.InvalidCredentials);
 
         var lockoutResponse = ValidateLockout(user, request.Password);

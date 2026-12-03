@@ -349,7 +349,7 @@ public class ExternalJobTrackerService(IServiceProvider serviceProvider,
             {
                 await _redisSchedulerService.SetExternalJobIdMappingsBulkAsync(newMappings, cancellationToken);
 
-                _logger.Debug("Added {Count} external job ID mappings to Redis", newMappings.Count);
+                _logger.Debug("Added {Count} external job ID mappings", newMappings.Count);
             }
 
             if (createdCount > 0)
