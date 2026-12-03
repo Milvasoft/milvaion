@@ -1,15 +1,15 @@
 /*
  * The languages the panel speaks. `code` is the i18next language and the folder under ./locales,
  * `api` the culture sent to the API in Accept-Language (one of the API's supported cultures),
- * `intl` the BCP 47 tag used for dates and numbers, `moment` and `cron` the locale names of those libraries.
+ * `intl` the BCP 47 tag used for dates and numbers, `cron` the cronstrue locale name.
  *
  * Plain module without imports, so it can be read by tests and by code that runs before i18next starts.
  */
 export const LANGUAGES = [
-  { code: 'en', api: 'en-US', intl: 'en-US', moment: 'en', cron: 'en', label: 'English' },
-  { code: 'tr', api: 'tr-TR', intl: 'tr-TR', moment: 'tr', cron: 'tr', label: 'Türkçe' },
-  { code: 'ja', api: 'ja-JP', intl: 'ja-JP', moment: 'ja', cron: 'ja', label: '日本語' },
-  { code: 'zh-CN', api: 'zh-CN', intl: 'zh-CN', moment: 'zh-cn', cron: 'zh_CN', label: '简体中文' },
+  { code: 'en', api: 'en-US', intl: 'en-US', cron: 'en', label: 'English' },
+  { code: 'tr', api: 'tr-TR', intl: 'tr-TR', cron: 'tr', label: 'Türkçe' },
+  { code: 'ja', api: 'ja-JP', intl: 'ja-JP', cron: 'ja', label: '日本語' },
+  { code: 'zh-CN', api: 'zh-CN', intl: 'zh-CN', cron: 'zh_CN', label: '简体中文' },
 ]
 
 export const DEFAULT_LANGUAGE = 'en'

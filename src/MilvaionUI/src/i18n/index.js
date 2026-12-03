@@ -1,9 +1,5 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
-import moment from 'moment'
-import 'moment/locale/tr'
-import 'moment/locale/ja'
-import 'moment/locale/zh-cn'
 import { DEFAULT_LANGUAGE, LANGUAGES, detectLanguage, languageInfo, matchLanguage, storeLanguage } from './languages'
 
 /*
@@ -42,8 +38,6 @@ export function onLanguageChanged(listener) {
 
 function applyLanguage(code) {
   const info = languageInfo(code)
-
-  moment.locale(info.moment)
 
   if (typeof document !== 'undefined') document.documentElement.lang = info.code
 }

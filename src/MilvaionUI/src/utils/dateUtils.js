@@ -1,8 +1,26 @@
 import moment from 'moment'
 import { t } from '../i18n'
-import { formatNumber } from '../i18n/format'
+import { formatNumber, formatRelativeIntl } from '../i18n/format'
+import { intlLocale } from '../i18n'
 
-// Moment follows the chosen language (set in ../i18n), so 'LLL', 'lll' and fromNow() are localized.
+/*
+ * Moment parses and does arithmetic; text is formatted with Intl in the chosen language. Moment's own locales
+ * are not used: under Vite a locale file can register on a different moment instance than this one.
+ * The localized moment tokens callers pass map to Intl styles.
+ */
+const LOCALIZED_FORMATS = {
+  L: { dateStyle: 'short' },
+  l: { dateStyle: 'short' },
+  LL: { dateStyle: 'long' },
+  ll: { dateStyle: 'medium' },
+  LLL: { dateStyle: 'long', timeStyle: 'short' },
+  lll: { dateStyle: 'medium', timeStyle: 'short' },
+  LLLL: { dateStyle: 'full', timeStyle: 'short' },
+  llll: { dateStyle: 'medium', timeStyle: 'short' },
+  LT: { timeStyle: 'short' },
+  LTS: { timeStyle: 'medium' },
+  'LL LTS': { dateStyle: 'long', timeStyle: 'medium' },
+}
 
 /**
  * Format date from API (ISO 8601) to human readable format
@@ -20,7 +38,9 @@ export const formatDate = (date, format = 'LLL') => {
     return '-'
   }
 
-  return momentDate.format(format)
+  const intl = LOCALIZED_FORMATS[format]
+
+  return intl ? new Intl.DateTimeFormat(intlLocale(), intl).format(momentDate.toDate()) : momentDate.format(format)
 }
 
 /**
@@ -38,7 +58,7 @@ export const formatRelativeTime = (date) => {
     return '-'
   }
 
-  return momentDate.fromNow()
+  return formatRelativeIntl(momentDate.toDate())
 }
 
 /**

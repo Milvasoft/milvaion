@@ -73,10 +73,7 @@ public static partial class StartupExtensions
             DefaultRequestCulture = new RequestCulture(defaultLanguageCode),
             SupportedCultures = supportedCultures,
             SupportedUICultures = supportedCultures,
-            ApplyCurrentCultureToResponseHeaders = true,
-            // "tr" or "ja" alone, as some clients send, still resolve to tr-TR / ja-JP.
-            FallBackToParentCultures = true,
-            FallBackToParentUICultures = true,
+            ApplyCurrentCultureToResponseHeaders = true
         };
 
         var defaultCulture = new CultureInfo(defaultLanguageCode);
