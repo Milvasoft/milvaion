@@ -7,6 +7,11 @@ using Milvaion.Application.Features.Account.Login;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Domain;
 using Milvaion.Domain.Enums;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
+using Milvasoft.Identity.Abstract;
+using Milvasoft.Identity.Concrete;
+using Milvasoft.Identity.Concrete.Options;
 using Milvaion.Infrastructure.Persistence.Context;
 using Milvaion.IntegrationTests.TestBase;
 using Milvasoft.Components.Rest.MilvaResponse;
@@ -79,6 +84,62 @@ public class AccountControllerTests(CustomWebApplicationFactory factory, ITestOu
             loginResult.Data.Should().BeNull();
             loginResult.StatusCode.Should().Be((int)HttpStatusCode.BadRequest);
             loginResult.Messages.Should().ContainSingle().Which.Message.Should().Be(expected, $"{userName} must not be told apart");
+        }
+    }
+
+    [Fact]
+    public async Task LoginAsync_Refused_ShouldDoTheSameHashingWork_ForUnknownExternalAndWrongPassword()
+    {
+        // Arrange
+        await SeedRootUserAndSuperAdminRoleAsync();
+
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var hasher = new CountingPasswordHasher(services.GetRequiredService<Lazy<IMilvaPasswordHasher>>().Value);
+
+        var dbContext = services.GetRequiredService<MilvaionDbContext>();
+
+        dbContext.AddRange(new User { UserName = "known", PasswordHash = hasher.HashPassword("Right-password-1") },
+                           new User { UserName = "external", Provider = ExternalProvider.Oidc, Issuer = "https://idp.example.com", ExternalSubject = "1" });
+
+        await dbContext.SaveChangesAsync();
+
+        var userManager = new MilvaUserManager<User, int>(services.GetRequiredService<Lazy<IDataProtectionProvider>>(),
+                                                          services.GetRequiredService<MilvaIdentityOptions>(),
+                                                          new Lazy<IMilvaPasswordHasher>(hasher));
+
+        var handler = ActivatorUtilities.CreateInstance<LoginCommandHandler>(services, userManager, new Lazy<IMilvaPasswordHasher>(hasher));
+
+        foreach (var userName in new[] { "known", "unknown", "external" })
+        {
+            hasher.Verified.Clear();
+
+            // Act
+            var result = await handler.Handle(new LoginCommand { UserName = userName, Password = "Wrong-password-1", DeviceId = "device-id" }, CancellationToken.None);
+
+            // Assert
+            result.IsSuccess.Should().BeFalse();
+            hasher.Verified.Should().ContainSingle($"{userName} must cost one password verification, like a wrong password")
+                           .Which.Length.Should().Be(dbContext.Users.Single(u => u.UserName == "known").PasswordHash.Length, "the dummy hash uses the same hasher settings");
+        }
+    }
+
+    private sealed class CountingPasswordHasher(IMilvaPasswordHasher inner) : IMilvaPasswordHasher
+    {
+        public List<string> Verified { get; } = [];
+
+        public string HashPassword(string password) => inner.HashPassword(password);
+
+        public bool VerifyHashedPassword(string hashedPassword, string providedPassword)
+        {
+            Verified.Add(hashedPassword);
+            return inner.VerifyHashedPassword(hashedPassword, providedPassword);
+        }
+
+        public PasswordVerificationResult VerifyHashedPasswordWithRehashCheck(string hashedPassword, string providedPassword)
+        {
+            Verified.Add(hashedPassword);
+            return inner.VerifyHashedPasswordWithRehashCheck(hashedPassword, providedPassword);
         }
     }
 

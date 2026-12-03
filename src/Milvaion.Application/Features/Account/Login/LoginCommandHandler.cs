@@ -19,7 +19,8 @@ public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
                                   IMilvaLocalizer MilvaLocalizer,
                                   IIdentityProviderRegistry IdentityProviderRegistry,
                                   ILdapAuthenticator LdapAuthenticator,
-                                  IExternalIdentityService ExternalIdentityService) : IInterceptable, ICommandHandler<LoginCommand, LoginResponseDto>
+                                  IExternalIdentityService ExternalIdentityService,
+                                  Lazy<IMilvaPasswordHasher> PasswordHasher) : IInterceptable, ICommandHandler<LoginCommand, LoginResponseDto>
 {
     private readonly IMilvaionRepositoryBase<User> _userRepository = UserRepository;
     private readonly IMilvaUserManager<User, int> _milvaUserManager = MilvaUserManager;
@@ -29,6 +30,11 @@ public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
     private readonly IIdentityProviderRegistry _identityProviderRegistry = IdentityProviderRegistry;
     private readonly ILdapAuthenticator _ldapAuthenticator = LdapAuthenticator;
     private readonly IExternalIdentityService _externalIdentityService = ExternalIdentityService;
+    private readonly Lazy<IMilvaPasswordHasher> _passwordHasher = PasswordHasher;
+
+    // A hash of a random password, made once with the same hasher settings as real hashes. Refusing an unknown or external
+    // user verifies the password against it, so the refusal takes as long as a wrong password and does not reveal which names exist.
+    private static string _dummyPasswordHash;
 
     /// <inheritdoc/>
     public async Task<Response<LoginResponseDto>> Handle(LoginCommand request, CancellationToken cancellationToken)
@@ -45,13 +51,10 @@ public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
                 return await HandleLdapLoginAsync(request, user, ldap, cancellationToken);
         }
 
-        if (user == null)
-            return Response<LoginResponseDto>.Error(null, MessageKey.InvalidCredentials);
-
         // Externally authenticated users (OIDC/LDAP) have no local password hash. LDAP is handled above; any
-        // other external user must sign in through its provider, so reject rather than crashing the hasher.
-        if (user.Provider != ExternalProvider.Local)
-            return Response<LoginResponseDto>.Error(null, MessageKey.InvalidCredentials);
+        // other external user must sign in through its provider. Both are refused after the same hashing work as a wrong password.
+        if (user == null || user.Provider != ExternalProvider.Local)
+            return RefuseAfterDummyVerification(request.Password);
 
         var lockoutResponse = ValidateLockout(user, request.Password);
 
@@ -78,6 +81,17 @@ public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
         loginResponse.PageInformations = await _uiService.GetPagesAccessibilityAsync(permissions.Select(p => p.FormatPermissionAndGroup()), cancellationToken);
 
         return Response<LoginResponseDto>.Success(loginResponse);
+    }
+
+    private Response<LoginResponseDto> RefuseAfterDummyVerification(string password)
+    {
+        var hasher = _passwordHasher.Value;
+
+        _dummyPasswordHash ??= hasher.HashPassword(Guid.NewGuid().ToString("N"));
+
+        hasher.VerifyHashedPasswordWithRehashCheck(_dummyPasswordHash, password ?? string.Empty);
+
+        return Response<LoginResponseDto>.Error(null, MessageKey.InvalidCredentials);
     }
 
     private Response<LoginResponseDto> ValidateLockout(User user, string password)

@@ -7409,7 +7409,7 @@
             Handles the login command and performs the necessary operations.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Account.Login.LoginCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvasoft.Identity.Abstract.IMilvaUserManager{Milvaion.Domain.User,System.Int32},Milvaion.Application.Interfaces.IAccountManager,Milvaion.Application.Interfaces.IUIService,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer,Milvaion.Application.Interfaces.IIdentityProviderRegistry,Milvaion.Application.Interfaces.ILdapAuthenticator,Milvaion.Application.Interfaces.IExternalIdentityService)">
+        <member name="M:Milvaion.Application.Features.Account.Login.LoginCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvasoft.Identity.Abstract.IMilvaUserManager{Milvaion.Domain.User,System.Int32},Milvaion.Application.Interfaces.IAccountManager,Milvaion.Application.Interfaces.IUIService,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer,Milvaion.Application.Interfaces.IIdentityProviderRegistry,Milvaion.Application.Interfaces.ILdapAuthenticator,Milvaion.Application.Interfaces.IExternalIdentityService,System.Lazy{Milvasoft.Identity.Abstract.IMilvaPasswordHasher})">
             <summary>
             Handles the login command and performs the necessary operations.
             </summary>
