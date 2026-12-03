@@ -47,6 +47,7 @@ public class RoleDtoTests
             Id = r.Id,
             Name = r.Name,
             Provider = r.Provider,
+            Scope = r.Scope,
             Permissions = r.RolePermissionRelations.Select(p => new NameIntNavigationDto
             {
                 Id = p.PermissionId,
@@ -95,7 +96,8 @@ public class RoleDtoTests
         Expression<Func<Role, RoleListDto>> expectedExpression = r => new RoleListDto
         {
             Id = r.Id,
-            Name = r.Name
+            Name = r.Name,
+            Scope = r.Scope
         };
 
         // Act
