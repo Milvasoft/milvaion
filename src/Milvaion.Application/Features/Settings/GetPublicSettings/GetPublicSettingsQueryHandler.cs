@@ -21,7 +21,7 @@ public class GetPublicSettingsQueryHandler(ISettingsProvider settingsProvider, I
         var settings = await _settingsProvider.GetAsync(cancellationToken);
         var branding = settings.Branding ?? new BrandingSettings();
         var providers = await _identityProviderRegistry.GetAsync(cancellationToken);
-        var oidcProviders = providers.UsableOidc.Select(p => new PublicOidcDto { Enabled = true, Name = p.Name, Authority = p.Oidc.Authority, ClientId = p.Oidc.ClientId }).ToList();
+        var oidcProviders = providers.UsableOidc.Select(p => new PublicOidcDto { Enabled = true, Name = p.Name, Authority = p.Oidc.Authority, ClientId = p.Oidc.ClientId, EndProviderSession = p.Oidc.EndProviderSession }).ToList();
 
         return Response<PublicSettingsDto>.Success(new PublicSettingsDto
         {

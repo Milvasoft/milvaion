@@ -9,7 +9,7 @@ import TriggerWorkflowModal from '../../components/TriggerWorkflowModal'
 import { formatDate, formatRelativeTime } from '../../utils/dateUtils'
 import WorkflowRunStrip, { AverageDuration } from './WorkflowRunStrip'
 import useWorkflowListStats from './useWorkflowListStats'
-import { nextRun } from './workflowListStats'
+import { listHasRuns, nextRun, nextRunFromList, summaryFromList } from './workflowListStats'
 import './WorkflowList.css'
 import { SkeletonGrid } from '../../components/Skeleton'
 import Pagination from '../../components/Pagination'
@@ -129,9 +129,12 @@ function WorkflowList() {
   // What the current view is showing, so the card markup and the table can share helpers.
   const visibleWorkflows = viewMode === 'card' ? cardWorkflows : workflows
 
-  const { stats, upcoming, refresh: refreshStats } = useWorkflowListStats(visibleWorkflows)
+  // The list carries the runs since 2.0; an older server is asked for them per workflow.
+  const serverStats = listHasRuns(visibleWorkflows)
+  const { stats, upcoming, refresh: refreshStats } = useWorkflowListStats(visibleWorkflows, !serverStats && visibleWorkflows.length > 0)
 
-  const nextRunOf = (workflow) => nextRun(workflow, stats.get(workflow.id)?.scheduled, upcoming)
+  const summaryOf = (workflow) => serverStats ? summaryFromList(workflow) : stats.get(workflow.id)
+  const nextRunOf = (workflow) => serverStats ? nextRunFromList(workflow) : nextRun(workflow, stats.get(workflow.id)?.scheduled, upcoming)
 
   const reload = useCallback(() => {
     if (viewMode === 'card') {
@@ -250,8 +253,8 @@ function WorkflowList() {
                 )}
               </div>
               <div className="wfl-runs">
-                <WorkflowRunStrip workflowId={workflow.id} summary={stats.get(workflow.id)} />
-                <span className="wfl-fact"><label>Average</label><AverageDuration summary={stats.get(workflow.id)} /></span>
+                <WorkflowRunStrip workflowId={workflow.id} summary={summaryOf(workflow)} />
+                <span className="wfl-fact"><label>Average</label><AverageDuration summary={summaryOf(workflow)} /></span>
                 <span className="wfl-fact"><label>Next run</label><NextRun next={nextRunOf(workflow)} /></span>
               </div>
               {workflow.tags && (
@@ -326,8 +329,8 @@ function WorkflowList() {
                         ? <CronDisplay expression={workflow.cronExpression} showTooltip={false} />
                         : <span className="mv-table-dim">Manual</span>}
                     </td>
-                    <td className="mv-col-tight"><WorkflowRunStrip workflowId={workflow.id} summary={stats.get(workflow.id)} /></td>
-                    <td className="mv-col-tight"><AverageDuration summary={stats.get(workflow.id)} /></td>
+                    <td className="mv-col-tight"><WorkflowRunStrip workflowId={workflow.id} summary={summaryOf(workflow)} /></td>
+                    <td className="mv-col-tight"><AverageDuration summary={summaryOf(workflow)} /></td>
                     <td className="mv-col-tight"><NextRun next={nextRunOf(workflow)} /></td>
                     <td className="mv-col-tight">
                       <span className="mv-table-dim">{failureStrategyLabels[workflow.failureStrategy]}</span>
@@ -402,7 +405,8 @@ function WorkflowList() {
             const workflowId = triggerTarget.id
 
             setTriggerTarget(null)
-            refreshStats(workflowId)
+            if (serverStats) reload()
+            else refreshStats(workflowId)
 
             /* The page no longer navigates on its own. It used to jump to the run and
                raise a dialog on top of it, so the dialog reported an id for a page the

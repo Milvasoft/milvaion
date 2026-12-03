@@ -57,10 +57,14 @@ func NewWorker(options Options) (*Worker, error) {
 
 	w := &Worker{opts: opts, jobs: map[string]*resolvedJob{}, cancels: newCancelRegistry()}
 
-	if opts.transport == transportKafka {
+	switch opts.transport {
+	case transportKafka:
 		k := newKafkaTransport(w)
 		w.broker, w.pub = k, k
-	} else {
+	case transportHTTP:
+		h := newHTTPTransport(w)
+		w.broker, w.pub = h, h
+	default:
 		w.amqp = &amqpPublisher{}
 		w.broker, w.pub = &rabbitTransport{w: w}, w.amqp
 	}
@@ -136,7 +140,7 @@ func (w *Worker) Handle(name string, handler Handler, options ...JobOptions) err
 // Run connects, registers this instance and processes jobs until ctx is cancelled. It then stops
 // taking jobs, lets running ones finish for up to ShutdownTimeout, returns the rest to the queue,
 // tells the API the instance has left and returns nil. It returns an error if the broker (RabbitMQ or
-// Kafka) or Redis cannot be reached within StartupTimeout.
+// Kafka), Redis or, on the HTTP transport, the worker gateway cannot be reached within StartupTimeout.
 func (w *Worker) Run(ctx context.Context) error {
 	if !w.started.CompareAndSwap(false, true) {
 		return errors.New("milvaion: Run can only be called once")
@@ -161,7 +165,7 @@ func (w *Worker) Run(ctx context.Context) error {
 		}
 
 		defer listener.close()
-	} else {
+	} else if w.opts.transport != transportHTTP {
 		w.opts.logger.Warn("Redis is disabled: jobs cannot be cancelled from the dashboard")
 	}
 

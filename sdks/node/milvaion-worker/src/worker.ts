@@ -1,5 +1,6 @@
 import os from 'node:os';
 import { CancellationListener, CancellationRegistry } from './cancellation.ts';
+import { HttpTransport } from './http/http-transport.ts';
 import { KafkaTransport } from './kafka/kafka-transport.ts';
 import { LogBuffer } from './log-buffer.ts';
 import { localIpAddress, ResourceSampler } from './metrics.ts';
@@ -44,7 +45,9 @@ export class MilvaionWorker {
 
     this.transport = this.options.transport === 'kafka'
       ? new KafkaTransport(this.options, hooks)
-      : new RabbitMqTransport(this.options, this.jobs, hooks);
+      : this.options.transport === 'http'
+        ? new HttpTransport(this.options, this.jobs, this.cancellations, hooks)
+        : new RabbitMqTransport(this.options, this.jobs, hooks);
     this.logs = new LogBuffer(batch => this.transport.publishLogs(batch), this.logger);
     this.processor = new JobProcessor({
       options: this.options,
@@ -92,7 +95,7 @@ export class MilvaionWorker {
     return this;
   }
 
-  /** Connects, registers this instance and starts consuming. Rejects if the broker cannot be reached in time. */
+  /** Connects, registers this instance and starts consuming. Rejects if the broker (or the API's worker gateway) cannot be reached in time. */
   async start(): Promise<void> {
     if (this.state !== 'idle')
       throw new Error(`Worker cannot be started from state '${this.state}'.`);
@@ -107,7 +110,8 @@ export class MilvaionWorker {
       if (this.options.redis) {
         this.cancellationListener = new CancellationListener(this.options.redis, this.cancellations, this.logger);
         await withTimeout(this.cancellationListener.start(), this.options.startupTimeoutSeconds * 1000, 'Timed out connecting to Redis.');
-      } else {
+      } else if (this.options.transport !== 'http') {
+        // Over HTTP cancellations come from the worker gateway.
         this.logger.warn('Redis is disabled: jobs cannot be cancelled from the dashboard.');
       }
 

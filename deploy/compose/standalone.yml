@@ -1,8 +1,9 @@
 # Milvaion standalone: PostgreSQL and the API, nothing else. Workers connect to the API over HTTP.
 #
 #   docker compose -f standalone.yml up -d
-#   docker compose -f standalone.yml exec api cat /run/milvaion/root-password
+#   docker compose -f standalone.yml logs api | grep 'setup token'
 #
+# Open the dashboard and enter the token to set the password of rootuser.
 # Every secret is generated on the first start and kept in Docker volumes. No password has a default.
 # Deleting the *secrets* volumes while keeping postgres_data locks the API out of its database.
 
@@ -21,11 +22,9 @@ x-secrets-script: &secrets-script
       fi
     }
     hex='head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n"'
-    short='head -c 12 /dev/urandom | od -An -tx1 | tr -d " \n"'
     key16='head -c 8 /dev/urandom | od -An -tx1 | tr -d " \n"'
     b64='head -c 32 /dev/urandom | base64 | tr -d "\n"'
     generate postgres "$$hex"
-    generate root "$$short"
     generate jwt "$$hex"
     generate apikey "$$hex"
     generate encryption "$$b64"
@@ -37,9 +36,7 @@ x-secrets-script: &secrets-script
       mv -f "$$1.tmp" "$$1"
     }
     value postgres | publish /secrets/postgres/password
-    value root | publish /secrets/api/root-password
     publish /secrets/api/api.env <<EOF
-    MILVAION_ROOT_PASSWORD='$$(value root)'
     ConnectionStrings__DefaultConnectionString='Host=postgres;Port=5432;Database=MilvaionDb;Username=postgres;Password=$$(value postgres);Pooling=true;Maximum Pool Size=80;Command Timeout=30'
     Milvasoft__Identity__Token__SymmetricPublicKey='$$(value jwt)'
     MilvaionConfig__ApiKey__Secret='$$(value apikey)'

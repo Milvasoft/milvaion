@@ -40,6 +40,8 @@ All of them speak the same [worker protocol](https://github.com/Milvasoft/milvai
 The [Command Worker](./27-command-worker.md) runs scripts and programs in any language as Milvaion jobs, with live output, retries, cancellation and timeouts, without an SDK.
 :::
 
+In PostgreSQL-only mode, the Node.js, Python, Go, Java and Rust SDKs connect to the API over HTTP instead; see [Worker Gateway](37-worker-gateway.md#other-languages).
+
 ## How a Job Ends
 
 The rules are the same in every language:

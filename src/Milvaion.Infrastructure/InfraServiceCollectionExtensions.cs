@@ -77,6 +77,7 @@ public static class InfraServiceCollectionExtensions
         services.AddScoped<ILookupService, LookupService>();
         services.AddScoped<IUIService, UIService>();
         services.AddScoped<IDeveloperService, DeveloperService>();
+        services.AddScoped<ISetupService, Services.Setup.SetupService>();
         services.AddScoped<IExportService, ExportService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IExternalIdentityService, ExternalIdentityService>();

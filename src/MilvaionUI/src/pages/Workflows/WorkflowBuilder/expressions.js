@@ -62,8 +62,12 @@ function segmentText(segment) {
   return `['${segment.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}']`
 }
 
-/** What a field is read as inside an expression. `root` is the result, unless it says status or error. */
-export const fieldReference = ({ key, path = [], root = 'result' }) => `steps.${key}.${root}${path.map(segmentText).join('')}`
+/**
+ * What a field is read as inside an expression. `root` is the result, unless it says status or
+ * error; `input` is the input of the run, which belongs to no step.
+ */
+export const fieldReference = ({ key, path = [], root = 'result' }) =>
+  root === 'input' ? `input${path.map(segmentText).join('')}` : `steps.${key}.${root}${path.map(segmentText).join('')}`
 
 export const fieldExpression = (field) => `{{ ${fieldReference(field)} }}`
 
@@ -159,12 +163,60 @@ export function insertIntoJson(text, position, field) {
     else if (text[i] === '"') stringStart = stringStart === -1 ? i + 1 : -1
   }
 
-  if (stringStart === -1) return text.slice(0, position) + JSON.stringify(`{{ ${reference} }}`) + text.slice(position)
+  if (stringStart === -1) {
+    const value = JSON.stringify(`{{ ${reference} }}`)
+    const before = text.slice(0, position).trimEnd().slice(-1)
+    const after = text.slice(position).trimStart()[0]
+
+    // Where a value goes, it is the value.
+    if (before === ':' || before === '[' || (before === ',' && !isKeyPosition(text, position))) return text.slice(0, position) + value + text.slice(position)
+
+    // Where a key goes, or after a value of an object, it becomes a field of its own.
+    if (before === '{' || before === ',' || ((after === '}' || after === ',') && isKeyPosition(text, position))) {
+      const entry = `${JSON.stringify(uniqueFieldName(text, fieldName(field)))}: ${value}`
+      // A key position needs a comma behind the new field when another one follows; after a value, one in front.
+      const atKey = before === '{' || before === ','
+      const followed = after !== undefined && after !== '}'
+
+      return text.slice(0, position) + (atKey ? '' : ', ') + entry + (atKey && followed && after !== ',' ? ', ' : '') + text.slice(position)
+    }
+
+    return text.slice(0, position) + value + text.slice(position)
+  }
 
   const inside = findExpressions(text.slice(stringStart, position)).some(e => e.open)
   const inserted = inside ? reference : `{{ ${reference} }}`
 
   return text.slice(0, position) + JSON.stringify(inserted).slice(1, -1) + text.slice(position)
+}
+
+/** Is a comma at `position` followed by an object key, not an array element? Looks at the nearest open bracket. */
+function isKeyPosition(text, position) {
+  let depth = 0
+  let inString = false
+
+  for (let i = position - 1; i >= 0; i--) {
+    const ch = text[i]
+
+    if (ch === '"' && text[i - 1] !== '\\') inString = !inString
+    if (inString) continue
+    if (ch === '}' || ch === ']') depth++
+    else if (ch === '{' || ch === '[') {
+      if (depth === 0) return ch === '{'
+      depth--
+    }
+  }
+
+  return false
+}
+
+/** A field name that the JSON text does not use yet. */
+function uniqueFieldName(text, name) {
+  let unique = name
+
+  for (let n = 2; text.includes(`${JSON.stringify(unique)}:`) || text.includes(`${JSON.stringify(unique)} :`); n++) unique = `${name}_${n}`
+
+  return unique
 }
 
 /** Every string in a JSON value that holds an expression, with a readable path to it. */

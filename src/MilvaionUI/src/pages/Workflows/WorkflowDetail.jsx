@@ -16,6 +16,9 @@ import { isScheduledForLater } from './runSchedule'
 import TriggerWorkflowModal from '../../components/TriggerWorkflowModal'
 import { triggerResultModal } from '../../components/TriggerResult'
 import CollapsibleSection from '../../components/CollapsibleSection'
+import WorkflowTriggers from './WorkflowTriggers'
+import WorkflowDiffView from './WorkflowDiffView'
+import { getApiErrorMessage } from '../../utils/errorUtils'
 import './WorkflowDetail.css'
 import { SkeletonDetail } from '../../components/Skeleton'
 
@@ -122,6 +125,35 @@ function WorkflowDetail() {
 
   const handleTrigger = () => setShowTriggerModal(true)
 
+  // What an earlier version has that the published one does not.
+  const compareVersion = async (version) => {
+    try {
+      const diff = (await workflowService.diff(id, String(version), 'published')).data
+      await showModal({ title: `Version ${version} → version ${workflow.version}`, message: <WorkflowDiffView diff={diff} />, type: 'info', className: 'wfd-diff-modal' })
+    } catch (err) {
+      await showError(getApiErrorMessage(err, 'The versions could not be compared.'))
+    }
+  }
+
+  const restoreVersion = async (version) => {
+    const confirmed = await showConfirm(
+      `The steps, connections, input schema and notes of version ${version} are copied into the draft${workflow.draft ? ', replacing it' : ''}. New runs keep version ${workflow.version} until the draft is published.`,
+      'Restore to the Draft',
+      'Restore',
+      'Cancel'
+    )
+
+    if (!confirmed) return
+
+    try {
+      await workflowService.restore(id, version)
+      setShowVersionHistory(false)
+      navigate(`/workflows/${id}/builder`)
+    } catch (err) {
+      await showError(getApiErrorMessage(err, 'The version could not be restored.'))
+    }
+  }
+
   const handleDelete = async () => {
     const confirmed = await showConfirm(
       `Are you sure you want to delete workflow "${workflow?.name}"? This action cannot be undone.`,
@@ -177,6 +209,9 @@ function WorkflowDetail() {
               >
                 v{workflow.version}
               </button>
+              {workflow.draft && (
+                <Link to={`/workflows/${id}/builder`} className="wfd-draft-badge" title="There is an unpublished draft. New runs use the published version.">Draft</Link>
+              )}
             </h1>
           </div>
         </div>
@@ -240,6 +275,26 @@ function WorkflowDetail() {
             <span>{workflow.steps?.length || 0}</span>
           </div>
           <div className="info-card">
+            <label>Time Zone</label>
+            <span>{workflow.timeZoneId || 'UTC'}</span>
+          </div>
+          <div className="info-card">
+            <label>Overlap</label>
+            <span title="What happens to a run that is due while as many runs as allowed are active">
+              {[`Allow`, `Skip above ${workflow.maxConcurrentRuns ?? 1} active`, `Queue above ${workflow.maxConcurrentRuns ?? 1} active`][workflow.overlapPolicy] ?? 'Allow'}
+            </span>
+          </div>
+          <div className="info-card">
+            <label>Deadline</label>
+            <span>{workflow.deadlineSeconds ? `${workflow.deadlineSeconds}s` : 'None'}</span>
+          </div>
+          {workflow.scheduleInput != null && (
+            <div className="info-card">
+              <label>Schedule Input</label>
+              <code title={JSON.stringify(workflow.scheduleInput, null, 2)}>{JSON.stringify(workflow.scheduleInput)}</code>
+            </div>
+          )}
+          <div className="info-card">
             <label>Schedule</label>
             <span>
               {workflow.cronExpression ? (
@@ -260,6 +315,16 @@ function WorkflowDetail() {
         title="Workflow DAG"
       >
         <WorkflowCanvas steps={workflow.steps || []} edges={workflow.edges || []} notes={workflow.notes} />
+      </CollapsibleSection>
+
+      {/* Webhook triggers */}
+      <CollapsibleSection
+        className="workflow-triggers-section"
+        storageKey="milvaion.workflowDetail.triggersOpen"
+        icon="webhook"
+        title="Webhook Triggers"
+      >
+        <WorkflowTriggers workflowId={id} showConfirm={showConfirm} showError={showError} />
       </CollapsibleSection>
 
       {/* Steps */}
@@ -517,6 +582,14 @@ function WorkflowDetail() {
                               </span>
                             </div>
                             <div className="version-header-right">
+                              <div className="version-actions" onClick={e => e.stopPropagation()}>
+                                <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => compareVersion(version.version)} title="What differs from the published version">
+                                  <Icon name="difference" size={14} /> Compare
+                                </button>
+                                <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => restoreVersion(version.version)} title="Copy this version into the draft">
+                                  <Icon name="restore" size={14} /> Restore
+                                </button>
+                              </div>
                               <span className="version-date">{formatDate(version.creationDate)}</span>
                               <Icon name={isExpanded ? 'expand_less' : 'expand_more'} size={24} />
                             </div>

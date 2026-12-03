@@ -6,6 +6,7 @@ import signalRService from '../../services/signalRService'
 import Icon from '../../components/Icon'
 import Modal from '../../components/Modal'
 import RescheduleRunModal from './RescheduleRunModal'
+import RerunDialog from './RerunDialog'
 import { isScheduledForLater } from './runSchedule'
 import RunTimeline from './RunTimeline'
 import WorkflowCanvas from './WorkflowCanvas'
@@ -46,6 +47,8 @@ function WorkflowRunDetail() {
   const [signalRActive, setSignalRActive] = useState(false)
   const [copiedId, setCopiedId] = useState(false)
   const [rescheduling, setRescheduling] = useState(false)
+  // `{ fromStep }` while the dialog is open; fromStep null reruns the whole run.
+  const [rerun, setRerun] = useState(null)
 
   // DAG'da seçili adım ve o adımın logları. Bir adım patladığında logu görmek için
   // ayrı bir sayfaya gitmek gerekiyordu; asıl aranan şey oysa bu gereksiz bir sıçrama.
@@ -322,6 +325,11 @@ function WorkflowRunDetail() {
               <Icon name="cancel" size={18} /> Cancel Run
             </button>
           )}
+          {FINAL_RUN_STATUS.has(run.status) && (
+            <button className="dtl-btn dtl-btn--secondary" onClick={() => setRerun({ fromStep: null })}>
+              <Icon name="replay" size={18} /> Run Again
+            </button>
+          )}
           <button className="dtl-btn dtl-btn--secondary" onClick={() => loadRun(false)}>
             <Icon name="refresh" size={18} /> Refresh
           </button>
@@ -378,6 +386,18 @@ function WorkflowRunDetail() {
           <label>Version</label>
           <span>v{run.workflowVersion}</span>
         </div>
+        {run.rerunOfRunId && (
+          <div className="wfr-info-card">
+            <label>Rerun of</label>
+            <Link to={`/workflows/${id}/runs/${run.rerunOfRunId}`}><code>{run.rerunOfRunId.substring(0, 8)}…</code></Link>
+          </div>
+        )}
+        {run.input != null && (
+          <div className="wfr-info-card wfr-info-input">
+            <label>Input</label>
+            <code title={JSON.stringify(run.input, null, 2)}>{JSON.stringify(run.input)}</code>
+          </div>
+        )}
         {run.error && (
           <div className="wfr-info-card wfr-info-error">
             <label>Error</label>
@@ -441,7 +461,17 @@ function WorkflowRunDetail() {
 
               {selectedStep && (
                 <div className="wfr-step-inspector-actions">
-                  {selectedRun?.occurrenceId && (
+                  {FINAL_RUN_STATUS.has(run.status) && (
+                    <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => setRerun({ fromStep: selectedStep })} title="Run again, starting at this step">
+                      <Icon name="replay" size={14} /> Run again from here
+                    </button>
+                  )}
+                  {selectedRun?.reusedFromOccurrenceId && (
+                    <Link to={`/occurrences/${selectedRun.reusedFromOccurrenceId}`} className="dtl-btn dtl-btn--secondary dtl-btn--sm" title="This step was not run again; its result is that of an earlier run">
+                      <Icon name="history" size={14} /> Kept result
+                    </Link>
+                  )}
+                  {selectedRun?.occurrenceId && !selectedRun?.reusedFromOccurrenceId && (
                     <Link
                       to={`/occurrences/${selectedRun.occurrenceId}`}
                       className="dtl-btn dtl-btn--secondary dtl-btn--sm"
@@ -604,6 +634,18 @@ function WorkflowRunDetail() {
           </table>
         </div>
       </CollapsibleSection>
+
+      {rerun && (
+        <RerunDialog
+          run={run}
+          fromStep={rerun.fromStep}
+          onClose={() => setRerun(null)}
+          onDone={newRunId => {
+            setRerun(null)
+            if (newRunId) navigate(`/workflows/${id}/runs/${newRunId}`)
+          }}
+        />
+      )}
 
       {rescheduling && (
         <RescheduleRunModal

@@ -6,7 +6,7 @@ Run [Milvaion](https://github.com/Milvasoft/milvaion) jobs in Node.js. A Node wo
 npm install @milvasoft/milvaion-worker
 ```
 
-It requires Node.js 20 or later, and connects to the same message broker and Redis instance as your Milvaion API. The broker is RabbitMQ by default, or Apache Kafka (see [Kafka](#kafka)).
+It requires Node.js 20 or later, and connects to the same message broker and Redis instance as your Milvaion API. The broker is RabbitMQ by default, or Apache Kafka (see [Kafka](#kafka)). A PostgreSQL-only deployment needs neither: the worker talks to the API over HTTP (see [HTTP (PostgreSQL-only mode)](#http-postgresql-only-mode)).
 
 ## Quick start
 
@@ -123,10 +123,11 @@ Only the error the handler throws counts: a `RetryAfterError` wrapped as the `ca
 | Option | Default | Description |
 |---|---|---|
 | `workerId` | required | Identifies the worker application. Use the same value on every replica. |
-| `transport` | `rabbitmq` | `rabbitmq` or `kafka`. Must be the same as the API's. |
+| `transport` | `rabbitmq` | `rabbitmq`, `kafka` or `http`. Must match the API's transport (`http` for `Postgres`). |
 | `rabbitmq.url`, or `host`, `port`, `username`, `password` and `vhost` | `amqp://guest:guest@localhost:5672/` | |
 | `rabbitmq.queueType` | `classic` | Must match the API's `MilvaionConfig:RabbitMQ:QueueType` |
 | `kafka` | see [Kafka](#kafka) | Used when `transport` is `kafka` |
+| `http` | see [HTTP](#http-postgresql-only-mode) | Used when `transport` is `http` |
 | `redis` | `localhost:6379` | `{ url }` or `{ host, port, password, db }`. Pass `false` to disable cancellation. |
 | `redis.keyPrefix` | `Milvaion:JobScheduler:` | Must match the API's `MilvaionConfig:Redis:KeyPrefix` |
 | `maxParallelJobs` | CPU count × 2 | Capacity reported for this instance |
@@ -148,8 +149,9 @@ For containers, `workerOptionsFromEnv(overrides?)` reads the following variables
 - `MILVAION_MAX_PARALLEL_JOBS`
 - `MILVAION_EXECUTION_TIMEOUT_SECONDS`
 - `MILVAION_HEARTBEAT_INTERVAL_SECONDS`
-- `MILVAION_TRANSPORT` (`rabbitmq` or `kafka`)
+- `MILVAION_TRANSPORT` (`rabbitmq`, `kafka` or `http`)
 - The Kafka variables listed under [Kafka](#kafka)
+- The HTTP variables listed under [HTTP](#http-postgresql-only-mode)
 
 ## Reliability
 
@@ -201,6 +203,44 @@ How it differs from RabbitMQ:
 
 The full design and wire contract is in [KAFKA-TRANSPORT.md](https://github.com/Milvasoft/milvaion/blob/master/docs/githubdocs/KAFKA-TRANSPORT.md).
 
+## HTTP (PostgreSQL-only mode)
+
+When the API runs with `MilvaionConfig:Transport:Type` set to `Postgres`, workers connect to its worker gateway over HTTP instead of to a broker. The worker needs the API's address and an API key with the `WorkerGateway.Connect` permission. It uses no RabbitMQ, Kafka or Redis, and does not connect to them.
+
+```ts
+const worker = new MilvaionWorker({
+  workerId: 'mail-worker',
+  transport: 'http',
+  http: {
+    baseUrl: 'https://milvaion.example.com',
+    apiKey: process.env.MILVAION_API_KEY!,
+  },
+});
+```
+
+Jobs are written the same way as on the brokers, and the outcomes are the same.
+
+| Option | Default | Description |
+|---|---|---|
+| `http.baseUrl` | required | Address of the API, with its base path if it has one |
+| `http.apiKey` | required | API key, sent in the `X-ApiKey` header. Keep it out of committed files. |
+| `http.requestTimeoutSeconds` | 30 | Timeout of a request, on top of the time a long poll waits |
+| `http.leaseWaitSeconds` | 20 | How long a request for jobs waits for one, at most 30 |
+
+`workerOptionsFromEnv` reads `MILVAION_BASE_URL`, `MILVAION_API_KEY`, `MILVAION_HTTP_REQUEST_TIMEOUT_SECONDS` and `MILVAION_HTTP_LEASE_WAIT_SECONDS`; set `MILVAION_TRANSPORT=http` or pass `{ transport: 'http' }`.
+
+How it differs from the brokers:
+
+- **Registration.** The worker registers on every start, then sends its heartbeat, status updates and logs to the gateway.
+- **Leasing.** Jobs are fetched with long polls, only for the instance's free slots. Job types at their own `maxParallelJobs` are left out of the request.
+- **Leases.** A leased job is renewed every third of the lease time while it runs. If the worker dies, the lease expires and the API delivers the job again with `redelivered` set. If a lease is lost anyway (`409`), the worker logs it and goes on; the job runs again.
+- **Retries.** A failed attempt is handed back to the API with its backoff delay, so it holds no slot of the worker while it waits.
+- **Cancellation.** Cancellations come from the gateway with long polls, so no Redis is needed.
+- **Errors.** Failed requests are retried with a delay; they do not stop the worker. `start()` fails if the gateway cannot be reached within `startupTimeoutSeconds` or refuses the key.
+- **Shutdown.** `stop()` stops leasing, waits for running jobs and gives the interrupted ones back to the API.
+
+Serve the API over HTTPS: the key travels with every request. The worker does not follow redirects, so the key is not sent anywhere else.
+
 ## How it works
 
 The SDK implements the language-neutral [worker protocol](https://github.com/Milvasoft/milvaion/blob/master/docs/githubdocs/WORKER-PROTOCOL.md): the RabbitMQ queues and message formats the .NET SDK uses. Workers in other languages can be written against the same document. On Kafka it follows [KAFKA-TRANSPORT.md](https://github.com/Milvasoft/milvaion/blob/master/docs/githubdocs/KAFKA-TRANSPORT.md).
@@ -213,4 +253,5 @@ npm test          # unit tests, Node 22.6+ (runs TypeScript directly)
 MILVAION_KAFKA_BROKERS=localhost:9092 npm test   # also runs the Kafka integration tests
 npm run build     # emits dist/
 node --experimental-strip-types examples/basic-worker.ts
+MILVAION_BASE_URL=http://localhost:5000 MILVAION_API_KEY=... MILVAION_WORKER_ID=node-http-worker node --experimental-strip-types examples/http-worker.ts
 ```

@@ -574,8 +574,8 @@ final class JobProcessor implements AutoCloseable {
 
     static String headerString(Object value) {
         if (value instanceof byte[] bytes) return new String(bytes, StandardCharsets.UTF_8);
-        if (value instanceof LongString text) return text.toString();
         if (value instanceof CharSequence text) return text.toString();
+        if (value instanceof LongString text) return text.toString();
 
         return null;
     }

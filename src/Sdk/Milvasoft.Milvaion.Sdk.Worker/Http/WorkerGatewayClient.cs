@@ -31,6 +31,7 @@ public sealed class WorkerGatewayClient : IDisposable
     private readonly WorkerOptions _options;
     private readonly IMilvaLogger _logger;
     private readonly TimeSpan _requestTimeout;
+    private readonly TaskCompletionSource _registered = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WorkerGatewayClient"/> class.
@@ -69,9 +70,15 @@ public sealed class WorkerGatewayClient : IDisposable
     }
 
     /// <summary>
+    /// Completes once this instance has registered. The gateway refuses leases and cancellation requests of a worker its
+    /// key has not registered.
+    /// </summary>
+    public Task WaitUntilRegisteredAsync(CancellationToken cancellationToken) => _registered.Task.WaitAsync(cancellationToken);
+
+    /// <summary>
     /// Sends a worker message that a broker would carry in <paramref name="queue"/>.
     /// </summary>
-    public Task PublishAsync(string queue, ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
+    public async Task PublishAsync(string queue, ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
     {
         var path = queue switch
         {
@@ -83,7 +90,10 @@ public sealed class WorkerGatewayClient : IDisposable
         };
 
         // A late heartbeat is worthless, the next one replaces it.
-        return PostWithRetryAsync(path, body, queue == WorkerConstant.Queues.WorkerHeartbeat ? 1 : _attempts, cancellationToken);
+        await PostWithRetryAsync(path, body, queue == WorkerConstant.Queues.WorkerHeartbeat ? 1 : _attempts, cancellationToken);
+
+        if (queue == WorkerConstant.Queues.WorkerRegistration)
+            _registered.TrySetResult();
     }
 
     /// <summary>

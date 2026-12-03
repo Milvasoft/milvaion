@@ -92,6 +92,24 @@ func (r *cancelRegistry) cancel(occurrenceID, reason string) bool {
 	return ok
 }
 
+// ids returns up to limit occurrence ids of the running jobs.
+func (r *cancelRegistry) ids(limit int) []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	list := make([]string, 0, min(limit, len(r.running)))
+
+	for id := range r.running {
+		if len(list) >= limit {
+			break
+		}
+
+		list = append(list, id)
+	}
+
+	return list
+}
+
 func (r *cancelRegistry) abortAll(cause error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

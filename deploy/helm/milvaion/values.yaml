@@ -85,7 +85,8 @@ api:
     periodSeconds: 20
     timeoutSeconds: 5
     failureThreshold: 3
-  # -- The readiness endpoint checks PostgreSQL, Redis and RabbitMQ and returns 503 while any is unhealthy.
+  # -- The readiness endpoint checks PostgreSQL and the Redis and RabbitMQ the API uses, and returns 503 while any
+  # is unhealthy.
   readinessProbe:
     enabled: true
     path: /api/v1/healthcheck/ready
@@ -93,7 +94,8 @@ api:
     timeoutSeconds: 10
     failureThreshold: 3
 
-  # -- An init container that waits for PostgreSQL, RabbitMQ and Redis to accept connections before the API starts.
+  # -- An init container that waits for PostgreSQL and the broker and Redis the API uses to accept connections
+  # before the API starts.
   waitForDependencies:
     enabled: true
     timeoutSeconds: 300
@@ -213,9 +215,23 @@ externalDatabase:
   # -- Npgsql settings appended to the connection string.
   connectionParameters: "Pooling=true;Minimum Pool Size=20;Maximum Pool Size=100;Connection Lifetime=900;Connection Idle Lifetime=180;Command Timeout=30"
 
-# -- Message broker: rabbitmq (default) or kafka. The API and every worker of the release use the same one. With
-# kafka, the RabbitMQ settings below are ignored and RabbitMQ is not needed; see the kafka section.
+# -- Message transport: rabbitmq (default), kafka or postgres. The API and every worker of the release use the same
+# one. With kafka the RabbitMQ settings below are ignored; see the kafka section. With postgres the queue is a table of
+# the application database and the built-in workers connect to the API over HTTP; see workerGateway.
 transport: rabbitmq
+
+# -- Where API pods share locks, the schedule, counters and the worker registry: redis (default) or postgres. With
+# postgres and transport postgres, Redis is not needed at all. Workers on rabbitmq or kafka still need Redis, and a
+# running job of theirs cannot be cancelled with postgres here.
+coordination: redis
+
+# Used when transport is postgres: the built-in workers connect to the API's worker gateway with an API key.
+workerGateway:
+  # -- API key with the WorkerGateway.Connect permission. Create it in the dashboard after the first sign-in, then
+  # enable the workers. Stored in the chart's Secret; prefer existingSecret.
+  apiKey: ""
+  existingSecret: ""
+  existingSecretKey: worker-gateway-api-key
 
 # -- Kafka connection and topics, used when transport is kafka. The chart does not install Kafka: point it at your
 # own cluster (Strimzi, a managed service, ...).

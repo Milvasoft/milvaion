@@ -6,7 +6,7 @@ Run [Milvaion](https://github.com/Milvasoft/milvaion) jobs in Go. A Go worker sh
 go get github.com/Milvasoft/milvaion/sdks/go/milvaion
 ```
 
-It requires Go 1.24 or later, and connects to the same broker (RabbitMQ, or [Kafka](#kafka)) and Redis instances as your Milvaion API.
+It requires Go 1.24 or later, and connects to the same broker (RabbitMQ, or [Kafka](#kafka)) and Redis instances as your Milvaion API. Against an API in PostgreSQL-only mode it connects to the API itself over [HTTP](#http-postgresql-only-mode), with no broker and no Redis.
 
 ## Quick start
 
@@ -145,8 +145,9 @@ The worker does not retry the job and does not send it to the dead letter queue.
 | Field | Default | Description |
 |---|---|---|
 | `WorkerID` | required | Identifies the worker application. Use the same value on every replica. |
-| `Transport` | `rabbitmq` | `rabbitmq` or `kafka`. Must match the API. |
+| `Transport` | `rabbitmq` | `rabbitmq`, `kafka` or `http`. Must match the API. |
 | `Kafka` | see [Kafka](#kafka) | Kafka settings, used when `Transport` is `kafka` |
+| `HTTP` | see [HTTP](#http-postgresql-only-mode) | Worker gateway settings, used when `Transport` is `http` |
 | `RabbitMQURL` | `amqp://guest:guest@localhost:5672/` | |
 | `QueueType` | `classic` | Must match the API's `MilvaionConfig:RabbitMQ:QueueType` |
 | `RedisURL`, `DisableRedis` | `redis://localhost:6379` | Redis only carries cancellation requests |
@@ -170,7 +171,7 @@ For containers, `milvaion.OptionsFromEnv(base)` reads the following variables:
 - `MILVAION_MAX_PARALLEL_JOBS`
 - `MILVAION_EXECUTION_TIMEOUT_SECONDS`
 - `MILVAION_HEARTBEAT_INTERVAL_SECONDS`
-- `MILVAION_TRANSPORT` and the Kafka variables listed under [Kafka](#kafka)
+- `MILVAION_TRANSPORT`, the Kafka variables listed under [Kafka](#kafka) and the HTTP variables listed under [HTTP](#http-postgresql-only-mode)
 
 ## Kafka
 
@@ -217,6 +218,47 @@ How it works on Kafka:
 - **Priority** is best effort: records of a partition are read in the order the API wrote them.
 
 The full wire contract is in [KAFKA-TRANSPORT.md](https://github.com/Milvasoft/milvaion/blob/master/docs/githubdocs/KAFKA-TRANSPORT.md).
+
+## HTTP (PostgreSQL-only mode)
+
+When the API runs with `MilvaionConfig:Transport:Type` set to `Postgres`, workers do not connect to RabbitMQ, Kafka or Redis. They talk to the API's worker gateway over HTTP with an API key that has the `WorkerGateway.Connect` permission. Serve the API over HTTPS.
+
+```go
+worker, err := milvaion.NewWorker(milvaion.Options{
+	WorkerID:  "mail-worker",
+	Transport: "http",
+	HTTP: milvaion.HTTPOptions{
+		BaseURL: "https://milvaion.example.com",
+		APIKey:  os.Getenv("MILVAION_API_KEY"),
+	},
+})
+```
+
+Handlers do not change. Jobs, outcomes, retries, logs and cancellation behave as on RabbitMQ. `RabbitMQURL`, `QueueType` and the Redis settings are ignored.
+
+| `HTTPOptions` field | Default | Description |
+|---|---|---|
+| `BaseURL` | required | Address of the API, with its base path if it has one |
+| `APIKey` | required | Sent in the `X-ApiKey` header. Keep it out of committed files. |
+| `RequestTimeout` | 30s | Timeout of a request, on top of the time a long poll waits |
+| `LeaseWait` | 20s | How long a request for jobs waits for one, at most 30s. Negative does not wait. |
+
+`OptionsFromEnv` reads them from `MILVAION_TRANSPORT` (`http`), `MILVAION_BASE_URL`, `MILVAION_API_KEY`, `MILVAION_HTTP_REQUEST_TIMEOUT_SECONDS` and `MILVAION_HTTP_LEASE_WAIT_SECONDS` (`0` does not wait).
+
+How it works over HTTP:
+
+- **Registration and heartbeats.** The worker registers on every start and sends its heartbeat every `HeartbeatInterval`. If heartbeats fail and then get through again, it registers again.
+- **Leasing.** The worker asks for jobs with long polls, only as many as it has free slots (`MaxParallelJobs`), and leaves out job types at their own `MaxParallelJobs`. While a job runs, its lease is renewed every third of the lease time. A worker that dies stops renewing and the API delivers its jobs again.
+- **Outcomes.** A finished job is acknowledged. A failed job with retries left is handed back with the delay `base × 2^n`, and the API waits it out, so it holds no slot of the worker. A job that fails for good, or with a `PermanentError`, goes to the failed occurrences. A `409` answer means the lease is not held any more: the worker logs it and goes on, and the API delivers the job again.
+- **Cancellation.** The worker asks the API for cancelled jobs with long polls.
+- **Errors.** A request that fails is retried after a delay; it does not stop the worker. At startup, `Run` returns an error if it cannot register within `StartupTimeout`.
+- **Shutdown.** The worker stops leasing, waits up to `ShutdownTimeout` for running jobs and gives the rest back to the API.
+
+The endpoints are described in [Worker Gateway](https://github.com/Milvasoft/milvaion/blob/master/docs/portaldocs/37-worker-gateway.md). `examples/http` is a runnable worker:
+
+```bash
+MILVAION_BASE_URL=http://localhost:5000 MILVAION_API_KEY=<key> MILVAION_WORKER_ID=go-http-worker go run ./examples/http
+```
 
 ## Reliability
 

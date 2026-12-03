@@ -17,6 +17,7 @@ from aio_pika.abc import AbstractChannel, AbstractIncomingMessage, AbstractQueue
 
 from .cancellation import CancellationListener
 from .errors import AbortReason
+from .gateway import TRANSPORT_HTTP
 from .kafka import TRANSPORT_KAFKA
 from .log_buffer import LogBuffer
 from .metrics import ResourceSampler, local_ip_address
@@ -51,6 +52,8 @@ class Worker:
         self._publisher: Publisher = self._amqp
         self._kafka: Any = None
         """The KafkaTransport when ``transport`` is "kafka"; it is the publisher too."""
+        self._http: Any = None
+        """The HttpTransport when ``transport`` is "http"; it is the publisher too."""
         self._connection: AbstractRobustConnection | None = None
         self._consumers: list[tuple[AbstractQueue, str]] = []
         self._listener: CancellationListener | None = None
@@ -125,8 +128,8 @@ class Worker:
             await self.stop()
 
     async def start(self) -> None:
-        """Connects, registers this instance and starts consuming. Raises if the broker or Redis
-        cannot be reached within ``startup_timeout``."""
+        """Connects, registers this instance and starts consuming. Raises if the broker, Redis or
+        (on the "http" transport) the API cannot be reached within ``startup_timeout``."""
         if self._state != "idle":
             raise RuntimeError(f"Worker cannot be started from state {self._state!r}.")
 
@@ -139,6 +142,12 @@ class Worker:
             self._kafka = KafkaTransport(self)
             self._publisher = self._kafka
 
+        if self.options.transport == TRANSPORT_HTTP and self._http is None:
+            from .http_transport import HttpTransport
+
+            self._http = HttpTransport(self)
+            self._publisher = self._http
+
         self._state = "starting"
         self.logger.info("Starting worker %s (instance %s) with %d job type(s) on %s.", self.worker_id, self.instance_id, len(self._jobs),
                          self.options.transport)
@@ -148,7 +157,9 @@ class Worker:
         self._processor.on_count_changed = self._send_immediate_heartbeat
 
         try:
-            if self.options.redis_url:
+            if self._http is not None:
+                self.logger.info("Cancellations are received from the worker gateway; Redis is not used.")
+            elif self.options.redis_url:
                 self._listener = CancellationListener(self.options.redis_url, self.options.cancellation_channel, self._cancellations, self.logger)
                 await asyncio.wait_for(self._listener.start(), self.options.startup_timeout)
             else:
@@ -156,6 +167,8 @@ class Worker:
 
             if self._kafka is not None:
                 await self._kafka.start()
+            elif self._http is not None:
+                await self._http.start()
             else:
                 await self._connect()
         except BaseException:
@@ -375,6 +388,9 @@ class Worker:
         if self._kafka is not None:
             await self._kafka.stop_consuming()
 
+        if self._http is not None:
+            await self._http.stop_consuming()
+
         for queue, tag in self._consumers:
             with contextlib.suppress(Exception):
                 await queue.cancel(tag)
@@ -391,6 +407,10 @@ class Worker:
         if self._kafka is not None:
             # Interrupted jobs were written back to their topic; commit and leave the group.
             await self._kafka.drained()
+
+        if self._http is not None:
+            # Interrupted jobs were given back to the API; stop renewing and asking for cancellations.
+            await self._http.drained()
 
         if self._heartbeat_task is not None:
             self._heartbeat_task.cancel()
@@ -423,6 +443,9 @@ class Worker:
 
         if self._kafka is not None:
             await self._kafka.close()
+
+        if self._http is not None:
+            await self._http.close()
 
         if self._connection is not None:
             with contextlib.suppress(Exception):

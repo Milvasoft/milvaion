@@ -1,5 +1,5 @@
 import api from './api'
-import { clearOidcSession, isOidcSession, refreshOidcSession, revokeOidcRefreshToken } from './oidcClient'
+import { clearOidcSession, endOidcSession, isOidcSession, refreshOidcSession, revokeOidcRefreshToken } from './oidcClient'
 
 const TOKEN_KEY = 'accessToken'
 const REFRESH_TOKEN_KEY = 'refreshToken'
@@ -122,7 +122,10 @@ class AuthService {
     clearOidcSession()
   }
 
+  /** Resolves to true when the browser is on its way to the identity provider, which then returns to the login page. */
   async logout() {
+    const viaProvider = this.isOidcSession()
+
     try {
       const user = this.getCurrentUser()
       // A provider session has no local one to end.
@@ -134,13 +137,16 @@ class AuthService {
       }
     } catch (error) {
       console.error('Logout API error:', error)
-    } finally {
-      if (this.isOidcSession()) {
-        await revokeOidcRefreshToken()
-      }
-
-      this.clearAuth()
     }
+
+    if (!viaProvider) {
+      this.clearAuth()
+      return false
+    }
+
+    await revokeOidcRefreshToken()
+
+    return endOidcSession(() => this.clearAuth())
   }
 
   setTokens(accessToken, refreshToken) {

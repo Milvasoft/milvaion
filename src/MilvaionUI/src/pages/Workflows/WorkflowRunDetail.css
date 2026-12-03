@@ -585,3 +585,62 @@ button.wfr-timeline-row:hover,
 .wfr-log-line--error       .wfr-log-level { color: #ef4444; }
 .wfr-log-line--error       .wfr-log-message { color: #ef4444; }
 .wfr-log-line--debug       .wfr-log-level { color: var(--text-secondary); }
+
+.wfr-info-input code {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+}
+
+.wfr-rerun {
+  width: min(520px, 100%);
+  text-align: left;
+}
+
+.wfr-rerun-text {
+  margin: 0 0 0.75rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.wfr-rerun-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.wfr-rerun-choice legend {
+  padding: 0 0.3rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.wfr-rerun-choice label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wfr-rerun-choice input {
+  width: auto;
+}
+
+.wfr-rerun-label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.wfr-rerun-error {
+  margin: 0.6rem 0 0;
+  color: var(--error-color, #dc2626);
+}

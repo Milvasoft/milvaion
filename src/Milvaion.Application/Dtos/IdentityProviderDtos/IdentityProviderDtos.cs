@@ -108,6 +108,7 @@ public class OidcProviderSettingsDto
     /// <summary>Write-only. Empty keeps the stored value.</summary>
     public string ClientSecret { get; set; }
     public bool RequireHttpsMetadata { get; set; } = true;
+    public bool EndProviderSession { get; set; } = true;
     public string NameClaim { get; set; }
     public string SubjectClaim { get; set; }
     public string RolesClaim { get; set; }
@@ -122,6 +123,7 @@ public class OidcProviderSettingsDto
         Audience = options.Audience,
         ClientId = options.ClientId,
         RequireHttpsMetadata = options.RequireHttpsMetadata,
+        EndProviderSession = options.EndProviderSession,
         NameClaim = options.NameClaim,
         SubjectClaim = options.SubjectClaim,
         RolesClaim = options.RolesClaim,
@@ -142,6 +144,7 @@ public class OidcProviderSettingsDto
             ClientId = ClientId?.Trim(),
             ClientSecret = string.IsNullOrEmpty(ClientSecret) ? storedSecret : ClientSecret,
             RequireHttpsMetadata = RequireHttpsMetadata,
+            EndProviderSession = EndProviderSession,
             NameClaim = string.IsNullOrWhiteSpace(NameClaim) ? defaults.NameClaim : NameClaim.Trim(),
             SubjectClaim = string.IsNullOrWhiteSpace(SubjectClaim) ? defaults.SubjectClaim : SubjectClaim.Trim(),
             RolesClaim = string.IsNullOrWhiteSpace(RolesClaim) ? defaults.RolesClaim : RolesClaim.Trim(),

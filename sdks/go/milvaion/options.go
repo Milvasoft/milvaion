@@ -20,10 +20,13 @@ type Options struct {
 	WorkerID string
 
 	// Transport is the message broker: "rabbitmq" (default) or "kafka". The API and every worker of a
-	// deployment must use the same one.
+	// deployment must use the same one. "http" connects to the API's worker gateway instead of a
+	// broker, for an API in PostgreSQL-only mode; it needs neither a broker nor Redis.
 	Transport string
 	// Kafka configures the Kafka transport. Only used when Transport is "kafka".
 	Kafka KafkaOptions
+	// HTTP configures the HTTP transport. Only used when Transport is "http".
+	HTTP HTTPOptions
 
 	// RabbitMQURL, e.g. "amqp://guest:guest@localhost:5672/". Default: guest on localhost.
 	RabbitMQURL string
@@ -86,6 +89,7 @@ const NoRetries = -1
 type resolvedOptions struct {
 	transport            string
 	kafka                resolvedKafka
+	http                 resolvedHTTP
 	workerID             string
 	instanceID           string
 	rabbitURL            string
@@ -182,9 +186,22 @@ func resolveOptions(o Options) (resolvedOptions, error) {
 	switch transport {
 	case "", transportRabbitMQ:
 		transport = transportRabbitMQ
-	case transportKafka:
+	case transportKafka, transportHTTP:
 	default:
-		return resolvedOptions{}, fmt.Errorf("milvaion: Transport must be \"rabbitmq\" or \"kafka\", got %q", o.Transport)
+		return resolvedOptions{}, fmt.Errorf("milvaion: Transport must be \"rabbitmq\", \"kafka\" or \"http\", got %q", o.Transport)
+	}
+
+	var gateway resolvedHTTP
+
+	if transport == transportHTTP {
+		var err error
+
+		if gateway, err = resolveHTTP(o.HTTP); err != nil {
+			return resolvedOptions{}, err
+		}
+
+		// Cancellations come from the gateway.
+		redisURL = ""
 	}
 
 	var kafka resolvedKafka
@@ -200,6 +217,7 @@ func resolveOptions(o Options) (resolvedOptions, error) {
 	return resolvedOptions{
 		transport:            transport,
 		kafka:                kafka,
+		http:                 gateway,
 		workerID:             workerID,
 		instanceID:           instanceID,
 		rabbitURL:            rabbitURL,
@@ -277,7 +295,9 @@ func resolveJob(name string, handler Handler, o JobOptions, w resolvedOptions) (
 // OptionsFromEnv reads options from MILVAION_WORKER_ID, MILVAION_RABBITMQ_URL,
 // MILVAION_RABBITMQ_QUEUE_TYPE, MILVAION_REDIS_URL ("false" disables Redis), MILVAION_REDIS_KEY_PREFIX,
 // MILVAION_MAX_PARALLEL_JOBS, MILVAION_EXECUTION_TIMEOUT_SECONDS and MILVAION_HEARTBEAT_INTERVAL_SECONDS,
-// and the transport from MILVAION_TRANSPORT and the MILVAION_KAFKA_* variables (see KafkaOptions).
+// and the transport from MILVAION_TRANSPORT, the MILVAION_KAFKA_* variables (see KafkaOptions) and
+// MILVAION_BASE_URL, MILVAION_API_KEY, MILVAION_HTTP_REQUEST_TIMEOUT_SECONDS and
+// MILVAION_HTTP_LEASE_WAIT_SECONDS (see HTTPOptions).
 // Non-zero fields of base win over the environment.
 func OptionsFromEnv(base Options) (Options, error) {
 	env := func(key string) string { return strings.TrimSpace(os.Getenv(key)) }
@@ -300,6 +320,7 @@ func OptionsFromEnv(base Options) (Options, error) {
 	}
 
 	kafkaEnv(&o.Kafka, env)
+	httpEnv(&o.HTTP, env)
 
 	if redis := env("MILVAION_REDIS_URL"); strings.EqualFold(redis, "false") {
 		o.DisableRedis = true
@@ -323,6 +344,8 @@ func OptionsFromEnv(base Options) (Options, error) {
 		{"MILVAION_KAFKA_NUM_PARTITIONS", func(v int) { o.Kafka.NumPartitions = v }, o.Kafka.NumPartitions != 0},
 		{"MILVAION_KAFKA_REPLICATION_FACTOR", func(v int) { o.Kafka.ReplicationFactor = v }, o.Kafka.ReplicationFactor != 0},
 		{"MILVAION_KAFKA_MAX_IN_FLIGHT_PER_PARTITION", func(v int) { o.Kafka.MaxInFlightPerPartition = v }, o.Kafka.MaxInFlightPerPartition != 0},
+		{"MILVAION_HTTP_REQUEST_TIMEOUT_SECONDS", func(v int) { o.HTTP.RequestTimeout = time.Duration(v) * time.Second }, o.HTTP.RequestTimeout != 0},
+		{"MILVAION_HTTP_LEASE_WAIT_SECONDS", func(v int) { o.HTTP.LeaseWait = secondsOrDisabled(v) }, o.HTTP.LeaseWait != 0},
 	}
 
 	for _, entry := range ints {
