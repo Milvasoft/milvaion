@@ -101,4 +101,17 @@ public class SecretMaskerTests
 
         _masker.MaskData(data).Should().BeSameAs(data);
     }
+
+    // MLV-WRK-03 / MLV-INF-05: a value in a URL or a Basic credential is logged encoded
+    [Theory]
+    [InlineData("ab+c/d=e")]
+    [InlineData("p@ss word:1")]
+    public void Mask_ShouldReplaceUrlEncodedAndBase64Forms(string value)
+    {
+        _masker.Register("{{secret:t}}", value);
+
+        _masker.Mask($"url ?t={Uri.EscapeDataString(value)}").Should().Be("url ?t={{secret:t}}");
+        _masker.Mask($"form t={System.Net.WebUtility.UrlEncode(value)}").Should().Be("form t={{secret:t}}");
+        _masker.Mask($"Basic {Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(value))}").Should().Be("Basic {{secret:t}}");
+    }
 }

@@ -464,6 +464,42 @@ With `"resultFormat": "Body"` the result is the response itself, when it is JSON
 
 Set `"hideUrl": true` when the URL itself holds a credential: the logs then show only its host. [Connectors](39-connectors.md) use these settings.
 
+### Worker Security Settings
+
+Anyone who can create a job controls the URL, proxy and TLS settings of its requests, and those requests come from inside the worker's network. `HttpWorker:Security` in the worker's configuration limits what job data can do:
+
+```json
+{
+  "HttpWorker": {
+    "Security": {
+      "AllowedHosts": [],
+      "BlockPrivateNetworks": true,
+      "BlockedCidrs": [],
+      "AllowedCidrs": [],
+      "AllowIgnoreSslErrors": false,
+      "AllowThumbprintCertificates": false,
+      "AllowProxy": false
+    }
+  }
+}
+```
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `AllowedHosts` | `[]` | Host names requests may go to (`api.example.com`, `*.example.com`). Empty means any host. |
+| `BlockPrivateNetworks` | `true` | Refuses loopback, private, link-local (including the `169.254.169.254` metadata service), carrier-grade NAT, reserved and multicast addresses, Azure's `168.63.129.16`, and IPv6 addresses that wrap one of them (NAT64 `64:ff9b::/96`, 6to4 `2002::/16`). |
+| `BlockedCidrs` | `[]` | More ranges to refuse. |
+| `AllowedCidrs` | `[]` | Ranges that stay reachable despite the two settings above, for example the subnet of an internal API. |
+| `AllowIgnoreSslErrors` | `false` | Whether a job may set `ignoreSslErrors`. |
+| `AllowThumbprintCertificates` | `false` | Whether a job may pick a client certificate from this machine's certificate store by thumbprint. A certificate sent in the job (`certificateBase64`) is always allowed. |
+| `AllowProxy` | `false` | Whether a job may send its requests through a proxy. |
+
+Addresses are checked on every connection the worker opens, so redirects and host names that later resolve to another address are covered too.
+
+To call internal services, list their ranges in `AllowedCidrs` (`HttpWorker__Security__AllowedCidrs__0=10.20.0.0/16`) rather than turning `BlockPrivateNetworks` off. Setting it to `false` restores the behaviour of earlier versions, where a job could read anything the worker can reach, including cloud metadata endpoints.
+
+The occurrence log shows the URL as written in the job, without user info and with query values replaced by `***`; path and query parameter values are never logged. Set `hideUrl` in the job to log only the host.
+
 ### Deployment
 
 The HTTP Worker is included in the Milvaion distribution and can be deployed as a Docker container:

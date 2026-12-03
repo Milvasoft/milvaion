@@ -10,8 +10,8 @@ namespace Milvaion.Infrastructure.Services.Secrets;
 /// </summary>
 /// <remarks>
 /// Values live only in this process's memory and are forgotten after
-/// <see cref="SecretsOptions.MaskRetentionMinutes"/> without use. Both the raw value and its JSON-escaped form
-/// are matched, because a value echoed inside a JSON document (dead-lettered job data, log data) is escaped.
+/// <see cref="SecretsOptions.MaskRetentionMinutes"/> without use. The raw value, its JSON-escaped forms (a value echoed
+/// inside a JSON document is escaped) and its URL-encoded and base64 forms are matched.
 /// </remarks>
 public class SecretMasker(IOptionsMonitor<SecretsOptions> options, TimeProvider timeProvider = null) : ISecretMasker
 {
@@ -42,6 +42,20 @@ public class SecretMasker(IOptionsMonitor<SecretsOptions> options, TimeProvider 
             if (escaped != value)
                 _values[escaped] = (reference, now);
         }
+
+        // A value placed in a URL or a Basic credential reaches the log encoded (MLV-WRK-03, MLV-INF-05)
+        foreach (var encoded in Encoded(value))
+        {
+            if (encoded != value && encoded.Length >= minimum)
+                _values[encoded] = (reference, now);
+        }
+    }
+
+    private static IEnumerable<string> Encoded(string value)
+    {
+        yield return Uri.EscapeDataString(value);
+        yield return System.Net.WebUtility.UrlEncode(value);
+        yield return Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(value));
     }
 
     /// <inheritdoc/>
