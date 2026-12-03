@@ -193,7 +193,21 @@ public class CustomWebApplicationFactory : WebApplicationFactory<IApiMarker>, IA
     {
         if (_respawner != null)
         {
-            await _respawner.ResetAsync(_connection);
+            // The host's own services (the status tracker, the counters of the stats store) keep writing while the tables
+            // are emptied, and Respawn deletes in the order of the tables and their rows, not in theirs: a deadlock rolls
+            // the whole reset back, so it is simply done again.
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    await _respawner.ResetAsync(_connection);
+                    break;
+                }
+                catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.DeadlockDetected && attempt < 3)
+                {
+                    await Task.Delay(100 * attempt);
+                }
+            }
             await _dbContainer.ExecScriptAsync(ResetAutoIncrementQuery);
             await EnsureDefaultProjectAsync();
         }
