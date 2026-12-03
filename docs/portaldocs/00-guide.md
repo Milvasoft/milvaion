@@ -51,6 +51,8 @@ Welcome to the official Milvaion documentation. This documentation will help you
 | [Api Keys](24-api-keys.md) | Credentials for CI pipelines, scripts and MCP clients |
 | [MCP Server](25-mcp-server.md) | Connect Claude Code, Cursor or Copilot and ask about your jobs |
 | [Projects](41-projects.md) | Several teams in one installation: members, project roles, archiving, moving jobs and workflows |
+| [Adoption Guide](42-adoption-guide.md) | Bring Milvaion in with low risk: evaluation checklist, shadow mode, pilot, migration, tested rollback |
+| [Operations Runbook](43-operations-runbook.md) | Sizing, production checklist, monitoring, tested backup and restore, incident playbooks, upgrades |
 
 
 ## Quick Links
@@ -58,7 +60,8 @@ Welcome to the official Milvaion documentation. This documentation will help you
 - **First time →** Start with [Introduction](01-introduction.md)
 - **Want to run it →** Jump to [Quick Start](02-quick-start.md)
 - **Building a worker →** See [Your First Worker](04-your-first-worker.md)
-- **Going to production →** Read [Deployment](07-deployment.md)
+- **Going to production →** Read [Deployment](07-deployment.md) and the [Operations Runbook](43-operations-runbook.md)
+- **Replacing Hangfire, Quartz.NET or cron →** Follow the [Adoption Guide](42-adoption-guide.md)
 - **Upgrading from 1.6.x →** Read [Upgrading to 2.0](40-upgrading-to-v2.md)
 - **Security considerations →** Read [Security](12-security.md)
 - **Milvaion UI Features →** See [UI Screenshots](13-dashboard-screenshots.md)
