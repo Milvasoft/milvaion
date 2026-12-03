@@ -80,6 +80,9 @@ public sealed class MilvaionClient(string baseUrl) : IDisposable
     public async Task<Guid> TriggerAsync(Guid jobId)
         => await SendAsync<Guid>(HttpMethod.Post, "jobs/job/trigger", new { jobId, reason = "chaos suite" });
 
+    public async Task DeleteJobAsync(Guid jobId)
+        => await SendAsync<Guid>(HttpMethod.Delete, $"jobs/job?jobId={jobId}", null);
+
     public async Task<Guid> CreateWorkflowAsync(object command)
         => await SendAsync<Guid>(HttpMethod.Post, "workflows/workflow", command);
 
@@ -87,7 +90,7 @@ public sealed class MilvaionClient(string baseUrl) : IDisposable
     {
         var data = await SendAsync<JsonNode>(HttpMethod.Post, "workflows/workflow/trigger", new { workflowId, reason = "chaos suite" });
 
-        return data is JsonObject obj ? Guid.Parse(obj["runId"]!.ToString()) : Guid.Parse(data!.ToString());
+        return data is JsonObject obj ? Guid.Parse(obj["id"]!.ToString()) : Guid.Parse(data!.ToString());
     }
 
     private async Task<T> SendAsync<T>(HttpMethod method, string path, object body, bool authenticate = true, bool retried = false)

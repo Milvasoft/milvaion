@@ -91,14 +91,41 @@ public abstract class ChaosTestBase(ChaosStack stack, ITestOutputHelper output) 
     {
         List<OccurrenceRow> rows = [];
 
-        await Wait.UntilAsync(async () =>
+        try
         {
-            rows = await Db.OccurrencesOfJobsAsync(jobIds);
+            await Wait.UntilAsync(async () =>
+            {
+                rows = await Db.OccurrencesOfJobsAsync(jobIds);
 
-            return rows.Count >= expectedOccurrences && rows.All(r => r.State.IsFinalStatus());
-        }, timeout ?? Outcome, () => $"{expectedOccurrences} final occurrences (have {rows.Count}: {string.Join(", ", rows.GroupBy(r => r.State).Select(g => $"{g.Key}={g.Count()}"))})", interval: TimeSpan.FromSeconds(1));
+                return rows.Count >= expectedOccurrences && rows.All(r => r.State.IsFinalStatus());
+            }, timeout ?? Outcome, () => $"{expectedOccurrences} final occurrences (have {rows.Count}: {string.Join(", ", rows.GroupBy(r => r.State).Select(g => $"{g.Key}={g.Count()}"))})", interval: TimeSpan.FromSeconds(1));
+        }
+        catch (TimeoutException)
+        {
+            await DescribeAsync(rows.Where(r => !r.State.IsFinalStatus()).Take(5));
+
+            throw;
+        }
 
         return rows;
+    }
+
+    /// <summary>
+    /// Writes what is known about occurrences that did not end as expected, for the test output.
+    /// </summary>
+    protected async Task DescribeAsync(IEnumerable<OccurrenceRow> occurrences)
+    {
+        foreach (var occurrence in occurrences)
+        {
+            Output.WriteLine($"--- {occurrence.Id} {occurrence.State} created {occurrence.CreatedAt:O} start {occurrence.StartTime:O} end {occurrence.EndTime:O}");
+            Output.WriteLine($"    status changes: {await Db.ScalarAsync<string>("SELECT \"StatusChangeLogs\"::text FROM \"JobOccurrences\" WHERE \"Id\" = @id", new { id = occurrence.Id })}");
+
+            foreach (var entry in Ledger.Of(occurrence.Id))
+                Output.WriteLine($"    ledger {entry.Kind} pid {entry.ProcessId} at {entry.At:O}");
+
+            foreach (var (category, message) in (await Db.LogsAsync(occurrence.Id)).TakeLast(8))
+                Output.WriteLine($"    log [{category}] {message}");
+        }
     }
 
     /// <summary>
