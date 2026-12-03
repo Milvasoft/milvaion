@@ -33,7 +33,7 @@ go test ./...       # unit tests: run Terraform against an in-memory fake API
 go build .
 ```
 
-The unit tests need a `terraform` binary. If none is on `PATH`, terraform-plugin-testing downloads one. The `milvaion_workflow` tests in `resource_workflow_test.go` call the resource directly and need no binary (`go test -run TestWorkflow ./internal/provider`); with `MILVAION_E2E=1` and the `MILVAION_ACC_*` variables below, `TestWorkflowResourceRealAPI` runs them against a real Milvaion.
+The tests in `provider_test.go` need a `terraform` binary on `PATH` (or `TF_ACC_TERRAFORM_PATH`); without one they are skipped rather than letting terraform-plugin-testing download it. The `milvaion_job` and `milvaion_workflow` tests in `resource_job_test.go` and `resource_workflow_test.go` call the resources directly and need no binary (`go test -run TestWorkflow ./internal/provider`); with `MILVAION_E2E=1` and the `MILVAION_ACC_*` variables below, `TestWorkflowResourceRealAPI` runs them against a real Milvaion.
 
 ### Acceptance Tests
 

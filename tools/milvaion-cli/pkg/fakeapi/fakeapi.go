@@ -205,7 +205,7 @@ var updateFields = map[string]string{
 	"displayName": "displayName", "description": "description", "tags": "tags", "jobType": "jobType",
 	"jobData": "jobData", "cronExpression": "cronExpression", "isActive": "isActive",
 	"concurrentExecutionPolicy": "concurrentExecutionPolicy", "zombieTimeoutMinutes": "zombieTimeoutMinutes",
-	"executionTimeoutSeconds": "executionTimeoutSeconds",
+	"executionTimeoutSeconds": "executionTimeoutSeconds", "executeAt": "executeAt",
 }
 
 func (s *Server) updateJob(w http.ResponseWriter, b map[string]any) {

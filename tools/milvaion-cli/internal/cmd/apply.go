@@ -70,7 +70,7 @@ Every job apply touches gets the managed tag (default managed-by:milvaion-cli).
 With --prune, managed jobs that are not in the files are deleted. Jobs created in
 the dashboard do not carry the tag and are never pruned.
 
-Some fields (worker, executeAt, external, externalJobId) cannot be changed in
+Some fields (worker, external, externalJobId) cannot be changed in
 place. Changing them means deleting the job and creating it again, which drops
 its run history, so apply refuses unless you pass --allow-replace. Workflow steps
 that run a replaced job, in any workflow on the server, are pointed at the new

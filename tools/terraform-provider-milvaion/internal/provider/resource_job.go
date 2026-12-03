@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -10,7 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -18,6 +18,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/Milvasoft/milvaion/tools/milvaion-cli/pkg/client"
+	"github.com/Milvasoft/milvaion/tools/milvaion-cli/pkg/spec"
 )
 
 var (
@@ -25,7 +26,12 @@ var (
 	_ resource.ResourceWithConfigure      = (*jobResource)(nil)
 	_ resource.ResourceWithImportState    = (*jobResource)(nil)
 	_ resource.ResourceWithValidateConfig = (*jobResource)(nil)
+	_ resource.ResourceWithModifyPlan     = (*jobResource)(nil)
 )
+
+// replacementNote is how a replacement is described in the schema and in the plan warning.
+const replacementNote = "Changing it replaces the job: apply creates a new job, points the workflow steps that run the old " +
+	"job at the new one, then deletes the old job."
 
 type jobResource struct {
 	client *client.Client
@@ -58,9 +64,8 @@ func (r *jobResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 				Validators:  nil,
 			},
 			"worker_id": schema.StringAttribute{
-				Optional:      true,
-				Description:   "Worker that runs the job. Changing it replaces the job.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Optional:    true,
+				Description: "Worker that runs the job. " + replacementNote,
 			},
 			"job_name": schema.StringAttribute{Optional: true, Description: "Job type on the worker, e.g. SendEmailJob."},
 			"cron_expression": schema.StringAttribute{
@@ -68,9 +73,8 @@ func (r *jobResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 				Description: "Six-field cron expression, seconds first: \"0 0 2 * * *\" runs at 02:00 every day.",
 			},
 			"execute_at": schema.StringAttribute{
-				Optional:      true,
-				Description:   "RFC 3339 time of a one-time run. Ignored when cron_expression is set. Changing it replaces the job.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Optional:    true,
+				Description: "RFC 3339 time of a one-time run, in the future. Ignored when cron_expression is set. Changed in place.",
 			},
 			"is_active": schema.BoolAttribute{
 				Optional: true, Computed: true, Default: booldefault.StaticBool(true),
@@ -113,13 +117,11 @@ func (r *jobResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 			},
 			"is_external": schema.BoolAttribute{
 				Optional: true, Computed: true, Default: booldefault.StaticBool(false),
-				Description:   "The job runs in an external scheduler (Quartz, Hangfire) and only reports to Milvaion. Changing it replaces the job.",
-				PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplace()},
+				Description: "The job runs in an external scheduler (Quartz, Hangfire) and only reports to Milvaion. " + replacementNote,
 			},
 			"external_job_id": schema.StringAttribute{
-				Optional:      true,
-				Description:   "Identifier in the external scheduler. Required when is_external is true. Changing it replaces the job.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Optional:    true,
+				Description: "Identifier in the external scheduler. Required when is_external is true. " + replacementNote,
 			},
 		},
 	}
@@ -149,6 +151,32 @@ func (r *jobResource) ValidateConfig(ctx context.Context, req resource.ValidateC
 	for _, p := range m.validateSchedule() {
 		resp.Diagnostics.AddError("Invalid job schedule", p)
 	}
+}
+
+// ModifyPlan marks the id unknown when a change cannot be made in place. The API has no update for the worker or
+// the external scheduler of a job, so Update replaces the job itself instead of leaving it to Terraform: a
+// destroy and create would delete the job first and leave every workflow that runs it pointing at a job that no
+// longer exists, because workflows reference jobs by id.
+func (r *jobResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
+		return
+	}
+	var plan, state jobModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	changed := replacedBy(&plan, &state)
+	if len(changed) == 0 {
+		return
+	}
+	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("id"), types.StringUnknown())...)
+	resp.Diagnostics.AddWarning("Milvaion job will be replaced",
+		fmt.Sprintf("Job %q (%s): %s cannot be changed in place. Apply creates a new job with a new id, points every "+
+			"workflow step that runs the old job at the new one, then deletes the old job. Runs recorded under the old job "+
+			"are not moved, and an unpublished workflow draft keeps the old job.",
+			state.Name.ValueString(), state.ID.ValueString(), strings.Join(changed, ", ")))
 }
 
 func (r *jobResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -207,6 +235,10 @@ func (r *jobResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	if len(replacedBy(&plan, &state)) > 0 {
+		r.replace(ctx, &plan, &state, resp)
+		return
+	}
 	changes, diags := updateChanges(ctx, &plan, &state)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
@@ -226,6 +258,52 @@ func (r *jobResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	plan.ID = state.ID
 	resp.Diagnostics.Append(plan.readFrom(ctx, job, false)...)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+}
+
+// replace creates the planned job, moves the workflow steps that run the old job to it and deletes the old job,
+// in that order, so no workflow is left running a deleted job. It is what `milvaion apply` does for a replaced job.
+func (r *jobResource) replace(ctx context.Context, plan, state *jobModel, resp *resource.UpdateResponse) {
+	body, diags := plan.createBody(ctx)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	oldID := state.ID.ValueString()
+	newID, err := r.client.CreateJob(ctx, body)
+	if err != nil {
+		resp.Diagnostics.AddError("Creating the replacement job failed", fmt.Sprintf("job %s was kept: %v", oldID, err))
+		return
+	}
+	repointed, err := spec.RepointJobs(ctx, r.client, map[string]string{oldID: newID}, managedTag)
+	for _, w := range repointed {
+		if w.HasDraft {
+			resp.Diagnostics.AddWarning("Workflow draft still runs the old job",
+				fmt.Sprintf("Workflow %q has an unpublished draft that runs job %s, which was deleted. Point the draft's steps %s at "+
+					"the new job before publishing it.", w.Name, oldID, strings.Join(w.Steps, ", ")))
+		}
+	}
+	switch {
+	case err != nil:
+		// Some workflows may already run the new job, so state follows it; the old job stays for the others.
+		resp.Diagnostics.AddError("Pointing workflows at the replacement job failed",
+			fmt.Sprintf("Created job %s to replace %s, but could not point every workflow at it: %v. The old job was kept; "+
+				"delete it by hand once no workflow runs it.", newID, oldID, err))
+	default:
+		if err := r.client.DeleteJob(ctx, oldID); err != nil && !client.IsNotFound(err) {
+			resp.Diagnostics.AddError("Deleting the replaced job failed",
+				fmt.Sprintf("Created job %s and pointed the workflows at it, but could not delete the old job %s; delete it by hand: %v",
+					newID, oldID, err))
+		}
+	}
+	job, err := r.client.GetJob(ctx, newID)
+	if err != nil {
+		resp.Diagnostics.AddError("Reading the replacement job failed", fmt.Sprintf("job %s was created but could not be read back: %v", newID, err))
+		plan.ID = types.StringValue(newID)
+		resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
+		return
+	}
+	resp.Diagnostics.Append(plan.readFrom(ctx, job, false)...)
+	resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
 }
 
 func (r *jobResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
