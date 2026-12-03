@@ -78,15 +78,22 @@ public record SendWorkflowEventCommandHandler(IMilvaionRepositoryBase<WorkflowSt
         var now = DateTime.UtcNow;
         var payload = request.Payload?.ToJsonString() ?? "null";
 
-        // Conditional: a node that timed out in the meantime does not take the event.
-        var received = await StepRunRepository.ExecuteUpdateAsync(s => ids.Contains(s.Id) && s.Status == WorkflowStepStatus.Running,
-                                                                  new SetPropertyBuilder<WorkflowStepRun>().SetPropertyValue(s => s.Status, WorkflowStepStatus.Completed)
-                                                                                                           .SetPropertyValue(s => s.Port, "received")
-                                                                                                           .SetPropertyValue(s => s.Output, payload)
-                                                                                                           .SetPropertyValue(s => s.EndedAt, (DateTime?)now)
-                                                                                                           .SetPropertyValue(s => s.WakeAt, (DateTime?)null)
-                                                                                                           .SetPropertyValue(s => s.UpdatedAt, now),
-                                                                  cancellationToken: cancellationToken);
+        var received = 0;
+
+        // Conditional: a node that timed out in the meantime does not take the event. One row at a time, in the order of the
+        // ids: an engine pass locks the step runs of its runs in that order, and a statement that held one of them while it
+        // waited for another could deadlock with it.
+        foreach (var id in ids.Order())
+        {
+            received += await StepRunRepository.ExecuteUpdateAsync(s => s.Id == id && s.Status == WorkflowStepStatus.Running,
+                                                                   new SetPropertyBuilder<WorkflowStepRun>().SetPropertyValue(s => s.Status, WorkflowStepStatus.Completed)
+                                                                                                            .SetPropertyValue(s => s.Port, "received")
+                                                                                                            .SetPropertyValue(s => s.Output, payload)
+                                                                                                            .SetPropertyValue(s => s.EndedAt, (DateTime?)now)
+                                                                                                            .SetPropertyValue(s => s.WakeAt, (DateTime?)null)
+                                                                                                            .SetPropertyValue(s => s.UpdatedAt, now),
+                                                                   cancellationToken: cancellationToken);
+        }
 
         if (received > 0 && EngineSignal != null)
             await EngineSignal.RunsChangedAsync([.. waiting.Select(s => s.RunId).Distinct()], cancellationToken);

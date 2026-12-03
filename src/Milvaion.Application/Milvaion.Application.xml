@@ -7692,6 +7692,21 @@
             The run this one repeats.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.ParentRunId">
+            <summary>
+            The run whose SubWorkflow or ForEach step started this one.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.ParentStepId">
+            <summary>
+            The step of <see cref="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.ParentRunId"/> that started this run.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.Depth">
+            <summary>
+            How deep the run is nested: 0 for a run that was not started by a step.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.Error">
             <summary>
             Error message.
@@ -7812,6 +7827,16 @@
             When the node continues by itself: the end of a Delay, the timeout of a wait.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.ChildRunId">
+            <summary>
+            The run a SubWorkflow step started.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.Approval">
+            <summary>
+            What an Approval step asks, as it was sent, and where it went. Null for other steps.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.ReusedFromOccurrenceId">
             <summary>
             The occurrence whose result this step of a rerun keeps.
@@ -7840,6 +7865,52 @@
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.PositionY">
             <summary>
             Y position for visualization.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDto">
+            <summary>
+            What an Approval step asks, with its title and message evaluated. Who may answer and the form are in the approvals
+            inbox, for approvers.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDto.Title">
+            <summary>
+            Title, evaluated when the step started to wait.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDto.Message">
+            <summary>
+            Message, evaluated when the step started to wait.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDto.Channels">
+            <summary>
+            The notification channels it is sent to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDto.SentTo">
+            <summary>
+            The channels that took the message.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDeliveryDto">
+            <summary>
+            A channel that took the message of an approval.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDeliveryDto.Channel">
+            <summary>
+            Name of the channel.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDeliveryDto.Address">
+            <summary>
+            The e-mail addresses it went to; null for channels whose address is not shown.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDeliveryDto.SentAt">
+            <summary>
+            When, UTC.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto">
@@ -7900,6 +7971,11 @@
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto.RerunOfRunId">
             <summary>
             The run this one repeats.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto.ParentRunId">
+            <summary>
+            The run whose SubWorkflow or ForEach step started this one.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto.Projection">
@@ -14810,7 +14886,7 @@
             Handles workflow cancellation.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.CancelWorkflow.CancelWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.Coordination.IJobCancellationService,Milvaion.Application.Interfaces.Coordination.ISchedulerStore)">
+        <member name="M:Milvaion.Application.Features.Workflows.CancelWorkflow.CancelWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.Coordination.IJobCancellationService,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal)">
             <summary>
             Handles workflow cancellation.
             </summary>
@@ -18198,6 +18274,12 @@
         <member name="P:Milvaion.Application.Interfaces.INotificationChannel.Name">
             <summary>
             Name that alert rules and approvals refer to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Interfaces.INotificationChannel.Addresses">
+            <summary>
+            The addresses every message goes to, when they may be shown to whoever reads the message or the run: the e-mail
+            addresses of an e-mail channel. Empty when the address is a secret (a webhook URL, a bot token) or not known.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Interfaces.INotificationChannel.SendAsync(Milvaion.Application.Interfaces.NotificationMessage,System.Threading.CancellationToken)">
@@ -22442,6 +22524,34 @@
         <member name="P:Milvaion.Application.Workflows.WorkflowApprovalRequest.Channels">
             <summary>Notification channels the approval is sent to.</summary>
         </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowApprovalRequest.SentTo">
+            <summary>The channels that took the message, recorded after it was sent.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowApprovalDelivery">
+            <summary>
+            A channel that took the message of an approval.
+            </summary>
+            <param name="Channel">Name of the channel.</param>
+            <param name="Address">The addresses it went to, when they may be shown (e-mail addresses); null otherwise.</param>
+            <param name="SentAt">When, UTC.</param>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowApprovalDelivery.#ctor(System.String,System.String,System.DateTime)">
+            <summary>
+            A channel that took the message of an approval.
+            </summary>
+            <param name="Channel">Name of the channel.</param>
+            <param name="Address">The addresses it went to, when they may be shown (e-mail addresses); null otherwise.</param>
+            <param name="SentAt">When, UTC.</param>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowApprovalDelivery.Channel">
+            <summary>Name of the channel.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowApprovalDelivery.Address">
+            <summary>The addresses it went to, when they may be shown (e-mail addresses); null otherwise.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowApprovalDelivery.SentAt">
+            <summary>When, UTC.</summary>
+        </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowApprovals">
             <summary>
             Approval nodes.
@@ -22452,6 +22562,11 @@
             What the node asks, with its title and message evaluated.
             </summary>
             <exception cref="T:System.FormatException">The title or the message cannot be evaluated.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowApprovals.WithDeliveries(Milvaion.Application.Workflows.WorkflowApprovalRequest,System.Collections.Generic.List{Milvaion.Application.Workflows.WorkflowApprovalDelivery})">
+            <summary>
+            The stored input of an approval with the channels that took its message.
+            </summary>
         </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowApprovals.Read(System.String)">
             <summary>
@@ -22484,6 +22599,12 @@
             <summary>
             Longest wait of a node, in seconds: a year.
             </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowDefinitionRules.ReadWorkflowReference(System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            The workflow a SubWorkflow or ForEach step runs, and its version; null for the published one.
+            </summary>
+            <exception cref="T:System.FormatException">There is none, or it is malformed.</exception>
         </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowDefinitionRules.ReadTexts(System.Text.Json.Nodes.JsonNode,System.String)">
             <summary>
@@ -22728,7 +22849,7 @@
         </member>
         <member name="P:Milvaion.Application.Workflows.WorkflowRunPlan.HandledFailures">
             <summary>
-            Failed Task steps whose <c>error</c> port is connected.
+            Failed steps (Task, SubWorkflow, ForEach) whose <c>error</c> port is connected.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Workflows.WorkflowRunPlan.WaitingUntil">
@@ -22767,6 +22888,9 @@
         </member>
         <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.RejectedPort">
             <summary>Output port of an Approval node that was rejected.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.DonePort">
+            <summary>Output port of a ForEach node whose items are done.</summary>
         </member>
         <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.TimeoutPort">
             <summary>Output port of a node that waited too long.</summary>

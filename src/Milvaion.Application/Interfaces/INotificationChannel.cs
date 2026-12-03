@@ -13,6 +13,12 @@ public interface INotificationChannel
     string Name { get; }
 
     /// <summary>
+    /// The addresses every message goes to, when they may be shown to whoever reads the message or the run: the e-mail
+    /// addresses of an e-mail channel. Empty when the address is a secret (a webhook URL, a bot token) or not known.
+    /// </summary>
+    IReadOnlyList<string> Addresses => [];
+
+    /// <summary>
     /// Sends a message. Reports failures in the result and does not throw for them.
     /// </summary>
     Task<ChannelResult> SendAsync(NotificationMessage message, CancellationToken cancellationToken = default);

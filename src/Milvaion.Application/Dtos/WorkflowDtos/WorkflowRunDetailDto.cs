@@ -71,6 +71,21 @@ public class WorkflowRunDetailDto : MilvaionBaseDto<Guid>
     public Guid? RerunOfRunId { get; set; }
 
     /// <summary>
+    /// The run whose SubWorkflow or ForEach step started this one.
+    /// </summary>
+    public Guid? ParentRunId { get; set; }
+
+    /// <summary>
+    /// The step of <see cref="ParentRunId"/> that started this run.
+    /// </summary>
+    public Guid? ParentStepId { get; set; }
+
+    /// <summary>
+    /// How deep the run is nested: 0 for a run that was not started by a step.
+    /// </summary>
+    public int Depth { get; set; }
+
+    /// <summary>
     /// Error message.
     /// </summary>
     public string Error { get; set; }
@@ -192,6 +207,16 @@ public class WorkflowStepRunDto
     public DateTime? WakeAt { get; set; }
 
     /// <summary>
+    /// The run a SubWorkflow step started.
+    /// </summary>
+    public Guid? ChildRunId { get; set; }
+
+    /// <summary>
+    /// What an Approval step asks, as it was sent, and where it went. Null for other steps.
+    /// </summary>
+    public WorkflowStepApprovalDto Approval { get; set; }
+
+    /// <summary>
     /// The occurrence whose result this step of a rerun keeps.
     /// </summary>
     public Guid? ReusedFromOccurrenceId { get; set; }
@@ -220,4 +245,52 @@ public class WorkflowStepRunDto
     /// Y position for visualization.
     /// </summary>
     public double? PositionY { get; set; }
+}
+
+/// <summary>
+/// What an Approval step asks, with its title and message evaluated. Who may answer and the form are in the approvals
+/// inbox, for approvers.
+/// </summary>
+public class WorkflowStepApprovalDto
+{
+    /// <summary>
+    /// Title, evaluated when the step started to wait.
+    /// </summary>
+    public string Title { get; set; }
+
+    /// <summary>
+    /// Message, evaluated when the step started to wait.
+    /// </summary>
+    public string Message { get; set; }
+
+    /// <summary>
+    /// The notification channels it is sent to.
+    /// </summary>
+    public List<string> Channels { get; set; } = [];
+
+    /// <summary>
+    /// The channels that took the message.
+    /// </summary>
+    public List<WorkflowStepApprovalDeliveryDto> SentTo { get; set; } = [];
+}
+
+/// <summary>
+/// A channel that took the message of an approval.
+/// </summary>
+public class WorkflowStepApprovalDeliveryDto
+{
+    /// <summary>
+    /// Name of the channel.
+    /// </summary>
+    public string Channel { get; set; }
+
+    /// <summary>
+    /// The e-mail addresses it went to; null for channels whose address is not shown.
+    /// </summary>
+    public string Address { get; set; }
+
+    /// <summary>
+    /// When, UTC.
+    /// </summary>
+    public DateTime SentAt { get; set; }
 }

@@ -24,6 +24,9 @@ public sealed class HostCheckedChannel(INotificationChannel inner, string host) 
     public string Name => inner.Name;
 
     /// <inheritdoc/>
+    public IReadOnlyList<string> Addresses => inner.Addresses;
+
+    /// <inheritdoc/>
     public async Task<ChannelResult> SendAsync(NotificationMessage message, CancellationToken cancellationToken = default)
     {
         try

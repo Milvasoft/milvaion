@@ -26,7 +26,18 @@ public sealed record WorkflowApprovalRequest
 
     /// <summary>Notification channels the approval is sent to.</summary>
     public List<string> Channels { get; init; } = [];
+
+    /// <summary>The channels that took the message, recorded after it was sent.</summary>
+    public List<WorkflowApprovalDelivery> SentTo { get; init; } = [];
 }
+
+/// <summary>
+/// A channel that took the message of an approval.
+/// </summary>
+/// <param name="Channel">Name of the channel.</param>
+/// <param name="Address">The addresses it went to, when they may be shown (e-mail addresses); null otherwise.</param>
+/// <param name="SentAt">When, UTC.</param>
+public sealed record WorkflowApprovalDelivery(string Channel, string Address, DateTime SentAt);
 
 /// <summary>
 /// Approval nodes.
@@ -55,6 +66,12 @@ public static class WorkflowApprovals
 
         return JsonSerializer.SerializeToNode(request, _json)!.AsObject();
     }
+
+    /// <summary>
+    /// The stored input of an approval with the channels that took its message.
+    /// </summary>
+    public static string WithDeliveries(WorkflowApprovalRequest request, List<WorkflowApprovalDelivery> deliveries)
+        => JsonSerializer.Serialize(request with { SentTo = deliveries }, _json);
 
     /// <summary>
     /// What a stored approval asks; null when the input cannot be read.

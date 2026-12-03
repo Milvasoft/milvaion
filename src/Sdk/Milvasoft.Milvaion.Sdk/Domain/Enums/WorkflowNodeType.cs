@@ -39,4 +39,14 @@ public enum WorkflowNodeType
     /// Waits for people to approve or reject, in Milvaion or through links sent to notification channels, or until its timeout.
     /// </summary>
     Approval,
+
+    /// <summary>
+    /// Runs a workflow for every item of a list.
+    /// </summary>
+    ForEach,
+
+    /// <summary>
+    /// Runs another workflow and waits for it.
+    /// </summary>
+    SubWorkflow,
 }

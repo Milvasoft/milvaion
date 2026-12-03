@@ -108,7 +108,11 @@ public sealed class WorkflowApprovalStore(MilvaionDbContext dbContext, IProjectC
 /// <summary>
 /// Sends approvals that start to wait to their notification channels, with a link each.
 /// </summary>
-public sealed class WorkflowApprovalNotifier(INotificationChannelRegistry channels, IApprovalLinkService links, IOptions<Application.Utils.Models.Options.AlertingOptions> alerting, ILoggerFactory loggerFactory)
+public sealed class WorkflowApprovalNotifier(INotificationChannelRegistry channels,
+                                             IApprovalLinkService links,
+                                             IOptions<Application.Utils.Models.Options.AlertingOptions> alerting,
+                                             ILoggerFactory loggerFactory,
+                                             MilvaionDbContext dbContext)
 {
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<WorkflowApprovalNotifier>();
 
@@ -118,7 +122,8 @@ public sealed class WorkflowApprovalNotifier(INotificationChannelRegistry channe
     public static readonly TimeSpan LinkLifetime = TimeSpan.FromDays(30);
 
     /// <summary>
-    /// Sends the approvals. A channel that fails is logged; the approval still waits and can be answered in Milvaion.
+    /// Sends the approvals and records the channels that took them. A channel that fails is logged; the approval still
+    /// waits and can be answered in Milvaion.
     /// </summary>
     public async Task NotifyAsync(IEnumerable<WorkflowStepRun> approvals, CancellationToken cancellationToken)
     {
@@ -130,6 +135,7 @@ public sealed class WorkflowApprovalNotifier(INotificationChannelRegistry channe
                 continue;
 
             var expiresAt = approval.WakeAt ?? DateTime.UtcNow.Add(LinkLifetime);
+            var deliveries = new List<WorkflowApprovalDelivery>();
 
             foreach (var name in asked.Channels)
             {
@@ -143,10 +149,12 @@ public sealed class WorkflowApprovalNotifier(INotificationChannelRegistry channe
                         continue;
                     }
 
-                    // The channel name is the address: the link is for whoever reads that channel.
-                    var link = links.CreateUrl(approval.Id, name, name, expiresAt) ?? alerting.Value.BuildActionUrl("/workflows/approvals");
+                    // The addresses the message goes to, when they may be shown; otherwise the channel itself is the address.
+                    var addresses = channel.Addresses?.Where(a => !string.IsNullOrWhiteSpace(a)).ToList() ?? [];
+                    var address = addresses.Count > 0 ? string.Join(", ", addresses) : null;
+                    var link = links.CreateUrl(approval.Id, name, address ?? name, expiresAt) ?? alerting.Value.BuildActionUrl("/workflows/approvals");
 
-                    await channel.SendAsync(new NotificationMessage
+                    var result = await channel.SendAsync(new NotificationMessage
                     {
                         Title = asked.Title,
                         Body = asked.Message,
@@ -156,12 +164,27 @@ public sealed class WorkflowApprovalNotifier(INotificationChannelRegistry channe
                         Actions = [new NotificationAction("Open", link)],
                         ProjectId = approval.ProjectId,
                     }, cancellationToken);
+
+                    if (result?.Success == true)
+                        deliveries.Add(new WorkflowApprovalDelivery(name, address, DateTime.UtcNow));
+                    else
+                        _logger.Warning("Approval {ApprovalId} could not be sent to channel {Channel}: {Reason}", approval.Id, name, result?.Message);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     _logger.Warning(ex, "Approval {ApprovalId} could not be sent to channel {Channel}", approval.Id, name);
                 }
             }
+
+            if (deliveries.Count == 0)
+                continue;
+
+            // The run shows where it went. The engine sees the change by its time and keeps it.
+            var input = WorkflowApprovals.WithDeliveries(asked, deliveries);
+            var now = DateTime.UtcNow;
+
+            await dbContext.WorkflowStepRuns.Where(s => s.Id == approval.Id && s.Status == WorkflowStepStatus.Running)
+                                            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Input, input).SetProperty(r => r.UpdatedAt, now), cancellationToken);
         }
     }
 }

@@ -28,7 +28,7 @@ public sealed class NotificationChannelFactory(IHttpClientFactory httpClientFact
 
     private INotificationChannel Create(NotificationChannelType type, string name, NotificationChannelSettings settings, IHttpClientFactory clients) => type switch
     {
-        NotificationChannelType.Email => new AlertChannelAdapter(name, new EmailAlertChannel(Options(c => c.Email = Email(settings)), logger)),
+        NotificationChannelType.Email => new AlertChannelAdapter(name, new EmailAlertChannel(Options(c => c.Email = Email(settings)), logger), settings.Recipients),
         NotificationChannelType.Slack => new AlertChannelAdapter(name, new SlackAlertChannel(Options(c => c.Slack = new SlackChannelOptions
         {
             Enabled = true,
@@ -53,7 +53,7 @@ public sealed class NotificationChannelFactory(IHttpClientFactory httpClientFact
             DefaultChat = _target,
             Chats = [new CrewhallChatConfig { Chat = _target, WebhookUrl = settings.WebhookUrl }]
         }), clients, logger)),
-        NotificationChannelType.Notifike => new AlertChannelAdapter(name, new EmailAlertChannel(Options(c => c.Email = Email(settings)), logger, Notifike(settings, clients))),
+        NotificationChannelType.Notifike => new AlertChannelAdapter(name, new EmailAlertChannel(Options(c => c.Email = Email(settings)), logger, Notifike(settings, clients)), settings.Recipients),
         NotificationChannelType.Telegram => new TelegramNotificationChannel(name, settings, clients),
         NotificationChannelType.Webhook => new WebhookNotificationChannel(name, settings, clients),
         _ => throw new InvalidOperationException($"Unknown notification channel type {type}.")

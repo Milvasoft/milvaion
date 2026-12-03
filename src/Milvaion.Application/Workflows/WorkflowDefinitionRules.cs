@@ -42,6 +42,9 @@ public static class WorkflowDefinitionRules
 
             Check(step, () => ValidateConfig(step, upstreamKeys, edgeList.Count(e => e.TargetTempId == step.TempId)));
 
+            if (step.NodeType is WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach)
+                Check(step, () => ValidateInput(step.Input, upstreamKeys));
+
             if (step.NodeType == WorkflowNodeType.Task)
             {
                 Check(step, () => ValidateInput(step.Input, upstreamKeys));
@@ -110,6 +113,14 @@ public static class WorkflowDefinitionRules
 
             case WorkflowNodeType.Approval:
                 ValidateApproval(step.Config);
+                break;
+
+            case WorkflowNodeType.SubWorkflow:
+                ReadWorkflowReference(step.Config);
+
+                if (step.Config.ContainsKey("timeoutSeconds"))
+                    throw new FormatException("Config.timeoutSeconds: The workflow that runs has its own timeout.");
+
                 break;
 
             default:
@@ -207,6 +218,28 @@ public static class WorkflowDefinitionRules
         ValidateTimeout(config);
     }
 
+    /// <summary>
+    /// The workflow a SubWorkflow or ForEach step runs, and its version; null for the published one.
+    /// </summary>
+    /// <exception cref="FormatException">There is none, or it is malformed.</exception>
+    public static (Guid WorkflowId, int? Version) ReadWorkflowReference(JsonObject config)
+    {
+        if (!Guid.TryParse(ReadText(config?["workflowId"]), out var workflowId) || workflowId == Guid.Empty)
+            throw new FormatException("Config.workflowId: Name the workflow to run by its id.");
+
+        int? version = null;
+
+        if (config["version"] is JsonNode node)
+        {
+            if (node is not JsonValue value || value.GetValueKind() != JsonValueKind.Number || !value.TryGetValue<int>(out var number) || number < 1)
+                throw new FormatException("Config.version: It must be a version number.");
+
+            version = number;
+        }
+
+        return (workflowId, version);
+    }
+
     private static void ValidateApproval(JsonObject config)
     {
         if (string.IsNullOrWhiteSpace(ReadText(config?["title"])))
@@ -298,6 +331,8 @@ public static class WorkflowDefinitionRules
             WorkflowNodeType.Switch => [.. (step.Config?["cases"] as JsonArray ?? []).Select(c => ReadText((c as JsonObject)?["port"])), WorkflowRunPlanner.DefaultPort],
             WorkflowNodeType.WaitForEvent => [WorkflowRunPlanner.ReceivedPort, WorkflowRunPlanner.TimeoutPort],
             WorkflowNodeType.Approval => [WorkflowRunPlanner.ApprovedPort, WorkflowRunPlanner.RejectedPort, WorkflowRunPlanner.TimeoutPort],
+            WorkflowNodeType.SubWorkflow => [WorkflowRunPlanner.SuccessPort, WorkflowRunPlanner.ErrorPort],
+            WorkflowNodeType.ForEach => [WorkflowRunPlanner.DonePort, WorkflowRunPlanner.ErrorPort],
             _ => [WorkflowRunPlanner.OutPort],
         };
 

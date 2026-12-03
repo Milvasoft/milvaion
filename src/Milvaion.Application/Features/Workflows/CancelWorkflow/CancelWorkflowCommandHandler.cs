@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Milvaion.Application.Interfaces.Coordination;
+using Milvaion.Application.Interfaces.Workflows;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
@@ -18,7 +19,8 @@ namespace Milvaion.Application.Features.Workflows.CancelWorkflow;
 public record CancelWorkflowCommandHandler(IMilvaionRepositoryBase<WorkflowRun> WorkflowRunRepository,
                                             IMilvaionRepositoryBase<JobOccurrence> OccurrenceRepository,
                                             IJobCancellationService CancellationService,
-                                            ISchedulerStore RedisScheduler) : IInterceptable, ICommandHandler<CancelWorkflowCommand, bool>
+                                            ISchedulerStore RedisScheduler,
+                                            IWorkflowEngineSignal EngineSignal = null) : IInterceptable, ICommandHandler<CancelWorkflowCommand, bool>
 {
     private readonly IMilvaionRepositoryBase<WorkflowRun> _workflowRunRepository = WorkflowRunRepository;
     private readonly IMilvaionRepositoryBase<JobOccurrence> _occurrenceRepository = OccurrenceRepository;
@@ -72,6 +74,21 @@ public record CancelWorkflowCommandHandler(IMilvaionRepositoryBase<WorkflowRun> 
 
         if (cancelledRuns == 0)
             return Response<bool>.Error(false, "The workflow run finished before it could be cancelled.");
+
+        // Runs that SubWorkflow and ForEach steps of this run started end with it; the engine cancels them when it looks at them.
+        // One at a time, in the order of their ids, the order an engine pass locks runs in.
+        var childIds = (await _workflowRunRepository.GetAllAsync(r => r.ParentRunId == run.Id && (r.Status == WorkflowStatus.Pending || r.Status == WorkflowStatus.Running),
+                                                                 projection: r => new WorkflowRun { Id = r.Id },
+                                                                 cancellationToken: cancellationToken)).Select(r => r.Id).Order().ToList();
+        var children = 0;
+
+        foreach (var childId in childIds)
+            children += await _workflowRunRepository.ExecuteUpdateAsync(r => r.Id == childId && (r.Status == WorkflowStatus.Pending || r.Status == WorkflowStatus.Running),
+                                                                        new SetPropertyBuilder<WorkflowRun>().SetPropertyValue(r => r.NextEvaluationAt, (DateTime?)now),
+                                                                        cancellationToken: cancellationToken);
+
+        if (children > 0 && EngineSignal != null)
+            await EngineSignal.WakeAsync(CancellationToken.None);
 
         var runningIds = run.StepOccurrences.Where(o => o.StepStatus == WorkflowStepStatus.Running).Select(o => o.Id).ToList();
         var waitingIds = run.StepOccurrences.Where(o => o.StepStatus is WorkflowStepStatus.Pending or WorkflowStepStatus.Delayed).Select(o => o.Id).ToList();

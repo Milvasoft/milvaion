@@ -26,13 +26,19 @@ public sealed class WorkflowEngineSignal(IServiceScopeFactory scopeFactory, ISig
         await using var scope = scopeFactory.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<MilvaionDbContext>();
         var now = DateTime.UtcNow;
-        var ids = runIds.Distinct().ToList();
+        var ids = runIds.Distinct().ToArray();
 
-        // The project filter must not hide runs: the callers are background services and the engine.
-        var marked = await dbContext.WorkflowRuns.IgnoreQueryFilters([MilvaionDbContext.ProjectFilterName])
-                                                 .Where(r => ids.Contains(r.Id) && (r.Status == WorkflowStatus.Pending || r.Status == WorkflowStatus.Running))
-                                                 .Where(r => r.NextEvaluationAt == null || r.NextEvaluationAt > now)
-                                                 .ExecuteUpdateAsync(s => s.SetProperty(r => r.NextEvaluationAt, now), cancellationToken);
+        // Raw SQL, so no project filter hides runs: the callers are background services and the engine. The rows are
+        // locked in the order of their ids, the order an engine pass locks its runs in: a writer that took them in the
+        // order of the table would hold one run of a pass while it waits for another, and deadlock with it.
+        var marked = await dbContext.Database.ExecuteSqlAsync($"""
+            UPDATE "WorkflowRuns" r SET "NextEvaluationAt" = {now}
+            FROM (SELECT "Id" FROM "WorkflowRuns"
+                  WHERE "Id" = ANY({ids}) AND "Status" IN (0, 1) AND ("NextEvaluationAt" IS NULL OR "NextEvaluationAt" > {now})
+                  ORDER BY "Id"
+                  FOR NO KEY UPDATE) changed
+            WHERE r."Id" = changed."Id"
+            """, cancellationToken);
 
         if (marked > 0)
             await WakeAsync(cancellationToken);

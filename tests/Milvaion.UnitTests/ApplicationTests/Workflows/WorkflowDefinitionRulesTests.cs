@@ -86,6 +86,8 @@ public class WorkflowDefinitionRulesTests
     [InlineData(WorkflowNodeType.WaitForEvent, "{\"eventName\":\"order.paid\",\"correlation\":\"{{ steps.load.result.id }}\",\"timeoutSeconds\":3600}")]
     [InlineData(WorkflowNodeType.Approval, "{\"title\":\"Pay {{ steps.load.result.total }}\",\"approverRoles\":[\"finance\"]}")]
     [InlineData(WorkflowNodeType.Approval, "{\"title\":\"t\",\"message\":\"m\",\"allowLinkDecision\":true,\"channels\":[\"ops\"],\"timeoutSeconds\":60,\"form\":{\"type\":\"object\"}}")]
+    [InlineData(WorkflowNodeType.SubWorkflow, "{\"workflowId\":\"0193a0b0-0000-7000-8000-000000000001\"}")]
+    [InlineData(WorkflowNodeType.SubWorkflow, "{\"workflowId\":\"0193a0b0-0000-7000-8000-000000000001\",\"version\":3}")]
     public void Node_Valid_ShouldPass(WorkflowNodeType type, string config) => ValidateNode(type, config).Should().BeEmpty();
 
     [Theory]
@@ -120,6 +122,10 @@ public class WorkflowDefinitionRulesTests
     [InlineData(WorkflowNodeType.Approval, "{\"title\":\"t\",\"approverRoles\":[\"a\"],\"form\":{\"type\":\"thing\"}}", "Config.form: ")]
     [InlineData(WorkflowNodeType.Approval, "{\"title\":\"t\",\"approverRoles\":[\"a\"],\"channels\":[5]}", "Config.channels: ")]
     [InlineData(WorkflowNodeType.Approval, "{\"title\":\"{{ steps.nope.result }}\",\"approverRoles\":[\"a\"]}", "Config.title: ")]
+    [InlineData(WorkflowNodeType.SubWorkflow, null, "Config.workflowId: ")]
+    [InlineData(WorkflowNodeType.SubWorkflow, "{\"workflowId\":\"orders\"}", "Config.workflowId: ")]
+    [InlineData(WorkflowNodeType.SubWorkflow, "{\"workflowId\":\"0193a0b0-0000-7000-8000-000000000001\",\"version\":0}", "Config.version: ")]
+    [InlineData(WorkflowNodeType.SubWorkflow, "{\"workflowId\":\"0193a0b0-0000-7000-8000-000000000001\",\"timeoutSeconds\":60}", "Config.timeoutSeconds: ")]
     public void Node_Invalid_ShouldNameTheField(WorkflowNodeType type, string config, string field)
         => ValidateNode(type, config).Should().ContainSingle().Which.Should().StartWith($"Step 'Node', {field}");
 
@@ -142,6 +148,9 @@ public class WorkflowDefinitionRulesTests
     [InlineData(WorkflowNodeType.Approval, "rejected", true)]
     [InlineData(WorkflowNodeType.Approval, "timeout", true)]
     [InlineData(WorkflowNodeType.Approval, "received", false)]
+    [InlineData(WorkflowNodeType.SubWorkflow, "success", true)]
+    [InlineData(WorkflowNodeType.SubWorkflow, "error", true)]
+    [InlineData(WorkflowNodeType.SubWorkflow, "timeout", false)]
     public void Port_ShouldExistOnTheSource(WorkflowNodeType type, string port, bool valid)
     {
         var config = type switch
@@ -151,6 +160,7 @@ public class WorkflowDefinitionRulesTests
             WorkflowNodeType.Delay => "{\"seconds\":1}",
             WorkflowNodeType.WaitForEvent => "{\"eventName\":\"e\"}",
             WorkflowNodeType.Approval => "{\"title\":\"t\",\"approverRoles\":[\"a\"]}",
+            WorkflowNodeType.SubWorkflow => "{\"workflowId\":\"0193a0b0-0000-7000-8000-000000000001\"}",
             _ => null,
         };
 

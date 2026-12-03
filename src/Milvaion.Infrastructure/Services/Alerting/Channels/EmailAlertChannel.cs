@@ -30,6 +30,11 @@ public class EmailAlertChannel(IOptions<AlertingOptions> alertingOptions,
     /// <inheritdoc/>
     public override string ChannelName => nameof(AlertChannelType.Email);
 
+    /// <summary>
+    /// The addresses every message goes to.
+    /// </summary>
+    public IReadOnlyList<string> Recipients => _channelOptions?.DefaultRecipients ?? [];
+
     /// <inheritdoc/>
     protected override EmailChannelOptions GetChannelOptions(AlertingOptions options)
         => options.Channels?.Email;

@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261203013009_AddWorkflowApprovals";
+    public override string LastMigrationId => "20261203015849_AddSubWorkflows";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2475,6 +2475,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("DeadlineAlertedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<int>("Depth")
+                    .HasColumnType("integer");
+
                 b.Property<long?>("DurationMs")
                     .HasColumnType("bigint");
 
@@ -2492,6 +2495,15 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime?>("NextEvaluationAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<int?>("ParentIteration")
+                    .HasColumnType("integer");
+
+                b.Property<Guid?>("ParentRunId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("ParentStepId")
+                    .HasColumnType("uuid");
 
                 b.Property<int>("ProjectId")
                     .HasColumnType("integer");
@@ -2526,6 +2538,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("NextEvaluationAt")
                     .HasFilter("\"NextEvaluationAt\" IS NOT NULL");
 
+                b.HasIndex("ParentRunId")
+                    .HasFilter("\"ParentRunId\" IS NOT NULL");
+
                 b.HasIndex("WorkflowId");
 
                 b.ToTable("WorkflowRuns");
@@ -2538,6 +2553,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("Attempt")
                     .HasColumnType("integer");
+
+                b.Property<Guid?>("ChildRunId")
+                    .HasColumnType("uuid");
 
                 b.Property<DateTime?>("ClaimExpiresAt")
                     .HasColumnType("timestamp with time zone");

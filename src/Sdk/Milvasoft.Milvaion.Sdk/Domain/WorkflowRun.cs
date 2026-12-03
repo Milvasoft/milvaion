@@ -87,6 +87,26 @@ public class WorkflowRun : CreationAuditableEntity<Guid>, IProjectScoped
     public DateTime? DeadlineAlertedAt { get; set; }
 
     /// <summary>
+    /// The run whose SubWorkflow or ForEach step started this one. Null for a run that was not started by a step.
+    /// </summary>
+    public Guid? ParentRunId { get; set; }
+
+    /// <summary>
+    /// The step of <see cref="ParentRunId"/> that started this run.
+    /// </summary>
+    public Guid? ParentStepId { get; set; }
+
+    /// <summary>
+    /// The iteration of that step: 0 for a SubWorkflow, the item number (from 1) for a ForEach.
+    /// </summary>
+    public int? ParentIteration { get; set; }
+
+    /// <summary>
+    /// How deep the run is nested: 0 for a run that was not started by a step.
+    /// </summary>
+    public int Depth { get; set; }
+
+    /// <summary>
     /// When the engine should look at the run next: something happened, or a timer of the run is due. Null when it waits
     /// for something to happen. An engine instance that claims the run clears it.
     /// </summary>
@@ -162,6 +182,7 @@ public class WorkflowRun : CreationAuditableEntity<Guid>, IProjectScoped
             DurationMs = r.DurationMs,
             TriggerReason = r.TriggerReason,
             RerunOfRunId = r.RerunOfRunId,
+            ParentRunId = r.ParentRunId,
             CreatedAt = r.CreatedAt,
         };
     }

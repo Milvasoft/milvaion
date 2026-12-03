@@ -8,10 +8,14 @@ namespace Milvaion.Infrastructure.Services.Notifications;
 /// </summary>
 /// <param name="name">Name of the channel.</param>
 /// <param name="channel"></param>
-public sealed class AlertChannelAdapter(string name, IAlertChannel channel) : INotificationChannel
+/// <param name="addresses">The e-mail addresses the channel sends to; null for the others.</param>
+public sealed class AlertChannelAdapter(string name, IAlertChannel channel, IReadOnlyList<string> addresses = null) : INotificationChannel
 {
     /// <inheritdoc/>
     public string Name => name;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> Addresses => addresses ?? [];
 
     /// <inheritdoc/>
     public Task<ChannelResult> SendAsync(NotificationMessage message, CancellationToken cancellationToken = default)

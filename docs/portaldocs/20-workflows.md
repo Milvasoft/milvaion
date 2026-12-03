@@ -37,6 +37,7 @@ Every step in a workflow is one of these node types:
 | **Delay** | Waits for a number of seconds or until a date. Does not run a job. |
 | **WaitForEvent** | Waits for an event sent to the API, or until its timeout. Does not run a job. |
 | **Approval** | Waits for people to approve or reject, or until its timeout. Does not run a job. |
+| **SubWorkflow** | Runs another workflow of the project and waits for that run. Does not run a job itself. |
 
 > **Condition**, **Switch**, **Merge** and **Delay** are *virtual nodes* — they control flow without dispatching any job.
 
@@ -59,8 +60,9 @@ Condition ──── true  ────► Step B
 | Merge, Delay | `out` |
 | WaitForEvent | `received`, `timeout` |
 | Approval | `approved`, `rejected`, `timeout` |
+| SubWorkflow | `success`, `error` |
 
-An edge without a port follows `success` on a Task, and any outcome of the other nodes. A port that does not exist is rejected on save.
+An edge without a port follows `success` on a Task or a SubWorkflow, and any outcome of the other nodes. A port that does not exist is rejected on save.
 
 A step whose incoming edges all come from branches that were not taken is skipped, and so is everything after it, up to a step that another branch also leads to.
 
@@ -261,9 +263,27 @@ On the run page a waiting node is shown as **Waiting**, with when its timeout en
 ```
 
 - `title` is required; `title` and `message` may hold expressions, evaluated when the node starts to wait. `form` is an optional JSON Schema (the keywords of the run input) the approver fills in to approve. `approverRoles` names the roles that may answer, for the installation or in the project of the run; super admins are no exception. `allowLinkDecision` (default `false`) lets whoever holds a link answer without signing in; an approval needs roles or this. `channels` names notification channels of the project, or global ones. `timeoutSeconds`: 1 to a year.
-- When the node starts to wait, every channel gets the title, the message and a link (see [Approval Links](12-security.md#approval-links)). A link without a timeout works 30 days. A channel that fails is logged; the approval can still be answered in Milvaion.
+- When the node starts to wait, every channel gets the title, the message and a link (see [Approval Links](12-security.md#approval-links)). A link without a timeout works 30 days. A channel that fails is logged; the approval can still be answered in Milvaion. The link of an e-mail channel names its addresses; a channel whose address is a secret (a webhook URL, a bot token) is named by the channel name.
+- The run detail shows, on the step run of an Approval, `approval: { title, message, channels, sentTo: [{ channel, address, sentAt }] }` to anybody who may read the run: the evaluated text and the channels that took the message (`address` only for e-mail channels). Who may answer and the form are only in the approvals list.
 - In Milvaion: `PATCH /api/v1/workflows/approvals` `{ workflowId?, runId? }` lists the approvals of the project that the signed-in user holds an approver role of: `{ approvalId, runId, workflowId, workflowName, stepKey, title, message, form, approverRoles, startedAt, expiresAt }`. `POST /api/v1/workflows/approvals/respond` `{ approvalId, approved, comment, form }` answers; the form is checked against the schema when it approves.
-- An approval is answered once. The node then takes `approved` or `rejected`, and `steps.<key>.result` is `{ approved, comment, form, respondedBy (user or link), userName, channel, address, respondedAt }`. Without an answer it takes `timeout`; an answer after that is refused.
+- An approval is answered once. The node then takes `approved` or `rejected`, and `steps.<key>.result` is `{ approved, comment, form, respondedBy (user or link), userName, channel, address, respondedAt }`; for a link, `channel` and `address` are those the link was sent to. Without an answer it takes `timeout`; an answer after that is refused.
+
+---
+
+## SubWorkflow Nodes
+
+```json
+{ "workflowId": "0193a0b0-0000-7000-8000-000000000001", "version": 3 }
+```
+
+The step's **Input** (with expressions, like a Task's) is the input of the run it starts.
+
+- `workflowId` names a workflow of the same project; `version` is optional and defaults to the published version when the step starts. The node has no `timeoutSeconds`: the run it starts has the timeout of its own workflow.
+- When the node starts, the engine starts a run of that workflow with the input; the run follows the overlap policy of its workflow. The run records `parentRunId`, `parentStepId` and `depth`; the step run records `childRunId`. Runs can be nested 5 deep.
+- When that run completes (or partially completes), the node takes `success` and `steps.<key>.result` holds the results of its last steps (the steps no edge leaves), by key: `{ "<key>": <result>, … }`. When it fails, is cancelled or times out, the node fails with its error and takes `error`.
+- A run that cannot start fails the node at once: the workflow does not exist in this project, is not active, has no such version or no steps, a Task has no job, the input does not fit its schema, or the nesting is too deep.
+- When the run that started it ends (it is cancelled, fails or times out), the run started by the step is cancelled too.
+- An `error` edge handles the failure, as on a Task: the run does not fail because of it.
 
 In the builder, **Approval** is under *Flow control*. Its panel has the title and message (with the field picker), the approver roles and the notification channels (picked from the lists, or typed), **Allow answers through links without signing in** with a warning of what that allows, the approval form (edited like the input schema, by field or as JSON) and an optional timeout. The panel says so when nobody could answer. The card shows the title and who answers, and has the ports `approved`, `rejected` and `timeout`; an edge without a port follows all three.
 
