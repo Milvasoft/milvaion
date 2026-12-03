@@ -23,7 +23,8 @@ public static class AiConnectionExtensions
         ApiKey = apiKey,
         BaseUrl = connection.BaseUrl,
         DefaultModel = connection.DefaultModel,
-        Models = [.. connection.Models ?? []]
+        Models = [.. connection.Models ?? []],
+        AllowPrivateNetwork = connection.AllowPrivateAddress
     };
 
     /// <summary>

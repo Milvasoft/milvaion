@@ -61,6 +61,11 @@ public class AiConnectionListDto : MilvaionBaseDto<Guid>
     public bool IsEnabled { get; set; }
 
     /// <summary>
+    /// Whether the base URL may be at a private address.
+    /// </summary>
+    public bool AllowPrivateAddress { get; set; }
+
+    /// <summary>
     /// Who created and last changed the connection, and when.
     /// </summary>
     public AuditDto<Guid> AuditInfo { get; set; }
@@ -83,6 +88,7 @@ public class AiConnectionListDto : MilvaionBaseDto<Guid>
         InputPricePerMillion = c.InputPricePerMillion,
         OutputPricePerMillion = c.OutputPricePerMillion,
         IsEnabled = c.IsEnabled,
+        AllowPrivateAddress = c.AllowPrivateAddress,
         AuditInfo = new AuditDto<Guid>(c)
     };
 }
@@ -96,6 +102,11 @@ public class AiConnectionSettingsDto
     /// Whether the caller may create connections and change their provider, base URL and secret.
     /// </summary>
     public bool CanChooseSecretTarget { get; set; }
+
+    /// <summary>
+    /// Whether the user may let a connection use a private address: administrators only.
+    /// </summary>
+    public bool CanAllowPrivateAddress { get; set; }
 }
 
 /// <summary>

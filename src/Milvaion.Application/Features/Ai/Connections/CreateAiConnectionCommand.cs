@@ -61,6 +61,9 @@ public record CreateAiConnectionCommandHandler(IMilvaionRepositoryBase<AiConnect
 
         var connection = new AiConnection { Id = Guid.CreateVersion7(), ProjectId = ProjectContext.ProjectId, Name = name };
 
+        if (request.ApplyPrivateAddress(connection, isNew: true, HttpContextAccessor.CanAllowPrivateAddress()) is { } refused)
+            return Response<Guid>.Error(default, refused);
+
         request.ApplyTo(connection);
 
         await ConnectionRepository.AddAsync(connection, cancellationToken);

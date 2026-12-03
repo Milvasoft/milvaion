@@ -18,7 +18,7 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
     /// </summary>
     public const string FallbackModel = "claude-opus-5-5";
 
-    private readonly ConcurrentDictionary<(string ApiKey, string BaseUrl, int Timeout), AnthropicClient> _clients = new();
+    private readonly ConcurrentDictionary<(string ApiKey, string BaseUrl, int Timeout, string Http), AnthropicClient> _clients = new();
 
     public AiProviderType Type => AiProviderType.Anthropic;
 
@@ -126,7 +126,7 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
 
     private static string BlockType(JsonNode block) => block["type"]!.GetValue<string>();
 
-    private AnthropicClient GetClient(AiCompletionRequest request) => _clients.GetOrAdd((request.ApiKey, request.Config.BaseUrl, request.Config.TimeoutSeconds), CreateClient);
+    private AnthropicClient GetClient(AiCompletionRequest request) => _clients.GetOrAdd((request.ApiKey, request.Config.BaseUrl, request.Config.TimeoutSeconds, AiServiceCollectionExtensions.HttpClientFor(request.Config)), CreateClient);
 
     private static MessageCreateParams BuildParameters(AiCompletionRequest request)
     {
@@ -229,9 +229,9 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
 
     private static string NormalizeStopReason(string stopReason) => stopReason == "end_turn" ? "end" : stopReason;
 
-    private AnthropicClient CreateClient((string ApiKey, string BaseUrl, int Timeout) key) => string.IsNullOrWhiteSpace(key.BaseUrl)
-        ? new AnthropicClient { ApiKey = key.ApiKey, Timeout = TimeSpan.FromSeconds(key.Timeout), HttpClient = httpClientFactory.CreateClient(AiServiceCollectionExtensions.HttpClientName) }
-        : new AnthropicClient { ApiKey = key.ApiKey, Timeout = TimeSpan.FromSeconds(key.Timeout), BaseUrl = key.BaseUrl, HttpClient = httpClientFactory.CreateClient(AiServiceCollectionExtensions.HttpClientName) };
+    private AnthropicClient CreateClient((string ApiKey, string BaseUrl, int Timeout, string Http) key) => string.IsNullOrWhiteSpace(key.BaseUrl)
+        ? new AnthropicClient { ApiKey = key.ApiKey, Timeout = TimeSpan.FromSeconds(key.Timeout), HttpClient = httpClientFactory.CreateClient(key.Http) }
+        : new AnthropicClient { ApiKey = key.ApiKey, Timeout = TimeSpan.FromSeconds(key.Timeout), BaseUrl = key.BaseUrl, HttpClient = httpClientFactory.CreateClient(key.Http) };
 
     private static Effort? ParseEffort(string effort) => effort?.Trim().ToLowerInvariant() switch
     {

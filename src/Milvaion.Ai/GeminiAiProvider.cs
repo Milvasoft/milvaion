@@ -32,7 +32,7 @@ public class GeminiAiProvider(IHttpClientFactory httpClientFactory) : IAiProvide
 
         try
         {
-            using var response = await SendAsync(message, timeout.Token);
+            using var response = await SendAsync(message, AiServiceCollectionExtensions.HttpClientFor(request.Config), timeout.Token);
 
             responseText = await response.Content.ReadAsStringAsync(timeout.Token);
         }
@@ -107,7 +107,7 @@ public class GeminiAiProvider(IHttpClientFactory httpClientFactory) : IAiProvide
 
         timeout.CancelAfter(TimeSpan.FromSeconds(request.Config.TimeoutSeconds));
 
-        using var response = await SendAsync(message, timeout.Token);
+        using var response = await SendAsync(message, AiServiceCollectionExtensions.HttpClientFor(request.Config), timeout.Token);
         using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(timeout.Token));
 
         while (await reader.ReadLineAsync(timeout.Token) is { } line)
@@ -163,9 +163,9 @@ public class GeminiAiProvider(IHttpClientFactory httpClientFactory) : IAiProvide
     /// <summary>
     /// Sends the request and returns a successful response, or throws the API's error.
     /// </summary>
-    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage message, CancellationToken cancellationToken)
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage message, string client, CancellationToken cancellationToken)
     {
-        var response = await _httpClientFactory.CreateClient(HttpClientName).SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        var response = await _httpClientFactory.CreateClient(client).SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 
         if (response.IsSuccessStatusCode)
             return response;

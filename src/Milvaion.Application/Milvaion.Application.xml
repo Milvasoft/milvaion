@@ -1416,6 +1416,11 @@
             Whether the connection can be used.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.AiConnectionDtos.AiConnectionListDto.AllowPrivateAddress">
+            <summary>
+            Whether the base URL may be at a private address.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.AiConnectionDtos.AiConnectionListDto.AuditInfo">
             <summary>
             Who created and last changed the connection, and when.
@@ -1434,6 +1439,11 @@
         <member name="P:Milvaion.Application.Dtos.AiConnectionDtos.AiConnectionSettingsDto.CanChooseSecretTarget">
             <summary>
             Whether the caller may create connections and change their provider, base URL and secret.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.AiConnectionDtos.AiConnectionSettingsDto.CanAllowPrivateAddress">
+            <summary>
+            Whether the user may let a connection use a private address: administrators only.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Dtos.AiConnectionDtos.AiConnectionTestResultDto">
@@ -8135,6 +8145,15 @@
         <member name="P:Milvaion.Application.Features.Ai.Connections.AiConnectionFields.IsEnabled">
             <summary>Whether the connection can be used.</summary>
         </member>
+        <member name="P:Milvaion.Application.Features.Ai.Connections.AiConnectionFields.AllowPrivateAddress">
+            <summary>Whether the base URL may be at a private address. Administrators only.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Connections.AiConnectionFields.ApplyPrivateAddress(Milvaion.Domain.AiConnection,System.Boolean,System.Boolean)">
+            <summary>
+            Sets <see cref="P:Milvaion.Domain.AiConnection.AllowPrivateAddress"/>, or tells why not: only an administrator can turn it on, and it
+            does not survive a change of where the connection points made by someone else.
+            </summary>
+        </member>
         <member name="M:Milvaion.Application.Features.Ai.Connections.AiConnectionFields.ChangesSecretTarget(Milvaion.Domain.AiConnection)">
             <summary>
             Whether these fields send another secret than <paramref name="connection"/> does, or send it elsewhere.
@@ -8175,6 +8194,16 @@
         <member name="M:Milvaion.Application.Features.Ai.Connections.AiConnectionSecretAccess.CanChooseSecretTarget(Microsoft.AspNetCore.Http.IHttpContextAccessor)">
             <summary>
             Whether the caller holds the permission in the project of the request. False outside a request.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Ai.Connections.AiConnectionSecretAccess.PrivateAddressMessage">
+            <summary>
+            Error when someone else than an administrator lets a connection use a private address.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Ai.Connections.AiConnectionSecretAccess.CanAllowPrivateAddress(Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Whether the caller may let a connection reach the server's network: a super admin.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Features.Ai.Connections.AiConnectionSecretAccess.CallerHolds(Microsoft.AspNetCore.Http.IHttpContextAccessor,System.String)">

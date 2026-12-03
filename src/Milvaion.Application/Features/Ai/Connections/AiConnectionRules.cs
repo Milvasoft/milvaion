@@ -35,6 +35,26 @@ public abstract record AiConnectionFields
     /// <summary>Whether the connection can be used.</summary>
     public bool IsEnabled { get; set; } = true;
 
+    /// <summary>Whether the base URL may be at a private address. Administrators only.</summary>
+    public bool AllowPrivateAddress { get; set; }
+
+    /// <summary>
+    /// Sets <see cref="AiConnection.AllowPrivateAddress"/>, or tells why not: only an administrator can turn it on, and it
+    /// does not survive a change of where the connection points made by someone else.
+    /// </summary>
+    internal string ApplyPrivateAddress(AiConnection connection, bool isNew, bool isAdministrator)
+    {
+        var pointsElsewhere = !isNew && (Provider != connection.Provider || NullIfBlank(BaseUrl) != NullIfBlank(connection.BaseUrl));
+        var wanted = AllowPrivateAddress && (isAdministrator || (connection.AllowPrivateAddress && !pointsElsewhere));
+
+        if (AllowPrivateAddress && !wanted && (isNew || !connection.AllowPrivateAddress))
+            return AiConnectionSecretAccess.PrivateAddressMessage;
+
+        connection.AllowPrivateAddress = wanted;
+
+        return null;
+    }
+
     internal string NormalizedSecretName => NullIfBlank(SecretName)?.ToLowerInvariant();
 
     /// <summary>

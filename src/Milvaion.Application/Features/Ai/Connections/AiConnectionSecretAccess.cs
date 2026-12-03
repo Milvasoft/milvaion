@@ -27,6 +27,16 @@ public static class AiConnectionSecretAccess
     public static bool CanChooseSecretTarget(this IHttpContextAccessor httpContextAccessor) => httpContextAccessor.CallerHolds(RequiredPermission);
 
     /// <summary>
+    /// Error when someone else than an administrator lets a connection use a private address.
+    /// </summary>
+    public const string PrivateAddressMessage = "Only an administrator can let an AI connection use a private address.";
+
+    /// <summary>
+    /// Whether the caller may let a connection reach the server's network: a super admin.
+    /// </summary>
+    public static bool CanAllowPrivateAddress(this IHttpContextAccessor httpContextAccessor) => httpContextAccessor.CallerHolds(PermissionCatalog.App.SuperAdmin);
+
+    /// <summary>
     /// Whether the caller holds <paramref name="permission"/>, or is a super admin. False outside a request.
     /// </summary>
     internal static bool CallerHolds(this IHttpContextAccessor httpContextAccessor, string permission)
