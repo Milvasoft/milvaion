@@ -98,12 +98,18 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
 
         var stepRuns = stepRunRepository == null ? [] : (await stepRunRepository.GetAllAsync(s => s.RunId == run.Id && s.Iteration == 0 && s.OccurrenceId == null, cancellationToken: cancellationToken)).ToList();
         // Large outputs are in the payload store.
-        if (payloadStore != null && stepRuns.Exists(s => s.PayloadRef != null))
+        if (payloadStore != null && stepRuns.Exists(s => s.PayloadRef != null || s.InputRef != null))
         {
-            var loaded = await payloadStore.LoadAsync(stepRuns.Where(s => s.PayloadRef != null).Select(s => s.PayloadRef), cancellationToken);
+            var loaded = await payloadStore.LoadAsync(stepRuns.SelectMany(s => new[] { s.PayloadRef, s.InputRef }).Where(r => r != null), cancellationToken);
 
-            foreach (var stored in stepRuns.Where(s => s.PayloadRef != null))
-                stored.Output = loaded.GetValueOrDefault(stored.PayloadRef);
+            foreach (var stored in stepRuns.Where(s => s.PayloadRef != null || s.InputRef != null))
+            {
+                if (stored.PayloadRef != null)
+                    stored.Output = loaded.GetValueOrDefault(stored.PayloadRef);
+
+                if (stored.InputRef != null)
+                    stored.Input = loaded.GetValueOrDefault(stored.InputRef);
+            }
         }
 
         var iterations = stepRunRepository == null || !stepRuns.Exists(s => s.NodeType == WorkflowNodeType.ForEach)

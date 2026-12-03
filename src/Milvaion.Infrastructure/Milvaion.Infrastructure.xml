@@ -1051,6 +1051,12 @@
             Reads the outputs of the step runs that are in the payload store into them.
             </summary>
         </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.OffloadAsync(Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.PayloadAccess,System.Threading.CancellationToken)">
+            <summary>
+            Moves a large input and output of a step run to be written to the payload store. One that did not change keeps
+            its reference.
+            </summary>
+        </member>
         <member name="F:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.MaxRunDepth">
             <summary>
             Deepest nesting of runs started by steps.

@@ -695,6 +695,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             var started = childRuns.Runs.Where(c => Starts(c.ParentRunId.Value)).ToList();
             var iterations = childRuns.Iterations.Where(i => Starts(i.RunId)).ToList();
 
+            foreach (var iteration in iterations)
+                await OffloadAsync(iteration, payloads, ct);
+
             if (started.Count > 0 || iterations.Count > 0)
             {
                 dbContext.WorkflowRuns.AddRange(started);
@@ -1605,17 +1608,53 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     /// </summary>
     private static async Task<Dictionary<string, string>> LoadPayloadsAsync(IWorkflowPayloadStore store, List<WorkflowRun> runs, CancellationToken cancellationToken)
     {
-        var stored = runs.SelectMany(r => r.StepRuns).Where(s => s.PayloadRef != null).ToList();
+        var stored = runs.SelectMany(r => r.StepRuns).Where(s => s.PayloadRef != null || s.InputRef != null).ToList();
 
         if (store == null || stored.Count == 0)
             return [];
 
-        var loaded = await store.LoadAsync(stored.Select(s => s.PayloadRef), cancellationToken);
+        var loaded = await store.LoadAsync(stored.SelectMany(s => new[] { s.PayloadRef, s.InputRef }).Where(r => r != null), cancellationToken);
 
         foreach (var row in stored)
-            row.Output = loaded.GetValueOrDefault(row.PayloadRef);
+        {
+            if (row.PayloadRef != null)
+                row.Output = loaded.GetValueOrDefault(row.PayloadRef);
+
+            if (row.InputRef != null)
+                row.Input = loaded.GetValueOrDefault(row.InputRef);
+        }
 
         return loaded;
+    }
+
+    /// <summary>
+    /// Moves a large input and output of a step run to be written to the payload store. One that did not change keeps
+    /// its reference.
+    /// </summary>
+    private static async Task OffloadAsync(WorkflowStepRun row, PayloadAccess payloads, CancellationToken cancellationToken)
+    {
+        if (payloads.Store == null)
+            return;
+
+        if (!IWorkflowPayloadStore.IsLarge(row.Output))
+            row.PayloadRef = null;
+        else
+        {
+            if (row.PayloadRef == null || payloads.Loaded.GetValueOrDefault(row.PayloadRef) != row.Output)
+                row.PayloadRef = await payloads.Store.SaveAsync(row.ProjectId, row.RunId, row.Output, cancellationToken);
+
+            row.Output = null;
+        }
+
+        if (!IWorkflowPayloadStore.IsLarge(row.Input))
+            row.InputRef = null;
+        else
+        {
+            if (row.InputRef == null || payloads.Loaded.GetValueOrDefault(row.InputRef) != row.Input)
+                row.InputRef = await payloads.Store.SaveAsync(row.ProjectId, row.RunId, row.Input, cancellationToken);
+
+            row.Input = null;
+        }
     }
 
     /// <summary>
@@ -1965,20 +2004,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             }
         }
 
-        // A large output goes to the payload store; one that did not change keeps its reference.
+        // A large input or output goes to the payload store.
         foreach (var row in changes)
-        {
-            if (payloads.Store == null || !IWorkflowPayloadStore.IsLarge(row.Output))
-            {
-                row.PayloadRef = null;
-                continue;
-            }
-
-            if (row.PayloadRef == null || payloads.Loaded.GetValueOrDefault(row.PayloadRef) != row.Output)
-                row.PayloadRef = await payloads.Store.SaveAsync(row.ProjectId, row.RunId, row.Output, cancellationToken);
-
-            row.Output = null;
-        }
+            await OffloadAsync(row, payloads, cancellationToken);
 
         if (changes.Count > 0)
         {

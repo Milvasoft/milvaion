@@ -82,6 +82,12 @@ public class WorkflowStepRun : CreationAuditableEntity<Guid>, IProjectScoped
     public string PayloadRef { get; set; }
 
     /// <summary>
+    /// Reference of the input in the payload store, when it is too large for <see cref="Input"/>.
+    /// </summary>
+    [MaxLength(200)]
+    public string InputRef { get; set; }
+
+    /// <summary>
     /// Why it failed or was skipped.
     /// </summary>
     public string Error { get; set; }

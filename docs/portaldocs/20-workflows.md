@@ -391,7 +391,7 @@ Each step and node of a run has a step run (`WorkflowStepRuns`): status, port, a
 
 ### Large Outputs
 
-A node's output (an event payload, an answer, the results of a Sub-workflow or ForEach) larger than 256 KB is kept in the payload store instead of its step run, which then holds a reference (`db:<id>`). Expressions, the run page and the API read it as if it were in the step run. The store is a table in the database, and its rows are deleted with their run.
+A node's output (an event payload, an answer, the results of a Sub-workflow or ForEach) larger than 256 KB is kept in the payload store instead of its step run, which then holds a reference (`db:<id>`). So is a node's stored input over 256 KB, such as the inputs of the items of a ForEach. Expressions, the run page and the API read it as if it were in the step run. The store is a table in the database, and its rows are deleted with their run.
 
 ### Step Lifecycle
 

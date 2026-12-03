@@ -145,6 +145,37 @@ public class WorkflowForEachTests(ServicesWebApplicationFactory factory, ITestOu
     }
 
     [Fact]
+    public async Task LargeItems_ShouldKeepTheInputOfTheNodeInThePayloadStore()
+    {
+        await InitializeAsync();
+
+        var child = await SeedChildAsync();
+        var (parent, each, _, _) = await SeedParentAsync(child.Id, concurrency: 3, input: new JsonObject { ["id"] = "{{ item.id }}", ["a"] = "{{ item.blob }}", ["b"] = "{{ item.blob }}" });
+
+        // Three items of 80 KB, each given twice to its run: the inputs of the runs are over the 256 KB a step run keeps.
+        var blob = new string('z', 80 * 1024);
+        var orders = new JsonArray([.. new[] { "p", "q", "r" }.Select(id => (JsonNode)new JsonObject { ["id"] = id, ["blob"] = blob })]);
+        var runId = await TriggerAsync(parent, new JsonObject { ["orders"] = orders });
+
+        await using var engine = await StartEngineAsync();
+
+        var children = await WaitForChildrenAsync(runId, 3);
+        children.Select(c => JsonNode.Parse(c.Input)!["id"]!.GetValue<string>()).Should().BeEquivalentTo(["p", "q", "r"]);
+
+        var head = await WaitForStepRunAsync(runId, each, s => s.Status == WorkflowStepStatus.Running && s.InputRef != null);
+        head.Input.Should().BeNull();
+
+        foreach (var c in children)
+            await WaitForChildWaitAsync(c.Id);
+
+        foreach (var id in new[] { "p", "q", "r" })
+            (await SendAsync(id, 1)).Should().Be(1);
+
+        (await WaitForStepRunAsync(runId, each, s => s.Status == WorkflowStepStatus.Completed)).Port.Should().Be("done");
+        (await GetDbContext().WorkflowPayloads.AsNoTracking().CountAsync(p => p.RunId == runId && p.SizeBytes > 400 * 1024)).Should().Be(1, "the input is stored once");
+    }
+
+    [Fact]
     public async Task NoItems_ShouldBeDoneAtOnce_WithAnEmptyList()
     {
         await InitializeAsync();
@@ -204,7 +235,9 @@ public class WorkflowForEachTests(ServicesWebApplicationFactory factory, ITestOu
         return workflow;
     }
 
-    private async Task<(Workflow Workflow, Guid Each, Guid Gate, Guid Handled)> SeedParentAsync(Guid childId, int concurrency, bool errorEdge = true)
+    private static readonly JsonObject _defaultInput = new() { ["id"] = "{{ item.id }}" };
+
+    private async Task<(Workflow Workflow, Guid Each, Guid Gate, Guid Handled)> SeedParentAsync(Guid childId, int concurrency, bool errorEdge = true, JsonObject input = null, bool defaultInput = true)
     {
         var eachId = Guid.CreateVersion7();
         var gateId = Guid.CreateVersion7();
@@ -226,7 +259,7 @@ public class WorkflowForEachTests(ServicesWebApplicationFactory factory, ITestOu
                     {
                         Id = eachId, Key = "each", StepName = "Each", NodeType = WorkflowNodeType.ForEach,
                         Config = new JsonObject { ["workflowId"] = childId.ToString(), ["items"] = "{{ input.orders }}", ["concurrency"] = concurrency },
-                        Input = new JsonObject { ["id"] = "{{ item.id }}" },
+                        Input = input ?? (defaultInput ? (JsonObject)_defaultInput.DeepClone() : null),
                     },
                     new WorkflowStepDefinition { Id = gateId, Key = "gate", StepName = "Gate", NodeType = WorkflowNodeType.Condition, Config = JsonNode.Parse("""{"expression":"{{ steps.each.result[2].go.amount > 25 }}"}""").AsObject() },
                     new WorkflowStepDefinition { Id = handledId, Key = "handled", StepName = "Handled", NodeType = WorkflowNodeType.Merge, Config = new JsonObject { ["mode"] = "any" } },
