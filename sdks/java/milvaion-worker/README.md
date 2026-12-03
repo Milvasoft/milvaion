@@ -8,11 +8,11 @@ It requires Java 17 or later, and connects to the same message broker (RabbitMQ 
 <dependency>
   <groupId>com.milvasoft</groupId>
   <artifactId>milvaion-worker</artifactId>
-  <version>1.2.0</version>
+  <version>1.3.0</version>
 </dependency>
 ```
 
-With Gradle: `implementation("com.milvasoft:milvaion-worker:1.2.0")`.
+With Gradle: `implementation("com.milvasoft:milvaion-worker:1.3.0")`.
 
 The SDK logs through SLF4J. Add a binding such as `slf4j-simple` or Logback to see its output.
 
@@ -248,5 +248,5 @@ mvn test
 MILVAION_KAFKA_BROKERS=localhost:9092 mvn test
 mvn -q package dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/lib
 java -cp "target/milvaion-worker-1.0.0.jar:target/lib/*" examples/BasicWorker.java   # configure with MILVAION_* variables
-MILVAION_BASE_URL=http://localhost:5000 MILVAION_API_KEY=... MILVAION_WORKER_ID=java-http-worker   java -cp "target/milvaion-worker-1.2.0.jar:target/lib/*" examples/HttpWorker.java
+MILVAION_BASE_URL=http://localhost:5000 MILVAION_API_KEY=... MILVAION_WORKER_ID=java-http-worker   java -cp "target/milvaion-worker-1.3.0.jar:target/lib/*" examples/HttpWorker.java
 ```

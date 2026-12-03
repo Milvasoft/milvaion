@@ -11,7 +11,7 @@ import java.util.Map;
  * <pre>
  * mvn -q package dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/lib
  * MILVAION_BASE_URL=http://localhost:5000 MILVAION_API_KEY=... MILVAION_WORKER_ID=java-http-worker \
- *   java -cp "target/milvaion-worker-1.2.0.jar:target/lib/*" examples/HttpWorker.java
+ *   java -cp "target/milvaion-worker-1.3.0.jar:target/lib/*" examples/HttpWorker.java
  * </pre>
  */
 public class HttpWorker {
