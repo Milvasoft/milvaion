@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import workerService from '../../services/workerService'
 import Icon from '../../components/Icon'
 import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
 import { formatDateTime, formatTimeSince } from '../../utils/dateUtils'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { getWorkerLanguage } from '../../utils/workerLanguage'
+import { t as translate } from '../../i18n'
 import './WorkerList.css'
 import { SkeletonGrid } from '../../components/Skeleton'
 
@@ -28,6 +30,7 @@ function formatCpu(percent) {
 }
 
 function WorkerList() {
+  const { t } = useTranslation('workers')
   const [workers, setWorkers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -53,7 +56,7 @@ function WorkerList() {
       setWorkers(workerData)
       setLastRefreshTime(new Date())
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load workers'))
+      setError(getApiErrorMessage(err, translate('workers:errors.load')))
       console.error(err)
     } finally {
       setLoading(false)
@@ -84,12 +87,12 @@ function WorkerList() {
 
   const getStatusBadge = (status) => {
     const statusMap = {
-      'Active': { icon: 'check_circle', label: 'Active', className: 'active' },
-      'Inactive': { icon: 'cancel', label: 'Inactive', className: 'inactive' },
-      'Zombie': { icon: 'dangerous', label: 'Zombie', className: 'zombie' },
-      0: { icon: 'check_circle', label: 'Active', className: 'active' },
-      1: { icon: 'cancel', label: 'Inactive', className: 'inactive' },
-      2: { icon: 'dangerous', label: 'Zombie', className: 'zombie' },
+      'Active': { icon: 'check_circle', label: t('status.active'), className: 'active' },
+      'Inactive': { icon: 'cancel', label: t('status.inactive'), className: 'inactive' },
+      'Zombie': { icon: 'dangerous', label: t('status.zombie'), className: 'zombie' },
+      0: { icon: 'check_circle', label: t('status.active'), className: 'active' },
+      1: { icon: 'cancel', label: t('status.inactive'), className: 'inactive' },
+      2: { icon: 'dangerous', label: t('status.zombie'), className: 'zombie' },
     }
     const statusInfo = statusMap[status] || { icon: 'help', label: status, className: 'unknown' }
     return (
@@ -124,7 +127,7 @@ function WorkerList() {
     return (
       <div className="page worker-list-page">
         <div className="page-header">
-          <h1><Icon name="engineering" size={28} /> Workers</h1>
+          <h1><Icon name="engineering" size={28} /> {t('title')}</h1>
         </div>
         <SkeletonGrid cards={4} lines={4} />
       </div>
@@ -137,12 +140,12 @@ function WorkerList() {
       <div className="page-header">
         <h1>
           <Icon name="engineering" size={28} />
-          Workers
+          {t('title')}
         </h1>
         <div className="header-actions">
           <button onClick={loadWorkers} className="btn btn-secondary">
             <Icon name="refresh" size={18} />
-            Refresh
+            {t('common:actions.refresh')}
           </button>
         </div>
       </div>
@@ -154,7 +157,7 @@ function WorkerList() {
           </div>
           <div className="stat-content">
             <div className="stat-value">{workers.length}</div>
-            <div className="stat-label">Total Workers</div>
+            <div className="stat-label">{t('stats.totalWorkers')}</div>
           </div>
         </div>
         <div className="stat-card active">
@@ -163,7 +166,7 @@ function WorkerList() {
           </div>
           <div className="stat-content">
             <div className="stat-value">{workers.filter(w => w.status === 'Active' || w.status === 0).length}</div>
-            <div className="stat-label">Active</div>
+            <div className="stat-label">{t('stats.active')}</div>
           </div>
         </div>
         <div className="stat-card">
@@ -172,7 +175,7 @@ function WorkerList() {
           </div>
           <div className="stat-content">
             <div className="stat-value">{workers.reduce((sum, w) => sum + (w.instances?.length || 0), 0)}</div>
-            <div className="stat-label">Total Instances</div>
+            <div className="stat-label">{t('stats.totalInstances')}</div>
           </div>
         </div>
         <div className="stat-card running">
@@ -181,15 +184,15 @@ function WorkerList() {
           </div>
           <div className="stat-content">
             <div className="stat-value">{workers.reduce((sum, w) => sum + (w.currentJobs || 0), 0)}</div>
-            <div className="stat-label">Running Jobs</div>
+            <div className="stat-label">{t('stats.runningJobs')}</div>
           </div>
         </div>
       </div>
 
       {workers.length === 0 ? (
         <div className="empty-state">
-          <p>No workers registered</p>
-          <small>Workers will appear here when they connect to the system</small>
+          <p>{t('empty.title')}</p>
+          <small>{t('empty.text')}</small>
         </div>
       ) : (
         <div className="worker-cards">
@@ -207,27 +210,27 @@ function WorkerList() {
                     {language && (
                       <span
                         className={`language-badge lang-${language.key}`}
-                        title={`Built with the ${language.label} SDK${language.sdkVersion ? ` ${language.sdkVersion}` : ''}`}
+                        title={t('card.builtWith', { sdk: language.sdkVersion ? `${language.label} ${language.sdkVersion}` : language.label })}
                       >
                         {language.label}
                       </span>
                     )}
                     {getStatusBadge(worker.status)}
                     {isExternal && (
-                      <span className="external-badge" title={`External scheduler: ${metadata?.externalScheduler || metadata?.externalScheduler || 'Unknown'}`}>
+                      <span className="external-badge" title={t('card.externalScheduler', { name: metadata?.externalScheduler || metadata?.externalScheduler || t('common:state.unknown') })}>
                         <Icon name="cloud_sync" size={14} />
-                        External
+                        {t('card.external')}
                       </span>
                     )}
                   </div>
                   <div className="worker-meta">
                     {isExternal && (
-                      <span className="source-tag" title="External Scheduler Source">
+                      <span className="source-tag" title={t('card.externalSource')}>
                         <Icon name="hub" size={16} />
-                        {metadata?.externalScheduler || metadata?.externalScheduler || 'Unknown'}
+                        {metadata?.externalScheduler || metadata?.externalScheduler || t('common:state.unknown')}
                       </span>
                     )}
-                    <span className="heartbeat" title="Last Heartbeat">
+                    <span className="heartbeat" title={t('card.lastHeartbeat')}>
                       <Icon name="favorite" size={16} />
                       {formatTimeSince(worker.lastHeartbeat)}
                     </span>
@@ -239,29 +242,29 @@ function WorkerList() {
 
                 <div className="worker-summary">
                   <div className="summary-item">
-                    <span className="label">Instances:</span>
+                    <span className="label">{t('card.instances')}</span>
                     <span className="value">{worker.instances?.length || 0}</span>
                   </div>
                   <div className="summary-item">
-                    <span className="label">Running Jobs:</span>
+                    <span className="label">{t('card.runningJobs')}</span>
                     <span className="value">{worker.currentJobs || 0}</span>
                   </div>
                   <div className="summary-item">
-                    <span className="label">Memory:</span>
+                    <span className="label">{t('card.memory')}</span>
                     <span className="value">{formatBytes(worker.memoryBytes)}</span>
                   </div>
                   <div className="summary-item">
-                    <span className="label">CPU:</span>
+                    <span className="label">{t('card.cpu')}</span>
                     <span className="value">{formatCpu(worker.cpuUsagePercent)}</span>
                   </div>
                   <div className="summary-item">
-                    <span className="label">Version:</span>
+                    <span className="label">{t('card.version')}</span>
                     <span className="value">{worker.version || '-'}</span>
                   </div>
                 </div>
 
                 <div className="worker-jobs">
-                  <span className="label">Job Types:</span>
+                  <span className="label">{t('card.jobTypes')}</span>
                   <div className="job-tags">
                     {worker.jobNames?.map((jobName) => (
                       <span key={jobName} className="job-tag">{jobName}</span>
@@ -270,7 +273,7 @@ function WorkerList() {
                 </div>
 
                 <div className="worker-patterns">
-                  <span className="label">Routing Patterns:</span>
+                  <span className="label">{t('card.routingPatterns')}</span>
                   <div className="pattern-tags">
                     {worker.routingPatterns && typeof worker.routingPatterns === 'object' ? (
                       Object.entries(worker.routingPatterns).map(([jobName, patterns]) => (
@@ -292,28 +295,28 @@ function WorkerList() {
                     <div className="detail-section">
                       <h4 className="header-title">
                         <Icon name="bar_chart" size={18} />
-                        System Info
+                        {t('details.systemInfo')}
                       </h4>
                       {metadata && (
                         <div className="metadata-grid">
                           <div className="metadata-item">
-                            <span className="label">OS:</span>
+                            <span className="label">{t('details.os')}</span>
                             <span className="value">{metadata.osVersion || metadata.OSVersion || '-'}</span>
                           </div>
                           <div className="metadata-item">
-                            <span className="label">Runtime:</span>
+                            <span className="label">{t('details.runtime')}</span>
                             <span className="value">{language?.runtime || metadata.runtimeVersion || metadata.RuntimeVersion || '-'}</span>
                           </div>
                           <div className="metadata-item">
-                            <span className="label">SDK:</span>
+                            <span className="label">{t('details.sdk')}</span>
                             <span className="value">{language ? `${language.label}${language.sdkVersion ? ` ${language.sdkVersion}` : ''}` : '-'}</span>
                           </div>
                           <div className="metadata-item">
-                            <span className="label">CPU Cores:</span>
+                            <span className="label">{t('details.cpuCores')}</span>
                             <span className="value">{metadata.processorCount || metadata.ProcessorCount || '-'}</span>
                           </div>
                           <div className="metadata-item">
-                            <span className="label">Registered:</span>
+                            <span className="label">{t('details.registered')}</span>
                             <span className="value">{formatDateTime(worker.registeredAt)}</span>
                           </div>
                         </div>
@@ -324,16 +327,16 @@ function WorkerList() {
                       <div className="detail-section">
                         <h4 className="header-title">
                           <Icon name="settings" size={18} />
-                          Job Configurations
+                          {t('details.jobConfigurations')}
                         </h4>
                         <div className="table-container mv-table-wrap">
                           <table className="mv-table">
                             <thead>
                               <tr>
-                                <th>Job Type</th>
-                                <th>Consumer ID</th>
-                                <th>Max Parallel</th>
-                                <th>Timeout</th>
+                                <th>{t('details.columns.jobType')}</th>
+                                <th>{t('details.columns.consumerId')}</th>
+                                <th>{t('details.columns.maxParallel')}</th>
+                                <th>{t('details.columns.timeout')}</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -344,7 +347,7 @@ function WorkerList() {
                                   <td>{config.maxParallelJobs || config.MaxParallelJobs}</td>
                                   <td>
                                     {(config.executionTimeoutSeconds || config.ExecutionTimeoutSeconds)
-                                      ? `${Math.floor((config.executionTimeoutSeconds || config.ExecutionTimeoutSeconds) / 60)}m ${(config.executionTimeoutSeconds || config.ExecutionTimeoutSeconds) % 60}s`
+                                      ? `${t('common:time.units.m', { count: Math.floor((config.executionTimeoutSeconds || config.ExecutionTimeoutSeconds) / 60) })} ${t('common:time.units.s', { count: (config.executionTimeoutSeconds || config.ExecutionTimeoutSeconds) % 60 })}`
                                       : '-'}
                                   </td>
                                 </tr>
@@ -359,19 +362,19 @@ function WorkerList() {
                       <div className="detail-section">
                         <h4 className="header-title">
                           <Icon name="computer" size={18} />
-                          Instances ({worker.instances.length})
+                          {t('details.instances', { count: worker.instances.length })}
                         </h4>
                         <div className="table-container mv-table-wrap">
                           <table className="mv-table">
                             <thead>
                               <tr>
-                                <th>Instance</th>
-                                <th className="mv-col-tight">Jobs</th>
-                                <th className="mv-col-tight">Memory</th>
-                                <th className="mv-col-tight">CPU</th>
-                                <th className="mv-col-tight">Status</th>
-                                <th className="mv-col-tight">Registered</th>
-                                <th className="mv-col-tight">Last heartbeat</th>
+                                <th>{t('details.columns.instance')}</th>
+                                <th className="mv-col-tight">{t('details.columns.jobs')}</th>
+                                <th className="mv-col-tight">{t('details.columns.memory')}</th>
+                                <th className="mv-col-tight">{t('details.columns.cpu')}</th>
+                                <th className="mv-col-tight">{t('common:fields.status')}</th>
+                                <th className="mv-col-tight">{t('details.columns.registered')}</th>
+                                <th className="mv-col-tight">{t('details.columns.lastHeartbeat')}</th>
                               </tr>
                             </thead>
                             <tbody>

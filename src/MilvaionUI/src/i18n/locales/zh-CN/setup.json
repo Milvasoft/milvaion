@@ -1,0 +1,45 @@
+{
+  "title": "设置 Milvaion",
+  "steps": {
+    "administrator": "管理员",
+    "basics": "基本信息",
+    "nextSteps": "后续步骤"
+  },
+  "admin": {
+    "token": "设置令牌",
+    "tokenHint": "可在 API 容器的日志中找到：<code>docker compose logs api</code>",
+    "password": "<code>rootuser</code> 的密码",
+    "repeat": "再次输入密码",
+    "continue": "继续"
+  },
+  "basics": {
+    "title": "标题",
+    "subtitle": "副标题",
+    "finish": "完成设置"
+  },
+  "next": {
+    "intro": "管理员已就绪。以下各项为可选，可稍后设置：",
+    "toDashboard": "前往仪表板",
+    "links": {
+      "sso": {
+        "title": "单点登录",
+        "text": "OIDC 提供商和 LDAP / Active Directory"
+      },
+      "notificationChannels": {
+        "title": "通知渠道",
+        "text": "电子邮件、Slack、Teams、webhook 等"
+      },
+      "aiConnections": {
+        "title": "AI 连接",
+        "text": "用于 AI 任务和助手的模型"
+      }
+    }
+  },
+  "errors": {
+    "tokenRequired": "请输入设置令牌",
+    "passwordRequired": "请输入密码",
+    "passwordMismatch": "两次输入的密码不一致",
+    "tooManyAttempts": "尝试次数过多。请一分钟后重试。",
+    "failed": "无法完成设置。"
+  }
+}

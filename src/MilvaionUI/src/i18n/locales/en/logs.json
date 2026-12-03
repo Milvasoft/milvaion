@@ -1,0 +1,46 @@
+{
+  "title": "Logs",
+  "levels": {
+    "info": "Info",
+    "warning": "Warning",
+    "error": "Error"
+  },
+  "header": {
+    "updated": "Updated {{time}}",
+    "pause": "Pause live updates",
+    "resume": "Resume live updates",
+    "live": "Live",
+    "paused": "Paused"
+  },
+  "filters": {
+    "allJobs": "All jobs",
+    "level": "Level",
+    "search": "Search message…",
+    "group": "Group by occurrence",
+    "groupTitle": "Group lines by execution",
+    "showData": "Show data",
+    "showDataTitle": "Include the values of structured fields"
+  },
+  "line": {
+    "noLevel": "Log",
+    "dataHint": "Turn on “Show data” to load field values."
+  },
+  "group": {
+    "unknownJob": "Unknown job",
+    "lines_one": "{{count}} line",
+    "lines_other": "{{count}} lines"
+  },
+  "empty": {
+    "loadFailedTitle": "Couldn’t load logs",
+    "title": "No log lines",
+    "filtered": "No logs match the current filters.",
+    "text": "Nothing has been logged yet. New lines will appear here as jobs run."
+  },
+  "more": {
+    "loadOlder": "Load older logs",
+    "end": "— end of logs —"
+  },
+  "errors": {
+    "load": "Failed to load logs"
+  }
+}

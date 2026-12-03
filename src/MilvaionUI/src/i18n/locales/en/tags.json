@@ -1,0 +1,8 @@
+{
+  "title": "Job Tags",
+  "subtitle": "Click on a tag to view related jobs",
+  "empty": "No tags found. Tags will appear here when you add them to jobs.",
+  "errors": {
+    "load": "Failed to load tags"
+  }
+}

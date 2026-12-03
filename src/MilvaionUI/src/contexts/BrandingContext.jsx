@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import settingsService from '../services/settingsService'
 
 /**
@@ -9,14 +10,16 @@ import settingsService from '../services/settingsService'
  * renders correctly before the fetch resolves or if the request fails.
  */
 
+// A subtitle left empty in the settings shows the shipped one, in the language of the panel.
 const DEFAULTS = {
   title: 'Milvaion',
-  subtitle: 'Job Scheduler & Workflow Engine',
+  subtitle: null,
 }
 
-const BrandingContext = createContext({ ...DEFAULTS, refresh: () => {} })
+const BrandingContext = createContext({ title: DEFAULTS.title, subtitle: '', refresh: () => {} })
 
 export function BrandingProvider({ children }) {
+  const { t } = useTranslation('shared')
   const [branding, setBranding] = useState(DEFAULTS)
 
   const refresh = useCallback(async () => {
@@ -41,7 +44,7 @@ export function BrandingProvider({ children }) {
   }, [branding.title])
 
   return (
-    <BrandingContext.Provider value={{ ...branding, refresh }}>
+    <BrandingContext.Provider value={{ ...branding, subtitle: branding.subtitle || t('branding.defaultSubtitle'), refresh }}>
       {children}
     </BrandingContext.Provider>
   )

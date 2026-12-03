@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Trans, useTranslation } from 'react-i18next'
 import authService from '../../services/authService'
 import setupService from '../../services/setupService'
 import Icon from '../../components/Icon'
@@ -8,18 +9,19 @@ import { getApiErrorMessage } from '../../utils/errorUtils'
 import '../Login/Login.css'
 import './Setup.css'
 
-const STEPS = ['Administrator', 'Basics', 'Next steps']
+const STEPS = ['administrator', 'basics', 'nextSteps']
 
 const LINKS = [
-  { to: '/settings/single-sign-on', icon: 'shield', title: 'Single sign-on', text: 'OIDC providers and LDAP / Active Directory' },
-  { to: '/settings/notification-channels', icon: 'notifications', title: 'Notification channels', text: 'E-mail, Slack, Teams, webhooks and others' },
-  { to: '/settings/ai-connections', icon: 'smart_toy', title: 'AI connections', text: 'Models for AI jobs and the assistant' },
+  { to: '/settings/single-sign-on', icon: 'shield', key: 'sso' },
+  { to: '/settings/notification-channels', icon: 'notifications', key: 'notificationChannels' },
+  { to: '/settings/ai-connections', icon: 'smart_toy', key: 'aiConnections' },
 ]
 
 /**
  * The first-run setup. Nothing is sent before the second step is confirmed; the token is used up then.
  */
 export default function Setup() {
+  const { t } = useTranslation('setup')
   const navigate = useNavigate()
   const { refresh: refreshBranding } = useBranding()
   const [open, setOpen] = useState(false)
@@ -50,9 +52,9 @@ export default function Setup() {
   const toBasics = (e) => {
     e.preventDefault()
 
-    if (!form.token.trim()) setError('Enter the setup token')
-    else if (!form.password) setError('Enter a password')
-    else if (form.password !== form.repeat) setError('The passwords are not the same')
+    if (!form.token.trim()) setError(t('errors.tokenRequired'))
+    else if (!form.password) setError(t('errors.passwordRequired'))
+    else if (form.password !== form.repeat) setError(t('errors.passwordMismatch'))
     else setStep(1)
   }
 
@@ -65,7 +67,7 @@ export default function Setup() {
       await setupService.complete(form)
     } catch (err) {
       // Both the token and the password are on the first step.
-      setError(err?.response?.status === 429 ? 'Too many attempts. Try again in a minute.' : getApiErrorMessage(err, 'The setup could not be finished.'))
+      setError(err?.response?.status === 429 ? t('errors.tooManyAttempts') : getApiErrorMessage(err, t('errors.failed')))
       setStep(0)
       setSending(false)
       return
@@ -90,12 +92,12 @@ export default function Setup() {
         <div className="login-card">
           <div className="login-form-panel">
             <div className="login-form-header">
-              <h2>Set up Milvaion</h2>
+              <h2>{t('title')}</h2>
             </div>
 
             <ol className="setup-steps">
               {STEPS.map((name, i) => (
-                <li key={name} className={i <= step ? 'active' : ''} aria-current={i === step ? 'step' : undefined}>{name}</li>
+                <li key={name} className={i <= step ? 'active' : ''} aria-current={i === step ? 'step' : undefined}>{t(`steps.${name}`)}</li>
               ))}
             </ol>
 
@@ -109,49 +111,49 @@ export default function Setup() {
             {step === 0 && (
               <form onSubmit={toBasics} className="login-form">
                 <div className="form-group">
-                  <label htmlFor="setupToken">Setup token</label>
+                  <label htmlFor="setupToken">{t('admin.token')}</label>
                   <input id="setupToken" name="token" type="text" value={form.token} onChange={change} autoComplete="off" spellCheck={false} autoFocus />
-                  <p className="setup-hint">It is in the log of the API container: <code>docker compose logs api</code></p>
+                  <p className="setup-hint"><Trans t={t} i18nKey="admin.tokenHint" components={{ code: <code /> }} /></p>
                 </div>
                 <div className="form-group">
-                  <label htmlFor="setupPassword">Password of <code>rootuser</code></label>
+                  <label htmlFor="setupPassword"><Trans t={t} i18nKey="admin.password" components={{ code: <code /> }} /></label>
                   <input id="setupPassword" name="password" type="password" value={form.password} onChange={change} autoComplete="new-password" />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="setupRepeat">Repeat the password</label>
+                  <label htmlFor="setupRepeat">{t('admin.repeat')}</label>
                   <input id="setupRepeat" name="repeat" type="password" value={form.repeat} onChange={change} autoComplete="new-password" />
                 </div>
-                <button type="submit" className="login-button">Continue</button>
+                <button type="submit" className="login-button">{t('admin.continue')}</button>
               </form>
             )}
 
             {step === 1 && (
               <form onSubmit={complete} className="login-form">
                 <div className="form-group">
-                  <label htmlFor="setupTitle">Title</label>
+                  <label htmlFor="setupTitle">{t('basics.title')}</label>
                   <input id="setupTitle" name="title" type="text" maxLength={100} value={form.title} onChange={change} placeholder="Milvaion" disabled={sending} />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="setupSubtitle">Subtitle</label>
-                  <input id="setupSubtitle" name="subtitle" type="text" maxLength={200} value={form.subtitle} onChange={change} placeholder="Job Scheduler & Workflow Engine" disabled={sending} />
+                  <label htmlFor="setupSubtitle">{t('basics.subtitle')}</label>
+                  <input id="setupSubtitle" name="subtitle" type="text" maxLength={200} value={form.subtitle} onChange={change} placeholder={t('shared:branding.defaultSubtitle')} disabled={sending} />
                 </div>
-                <button type="submit" className="login-button" disabled={sending}>Finish setup</button>
-                <button type="button" className="login-sso-button" onClick={() => setStep(0)} disabled={sending}>Back</button>
+                <button type="submit" className="login-button" disabled={sending}>{t('basics.finish')}</button>
+                <button type="button" className="login-sso-button" onClick={() => setStep(0)} disabled={sending}>{t('common:actions.back')}</button>
               </form>
             )}
 
             {step === 2 && (
               <>
-                <p>The administrator is ready. These are optional and can be set up later:</p>
+                <p>{t('next.intro')}</p>
                 <div className="setup-links">
                   {LINKS.map(link => (
                     <Link key={link.to} to={link.to} className="setup-link">
                       <Icon name={link.icon} size={20} />
-                      <span>{link.title}<small>{link.text}</small></span>
+                      <span>{t(`next.links.${link.key}.title`)}<small>{t(`next.links.${link.key}.text`)}</small></span>
                     </Link>
                   ))}
                 </div>
-                <button type="button" className="login-button" onClick={() => navigate('/dashboard', { replace: true })}>Go to the dashboard</button>
+                <button type="button" className="login-button" onClick={() => navigate('/dashboard', { replace: true })}>{t('next.toDashboard')}</button>
               </>
             )}
           </div>

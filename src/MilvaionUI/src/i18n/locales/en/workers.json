@@ -1,0 +1,58 @@
+{
+  "title": "Workers",
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "zombie": "Zombie"
+  },
+  "stats": {
+    "totalWorkers": "Total Workers",
+    "active": "Active",
+    "totalInstances": "Total Instances",
+    "runningJobs": "Running Jobs"
+  },
+  "empty": {
+    "title": "No workers registered",
+    "text": "Workers will appear here when they connect to the system"
+  },
+  "card": {
+    "builtWith": "Built with the {{sdk}} SDK",
+    "externalScheduler": "External scheduler: {{name}}",
+    "external": "External",
+    "externalSource": "External Scheduler Source",
+    "lastHeartbeat": "Last Heartbeat",
+    "instances": "Instances:",
+    "runningJobs": "Running Jobs:",
+    "memory": "Memory:",
+    "cpu": "CPU:",
+    "version": "Version:",
+    "jobTypes": "Job Types:",
+    "routingPatterns": "Routing Patterns:"
+  },
+  "details": {
+    "systemInfo": "System Info",
+    "os": "OS:",
+    "runtime": "Runtime:",
+    "sdk": "SDK:",
+    "cpuCores": "CPU Cores:",
+    "registered": "Registered:",
+    "jobConfigurations": "Job Configurations",
+    "instances_one": "Instances ({{count}})",
+    "instances_other": "Instances ({{count}})",
+    "columns": {
+      "jobType": "Job Type",
+      "consumerId": "Consumer ID",
+      "maxParallel": "Max Parallel",
+      "timeout": "Timeout",
+      "instance": "Instance",
+      "jobs": "Jobs",
+      "memory": "Memory",
+      "cpu": "CPU",
+      "registered": "Registered",
+      "lastHeartbeat": "Last heartbeat"
+    }
+  },
+  "errors": {
+    "load": "Failed to load workers"
+  }
+}

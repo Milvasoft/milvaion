@@ -1,0 +1,45 @@
+{
+  "title": "日志",
+  "levels": {
+    "info": "信息",
+    "warning": "警告",
+    "error": "错误"
+  },
+  "header": {
+    "updated": "更新于 {{time}}",
+    "pause": "暂停实时更新",
+    "resume": "恢复实时更新",
+    "live": "实时",
+    "paused": "已暂停"
+  },
+  "filters": {
+    "allJobs": "全部任务",
+    "level": "级别",
+    "search": "搜索消息…",
+    "group": "按执行分组",
+    "groupTitle": "按执行对日志行分组",
+    "showData": "显示数据",
+    "showDataTitle": "包含结构化字段的值"
+  },
+  "line": {
+    "noLevel": "日志",
+    "dataHint": "开启“显示数据”以加载字段值。"
+  },
+  "group": {
+    "unknownJob": "未知任务",
+    "lines_other": "{{count}} 行"
+  },
+  "empty": {
+    "loadFailedTitle": "无法加载日志",
+    "title": "暂无日志行",
+    "filtered": "没有符合当前筛选条件的日志。",
+    "text": "尚未记录任何内容。任务运行时，新的日志行会显示在这里。"
+  },
+  "more": {
+    "loadOlder": "加载更早的日志",
+    "end": "— 日志结束 —"
+  },
+  "errors": {
+    "load": "无法加载日志"
+  }
+}

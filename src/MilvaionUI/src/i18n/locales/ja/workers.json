@@ -1,0 +1,57 @@
+{
+  "title": "ワーカー",
+  "status": {
+    "active": "アクティブ",
+    "inactive": "非アクティブ",
+    "zombie": "ゾンビ"
+  },
+  "stats": {
+    "totalWorkers": "ワーカー総数",
+    "active": "アクティブ",
+    "totalInstances": "インスタンス総数",
+    "runningJobs": "実行中のジョブ"
+  },
+  "empty": {
+    "title": "登録済みのワーカーはありません",
+    "text": "ワーカーがシステムに接続すると、ここに表示されます"
+  },
+  "card": {
+    "builtWith": "{{sdk}} SDK でビルド",
+    "externalScheduler": "外部スケジューラー：{{name}}",
+    "external": "外部",
+    "externalSource": "外部スケジューラーのソース",
+    "lastHeartbeat": "最終ハートビート",
+    "instances": "インスタンス：",
+    "runningJobs": "実行中のジョブ：",
+    "memory": "メモリ：",
+    "cpu": "CPU：",
+    "version": "バージョン：",
+    "jobTypes": "ジョブの種類：",
+    "routingPatterns": "ルーティングパターン："
+  },
+  "details": {
+    "systemInfo": "システム情報",
+    "os": "OS：",
+    "runtime": "ランタイム：",
+    "sdk": "SDK：",
+    "cpuCores": "CPU コア数：",
+    "registered": "登録日時：",
+    "jobConfigurations": "ジョブ設定",
+    "instances_other": "インスタンス（{{count}}）",
+    "columns": {
+      "jobType": "ジョブの種類",
+      "consumerId": "コンシューマー ID",
+      "maxParallel": "最大並列数",
+      "timeout": "タイムアウト",
+      "instance": "インスタンス",
+      "jobs": "ジョブ",
+      "memory": "メモリ",
+      "cpu": "CPU",
+      "registered": "登録",
+      "lastHeartbeat": "最終ハートビート"
+    }
+  },
+  "errors": {
+    "load": "ワーカーを読み込めませんでした"
+  }
+}

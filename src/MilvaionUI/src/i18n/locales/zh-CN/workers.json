@@ -1,0 +1,57 @@
+{
+  "title": "工作节点",
+  "status": {
+    "active": "活跃",
+    "inactive": "不活跃",
+    "zombie": "僵死"
+  },
+  "stats": {
+    "totalWorkers": "工作节点总数",
+    "active": "活跃",
+    "totalInstances": "实例总数",
+    "runningJobs": "运行中的任务"
+  },
+  "empty": {
+    "title": "没有已注册的工作节点",
+    "text": "工作节点连接到系统后将显示在这里"
+  },
+  "card": {
+    "builtWith": "使用 {{sdk}} SDK 构建",
+    "externalScheduler": "外部调度器：{{name}}",
+    "external": "外部",
+    "externalSource": "外部调度器来源",
+    "lastHeartbeat": "最近心跳",
+    "instances": "实例：",
+    "runningJobs": "运行中的任务：",
+    "memory": "内存：",
+    "cpu": "CPU：",
+    "version": "版本：",
+    "jobTypes": "任务类型：",
+    "routingPatterns": "路由模式："
+  },
+  "details": {
+    "systemInfo": "系统信息",
+    "os": "操作系统：",
+    "runtime": "运行时：",
+    "sdk": "SDK：",
+    "cpuCores": "CPU 核心数：",
+    "registered": "注册时间：",
+    "jobConfigurations": "任务配置",
+    "instances_other": "实例（{{count}}）",
+    "columns": {
+      "jobType": "任务类型",
+      "consumerId": "消费者 ID",
+      "maxParallel": "最大并行数",
+      "timeout": "超时",
+      "instance": "实例",
+      "jobs": "任务",
+      "memory": "内存",
+      "cpu": "CPU",
+      "registered": "注册时间",
+      "lastHeartbeat": "最近心跳"
+    }
+  },
+  "errors": {
+    "load": "无法加载工作节点"
+  }
+}

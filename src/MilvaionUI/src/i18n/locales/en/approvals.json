@@ -1,0 +1,39 @@
+{
+  "inbox": {
+    "title": "Approvals",
+    "intro": "Approval steps of workflow runs in this project that you hold an approver role of. An approval is answered once, by whoever is first.",
+    "loadFailed": "The approvals could not be loaded.",
+    "answeredApproved": "Approved: {{title}}. <navlink>Open the run</navlink>",
+    "answeredRejected": "Rejected: {{title}}. <navlink>Open the run</navlink>",
+    "empty": "Nothing waits for your answer.",
+    "workflow": "Workflow",
+    "timeLeft": "{{span}} left",
+    "timesOutNow": "times out now",
+    "timesOutAt": "Times out {{date}}",
+    "waitingSince": "Waiting since",
+    "approverRoles": "Approver roles"
+  },
+  "decision": {
+    "form": "Form to approve",
+    "comment": "Comment",
+    "commentPlaceholder": "Optional; it is in the step's result",
+    "approve": "Approve",
+    "approving": "Approving…",
+    "reject": "Reject",
+    "rejecting": "Rejecting…",
+    "notRecorded": "The answer was not recorded."
+  },
+  "link": {
+    "title": "Approval",
+    "unusable": "This link cannot be used (any more).",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "recorded": "Your answer was recorded. You can close this page.",
+    "signInPrompt": "Sign in to see this approval and answer it.",
+    "signIn": "Sign In",
+    "answeringAs": "Answering as {{name}}.",
+    "answeringAsSignedIn": "Answering as the signed-in user.",
+    "expires": "Expires {{date}}.",
+    "requiresForm": "Approving needs a form. Approve it in Milvaion; you can reject it here."
+  }
+}

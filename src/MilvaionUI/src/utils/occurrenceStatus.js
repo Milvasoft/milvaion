@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+
 /**
  * Execution statuses, as the tables render them.
  *
@@ -7,23 +9,31 @@
  *
  * `tone` is the shared vocabulary from `table.css`: it colours both the status label and
  * the row's left edge, so the two can never disagree.
+ *
+ * `label` is a getter, so it is read in the language of the moment it is rendered.
  */
+const status = (key, tone, icon) => ({
+  get label() { return t(`shared:occurrenceStatus.${key}`) },
+  tone,
+  icon,
+})
+
 export const OCCURRENCE_STATUS = {
-  0: { label: 'Queued', tone: 'idle', icon: 'schedule' },
-  1: { label: 'Running', tone: 'active', icon: 'sync' },
-  2: { label: 'Completed', tone: 'success', icon: 'check_circle' },
-  3: { label: 'Failed', tone: 'danger', icon: 'error' },
-  4: { label: 'Cancelled', tone: 'idle', icon: 'block' },
-  5: { label: 'Timed Out', tone: 'warning', icon: 'timer_off' },
-  6: { label: 'Unknown', tone: 'idle', icon: 'help' },
-  7: { label: 'Skipped', tone: 'idle', icon: 'skip_next' },
+  0: status('queued', 'idle', 'schedule'),
+  1: status('running', 'active', 'sync'),
+  2: status('completed', 'success', 'check_circle'),
+  3: status('failed', 'danger', 'error'),
+  4: status('cancelled', 'idle', 'block'),
+  5: status('timedOut', 'warning', 'timer_off'),
+  6: status('unknown', 'idle', 'help'),
+  7: status('skipped', 'idle', 'skip_next'),
 }
 
 /** Falls back to "Unknown" rather than rendering an empty cell for a status we don't know. */
 export const statusOf = (status) => OCCURRENCE_STATUS[status] ?? OCCURRENCE_STATUS[6]
 
 /** A workflow step that is not dispatched yet: it waits for the steps before it, an approval or its delay. */
-export const WAITING_STEP = { label: 'Waiting', tone: 'idle', icon: 'hourglass_empty' }
+export const WAITING_STEP = status('waiting', 'idle', 'hourglass_empty')
 
 /**
  * The status of a row of the occurrence list. A workflow step is created as Queued with its run, long before it is
@@ -39,13 +49,15 @@ export const occurrenceStatusOf = (occurrence) =>
  * push the control past the width where one glance takes it in. They remain reachable
  * through search and the status column.
  */
+const filter = (value, key) => ({ value, get label() { return t(key) } })
+
 export const OCCURRENCE_STATUS_FILTERS = [
-  { value: null, label: 'All' },
-  { value: 1, label: 'Running' },
-  { value: 2, label: 'Completed' },
-  { value: 3, label: 'Failed' },
-  { value: 0, label: 'Queued' },
-  { value: 5, label: 'Timed Out' },
+  filter(null, 'common:values.all'),
+  filter(1, 'shared:occurrenceStatus.running'),
+  filter(2, 'shared:occurrenceStatus.completed'),
+  filter(3, 'shared:occurrenceStatus.failed'),
+  filter(0, 'shared:occurrenceStatus.queued'),
+  filter(5, 'shared:occurrenceStatus.timedOut'),
 ]
 
 /**

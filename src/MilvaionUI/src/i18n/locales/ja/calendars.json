@@ -1,0 +1,59 @@
+{
+  "list": {
+    "title": "除外カレンダー",
+    "create": "カレンダーを作成",
+    "emptyTitle": "カレンダーはまだありません",
+    "emptyText": "カレンダーには、ジョブを実行しない日（祝日、メンテナンス期間、週末など）を登録します。カレンダーを参照するジョブはその日をスキップし、実行をスキップとして記録します。",
+    "createFirst": "最初のカレンダーを作成",
+    "search": "カレンダーを検索…",
+    "columns": {
+      "calendar": "カレンダー",
+      "excludes": "除外対象"
+    },
+    "footerNoun": "件のカレンダー",
+    "weekdaySeparator": "、",
+    "dates_other": "{{count}} 日",
+    "ranges_other": "{{count}} 期間"
+  },
+  "form": {
+    "createTitle": "カレンダーを作成",
+    "editTitle": "カレンダーを編集",
+    "update": "カレンダーを更新",
+    "name": "名前 *",
+    "namePlaceholder": "例：2027年の祝日",
+    "descriptionPlaceholder": "このカレンダーの用途",
+    "weekdays": "曜日",
+    "weekdaysHint": "毎週この曜日には、このカレンダーを使うジョブは実行されません。",
+    "dates": "日付",
+    "date": "日付",
+    "removeDate": "{{date}} を削除",
+    "dateRanges": "期間",
+    "rangeStart": "期間の開始",
+    "rangeEnd": "期間の終了",
+    "rangeLabel": "ラベル（任意）",
+    "removeRange": "期間を削除",
+    "datesHint": "日付は暦日です。各ジョブは、自身のタイムゾーンにおける実行日と照合します。",
+    "usedBy": "使用中のジョブ",
+    "errors": {
+      "rangeIncomplete": "期間には開始日と終了日が必要です。",
+      "rangeOrder": "期間の終了日は開始日以降にしてください。",
+      "nameRequired": "カレンダー名は必須です。",
+      "empty": "除外する日付、期間、曜日を少なくとも 1 つ追加してください。"
+    }
+  },
+  "delete": {
+    "title": "カレンダーを削除",
+    "message": "「{{name}}」を削除します。ジョブが使用中のカレンダーは削除できません。先にそのジョブから外してください。"
+  },
+  "toast": {
+    "created": "カレンダーを作成しました",
+    "updated": "カレンダーを更新しました",
+    "deleted": "カレンダーを削除しました"
+  },
+  "errors": {
+    "loadList": "カレンダーを読み込めませんでした",
+    "load": "カレンダーを読み込めませんでした",
+    "save": "カレンダーを保存できませんでした。",
+    "delete": "カレンダーを削除できませんでした。"
+  }
+}

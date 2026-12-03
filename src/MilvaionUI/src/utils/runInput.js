@@ -4,6 +4,8 @@
  * The API checks the input against the schema either way.
  */
 
+import { t } from '../i18n'
+
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
 const SIMPLE = new Set(['string', 'number', 'integer', 'boolean'])
@@ -48,7 +50,7 @@ export function buildInput(fields, values) {
     const text = values[field.name] ?? ''
 
     if (text === '') {
-      if (field.required) errors[field.name] = 'Required.'
+      if (field.required) errors[field.name] = t('shared:runInput.required')
       continue
     }
 
@@ -57,8 +59,8 @@ export function buildInput(fields, values) {
       case 'integer': {
         const number = Number(text)
 
-        if (text.trim() === '' || !Number.isFinite(number)) errors[field.name] = 'A number is needed.'
-        else if (field.type === 'integer' && !Number.isInteger(number)) errors[field.name] = 'A whole number is needed.'
+        if (text.trim() === '' || !Number.isFinite(number)) errors[field.name] = t('shared:runInput.number')
+        else if (field.type === 'integer' && !Number.isInteger(number)) errors[field.name] = t('shared:runInput.integer')
         else value[field.name] = number
         break
       }
@@ -71,7 +73,7 @@ export function buildInput(fields, values) {
         try {
           value[field.name] = JSON.parse(text)
         } catch {
-          errors[field.name] = 'This is not JSON.'
+          errors[field.name] = t('shared:runInput.json')
         }
         break
 

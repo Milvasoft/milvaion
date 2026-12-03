@@ -1,0 +1,39 @@
+{
+  "inbox": {
+    "title": "Onaylar",
+    "intro": "Bu projedeki iş akışı çalıştırmalarının, onaylayıcı rolüne sahip olduğunuz onay adımları. Bir onay yalnızca bir kez, ilk yanıtlayan kişi tarafından yanıtlanır.",
+    "loadFailed": "Onaylar yüklenemedi.",
+    "answeredApproved": "Onaylandı: {{title}}. <navlink>Çalıştırmayı aç</navlink>",
+    "answeredRejected": "Reddedildi: {{title}}. <navlink>Çalıştırmayı aç</navlink>",
+    "empty": "Yanıtınızı bekleyen bir şey yok.",
+    "workflow": "İş akışı",
+    "timeLeft": "Kalan: {{span}}",
+    "timesOutNow": "şimdi zaman aşımına uğruyor",
+    "timesOutAt": "Zaman aşımı: {{date}}",
+    "waitingSince": "Bekleme başlangıcı",
+    "approverRoles": "Onaylayıcı roller"
+  },
+  "decision": {
+    "form": "Onay formu",
+    "comment": "Yorum",
+    "commentPlaceholder": "İsteğe bağlı; adımın sonucuna eklenir",
+    "approve": "Onayla",
+    "approving": "Onaylanıyor…",
+    "reject": "Reddet",
+    "rejecting": "Reddediliyor…",
+    "notRecorded": "Yanıt kaydedilemedi."
+  },
+  "link": {
+    "title": "Onay",
+    "unusable": "Bu bağlantı (artık) kullanılamıyor.",
+    "approved": "Onaylandı",
+    "rejected": "Reddedildi",
+    "recorded": "Yanıtınız kaydedildi. Bu sayfayı kapatabilirsiniz.",
+    "signInPrompt": "Bu onayı görmek ve yanıtlamak için giriş yapın.",
+    "signIn": "Giriş yap",
+    "answeringAs": "Yanıtlayan: {{name}}.",
+    "answeringAsSignedIn": "Giriş yapmış kullanıcı olarak yanıtlıyorsunuz.",
+    "expires": "Son geçerlilik: {{date}}.",
+    "requiresForm": "Onaylamak için form doldurulması gerekir. Milvaion'da onaylayın; burada reddedebilirsiniz."
+  }
+}

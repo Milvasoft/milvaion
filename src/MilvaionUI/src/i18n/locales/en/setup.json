@@ -1,0 +1,45 @@
+{
+  "title": "Set up Milvaion",
+  "steps": {
+    "administrator": "Administrator",
+    "basics": "Basics",
+    "nextSteps": "Next steps"
+  },
+  "admin": {
+    "token": "Setup token",
+    "tokenHint": "It is in the log of the API container: <code>docker compose logs api</code>",
+    "password": "Password of <code>rootuser</code>",
+    "repeat": "Repeat the password",
+    "continue": "Continue"
+  },
+  "basics": {
+    "title": "Title",
+    "subtitle": "Subtitle",
+    "finish": "Finish setup"
+  },
+  "next": {
+    "intro": "The administrator is ready. These are optional and can be set up later:",
+    "toDashboard": "Go to the dashboard",
+    "links": {
+      "sso": {
+        "title": "Single sign-on",
+        "text": "OIDC providers and LDAP / Active Directory"
+      },
+      "notificationChannels": {
+        "title": "Notification channels",
+        "text": "E-mail, Slack, Teams, webhooks and others"
+      },
+      "aiConnections": {
+        "title": "AI connections",
+        "text": "Models for AI jobs and the assistant"
+      }
+    }
+  },
+  "errors": {
+    "tokenRequired": "Enter the setup token",
+    "passwordRequired": "Enter a password",
+    "passwordMismatch": "The passwords are not the same",
+    "tooManyAttempts": "Too many attempts. Try again in a minute.",
+    "failed": "The setup could not be finished."
+  }
+}

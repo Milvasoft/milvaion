@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Trans, useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
 import workflowService from '../../services/workflowService'
 import { formatDate } from '../../utils/dateUtils'
@@ -7,6 +8,7 @@ import { getApiErrorMessage } from '../../utils/errorUtils'
 import { formatSpan } from '../Workflows/workflowEvents'
 import ApprovalDecision from './ApprovalDecision'
 import { notifyApprovalsChanged } from './approvalCount'
+import { t as translate } from '../../i18n'
 import './Approvals.css'
 
 const REFRESH_MS = 30000
@@ -15,7 +17,7 @@ const REFRESH_MS = 30000
 const timeLeft = (expiresAt) => {
   const ms = new Date(expiresAt).getTime() - Date.now()
 
-  return ms > 0 ? `${formatSpan(ms)} left` : 'times out now'
+  return ms > 0 ? translate('approvals:inbox.timeLeft', { span: formatSpan(ms) }) : translate('approvals:inbox.timesOutNow')
 }
 
 /**
@@ -23,6 +25,7 @@ const timeLeft = (expiresAt) => {
  * of. Each is answered here, or on the page of its run.
  */
 export default function ApprovalInbox() {
+  const { t } = useTranslation('approvals')
   const [approvals, setApprovals] = useState(null)
   const [error, setError] = useState('')
   const [answered, setAnswered] = useState([])
@@ -34,7 +37,7 @@ export default function ApprovalInbox() {
       setApprovals(response?.data ?? [])
       setError('')
     } catch (err) {
-      setError(getApiErrorMessage(err, 'The approvals could not be loaded.'))
+      setError(getApiErrorMessage(err, translate('approvals:inbox.loadFailed')))
     }
   }, [])
 
@@ -57,18 +60,18 @@ export default function ApprovalInbox() {
       <div className="page-header">
         <h1>
           <Icon name="how_to_reg" size={28} />
-          <span>Approvals</span>
+          <span>{t('inbox.title')}</span>
           {approvals && <span>({approvals.length})</span>}
         </h1>
         <button className="create-btn" onClick={load}>
           <Icon name="refresh" size={18} />
-          <span>Refresh</span>
+          <span>{t('common:actions.refresh')}</span>
         </button>
       </div>
 
       <div className="secret-banner">
         <Icon name="info" size={20} />
-        <span>Approval steps of workflow runs in this project that you hold an approver role of. An approval is answered once, by whoever is first.</span>
+        <span>{t('inbox.intro')}</span>
       </div>
 
       {error && <div className="secret-banner is-warning"><Icon name="warning" size={20} /><span>{error}</span></div>}
@@ -77,18 +80,22 @@ export default function ApprovalInbox() {
         <div key={a.approvalId} className="apv-answered" role="status">
           <Icon name={a.approved ? 'check_circle' : 'cancel'} size={18} />
           <span>
-            {a.approved ? 'Approved' : 'Rejected'}: {a.title}.{' '}
-            <Link to={`/workflows/${a.workflowId}/runs/${a.runId}`}>Open the run</Link>
+            <Trans
+              t={t}
+              i18nKey={a.approved ? 'inbox.answeredApproved' : 'inbox.answeredRejected'}
+              values={{ title: a.title }}
+              components={{ navlink: <Link to={`/workflows/${a.workflowId}/runs/${a.runId}`} /> }}
+            />
           </span>
         </div>
       ))}
 
-      {approvals === null && !error && <p className="apv-empty">Loading…</p>}
+      {approvals === null && !error && <p className="apv-empty">{t('common:state.loading')}</p>}
 
       {approvals?.length === 0 && (
         <div className="apv-empty">
           <Icon name="task_alt" size={32} />
-          <p>Nothing waits for your answer.</p>
+          <p>{t('inbox.empty')}</p>
         </div>
       )}
 
@@ -99,11 +106,11 @@ export default function ApprovalInbox() {
               <div className="apv-card-title">
                 <h2>{approval.title}</h2>
                 <Link to={`/workflows/${approval.workflowId}/runs/${approval.runId}`} className="apv-card-run">
-                  <Icon name="account_tree" size={14} /> {approval.workflowName || 'Workflow'} · {approval.stepKey}
+                  <Icon name="account_tree" size={14} /> {approval.workflowName || t('inbox.workflow')} · {approval.stepKey}
                 </Link>
               </div>
               {approval.expiresAt && (
-                <span className="apv-expires" title={`Times out ${formatDate(approval.expiresAt)}`}>
+                <span className="apv-expires" title={t('inbox.timesOutAt', { date: formatDate(approval.expiresAt) })}>
                   <Icon name="alarm" size={14} /> {timeLeft(approval.expiresAt)}
                 </span>
               )}
@@ -112,9 +119,9 @@ export default function ApprovalInbox() {
             {approval.message && <p className="apv-message">{approval.message}</p>}
 
             <dl className="apv-meta">
-              <dt>Waiting since</dt>
+              <dt>{t('inbox.waitingSince')}</dt>
               <dd>{approval.startedAt ? formatDate(approval.startedAt) : '—'}</dd>
-              <dt>Approver roles</dt>
+              <dt>{t('inbox.approverRoles')}</dt>
               <dd>{approval.approverRoles?.length ? approval.approverRoles.join(', ') : '—'}</dd>
             </dl>
 

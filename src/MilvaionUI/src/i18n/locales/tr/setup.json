@@ -1,0 +1,45 @@
+{
+  "title": "Milvaion kurulumu",
+  "steps": {
+    "administrator": "Yönetici",
+    "basics": "Temel bilgiler",
+    "nextSteps": "Sonraki adımlar"
+  },
+  "admin": {
+    "token": "Kurulum token'ı",
+    "tokenHint": "API container'ının logunda yer alır: <code>docker compose logs api</code>",
+    "password": "<code>rootuser</code> parolası",
+    "repeat": "Parolayı tekrarlayın",
+    "continue": "Devam et"
+  },
+  "basics": {
+    "title": "Başlık",
+    "subtitle": "Alt başlık",
+    "finish": "Kurulumu tamamla"
+  },
+  "next": {
+    "intro": "Yönetici hazır. Aşağıdakiler isteğe bağlıdır ve daha sonra ayarlanabilir:",
+    "toDashboard": "Panoya git",
+    "links": {
+      "sso": {
+        "title": "Çoklu oturum açma (SSO)",
+        "text": "OIDC sağlayıcıları ve LDAP / Active Directory"
+      },
+      "notificationChannels": {
+        "title": "Bildirim kanalları",
+        "text": "E-posta, Slack, Teams, webhook'lar ve diğerleri"
+      },
+      "aiConnections": {
+        "title": "AI bağlantıları",
+        "text": "AI işleri ve asistan için modeller"
+      }
+    }
+  },
+  "errors": {
+    "tokenRequired": "Kurulum token'ını girin",
+    "passwordRequired": "Bir parola girin",
+    "passwordMismatch": "Parolalar aynı değil",
+    "tooManyAttempts": "Çok fazla deneme yapıldı. Bir dakika sonra tekrar deneyin.",
+    "failed": "Kurulum tamamlanamadı."
+  }
+}

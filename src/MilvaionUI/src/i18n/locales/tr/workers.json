@@ -1,0 +1,58 @@
+{
+  "title": "Worker'lar",
+  "status": {
+    "active": "Aktif",
+    "inactive": "Pasif",
+    "zombie": "Zombi"
+  },
+  "stats": {
+    "totalWorkers": "Toplam worker",
+    "active": "Aktif",
+    "totalInstances": "Toplam örnek",
+    "runningJobs": "Çalışan işler"
+  },
+  "empty": {
+    "title": "Kayıtlı worker yok",
+    "text": "Worker'lar sisteme bağlandığında burada görünür"
+  },
+  "card": {
+    "builtWith": "{{sdk}} SDK ile oluşturuldu",
+    "externalScheduler": "Harici zamanlayıcı: {{name}}",
+    "external": "Harici",
+    "externalSource": "Harici zamanlayıcı kaynağı",
+    "lastHeartbeat": "Son sinyal",
+    "instances": "Örnekler:",
+    "runningJobs": "Çalışan işler:",
+    "memory": "Bellek:",
+    "cpu": "CPU:",
+    "version": "Sürüm:",
+    "jobTypes": "İş türleri:",
+    "routingPatterns": "Yönlendirme kalıpları:"
+  },
+  "details": {
+    "systemInfo": "Sistem bilgisi",
+    "os": "İşletim sistemi:",
+    "runtime": "Çalışma ortamı:",
+    "sdk": "SDK:",
+    "cpuCores": "CPU çekirdekleri:",
+    "registered": "Kayıt:",
+    "jobConfigurations": "İş yapılandırmaları",
+    "instances_one": "Örnekler ({{count}})",
+    "instances_other": "Örnekler ({{count}})",
+    "columns": {
+      "jobType": "İş türü",
+      "consumerId": "Tüketici ID",
+      "maxParallel": "En fazla paralel",
+      "timeout": "Zaman aşımı",
+      "instance": "Örnek",
+      "jobs": "İşler",
+      "memory": "Bellek",
+      "cpu": "CPU",
+      "registered": "Kayıt",
+      "lastHeartbeat": "Son sinyal"
+    }
+  },
+  "errors": {
+    "load": "Worker'lar yüklenemedi"
+  }
+}

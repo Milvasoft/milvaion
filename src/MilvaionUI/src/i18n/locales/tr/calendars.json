@@ -1,0 +1,61 @@
+{
+  "list": {
+    "title": "Hariç tutma takvimleri",
+    "create": "Takvim oluştur",
+    "emptyTitle": "Henüz takvim yok",
+    "emptyText": "Takvim, işlerin çalışmaması gereken günleri listeler: resmî tatiller, bakım aralıkları, hafta sonları. Takvimi kullanan işler bu günleri atlar ve çalıştırmayı atlandı olarak kaydeder.",
+    "createFirst": "İlk takviminizi oluşturun",
+    "search": "Takvimlerde ara…",
+    "columns": {
+      "calendar": "Takvim",
+      "excludes": "Hariç tutulanlar"
+    },
+    "footerNoun": "takvim",
+    "weekdaySeparator": ", ",
+    "dates_one": "{{count}} tarih",
+    "dates_other": "{{count}} tarih",
+    "ranges_one": "{{count}} aralık",
+    "ranges_other": "{{count}} aralık"
+  },
+  "form": {
+    "createTitle": "Takvim oluştur",
+    "editTitle": "Takvimi düzenle",
+    "update": "Takvimi güncelle",
+    "name": "Ad *",
+    "namePlaceholder": "örn. Resmî tatiller 2027",
+    "descriptionPlaceholder": "Bu takvim ne için?",
+    "weekdays": "Haftanın günleri",
+    "weekdaysHint": "Her hafta bu günlerde, bu takvimi kullanan işler çalışmaz.",
+    "dates": "Tarihler",
+    "date": "Tarih",
+    "removeDate": "Kaldır: {{date}}",
+    "dateRanges": "Tarih aralıkları",
+    "rangeStart": "Aralık başlangıcı",
+    "rangeEnd": "Aralık bitişi",
+    "rangeLabel": "Etiket (isteğe bağlı)",
+    "removeRange": "Aralığı kaldır",
+    "datesHint": "Tarihler takvim günleridir. Her iş bunları, kendi saat dilimindeki çalıştırma tarihiyle karşılaştırır.",
+    "usedBy": "Kullanan işler",
+    "errors": {
+      "rangeIncomplete": "Aralık için başlangıç ve bitiş tarihi gerekir.",
+      "rangeOrder": "Aralığın bitişi, başlangıç tarihiyle aynı ya da daha sonra olmalıdır.",
+      "nameRequired": "Takvim adı zorunludur.",
+      "empty": "En az bir hariç tarih, tarih aralığı ya da gün ekleyin."
+    }
+  },
+  "delete": {
+    "title": "Takvimi sil",
+    "message": "\"{{name}}\" silinecek. Bir işin hâlâ kullandığı takvim silinemez; önce o işlerden kaldırın."
+  },
+  "toast": {
+    "created": "Takvim oluşturuldu",
+    "updated": "Takvim güncellendi",
+    "deleted": "Takvim silindi"
+  },
+  "errors": {
+    "loadList": "Takvimler yüklenemedi",
+    "load": "Takvim yüklenemedi",
+    "save": "Takvim kaydedilemedi.",
+    "delete": "Takvim silinemedi."
+  }
+}

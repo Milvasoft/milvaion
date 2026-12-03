@@ -1,4 +1,5 @@
 import api from './api'
+import { t } from '../i18n'
 import { clearOidcSession, endOidcSession, isOidcSession, refreshOidcSession, revokeOidcRefreshToken } from './oidcClient'
 
 const TOKEN_KEY = 'accessToken'
@@ -48,13 +49,13 @@ class AuthService {
 
       return {
         success: false,
-        message: response.messages?.[0]?.message || 'Login failed'
+        message: response.messages?.[0]?.message || t('shared:auth.loginFailed')
       }
     } catch (error) {
       console.error('Login error:', error)
       return {
         success: false,
-        message: error.response?.data?.messages?.[0]?.message || 'Network error during login'
+        message: error.response?.data?.messages?.[0]?.message || t('shared:auth.loginNetworkError')
       }
     }
   }
