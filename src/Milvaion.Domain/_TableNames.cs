@@ -45,6 +45,11 @@ public static class TableNames
     public const string AiConversations = nameof(AiConversations);
     public const string AiConversationMessages = nameof(AiConversationMessages);
     public const string AiToolCalls = nameof(AiToolCalls);
+    public const string AiEvalDatasets = nameof(AiEvalDatasets);
+    public const string AiEvalRuns = nameof(AiEvalRuns);
+    public const string AiEvalResults = nameof(AiEvalResults);
+    public const string WorkflowTriggers = nameof(WorkflowTriggers);
+    public const string WorkflowTriggerReceipts = nameof(WorkflowTriggerReceipts);
     public const string Connectors = nameof(Connectors);
     public const string ConnectorConnections = nameof(ConnectorConnections);
 }

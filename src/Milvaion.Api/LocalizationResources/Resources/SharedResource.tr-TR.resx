@@ -1313,4 +1313,7 @@ Maksimum dosya boyutu:
   <data name="PG.WorkerGateway" xml:space="preserve">
     <value>Worker ağ geçidi yetkileri</value>
   </data>
+  <data name="PG.AiEvalManagement" xml:space="preserve">
+    <value>Yapay zeka değerlendirme yetkileri</value>
+  </data>
 </root>

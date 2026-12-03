@@ -33,3 +33,10 @@
     gap: 0;
   }
 }
+
+.ai-connection-list .field-hint {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}

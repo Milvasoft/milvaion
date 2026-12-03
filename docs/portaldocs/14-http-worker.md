@@ -462,7 +462,7 @@ With `"resultFormat": "Body"` the result is the response itself, when it is JSON
 
 `statusCodes` and `jsonPath`/`value` must all match. `permanent` rules fail without a retry. `messagePath` picks the message out of the body.
 
-Set `"hideUrl": true` when the URL itself holds a credential: the logs then show only its host. [Connectors](38-connectors.md) use these settings.
+Set `"hideUrl": true` when the URL itself holds a credential: the logs then show only its host. [Connectors](39-connectors.md) use these settings.
 
 ### Deployment
 

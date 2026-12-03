@@ -1,5 +1,6 @@
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Helpers;
+using Milvasoft.Milvaion.Sdk.Worker.Core;
 using Milvasoft.Milvaion.Sdk.Worker.RabbitMQ;
 
 namespace Milvasoft.Milvaion.Sdk.Worker.Persistence;
@@ -230,6 +231,9 @@ public class OutboxService(ILocalStateStore localStore,
 
                 try
                 {
+                    // The attempt it was stored in, not the one that runs now.
+                    OccurrenceAttempt.Current = update.Attempt;
+
                     // Publish to RabbitMQ
                     await _statusPublisher.PublishStatusAsync(update.OccurrenceId,
                                                               update.JobId,

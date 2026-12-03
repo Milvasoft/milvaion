@@ -308,6 +308,7 @@ public class GetUpcomingExecutionListQueryHandler(IMilvaionDbContextAccessor mil
             DisplayName = w.Name,
             CronExpression = w.CronExpression,
             Tags = w.Tags,
+            TimeZoneId = w.TimeZoneId,
             LastScheduledRunAt = w.LastScheduledRunAt
         })
                                    .Take(_healthScanLimit)
@@ -320,7 +321,8 @@ public class GetUpcomingExecutionListQueryHandler(IMilvaionDbContextAccessor mil
             var nextRun = CronProjector.GetNextOccurrence(workflow.CronExpression,
                                                           workflow.LastScheduledRunAt,
                                                           now,
-                                                          _workflowEngineOptions.PollingIntervalSeconds);
+                                                          _workflowEngineOptions.PollingIntervalSeconds,
+                                                          workflow.TimeZoneId);
 
             if (!nextRun.HasValue)
             {
@@ -334,7 +336,7 @@ public class GetUpcomingExecutionListQueryHandler(IMilvaionDbContextAccessor mil
                     CronExpression = workflow.CronExpression,
                     IsRecurring = true,
                     Tags = workflow.Tags,
-                    TimeZoneId = ScheduledJob.DefaultTimeZoneId
+                    TimeZoneId = workflow.TimeZoneId ?? ScheduledJob.DefaultTimeZoneId
                 });
 
                 continue;
@@ -355,8 +357,8 @@ public class GetUpcomingExecutionListQueryHandler(IMilvaionDbContextAccessor mil
                 CronExpression = workflow.CronExpression,
                 IsRecurring = true,
                 Tags = workflow.Tags,
-                TimeZoneId = ScheduledJob.DefaultTimeZoneId,
-                LocalScheduledAt = nextRun.Value
+                TimeZoneId = workflow.TimeZoneId ?? ScheduledJob.DefaultTimeZoneId,
+                LocalScheduledAt = ZonedCron.ToLocalTime(nextRun.Value, ZonedCron.ResolveTimeZone(workflow.TimeZoneId))
             });
         }
 
@@ -427,6 +429,7 @@ public class GetUpcomingExecutionListQueryHandler(IMilvaionDbContextAccessor mil
         public string DisplayName { get; set; }
         public string CronExpression { get; set; }
         public string Tags { get; set; }
+        public string TimeZoneId { get; set; }
         public DateTime? LastScheduledRunAt { get; set; }
     }
 }

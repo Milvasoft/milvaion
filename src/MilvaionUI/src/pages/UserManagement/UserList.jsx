@@ -32,7 +32,8 @@ const NOTIFICATION_OPTIONS = [
   { value: 14, name: 'ApiKeyExpiring' },
   { value: 15, name: 'ApiKeyExpired' },
   { value: 16, name: 'JobMisfired' },
-  { value: 17, name: 'AiBudgetReached' }
+  { value: 17, name: 'AiBudgetReached' },
+  { value: 18, name: 'WorkflowDeadlineMissed' }
 ]
 
 const NOTIFICATION_NAME_TO_VALUE = Object.fromEntries(NOTIFICATION_OPTIONS.map(o => [o.name, o.value]))

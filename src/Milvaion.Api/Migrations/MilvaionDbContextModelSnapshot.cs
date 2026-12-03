@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202233046_AddConnectors";
+    public override string LastMigrationId => "20261203000310_AddConnectors";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -191,6 +191,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
+                b.Property<Guid?>("BusyBy")
+                    .HasColumnType("uuid");
+
                 b.Property<DateTime?>("BusyUntil")
                     .HasColumnType("timestamp with time zone");
 
@@ -258,6 +261,164 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("AiConversationMessages");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiEvalDataset", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<List<AiEvalCase>>("Cases")
+                    .HasColumnType("jsonb");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<List<AiEvalMetric>>("Metrics")
+                    .HasColumnType("jsonb");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId");
+
+                b.ToTable("AiEvalDatasets");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiEvalResult", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("CaseIndex")
+                    .HasColumnType("integer");
+
+                b.Property<decimal?>("Cost")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)");
+
+                b.Property<int>("DurationMs")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Error")
+                    .HasColumnType("text");
+
+                b.Property<long?>("InputTokens")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Model")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("Output")
+                    .HasColumnType("text");
+
+                b.Property<long?>("OutputTokens")
+                    .HasColumnType("bigint");
+
+                b.Property<bool>("Passed")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("RunId")
+                    .HasColumnType("uuid");
+
+                b.Property<List<AiEvalScore>>("Scores")
+                    .HasColumnType("jsonb");
+
+                b.Property<int>("VariantIndex")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RunId", "VariantIndex", "CaseIndex")
+                    .IsUnique();
+
+                b.ToTable("AiEvalResults");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiEvalRun", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<List<AiEvalCase>>("Cases")
+                    .HasColumnType("jsonb");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<Guid>("DatasetId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Error")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<DateTime?>("FinishedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("HeldBy")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("HeldUntil")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<List<AiEvalMetric>>("Metrics")
+                    .HasColumnType("jsonb");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.Property<List<AiEvalVariant>>("Variants")
+                    .HasColumnType("jsonb");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId");
+
+                b.HasIndex("Status");
+
+                b.HasIndex("DatasetId", "CreatedAt");
+
+                b.ToTable("AiEvalRuns");
             });
 
         modelBuilder.Entity("Milvaion.Domain.AiToolCall", b =>
@@ -1678,6 +1839,84 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("UserSessionHistories");
             });
 
+        modelBuilder.Entity("Milvaion.Domain.WorkflowTrigger", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<bool>("IsEnabled")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<DateTime?>("LastTriggeredAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("RateLimitPerMinute")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("ResponseTimeoutSeconds")
+                    .HasColumnType("integer");
+
+                b.Property<string>("SecretName")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<Guid>("WorkflowId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.HasIndex("WorkflowId");
+
+                b.ToTable("WorkflowTriggers");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.WorkflowTriggerReceipt", b =>
+            {
+                b.Property<Guid>("TriggerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("SignatureHash")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTime>("ReceivedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("TriggerId", "SignatureHash");
+
+                b.ToTable("WorkflowTriggerReceipts");
+            });
+
         modelBuilder.Entity("Milvasoft.Milvaion.Sdk.Domain.FailedOccurrence", b =>
             {
                 b.Property<Guid>("Id")
@@ -1830,6 +2069,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime?>("RetryAfter")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("ReusedFromOccurrenceId")
+                    .HasColumnType("uuid");
 
                 b.Property<DateTime?>("StartTime")
                     .HasColumnType("timestamp with time zone");
@@ -2097,6 +2339,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<int?>("DeadlineSeconds")
+                    .HasColumnType("integer");
+
                 b.Property<WorkflowDefinition>("Definition")
                     .IsRequired()
                     .HasColumnType("jsonb");
@@ -2104,6 +2349,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Description")
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)");
+
+                b.Property<WorkflowDefinition>("DraftDefinition")
+                    .HasColumnType("jsonb");
 
                 b.Property<int>("FailureStrategy")
                     .HasColumnType("integer");
@@ -2120,6 +2368,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("LastScheduledRunAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<int?>("MaxConcurrentRuns")
+                    .HasColumnType("integer");
+
                 b.Property<int>("MaxRetryAfter")
                     .HasColumnType("integer");
 
@@ -2131,12 +2382,22 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)");
 
+                b.Property<int>("OverlapPolicy")
+                    .HasColumnType("integer");
+
                 b.Property<int>("ProjectId")
                     .HasColumnType("integer");
+
+                b.Property<string>("ScheduleInput")
+                    .HasColumnType("jsonb");
 
                 b.Property<string>("Tags")
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)");
+
+                b.Property<string>("TimeZoneId")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
 
                 b.Property<int?>("TimeoutSeconds")
                     .HasColumnType("integer");
@@ -2171,6 +2432,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("CreatorUserName")
                     .HasColumnType("text");
 
+                b.Property<DateTime?>("DeadlineAlertedAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<long?>("DurationMs")
                     .HasColumnType("bigint");
 
@@ -2180,8 +2444,14 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Error")
                     .HasColumnType("text");
 
+                b.Property<string>("Input")
+                    .HasColumnType("jsonb");
+
                 b.Property<int>("ProjectId")
                     .HasColumnType("integer");
+
+                b.Property<Guid?>("RerunOfRunId")
+                    .HasColumnType("uuid");
 
                 b.Property<DateTime?>("ScheduledAt")
                     .HasColumnType("timestamp with time zone");
@@ -2259,6 +2529,39 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("ConversationId")
                     .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiEvalDataset", b =>
+            {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiEvalResult", b =>
+            {
+                b.HasOne("Milvaion.Domain.AiEvalRun", null)
+                    .WithMany()
+                    .HasForeignKey("RunId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.AiEvalRun", b =>
+            {
+                b.HasOne("Milvaion.Domain.AiEvalDataset", null)
+                    .WithMany()
+                    .HasForeignKey("DatasetId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
@@ -2494,6 +2797,30 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.WorkflowTrigger", b =>
+            {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Milvasoft.Milvaion.Sdk.Domain.Workflow", null)
+                    .WithMany()
+                    .HasForeignKey("WorkflowId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.WorkflowTriggerReceipt", b =>
+            {
+                b.HasOne("Milvaion.Domain.WorkflowTrigger", null)
+                    .WithMany()
+                    .HasForeignKey("TriggerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Milvasoft.Milvaion.Sdk.Domain.FailedOccurrence", b =>

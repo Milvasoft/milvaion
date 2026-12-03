@@ -46,9 +46,15 @@ public class AiConversation : BaseEntity<Guid>, IProjectScoped
     public long UsedTokens { get; set; }
 
     /// <summary>
-    /// Until when a request is working on it (UTC), so that two cannot at once.
+    /// Until when a request is working on it (UTC, by the database's clock), so that two cannot at once. The request moves it
+    /// forward while it works; one whose server died does not.
     /// </summary>
     public DateTime? BusyUntil { get; set; }
+
+    /// <summary>
+    /// The request that is working on it.
+    /// </summary>
+    public Guid? BusyBy { get; set; }
 }
 
 /// <summary>

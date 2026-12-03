@@ -57,6 +57,24 @@ public sealed class UpdateWorkflowCommandValidator : AbstractValidator<UpdateWor
             .When(x => x.CronExpression.IsUpdated)
             .WithMessage("Invalid cron expression.");
 
+        RuleFor(x => x.TimeZoneId.Value)
+            .Must(ZonedCron.IsValidTimeZoneId)
+            .When(x => x.TimeZoneId.IsUpdated && !string.IsNullOrWhiteSpace(x.TimeZoneId.Value))
+            .WithMessage(x => SchedulingValidation.InvalidTimeZoneMessage(x.TimeZoneId.Value));
+
+        RuleFor(x => x.OverlapPolicy.Value)
+            .IsInEnum()
+            .When(x => x.OverlapPolicy.IsUpdated);
+
+        RuleFor(x => x.DeadlineSeconds.Value)
+            .GreaterThan(0)
+            .When(x => x.DeadlineSeconds.IsUpdated && x.DeadlineSeconds.Value.HasValue)
+            .WithMessage("DeadlineSeconds must be positive.");
+
+        RuleFor(x => x.InputSchema.Value)
+            .Custom((schema, context) => WorkflowInputSchema.CheckSchema(schema).ForEach(context.AddFailure))
+            .When(x => x.InputSchema.IsUpdated && x.Publish);
+
         RuleFor(x => x.Steps.Value)
             .NotEmpty()
             .When(x => x.Steps.IsUpdated)
@@ -77,12 +95,19 @@ public sealed class UpdateWorkflowCommandValidator : AbstractValidator<UpdateWor
             {
                 step.RuleFor(s => s.StepName).NotEmpty().MaximumLength(200);
                 step.RuleFor(s => s.TempId).NotEmpty().WithMessage("Each step must have a TempId for edge referencing.");
+            })
+            .When(x => x.Steps.IsUpdated);
+
+        // A draft may be incomplete. It is checked when it is published.
+        RuleForEach(x => x.Steps.Value)
+            .ChildRules(step =>
+            {
                 step.RuleFor(s => s.JobId)
                     .NotEmpty()
                     .When(s => s.NodeType == WorkflowNodeType.Task)
                     .WithMessage("Task nodes must have a JobId.");
             })
-            .When(x => x.Steps.IsUpdated);
+            .When(x => x.Steps.IsUpdated && x.Publish);
 
         RuleFor(x => x.Steps.Value)
             .Custom((steps, context) =>
@@ -90,6 +115,6 @@ public sealed class UpdateWorkflowCommandValidator : AbstractValidator<UpdateWor
                 foreach (var error in WorkflowDefinitionRules.Validate(steps, context.InstanceToValidate.Edges.Value))
                     context.AddFailure(error);
             })
-            .When(x => x.Steps.IsUpdated);
+            .When(x => x.Steps.IsUpdated && x.Publish);
     }
 }

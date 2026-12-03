@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Milvaion.Api.Services.Webhooks;
 using Milvaion.Application.Utils.Extensions;
 using Milvasoft.Core.MultiLanguage.Manager;
 using Milvasoft.Localization;
@@ -136,6 +138,11 @@ public static partial class StartupExtensions
     public const string LoginRateLimitPolicy = "login";
 
     /// <summary>
+    /// Name of the rate limiting policy of the webhook endpoint.
+    /// </summary>
+    public const string WebhookRateLimitPolicy = "webhook";
+
+    /// <summary>
     /// Configuration path of the local token signing key.
     /// </summary>
     public const string JwtSigningKeyPath = "Milvasoft:Identity:Token:SymmetricPublicKey";
@@ -250,5 +257,31 @@ public static partial class StartupExtensions
                     QueueLimit = 0
                 }));
         });
+    }
+
+    /// <summary>
+    /// Registers the webhook endpoint with a limit per client address.
+    /// <c>MilvaionConfig:RateLimiting:WebhookPermitPerMinute</c> sets the limit, 0 turns it off.
+    /// </summary>
+    /// <param name="services"></param>
+    /// <param name="configuration"></param>
+    /// <returns></returns>
+    public static IServiceCollection AddWebhooks(this IServiceCollection services, IConfiguration configuration)
+    {
+        var permitPerMinute = configuration.GetValue("MilvaionConfig:RateLimiting:WebhookPermitPerMinute", 600);
+
+        services.Configure<WebhookOptions>(configuration.GetSection(WebhookOptions.SectionKey));
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<WebhookLimiter>();
+        services.AddScoped<WebhookService>();
+
+        return services.AddRateLimiter(options => options.AddPolicy(WebhookRateLimitPolicy, context => permitPerMinute <= 0
+            ? RateLimitPartition.GetNoLimiter("disabled")
+            : RateLimitPartition.GetFixedWindowLimiter(context.GetIpAddress() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitPerMinute,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            })));
     }
 }

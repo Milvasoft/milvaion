@@ -93,6 +93,17 @@ public class WorkflowRunPlannerTests
         outcome.Status.Should().Be(port == null ? WorkflowStepStatus.Failed : WorkflowStepStatus.Completed);
     }
 
+    [Theory]
+    [InlineData("{\"go\":true}", "true")]
+    [InlineData("{}", "false")]
+    [InlineData(null, "false")]
+    public void Condition_ShouldReadTheInputOfTheRun(string input, string port)
+    {
+        var gate = Condition("{{ input.go }}");
+
+        WorkflowRunPlanner.Plan(Guid.CreateVersion7(), _start, _steps, _edges, _tasks, _now, input).Nodes[gate].Port.Should().Be(port);
+    }
+
     [Fact]
     public void Branch_NotTaken_ShouldBeSkippedToItsEnd()
     {

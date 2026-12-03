@@ -46,6 +46,8 @@ const NotificationChannelList = lazy(() => import('./pages/NotificationChannels/
 const AiConnectionList = lazy(() => import('./pages/AiConnections/AiConnectionList'))
 const ConnectorList = lazy(() => import('./pages/Connectors/ConnectorList'))
 const AiUsage = lazy(() => import('./pages/AiUsage/AiUsage'))
+const AiEvalList = lazy(() => import('./pages/AiEvals/AiEvalList'))
+const AiEvalDataset = lazy(() => import('./pages/AiEvals/AiEvalDataset'))
 const TopSlowJobsReport = lazy(() => import('./pages/Reports/TopSlowJobsReport'))
 const UpcomingExecutions = lazy(() => import('./pages/UpcomingExecutions/UpcomingExecutions'))
 const UserList = lazy(() => import('./pages/UserManagement/UserList'))
@@ -116,6 +118,8 @@ function App() {
                       <Route path="/ai-connections" element={<AiConnectionList />} />
                       <Route path="/connectors" element={<ConnectorList />} />
                       <Route path="/ai-usage" element={<AiUsage />} />
+                      <Route path="/ai-evals" element={<AiEvalList />} />
+                      <Route path="/ai-evals/:id" element={<AiEvalDataset />} />
                       <Route path="/failed-executions" element={<FailedOccurrenceList />} />
                       <Route path="/failed-executions/:id" element={<FailedOccurrenceDetail />} />
                       <Route path="/admin" element={<AdminDashboard />} />
