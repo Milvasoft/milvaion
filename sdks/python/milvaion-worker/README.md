@@ -62,7 +62,7 @@ The handler receives a `JobContext`:
 | `ctx.raw_data` | Job data as the raw JSON string. |
 | `ctx.occurrence_id` | Id of this execution. It stays the same across retries and redeliveries, so you can use it as an idempotency key. |
 | `ctx.retry_count` | `0` on the first attempt, then `1`, `2` and so on. |
-| `ctx.is_aborted`, `ctx.abort_reason`, `ctx.raise_if_aborted()` | Whether the job was cancelled, timed out or interrupted by shutdown. |
+| `ctx.is_aborted`, `ctx.abort_reason`, `ctx.raise_if_aborted()` | Whether the job was cancelled, timed out, interrupted by shutdown or lost its gateway lease. |
 | `ctx.log` / `debug` / `warn` / `error(message, error=None, data=None)` | Write to the occurrence log in the dashboard. |
 | `ctx.job` | The scheduled job as the API sent it. |
 
@@ -78,7 +78,7 @@ How the handler ends decides the outcome:
 | is cancelled from the dashboard | `Cancelled` |
 | is still running when the worker stops | The job goes back to the queue and runs again. |
 
-When a job is aborted, an `async` handler is cancelled, so it gets `asyncio.CancelledError` at its next `await`. A plain function cannot be stopped from outside. The occurrence still settles right away, but the thread keeps running until the function returns, so check `ctx.raise_if_aborted()` in long loops.
+When a job is aborted, an `async` handler is cancelled, so it gets `asyncio.CancelledError` at its next `await`. A plain function cannot be stopped from outside. The occurrence still settles right away, but the thread keeps running until the function returns, so check `ctx.raise_if_aborted()` in long loops. The same goes for an `async` handler that swallows `CancelledError`: the worker stops waiting for it, logs a warning, and whatever it returns or raises later is only logged. A handler that blocks the event loop without awaiting cannot be interrupted at all until it yields.
 
 ### Retry at a specific time
 
@@ -246,6 +246,7 @@ How it works over HTTP:
 - **Registration.** The instance registers on every start and sends its heartbeat every `heartbeat_interval`. If the API cannot be reached, `start()` tries again until `startup_timeout`; a refused key fails at once.
 - **Leasing.** One long poll asks for as many jobs as the instance has free slots (at most 20 per request) and leaves out job types that are at their own `max_parallel_jobs`. Leases are renewed every third of their lifetime while the jobs run. A worker that dies stops renewing and the API delivers its jobs again.
 - **Outcomes.** A finished, cancelled or timed out job is acknowledged. A failed job with retries left is handed back with the backoff delay (`base_retry_delay × 2^n`); the API waits it out, so it holds no slot of the worker. A job that fails for good is dead-lettered. A `409` means the lease was lost: the worker stops renewing it and the job runs again.
+- **Lost leases.** If a renewal says a lease is lost (another instance took the job over while this one could not reach the API), the run is aborted with `AbortReason.LEASE_LOST` and neither reports a status nor settles: the new holder does. A job delivered again while it still runs here is not started a second time; the running attempt takes over the new lease.
 - **Cancellation.** A second long poll asks the API which of the running jobs were cancelled.
 - **Errors.** Requests that fail are tried again after a delay; they do not end the worker. Redirects are not followed, so the key is never sent to another address.
 - **Shutdown.** The worker stops leasing, waits up to `shutdown_timeout` and gives the jobs that are still running back to the API.

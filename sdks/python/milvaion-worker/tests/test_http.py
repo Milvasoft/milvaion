@@ -34,6 +34,8 @@ class FakeGateway:
         self.cancelled: set[str] = set()
         self.settle_status: int | None = None
         self.lease_seconds = 30
+        self.renew_hook: Callable[[dict[str, Any]], list[int]] | None = None
+        """Given a renew request, returns the message ids to answer as lost."""
         self.lock = threading.Lock()
         self._next_id = 1
         fake = self
@@ -132,7 +134,8 @@ class FakeGateway:
             return self.settle_status, {"message": "The lease is not held."}
 
         if endpoint == "renew":
-            return 200, {"renewed": len(body["leases"])}
+            lost = self.renew_hook(body) if self.renew_hook is not None else []
+            return 200, {"renewed": len(body["leases"]) - len(lost), "lost": lost}
 
         return 200, {"accepted": 1}
 
@@ -223,6 +226,7 @@ async def test_job_is_leased_processed_and_acked(gateway: FakeGateway) -> None:
 
     lease = gateway.to("lease")[0]["body"]
     assert lease["workerId"] == "py-http-worker"
+    assert lease["instanceId"] == worker.instance_id and lease["instanceId"].startswith("py-http-worker-")
     assert lease["waitSeconds"] == 1
     assert 1 <= lease["maxJobs"] <= 20
 
@@ -436,6 +440,95 @@ async def test_redelivery_of_a_job_still_running_here_keeps_the_running_attempt_
     assert settle["settlement"] == 0
     assert settle["id"] == message_id
     assert settle["leaseId"] == new_lease
+
+
+async def test_lost_lease_cancels_the_run_without_settling_it(gateway: FakeGateway) -> None:
+    gateway.lease_seconds = 1
+    worker = make_worker(gateway)
+    started = asyncio.Event()
+    cancelled = asyncio.Event()
+
+    @worker.job("SdkHttpJob")
+    async def run(ctx: JobContext) -> None:
+        started.set()
+
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+
+    message_id = gateway.add_job(OCCURRENCE_1)
+    gateway.renew_hook = lambda body: [x["id"] for x in body["leases"] if x["id"] == message_id]
+    await worker.start()
+
+    try:
+        await asyncio.wait_for(started.wait(), 5)
+        await asyncio.wait_for(cancelled.wait(), 5)
+        await wait_for(lambda: worker._http._running == 0)
+        await asyncio.sleep(0.2)
+        renews = len(gateway.to("renew"))
+        await asyncio.sleep(0.5)
+    finally:
+        await worker.stop()
+
+    # Nothing settles or reports the run: another instance holds its lease now.
+    assert gateway.settles() == []
+    assert gateway.statuses(OCCURRENCE_1) == [1]
+    # And nothing renews it any more.
+    assert len(gateway.to("renew")) == renews
+
+
+async def test_lost_lease_that_was_replaced_meanwhile_does_not_cancel_the_run(gateway: FakeGateway) -> None:
+    gateway.lease_seconds = 1
+    worker = make_worker(gateway)
+    started = asyncio.Event()
+    release = asyncio.Event()
+    aborted: list[bool] = []
+
+    @worker.job("SdkHttpJob")
+    async def run(ctx: JobContext) -> None:
+        started.set()
+        await release.wait()
+        aborted.append(ctx.is_aborted)
+
+    message_id = gateway.add_job(OCCURRENCE_1)
+    old_lease = f"00000000-0000-0000-0000-{message_id:012d}"
+    new_lease = "00000000-0000-0000-0000-000000000099"
+    answered: list[bool] = []
+
+    def renew_hook(body: dict[str, Any]) -> list[int]:
+        if answered or not any(x["leaseId"] == old_lease for x in body["leases"]):
+            return []
+
+        # While this renew is in flight, the API hands the job out again under a new lease (fix B takes it over);
+        # the late answer then says the old lease is lost.
+        gateway.redeliver(message_id, new_lease, OCCURRENCE_1)
+        deadline = time.monotonic() + 3
+
+        while gateway.jobs and time.monotonic() < deadline:
+            time.sleep(0.01)
+
+        time.sleep(0.3)
+        answered.append(True)
+        return [message_id]
+
+    gateway.renew_hook = renew_hook
+    await worker.start()
+
+    try:
+        await asyncio.wait_for(started.wait(), 5)
+        await wait_for(lambda: bool(answered))
+        await asyncio.sleep(0.3)
+        release.set()
+        await wait_for(lambda: len(gateway.settles()) == 1)
+    finally:
+        await worker.stop()
+
+    assert aborted == [False]
+    [settle] = gateway.settles()
+    assert settle["settlement"] == 0 and settle["leaseId"] == new_lease
+    assert 2 in gateway.statuses(OCCURRENCE_1)
 
 
 async def test_shutdown_requeues_a_job_that_cannot_finish(gateway: FakeGateway) -> None:

@@ -116,6 +116,16 @@ def http_options_from_env(env: Callable[[str], str] | None = None) -> HttpOption
     return options
 
 
+@dataclass
+class RenewResult:
+    """Answer of a lease renewal."""
+
+    renewed: int
+    """How many of the leases were still held."""
+    lost: list[int] = field(default_factory=list)
+    """Message ids whose lease was not held any more: another instance may run them now."""
+
+
 class GatewayError(Exception):
     """The gateway answered with an error status."""
 
@@ -140,9 +150,10 @@ class GatewayClient:
     """Talks to ``{base_url}/api/v1/worker-gateway``. Redirects are not followed: they would send
     the API key to another address."""
 
-    def __init__(self, settings: ResolvedHttp, worker_id: str, logger: logging.Logger) -> None:
+    def __init__(self, settings: ResolvedHttp, worker_id: str, logger: logging.Logger, instance_id: str = "") -> None:
         self.settings = settings
         self.worker_id = worker_id
+        self.instance_id = instance_id
         self.logger = logger
         self.retry_delay: float = 1
         """Seconds before the n-th repeat of a failed request is n times this."""
@@ -174,16 +185,22 @@ class GatewayClient:
     async def lease(self, max_jobs: int, excluded_job_types: list[str]) -> dict[str, Any]:
         return await self._post_json("lease", {
             "workerId": self.worker_id,
+            # The API records the instance as the holder of the lease and refuses settles and status updates
+            # from an earlier holder.
+            "instanceId": self.instance_id,
             "maxJobs": max_jobs,
             "waitSeconds": self.lease_wait,
             "excludedJobTypes": excluded_job_types,
         }, self.lease_wait)
 
-    async def renew(self, leases: list[dict[str, Any]]) -> int:
-        """Returns how many of the leases were still held."""
+    async def renew(self, leases: list[dict[str, Any]]) -> RenewResult:
+        """Renews the leases; the result says how many were still held and which were lost."""
         response = await self._post_json("renew", {"workerId": self.worker_id, "leases": leases}, 0)
+        lost = get_property(response, "lost")
 
-        return int(get_property(response, "renewed") or 0)
+        # Older API versions do not send "lost".
+        return RenewResult(renewed=int(get_property(response, "renewed") or 0),
+                           lost=[int(i) for i in lost if isinstance(i, int) and not isinstance(i, bool)] if isinstance(lost, list) else [])
 
     async def settle(self, request: dict[str, Any]) -> bool:
         """Settles a job. False if its lease is not held any more (409)."""

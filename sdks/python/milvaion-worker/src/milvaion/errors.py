@@ -47,6 +47,8 @@ class AbortReason(str, Enum):
     """Ran past its execution timeout."""
     SHUTDOWN = "shutdown"
     """The worker is shutting down; the job goes back to the queue."""
+    LEASE_LOST = "lease_lost"
+    """Http transport: another instance took over the job's lease. Nothing reports or settles this run."""
 
 
 class JobAborted(Exception):

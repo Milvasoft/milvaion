@@ -93,6 +93,17 @@ class CancellationRegistry:
 
         return True
 
+    def abort(self, occurrence_id: str, reason: AbortReason, message: str) -> bool:
+        """Aborts one running job for ``reason``. Returns False when it is not running on this instance."""
+        abort = self._running.get(occurrence_id.lower())
+
+        if abort is None:
+            return False
+
+        abort.trigger(reason, message)
+
+        return True
+
     def abort_all(self, reason: AbortReason, message: str) -> None:
         for abort in list(self._running.values()):
             abort.trigger(reason, message)
@@ -365,6 +376,12 @@ class Processor:
             self.logger.warning("Job %s (occurrence %s) was interrupted by worker shutdown. Returning it to the queue.", run.job["id"], run.occurrence_id)
             await run.flush_logs()
             await self._settle(delivery.nack(True))
+            return
+
+        if outcome.abort is AbortReason.LEASE_LOST:
+            # Another instance holds the job now and reports it; the API would refuse a status or settle from here.
+            run.log("Warning", "Job execution was stopped: another worker instance took over its lease", {"Reason": outcome.abort_message})
+            await run.flush_logs()
             return
 
         if outcome.abort is AbortReason.TIMED_OUT:
