@@ -17,6 +17,16 @@ export const nodeCatalog = [
     defaultName: '',
   },
   {
+    value: 8,
+    category: 'Actions',
+    className: 'subworkflow',
+    icon: 'account_tree',
+    label: 'Sub-workflow',
+    description: 'Runs another workflow of the project with an input, and goes on through success or error when that run ends.',
+    keywords: 'child nested call workflow reuse run another',
+    defaultName: 'Sub-workflow',
+  },
+  {
     value: 1,
     category: 'Flow control',
     className: 'condition',

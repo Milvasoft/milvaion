@@ -13,6 +13,7 @@ import AuditInfoCard from '../../components/AuditInfoCard'
 import { nodeTypeOf } from './WorkflowBuilder/nodeCatalog'
 import RescheduleRunModal from './RescheduleRunModal'
 import { isScheduledForLater } from './runSchedule'
+import { runPath } from './subWorkflows'
 import TriggerWorkflowModal from '../../components/TriggerWorkflowModal'
 import { triggerResultModal } from '../../components/TriggerResult'
 import CollapsibleSection from '../../components/CollapsibleSection'
@@ -436,6 +437,16 @@ function WorkflowDetail() {
                         {/* Why the run started sits under its id - it explains that run
                             rather than being something you scan a column of. */}
                         <code className="mv-table-code">{run.id.substring(0, 8)}…</code>
+                        {run.parentRunId && (
+                          <Link
+                            to={runPath(null, run.parentRunId)}
+                            className="wfd-subrun-tag"
+                            onClick={e => e.stopPropagation()}
+                            title="This run was started by a Sub-workflow step of another run. Open that run."
+                          >
+                            <Icon name="subdirectory_arrow_right" size={13} /> Sub-run of {run.parentRunId.substring(0, 8)}…
+                          </Link>
+                        )}
                         <span className="mv-table-muted">{run.triggerReason || 'no reason recorded'}</span>
                       </td>
                       <td className="mv-col-tight">

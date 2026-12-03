@@ -162,3 +162,8 @@
   color: var(--text-secondary);
   font-size: 0.78rem;
 }
+
+.wfr-approval-sent {
+  margin: 0;
+  padding-left: 1.1em;
+}

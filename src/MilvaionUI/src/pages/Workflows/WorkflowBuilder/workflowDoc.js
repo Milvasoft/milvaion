@@ -8,7 +8,10 @@ import { isSingleExpression, renameStepInJson, renameStepInValue } from './expre
 import { notesFromApi, notesToApi } from './notes'
 import { parseSchema } from './inputSchema'
 
-export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4, waitForEvent: 5, approval: 6 }
+export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4, waitForEvent: 5, approval: 6, subWorkflow: 8 }
+
+/** Steps whose input is sent on: a Task's to its job, a SubWorkflow's to the run it starts. */
+export const takesInput = (step) => step?.nodeType === NODE_TYPE.task || step?.nodeType === NODE_TYPE.subWorkflow
 
 /* ── Ports ───────────────────────────────────────────────────────────────── */
 
@@ -119,6 +122,7 @@ export function defaultConfig(nodeType) {
     case NODE_TYPE.delay: return { seconds: 60 }
     case NODE_TYPE.waitForEvent: return { eventName: '' }
     case NODE_TYPE.approval: return { title: '', approverRoles: [] }
+    case NODE_TYPE.subWorkflow: return { workflowId: '' }
     default: return null
   }
 }
@@ -257,7 +261,7 @@ export function toPayload({ form, steps, edges, schemaText, notes }) {
         stepName: s.stepName,
         order: s.order,
         config: s.config ?? null,
-        input: isTask ? parseInput(s.inputText).value ?? null : null,
+        input: takesInput(s) ? parseInput(s.inputText).value ?? null : null,
         policy: isTask ? s.policy ?? null : null,
         delaySeconds: Number(s.delaySeconds) || 0,
         positionX: s.positionX,
@@ -531,6 +535,16 @@ function configError(step, incoming) {
       return null
     }
 
+    case NODE_TYPE.subWorkflow: {
+      const id = typeof config.workflowId === 'string' ? config.workflowId : ''
+
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) || /^[0-]+$/.test(id)) return 'needs the workflow it runs.'
+      if (config.version != null && !isWhole(config.version, 1, Number.MAX_SAFE_INTEGER)) return 'needs a version number, or the published version.'
+      if (config.timeoutSeconds != null) return 'cannot have a timeout: the workflow it runs has its own.'
+
+      return null
+    }
+
     case NODE_TYPE.approval: {
       const isNames = (list) => list == null || (Array.isArray(list) && list.every(n => typeof n === 'string' && n.trim() && n.trim().length <= 100))
 
@@ -593,7 +607,7 @@ export function findSaveError({ form, steps, edges, schemaText }, { draft = fals
     keys.add(step.key)
 
     // Text that is no JSON would be lost, not saved.
-    if (step.nodeType === NODE_TYPE.task && parseInput(step.inputText).error)
+    if (takesInput(step) && parseInput(step.inputText).error)
       return problem(`The input of "${step.stepName}" cannot be used: ${parseInput(step.inputText).error}`)
 
     // A draft may be unfinished; publishing checks the rest.

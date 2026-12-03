@@ -195,6 +195,7 @@ describe('save checks', () => {
   const errorOf = (steps, edges) => findSaveError(doc(steps, edges))?.message ?? null
   const delay = (config) => step('d', { nodeType: NODE_TYPE.delay, jobId: '', config })
   const wait = (config) => step('w', { nodeType: NODE_TYPE.waitForEvent, jobId: '', config })
+  const sub = (config) => step('s', { nodeType: NODE_TYPE.subWorkflow, jobId: '', config: { workflowId: '0193a0b0-0000-7000-8000-000000000001', ...config } })
   const approval = (config) => step('p', { nodeType: NODE_TYPE.approval, jobId: '', config: { title: 'Pay', approverRoles: ['finance'], ...config } })
 
   it('accept a workflow of every node type', () => {
@@ -242,6 +243,11 @@ describe('save checks', () => {
     ['approval message not text', [approval({ message: 5 })], /message that is a text/],
     ['approval channels not names', [approval({ channels: 'Finance' })], /channels that are names/],
     ['approval timeout', [approval({ timeoutSeconds: 0 })], /timeout of 1/],
+    ['sub-workflow without a workflow', [sub({ workflowId: '' })], /needs the workflow/],
+    ['sub-workflow with an empty id', [sub({ workflowId: '00000000-0000-0000-0000-000000000000' })], /needs the workflow/],
+    ['sub-workflow version 0', [sub({ version: 0 })], /version number/],
+    ['sub-workflow timeout', [sub({ timeoutSeconds: 60 })], /own/],
+    ['sub-workflow input', [{ ...sub({}), inputText: '[1]' }], /input/],
     ['attempts', [step('a', { policy: { maxAttempts: 0 } })], /attempts/],
     ['wait', [step('a', { policy: { maxAttempts: 1, backoffSeconds: 700000 } })], /wait/],
     ['time limit', [step('a', { policy: { maxAttempts: 1, timeoutSeconds: 0 } })], /time limit/],
@@ -358,6 +364,27 @@ const upgradedV1 = {
 describe('a save', () => {
   it('is refused with an input schema that is not one', () => {
     expect(findSaveError(doc([], [], { schemaText: '[1]' })).inSettings).toBe(true)
+  })
+
+  it('sends the input of a Task and a Sub-workflow, and of no other node', () => {
+    const steps = [
+      step('a', { inputText: '{"x": 1}' }),
+      step('s', { nodeType: NODE_TYPE.subWorkflow, jobId: 'job', config: { workflowId: '0193a0b0-0000-7000-8000-000000000001', version: 2 }, inputText: '{"id": "{{ steps.a.result.id }}"}' }),
+      step('c', { nodeType: NODE_TYPE.condition, config: { expression: '{{ true }}' }, inputText: '{"y": 2}' }),
+    ]
+    const sent = toPayload(doc(steps)).steps
+
+    expect(sent.map(s => s.input)).toEqual([{ x: 1 }, { id: '{{ steps.a.result.id }}' }, null])
+    expect(sent[1].jobId).toBeNull()
+    expect(sent[1].config).toEqual({ workflowId: '0193a0b0-0000-7000-8000-000000000001', version: 2 })
+  })
+
+  it('gives a Sub-workflow the success and error ports of a Task', () => {
+    const sub = step('s', { nodeType: NODE_TYPE.subWorkflow, config: {} })
+
+    expect(drawnPorts(sub, []).map(p => p.id)).toEqual(['success', 'error'])
+    expect(storedPort(sub, 'success')).toBeNull()
+    expect(defaultConfig(NODE_TYPE.subWorkflow)).toEqual({ workflowId: '' })
   })
 })
 
