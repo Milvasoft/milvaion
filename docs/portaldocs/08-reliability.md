@@ -648,14 +648,40 @@ attempts of it ran at the same time.
 | Job always fails | both | A job that throws every time, `MaxRetries` = 2 | Three attempts, then `Failed` and one failed-occurrence record with `RetryCount` 2. The logs of every attempt are kept. Other jobs of the worker keep running meanwhile |
 | Poison message | both | An unreadable message put straight into a worker's job queue | It is set aside (dead-lettered), not redelivered for ever; the jobs behind it run |
 | Burst of due jobs | both | 2,000 one-time jobs due in the same second, two worker instances | All 2,000 run, each exactly once |
+| Gateway worker cut off past its lease | PostgreSQL only | A worker instance frozen while its job runs, for longer than `LeaseSeconds`; a second instance of the worker is up | The second instance takes the job over. When the first is back, its first lease renewal tells it the lease is gone and it cancels its run; its status updates and settle are refused. The occurrence ends `Completed` by the second instance, and only one body finishes |
 
 Retries after a crash are at-least-once: a body that was killed halfway runs again from the beginning. Design job
 bodies to be idempotent, as described under [Idempotency](#idempotency).
 
 On the worker gateway, a worker instance that cannot reach the API for longer than `PostgresTransport:LeaseSeconds`
 loses the leases of its running jobs. If the same instance gets such a job again, it keeps the running attempt and
-takes over the new lease. If **another** instance gets it while the first one is still cut off, both run it: keep
-`LeaseSeconds` (default 60) well above the API and database outages you expect.
+takes over the new lease.
+
+If **another** instance gets it, the leases are fenced. Every lease records the instance that holds it, and the lease
+id works as a fencing token:
+
+- A renewal answers with the leases that are not held any more. The first instance cancels such a run the way a user
+  cancellation does, and nothing settles it.
+- A settle with the old lease is refused, as before.
+- Status updates of the first instance for that occurrence are refused while another instance holds the job's lease,
+  and for seven days after the job has been settled. Updates a worker kept through a long outage cannot overwrite the
+  outcome of the instance that took over.
+
+Fencing keeps Milvaion's record of the job right, but it cannot stop the first body while that instance is cut off:
+nothing reaches it. Both bodies can run at the same time:
+
+- The overlap starts when the second instance takes the job, at the earliest `LeaseSeconds` after the first
+  instance's last successful renewal.
+- It ends when the first instance renews again after it is back. While jobs run, a renewal goes out every
+  `LeaseSeconds / 3`, and a renewal that is overdue goes out at once (within a quarter of a second). Add the time the
+  body takes to stop on its cancellation token. A body that ignores the token is abandoned, not stopped, and runs to its
+  end, even though its outcome is refused.
+- If the first instance never reaches the API again, its body runs to its end.
+
+So keep `LeaseSeconds` (default 60) well above the API and database outages you expect. Make job bodies idempotent, as
+described under [Idempotency](#idempotency). Side effects outside Milvaion, such as writes to your own systems, are not
+fenced. Workers whose SDK sends no instance id with its leases (language SDKs before 1.3.1, the .NET SDK 11.4.1 and
+earlier) are not fenced.
 
 ### What the Suite Found
 
@@ -668,6 +694,7 @@ The first runs of the suite found five faults, each fixed with a test of its own
 | After Redis lost its data, no job was scheduled again until the API was restarted | The dispatcher keeps a marker in Redis; when it disappears, the schedule is rebuilt from the database |
 | After Redis lost its data, RabbitMQ workers were unknown to the API and their jobs were skipped until the workers restarted | A worker registers again when its keys are gone |
 | A gateway job whose lease expired during an outage was run a second time, beside the first, by the same worker | The running attempt takes over the new lease |
+| A gateway job whose lease another instance took over kept running on the first instance, which could still report its outcome | Leases are fenced: a renewal names the lost leases and the first instance cancels its run; its status updates are refused |
 
 ### Running the Suite
 
