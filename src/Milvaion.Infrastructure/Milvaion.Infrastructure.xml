@@ -2941,6 +2941,12 @@
             </summary>
             <returns></returns>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.CredentialFreeContractResolver">
+            <summary>
+            Leaves out properties that hold credentials: password hashes, security stamps, and anything named like a password,
+            secret or token.
+            </summary>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.DispatcherControlService">
             <summary>
             Implementation of dispatcher control service. The stop state is shared so that an emergency stop
