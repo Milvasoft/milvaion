@@ -161,6 +161,72 @@ public class WorkerGatewayTests(PostgresWebApplicationFactory factory, ITestOutp
         }
     }
 
+    [Fact]
+    public async Task GatewayWorkers_ServeTheProjectOfTheirKey_InTheListCoverageAndMovePlan()
+    {
+        (await Gateway.RegisterAsync(_alpha, Registration("gw-alpha"), CancellationToken.None)).Should().Be(GatewayRegistration.Registered);
+        (await Gateway.RegisterAsync(_beta, Registration("gw-beta"), CancellationToken.None)).Should().Be(GatewayRegistration.Registered);
+
+        var workers = _serviceProvider.GetRequiredService<IWorkerStore>();
+        var projects = _serviceProvider.GetRequiredService<Application.Interfaces.IProjectContext>();
+
+        using (projects.EnterSystemScope())
+            await WaitUntilAsync(async () => (await workers.GetAllWorkersAsync()).Count(w => w.WorkerId.StartsWith("gw-")) == 2);
+
+        async Task<List<string>> ListIn(int projectId)
+        {
+            using (projects.EnterProjectScope(projectId))
+            {
+                var response = await _serviceProvider.GetRequiredService<MediatR.IMediator>().Send(new Application.Features.Workers.GetWorkerList.GetWorkerListQuery());
+
+                return [.. response.Data.Select(w => $"{w.WorkerId}:{w.ConnectsThrough}:{w.ProjectSlug}")];
+            }
+        }
+
+        (await ListIn(1)).Should().Contain("gw-alpha:Gateway:default").And.NotContain(w => w.StartsWith("gw-beta"));
+        (await ListIn(_beta.ProjectId)).Should().Contain("gw-beta:Gateway:gw-beta").And.NotContain(w => w.StartsWith("gw-alpha"));
+
+        using (projects.EnterProjectScope(_beta.ProjectId))
+        {
+            (await workers.GetWorkerAsync("gw-alpha")).Should().BeNull("a job of beta cannot be assigned to alpha's gateway worker");
+            (await workers.RemoveWorkerAsync("gw-alpha")).Should().BeFalse();
+        }
+
+        // A job of beta on alpha's gateway worker waits forever: coverage says so.
+        var db = GetDbContext();
+        var job = new ScheduledJob { Id = Guid.CreateVersion7(), ProjectId = 1, DisplayName = "Alpha job", JobNameInWorker = "GwJob", WorkerId = "gw-alpha", JobData = "{}", ExecuteAt = DateTime.UtcNow.AddDays(1), IsActive = false, CreationDate = DateTime.UtcNow };
+        var betaJob = new ScheduledJob { Id = Guid.CreateVersion7(), ProjectId = _beta.ProjectId, DisplayName = "Beta job", JobNameInWorker = "GwJob", WorkerId = "gw-alpha", JobData = "{}", ExecuteAt = DateTime.UtcNow.AddDays(1), IsActive = false, CreationDate = DateTime.UtcNow };
+        db.AddRange(job, betaJob);
+        await db.SaveChangesAsync();
+
+        using (projects.EnterProjectScope(_beta.ProjectId))
+        {
+            var coverage = (await _serviceProvider.GetRequiredService<MediatR.IMediator>().Send(new Application.Features.Workers.GetWorkerCoverage.GetWorkerCoverageQuery())).Data;
+
+            coverage.Unserved.Should().ContainSingle(u => u.WorkerId == "gw-alpha" && u.Reason == "GatewayOfAnotherProject" && u.ProjectSlug == "default" && u.Jobs == 1);
+        }
+
+        using (projects.EnterProjectScope(1))
+        {
+            var coverage = (await _serviceProvider.GetRequiredService<MediatR.IMediator>().Send(new Application.Features.Workers.GetWorkerCoverage.GetWorkerCoverageQuery())).Data;
+
+            coverage.Served.Should().Contain("gw-alpha");
+            coverage.Unserved.Should().BeEmpty();
+        }
+
+        // Moving alpha's job to beta is allowed, with a warning that no worker of beta serves it.
+        var administration = _serviceProvider.GetRequiredService<Application.Interfaces.IProjectAdministration>();
+        var request = new Application.Dtos.ProjectDtos.ProjectMoveRequest { SourceProjectId = 1, TargetProjectId = _beta.ProjectId, JobIds = [job.Id] };
+
+        Application.Dtos.ProjectDtos.ProjectMovePlanDto plan;
+
+        using (projects.EnterSystemScope())
+            plan = Application.Features.Projects.Moving.ProjectMovePlanner.Plan(request, await administration.LoadMoveSnapshotAsync(1, _beta.ProjectId));
+
+        plan.CanMove.Should().BeTrue();
+        plan.Warnings.Should().Contain(w => w.Contains("No worker in 'Beta' serves gw-alpha") && w.Contains("WorkerGateway.Connect"));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

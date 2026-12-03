@@ -61,9 +61,11 @@ public class GetWorkerCoverageQueryHandler(IWorkerStore workerStore,
     {
         var dbContext = dbContextAccessor.GetDbContext();
 
-        // The project filter limits the jobs to the request's project.
+        // The jobs of the request's project, named explicitly: while projects are off the filter may be bypassed.
+        var requestProjectId = projectContext.Kind == ProjectScopeKind.Resolved ? projectContext.ProjectId : ProjectDefaults.DefaultProjectId;
+
         var needed = await dbContext.Set<ScheduledJob>().AsNoTracking()
-                                    .Where(j => j.WorkerId != null && j.WorkerId != "" && !j.IsExternal)
+                                    .Where(j => j.ProjectId == requestProjectId && j.WorkerId != null && j.WorkerId != "" && !j.IsExternal)
                                     .GroupBy(j => j.WorkerId)
                                     .Select(g => new { WorkerId = g.Key, Jobs = g.Count() })
                                     .ToListAsync(cancellationToken);
