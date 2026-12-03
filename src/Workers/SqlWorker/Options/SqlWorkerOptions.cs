@@ -43,8 +43,9 @@ public class SqlConnectionConfig
     public int DefaultTimeoutSeconds { get; set; } = 30;
 
     /// <summary>
-    /// Allows only single read-only statements. PostgreSQL and MySQL additionally run them in a read-only session.
-    /// Stored procedures and NonQuery jobs are refused. Default: false.
+    /// Allows only single read-only statements, run in a transaction that is always rolled back and that PostgreSQL and MySQL
+    /// also keep read-only. Stored procedures and NonQuery jobs are refused. Default: false.
+    /// The real boundary is a database user that can only read: give a read-only connection such a user.
     /// </summary>
     public bool ReadOnly { get; set; }
 

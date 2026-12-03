@@ -141,6 +141,10 @@ try
     // This must be first - BEFORE static files
     app.UseResponseCompression();
 
+    // Headers that keep the panel out of frames and stop content sniffing (MLV-API-08). Opt out with
+    // MilvaionConfig:SecurityHeaders:Enabled=false, for example to embed the panel in another site.
+    app.UseSecurityHeaders(builder.Configuration);
+
     // Prometheus metrics endpoint - /api/metrics
     app.UsePrometheusMetrics(builder.Configuration);
 

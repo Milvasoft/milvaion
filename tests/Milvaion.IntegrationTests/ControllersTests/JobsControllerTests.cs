@@ -279,6 +279,29 @@ public class JobsControllerTests(CustomWebApplicationFactory factory, ITestOutpu
         createdJob.Should().BeNull();
     }
 
+    // MLV-APP-04: only the external job tracker may create external jobs; a request body that claims it is ignored
+    [Fact]
+    public async Task AddScheduledJobAsync_ClaimingToBeExternal_ShouldNotCreateAnExternalJob()
+    {
+        await SeedRootUserAndSuperAdminRoleAsync();
+        var client = await _factory.CreateClient().LoginAsync();
+
+        var httpResponse = await client.PostAsJsonAsync($"{_baseUrl}/job", new
+        {
+            displayName = "ExternalSpoof",
+            executeAt = DateTime.UtcNow.AddHours(1),
+            isActive = true,
+            isExternal = true,
+            externalJobId = "DEFAULT.Hijacked"
+        });
+
+        httpResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var dbContext = _serviceProvider.GetRequiredService<MilvaionDbContext>();
+
+        (await dbContext.ScheduledJobs.AnyAsync(j => j.IsExternal || j.ExternalJobId == "DEFAULT.Hijacked")).Should().BeFalse();
+    }
+
     [Fact]
     public async Task AddScheduledJobAsync_WithEmptyDisplayName_ShouldReturnValidationError()
     {

@@ -14528,12 +14528,14 @@
             Indicates whether this job is from an external scheduler (Quartz, Hangfire, etc.).
             External jobs are not dispatched by Milvaion - they only report their occurrences for monitoring.
             </summary>
+            <remarks>Set only by the external job tracker; it cannot come from a request body.</remarks>
         </member>
         <member name="P:Milvaion.Application.Features.ScheduledJobs.CreateScheduledJob.CreateScheduledJobCommand.ExternalJobId">
             <summary>
             External job identifier for mapping (e.g., "DEFAULT.MyQuartzJob").
             Required when IsExternal is true.
             </summary>
+            <remarks>Set only by the external job tracker; it cannot come from a request body.</remarks>
         </member>
         <member name="P:Milvaion.Application.Features.ScheduledJobs.CreateScheduledJob.CreateScheduledJobCommand.AutoDisableSettings">
             <summary>

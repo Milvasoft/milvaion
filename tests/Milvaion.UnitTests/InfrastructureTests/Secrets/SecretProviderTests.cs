@@ -110,6 +110,22 @@ public class SecretProviderTests
         request.Headers.GetValues("X-Vault-Namespace").Should().Equal("team-a");
     }
 
+    // MLV-INF-03: a path cannot leave the configured mount
+    [Theory]
+    [InlineData("../../sys/raw/x")]
+    [InlineData("apps/../../other-mount/data/x")]
+    [InlineData("apps/./x")]
+    [InlineData("apps//x")]
+    public async Task VaultProvider_ShouldRefuseAPathThatLeavesTheMount(string name)
+    {
+        var (provider, handler) = CreateVault(_ => Json(_kvResponse));
+
+        var act = () => provider.GetSecretAsync(name);
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        handler.Requests.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task VaultProvider_WithoutKey_ShouldReadTheDefaultKey()
     {

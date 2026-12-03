@@ -207,6 +207,8 @@ public class DeveloperService(IServiceProvider serviceProvider) : IDeveloperServ
         {
             NullValueHandling = NullValueHandling.Ignore,
             ReferenceLoopHandling = ReferenceLoopHandling.Ignore,
+            // The file lands on disk; password hashes and security stamps stay out of it (MLV-INF-10)
+            ContractResolver = new CredentialFreeContractResolver(),
         };
 
         await jsonWriter.WriteStartArrayAsync();
@@ -276,4 +278,16 @@ public class DeveloperService(IServiceProvider serviceProvider) : IDeveloperServ
         await _milvaionDbContext.SaveChangesAsync();
         return Response.Success($"{importedCount} records imported.");
     }
+}
+
+/// <summary>
+/// Leaves out properties that hold credentials: password hashes, security stamps, and anything named like a password,
+/// secret or token.
+/// </summary>
+internal sealed class CredentialFreeContractResolver : Newtonsoft.Json.Serialization.DefaultContractResolver
+{
+    private static readonly string[] _fragments = ["Password", "SecurityStamp", "Secret", "Token"];
+
+    protected override IList<Newtonsoft.Json.Serialization.JsonProperty> CreateProperties(Type type, MemberSerialization memberSerialization)
+        => [.. base.CreateProperties(type, memberSerialization).Where(p => !_fragments.Any(f => p.PropertyName?.Contains(f, StringComparison.OrdinalIgnoreCase) == true))];
 }

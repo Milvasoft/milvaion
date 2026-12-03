@@ -37,9 +37,22 @@ public class CommandWorkerOptions
 
     /// <summary>
     /// Whether commands see this worker's environment variables. When false they see only the variables their
-    /// definition sets and the parameter variables. Default: true.
+    /// definition sets and the parameter variables. Default: true. Variables that configure the worker itself or look
+    /// like credentials are never passed on; see <see cref="InheritedVariableDenyList"/>.
     /// </summary>
     public bool InheritEnvironment { get; set; } = true;
+
+    /// <summary>
+    /// Inherited variables to withhold from commands, as names or <c>*</c> wildcards (case-insensitive). The default keeps
+    /// the worker's own settings (broker and Redis passwords among them) and anything named like a credential away from
+    /// commands. Set it to an empty list to pass the whole environment on, as earlier versions did. A command's own
+    /// <see cref="CommandDefinition.Environment"/> is always set.
+    /// </summary>
+    public List<string> InheritedVariableDenyList { get; set; } =
+    [
+        "Worker__*", "ConnectionStrings__*", "CommandWorker__*", "Logging__*", "Serilog__*",
+        "*PASSWORD*", "*SECRET*", "*TOKEN*", "*APIKEY*", "*API_KEY*", "*CREDENTIAL*", "*PRIVATE_KEY*", "*ACCESS_KEY*"
+    ];
 }
 
 /// <summary>
@@ -119,4 +132,11 @@ public class CommandParameter
     /// that ends up in a path or in an argument the program interprets.
     /// </summary>
     public string Pattern { get; set; }
+
+    /// <summary>
+    /// Whether a value may start with <c>-</c> when the parameter has no <see cref="Pattern"/>. Such a value is read by
+    /// most programs as an option (<c>--output=/etc/x</c>, <c>--upload-pack=...</c>), so it is refused unless this is
+    /// true. Default: false.
+    /// </summary>
+    public bool AllowLeadingDash { get; set; }
 }

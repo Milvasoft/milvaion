@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using System.Text.Json.Serialization;
 using Milvasoft.Attributes.Annotations;
+using Milvasoft.Interception.Interceptors.Logging;
 
 namespace Milvaion.Application.Dtos.WorkflowDtos;
 
@@ -72,6 +73,7 @@ public class WorkflowTriggerTokenDto : MilvaionBaseDto<Guid>
     /// <summary>
     /// The token.
     /// </summary>
+    [LogMasked]
     public string Token { get; set; }
 
     /// <summary>

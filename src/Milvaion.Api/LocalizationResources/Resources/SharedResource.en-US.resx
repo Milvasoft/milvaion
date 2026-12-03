@@ -1106,6 +1106,9 @@ Maximum file size:
   <data name="ProjectApiKeyMismatch" xml:space="preserve">
     <value>This api key belongs to another project.</value>
   </data>
+  <data name="AmbiguousCredentials" xml:space="preserve">
+    <value>Send either an api key or a bearer token, not both.</value>
+  </data>
   <data name="ProjectRequired" xml:space="preserve">
     <value>Name the project of the request in the X-Milvaion-Project header.</value>
   </data>

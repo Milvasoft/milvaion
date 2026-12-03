@@ -500,6 +500,14 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
     /// <summary>
     /// Fetches occurrences from database by occurrence IDs (message.OccurrenceId is Occurrence.Id).
     /// </summary>
+    internal static bool BelongsToOccurrence(JobStatusUpdateMessage message, JobOccurrence occurrence)
+    {
+        if (message.JobId != Guid.Empty && message.JobId != occurrence.JobId)
+            return false;
+
+        return string.IsNullOrEmpty(occurrence.WorkerId) || string.Equals(message.WorkerId, occurrence.WorkerId, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static Task<List<JobOccurrence>> FetchOccurrencesAsync(MilvaionDbContext dbContext, List<Guid> occurrenceIds, CancellationToken cancellationToken)
         => dbContext.JobOccurrences
                     .AsNoTracking()
@@ -527,6 +535,17 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
             }
 
             var message = kvp.Value;
+
+            // Anyone who can write to the status queue can send a message, so it has to fit the occurrence it names: the same
+            // job, and the worker the occurrence was dispatched to (or the first one that reported it).
+            if (!BelongsToOccurrence(message, occurrence))
+            {
+                _logger.Warning("Ignoring status {Status} for OccurrenceId {OccurrenceId}: it names job {JobId} and worker {WorkerId}, the occurrence belongs to job {OccurrenceJobId} and worker {OccurrenceWorkerId}",
+                                message.Status, kvp.Key, message.JobId, message.WorkerId, occurrence.JobId, occurrence.WorkerId);
+
+                occurrences.Remove(occurrence);
+                continue;
+            }
 
             // A late update of an attempt the engine has given up on, for example one the worker stored while it was offline.
             if (message.Attempt < occurrence.StepAttempt)

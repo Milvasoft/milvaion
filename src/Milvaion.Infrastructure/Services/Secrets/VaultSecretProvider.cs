@@ -47,8 +47,17 @@ public class VaultSecretProvider(IHttpClientFactory httpClientFactory, IOptionsM
             throw new InvalidOperationException("Vault is configured without a token");
 
         var mount = (vault.MountPath ?? "secret").Trim('/');
-        var escapedPath = string.Join('/', path.Trim('/').Split('/').Select(Uri.EscapeDataString));
+        var segments = path.Trim('/').Split('/');
+
+        // "." and ".." would be resolved by the URI and leave the mount (MLV-INF-03)
+        if (segments.Any(s => s.Length == 0 || s is "." or ".."))
+            throw new InvalidOperationException($"Vault secret path '{path}' may not contain empty, '.' or '..' segments.");
+
+        var escapedPath = string.Join('/', segments.Select(Uri.EscapeDataString));
         var url = $"{vault.Address.TrimEnd('/')}/v1/{mount}/data/{escapedPath}";
+
+        if (!new Uri(url).AbsolutePath.StartsWith($"/v1/{mount}/data/", StringComparison.Ordinal))
+            throw new InvalidOperationException($"Vault secret path '{path}' leaves the mount '{mount}'.");
 
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
 

@@ -626,7 +626,7 @@ public class MilvaionJobTools(IMediator mediator, McpPermissionGuard guard)
         [Description("Why it is being cancelled.")] string reason = null,
         CancellationToken cancellationToken = default)
     {
-        _guard.Require(PermissionCatalog.ScheduledJobManagement.Trigger);
+        _guard.Require(PermissionCatalog.ScheduledJobManagement.Cancel);  // same permission as the REST endpoint (MLV-API-07)
 
         var response = await _mediator.Send(new CancelJobOccurrenceCommand
         {

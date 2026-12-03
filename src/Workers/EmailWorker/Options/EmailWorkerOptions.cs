@@ -76,4 +76,25 @@ public class SmtpConfig
     /// Whether to skip SSL certificate validation (use with caution!).
     /// </summary>
     public bool IgnoreCertificateErrors { get; set; } = false;
+
+    /// <summary>
+    /// Whether job data may send from any address. When false (the default) a job may only use
+    /// <see cref="DefaultFromEmail"/> or one of <see cref="AllowedFromAddresses"/>.
+    /// </summary>
+    public bool AllowFromOverride { get; set; }
+
+    /// <summary>
+    /// Sender addresses job data may use besides <see cref="DefaultFromEmail"/>.
+    /// </summary>
+    public List<string> AllowedFromAddresses { get; set; } = [];
+
+    /// <summary>
+    /// Domains recipients and Reply-To must be in, such as <c>example.com</c> or <c>*.example.com</c>. Empty = any domain.
+    /// </summary>
+    public List<string> AllowedRecipientDomains { get; set; } = [];
+
+    /// <summary>
+    /// Most To, Cc and Bcc recipients of one mail. 0 = no limit. Default: 100.
+    /// </summary>
+    public int MaxRecipients { get; set; } = 100;
 }

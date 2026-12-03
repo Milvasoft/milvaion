@@ -67,7 +67,7 @@ The Command Worker runs scripts and programs as Milvaion jobs: a Python script, 
 | `Arguments` | One entry per argument. `{name}` inserts a parameter value; `{{` and `}}` are literal braces. |
 | `WorkingDirectory` | Default: the worker's. |
 | `Environment` | Extra environment variables. Values may use `{name}` placeholders. |
-| `Parameters` | Parameters job data may set. Each one has `Required`, `Default`, `Pattern` (a regular expression the whole value must match) and `Description`. |
+| `Parameters` | Parameters job data may set. Each one has `Required`, `Default`, `Pattern` (a regular expression the whole value must match), `AllowLeadingDash` and `Description`. |
 | `SuccessExitCodes` | Default: `[0]`. |
 | `PermanentFailureExitCodes` | Exit codes that should not be retried. |
 
@@ -77,6 +77,7 @@ The Command Worker runs scripts and programs as Milvaion jobs: a Python script, 
 | `MaxLoggedLines` | 1000 | Output lines logged per job; the rest are counted. |
 | `MaxResultOutputChars` | 8192 | Characters of standard output kept in the result. |
 | `InheritEnvironment` | `true` | Whether commands see the worker's environment variables. |
+| `InheritedVariableDenyList` | worker settings and credential-like names | Inherited variables withheld from commands, as names or `*` wildcards: `Worker__*`, `ConnectionStrings__*`, `CommandWorker__*`, `Logging__*`, `Serilog__*` and names containing `PASSWORD`, `SECRET`, `TOKEN`, `APIKEY`, `API_KEY`, `CREDENTIAL`, `PRIVATE_KEY` or `ACCESS_KEY`. Set `[]` to pass the whole environment on, as earlier versions did. A command's own `Environment` is always set. |
 
 The worker checks every command definition at startup and refuses to start if one is broken, for example a missing `FileName`, an invalid pattern or a placeholder with no matching parameter.
 
@@ -100,6 +101,8 @@ Treat this worker like a remote shell for the commands you list.
 
 - **Only listed commands run.** Job data cannot name a program unless `AllowAdHocCommands` is on.
 - **Parameters cannot inject commands.** Each argument is passed to the program as one item and never parsed by a shell, so a value like `x; rm -rf /` arrives as that literal text. A parameter job data sets that the command does not declare fails the job.
+- **Parameters cannot become options.** Without a `Pattern`, a value that starts with `-` is refused, because most programs would read `--output=/etc/x`, `--upload-pack=...` or `--checkpoint-action=exec=...` as an option of their own. Allow it with a `Pattern` that matches it (for example `-?[0-9]+`) or `AllowLeadingDash: true`, and put `--` before the parameter in `Arguments` where the program supports it.
+- **Commands do not see the worker's credentials.** The broker and Redis passwords the worker gets from its environment are withheld from commands (`InheritedVariableDenyList`), so a command that prints its environment cannot hand them to a job.
 - **Give every parameter a `Pattern`.** Do this especially for values that end up in a path or in an argument the program interprets.
 - **Do not put parameters inside a shell line.** If a command runs `/bin/sh -c "..."`, putting `{name}` inside that string would let a value break out. Every parameter is also exported as `MILVAION_PARAM_<NAME>`, so read it from there, quoted:
 

@@ -19,13 +19,39 @@ public class HttpTargetPolicyTests
         return new HttpTargetPolicy(Microsoft.Extensions.Options.Options.Create(options));
     }
 
+    // MLV-WRK-02 / MLV-WRK-11: safe by default
+    [Theory]
+    [InlineData("http://169.254.169.254/latest/meta-data")]
+    [InlineData("http://127.0.0.1:8080/")]
+    [InlineData("http://[::ffff:10.0.0.1]/")]
+    public void Defaults_ShouldBlockInternalTargets(string url)
+    {
+        var policy = CreatePolicy();
+
+        policy.RestrictsTargets.Should().BeTrue();
+        policy.Invoking(p => p.EnsureUrlAllowed(url)).Should().Throw<PermanentJobException>();
+    }
+
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    public void Defaults_ShouldRefuseDangerousJobSettings(bool ignoreSsl, bool proxy, bool thumbprint)
+        => CreatePolicy().Invoking(p => p.EnsureJobSettingsAllowed(ignoreSsl, proxy, thumbprint)).Should().Throw<PermanentJobException>();
+
     [Theory]
     [InlineData("http://169.254.169.254/latest/meta-data")]
     [InlineData("http://127.0.0.1:8080/")]
     [InlineData("https://intranet.local/")]
-    public void Defaults_ShouldAllowEveryTargetAndFeature(string url)
+    public void OptingOut_ShouldAllowEveryTargetAndFeature(string url)
     {
-        var policy = CreatePolicy();
+        var policy = CreatePolicy(s =>
+        {
+            s.BlockPrivateNetworks = false;
+            s.AllowIgnoreSslErrors = true;
+            s.AllowProxy = true;
+            s.AllowThumbprintCertificates = true;
+        });
 
         policy.RestrictsTargets.Should().BeFalse();
         policy.Invoking(p => p.EnsureUrlAllowed(url)).Should().NotThrow();
@@ -37,10 +63,31 @@ public class HttpTargetPolicyTests
     {
         using var handler = new SocketsHttpHandler();
 
-        CreatePolicy().Apply(handler);
+        CreatePolicy(s => s.BlockPrivateNetworks = false).Apply(handler);
 
         handler.ConnectCallback.Should().BeNull();
     }
+
+    // MLV-WRK-09: ranges the list missed, and IPv6 addresses that wrap an internal IPv4 one
+    [Theory]
+    [InlineData("64:ff9b::a9fe:a9fe")]
+    [InlineData("64:ff9b:1::a00:1")]
+    [InlineData("2002:a9fe:a9fe::1")]
+    [InlineData("::a9fe:a9fe")]
+    [InlineData("fec0::1")]
+    [InlineData("198.18.0.1")]
+    [InlineData("192.0.0.170")]
+    [InlineData("240.0.0.1")]
+    [InlineData("255.255.255.255")]
+    [InlineData("168.63.129.16")]
+    public void BlockPrivateNetworks_ShouldRefuseRangesThatReachInternalAddresses(string address)
+        => CreatePolicy().IsAddressAllowed(IPAddress.Parse(address)).Should().BeFalse();
+
+    [Theory]
+    [InlineData("64:ff9b::808:808")]
+    [InlineData("2002:808:808::1")]
+    public void BlockPrivateNetworks_ShouldAllowWrappedPublicAddresses(string address)
+        => CreatePolicy().IsAddressAllowed(IPAddress.Parse(address)).Should().BeTrue();
 
     [Theory]
     [InlineData("127.0.0.1")]

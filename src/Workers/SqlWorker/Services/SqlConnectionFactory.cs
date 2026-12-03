@@ -63,11 +63,14 @@ public class SqlConnectionFactory(IOptions<SqlWorkerOptions> options) : ISqlConn
                 nameof(connectionName));
         }
 
+        // Read-only connections ask the server for read-only sessions (see SqlStatementGuard.BuildConnectionString)
+        var connectionString = SqlStatementGuard.BuildConnectionString(config);
+
         DbConnection connection = config.Provider switch
         {
-            SqlProviderType.SqlServer => new SqlConnection(config.ConnectionString),
-            SqlProviderType.PostgreSql => new NpgsqlConnection(config.ConnectionString),
-            SqlProviderType.MySql => new MySqlConnection(config.ConnectionString),
+            SqlProviderType.SqlServer => new SqlConnection(connectionString),
+            SqlProviderType.PostgreSql => new NpgsqlConnection(connectionString),
+            SqlProviderType.MySql => new MySqlConnection(connectionString),
             _ => throw new NotSupportedException($"Database provider '{config.Provider}' is not supported")
         };
 

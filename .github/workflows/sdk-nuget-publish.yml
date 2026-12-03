@@ -6,13 +6,10 @@ on:
     paths:
       - 'src/Sdk/**'
       - '**/Directory.Build.props'
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'src/Sdk/**'
-      - '**/Directory.Build.props'
   workflow_dispatch:
 
+# No pull_request trigger: a pull request would run its own code with an OIDC token that NuGet trusted
+# publishing accepts. CI builds the same projects for pull requests.
 permissions:
   contents: read
   id-token: write # NuGet trusted publishing
@@ -29,10 +26,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: ${{ vars.DOTNET_VERSION || '11.0.x' }}
 
@@ -48,7 +45,7 @@ jobs:
       - name: Log in to NuGet (trusted publishing)
         id: nuget-login
         if: github.event_name != 'pull_request'
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
         with:
           user: bugrakosen
 
@@ -62,10 +59,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: ${{ vars.DOTNET_VERSION || '11.0.x' }}
 
@@ -81,7 +78,7 @@ jobs:
       - name: Log in to NuGet (trusted publishing)
         id: nuget-login
         if: github.event_name != 'pull_request'
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
         with:
           user: bugrakosen
 
@@ -95,10 +92,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: ${{ vars.DOTNET_VERSION || '11.0.x' }}
 
@@ -114,7 +111,7 @@ jobs:
       - name: Log in to NuGet (trusted publishing)
         id: nuget-login
         if: github.event_name != 'pull_request'
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
         with:
           user: bugrakosen
 
@@ -128,10 +125,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: ${{ vars.DOTNET_VERSION || '11.0.x' }}
 
@@ -147,7 +144,7 @@ jobs:
       - name: Log in to NuGet (trusted publishing)
         id: nuget-login
         if: github.event_name != 'pull_request'
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
         with:
           user: bugrakosen
 

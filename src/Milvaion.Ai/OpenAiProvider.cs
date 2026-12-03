@@ -112,7 +112,7 @@ public class OpenAiProvider(IHttpClientFactory httpClientFactory) : IAiProvider
         if (string.IsNullOrWhiteSpace(request.Model))
             throw new AiProviderException("No model given: set Model in the job data or DefaultModel in the provider configuration.", false);
 
-        var openAiClient = _clients.GetOrAdd((request.ApiKey, request.Config.BaseUrl, request.Config.TimeoutSeconds, AiServiceCollectionExtensions.HttpClientFor(request.Config)), CreateClient);
+        var openAiClient = BoundedClientCache.GetOrAdd(_clients, (request.ApiKey, request.Config.BaseUrl, request.Config.TimeoutSeconds, AiServiceCollectionExtensions.HttpClientFor(request.Config)), CreateClient);
 
         List<ChatMessage> messages = [];
 

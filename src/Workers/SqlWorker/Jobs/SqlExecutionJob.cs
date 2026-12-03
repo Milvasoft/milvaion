@@ -79,7 +79,10 @@ public class SqlExecutionJob(ISqlConnectionFactory connectionFactory) : IAsyncJo
                 context.LogInformation($"Parameters: {jobData.Parameters.Count} parameter(s)");
             }
 
-            // 5. Execute with optional transaction
+            // 5. Execute with optional transaction. A read-only connection always runs in a read-only transaction that is rolled back.
+            if (connectionConfig.ReadOnly)
+                return await ExecuteInReadOnlyTransactionAsync(connection, jobData, connectionConfig, commandType, timeout, parameters, context);
+
             if (jobData.UseTransaction)
             {
                 return await ExecuteWithTransactionAsync(connection, jobData, connectionConfig, commandType, timeout, parameters, context);
@@ -117,6 +120,56 @@ public class SqlExecutionJob(ISqlConnectionFactory connectionFactory) : IAsyncJo
             await connection.ExecuteAsync(new CommandDefinition(sql, cancellationToken: cancellationToken));
     }
 
+    /// <summary>
+    /// Runs the query in a transaction the database itself keeps read-only where it can, and rolls it back whatever happened:
+    /// PostgreSQL gets SET TRANSACTION READ ONLY, MySQL a START TRANSACTION READ ONLY, and on SQL Server, which has no read-only
+    /// transaction, the rollback undoes any data change while BACKUP, RESTORE, KILL and RECONFIGURE refuse to run in a transaction.
+    /// None of this replaces a database user that can only read.
+    /// </summary>
+    private static async Task<string> ExecuteInReadOnlyTransactionAsync(DbConnection connection,
+                                                                        SqlJobData jobData,
+                                                                        SqlConnectionConfig connectionConfig,
+                                                                        CommandType commandType,
+                                                                        int timeout,
+                                                                        DynamicParameters parameters,
+                                                                        IJobContext context)
+    {
+        var isolationLevel = jobData.UseTransaction ? ToIsolationLevel(jobData.IsolationLevel) : IsolationLevel.ReadCommitted;
+
+        await using var transaction = connection is MySqlConnection mySql
+            ? await mySql.BeginTransactionAsync(isolationLevel, isReadOnly: true, context.CancellationToken)
+            : await connection.BeginTransactionAsync(isolationLevel, context.CancellationToken);
+
+        try
+        {
+            if (connectionConfig.Provider == SqlProviderType.PostgreSql)
+                await connection.ExecuteAsync(new CommandDefinition("SET TRANSACTION READ ONLY", transaction: transaction, cancellationToken: context.CancellationToken));
+
+            return await ExecuteQueryAsync(connection, transaction, jobData, connectionConfig, commandType, timeout, parameters, context);
+        }
+        finally
+        {
+            try
+            {
+                await transaction.RollbackAsync(CancellationToken.None);
+            }
+            catch (InvalidOperationException)
+            {
+                // Already completed by the server (for example after a failed statement); nothing to undo
+            }
+        }
+    }
+
+    private static IsolationLevel ToIsolationLevel(SqlIsolationLevel level) => level switch
+    {
+        SqlIsolationLevel.ReadUncommitted => IsolationLevel.ReadUncommitted,
+        SqlIsolationLevel.ReadCommitted => IsolationLevel.ReadCommitted,
+        SqlIsolationLevel.RepeatableRead => IsolationLevel.RepeatableRead,
+        SqlIsolationLevel.Serializable => IsolationLevel.Serializable,
+        SqlIsolationLevel.Snapshot => IsolationLevel.Snapshot,
+        _ => IsolationLevel.ReadCommitted
+    };
+
     private static async Task<string> ExecuteWithTransactionAsync(DbConnection connection,
                                                                   SqlJobData jobData,
                                                                   SqlConnectionConfig connectionConfig,
@@ -125,15 +178,7 @@ public class SqlExecutionJob(ISqlConnectionFactory connectionFactory) : IAsyncJo
                                                                   DynamicParameters parameters,
                                                                   IJobContext context)
     {
-        var isolationLevel = jobData.IsolationLevel switch
-        {
-            SqlIsolationLevel.ReadUncommitted => IsolationLevel.ReadUncommitted,
-            SqlIsolationLevel.ReadCommitted => IsolationLevel.ReadCommitted,
-            SqlIsolationLevel.RepeatableRead => IsolationLevel.RepeatableRead,
-            SqlIsolationLevel.Serializable => IsolationLevel.Serializable,
-            SqlIsolationLevel.Snapshot => IsolationLevel.Snapshot,
-            _ => IsolationLevel.ReadCommitted
-        };
+        var isolationLevel = ToIsolationLevel(jobData.IsolationLevel);
 
         using var transaction = await connection.BeginTransactionAsync(isolationLevel, context.CancellationToken);
         context.LogInformation($"Transaction started with isolation level: {isolationLevel}");

@@ -22,18 +22,26 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write # cosign keyless signing of the checksums (Sigstore)
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
+      # The input reaches the shell through an environment variable, never spliced into the script.
       - name: Get version
         id: get_version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          if [ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]; then
+            if [[ ! "$INPUT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+              echo "::error::The version must look like 1.2.3 or 1.2.3-rc.1"
+              exit 1
+            fi
+            echo "version=$INPUT_VERSION" >> "$GITHUB_OUTPUT"
           else
             # Extract version from tag (remove 'v' prefix)
             echo "version=${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
@@ -65,8 +73,30 @@ jobs:
             echo "EOF" >> $GITHUB_OUTPUT
           fi
 
+      - name: Generate the SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: .
+          format: spdx-json
+          output-file: release-assets/milvaion-${{ steps.get_version.outputs.version }}.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      # The Helm chart is packaged so the release carries it with a checksum; checksums are signed keylessly.
+      - name: Package the chart and sign the checksums
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          helm package deploy/helm/milvaion --destination release-assets
+          cd release-assets
+          sha256sum * > "milvaion-${VERSION}-SHA256SUMS"
+          cosign sign-blob --yes --bundle "milvaion-${VERSION}-SHA256SUMS.sigstore.json" "milvaion-${VERSION}-SHA256SUMS"
+
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', github.event.inputs.version) || github.ref_name }}
           name: "Milvaion v${{ steps.get_version.outputs.version }}"
@@ -108,5 +138,7 @@ jobs:
           draft: false
           prerelease: ${{ github.event.inputs.prerelease || false }}
           generate_release_notes: true
+          files: |
+            release-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

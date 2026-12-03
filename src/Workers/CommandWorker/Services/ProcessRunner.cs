@@ -18,18 +18,40 @@ public static class ProcessRunner
 {
     private const int _stderrTailChars = 4096;
 
+    /// <summary>
+    /// Removes the inherited variables that match one of <paramref name="deniedVariables"/> (names or <c>*</c> wildcards, case-insensitive).
+    /// </summary>
+    public static void RemoveDeniedVariables(IDictionary<string, string> environment, IReadOnlyCollection<string> deniedVariables)
+    {
+        if (deniedVariables is not { Count: > 0 })
+            return;
+
+        var patterns = deniedVariables.Where(p => !string.IsNullOrWhiteSpace(p))
+                                      .Select(p => new System.Text.RegularExpressions.Regex("^" + System.Text.RegularExpressions.Regex.Escape(p.Trim()).Replace(@"\*", ".*") + "$",
+                                                                                           System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant))
+                                      .ToList();
+
+        foreach (var name in environment.Keys.ToList())
+        {
+            if (patterns.Exists(p => p.IsMatch(name)))
+                environment.Remove(name);
+        }
+    }
+
     /// <param name="command">The command to start.</param>
     /// <param name="standardInput">Written to standard input, which is then closed. Null closes it right away.</param>
     /// <param name="inheritEnvironment">Whether the process sees this process's environment variables.</param>
     /// <param name="onLine">Receives every output line; the flag is true for standard error.</param>
     /// <param name="maxOutputChars">Characters of standard output kept for the result (the end of it).</param>
     /// <param name="cancellationToken">Kills the process tree when cancelled.</param>
+    /// <param name="deniedVariables">Inherited variables to withhold, as names or <c>*</c> wildcards.</param>
     public static async Task<ProcessOutcome> RunAsync(PreparedCommand command,
                                                       string standardInput,
                                                       bool inheritEnvironment,
                                                       Action<string, bool> onLine,
                                                       int maxOutputChars,
-                                                      CancellationToken cancellationToken)
+                                                      CancellationToken cancellationToken,
+                                                      IReadOnlyCollection<string> deniedVariables = null)
     {
         var startInfo = new ProcessStartInfo
         {
@@ -51,6 +73,8 @@ public static class ProcessRunner
 
         if (!inheritEnvironment)
             startInfo.Environment.Clear();
+        else
+            RemoveDeniedVariables(startInfo.Environment, deniedVariables);
 
         foreach (var (key, value) in command.Environment)
             startInfo.Environment[key] = value;

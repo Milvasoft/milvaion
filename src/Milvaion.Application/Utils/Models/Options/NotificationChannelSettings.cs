@@ -1,3 +1,4 @@
+using Milvasoft.Interception.Interceptors.Logging;
 namespace Milvaion.Application.Utils.Models.Options;
 
 /// <summary>
@@ -6,12 +7,15 @@ namespace Milvaion.Application.Utils.Models.Options;
 public class NotificationChannelSettings
 {
     /// <summary>Incoming webhook of Slack, Teams, Google Chat or Crewhall, or the address of a webhook channel. A secret: it carries the key.</summary>
+    [LogMasked]
     public string WebhookUrl { get; set; }
 
     /// <summary>Webhook: secret the requests are signed with. Optional.</summary>
+    [LogMasked]
     public string SigningSecret { get; set; }
 
     /// <summary>Telegram: bot token. A secret.</summary>
+    [LogMasked]
     public string BotToken { get; set; }
 
     /// <summary>Telegram: chat id, or @name of a public channel.</summary>
@@ -30,6 +34,7 @@ public class NotificationChannelSettings
     public string SmtpUser { get; set; }
 
     /// <summary>E-mail: SMTP password. A secret.</summary>
+    [LogMasked]
     public string SmtpPassword { get; set; }
 
     /// <summary>E-mail: sender address.</summary>

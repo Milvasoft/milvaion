@@ -43,6 +43,80 @@ public class SqlStatementGuardTests
     public void ReadOnly_ShouldNotBeFooledByMySqlBackslashEscape()
         => SqlStatementGuard.FindReadOnlyViolation(@"SELECT '\'' ; DROP TABLE users; -- '", SqlProviderType.MySql).Should().NotBeNull();
 
+    // MLV-WRK-01: SQL the database reads differently from the old check
+    [Theory]
+    [InlineData("SELECT 1 # '\n; SET SESSION TRANSACTION READ WRITE; DELETE FROM t; -- '")]
+    [InlineData("SELECT 1 --1; DELETE FROM t")]
+    [InlineData("SELECT 1 /*!50000 ; DELETE FROM t */")]
+    [InlineData("SELECT 1 /*M! ; DELETE FROM t */")]
+    [InlineData(@"SELECT `a\` , 1; DELETE FROM t; -- `")]
+    [InlineData(@"SELECT 'a\' ; DELETE FROM t; -- '")]
+    [InlineData("SELECT 1 LIMIT 1 INTO OUTFILE '/tmp/x'")]
+    [InlineData("SELECT LOAD_FILE('/etc/passwd')")]
+    public void ReadOnly_ShouldRejectMySqlBypasses(string sql)
+        => SqlStatementGuard.FindReadOnlyViolation(sql, SqlProviderType.MySql).Should().NotBeNull();
+
+    [Theory]
+    [InlineData("SELECT 1 DISABLE TRIGGER ALL ON dbo.t")]
+    [InlineData(@"SELECT 1 BACKUP DATABASE x TO DISK='\\host\share\x.bak'")]
+    [InlineData("SELECT 1 KILL 57")]
+    [InlineData("SELECT 1 DBCC TRACESTATUS(-1)")]
+    [InlineData("SELECT 1 DENY SELECT ON t TO u")]
+    [InlineData("SELECT 1 SHUTDOWN")]
+    [InlineData("SELECT 1 COMMIT")]
+    [InlineData("SELECT 1 SET IMPLICIT_TRANSACTIONS OFF")]
+    [InlineData("SELECT * FROM OPENQUERY(linked, 'UPDATE t SET a = 1')")]
+    [InlineData("SELECT * FROM OPENROWSET('SQLNCLI', 'x', 'y')")]
+    [InlineData("SELECT 1 RECONFIGURE")]
+    public void ReadOnly_ShouldRejectSqlServerBatchesWithoutSemicolons(string sql)
+        => SqlStatementGuard.FindReadOnlyViolation(sql, SqlProviderType.SqlServer).Should().NotBeNull();
+
+    [Theory]
+    [InlineData(@"SELECT E'\''; DELETE FROM t; --'")]
+    [InlineData(@"SELECT e'\''; DELETE FROM t; --'")]
+    [InlineData("SELECT $$'$$; DELETE FROM t; --'")]
+    [InlineData("SELECT $q$'$q$; DELETE FROM t; --'")]
+    [InlineData(@"SELECT 'a\'; DELETE FROM t; --'")]
+    [InlineData("SELECT dblink_exec('dbname=x', 'DELETE FROM t')")]
+    [InlineData("SELECT pg_terminate_backend(1)")]
+    [InlineData("SELECT set_config('transaction_read_only', 'off', false)")]
+    [InlineData("SELECT lo_export(1, '/tmp/x')")]
+    [InlineData("SELECT 1; COMMIT")]
+    public void ReadOnly_ShouldRejectPostgreSqlBypasses(string sql)
+        => SqlStatementGuard.FindReadOnlyViolation(sql, SqlProviderType.PostgreSql).Should().NotBeNull();
+
+    [Theory]
+    [InlineData("SELECT $1::int", SqlProviderType.PostgreSql)]
+    [InlineData("SELECT $$it's; fine$$ AS t", SqlProviderType.PostgreSql)]
+    [InlineData(@"SELECT E'it\'s' AS t", SqlProviderType.PostgreSql)]
+    [InlineData("SELECT a FROM t # just a comment\n", SqlProviderType.MySql)]
+    [InlineData("SELECT CAST(a AS CHAR CHARACTER SET utf8mb4) FROM t", SqlProviderType.MySql)]
+    [InlineData("SELECT 'a;b' AS t", SqlProviderType.MySql)]
+    [InlineData("SELECT TOP 10 [Set], Enabled FROM dbo.t WITH (NOLOCK)", SqlProviderType.SqlServer)]
+    [InlineData("WITH a AS (SELECT 1 AS x) SELECT x FROM a", SqlProviderType.SqlServer)]
+    public void ReadOnly_ShouldStillAcceptOrdinaryReads(string sql, SqlProviderType provider)
+        => SqlStatementGuard.FindReadOnlyViolation(sql, provider).Should().BeNull();
+
+    [Fact]
+    public void BuildConnectionString_ShouldAskPostgreSqlForReadOnlySessions()
+        => SqlStatementGuard.BuildConnectionString(new SqlConnectionConfig { ReadOnly = true, Provider = SqlProviderType.PostgreSql, ConnectionString = "Host=db;Username=u" })
+                            .Should().Contain("default_transaction_read_only=on");
+
+    [Fact]
+    public void BuildConnectionString_ShouldOverrideAReadWriteOptionOnPostgreSql()
+        => SqlStatementGuard.BuildConnectionString(new SqlConnectionConfig { ReadOnly = true, Provider = SqlProviderType.PostgreSql, ConnectionString = "Host=db;Options=-c default_transaction_read_only=off" })
+                            .Should().Contain("default_transaction_read_only=on").And.NotContain("=off");
+
+    [Fact]
+    public void BuildConnectionString_ShouldDeclareReadOnlyIntentOnSqlServer()
+        => SqlStatementGuard.BuildConnectionString(new SqlConnectionConfig { ReadOnly = true, Provider = SqlProviderType.SqlServer, ConnectionString = "Server=db;Database=x" })
+                            .Should().Contain("ApplicationIntent=ReadOnly");
+
+    [Fact]
+    public void BuildConnectionString_ShouldLeaveWritableConnectionsAlone()
+        => SqlStatementGuard.BuildConnectionString(new SqlConnectionConfig { Provider = SqlProviderType.PostgreSql, ConnectionString = "Host=db" })
+                            .Should().Be("Host=db");
+
     [Fact]
     public void EnsureAllowed_ShouldRefuseNonQuery_OnReadOnlyConnection()
         => FluentActions.Invoking(() => SqlStatementGuard.EnsureAllowed(Job(queryType: SqlQueryType.NonQuery), new SqlConnectionConfig { ReadOnly = true })).Should().Throw<PermanentJobException>();

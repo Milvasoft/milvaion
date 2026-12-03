@@ -118,6 +118,20 @@ Configure SMTP servers in the worker's `appsettings.json`:
 | `DefaultFromName`         | string  | -        | -       | Default sender display name     |
 | `TimeoutSeconds`          | number  | -        | `30`    | Connection timeout              |
 | `IgnoreCertificateErrors` | boolean | -        | `false` | Skip SSL certificate validation |
+| `AllowFromOverride`       | boolean | -        | `false` | Let job data send from any address |
+| `AllowedFromAddresses`    | list    | -        | `[]`    | Sender addresses job data may use besides `DefaultFromEmail` |
+| `AllowedRecipientDomains` | list    | -        | `[]`    | Domains recipients and Reply-To must be in (`example.com`, `*.example.com`); empty means any |
+| `MaxRecipients`           | number  | -        | `100`   | Most To, Cc and Bcc recipients of one mail; `0` means no limit |
+
+### Sending limits
+
+Mail goes out through your authenticated SMTP account, so it passes SPF and DKIM for your domain. Anyone who can create a job writes the job data, so by default:
+
+- `fromEmail` must be the configuration's `DefaultFromEmail` or one of `AllowedFromAddresses`. Set `AllowFromOverride: true` to allow any sender, as earlier versions did.
+- A mail has at most `MaxRecipients` recipients (100). Set `0` for no limit.
+- `customHeaders` cannot set `From`, `Sender`, `Reply-To`, `To`, `Cc`, `Bcc`, `Return-Path`, `Received`, `Message-ID`, `Date`, DKIM or ARC headers, receipt headers or MIME headers. Use the job's own fields for the ones it has.
+
+A job that breaks a limit fails at once without a retry, with the reason in its exception.
 
 ## Job Data Schema
 

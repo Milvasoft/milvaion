@@ -1,3 +1,4 @@
+using Milvasoft.Interception.Interceptors.Logging;
 namespace Milvaion.Application.Dtos.IdentityProviderDtos;
 
 /// <summary>
@@ -106,6 +107,7 @@ public class OidcProviderSettingsDto
     public string ClientId { get; set; }
 
     /// <summary>Write-only. Empty keeps the stored value.</summary>
+    [LogMasked]
     public string ClientSecret { get; set; }
     public bool RequireHttpsMetadata { get; set; } = true;
     public bool EndProviderSession { get; set; } = true;
@@ -165,6 +167,7 @@ public class LdapProviderSettingsDto
     public string BindDn { get; set; }
 
     /// <summary>Write-only. Empty keeps the stored value.</summary>
+    [LogMasked]
     public string BindPassword { get; set; }
     public string UserDnFormat { get; set; }
     public string UserSearchFilter { get; set; }

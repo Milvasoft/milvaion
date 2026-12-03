@@ -44,6 +44,12 @@
             <returns></returns>
             <exception cref="T:System.InvalidOperationException"></exception>
         </member>
+        <member name="M:Milvaion.Api.AppStartup.StartupExtensions.UseSecurityHeaders(Microsoft.AspNetCore.Builder.IApplicationBuilder,Microsoft.Extensions.Configuration.IConfiguration)">
+            <summary>
+            Adds X-Content-Type-Options, X-Frame-Options, a frame-ancestors Content-Security-Policy and Referrer-Policy to every
+            response unless <c>MilvaionConfig:SecurityHeaders:Enabled</c> is false.
+            </summary>
+        </member>
         <member name="M:Milvaion.Api.AppStartup.StartupExtensions.UsePrometheusMetrics(Microsoft.AspNetCore.Builder.WebApplication,Microsoft.Extensions.Configuration.IConfigurationManager)">
             <summary>
             Maps the Prometheus scraping endpoint for metrics.
@@ -3434,6 +3440,11 @@
             Invokes the middleware.
             </summary>
         </member>
+        <member name="M:Milvaion.Api.Middlewares.ProjectGuardMiddleware.HasBothCredentials(Microsoft.AspNetCore.Http.HttpRequest)">
+            <summary>
+            True when the request carries an api key together with a bearer token (header, or the access_token query a hub uses).
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Migrations.InitialCreate">
             <inheritdoc />
         </member>
@@ -4661,6 +4672,33 @@
         <member name="M:Milvaion.Api.Utils.KeyHelper.GetPrincipalForAccessKey(System.String,System.Byte[])">
             <summary>
             Returns claims in the token, or null when the token is invalid.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Api.Utils.MetricsScrapeGuard">
+            <summary>
+            Decides who may read the Prometheus scraping endpoint. It is anonymous (Prometheus scrapes without credentials), so it
+            answers only callers from <c>MilvaionConfig:OpenTelemetry:ScrapeAllowedNetworks</c> that did not come through a proxy.
+            </summary>
+            <remarks>
+            The default networks are loopback and the private ranges, where an in-cluster or same-host Prometheus scrapes from.
+            A request that came through a reverse proxy or ingress carries a forwarding header and is refused, because the proxy's
+            own private address says nothing about the caller. Set the networks to <c>0.0.0.0/0</c> and <c>::/0</c> to allow
+            everyone, as earlier versions did.
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Api.Utils.MetricsScrapeGuard.DefaultAllowedNetworks">
+            <summary>
+            Networks allowed when the configuration names none.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Utils.MetricsScrapeGuard.ParseNetworks(System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            Parses the configured networks, or the defaults when none is configured. Throws on an invalid CIDR.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Utils.MetricsScrapeGuard.IsAllowed(Microsoft.AspNetCore.Http.HttpContext,System.Collections.Generic.IReadOnlyCollection{System.Net.IPNetwork})">
+            <summary>
+            True when the caller may read the metrics.
             </summary>
         </member>
         <member name="T:Program">

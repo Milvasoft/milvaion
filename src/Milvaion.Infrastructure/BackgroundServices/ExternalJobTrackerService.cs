@@ -248,7 +248,8 @@ public class ExternalJobTrackerService(IServiceProvider serviceProvider,
             // Find existing jobs by ExternalJobId field
             var existingJobs = await dbContext.ScheduledJobs.AsNoTracking().Where(j => j.IsExternal && externalIds.Contains(j.ExternalJobId)).ToListAsync(cancellationToken);
 
-            var existingJobDict = existingJobs.ToDictionary(j => j.ExternalJobId, j => j);
+            // A duplicate id (only the API could have made one) must not stop the whole batch; the oldest job keeps it
+            var existingJobDict = existingJobs.GroupBy(j => j.ExternalJobId).ToDictionary(g => g.Key, g => g.OrderBy(j => j.CreationDate).First());
 
             var createdCount = 0;
             var updatedCount = 0;
@@ -555,7 +556,8 @@ public class ExternalJobTrackerService(IServiceProvider serviceProvider,
         {
             var correlationIds = completedEvents.Select(m => m.Message.CorrelationId).ToList();
 
-            var existingOccurrences = await dbContext.JobOccurrences.Where(o => correlationIds.Contains(o.CorrelationId)).ToListAsync(cancellationToken);
+            // Only occurrences of external jobs: a completion on this queue must not rewrite what a Milvaion worker ran
+            var existingOccurrences = await dbContext.JobOccurrences.Where(o => correlationIds.Contains(o.CorrelationId) && o.Job.IsExternal).ToListAsync(cancellationToken);
 
             var occurrenceDict = existingOccurrences.ToDictionary(o => o.CorrelationId);
             var updatedOccurrences = new List<JobOccurrence>();
@@ -581,8 +583,8 @@ public class ExternalJobTrackerService(IServiceProvider serviceProvider,
 
                 settled.Add(item);
 
-                // A redelivered completion: already applied.
-                if (occurrence.Status == message.Status)
+                // A redelivered completion, or one for an occurrence that has already finished: nothing to apply.
+                if (occurrence.Status == message.Status || occurrence.Status.IsFinalStatus())
                     continue;
 
                 var oldStatus = occurrence.Status;

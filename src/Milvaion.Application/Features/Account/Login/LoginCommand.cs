@@ -1,5 +1,6 @@
 ﻿using Milvaion.Application.Dtos.AccountDtos;
 using Milvasoft.Components.CQRS.Command;
+using Milvasoft.Interception.Interceptors.Logging;
 
 namespace Milvaion.Application.Features.Account.Login;
 
@@ -16,6 +17,7 @@ public record LoginCommand : ICommand<LoginResponseDto>
     /// <summary>
     /// Password to log in.
     /// </summary>
+    [LogMasked]
     public string Password { get; set; }
 
     /// <summary>

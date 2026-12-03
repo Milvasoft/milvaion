@@ -381,7 +381,7 @@ public class MilvaionOpsTools(IMediator mediator, McpPermissionGuard guard)
         [Description("Why it is being cancelled.")] string reason = null,
         CancellationToken cancellationToken = default)
     {
-        _guard.Require(PermissionCatalog.WorkflowManagement.Trigger);
+        _guard.Require(PermissionCatalog.WorkflowManagement.Update);  // same permission as the REST endpoint (MLV-API-07)
 
         var response = await _mediator.Send(new CancelWorkflowCommand
         {

@@ -77,6 +77,11 @@ func Save(c Config) (string, error) {
 	if err := os.WriteFile(p, b, 0o600); err != nil {
 		return "", err
 	}
+	// WriteFile keeps the mode of a file that already exists, so a config created readable by others stays that way
+	// unless it is tightened here (MLV-SDK-05).
+	if err := os.Chmod(p, 0o600); err != nil {
+		return "", err
+	}
 	return p, nil
 }
 

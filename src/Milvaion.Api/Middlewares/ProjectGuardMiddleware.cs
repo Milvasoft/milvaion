@@ -19,6 +19,14 @@ public class ProjectGuardMiddleware(RequestDelegate next)
     /// </summary>
     public async Task InvokeAsync(HttpContext context)
     {
+        // Both schemes of the default policy would authenticate and their identities would be merged: the permissions of a
+        // user's token and the project of an api key. One request carries one caller.
+        if (HasBothCredentials(context.Request))
+        {
+            await ExceptionMiddleware.RewriteResponseAsync(context, MessageKey.AmbiguousCredentials, StatusCodes.Status400BadRequest, MessageType.Warning);
+            return;
+        }
+
         // Api keys are not the default scheme, so the authorization policy would authenticate them only after this
         // point. Authenticate here, which runs the claims transformation and records the key's project.
         if (!context.Items.ContainsKey(ProjectResolution.ItemKey) && context.Request.Headers.ContainsKey(MessageConstant.ApiKey))
@@ -45,6 +53,17 @@ public class ProjectGuardMiddleware(RequestDelegate next)
         }
 
         await _next(context);
+    }
+
+    /// <summary>
+    /// True when the request carries an api key together with a bearer token (header, or the access_token query a hub uses).
+    /// </summary>
+    internal static bool HasBothCredentials(HttpRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Headers[MessageConstant.ApiKey].ToString()))
+            return false;
+
+        return !string.IsNullOrWhiteSpace(request.Headers.Authorization.ToString()) || !string.IsNullOrWhiteSpace(request.Query["access_token"].ToString());
     }
 
     private static Task WriteErrorAsync(HttpContext context, ProjectResolutionError error)

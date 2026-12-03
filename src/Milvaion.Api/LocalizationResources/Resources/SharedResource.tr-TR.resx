@@ -1106,6 +1106,9 @@ Maksimum dosya boyutu:
   <data name="ProjectApiKeyMismatch" xml:space="preserve">
     <value>Bu api anahtarı başka bir projeye ait.</value>
   </data>
+  <data name="AmbiguousCredentials" xml:space="preserve">
+    <value>Api anahtarı ya da erişim jetonu gönderin, ikisini birlikte değil.</value>
+  </data>
   <data name="ProjectRequired" xml:space="preserve">
     <value>İsteğin projesini X-Milvaion-Project başlığında belirtin.</value>
   </data>

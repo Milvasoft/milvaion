@@ -352,6 +352,29 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         (await db.JobOccurrences.AnyAsync(o => o.Id == _beta.OccurrenceId)).Should().BeFalse("bob's own occurrence is deleted");
     }
 
+    // MLV-APP-01: the permission relations of a key are not project filtered, so the key itself has to be found first
+    [Fact]
+    public async Task MemberOfBeta_CannotRewriteThePermissionsOfTheDefaultProjectsApiKey()
+    {
+        var db = GetDbContext();
+        var update = PermissionCatalog.ApiKeyManagement.Update;
+
+        db.Permissions.Add(new Permission { Id = 902, Name = update.Split('.')[1], NormalizedName = update.Split('.')[1].MilvaNormalize(), Description = update, PermissionGroup = update.Split('.')[0], PermissionGroupDescription = update });
+        await db.SaveChangesAsync();
+        await SeedConnectionManagerInBetaAsync("frank", nameof(PermissionCatalog.ApiKeyManagement), 902);
+
+        var before = await GetDbContext().ApiKeyPermissionRelations.AsNoTracking().Where(r => r.MilvaionApiKeyId == _alpha.ApiKeyId).Select(r => r.PermissionId).OrderBy(id => id).ToListAsync();
+
+        var frank = await LoginInProjectAsync("frank", _betaSlug);
+        var response = await frank.PutAsJsonAsync($"{_baseUrl}/apikeys/apiKey", new Milvaion.Application.Features.ApiKeys.UpdateApiKey.UpdateApiKeyCommand { Id = _alpha.ApiKeyId, PermissionIdList = new Milvasoft.Types.Structs.UpdateProperty<List<int>>([902]) });
+
+        (await IsSuccessAsync(response)).Should().BeFalse();
+
+        var after = await GetDbContext().ApiKeyPermissionRelations.AsNoTracking().Where(r => r.MilvaionApiKeyId == _alpha.ApiKeyId).Select(r => r.PermissionId).OrderBy(id => id).ToListAsync();
+
+        after.Should().Equal(before);
+    }
+
     [Fact]
     public async Task MemberOfBeta_CannotActOnTheNewDataOfTheDefaultProject()
     {
@@ -1389,6 +1412,20 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         var response = await SendAsync(client, "PATCH", "jobs");
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await response.Content.ReadAsStringAsync()).Should().NotContain(_alphaMarker).And.NotContain(_betaMarker);
+    }
+
+    // MLV-API-01: a user's token and another project's api key in one request would merge into one caller
+    [Fact]
+    public async Task UserTokenTogetherWithAnApiKey_IsRejected()
+    {
+        var key = await CreateApiKeyInBetaAsync();
+        var alice = await LoginInProjectAsync("alice", ProjectDefaults.DefaultProjectSlug);
+        alice.DefaultRequestHeaders.Add(MessageConstant.ApiKey, key);
+
+        var response = await SendAsync(alice, "PATCH", "jobs");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadAsStringAsync()).Should().NotContain(_alphaMarker).And.NotContain(_betaMarker);
     }
 

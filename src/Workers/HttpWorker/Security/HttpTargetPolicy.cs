@@ -27,13 +27,24 @@ public sealed class HttpTargetPolicy
         IPNetwork.Parse("169.254.0.0/16"),
         IPNetwork.Parse("172.16.0.0/12"),
         IPNetwork.Parse("192.168.0.0/16"),
+        IPNetwork.Parse("168.63.129.16/32"), // Azure WireServer
+        IPNetwork.Parse("192.0.0.0/24"),
+        IPNetwork.Parse("198.18.0.0/15"),
         IPNetwork.Parse("224.0.0.0/4"),
+        IPNetwork.Parse("240.0.0.0/4"), // reserved, includes 255.255.255.255
         IPNetwork.Parse("::/128"),
         IPNetwork.Parse("::1/128"),
         IPNetwork.Parse("fc00::/7"),
         IPNetwork.Parse("fe80::/10"),
+        IPNetwork.Parse("fec0::/10"),
         IPNetwork.Parse("ff00::/8")
     ];
+
+    // IPv6 ranges that carry an IPv4 address: NAT64 (well-known and local-use prefix), 6to4 and IPv4-compatible.
+    private static readonly IPNetwork _nat64 = IPNetwork.Parse("64:ff9b::/96");
+    private static readonly IPNetwork _nat64Local = IPNetwork.Parse("64:ff9b:1::/48");
+    private static readonly IPNetwork _sixToFour = IPNetwork.Parse("2002::/16");
+    private static readonly IPNetwork _ipv4Compatible = IPNetwork.Parse("::/96");
 
     private readonly HttpWorkerSecurityOptions _security;
     private readonly IPNetwork[] _blockedNetworks;
@@ -107,7 +118,38 @@ public sealed class HttpTargetPolicy
         if (_blockedNetworks.Any(n => n.Contains(address)))
             return false;
 
-        return !_security.BlockPrivateNetworks || !_privateNetworks.Any(n => n.Contains(address));
+        if (!_security.BlockPrivateNetworks)
+            return true;
+
+        if (_privateNetworks.Any(n => n.Contains(address)))
+            return false;
+
+        // An IPv6 address that only wraps an IPv4 one is judged by the IPv4 address it reaches
+        var embedded = GetEmbeddedIPv4(address);
+
+        return embedded is null || IsAddressAllowed(embedded);
+    }
+
+    /// <summary>
+    /// The IPv4 address a NAT64, 6to4 or IPv4-compatible IPv6 address leads to, or null for any other address.
+    /// </summary>
+    internal static IPAddress GetEmbeddedIPv4(IPAddress address)
+    {
+        if (address.AddressFamily != AddressFamily.InterNetworkV6)
+            return null;
+
+        var bytes = address.GetAddressBytes();
+
+        if (_nat64.Contains(address) || _ipv4Compatible.Contains(address))
+            return new IPAddress(bytes[12..16]);
+
+        if (_nat64Local.Contains(address))
+            return new IPAddress(bytes[12..16]);
+
+        if (_sixToFour.Contains(address))
+            return new IPAddress(bytes[2..6]);
+
+        return null;
     }
 
     /// <summary>

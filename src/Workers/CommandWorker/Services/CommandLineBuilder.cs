@@ -184,6 +184,11 @@ public static partial class CommandLineBuilder
                 if (!matches)
                     throw new PermanentJobException($"Parameter '{name}' of command '{commandName}' does not match its allowed pattern.");
             }
+            else if (!settings.AllowLeadingDash && values[name].TrimStart().StartsWith('-'))
+            {
+                // A program reads a leading dash as an option of its own; without a pattern nothing else stops it
+                throw new PermanentJobException($"Parameter '{name}' of command '{commandName}' cannot start with '-'. Give the parameter a Pattern or set AllowLeadingDash.");
+            }
         }
 
         return values;

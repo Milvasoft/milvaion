@@ -648,6 +648,13 @@ worker:
 
 ## Network Security
 
+### Metrics, CORS and Security Headers
+
+- **`/api/metrics`** is anonymous for Prometheus, so it answers only `MilvaionConfig:OpenTelemetry:ScrapeAllowedNetworks` (loopback and private ranges by default) and never a request that came through a reverse proxy. See [OpenTelemetry](./06-configuration.md#opentelemetry).
+- **CORS** allows no other origin by default (`Cors:DefaultPolicy: SameOrigin`). List the origins of a browser app that needs the API instead of using `AllowAll`.
+- **Security headers** (`nosniff`, `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`) are on every response. A full Content-Security-Policy and HSTS are left to your reverse proxy, which knows your domain and TLS setup.
+- **One credential per request.** A request that carries both a bearer token and an `X-ApiKey` is refused with 400, because the two callers' permissions would otherwise be merged.
+
 ### Reverse Proxy Configuration (nginx)
 
 ```nginx

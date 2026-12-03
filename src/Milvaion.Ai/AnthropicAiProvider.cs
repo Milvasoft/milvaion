@@ -126,7 +126,7 @@ public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProv
 
     private static string BlockType(JsonNode block) => block["type"]!.GetValue<string>();
 
-    private AnthropicClient GetClient(AiCompletionRequest request) => _clients.GetOrAdd((request.ApiKey, request.Config.BaseUrl, request.Config.TimeoutSeconds, AiServiceCollectionExtensions.HttpClientFor(request.Config)), CreateClient);
+    private AnthropicClient GetClient(AiCompletionRequest request) => BoundedClientCache.GetOrAdd(_clients, (request.ApiKey, request.Config.BaseUrl, request.Config.TimeoutSeconds, AiServiceCollectionExtensions.HttpClientFor(request.Config)), CreateClient);
 
     private static MessageCreateParams BuildParameters(AiCompletionRequest request)
     {

@@ -147,7 +147,8 @@ public sealed class ConnectorWorkerTests : IDisposable
 
         JsonNode.Parse(result)!["statusCode"]!.GetValue<int>().Should().Be(200);
         JsonNode.Parse(result)!["body"]!.GetValue<string>().Should().Be("""{"a":1}""");
-        _logs.Should().Contain(l => l.Contains("key=visible", StringComparison.Ordinal));
+        // Query values are not logged (MLV-WRK-03), the key is
+        _logs.Should().Contain(l => l.Contains("key=***", StringComparison.Ordinal)).And.NotContain(l => l.Contains("visible", StringComparison.Ordinal));
     }
 
     private Task<string> RunAsync(string key, string action, string input, bool withRetry = true)
@@ -169,7 +170,8 @@ public sealed class ConnectorWorkerTests : IDisposable
 
     private Task<string> ExecuteAsync(string jobData)
     {
-        var options = Microsoft.Extensions.Options.Options.Create(new HttpWorkerOptions());
+        // The fake API listens on localhost, which the worker refuses by default
+        var options = Microsoft.Extensions.Options.Options.Create(new HttpWorkerOptions { Security = new() { BlockPrivateNetworks = false } });
         var factory = new Mock<IHttpClientFactory>();
         var context = new Mock<IJobContext>();
 

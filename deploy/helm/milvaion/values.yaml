@@ -170,6 +170,10 @@ config:
     OpenTelemetry:
       Enabled: true
       ExportPath: /api/metrics
+      # The endpoint answers only these networks, and never a request that came through the ingress. The defaults
+      # (loopback and the private ranges) cover a Prometheus in the cluster; add your pod CIDR if it is not private,
+      # for example ScrapeAllowedNetworks: ["10.0.0.0/8", "100.64.0.0/10"].
+      # ScrapeAllowedNetworks: []
       Environment: production
     Alerting:
       # Public URL of the dashboard, used for links in alerts.

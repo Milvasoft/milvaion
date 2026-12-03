@@ -42,6 +42,18 @@ USER milvaion
 All GitHub Actions workflows now include:
 - **Provenance attestation**: `provenance: true`
 - **SBOM (Software Bill of Materials)**: `sbom: true`
+- **Cosign keyless signature** on every pushed multi-arch image, bound to the workflow that built it and recorded in the Sigstore Rekor log
+- **Actions pinned by commit SHA**, kept current by Dependabot (`.github/dependabot.yml`)
+
+Verify an image before you deploy it:
+
+```bash
+cosign verify milvasoft/milvaion-api:2.1.0 \
+  --certificate-identity-regexp 'https://github.com/Milvasoft/milvaion/.github/workflows/api-docker-build.yml@refs/heads/master' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+Each image is signed by its own workflow (`<name>-docker-build.yml`). GitHub releases carry an SPDX SBOM, the Helm chart, a `SHA256SUMS` file and its Sigstore bundle; CLI releases carry the same for the binaries (`cosign verify-blob ... --bundle <file>.sigstore.json`).
 
 **Benefits:**
 - ✅ Supply chain security

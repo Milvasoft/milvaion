@@ -53,6 +53,7 @@ func (a *app) client() (*client.Client, error) {
 
 // NewRootCommand builds the command tree. It is exported for tests.
 func NewRootCommand(version, commit, date string, out, errOut io.Writer) *cobra.Command {
+	out, errOut = newSafeWriter(out), newSafeWriter(errOut)
 	a := &app{out: out, errOut: errOut, newClient: func(u, k string) *client.Client {
 		c := client.New(u, k)
 		c.UserAgent = "milvaion-cli/" + version
@@ -65,7 +66,7 @@ func NewRootCommand(version, commit, date string, out, errOut io.Writer) *cobra.
 
 Define jobs in YAML (apiVersion: milvaion/v1) and keep them in version control:
 
-  milvaion login --url https://milvaion.example.com --api-key mv_...
+  echo "$MILVAION_API_KEY" | milvaion login --url https://milvaion.example.com --api-key-stdin
   milvaion export > jobs.yaml
   milvaion diff -f jobs.yaml
   milvaion apply -f jobs.yaml --prune

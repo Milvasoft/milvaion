@@ -52,6 +52,9 @@
     <Compile Include="..\..\src\Workers\AiWorker\Jobs\AiJobData.cs" Link="WorkerTests\Linked\AiJobData.cs" />
     <Compile Include="..\..\src\Workers\AiWorker\Jobs\AiPromptJob.cs" Link="WorkerTests\Linked\AiPromptJob.cs" />
     <Compile Include="..\..\src\Workers\CommandWorker\Services\ProcessRunner.cs" Link="WorkerTests\Linked\ProcessRunner.cs" />
+    <Compile Include="..\..\src\Workers\EmailWorker\Options\EmailWorkerOptions.cs" Link="WorkerTests\Linked\EmailWorkerOptions.cs" />
+    <Compile Include="..\..\src\Workers\EmailWorker\Jobs\EmailJobData.cs" Link="WorkerTests\Linked\EmailJobData.cs" />
+    <Compile Include="..\..\src\Workers\EmailWorker\Services\EmailSendPolicy.cs" Link="WorkerTests\Linked\EmailSendPolicy.cs" />
     <Compile Include="..\Shared\FakeAiClient.cs" Link="TestDoubles\FakeAiClient.cs" />
     <ProjectReference Include="..\..\src\Milvaion.Ai\Milvaion.Ai.csproj" />
     <ProjectReference Include="..\..\src\Milvaion.Api\Milvaion.Api.csproj" />

@@ -251,11 +251,7 @@ impl Processor {
             return;
         };
 
-        let timeout = match run.job.execution_timeout_seconds {
-            Some(seconds) if seconds > 0.0 => Duration::from_secs_f64(seconds),
-            Some(_) => Duration::ZERO,
-            None => registered.job.execution_timeout,
-        };
+        let timeout = message_timeout(run.job.execution_timeout_seconds, registered.job.execution_timeout);
 
         let outcome = self.run_handler(&registered, run, control, timeout).await;
 
@@ -927,5 +923,47 @@ fn format_seconds(d: Duration) -> String {
         format!("{}", seconds as u64)
     } else {
         format!("{seconds}")
+    }
+}
+
+/// The deadline a message asks for. A value too large for a `Duration` (which would panic in
+/// `Duration::from_secs_f64` and leave the delivery unsettled) or not a number falls back to the
+/// worker's own timeout; zero or a negative value keeps meaning "no deadline".
+fn message_timeout(seconds: Option<f64>, registered: Duration) -> Duration {
+    match seconds {
+        Some(seconds) if seconds.is_nan() => registered,
+        Some(seconds) if seconds > 0.0 => Duration::try_from_secs_f64(seconds).unwrap_or(registered),
+        Some(_) => Duration::ZERO,
+        None => registered,
+    }
+}
+
+#[cfg(test)]
+mod timeout_tests {
+    use super::message_timeout;
+    use std::time::Duration;
+
+    const REGISTERED: Duration = Duration::from_secs(60);
+
+    #[test]
+    fn an_ordinary_timeout_is_used() {
+        assert_eq!(message_timeout(Some(1.5), REGISTERED), Duration::from_millis(1500));
+    }
+
+    #[test]
+    fn a_missing_timeout_falls_back_to_the_worker() {
+        assert_eq!(message_timeout(None, REGISTERED), REGISTERED);
+    }
+
+    #[test]
+    fn a_huge_or_invalid_timeout_does_not_panic() {
+        assert_eq!(message_timeout(Some(1e20), REGISTERED), REGISTERED);
+        assert_eq!(message_timeout(Some(f64::INFINITY), REGISTERED), REGISTERED);
+        assert_eq!(message_timeout(Some(f64::NAN), REGISTERED), REGISTERED);
+    }
+
+    #[test]
+    fn zero_keeps_meaning_no_deadline() {
+        assert_eq!(message_timeout(Some(0.0), REGISTERED), Duration::ZERO);
     }
 }

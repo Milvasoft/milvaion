@@ -50,10 +50,12 @@ public partial class HttpRequestSenderJob(IHttpClientFactory httpClientFactory, 
 
         context.LogInformation($"Starting HTTP {jobData.Method} request to {Describe(jobData, jobData.Url)}");
 
-        // 2. Build the final URL with path and query parameters
+        // 2. Build the final URL with path and query parameters. It is not logged: parameter values are often
+        // secret references, and their URL-encoded form would not be recognized by the secret masker.
         var finalUrl = BuildUrl(jobData);
 
-        context.LogInformation($"Final URL: {Describe(jobData, finalUrl)}");
+        if (jobData.PathParameters?.Count > 0 || jobData.QueryParameters?.Count > 0)
+            context.LogInformation($"With {jobData.PathParameters?.Count ?? 0} path and {jobData.QueryParameters?.Count ?? 0} query parameter(s): {string.Join(", ", (jobData.QueryParameters?.Keys ?? Enumerable.Empty<string>()).Select(k => $"{k}=***"))}");
 
         _targetPolicy.EnsureJobSettingsAllowed(jobData.IgnoreSslErrors,
                                                jobData.Proxy != null,
@@ -123,14 +125,22 @@ public partial class HttpRequestSenderJob(IHttpClientFactory httpClientFactory, 
     }
 
     /// <summary>
-    /// The URL for the log. Only the host when the rest may hold a credential.
+    /// The URL for the log. User info and query values are never written; only the host when the rest may hold a credential.
     /// </summary>
-    private static string Describe(HttpJobData jobData, string url)
+    internal static string Describe(HttpJobData jobData, string url)
     {
-        if (!jobData.HideUrl)
-            return url;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            return "(invalid url)";
 
-        return Uri.TryCreate(url, UriKind.Absolute, out var uri) ? $"{uri.Scheme}://{uri.Authority}" : "(hidden)";
+        if (jobData?.HideUrl == true)
+            return $"{uri.Scheme}://{uri.Authority}";
+
+        // The path as written in the job (placeholders such as {id} stay unresolved), without user info or query values
+        var query = uri.Query.Length > 1
+            ? "?" + string.Join("&", uri.Query[1..].Split('&').Select(pair => pair.Split('=', 2)[0] + "=***"))
+            : string.Empty;
+
+        return $"{uri.Scheme}://{uri.Authority}{uri.AbsolutePath}{query}";
     }
 
     private static bool IsJson(string text)
@@ -412,7 +422,7 @@ public partial class HttpRequestSenderJob(IHttpClientFactory httpClientFactory, 
 
         _targetPolicy.EnsureUrlAllowed(auth.TokenUrl);
 
-        context.LogInformation($"Fetching OAuth2 token from {auth.TokenUrl}");
+        context.LogInformation($"Fetching OAuth2 token from {Describe(null, auth.TokenUrl)}");
 
         var client = _httpClientFactory.CreateClient(DefaultClientName);
         var parameters = new Dictionary<string, string>
@@ -541,7 +551,7 @@ public partial class HttpRequestSenderJob(IHttpClientFactory httpClientFactory, 
                 {
                     _targetPolicy.EnsureUrlAllowed(file.ContentUrl);
 
-                    context.LogInformation($"Downloading file from {file.ContentUrl}");
+                    context.LogInformation($"Downloading file from {Describe(null, file.ContentUrl)}");
 
                     fileBytes = await DownloadFileAsync(file.ContentUrl, context.CancellationToken);
                 }

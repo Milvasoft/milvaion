@@ -107,6 +107,31 @@ This page documents all configuration options for Milvaion API and Workers.
 
 Open telemetry configurations. Set null or empty via environment variables if you don't want export telemetry.
 
+The Prometheus endpoint (`ExportPath`, `/api/metrics`) has no authentication, because Prometheus scrapes without credentials. It answers only callers from `ScrapeAllowedNetworks` that did not come through a reverse proxy (a request with `X-Forwarded-For`, `Forwarded` or `X-Real-IP` gets 404). Everyone else gets 404.
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `ScrapeAllowedNetworks` | `127.0.0.0/8`, `::1/128`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7` | Networks Prometheus may scrape from, in CIDR notation. |
+
+An in-cluster Prometheus (the Helm chart's ServiceMonitor) or one on the same Docker network scrapes the pod or container directly and keeps working. To scrape from elsewhere, list that network: `MilvaionConfig__OpenTelemetry__ScrapeAllowedNetworks__0=203.0.113.0/24`. To allow everyone, as earlier versions did, set `__0=0.0.0.0/0` and `__1=::/0`. Do not route `/api/metrics` through a public ingress.
+
+### CORS and Security Headers
+
+The API and the panel are served from the same origin, so the shipped `Cors:DefaultPolicy` is `SameOrigin`, which allows no other origin. A browser app on another origin needs its own policy:
+
+```json
+"Cors": {
+  "DefaultPolicy": "Partners",
+  "Policies": {
+    "Partners": { "Origins": [ "https://portal.example.com" ], "Methods": [ "All" ], "Headers": [ "All" ], "AllowCredentials": false }
+  }
+}
+```
+
+`Cors__DefaultPolicy=AllowAll` restores the earlier behaviour (any origin). `appsettings.Development.json` keeps `AllowAll` for local development.
+
+Every response carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'` and `Referrer-Policy: no-referrer`, so the panel cannot be framed by another site. To embed the panel in another site, set `MilvaionConfig__SecurityHeaders__Enabled=false` and set the headers you need at your reverse proxy.
+
 ### Coordination
 
 API instances share locks, the schedule, dashboard counters and the worker registry through a coordination store.

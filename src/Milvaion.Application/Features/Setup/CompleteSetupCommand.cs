@@ -4,6 +4,7 @@ using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Abstractions.Localization;
 using Milvasoft.Identity.Abstract;
+using Milvasoft.Interception.Interceptors.Logging;
 
 namespace Milvaion.Application.Features.Setup;
 
@@ -13,9 +14,11 @@ namespace Milvaion.Application.Features.Setup;
 public record CompleteSetupCommand : ICommand<bool>
 {
     /// <summary>Token that was printed to the console of the API.</summary>
+    [LogMasked]
     public string Token { get; set; }
 
     /// <summary>Password of the administrator.</summary>
+    [LogMasked]
     public string Password { get; set; }
 
     /// <summary>Application title. Blank keeps the default.</summary>

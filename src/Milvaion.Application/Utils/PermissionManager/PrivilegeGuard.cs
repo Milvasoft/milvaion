@@ -87,9 +87,14 @@ public class PrivilegeGuard(IHttpContextAccessor httpContextAccessor,
             return;
 
         var roleIds = await GetUserRoleIdsAsync(userId, cancellationToken);
+        var permissionIds = await GetRolePermissionIdsAsync(roleIds, cancellationToken);
 
-        if (await ContainsSuperAdminAsync(await GetRolePermissionIdsAsync(roleIds, cancellationToken), cancellationToken))
+        if (await ContainsSuperAdminAsync(permissionIds, cancellationToken))
             Forbid();
+
+        // Changing a user (a password reset above all) hands over what that user may do, so the target may not hold an
+        // instance permission the caller lacks.
+        await EnsureCallerHoldsAsync(permissionIds, cancellationToken);
     }
 
     /// <inheritdoc/>
