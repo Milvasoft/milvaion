@@ -16259,7 +16259,7 @@
             Handles creation. Without the [Log] interceptor, because the response carries the token.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.WorkflowTrigger},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectSecret})">
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.WorkflowTrigger},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectSecret},Microsoft.AspNetCore.Http.IHttpContextAccessor)">
             <summary>
             Handles creation. Without the [Log] interceptor, because the response carries the token.
             </summary>
@@ -16272,7 +16272,7 @@
             Handles updates.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.WorkflowTrigger},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectSecret})">
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.WorkflowTrigger},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectSecret},Microsoft.AspNetCore.Http.IHttpContextAccessor)">
             <summary>
             Handles updates.
             </summary>
@@ -16309,6 +16309,11 @@
         <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerSecret">
             <summary>
             The secret requests are signed with.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerSecret.MissingPermissionMessage">
+            <summary>
+            A trigger's secret decides who can start the workflow, as a connection's decides where a secret goes.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerSecret.Normalize(System.String)">

@@ -542,7 +542,7 @@ A webhook trigger starts a workflow with `POST /hooks/{token}`; the JSON body is
 | `POST triggers/rotate` `{ triggerId }`, returns `{ id, token, path }`. The old token stops working right away | Update and Trigger |
 | `DELETE triggers?triggerId=` | Update |
 
-**Signature.** With `secretName` (a database secret of the project) every request must be signed:
+**Signature.** With `secretName` (a database secret of the project) every request must be signed. Choosing, changing or removing the secret of a trigger also needs `SecretManagement.Update`, as for AI and connector connections:
 
 - `X-Milvaion-Timestamp`: Unix time in seconds, at most 5 minutes from now.
 - `X-Milvaion-Signature`: `sha256=` and the hex HMAC-SHA256 of `{timestamp}.{body}`.
