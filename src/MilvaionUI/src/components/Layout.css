@@ -199,96 +199,11 @@
   padding: 0;
 }
 
-/* Collapsible Nav Group */
-.nav-group {
-  margin-bottom: 0.5rem;
-}
-
-.nav-group-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 0.5rem 1rem;
-  margin: 0 0.5rem;
-  width: calc(100% - 1rem);
-  border-radius: var(--radius-md);
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color var(--transition-base), color var(--transition-base);
-  text-align: left;
-}
-
-.sidebar.collapsed .nav-group-header {
-  padding: 0.75rem 1rem;
-  justify-content: center;
-}
-
-.nav-group-header:hover {
-  background-color: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-.nav-group-title {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex: 1;
-}
-
-.sidebar.collapsed .nav-group-title {
-  justify-content: center;
-}
-
-.nav-submenu {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  background-color: transparent;
-  animation: slideDown 0.2s ease-out;
-}
-
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    max-height: 0;
-  }
-
-  to {
-    opacity: 1;
-    max-height: 200px;
-  }
-}
-
-.nav-submenu li {
-  margin: 0;
-}
-
-.nav-submenu a {
-  padding: 0.4rem 1rem 0.4rem 2.75rem;
-  margin: 0 0.5rem;
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  color: var(--text-secondary);
-  text-decoration: none;
-  transition: background-color var(--transition-base), color var(--transition-base);
-}
-
-  .nav-submenu a:hover {
-    background-color: var(--bg-hover);
-    color: var(--text-primary);
-  }
-
-.nav-submenu li.active a {
-  background-color: var(--accent-glow);
-  color: var(--accent-text);
+/* Rule between the operational pages and Settings. */
+.nav-menu li.nav-divider {
+  height: 1px;
+  margin: 0.75rem 1rem;
+  background: var(--border-color);
 }
 
 /* Sidebar Footer - User Menu */

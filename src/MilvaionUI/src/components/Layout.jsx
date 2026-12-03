@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import PropTypes from 'prop-types'
 import Icon from './Icon'
 import NotificationPanel from './NotificationPanel'
@@ -11,21 +11,44 @@ import notificationService from '../services/notificationService'
 import workflowService from '../services/workflowService'
 import { countLabel, onApprovalsChanged } from '../pages/Approvals/approvalCount'
 import { useTheme } from '../contexts/ThemeContext'
+import { userCan } from '../utils/permissions'
+import { visibleSettingsGroups } from '../pages/Settings/settingsSections'
 import './Layout.css'
+
+/*
+ * The operational pages. Everything that configures Milvaion - branding, notifications, AI,
+ * integrations and access - is in the settings hub behind the Settings entry below them.
+ */
+const NAV_ITEMS = [
+  { to: '/dashboard', icon: 'dashboard', label: 'Dashboard' },
+  { to: '/jobs', icon: 'work', label: 'Jobs' },
+  { to: '/workflows', icon: 'account_tree', label: 'Workflows' },
+  { to: '/approvals', icon: 'how_to_reg', label: 'Approvals' },
+  { to: '/executions', icon: 'assignment', label: 'Executions' },
+  { to: '/upcoming', icon: 'schedule_send', label: 'Upcoming Executions' },
+  { to: '/failed-executions', icon: 'error', label: 'Failed Executions' },
+  { to: '/logs', icon: 'terminal', label: 'Logs' },
+  { to: '/tags', icon: 'label', label: 'Tags' },
+  { to: '/calendars', icon: 'event_busy', label: 'Calendars', title: 'Exclusion Calendars' },
+  { to: '/workers', icon: 'engineering', label: 'Workers' },
+  { to: '/admin', icon: 'monitor_heart', label: 'Monitoring', exact: true },
+  { to: '/reports', icon: 'analytics', label: 'Reports' },
+  { to: '/ai-usage', icon: 'monitoring', label: 'AI Usage' },
+  { to: '/ai-evals', icon: 'fact_check', label: 'AI Evaluations' },
+]
 
 function Layout({ children }) {
 const location = useLocation()
 const navigate = useNavigate()
 const { toggleTheme, isDark } = useTheme()
 const [showUserMenu, setShowUserMenu] = useState(false)
-const [showAdminMenu, setShowAdminMenu] = useState(true)
-const [showUserMgmtMenu, setShowUserMgmtMenu] = useState(true)
 const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
 const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 const [isNotificationOpen, setIsNotificationOpen] = useState(false)
 const [unseenCount, setUnseenCount] = useState(0)
 const user = authService.getCurrentUser()
 const { title: brandingTitle } = useBranding()
+const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [])
 
   useEffect(() => {
     setIsMobileMenuOpen(false)
@@ -169,255 +192,35 @@ const { title: brandingTitle } = useBranding()
           )}
         </div>
         <ul className="nav-menu">
-          <li className={isActive('/dashboard') ? 'active' : ''}>
-            <Link to="/dashboard" title="Dashboard">
-              <Icon name="dashboard" size={20} />
-              {!isSidebarCollapsed && <span>Dashboard</span>}
-            </Link>
-          </li>
-          <li className={isActive('/jobs') ? 'active' : ''}>
-            <Link to="/jobs" title="Jobs">
-              <Icon name="settings" size={20} />
-              {!isSidebarCollapsed && <span>Jobs</span>}
-            </Link>
-          </li>
-          <li className={isActive('/workflows') ? 'active' : ''}>
-            <Link to="/workflows" title="Workflows">
-              <Icon name="account_tree" size={20} />
-              {!isSidebarCollapsed && <span>Workflows</span>}
-            </Link>
-          </li>
-          <li className={isActive('/approvals') ? 'active' : ''}>
-            <Link to="/approvals" title={approvalCount ? `Approvals (${approvalCount} waiting)` : 'Approvals'}>
-              <Icon name="how_to_reg" size={20} />
-              {!isSidebarCollapsed && <span>Approvals</span>}
-              {countLabel(approvalCount) && (
-                <span className={`nav-count${isSidebarCollapsed ? ' nav-count--dot' : ''}`} aria-label={`${approvalCount} waiting`}>
-                  {isSidebarCollapsed ? '' : countLabel(approvalCount)}
-                </span>
+          {NAV_ITEMS.map(item => (
+            <li key={item.to} className={(item.exact ? isExactActive(item.to) : isActive(item.to)) ? 'active' : ''}>
+              {item.to === '/approvals' ? (
+                <Link to="/approvals" title={approvalCount ? `Approvals (${approvalCount} waiting)` : 'Approvals'}>
+                  <Icon name={item.icon} size={20} />
+                  {!isSidebarCollapsed && <span>{item.label}</span>}
+                  {countLabel(approvalCount) && (
+                    <span className={`nav-count${isSidebarCollapsed ? ' nav-count--dot' : ''}`} aria-label={`${approvalCount} waiting`}>
+                      {isSidebarCollapsed ? '' : countLabel(approvalCount)}
+                    </span>
+                  )}
+                </Link>
+              ) : (
+                <Link to={item.to} title={item.title ?? item.label}>
+                  <Icon name={item.icon} size={20} />
+                  {!isSidebarCollapsed && <span>{item.label}</span>}
+                </Link>
               )}
-            </Link>
-          </li>
-          <li className={isActive('/executions') ? 'active' : ''}>
-            <Link to="/executions" title="Executions">
-              <Icon name="assignment" size={20} />
-              {!isSidebarCollapsed && <span>Executions</span>}
-            </Link>
-          </li>
-          <li className={isActive('/upcoming') ? 'active' : ''}>
-            <Link to="/upcoming" title="Upcoming Executions">
-              <Icon name="schedule_send" size={20} />
-              {!isSidebarCollapsed && <span>Upcoming Executions</span>}
-            </Link>
-          </li>
-          <li className={isActive('/failed-executions') ? 'active' : ''}>
-            <Link to="/failed-executions" title="Failed Executions">
-              <Icon name="error" size={20} />
-              {!isSidebarCollapsed && <span>Failed Executions</span>}
-            </Link>
-          </li>
-          <li className={isActive('/logs') ? 'active' : ''}>
-            <Link to="/logs" title="Logs">
-              <Icon name="terminal" size={20} />
-              {!isSidebarCollapsed && <span>Logs</span>}
-            </Link>
-          </li>
-          <li className={isActive('/tags') ? 'active' : ''}>
-            <Link to="/tags" title="Tags">
-              <Icon name="label" size={20} />
-              {!isSidebarCollapsed && <span>Tags</span>}
-            </Link>
-          </li>
-          <li className={isActive('/calendars') ? 'active' : ''}>
-            <Link to="/calendars" title="Exclusion Calendars">
-              <Icon name="event_busy" size={20} />
-              {!isSidebarCollapsed && <span>Calendars</span>}
-            </Link>
-          </li>
-          <li className={isActive('/secrets') ? 'active' : ''}>
-            <Link to="/secrets" title="Secrets">
-              <Icon name="key" size={20} />
-              {!isSidebarCollapsed && <span>Secrets</span>}
-            </Link>
-          </li>
-          <li className={isActive('/ai-connections') ? 'active' : ''}>
-            <Link to="/ai-connections" title="AI Connections">
-              <Icon name="smart_toy" size={20} />
-              {!isSidebarCollapsed && <span>AI Connections</span>}
-            </Link>
-          </li>
-          <li className={isActive('/connectors') ? 'active' : ''}>
-            <Link to="/connectors" title="Connectors">
-              <Icon name="extension" size={20} />
-              {!isSidebarCollapsed && <span>Connectors</span>}
-            </Link>
-          </li>
-          <li className={isActive('/ai-usage') ? 'active' : ''}>
-            <Link to="/ai-usage" title="AI Usage">
-              <Icon name="monitoring" size={20} />
-              {!isSidebarCollapsed && <span>AI Usage</span>}
-            </Link>
-          </li>
-          <li className={isActive('/ai-evals') ? 'active' : ''}>
-            <Link to="/ai-evals" title="AI Evaluations">
-              <Icon name="fact_check" size={20} />
-              {!isSidebarCollapsed && <span>AI Evaluations</span>}
-            </Link>
-          </li>
-          <li className={isActive('/reports') ? 'active' : ''}>
-            <Link to="/reports" title="Reports">
-              <Icon name="analytics" size={20} />
-              {!isSidebarCollapsed && <span>Reports</span>}
-            </Link>
-          </li>
+            </li>
+          ))}
 
-          {!isSidebarCollapsed && (
-            <li className="nav-group">
-              <button
-                className="nav-group-header"
-                onClick={() => setShowAdminMenu(!showAdminMenu)}
-                title="Admin"
-              >
-                <div className="nav-group-title">
-                  <Icon name="admin_panel_settings" size={20} />
-                  <span>Admin</span>
-                </div>
-                <Icon name={showAdminMenu ? 'expand_less' : 'expand_more'} size={20} />
-              </button>
-              {showAdminMenu && (
-                <ul className="nav-submenu">
-                  <li className={isActive('/workers') ? 'active' : ''}>
-                    <Link to="/workers">
-                      <Icon name="engineering" size={18} />
-                      <span>Workers</span>
-                    </Link>
-                  </li>
-                  <li className={isExactActive('/admin') ? 'active' : ''}>
-                    <Link to="/admin">
-                      <Icon name="monitor_heart" size={18} />
-                      <span>Monitoring</span>
-                    </Link>
-                  </li>
-                  <li className={isActive('/configuration') ? 'active' : ''}>
-                    <Link to="/configuration">
-                      <Icon name="tune" size={18} />
-                      <span>Configuration</span>
-                    </Link>
-                  </li>
-                  <li className={isActive('/settings') ? 'active' : ''}>
-                    <Link to="/settings">
-                      <Icon name="settings" size={18} />
-                      <span>Settings</span>
-                    </Link>
-                  </li>
-                  <li className={isActive('/notification-channels') ? 'active' : ''}>
-                    <Link to="/notification-channels">
-                      <Icon name="campaign" size={18} />
-                      <span>Notification Channels</span>
-                    </Link>
-                  </li>
-                </ul>
-              )}
-            </li>
-          )}
-          {!isSidebarCollapsed && (
-            <li className="nav-group">
-              <button
-                className="nav-group-header"
-                onClick={() => setShowUserMgmtMenu(!showUserMgmtMenu)}
-                title="User Management"
-              >
-                <div className="nav-group-title">
-                  <Icon name="manage_accounts" size={20} />
-                  <span>User Management</span>
-                </div>
-                <Icon name={showUserMgmtMenu ? 'expand_less' : 'expand_more'} size={20} />
-              </button>
-              {showUserMgmtMenu && (
-                <ul className="nav-submenu">
-                  <li className={isActive('/users') ? 'active' : ''}>
-                    <Link to="/users">
-                      <Icon name="group" size={18} />
-                      <span>Users</span>
-                    </Link>
-                  </li>
-                  <li className={isActive('/roles') ? 'active' : ''}>
-                    <Link to="/roles">
-                      <Icon name="shield" size={18} />
-                      <span>Roles</span>
-                    </Link>
-                  </li>
-                  <li className={isActive('/api-keys') ? 'active' : ''}>
-                    <Link to="/api-keys">
-                      <Icon name="key" size={18} />
-                      <span>Api Keys</span>
-                    </Link>
-                  </li>
-                  <li className={isActive('/activity-logs') ? 'active' : ''}>
-                    <Link to="/activity-logs">
-                      <Icon name="history" size={18} />
-                      <span>Activity Logs</span>
-                    </Link>
-                  </li>
-                  <li className={isActive('/identity-providers') ? 'active' : ''}>
-                    <Link to="/identity-providers">
-                      <Icon name="passkey" size={18} />
-                      <span>Single Sign-On</span>
-                    </Link>
-                  </li>
-                </ul>
-              )}
-            </li>
-          )}
-          {isSidebarCollapsed && (
+          {/* Every setting is in one place; shown when the user may open at least one section. */}
+          {showSettings && (
             <>
-              <li className={isActive('/workers') ? 'active' : ''}>
-                <Link to="/workers" title="Workers">
-                  <Icon name="engineering" size={20} />
-                </Link>
-              </li>
-              <li className={isExactActive('/admin') ? 'active' : ''}>
-                <Link to="/admin" title="Monitoring">
-                  <Icon name="monitor_heart" size={20} />
-                </Link>
-              </li>
-              <li className={isActive('/configuration') ? 'active' : ''}>
-                <Link to="/configuration" title="Configuration">
-                  <Icon name="tune" size={20} />
-                </Link>
-              </li>
-              <li className={isActive('/reports') ? 'active' : ''}>
-                <Link to="/reports" title="Reports">
-                  <Icon name="analytics" size={20} />
-                </Link>
-              </li>
-            </>
-          )}
-          {isSidebarCollapsed && (
-            <>
-              <li className={isActive('/users') ? 'active' : ''}>
-                <Link to="/users" title="Users">
-                  <Icon name="group" size={20} />
-                </Link>
-              </li>
-              <li className={isActive('/roles') ? 'active' : ''}>
-                <Link to="/roles" title="Roles">
-                  <Icon name="shield" size={20} />
-                </Link>
-              </li>
-              <li className={isActive('/api-keys') ? 'active' : ''}>
-                <Link to="/api-keys" title="Api Keys">
-                  <Icon name="key" size={20} />
-                </Link>
-              </li>
-              <li className={isActive('/activity-logs') ? 'active' : ''}>
-                <Link to="/activity-logs" title="Activity Logs">
-                  <Icon name="history" size={20} />
-                </Link>
-              </li>
-              <li className={isActive('/identity-providers') ? 'active' : ''}>
-                <Link to="/identity-providers" title="Single Sign-On">
-                  <Icon name="passkey" size={20} />
+              <li className="nav-divider" role="separator" aria-hidden="true" />
+              <li className={isActive('/settings') ? 'active' : ''}>
+                <Link to="/settings" title="Settings">
+                  <Icon name="settings" size={20} />
+                  {!isSidebarCollapsed && <span>Settings</span>}
                 </Link>
               </li>
             </>
