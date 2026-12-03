@@ -18,6 +18,7 @@ import { useTriggerJob } from '../../hooks/useTriggerJob'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import './JobList.css'
 import Select from '../../components/Select'
+import ImportButton from '../../components/ImportButton'
 
 // Values of JobOccurrenceStatus, as the API numbers them.
 const LAST_STATUS_OPTIONS = [
@@ -614,6 +615,7 @@ function JobList() {
               </button>
             )}
           </div>
+          <ImportButton />
           <Link to="/jobs/new" className="create-job-btn">
             <Icon name="add" size={20} />
             <span>Create New Job</span>

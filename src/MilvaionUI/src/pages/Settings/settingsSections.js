@@ -90,6 +90,19 @@ export const SETTINGS_GROUPS = [
     ],
   },
   {
+    id: 'tools',
+    label: 'Tools',
+    sections: [
+      {
+        id: 'import',
+        label: 'Import',
+        icon: 'upload_file',
+        description: 'Bring jobs and workflows over from n8n, Kestra, crontab, Kubernetes CronJobs, Hangfire, Quartz.NET and Temporal schedules.',
+        permission: ['ImportManagement.Plan', 'ImportManagement.List'],
+      },
+    ],
+  },
+  {
     id: 'access',
     label: 'Access',
     sections: [

@@ -27,6 +27,7 @@ const ExecutionList = lazy(() => import('./pages/Executions/ExecutionList'))
 const FailedOccurrenceDetail = lazy(() => import('./pages/FailedOccurrences/FailedOccurrenceDetail'))
 const FailedOccurrenceList = lazy(() => import('./pages/FailedOccurrences/FailedOccurrenceList'))
 const FailureRateTrendReport = lazy(() => import('./pages/Reports/FailureRateTrendReport'))
+const ImportPage = lazy(() => import('./pages/Import/ImportPage'))
 const JobDetail = lazy(() => import('./pages/Jobs/JobDetail'))
 const JobForm = lazy(() => import('./pages/Jobs/JobForm'))
 const JobHealthScoreReport = lazy(() => import('./pages/Reports/JobHealthScoreReport'))
@@ -111,6 +112,7 @@ function App() {
                       <Route path="/" element={<Navigate to="/dashboard" replace />} />
                       <Route path="/dashboard" element={<Dashboard />} />
                       <Route path="/jobs" element={<JobList />} />
+                      <Route path="/import" element={<ImportPage />} />
                       <Route path="/jobs/new" element={<JobForm />} />
                       <Route path="/jobs/:id" element={<JobDetail />} />
                       <Route path="/jobs/:id/edit" element={<JobForm />} />
