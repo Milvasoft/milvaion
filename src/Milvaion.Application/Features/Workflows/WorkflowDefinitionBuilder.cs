@@ -41,7 +41,7 @@ public static class WorkflowDefinitionBuilder
                 StepName = step.StepName,
                 Order = step.Order,
                 Config = step.Config,
-                Input = isTask ? step.Input : null,
+                Input = isTask || step.NodeType is WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach ? step.Input : null,
                 Policy = isTask ? step.Policy : null,
                 DelaySeconds = step.DelaySeconds,
                 PositionX = step.PositionX,

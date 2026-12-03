@@ -7692,6 +7692,21 @@
             The run this one repeats.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.ParentRunId">
+            <summary>
+            The run whose SubWorkflow or ForEach step started this one.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.ParentStepId">
+            <summary>
+            The step of <see cref="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.ParentRunId"/> that started this run.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.Depth">
+            <summary>
+            How deep the run is nested: 0 for a run that was not started by a step.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.Error">
             <summary>
             Error message.
@@ -7812,6 +7827,11 @@
             When the node continues by itself: the end of a Delay, the timeout of a wait.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.ChildRunId">
+            <summary>
+            The run a SubWorkflow step started.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.ReusedFromOccurrenceId">
             <summary>
             The occurrence whose result this step of a rerun keeps.
@@ -7900,6 +7920,11 @@
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto.RerunOfRunId">
             <summary>
             The run this one repeats.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto.ParentRunId">
+            <summary>
+            The run whose SubWorkflow or ForEach step started this one.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto.Projection">
@@ -14810,7 +14835,7 @@
             Handles workflow cancellation.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.CancelWorkflow.CancelWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.Coordination.IJobCancellationService,Milvaion.Application.Interfaces.Coordination.ISchedulerStore)">
+        <member name="M:Milvaion.Application.Features.Workflows.CancelWorkflow.CancelWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.Coordination.IJobCancellationService,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal)">
             <summary>
             Handles workflow cancellation.
             </summary>
@@ -22485,6 +22510,12 @@
             Longest wait of a node, in seconds: a year.
             </summary>
         </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowDefinitionRules.ReadWorkflowReference(System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            The workflow a SubWorkflow or ForEach step runs, and its version; null for the published one.
+            </summary>
+            <exception cref="T:System.FormatException">There is none, or it is malformed.</exception>
+        </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowDefinitionRules.ReadTexts(System.Text.Json.Nodes.JsonNode,System.String)">
             <summary>
             A list of names.
@@ -22728,7 +22759,7 @@
         </member>
         <member name="P:Milvaion.Application.Workflows.WorkflowRunPlan.HandledFailures">
             <summary>
-            Failed Task steps whose <c>error</c> port is connected.
+            Failed steps (Task, SubWorkflow, ForEach) whose <c>error</c> port is connected.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Workflows.WorkflowRunPlan.WaitingUntil">
@@ -22767,6 +22798,9 @@
         </member>
         <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.RejectedPort">
             <summary>Output port of an Approval node that was rejected.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.DonePort">
+            <summary>Output port of a ForEach node whose items are done.</summary>
         </member>
         <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.TimeoutPort">
             <summary>Output port of a node that waited too long.</summary>

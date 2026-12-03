@@ -58,7 +58,7 @@ public sealed class WorkflowRunPlan
     public Dictionary<Guid, string> Skipped { get; } = [];
 
     /// <summary>
-    /// Failed Task steps whose <c>error</c> port is connected.
+    /// Failed steps (Task, SubWorkflow, ForEach) whose <c>error</c> port is connected.
     /// </summary>
     public HashSet<Guid> HandledFailures { get; } = [];
 
@@ -99,6 +99,9 @@ public sealed class WorkflowRunPlanner
 
     /// <summary>Output port of an Approval node that was rejected.</summary>
     public const string RejectedPort = "rejected";
+
+    /// <summary>Output port of a ForEach node whose items are done.</summary>
+    public const string DonePort = "done";
 
     /// <summary>Output port of a node that waited too long.</summary>
     public const string TimeoutPort = "timeout";
@@ -167,7 +170,8 @@ public sealed class WorkflowRunPlanner
 
             if (step.NodeType != WorkflowNodeType.Task)
                 planner._plan.Nodes[step.Id] = outcome;
-            else if (outcome.Status == WorkflowStepStatus.Failed && planner.HasErrorEdge(step.Id))
+
+            if (outcome?.Status == WorkflowStepStatus.Failed && planner.HasErrorEdge(step.Id))
                 planner._plan.HandledFailures.Add(step.Id);
         }
 
@@ -297,10 +301,11 @@ public sealed class WorkflowRunPlanner
                 case WorkflowNodeType.Merge:
                     return Completed(OutPort, at);
 
-                case WorkflowNodeType.WaitForEvent or WorkflowNodeType.Approval:
+                case WorkflowNodeType.WaitForEvent or WorkflowNodeType.Approval or WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach:
                     _plan.Waiting[step.Id] = at;
 
-                    if (ReadTimeoutSeconds(step.Config) is int timeout)
+                    // A run started by a step has the timeout of its own workflow.
+                    if (step.NodeType is WorkflowNodeType.WaitForEvent or WorkflowNodeType.Approval && ReadTimeoutSeconds(step.Config) is int timeout)
                     {
                         var expires = at.AddSeconds(timeout);
 
@@ -400,7 +405,7 @@ public sealed class WorkflowRunPlanner
         }
     }
 
-    private bool HasErrorEdge(Guid stepId) => _steps[stepId].NodeType == WorkflowNodeType.Task && _outgoing[stepId].Any(e => e.SourcePort == ErrorPort);
+    private bool HasErrorEdge(Guid stepId) => _steps[stepId].NodeType is WorkflowNodeType.Task or WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach && _outgoing[stepId].Any(e => e.SourcePort == ErrorPort);
 
     #endregion
 

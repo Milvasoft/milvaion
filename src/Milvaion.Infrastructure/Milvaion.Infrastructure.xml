@@ -881,7 +881,7 @@
             Claims runs that wait for the engine. A run another instance holds is skipped, not waited for.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ReleaseRunsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.Dictionary{System.Guid,System.Nullable{System.DateTime}},System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ReleaseRunsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.Dictionary{System.Guid,System.Nullable{System.DateTime}},System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken,System.Collections.Generic.List{System.Guid})">
             <summary>
             Gives claimed runs back, with when they are due again. A run whose claim this instance lost is left alone.
             </summary>
@@ -899,7 +899,7 @@
             Processes all active workflow runs.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ProcessClaimedRunsAsync(Microsoft.Extensions.DependencyInjection.AsyncServiceScope,Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.DateTime,System.Collections.Generic.Dictionary{System.Guid,System.Nullable{System.DateTime}},System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ProcessClaimedRunsAsync(Microsoft.Extensions.DependencyInjection.AsyncServiceScope,Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.DateTime,System.Collections.Generic.Dictionary{System.Guid,System.Nullable{System.DateTime}},System.Collections.Generic.List{System.Guid},System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken)">
             <summary>
             Works on claimed runs: decides what each can do, writes it in one transaction while the claims are held, and
             publishes the steps after the commit.
@@ -1006,11 +1006,39 @@
             </summary>
         </member>
         <member name="P:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.WaitKey.Input">
-            <summary>What an Approval node asks, evaluated when it starts to wait.</summary>
+            <summary>What an Approval node asks, or the input of a SubWorkflow, evaluated when it starts to wait.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.WaitKey.Child">
+            <summary>The workflow a SubWorkflow step runs, and its version.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.WaitKey.ChildRunId">
+            <summary>The run a SubWorkflow step started.</summary>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GetWaitKeys(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition},Milvaion.Application.Workflows.WorkflowRunPlan,System.DateTime)">
             <summary>
             What the nodes that start to wait in this pass wait for. The correlation is evaluated once, when the wait starts.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.MaxRunDepth">
+            <summary>
+            Deepest nesting of runs started by steps.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CreateChildRunsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},System.DateTime,System.Threading.CancellationToken)">
+            <summary>
+            Creates, in memory, the runs that the SubWorkflow steps starting to wait in this pass start. A step whose run cannot
+            be started gets the reason as its error, and fails.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CompleteParentStepsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},System.DateTime,System.Threading.CancellationToken)">
+            <summary>
+            Gives the outcome of child runs that ended in this pass to the steps that started them.
+            </summary>
+            <returns>The runs of those steps.</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GetRunResults(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass)">
+            <summary>
+            The results of the steps of a run that no other step follows, by step key.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GetRecordedNodes(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun)">

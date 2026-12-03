@@ -3735,6 +3735,18 @@
         <member name="M:Milvaion.Api.Migrations._20261203013009_AddWorkflowApprovals.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Milvaion.Api.Migrations._20261203015849_AddSubWorkflows">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203015849_AddSubWorkflows.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203015849_AddSubWorkflows.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203015849_AddSubWorkflows.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">
             <summary>
             Applies migrations when the application starts.

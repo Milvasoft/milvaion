@@ -66,6 +66,11 @@ public class WorkflowRunListDto : MilvaionBaseDto<Guid>
     public Guid? RerunOfRunId { get; set; }
 
     /// <summary>
+    /// The run whose SubWorkflow or ForEach step started this one.
+    /// </summary>
+    public Guid? ParentRunId { get; set; }
+
+    /// <summary>
     /// Projection expression.
     /// </summary>
     [JsonIgnore]
@@ -84,5 +89,6 @@ public class WorkflowRunListDto : MilvaionBaseDto<Guid>
         ScheduledAt = r.ScheduledAt,
         CreatedAt = r.CreatedAt,
         RerunOfRunId = r.RerunOfRunId,
+        ParentRunId = r.ParentRunId,
     };
 }

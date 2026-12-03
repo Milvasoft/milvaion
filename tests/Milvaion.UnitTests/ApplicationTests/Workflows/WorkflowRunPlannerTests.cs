@@ -242,6 +242,48 @@ public class WorkflowRunPlannerTests
 
     #endregion
 
+    #region SubWorkflow
+
+    [Fact]
+    public void SubWorkflow_ShouldWaitWithoutATimeout_AndGiveTheResultsOfTheRun()
+    {
+        var sub = Node(WorkflowNodeType.SubWorkflow, "{\"workflowId\":\"0193a0b0-0000-7000-8000-000000000001\",\"timeoutSeconds\":1}");
+        var gate = Condition("{{ steps.subworkflow.result.leaf.total > 10 }}", sub);
+        var big = Pending((gate, "true"));
+
+        _now = _now.AddHours(1);
+
+        var plan = Plan();
+        plan.Nodes[sub].Status.Should().Be(WorkflowStepStatus.Running);
+        plan.Waiting.Should().ContainKey(sub);
+        plan.WaitingUntil.Should().BeNull("a run that a step starts has the timeout of its own workflow");
+
+        var recorded = new Dictionary<Guid, WorkflowNodeOutcome> { [sub] = new(WorkflowStepStatus.Completed, "success", _now, Result: "{\"leaf\":{\"total\":12}}") };
+
+        plan = WorkflowRunPlanner.Plan(Guid.CreateVersion7(), _start, _steps, _edges, _tasks, _now, recorded: recorded);
+
+        plan.Nodes[gate].Port.Should().Be("true");
+        plan.Ready.Should().Equal(big);
+    }
+
+    [Fact]
+    public void SubWorkflow_ThatFailed_ShouldTakeItsErrorEdge_AsAHandledFailure()
+    {
+        var sub = Node(WorkflowNodeType.SubWorkflow, "{\"workflowId\":\"0193a0b0-0000-7000-8000-000000000001\"}");
+        var onSuccess = Pending((sub, "success"));
+        var onError = Pending((sub, "error"));
+
+        var recorded = new Dictionary<Guid, WorkflowNodeOutcome> { [sub] = new(WorkflowStepStatus.Failed, "error", _now, Error: "The run failed.") };
+
+        var plan = WorkflowRunPlanner.Plan(Guid.CreateVersion7(), _start, _steps, _edges, _tasks, _now, recorded: recorded);
+
+        plan.Ready.Should().Equal(onError);
+        plan.Skipped.Should().ContainKey(onSuccess);
+        plan.HandledFailures.Should().Contain(sub);
+    }
+
+    #endregion
+
     #region Delay
 
     [Fact]

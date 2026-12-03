@@ -114,6 +114,11 @@ public class WorkflowStepRun : CreationAuditableEntity<Guid>, IProjectScoped
     public string Correlation { get; set; }
 
     /// <summary>
+    /// The run a SubWorkflow step, or an item of a ForEach step, started.
+    /// </summary>
+    public Guid? ChildRunId { get; set; }
+
+    /// <summary>
     /// The occurrence of a Task step.
     /// </summary>
     public Guid? OccurrenceId { get; set; }

@@ -71,6 +71,21 @@ public class WorkflowRunDetailDto : MilvaionBaseDto<Guid>
     public Guid? RerunOfRunId { get; set; }
 
     /// <summary>
+    /// The run whose SubWorkflow or ForEach step started this one.
+    /// </summary>
+    public Guid? ParentRunId { get; set; }
+
+    /// <summary>
+    /// The step of <see cref="ParentRunId"/> that started this run.
+    /// </summary>
+    public Guid? ParentStepId { get; set; }
+
+    /// <summary>
+    /// How deep the run is nested: 0 for a run that was not started by a step.
+    /// </summary>
+    public int Depth { get; set; }
+
+    /// <summary>
     /// Error message.
     /// </summary>
     public string Error { get; set; }
@@ -190,6 +205,11 @@ public class WorkflowStepRunDto
     /// When the node continues by itself: the end of a Delay, the timeout of a wait.
     /// </summary>
     public DateTime? WakeAt { get; set; }
+
+    /// <summary>
+    /// The run a SubWorkflow step started.
+    /// </summary>
+    public Guid? ChildRunId { get; set; }
 
     /// <summary>
     /// The occurrence whose result this step of a rerun keeps.
