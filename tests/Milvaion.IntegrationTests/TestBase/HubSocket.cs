@@ -11,6 +11,7 @@ public sealed class HubSocket : IDisposable
     private readonly WebSocket _socket;
     private readonly Task _closed;
     private readonly TaskCompletionSource _connected = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly StringBuilder _received = new();
 
     private HubSocket(WebSocket socket)
     {
@@ -18,9 +19,10 @@ public sealed class HubSocket : IDisposable
         _closed = ReadToEndAsync();
     }
 
-    public static async Task<HubSocket> OpenAsync(CustomWebApplicationFactory factory, string token)
+    public static async Task<HubSocket> OpenAsync(CustomWebApplicationFactory factory, string token, string project = null)
     {
-        var socket = await factory.Server.CreateWebSocketClient().ConnectAsync(new Uri($"ws://localhost/hubs/jobs?access_token={token}"), CancellationToken.None);
+        var query = project == null ? string.Empty : $"&project={Uri.EscapeDataString(project)}";
+        var socket = await factory.Server.CreateWebSocketClient().ConnectAsync(new Uri($"ws://localhost/hubs/jobs?access_token={token}{query}"), CancellationToken.None);
 
         await socket.SendAsync(Encoding.UTF8.GetBytes("{\"protocol\":\"json\",\"version\":1}\u001e"), WebSocketMessageType.Text, true, CancellationToken.None);
 
@@ -31,6 +33,32 @@ public sealed class HubSocket : IDisposable
     public async Task<bool> IsConnectedAsync() => await Task.WhenAny(_connected.Task, _closed).WaitAsync(TimeSpan.FromSeconds(20)) == _connected.Task;
 
     public async Task<bool> IsClosedWithinAsync(TimeSpan time) => await Task.WhenAny(_closed, Task.Delay(time)) == _closed;
+
+    /// <summary>Everything the hub sent so far.</summary>
+    public string Received
+    {
+        get
+        {
+            lock (_received)
+                return _received.ToString();
+        }
+    }
+
+    /// <summary>True when the hub sends <paramref name="text"/> within <paramref name="time"/>.</summary>
+    public async Task<bool> ReceivesWithinAsync(string text, TimeSpan time)
+    {
+        var deadline = DateTime.UtcNow + time;
+
+        while (DateTime.UtcNow < deadline)
+        {
+            if (Received.Contains(text, StringComparison.Ordinal))
+                return true;
+
+            await Task.Delay(100);
+        }
+
+        return Received.Contains(text, StringComparison.Ordinal);
+    }
 
     private async Task ReadToEndAsync()
     {
@@ -46,7 +74,12 @@ public sealed class HubSocket : IDisposable
                 if (result.MessageType == WebSocketMessageType.Close)
                     return;
 
-                if (text.Append(Encoding.UTF8.GetString(buffer, 0, result.Count)).ToString().Contains("\"Connected\""))
+                var chunk = Encoding.UTF8.GetString(buffer, 0, result.Count);
+
+                lock (_received)
+                    _received.Append(chunk);
+
+                if (text.Append(chunk).ToString().Contains("\"Connected\""))
                     _connected.TrySetResult();
             }
         }

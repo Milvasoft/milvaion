@@ -370,6 +370,9 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             var refusal = !known ? "There is no such tool."
                 : arguments == null ? "The arguments are not a JSON object without repeated properties. Nothing was run."
                 : calls.Count >= _options.MaxToolCallsPerTurn ? "Too many calls at once. Nothing was run."
+                // A reference is filled in with the secret where the job runs, and the model decides where that is. Text
+                // the assistant read can ask for that; the confirmation alone is too easy to give.
+                : SecretReferences.ContainsReference(arguments) ? "Arguments may not refer to secrets. Write secret references yourself. Nothing was run."
                 : null;
 
             var call = new AiToolCall
