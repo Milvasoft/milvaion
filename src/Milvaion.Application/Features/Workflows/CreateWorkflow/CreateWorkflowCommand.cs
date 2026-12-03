@@ -55,6 +55,31 @@ public record CreateWorkflowCommand : ICommand<Guid>
     public string CronExpression { get; set; }
 
     /// <summary>
+    /// IANA time zone of the cron expression.
+    /// </summary>
+    public string TimeZoneId { get; set; } = ScheduledJob.DefaultTimeZoneId;
+
+    /// <summary>
+    /// What happens to a run that is due while as many runs as allowed are active.
+    /// </summary>
+    public WorkflowOverlapPolicy OverlapPolicy { get; set; }
+
+    /// <summary>
+    /// How many runs may be active at once, with the Skip and Queue policies. Null means one.
+    /// </summary>
+    public int? MaxConcurrentRuns { get; set; }
+
+    /// <summary>
+    /// A run that has not finished this many seconds after it was due raises an alert.
+    /// </summary>
+    public int? DeadlineSeconds { get; set; }
+
+    /// <summary>
+    /// Input of the runs the cron schedule starts. Checked against <see cref="InputSchema"/>.
+    /// </summary>
+    public JsonNode ScheduleInput { get; set; }
+
+    /// <summary>
     /// Steps to include in this workflow.
     /// </summary>
     public List<CreateWorkflowStepDto> Steps { get; set; } = [];

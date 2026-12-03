@@ -6,6 +6,7 @@ using Milvaion.Api.Middlewares;
 using Microsoft.AspNetCore.Authentication;
 using Milvaion.Api.Migrations;
 using Milvaion.Api.Services.Projects;
+using Milvaion.Api.Services.Webhooks;
 using Milvaion.Application;
 using Milvaion.Application.Utils.LinkedWithFormatters;
 using Milvaion.Infrastructure;
@@ -94,6 +95,8 @@ try
 
     services.AddLoginRateLimiter(builder.Configuration);
 
+    services.AddWebhooks(builder.Configuration);
+
     services.Configure<RouteOptions>(options =>
     {
         options.LowercaseUrls = true;
@@ -176,6 +179,12 @@ try
     app.UseAuthorization();
 
     app.MapControllers();
+
+    // Not a controller: MVC would read a form body before the size of the body is checked.
+    app.MapPost(WebhookService.Path + "/{token}", (string token, HttpRequest request, WebhookService webhooks, CancellationToken cancellation) => webhooks.HandleAsync(token, request, cancellation))
+       .AllowAnonymous()
+       .RequireRateLimiting(StartupExtensions.WebhookRateLimitPolicy)
+       .ExcludeFromDescription();
 
     // Map SignalR hub
     app.MapHub<JobsHub>(JobsHub.Route).RequireAuthorization();

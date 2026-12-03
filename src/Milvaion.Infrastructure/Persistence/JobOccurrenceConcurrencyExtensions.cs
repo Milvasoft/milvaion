@@ -32,6 +32,9 @@ public static class JobOccurrenceConcurrencyExtensions
 
         /// <summary>Heartbeat currently stored in the database.</summary>
         public DateTime? LastHeartbeat { get; set; }
+
+        /// <summary><see cref="JobOccurrence.StepAttempt"/> currently stored in the database.</summary>
+        public int StepAttempt { get; set; }
     }
 
     /// <summary>
@@ -53,42 +56,61 @@ public static class JobOccurrenceConcurrencyExtensions
         if (occurrences.Count == 0)
             return [];
 
-        // A consistent lock order prevents deadlocks between concurrent batches.
-        var ordered = occurrences.OrderBy(o => o.Id).ToList();
-        var ids = ordered.Select(o => o.Id).ToArray();
+        // Part of the caller's transaction.
+        if (dbContext.Database.CurrentTransaction != null)
+            return await UpdateLockedRowsAsync(dbContext, occurrences, canWrite, configure, cancellationToken);
 
         return await dbContext.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
         {
             await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
 
-            var rows = await dbContext.Database
-                                      .SqlQueryRaw<LockedOccurrenceRow>($"""SELECT "Id", "Status", "LastHeartbeat", "ProjectId" FROM "{TableNames.JobOccurrences}" WHERE "Id" = ANY(@ids) ORDER BY "Id" FOR UPDATE""",
-                                                                        new NpgsqlParameter("ids", ids))
-                                      .ToDictionaryAsync(r => r.Id, ct);
-
-            var toWrite = new List<JobOccurrence>(ordered.Count);
-            var rejected = new List<JobOccurrence>();
-
-            foreach (var occurrence in ordered)
-            {
-                if (rows.TryGetValue(occurrence.Id, out var row) && canWrite(occurrence, row))
-                {
-                    // The bulk update writes ProjectId with the other columns. A candidate built in memory or from a
-                    // projection may not carry it; never write anything but the stored value.
-                    occurrence.ProjectId = row.ProjectId;
-                    toWrite.Add(occurrence);
-                }
-                else
-                    rejected.Add(occurrence);
-            }
-
-            if (toWrite.Count > 0)
-                await dbContext.BulkUpdateAsync(toWrite, bc => RestrictToIncludedColumns(bc, configure), cancellationToken: ct);
+            var rejected = await UpdateLockedRowsAsync(dbContext, occurrences, canWrite, configure, ct);
 
             await transaction.CommitAsync(ct);
 
             return rejected;
         }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Locks the rows of the occurrences for the current transaction and returns their state. A consistent lock order
+    /// prevents deadlocks between concurrent batches, so a transaction with several batches locks all of them here first.
+    /// </summary>
+    public static Task<Dictionary<Guid, LockedOccurrenceRow>> LockOccurrencesAsync(this MilvaionDbContext dbContext, IEnumerable<Guid> occurrenceIds, CancellationToken cancellationToken)
+        => dbContext.Database
+                    .SqlQueryRaw<LockedOccurrenceRow>($"""SELECT "Id", "Status", "LastHeartbeat", "ProjectId", "StepRetryCount" + "StepRetryAfterCount" AS "StepAttempt" FROM "{TableNames.JobOccurrences}" WHERE "Id" = ANY(@ids) ORDER BY "Id" FOR UPDATE""",
+                                                      new NpgsqlParameter("ids", occurrenceIds.Distinct().ToArray()))
+                    .ToDictionaryAsync(r => r.Id, cancellationToken);
+
+    private static async Task<List<JobOccurrence>> UpdateLockedRowsAsync(MilvaionDbContext dbContext,
+                                                                         List<JobOccurrence> occurrences,
+                                                                         Func<JobOccurrence, LockedOccurrenceRow, bool> canWrite,
+                                                                         Action<BulkConfig> configure,
+                                                                         CancellationToken cancellationToken)
+    {
+        var ordered = occurrences.OrderBy(o => o.Id).ToList();
+        var rows = await dbContext.LockOccurrencesAsync(ordered.Select(o => o.Id), cancellationToken);
+
+        var toWrite = new List<JobOccurrence>(ordered.Count);
+        var rejected = new List<JobOccurrence>();
+
+        foreach (var occurrence in ordered)
+        {
+            if (rows.TryGetValue(occurrence.Id, out var row) && canWrite(occurrence, row))
+            {
+                // The bulk update writes ProjectId with the other columns. A candidate built in memory or from a
+                // projection may not carry it; never write anything but the stored value.
+                occurrence.ProjectId = row.ProjectId;
+                toWrite.Add(occurrence);
+            }
+            else
+                rejected.Add(occurrence);
+        }
+
+        if (toWrite.Count > 0)
+            await dbContext.BulkUpdateAsync(toWrite, bc => RestrictToIncludedColumns(bc, configure), cancellationToken: cancellationToken);
+
+        return rejected;
     }
 
     /// <summary>

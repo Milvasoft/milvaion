@@ -6360,9 +6360,39 @@
             Cron expression for automatic recurring execution.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.TimeZoneId">
+            <summary>
+            IANA time zone of the cron expression.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.OverlapPolicy">
+            <summary>
+            What happens to a run that is due while as many runs as allowed are active.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.MaxConcurrentRuns">
+            <summary>
+            How many runs may be active at once.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.DeadlineSeconds">
+            <summary>
+            A run that has not finished this many seconds after it was due raises an alert.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.ScheduleInput">
+            <summary>
+            Input of the runs the cron schedule starts.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.LastScheduledRunAt">
             <summary>
             Last time the workflow was triggered by cron scheduler.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.Draft">
+            <summary>
+            The draft, when there is one that is not published.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDetailDto.AuditInfo">
@@ -6394,6 +6424,31 @@
             <summary>
             Workflow versions history (serialized workflow snapshots with steps).
             Each entry is a JSON snapshot of the workflow definition before it was updated.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDraftDto">
+            <summary>
+            An edited definition that is not published.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDraftDto.Steps">
+            <summary>
+            Steps.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDraftDto.Edges">
+            <summary>
+            Edges.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDraftDto.InputSchema">
+            <summary>
+            JSON Schema of the run input.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDraftDto.Notes">
+            <summary>
+            Notes on the canvas.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDto">
@@ -6516,6 +6571,101 @@
             Edge specific configuration stored as JSON.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDiffDto">
+            <summary>
+            What changed between two versions of a workflow.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDiffDto.Settings">
+            <summary>
+            Settings that changed. A draft has none of its own.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDiffDto.Steps">
+            <summary>
+            Steps that were added, removed or changed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowDiffDto.Edges">
+            <summary>
+            Edges that were added or removed.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowFieldDiffDto">
+            <summary>
+            A field that changed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowFieldDiffDto.Field">
+            <summary>
+            Name of the field.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowFieldDiffDto.From">
+            <summary>
+            Value before.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowFieldDiffDto.To">
+            <summary>
+            Value after.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDiffDto">
+            <summary>
+            A step that changed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDiffDto.StepId">
+            <summary>
+            Step id.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDiffDto.Key">
+            <summary>
+            Step key.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDiffDto.StepName">
+            <summary>
+            Step name.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDiffDto.Change">
+            <summary>
+            added, removed or changed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepDiffDto.Fields">
+            <summary>
+            Fields that changed, of a changed step.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowEdgeDiffDto">
+            <summary>
+            An edge that was added or removed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowEdgeDiffDto.Change">
+            <summary>
+            added or removed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowEdgeDiffDto.SourceKey">
+            <summary>
+            Key of the source step.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowEdgeDiffDto.SourcePort">
+            <summary>
+            Output port of the source step.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowEdgeDiffDto.TargetKey">
+            <summary>
+            Key of the target step.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto">
             <summary>
             Data transfer object for workflow list.
@@ -6551,6 +6701,11 @@
             Version of the workflow.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.HasDraft">
+            <summary>
+            Whether there is a draft that is not published.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.StepCount">
             <summary>
             Number of steps in the workflow.
@@ -6566,9 +6721,59 @@
             Maximum reruns of a step at the time its job asked for (retry-after), per step and run.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.TimeZoneId">
+            <summary>
+            Time zone of the cron expression. Null means UTC.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.LastScheduledRunAt">
+            <summary>
+            When the cron schedule last triggered it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.NextRunAt">
+            <summary>
+            When it runs next: by its cron schedule, if it is active, or as a run that is scheduled for later.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.RecentRuns">
+            <summary>
+            Its last runs, newest first. Runs scheduled for later are not among them.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.AverageDurationMs">
+            <summary>
+            Average duration of the finished runs in <see cref="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.RecentRuns"/>.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto.Projection">
             <summary>
             Projection expression.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRecentRunDto">
+            <summary>
+            A run in the workflow list.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRecentRunDto.Id">
+            <summary>
+            Run id.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRecentRunDto.Status">
+            <summary>
+            Status.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRecentRunDto.StartTime">
+            <summary>
+            When it started.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRecentRunDto.DurationMs">
+            <summary>
+            How long it took, once it has finished.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunAnalysisDto">
@@ -6632,6 +6837,11 @@
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunAnalysisDto.TriggerReason">
             <summary>
             Why the run started.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunAnalysisDto.Input">
+            <summary>
+            Input of the run as JSON, cut to the requested length; null when it has none.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunAnalysisDto.Error">
@@ -6824,6 +7034,16 @@
             Time (UTC) a run triggered for later starts at; null for a run that started right away.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.Input">
+            <summary>
+            Input of the run; null when it has none.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.RerunOfRunId">
+            <summary>
+            The run this one repeats.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.Error">
             <summary>
             Error message.
@@ -6842,6 +7062,11 @@
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.Edges">
             <summary>
             Workflow edges (for DAG visualization).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.Notes">
+            <summary>
+            Notes on the canvas of the run's version.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto">
@@ -6917,6 +7142,16 @@
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.RetryCount">
             <summary>
             Retry count.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.Port">
+            <summary>
+            Output port a node without a job (Condition, Switch, Merge, Delay) took. Such a node has no occurrence.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.ReusedFromOccurrenceId">
+            <summary>
+            The occurrence whose result this step of a rerun keeps.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.DependsOnStepIds">
@@ -6999,9 +7234,74 @@
             Created at.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto.RerunOfRunId">
+            <summary>
+            The run this one repeats.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto.Projection">
             <summary>
             Projection expression.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto">
+            <summary>
+            A webhook trigger. The token is never returned.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto.WorkflowId">
+            <summary>
+            The workflow it triggers.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto.Name">
+            <summary>
+            Name.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto.IsEnabled">
+            <summary>
+            A disabled trigger answers like one that does not exist.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto.SecretName">
+            <summary>
+            Secret of the project requests are signed with. Null when they are not signed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto.ResponseTimeoutSeconds">
+            <summary>
+            How long a request waits for the run to finish, in seconds. Null answers right away.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto.RateLimitPerMinute">
+            <summary>
+            Requests accepted per minute, by each API instance.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto.LastTriggeredAt">
+            <summary>
+            When it last triggered a run.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerDto.Projection">
+            <summary>
+            Projection.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerTokenDto">
+            <summary>
+            A new token. It cannot be read again.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerTokenDto.Token">
+            <summary>
+            The token.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowTriggerTokenDto.Path">
+            <summary>
+            Path to post to.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Features.Account.AccountDetail.AccountDetailQuery">
@@ -12248,7 +12548,7 @@
              of disagreement nobody notices until an overnight job runs an hour late.
              </remarks>
         </member>
-        <member name="M:Milvaion.Application.Features.ScheduledJobs.GetUpcomingExecutionList.CronProjector.GetNextOccurrence(System.String,System.Nullable{System.DateTime},System.DateTime,System.Int32)">
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.GetUpcomingExecutionList.CronProjector.GetNextOccurrence(System.String,System.Nullable{System.DateTime},System.DateTime,System.Int32,System.String)">
             <summary>
             Returns the next fire time for a workflow, or null when the expression cannot be parsed.
             </summary>
@@ -12261,6 +12561,7 @@
             <param name="lastScheduledRunAt">When the engine last triggered it, if ever.</param>
             <param name="now">Current time, UTC.</param>
             <param name="pollingIntervalSeconds">Engine poll interval, used for the never-run case.</param>
+            <param name="timeZoneId">Time zone of the expression; null means UTC.</param>
         </member>
         <member name="T:Milvaion.Application.Features.ScheduledJobs.GetUpcomingExecutionList.GetUpcomingExecutionListQuery">
             <summary>
@@ -13361,6 +13662,31 @@
             Null means the workflow is only triggered manually.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.TimeZoneId">
+            <summary>
+            IANA time zone of the cron expression.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.OverlapPolicy">
+            <summary>
+            What happens to a run that is due while as many runs as allowed are active.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.MaxConcurrentRuns">
+            <summary>
+            How many runs may be active at once, with the Skip and Queue policies. Null means one.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.DeadlineSeconds">
+            <summary>
+            A run that has not finished this many seconds after it was due raises an alert.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.ScheduleInput">
+            <summary>
+            Input of the runs the cron schedule starts. Checked against <see cref="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.InputSchema"/>.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Features.Workflows.CreateWorkflow.CreateWorkflowCommand.Steps">
             <summary>
             Steps to include in this workflow.
@@ -13577,6 +13903,47 @@
         <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowDetail.GetWorkflowDetailQueryValidator.#ctor">
             <inheritdoc cref="T:Milvaion.Application.Features.Workflows.GetWorkflowDetail.GetWorkflowDetailQueryValidator"/>
         </member>
+        <member name="T:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQuery">
+            <summary>
+            Compares two versions of a workflow.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQuery.WorkflowId">
+            <summary>
+            Workflow id.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQuery.From">
+            <summary>
+            A version number, <c>published</c> (the default) or <c>draft</c>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQuery.To">
+            <summary>
+            A version number, <c>published</c> or <c>draft</c> (the default).
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQueryValidator">
+            <summary>
+            Validator for <see cref="T:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQueryValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQueryValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQueryHandler">
+            <summary>
+            Handles the comparison.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow})">
+            <summary>
+            Handles the comparison.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQueryHandler.Handle(Milvaion.Application.Features.Workflows.GetWorkflowDiff.GetWorkflowDiffQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.GetWorkflowList.GetWorkflowListQuery">
             <summary>
             Query to get the list of workflows.
@@ -13592,13 +13959,18 @@
             Handles the workflow list query.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowList.GetWorkflowListQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow})">
+        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowList.GetWorkflowListQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.WorkflowEngineOptions})">
             <summary>
             Handles the workflow list query.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowList.GetWorkflowListQueryHandler.Handle(Milvaion.Application.Features.Workflows.GetWorkflowList.GetWorkflowListQuery,System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowList.GetWorkflowListQueryHandler.AddRunsAsync(System.Collections.Generic.List{Milvaion.Application.Dtos.WorkflowDtos.WorkflowListDto},System.Threading.CancellationToken)">
+            <summary>
+            One query for all workflows of the page.
+            </summary>
         </member>
         <member name="T:Milvaion.Application.Features.Workflows.GetWorkflowList.GetWorkflowListQueryValidator">
             <summary>
@@ -13760,6 +14132,84 @@
         <member name="M:Milvaion.Application.Features.Workflows.PreviewExpression.PreviewExpressionQueryHandler.Handle(Milvaion.Application.Features.Workflows.PreviewExpression.PreviewExpressionQuery,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="T:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommand">
+            <summary>
+            Makes the draft of a workflow the version new runs use.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommand.WorkflowId">
+            <summary>
+            Workflow id.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommandValidator">
+            <summary>
+            Validator for <see cref="T:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommandHandler">
+            <summary>
+            Handles publishing. Returns the version that is published now.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob})">
+            <summary>
+            Handles publishing. Returns the version that is published now.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommandHandler.Handle(Milvaion.Application.Features.Workflows.PublishWorkflow.PublishWorkflowCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand">
+            <summary>
+            Runs a finished run again, with the same input and step job data.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand.RunId">
+            <summary>
+            The finished run.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand.FromStepId">
+            <summary>
+            Step to start again from. Completed and skipped steps that do not depend on it, or on a step that has to run, keep
+            their result. Null runs every step.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand.UseOriginalVersion">
+            <summary>
+            Whether to use the workflow version of the run instead of the published one. By default only with <see cref="P:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand.FromStepId"/>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand.Reason">
+            <summary>
+            Trigger reason.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommandValidator">
+            <summary>
+            Validator for <see cref="T:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommandHandler">
+            <summary>
+            Handles reruns.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob})">
+            <summary>
+            Handles reruns.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommandHandler.Handle(Milvaion.Application.Features.Workflows.RerunWorkflow.RerunWorkflowCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.RescheduleWorkflowRun.RescheduleWorkflowRunCommand">
             <summary>
             Moves a workflow run that was triggered for later (<see cref="P:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.ExecuteAt"/>) to another time.
@@ -13797,6 +14247,73 @@
         <member name="M:Milvaion.Application.Features.Workflows.RescheduleWorkflowRun.RescheduleWorkflowRunCommandValidator.#ctor">
             <inheritdoc cref="T:Milvaion.Application.Features.Workflows.RescheduleWorkflowRun.RescheduleWorkflowRunCommandValidator"/>
         </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommand">
+            <summary>
+            Copies the definition of an earlier version into the draft. It takes effect when it is published.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommand.WorkflowId">
+            <summary>
+            Workflow id.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommand.Version">
+            <summary>
+            Version to restore.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommand">
+            <summary>
+            Throws the draft of a workflow away.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommand.WorkflowId">
+            <summary>
+            Workflow id.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommandValidator">
+            <summary>
+            Validator for <see cref="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommandValidator">
+            <summary>
+            Validator for <see cref="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommandHandler">
+            <summary>
+            Handles restoring. Settings such as the schedule are not part of the definition and stay.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow})">
+            <summary>
+            Handles restoring. Settings such as the schedule are not part of the definition and stay.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommandHandler.Handle(Milvaion.Application.Features.Workflows.RestoreWorkflow.RestoreWorkflowCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommandHandler">
+            <summary>
+            Handles discarding the draft.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow})">
+            <summary>
+            Handles discarding the draft.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommandHandler.Handle(Milvaion.Application.Features.Workflows.RestoreWorkflow.DiscardWorkflowDraftCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand">
             <summary>
             Command to trigger a workflow run. Creates a WorkflowRun and dispatches root steps.
@@ -13819,16 +14336,30 @@
             Takes highest priority — overrides base data, design-time step override, and global job data.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.Input">
+            <summary>
+            Input of the run. Checked against the workflow's input schema; expressions read it as <c>input</c>.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.ExecuteAt">
             <summary>
             Time (UTC) to start the run at. Null starts it right away. A scheduled run stays Pending until then,
             and can be moved with the reschedule endpoint or cancelled like any other run.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.FromSchedule">
+            <summary>
+            The cron schedule triggers the run. A run that is skipped then still appears in the history.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.ShouldLogActivity">
             <summary>
             Indicates whether this workflow trigger should be logged as a user activity by <see cref="T:Milvaion.Application.Utils.Aspects.UserActivityLogAspect.UserActivityLogInterceptor"/>.
             </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.ToString">
+            <inheritdoc/>
+            <remarks>Without the input and the job data, which are not for logs.</remarks>
         </member>
         <member name="T:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommandHandler">
             <summary>
@@ -13918,6 +14449,37 @@
             Null or empty means manual-only trigger.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.TimeZoneId">
+            <summary>
+            IANA time zone of the cron expression.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.OverlapPolicy">
+            <summary>
+            What happens to a run that is due while as many runs as allowed are active.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.MaxConcurrentRuns">
+            <summary>
+            How many runs may be active at once, with the Skip and Queue policies. Null means one.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.DeadlineSeconds">
+            <summary>
+            A run that has not finished this many seconds after it was due raises an alert. Null means no alert.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.ScheduleInput">
+            <summary>
+            Input of the runs the cron schedule starts.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.Publish">
+            <summary>
+            Whether steps, edges, input schema and notes take effect right away. With false they are saved as a draft, which is
+            not checked until it is published. Settings always take effect.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand.Steps">
             <summary>
             Steps of this workflow. When sent with <c>isUpdated</c> true, replaces all existing steps, and
@@ -13947,20 +14509,18 @@
             </summary>
             <remarks>
             Fields are only read when their <c>IsUpdated</c> flag is set, so a caller can rename a workflow or pause it
-            without resending the definition. The graph is only rebuilt - and the active-run guard only applies - when
-            steps and edges are actually supplied. That is what allows a running workflow to be paused, which the previous
-            full-replace shape made impossible.
+            without resending the definition. Runs keep the version they were started with, so a workflow can be edited while
+            runs are active.
             </remarks>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob})">
+        <member name="M:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob})">
             <summary>
             Handles workflow settings update.
             </summary>
             <remarks>
             Fields are only read when their <c>IsUpdated</c> flag is set, so a caller can rename a workflow or pause it
-            without resending the definition. The graph is only rebuilt - and the active-run guard only applies - when
-            steps and edges are actually supplied. That is what allows a running workflow to be paused, which the previous
-            full-replace shape made impossible.
+            without resending the definition. Runs keep the version they were started with, so a workflow can be edited while
+            runs are active.
             </remarks>
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommandHandler.Handle(Milvaion.Application.Features.Workflows.UpdateWorkflow.UpdateWorkflowCommand,System.Threading.CancellationToken)">
@@ -13993,6 +14553,51 @@
             Whether two definitions are the same, whatever the order of their steps, edges and JSON properties.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowDiff">
+            <summary>
+            Compares two versions of a workflow.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowDiff.Compare(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowSnapshot,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowSnapshot)">
+            <summary>
+            What changed from one version to another. Positions on the canvas are left out.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowRunFactory">
+            <summary>
+            Makes runs.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunFactory.Create(Milvasoft.Milvaion.Sdk.Domain.Workflow,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Int32,System.String,System.DateTime)">
+            <summary>
+            A pending run with one pending occurrence per Task step. Nodes that run no job have no occurrence. The run and its
+            occurrences copy the workflow's project, so a cron trigger from the engine lands there too.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunFactory.CheckOverlapAsync(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvasoft.Milvaion.Sdk.Domain.Workflow,System.DateTime,System.Threading.CancellationToken)">
+            <summary>
+            Why a run cannot start now, or null when it can. The engine decides again when the run is due.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunFactory.GetKeptSteps(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Guid)">
+            <summary>
+            Steps of a rerun that keep what they did in the run it repeats.
+            </summary>
+            <param name="definition">Definition the rerun executes.</param>
+            <param name="occurrences">Occurrences of the finished run by step.</param>
+            <param name="fromStepId">Step to start again from.</param>
+            <returns>Completed and skipped steps that depend neither on that step nor on a step that has to run.</returns>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowRunNodes">
+            <summary>
+            Nodes of a run that have no job, and so no occurrence.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunNodes.Get(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence})">
+            <summary>
+            Where the Condition, Switch, Merge and Delay nodes of a run stand. Empty before the run has started.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.WorkflowStepExtensions">
             <summary>
             Extension methods for workflow step collections.
@@ -14003,6 +14608,270 @@
             Validates that the step graph contains no cycles using Kahn's topological sort.
             Returns <see langword="true"/> if the steps form a valid DAG.
             </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.GetWorkflowTriggersQuery">
+            <summary>
+            Lists the webhook triggers of a workflow.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.GetWorkflowTriggersQuery.WorkflowId">
+            <summary>
+            Workflow id.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommand">
+            <summary>
+            Creates a webhook trigger.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommand.WorkflowId">
+            <summary>
+            The workflow it triggers.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommand.Name">
+            <summary>
+            Name.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommand.SecretName">
+            <summary>
+            Secret of the project requests are signed with. Null for requests that are not signed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommand.ResponseTimeoutSeconds">
+            <summary>
+            How long a request waits for the run to finish, in seconds (1 to 60). Null answers right away.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommand.RateLimitPerMinute">
+            <summary>
+            Requests accepted per minute, by each API instance.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand">
+            <summary>
+            Changes a webhook trigger. Fields that are not sent stay as they are.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand.TriggerId">
+            <summary>
+            Trigger id.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand.Name">
+            <summary>
+            Name.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand.IsEnabled">
+            <summary>
+            A disabled trigger answers like one that does not exist.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand.SecretName">
+            <summary>
+            Secret of the project requests are signed with. Null for requests that are not signed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand.ResponseTimeoutSeconds">
+            <summary>
+            How long a request waits for the run to finish, in seconds (1 to 60). Null answers right away.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand.RateLimitPerMinute">
+            <summary>
+            Requests accepted per minute, by each API instance.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.RotateWorkflowTriggerTokenCommand">
+            <summary>
+            Gives a webhook trigger a new token. The old one stops working right away.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.RotateWorkflowTriggerTokenCommand.TriggerId">
+            <summary>
+            Trigger id.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.DeleteWorkflowTriggerCommand">
+            <summary>
+            Deletes a webhook trigger.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.WorkflowTriggers.DeleteWorkflowTriggerCommand.TriggerId">
+            <summary>
+            Trigger id.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommandValidator">
+            <summary>
+            Validator for <see cref="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommandValidator">
+            <summary>
+            Validator for <see cref="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommandValidator.#ctor">
+            <inheritdoc cref="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.GetWorkflowTriggersQueryHandler">
+            <summary>
+            Handles the list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.GetWorkflowTriggersQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.WorkflowTrigger})">
+            <summary>
+            Handles the list.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.GetWorkflowTriggersQueryHandler.Handle(Milvaion.Application.Features.Workflows.WorkflowTriggers.GetWorkflowTriggersQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommandHandler">
+            <summary>
+            Handles creation. Without the [Log] interceptor, because the response carries the token.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.WorkflowTrigger},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectSecret})">
+            <summary>
+            Handles creation. Without the [Log] interceptor, because the response carries the token.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommandHandler.Handle(Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommandHandler">
+            <summary>
+            Handles updates.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.WorkflowTrigger},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectSecret})">
+            <summary>
+            Handles updates.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommandHandler.Handle(Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.RotateWorkflowTriggerTokenCommandHandler">
+            <summary>
+            Handles rotation. Without the [Log] interceptor, because the response carries the token.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.RotateWorkflowTriggerTokenCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.WorkflowTrigger})">
+            <summary>
+            Handles rotation. Without the [Log] interceptor, because the response carries the token.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.RotateWorkflowTriggerTokenCommandHandler.Handle(Milvaion.Application.Features.Workflows.WorkflowTriggers.RotateWorkflowTriggerTokenCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.DeleteWorkflowTriggerCommandHandler">
+            <summary>
+            Handles deletion.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.DeleteWorkflowTriggerCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.WorkflowTrigger})">
+            <summary>
+            Handles deletion.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.DeleteWorkflowTriggerCommandHandler.Handle(Milvaion.Application.Features.Workflows.WorkflowTriggers.DeleteWorkflowTriggerCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerSecret">
+            <summary>
+            The secret requests are signed with.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerSecret.Normalize(System.String)">
+            <summary>
+            Secret names are stored in lower case.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerSecret.ExistsAsync(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectSecret},System.String,System.Threading.CancellationToken)">
+            <summary>
+            Whether the current project has the secret. True when there is no name.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerToken">
+            <summary>
+            Tokens and signatures of webhook triggers.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerToken.TimestampTolerance">
+            <summary>
+            How far the timestamp of a signed request may be from now.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerToken.GetPath(System.String)">
+            <summary>
+            Path of a webhook with the token.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerToken.Create">
+            <summary>
+            A new random token, safe in a URL.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerToken.Hash(System.String)">
+            <summary>
+            SHA-256 of a text, in hex.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowTriggers.WorkflowTriggerToken.IsValidSignature(System.String,System.String,System.String,System.ReadOnlySpan{System.Byte},System.DateTimeOffset)">
+            <summary>
+            Checks <c>X-Milvaion-Signature: sha256=&lt;hex&gt;</c>, the HMAC-SHA256 of <c>{timestamp}.{body}</c>.
+            </summary>
+            <param name="secret">The shared secret.</param>
+            <param name="timestamp">Unix time in seconds, as sent.</param>
+            <param name="signature">The signature, as sent.</param>
+            <param name="body">The body, as sent.</param>
+            <param name="now">Current time.</param>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.WorkflowVersioning">
+            <summary>
+            Versions of a workflow and what it takes to publish a definition.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowVersioning.CreateSnapshot(Milvasoft.Milvaion.Sdk.Domain.Workflow)">
+            <summary>
+            The workflow as it is now, to be stored as a version. Call before changing it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowVersioning.AddVersion(Milvasoft.Milvaion.Sdk.Domain.Workflow,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowSnapshot,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob})">
+            <summary>
+            Stores the previous state of the workflow as a version and moves on to the next one. Runs that are active keep
+            using their version.
+            </summary>
+            <param name="workflow">Workflow with the new state.</param>
+            <param name="previous">Its state before the change.</param>
+            <param name="jobs">Jobs of the previous steps, for their names.</param>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowVersioning.Validate(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Collections.Generic.IEnumerable{System.Guid})">
+            <summary>
+            Why a stored definition cannot be published; empty when it can.
+            </summary>
+            <param name="definition">The definition.</param>
+            <param name="existingJobIds">Jobs that exist.</param>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowVersioning.GetRunDefinition(Milvasoft.Milvaion.Sdk.Domain.Workflow,System.Int32)">
+            <summary>
+            The definition a run of the given version executes. Falls back to the current one when the version is not known.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowVersioning.Find(Milvasoft.Milvaion.Sdk.Domain.Workflow,System.String)">
+            <summary>
+            The definition of a version, or null when there is none.
+            </summary>
+            <param name="workflow">Workflow.</param>
+            <param name="version">A version number, <c>published</c> or <c>draft</c>.</param>
         </member>
         <member name="T:Milvaion.Application.Interfaces.Ai.IAgentRunner">
             <summary>
@@ -20144,14 +21013,16 @@
             <param name="runId">Id of the run.</param>
             <param name="startedAt">When the run started.</param>
             <param name="steps">Data of a step by its key; null for a key that does not exist.</param>
+            <param name="input">Input of the run as JSON; null when it has none.</param>
         </member>
-        <member name="M:Milvaion.Application.Workflows.WorkflowExpressionContext.#ctor(System.Guid,System.Nullable{System.DateTime},System.Func{System.String,Milvaion.Application.Workflows.WorkflowStepData})">
+        <member name="M:Milvaion.Application.Workflows.WorkflowExpressionContext.#ctor(System.Guid,System.Nullable{System.DateTime},System.Func{System.String,Milvaion.Application.Workflows.WorkflowStepData},System.String)">
             <summary>
             The data expressions of a run are evaluated against.
             </summary>
             <param name="runId">Id of the run.</param>
             <param name="startedAt">When the run started.</param>
             <param name="steps">Data of a step by its key; null for a key that does not exist.</param>
+            <param name="input">Input of the run as JSON; null when it has none.</param>
         </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowExpressionContext.For(Milvaion.Application.Workflows.Expressions.ExpressionTemplate)">
             <summary>
@@ -20224,6 +21095,33 @@
             Writes a value at <paramref name="path"/>, creating the objects on the way.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowOverlap">
+            <summary>
+            How many runs of a workflow may be active at once.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowOverlap.GetLimit(Milvasoft.Milvaion.Sdk.Domain.Workflow)">
+            <summary>
+            Most runs of a workflow that may be active at once; null for any number.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowOverlap.IsValid(Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowOverlapPolicy,System.Nullable{System.Int32})">
+            <summary>
+            Whether the settings fit together.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowOverlap.Decide(System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun})">
+            <summary>
+            Decides which due runs do not start now.
+            </summary>
+            <param name="runs">Running runs and pending runs that are due, of any workflows, with their workflow.</param>
+            <returns>Runs that wait for another one to finish, and runs that will not start at all.</returns>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowOverlap.HasMissedDeadline(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,System.DateTime)">
+            <summary>
+            Whether a run has missed its deadline and nobody has been told yet.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowTaskState">
             <summary>
             State of a Task step of a run.
@@ -20253,6 +21151,11 @@
         </member>
         <member name="P:Milvaion.Application.Workflows.WorkflowTaskState.Error">
             <summary>Why it failed.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowTaskState.From(Milvasoft.Milvaion.Sdk.Domain.JobOccurrence)">
+            <summary>
+            State of the step of an occurrence.
+            </summary>
         </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowNodeOutcome">
             <summary>
@@ -20340,7 +21243,7 @@
         <member name="F:Milvaion.Application.Workflows.WorkflowRunPlanner.DefaultPort">
             <summary>Output port of a Switch node when no case matches.</summary>
         </member>
-        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.Plan(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvaion.Application.Workflows.WorkflowTaskState},System.DateTime)">
+        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.Plan(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvaion.Application.Workflows.WorkflowTaskState},System.DateTime,System.String)">
             <summary>
             Plans a run.
             </summary>
@@ -20350,8 +21253,9 @@
             <param name="edges">Edges of the run's version of the workflow.</param>
             <param name="tasks">States of the Task steps. A failed step that will be retried must not be Failed here.</param>
             <param name="now">Current time (UTC).</param>
+            <param name="input">Input of the run as JSON; null when it has none.</param>
         </member>
-        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.CreateContext(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvaion.Application.Workflows.WorkflowTaskState},System.Func{System.Guid,System.Nullable{Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStepStatus}})">
+        <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.CreateContext(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvaion.Application.Workflows.WorkflowTaskState},System.Func{System.Guid,System.Nullable{Milvasoft.Milvaion.Sdk.Domain.Enums.WorkflowStepStatus}},System.String)">
             <summary>
             What expressions of a run can read.
             </summary>
@@ -20360,6 +21264,7 @@
             <param name="steps">Steps of the run's version of the workflow.</param>
             <param name="tasks">States of the Task steps.</param>
             <param name="nodeStatus">Status of a node that runs no job.</param>
+            <param name="input">Input of the run as JSON; null when it has none.</param>
         </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.ChecksFailureOf(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition,System.String)">
             <summary>
@@ -20375,6 +21280,47 @@
         <member name="M:Milvaion.Application.Workflows.WorkflowRunPlanner.ReadMergeCount(System.Text.Json.Nodes.JsonObject)">
             <summary>
             How many branches a Merge node waits for; null when it waits for all of them.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowStepError">
+            <summary>
+            What expressions read as the error of a step.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowStepError.Pattern">
+            <remarks>
+            Pattern:<br/>
+            <code>\A(?:Max retries \(\d+\) exceeded\. Original exception: )?(?:\[PERMANENT FAILURE\] )?(?:Type: [^\n]*\nMessage: (?&lt;message&gt;.*?)\r?\nStackTrace:|(?&lt;message&gt;.*)\z)</code><br/>
+            Options:<br/>
+            <code>RegexOptions.Singleline</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Optional (greedy).<br/>
+                ○ Match the string "Max retries (".<br/>
+                ○ Match a Unicode digit atomically at least once.<br/>
+                ○ Match the string ") exceeded. Original exception: ".<br/>
+            ○ Optional (greedy).<br/>
+                ○ Match the string "[PERMANENT FAILURE] ".<br/>
+            ○ Match with 2 alternative expressions, atomically.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match the string "Type: ".<br/>
+                    ○ Match a character other than '\n' atomically any number of times.<br/>
+                    ○ Match the string "\nMessage: ".<br/>
+                    ○ "message" capture group.<br/>
+                        ○ Match any character lazily any number of times.<br/>
+                    ○ Match '\r' atomically, optionally.<br/>
+                    ○ Match the string "\nStackTrace:".<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ "message" capture group.<br/>
+                        ○ Match any character atomically any number of times.<br/>
+                    ○ Match if at the end of the string.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowStepError.GetMessage(System.String)">
+            <summary>
+            The error of the job itself, without the worker's additions and the stack trace.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowStepKey">
@@ -20893,34 +21839,66 @@
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_11">
-            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the PermanentFailure method.</summary>
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_11">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the Pattern method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.PermanentFailure_11.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.Pattern_11.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_11.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_11.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_11.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_11.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_11.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_11.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_11.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_11.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_11.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_11.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_11.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_11.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_11.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_11.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_12">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the PermanentFailure method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.PermanentFailure_12.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_12.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_12.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_12.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_12.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_12.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_12.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_12.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>

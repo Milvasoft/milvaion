@@ -77,7 +77,7 @@ public static class WorkflowDefinitionBuilder
     private static JsonNode Normalize(WorkflowDefinition definition) => JsonSerializer.SerializeToNode(new WorkflowDefinition
     {
         InputSchema = definition?.InputSchema,
-        Notes = definition?.Notes,
+        Notes = definition?.Notes is { Count: > 0 } notes ? notes : null,
         Steps = [.. (definition?.Steps ?? []).OrderBy(s => s.Id)],
         Edges = [.. (definition?.Edges ?? []).OrderBy(e => e.SourceStepId).ThenBy(e => e.TargetStepId).ThenBy(e => e.SourcePort, StringComparer.Ordinal).ThenBy(e => e.Order)],
     });

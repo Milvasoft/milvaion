@@ -68,6 +68,11 @@ public class WorkflowRunAnalysisDto
     public string TriggerReason { get; set; }
 
     /// <summary>
+    /// Input of the run as JSON, cut to the requested length; null when it has none.
+    /// </summary>
+    public string Input { get; set; }
+
+    /// <summary>
     /// Run level error, when the orchestrator itself failed rather than a step.
     /// </summary>
     public string Error { get; set; }

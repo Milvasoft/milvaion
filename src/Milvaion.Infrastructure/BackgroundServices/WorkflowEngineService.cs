@@ -5,11 +5,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Milvaion.Application.Features.Workflows;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Interfaces.Secrets;
+using Milvaion.Application.Dtos.AlertingDtos;
+using Milvaion.Application.Utils.Scheduling;
 using Milvaion.Application.Workflows;
 using Milvaion.Infrastructure.BackgroundServices.Base;
 using Milvaion.Infrastructure.Persistence;
@@ -19,6 +22,7 @@ using Milvaion.Infrastructure.Telemetry;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Helpers;
 using Milvasoft.Milvaion.Sdk.Utils;
+using System.Text.Json.Nodes;
 
 namespace Milvaion.Infrastructure.BackgroundServices;
 
@@ -173,13 +177,14 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 // Use last scheduled run time as the base; fall back to slightly before now to catch first-ever runs
                 var fromTime = workflow.LastScheduledRunAt ?? now.AddSeconds(-_options.PollingIntervalSeconds * 2);
 
-                var nextOccurrence = cronExpr.GetNextOccurrence(fromTime, TimeZoneInfo.Utc);
+                var zone = ZonedCron.ResolveTimeZone(workflow.TimeZoneId);
+                var nextOccurrence = ZonedCron.GetNextOccurrence(cronExpr, fromTime, zone);
 
                 if (nextOccurrence.HasValue && nextOccurrence.Value <= now)
                 {
                     // The slot, not the clock: recording "now" shifts the base of the next calculation on short periods.
                     // The newest elapsed slot, so that catching up after downtime fires once rather than slot by slot.
-                    var slot = cronExpr.GetOccurrences(nextOccurrence.Value, now, TimeZoneInfo.Utc, fromInclusive: true, toInclusive: true).Last();
+                    var slot = ZonedCron.GetOccurrences(cronExpr, nextOccurrence.Value, now, zone).Last();
 
                     // Claim the slot before triggering. If recording the slot failed after the trigger, every later pass
                     // would see the old base and trigger again; claimed first, a failed trigger misses one slot instead.
@@ -193,12 +198,22 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                     {
                         WorkflowId = workflow.Id,
                         Reason = "Cron schedule",
+                        FromSchedule = true,
+                        Input = workflow.ScheduleInput == null ? null : JsonNode.Parse(workflow.ScheduleInput),
                         ShouldLogActivity = false,
                     };
 
                     // The trigger handler is a request handler: run it in the workflow's project so the run lands there.
                     using (projectContext.EnterProjectScope(workflow.ProjectId))
-                        await mediator.Send(command, cancellationToken);
+                    {
+                        var response = await mediator.Send(command, cancellationToken);
+
+                        if (!response.IsSuccess)
+                        {
+                            _logger.Error("Workflow {WorkflowId} could not be triggered by its schedule: {Error}", workflow.Id, response.Messages?.FirstOrDefault()?.Message);
+                            continue;
+                        }
+                    }
 
                     _logger.Debug("Workflow {WorkflowId} triggered by cron schedule ({CronExpression})", workflow.Id, workflow.CronExpression);
                 }
@@ -240,8 +255,20 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         var runningOccurrencesToCancel = new List<JobOccurrence>();
         var repairedOccurrences = new List<JobOccurrence>();
 
+        var (waitingRuns, skippedRuns) = WorkflowOverlap.Decide(activeRuns);
+
         foreach (var run in activeRuns)
         {
+            // Waits for another run of the workflow to finish.
+            if (waitingRuns.Contains(run.Id))
+                continue;
+
+            if (skippedRuns.Contains(run.Id))
+            {
+                CancelRun(run, now, $"Skipped: {WorkflowOverlap.GetLimit(run.Workflow)} run(s) of the workflow were still active.", runsToUpdate, occurrencesToUpdate, runningOccurrencesToCancel);
+                continue;
+            }
+
             var marks = (Runs: runsToUpdate.Count, Occurrences: occurrencesToUpdate.Count, Dispatches: pendingDispatches.Count, Cancels: runningOccurrencesToCancel.Count);
 
             try
@@ -292,7 +319,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         }
 
         // Resolve job data for each dispatch; mark as failed if job not found
-        var validDispatches = new List<(WorkflowRun Run, JobOccurrence Occurrence, WorkflowStepDefinition StepDef, ScheduledJob Job, string JobData)>();
+        var validDispatches = new List<StepDispatch>();
 
         foreach (var (run, occurrence, stepDef) in pendingDispatches)
         {
@@ -326,7 +353,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 continue;
             }
 
-            validDispatches.Add((run, occurrence, stepDef, job, jobData));
+            validDispatches.Add(new StepDispatch(run, occurrence, stepDef, job, jobData));
         }
 
         // The failure strategy handles the step on the next pass, like any other failed step.
@@ -358,22 +385,48 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             runningOccurrencesToCancel.RemoveAll(o => o.WorkflowRunId is Guid runId && finishedRunIds.Contains(runId));
         }
 
-        // Repairs first: the guarded update below writes the same in-memory rows and must not be undone by them.
-        if (repairedOccurrences.Count > 0)
-            await dbContext.BulkUpdateAsync(repairedOccurrences.Distinct().ToList(), bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _stepOccurrenceRepairProps, cancellationToken: cancellationToken);
+        // Runs, steps and logs of the pass in one transaction. Otherwise a run could be seen - or, when the engine stops in
+        // between, stay - Failed while its steps are still Pending. Nothing is published before it is committed.
+        var dispatches = new List<StepDispatch>();
 
-        // Single bulk save for all run/step status changes
-        if (runsToUpdate.Count > 0)
-            await dbContext.BulkUpdateAsync(runsToUpdate, bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _workflowRunUpdateProps, cancellationToken: cancellationToken);
+        // A deadline is missed once, whatever becomes of the run.
+        var overdueRuns = activeRuns.Where(r => !finishedRunIds.Contains(r.Id) && !skippedRuns.Contains(r.Id) && WorkflowOverlap.HasMissedDeadline(r, now)).ToList();
+        var overdueRunIds = overdueRuns.ConvertAll(r => r.Id);
 
-        if (occurrencesToUpdate.Count > 0)
-            await dbContext.BulkUpdateGuardedAsync(occurrencesToUpdate, static (_, row) => IsStepRowWritable(row), bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _stepOccurrenceUpdateProps, cancellationToken);
+        if (overdueRuns.Count + repairedOccurrences.Count + runsToUpdate.Count + occurrencesToUpdate.Count + validDispatches.Count == 0)
+            return activeRuns.Count;
 
-        // Batch dispatch all ready steps
-        if (validDispatches.Count > 0)
+        await dbContext.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
+        {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+
+            await dbContext.LockOccurrencesAsync(repairedOccurrences.Concat(occurrencesToUpdate).Concat(validDispatches.Select(d => d.Occurrence)).Select(o => o.Id), ct);
+
+            // Repairs first: the guarded update below writes the same in-memory rows and must not be undone by them.
+            if (repairedOccurrences.Count > 0)
+                await dbContext.BulkUpdateAsync(repairedOccurrences.Distinct().ToList(), bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _stepOccurrenceRepairProps, cancellationToken: ct);
+
+            if (runsToUpdate.Count > 0)
+                await dbContext.BulkUpdateAsync(runsToUpdate, bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _workflowRunUpdateProps, cancellationToken: ct);
+
+            if (occurrencesToUpdate.Count > 0)
+                await dbContext.BulkUpdateGuardedAsync(occurrencesToUpdate, static (_, row) => IsStepRowWritable(row), bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _stepOccurrenceUpdateProps, ct);
+
+            if (overdueRuns.Count > 0)
+                await dbContext.WorkflowRuns.Where(r => overdueRunIds.Contains(r.Id)).ExecuteUpdateAsync(s => s.SetProperty(r => r.DeadlineAlertedAt, (DateTime?)now), ct);
+
+            dispatches = validDispatches.Count > 0 ? await SaveDispatchesAsync(dbContext, validDispatches, ct) : [];
+
+            await transaction.CommitAsync(ct);
+        }, cancellationToken);
+
+        foreach (var run in overdueRuns)
+            SendDeadlineAlert(scope.ServiceProvider.GetService<IAlertNotifier>(), run);
+
+        if (dispatches.Count > 0)
         {
             var eventPublisher = scope.ServiceProvider.GetService<IJobOccurrenceEventPublisher>();
-            await DispatchStepsAsync(dbContext, eventPublisher, validDispatches, cancellationToken);
+            await PublishStepsAsync(dbContext, eventPublisher, dispatches, cancellationToken);
         }
 
         // Send Redis cancellation signals for Running steps that were cancelled due to workflow failure/timeout
@@ -491,7 +544,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             occurrencesToUpdate.Add(occ);
         }
 
-        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, stepDefinitions, workflowEdges, GetTaskStates(run), now);
+        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, stepDefinitions, workflowEdges, GetTaskStates(run), now, run.Input);
 
         // Failures nobody handles: steps without an edge from their error port, and nodes that could not be evaluated.
         // Node state is not stored, so it is worked out again on every pass.
@@ -629,12 +682,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         if (workflow == null)
             return ([], []);
 
-        var snapshot = workflow.Version != run.WorkflowVersion ? workflow.Versions?.FirstOrDefault(v => v.Version == run.WorkflowVersion && v.Steps != null) : null;
-
-        var definition = snapshot == null ? workflow.Definition : WorkflowUpgrader.ToDefinition(snapshot);
-
-        // A no-op for what was read from the database.
-        WorkflowUpgrader.Upgrade(definition);
+        var definition = WorkflowVersioning.GetRunDefinition(workflow, run.WorkflowVersion);
 
         return (definition?.Steps?.ToDictionary(s => s.Id) ?? [], definition?.Edges ?? []);
     }
@@ -645,9 +693,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     private static WorkflowExpressionContext CreateExpressionContext(WorkflowRun run, (Dictionary<Guid, WorkflowStepDefinition> Steps, List<WorkflowEdgeDefinition> Edges) definition, DateTime now)
     {
         var tasks = GetTaskStates(run);
-        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, definition.Steps, definition.Edges, tasks, now);
+        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, definition.Steps, definition.Edges, tasks, now, run.Input);
 
-        return WorkflowRunPlanner.CreateContext(run.Id, run.StartTime, definition.Steps, tasks, id => plan.Nodes.GetValueOrDefault(id)?.Status);
+        return WorkflowRunPlanner.CreateContext(run.Id, run.StartTime, definition.Steps, tasks, id => plan.Nodes.GetValueOrDefault(id)?.Status, run.Input);
     }
 
     /// <summary>
@@ -669,7 +717,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     }
 
     private static Dictionary<Guid, WorkflowTaskState> GetTaskStates(WorkflowRun run)
-        => MapByStep(run.StepOccurrences).ToDictionary(o => o.Key, o => new WorkflowTaskState(o.Value.StepStatus, o.Value.EndTime ?? o.Value.LastHeartbeat ?? o.Value.CreatedAt, o.Value.Result, o.Value.Exception));
+        => MapByStep(run.StepOccurrences).ToDictionary(o => o.Key, o => WorkflowTaskState.From(o.Value));
 
     /// <summary>
     /// Every step occurrence must be bound to exactly one step. An occurrence that lost its binding (a partial update
@@ -767,14 +815,13 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         return map;
     }
 
+    private sealed record StepDispatch(WorkflowRun Run, JobOccurrence Occurrence, WorkflowStepDefinition StepDef, ScheduledJob Job, string JobData);
+
     /// <summary>
-    /// Updates all pre-created step occurrences to Queued/Running, bulk-inserts dispatch logs,
-    /// then publishes to RabbitMQ. Failures are bulk-saved in a single pass.
+    /// Sets the step occurrences to Queued/Running and stores their dispatch logs, in the caller's transaction.
     /// </summary>
-    private async Task DispatchStepsAsync(MilvaionDbContext dbContext,
-                                          IJobOccurrenceEventPublisher eventPublisher,
-                                          List<(WorkflowRun Run, JobOccurrence Occurrence, WorkflowStepDefinition StepDef, ScheduledJob Job, string JobData)> dispatches,
-                                          CancellationToken cancellationToken)
+    /// <returns>The dispatches to publish once the transaction is committed.</returns>
+    private static async Task<List<StepDispatch>> SaveDispatchesAsync(MilvaionDbContext dbContext, List<StepDispatch> dispatches, CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
         var logs = new List<JobOccurrenceLog>(dispatches.Count);
@@ -813,7 +860,6 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             });
         }
 
-        // Atomically persist all occurrence status changes and logs before any RabbitMQ publish
         // A step that completed in the meantime must not be set back to Queued or published again.
         var rejected = (await dbContext.BulkUpdateGuardedAsync(dispatches.Select(d => d.Occurrence).ToList(),
                                                                static (_, row) => IsStepRowWritable(row),
@@ -828,7 +874,14 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         await dbContext.BulkInsertAsync(logs, cancellationToken: cancellationToken);
 
-        // Publish to RabbitMQ and collect results
+        return dispatches;
+    }
+
+    /// <summary>
+    /// Publishes committed dispatches. Steps that could not be published are set to Failed in a single pass.
+    /// </summary>
+    private async Task PublishStepsAsync(MilvaionDbContext dbContext, IJobOccurrenceEventPublisher eventPublisher, List<StepDispatch> dispatches, CancellationToken cancellationToken)
+    {
         var failedOccurrences = new List<JobOccurrence>();
         var succeededOccurrences = new List<JobOccurrence>();
 
@@ -904,10 +957,23 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         ExecutionTimeoutSeconds = policy?.TimeoutSeconds ?? job.ExecutionTimeoutSeconds,
         // With a policy the engine owns the retries.
         MaxWorkerRetries = policy == null ? null : 0,
+        // The occurrence keeps its id in a retry, so this tells the dispatches apart.
+        Attempt = occurrence.StepAttempt,
         Version = job.Version,
         DisplayName = job.DisplayName,
         CreatorUserName = "WorkflowEngine",
     };
+
+    private static void SendDeadlineAlert(IAlertNotifier alertNotifier, WorkflowRun run)
+        => alertNotifier?.SendFireAndForget(AlertType.WorkflowDeadlineMissed, new AlertPayload
+        {
+            Title = "Workflow deadline missed",
+            Message = $"A run of workflow '{run.Workflow.Name}' has not finished {run.Workflow.DeadlineSeconds} seconds after it was due ({run.ScheduledAt ?? run.CreatedAt:yyyy-MM-dd HH:mm:ss} UTC).",
+            Severity = AlertSeverity.Warning,
+            Source = "WorkflowEngine",
+            ActionLink = $"/workflows/{run.WorkflowId}/runs/{run.Id}",
+            AdditionalData = new { runId = run.Id, workflowId = run.WorkflowId }
+        });
 
     private void CancelRun(WorkflowRun run, DateTime now, string reason, List<WorkflowRun> runsToUpdate, List<JobOccurrence> occurrencesToUpdate, List<JobOccurrence> runningOccurrencesToCancel)
     {

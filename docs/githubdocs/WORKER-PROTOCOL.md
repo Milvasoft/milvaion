@@ -170,6 +170,8 @@ Read the occurrence id from the first of these that holds a GUID. A header value
 
 Read the retry count from the `x-retry-count` header. If it is missing, the retry count is 0.
 
+The body of a workflow step has an `attempt`: 0 for the first dispatch, one more each time the workflow engine runs the step again. The occurrence id stays the same, so a worker that remembers finished occurrences must remember them by occurrence id and attempt. Put `attempt` into the status updates of the occurrence: the API ignores an update of an earlier attempt. The field is absent for other jobs, and older API versions never send it; an update without it is accepted.
+
 If the body is not valid JSON, reject the message without requeue (`basic.nack`, `requeue=false`). The queue dead-letters it.
 
 ## Executing a job
