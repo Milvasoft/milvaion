@@ -382,7 +382,22 @@ public abstract class CoordinationContractTests(ServicesWebApplicationFactory fa
 
             // Statuses that occur once are too rare for the most common values of the statistics.
             if (analysed)
+            {
                 await db.Database.ExecuteSqlRawAsync("ANALYZE \"JobOccurrences\"");
+
+                // Statistics lag behind: what happened after the last ANALYZE is counted too.
+                db.JobOccurrences.AddRange(new[] { JobOccurrenceStatus.Completed, JobOccurrenceStatus.Failed }.Select(status => new JobOccurrence
+                {
+                    Id = Guid.CreateVersion7(),
+                    JobId = job.Id,
+                    JobName = "Stats",
+                    CorrelationId = Guid.CreateVersion7(),
+                    Status = status,
+                    CreatedAt = DateTime.UtcNow
+                }));
+
+                await db.SaveChangesAsync();
+            }
         }
 
         await x.Stats.ResetCountersAsync();
@@ -392,9 +407,9 @@ public abstract class CoordinationContractTests(ServicesWebApplicationFactory fa
 
         var statistics = await x.Stats.GetStatisticsAsync();
 
-        statistics["Total"].Should().Be(47);
-        statistics["Completed"].Should().Be(40);
-        statistics["Failed"].Should().Be(1);
+        statistics["Total"].Should().Be(analysed ? 49 : 47);
+        statistics["Completed"].Should().Be(analysed ? 41 : 40);
+        statistics["Failed"].Should().Be(analysed ? 2 : 1);
         statistics["Cancelled"].Should().Be(1);
         statistics["TimedOut"].Should().Be(1);
         statistics["Unknown"].Should().Be(1);
