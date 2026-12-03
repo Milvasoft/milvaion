@@ -15,7 +15,11 @@ import (
 type JobResolver func(ctx context.Context, displayName string) (string, error)
 
 // JobResolverFor resolves job names with one list call, cached; call it again after creating jobs.
-func JobResolverFor(c *client.Client) JobResolver {
+func JobResolverFor(c *client.Client) JobResolver { return JobResolverExcluding(c, nil) }
+
+// JobResolverExcluding is JobResolverFor that ignores the jobs in exclude: jobs replaced in this apply, whose new
+// copy has the same name and whose old copy is about to be deleted.
+func JobResolverExcluding(c *client.Client, exclude map[string]string) JobResolver {
 	var byName map[string][]string
 	return func(ctx context.Context, name string) (string, error) {
 		if byName == nil {
@@ -25,6 +29,12 @@ func JobResolverFor(c *client.Client) JobResolver {
 			}
 			byName = map[string][]string{}
 			for _, r := range rows {
+				if _, old := exclude[strings.ToLower(r.ID)]; old {
+					continue
+				}
+				if _, old := exclude[r.ID]; old {
+					continue
+				}
 				byName[r.DisplayName] = append(byName[r.DisplayName], r.ID)
 			}
 		}
@@ -348,4 +358,77 @@ func (s WorkflowSpec) TriggerList() []WorkflowTriggerSpec {
 		return nil
 	}
 	return *s.Triggers
+}
+
+// Repointed is a workflow RepointJobs changed.
+type Repointed struct {
+	Name string
+	// Steps are the keys of the steps that now run the new job.
+	Steps []string
+	// HasDraft is set when the workflow has a draft, which still runs the old job.
+	HasDraft bool
+}
+
+// RepointJobs makes every step that runs one of the replaced jobs run its replacement. replaced maps old job ids
+// to new ones. It changes only the job of those steps: steps keep their ids, keys and everything else, so their run
+// history stays attached. It covers every workflow on the server, not only those in the files.
+func RepointJobs(ctx context.Context, c *client.Client, replaced map[string]string, managedTag string) ([]Repointed, error) {
+	newID := func(id string) (string, bool) {
+		for old, n := range replaced {
+			if strings.EqualFold(old, id) {
+				return n, true
+			}
+		}
+		return "", false
+	}
+	rows, err := c.ListWorkflows(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing workflows: %w", err)
+	}
+	var out []Repointed
+	for _, row := range rows {
+		w, err := c.GetWorkflow(ctx, row.ID)
+		if err != nil {
+			return out, fmt.Errorf("reading workflow %q: %w", row.Name, err)
+		}
+		// The job of each step by the name the spec uses, after the replacement.
+		nameToID := map[string]string{}
+		var moved []string
+		for _, st := range w.Steps {
+			if st.JobID == nil {
+				continue
+			}
+			id := *st.JobID
+			if n, ok := newID(id); ok {
+				id = n
+				moved = append(moved, st.Key)
+			}
+			if prev, dup := nameToID[st.JobDisplayName]; dup && !strings.EqualFold(prev, id) {
+				return out, fmt.Errorf("workflow %q runs two jobs named %q; rename one of them", w.Name, st.JobDisplayName)
+			}
+			nameToID[st.JobDisplayName] = id
+		}
+		if len(moved) == 0 {
+			continue
+		}
+		cur, err := ReadWorkflow(ctx, c, row.ID, managedTag)
+		if err != nil {
+			return out, fmt.Errorf("reading workflow %q: %w", row.Name, err)
+		}
+		resolve := func(_ context.Context, name string) (string, error) {
+			if id, ok := nameToID[name]; ok {
+				return id, nil
+			}
+			return "", fmt.Errorf("no job named %q in workflow %q", name, w.Name)
+		}
+		steps, edges, err := graphBody(ctx, &cur.Spec.Spec, cur.StepIDs, resolve)
+		if err != nil {
+			return out, fmt.Errorf("workflow %q: %w", w.Name, err)
+		}
+		if err := c.UpdateWorkflow(ctx, row.ID, map[string]any{"steps": steps, "edges": edges}); err != nil {
+			return out, fmt.Errorf("pointing workflow %q at the new job: %w", w.Name, err)
+		}
+		out = append(out, Repointed{Name: w.Name, Steps: moved, HasDraft: w.HasDraft()})
+	}
+	return out, nil
 }

@@ -309,3 +309,57 @@ func TestWorkflowPartialFailureIsNotAConflictLater(t *testing.T) {
 		t.Fatalf("apply after fixing the file, %v:\n%s", err, out)
 	}
 }
+
+func TestReplacedJobIsRepointedInWorkflows(t *testing.T) {
+	srv := fakeapi.New()
+	defer srv.Close()
+	srv.Workers = append(srv.Workers, map[string]any{"workerId": "other-worker", "displayName": "Other", "status": "Active",
+		"jobNames": []string{"TestJob", "OtherJob"}})
+	if out, _, err := run(t, srv, "apply", "-f", writeFile(t, workflowYAML)); err != nil {
+		t.Fatalf("apply: %v\n%s", err, out)
+	}
+	wf := onlyWorkflow(t, srv)
+	stepID := func(key string) (id, job string) {
+		for _, st := range onlyWorkflow(t, srv)["steps"].([]map[string]any) {
+			if st["key"] == key {
+				j, _ := st["jobId"].(string)
+				return st["id"].(string), j
+			}
+		}
+		t.Fatalf("no step %s", key)
+		return "", ""
+	}
+	extractStep, oldJob := stepID("extract")
+	fp := wf["tags"].(string)
+
+	// Moving a job to another worker replaces it. The workflow is in the files but has no change of its own.
+	moved := strings.Replace(workflowYAML, "spec: {worker: test-worker, jobName: TestJob", "spec: {worker: other-worker, jobName: TestJob", 1)
+	out, errOut, err := run(t, srv, "apply", "-f", writeFile(t, moved), "--allow-replace")
+	if err != nil {
+		t.Fatalf("apply --allow-replace: %v\n%s\n%s", err, out, errOut)
+	}
+	id, newJob := stepID("extract")
+	if id != extractStep || newJob == oldJob || srv.Jobs[newJob] == nil || srv.Jobs[oldJob] != nil {
+		t.Fatalf("step extract: id %s -> %s, job %s -> %s (new exists %v, old exists %v)\n%s",
+			extractStep, id, oldJob, newJob, srv.Jobs[newJob] != nil, srv.Jobs[oldJob] != nil, out)
+	}
+	if i, j := strings.Index(out, "steps extract now run the new job"), strings.Index(out, "-/+ replaced extract"); i < 0 || j < 0 || i > j {
+		t.Fatalf("the workflow should be re-pointed before the old job is deleted:\n%s", out)
+	}
+	if onlyWorkflow(t, srv)["tags"].(string) != fp {
+		t.Fatalf("re-pointing changed the fingerprint: %s -> %s", fp, onlyWorkflow(t, srv)["tags"])
+	}
+	if out, _, err = run(t, srv, "diff", "-f", writeFile(t, moved), "--exit-code"); err != nil {
+		t.Fatalf("diff after the replacement: %v\n%s", err, out)
+	}
+
+	// A workflow that is not in the files is re-pointed too.
+	jobsOnly := strings.Split(moved, "  - kind: Workflow")[0]
+	back := strings.Replace(jobsOnly, "other-worker", "test-worker", 1)
+	if out, _, err = run(t, srv, "apply", "-f", writeFile(t, back), "--allow-replace"); err != nil {
+		t.Fatalf("apply jobs only: %v\n%s", err, out)
+	}
+	if _, j := stepID("extract"); j == newJob || srv.Jobs[j] == nil {
+		t.Fatalf("workflow outside the files still runs %s (exists %v)\n%s", j, srv.Jobs[j] != nil, out)
+	}
+}

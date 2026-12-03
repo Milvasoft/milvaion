@@ -72,7 +72,9 @@ the dashboard do not carry the tag and are never pruned.
 
 Some fields (worker, executeAt, external, externalJobId) cannot be changed in
 place. Changing them means deleting the job and creating it again, which drops
-its run history, so apply refuses unless you pass --allow-replace.
+its run history, so apply refuses unless you pass --allow-replace. Workflow steps
+that run a replaced job, in any workflow on the server, are pointed at the new
+job (keeping their ids and keys) before the old job is deleted.
 
 Workflows (kind: Workflow) are matched by metadata.name too, their steps by key
 and their jobs by display name, so the same files work on every server. Jobs are
@@ -140,12 +142,19 @@ func executeAll(ctx context.Context, c *client.Client, plan *fullPlan, managedTa
 		}
 	}
 	done := 0
-	n, err := executeSteps(ctx, c, &jobRest, managedTag, out)
+	// A replaced job is created now and its old copy deleted only after every workflow that runs it has been
+	// pointed at the new one, so no workflow is left running a deleted job.
+	replaced := map[string]replacement{}
+	n, err := executeSteps(ctx, c, &jobRest, managedTag, out, replaced)
 	done += n
 	if err != nil {
 		return err
 	}
-	resolver := spec.JobResolverFor(c)
+	oldIDs := map[string]string{}
+	for oldID, r := range replaced {
+		oldIDs[oldID] = r.newID
+	}
+	resolver := spec.JobResolverExcluding(c, oldIDs)
 	var tokens []spec.CreatedTrigger
 	for i := range plan.workflows.Steps {
 		s := &plan.workflows.Steps[i]
@@ -158,7 +167,12 @@ func executeAll(ctx context.Context, c *client.Client, plan *fullPlan, managedTa
 		}
 		if err != nil {
 			saveTokens(tokens, tokensFile, out, errOut)
-			return fmt.Errorf("%s workflow %q failed after %d change(s): %w", s.Action, s.Name, done, err)
+			err = fmt.Errorf("%s workflow %q failed after %d change(s): %w", s.Action, s.Name, done, err)
+			// The new jobs exist already; finish the replacements so no two jobs share a name.
+			if rerr := finishReplacements(ctx, c, replaced, managedTag, out, errOut); rerr != nil {
+				err = fmt.Errorf("%w; also: %v", err, rerr)
+			}
+			return err
 		}
 		switch s.Action {
 		case spec.Create:
@@ -174,7 +188,10 @@ func executeAll(ctx context.Context, c *client.Client, plan *fullPlan, managedTa
 		done++
 	}
 	saveTokens(tokens, tokensFile, out, errOut)
-	n, err = executeSteps(ctx, c, &jobDeletes, managedTag, out)
+	if err := finishReplacements(ctx, c, replaced, managedTag, out, errOut); err != nil {
+		return err
+	}
+	n, err = executeSteps(ctx, c, &jobDeletes, managedTag, out, nil)
 	done += n
 	if err != nil {
 		return err
@@ -405,7 +422,48 @@ func buildJobPlan(ctx context.Context, c *client.Client, o *planOptions, desired
 	return spec.ComputePlan(desired, current, managed, o.prune), nil
 }
 
-func executeSteps(ctx context.Context, c *client.Client, plan *spec.Plan, managedTag string, out io.Writer) (int, error) {
+// replacement is a job created to replace another, whose old copy is still to be deleted.
+type replacement struct {
+	name, newID string
+}
+
+// finishReplacements points the workflows that run a replaced job at the new job, then deletes the old jobs.
+func finishReplacements(ctx context.Context, c *client.Client, replaced map[string]replacement, managedTag string, out, errOut io.Writer) error {
+	if len(replaced) == 0 {
+		return nil
+	}
+	oldIDs := map[string]string{}
+	for oldID, r := range replaced {
+		oldIDs[oldID] = r.newID
+	}
+	repointed, err := spec.RepointJobs(ctx, c, oldIDs, managedTag)
+	for _, r := range repointed {
+		fmt.Fprintf(out, "~ updated  workflow %s (steps %s now run the new job)\n", r.Name, strings.Join(r.Steps, ", "))
+		if r.HasDraft {
+			fmt.Fprintf(errOut, "warning: workflow %q has a draft that still runs the old job; publishing it would run a deleted job\n", r.Name)
+		}
+	}
+	if err != nil {
+		return fmt.Errorf("pointing workflows at the replaced jobs failed; the old jobs were kept, delete them by hand once no workflow runs them: %w", err)
+	}
+	ids := make([]string, 0, len(replaced))
+	for id := range replaced {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, oldID := range ids {
+		r := replaced[oldID]
+		if err := c.DeleteJob(ctx, oldID); err != nil {
+			return fmt.Errorf("created %s but could not delete the old job %s, delete it by hand: %w", r.newID, oldID, err)
+		}
+		fmt.Fprintf(out, "-/+ replaced %s (%s -> %s)\n", r.name, oldID, r.newID)
+	}
+	return nil
+}
+
+// executeSteps carries out job steps. With replaced set, a Replace only creates the new job and records it there;
+// finishReplacements deletes the old one later.
+func executeSteps(ctx context.Context, c *client.Client, plan *spec.Plan, managedTag string, out io.Writer, replaced map[string]replacement) (int, error) {
 	done := 0
 	for i := range plan.Steps {
 		s := &plan.Steps[i]
@@ -434,7 +492,9 @@ func executeSteps(ctx context.Context, c *client.Client, plan *spec.Plan, manage
 		case spec.Replace:
 			// Create first: if the new definition is rejected, the old job is still there.
 			var id string
-			if id, err = c.CreateJob(ctx, spec.CreateBody(s.Desired, managedTag)); err == nil {
+			if id, err = c.CreateJob(ctx, spec.CreateBody(s.Desired, managedTag)); err == nil && replaced != nil {
+				replaced[s.ID] = replacement{name: s.Name, newID: id}
+			} else if err == nil {
 				if err = c.DeleteJob(ctx, s.ID); err != nil {
 					err = fmt.Errorf("created %s but could not delete the old job %s, delete it by hand: %w", id, s.ID, err)
 				} else {

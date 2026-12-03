@@ -162,6 +162,8 @@ milvaion apply -f jobs/
 
 **Replacements.** The API cannot change `worker`, `executeAt`, `external` or `externalJobId` on an existing job. When one of them changes, `apply` creates the new job and then deletes the old one, which drops its run history. It refuses to do that unless you pass `--allow-replace`. If the create fails, the old job is left untouched.
 
+The new job has a new id. Before deleting the old job, `apply` points every workflow step that runs it at the new one, in every workflow on the server, whether or not the workflow is in your files. Only the job of those steps changes: the steps keep their ids and keys, their run history stays attached, and the workflow's conflict fingerprint does not change. If a workflow has an unpublished draft, the draft still runs the old job and `apply` warns about it. If pointing a workflow at the new job fails, the old job is kept so nothing runs a deleted job; delete it by hand once the workflow is fixed.
+
 ### Pruning
 
 Every job that `apply` creates or updates gets the tag `managed-by:milvaion-cli`. With `--prune`, `apply` deletes jobs that carry that tag but are no longer in the files:
