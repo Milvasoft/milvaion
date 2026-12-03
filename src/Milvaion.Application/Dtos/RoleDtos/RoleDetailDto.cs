@@ -33,6 +33,11 @@ public class RoleDetailDto : MilvaionBaseDto<int>
     public ExternalProvider Provider { get; set; }
 
     /// <summary>
+    /// Instance or Project.
+    /// </summary>
+    public RoleScope Scope { get; set; }
+
+    /// <summary>
     /// Information about record audit.
     /// </summary>
     public AuditDto<int> AuditInfo { get; set; }
@@ -47,6 +52,7 @@ public class RoleDetailDto : MilvaionBaseDto<int>
         Id = r.Id,
         Name = r.Name,
         Provider = r.Provider,
+        Scope = r.Scope,
         Permissions = r.RolePermissionRelations.Select(p => new NameIntNavigationDto
         {
             Id = p.PermissionId,

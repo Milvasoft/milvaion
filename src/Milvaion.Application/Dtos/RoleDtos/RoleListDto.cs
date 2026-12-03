@@ -16,6 +16,11 @@ public class RoleListDto : MilvaionBaseDto<int>
     public string Name { get; set; }
 
     /// <summary>
+    /// Instance or Project.
+    /// </summary>
+    public RoleScope Scope { get; set; }
+
+    /// <summary>
     /// Projection expression for mapping Role entity to RoleListDto.
     /// </summary>
     [JsonIgnore]
@@ -23,6 +28,7 @@ public class RoleListDto : MilvaionBaseDto<int>
     public static Expression<Func<Role, RoleListDto>> Projection { get; } = r => new RoleListDto
     {
         Id = r.Id,
-        Name = r.Name
+        Name = r.Name,
+        Scope = r.Scope
     };
 }

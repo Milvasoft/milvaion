@@ -3208,6 +3208,28 @@
             <returns>Id of the updated workflow.</returns>
             <exception cref="T:ModelContextProtocol.McpException">Thrown when the workflow could not be updated.</exception>
         </member>
+        <member name="T:Milvaion.Api.Mcp.MilvaionProjectTools">
+            <summary>
+            MCP tools that tell a client which project it works in and which others it could use. Every other tool works in the
+            project of the request: the one of the API key, or the one named by the <c>X-Milvaion-Project</c> header.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionProjectTools.#ctor(MediatR.IMediator,Milvaion.Application.Interfaces.IProjectContext)">
+            <summary>
+            MCP tools that tell a client which project it works in and which others it could use. Every other tool works in the
+            project of the request: the one of the API key, or the one named by the <c>X-Milvaion-Project</c> header.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionProjectTools.ListProjectsAsync(System.Threading.CancellationToken)">
+            <summary>
+            The projects the caller can work in.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionProjectTools.GetCurrentProjectAsync(System.Threading.CancellationToken)">
+            <summary>
+            The project this connection works in.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Mcp.MilvaionPrompts">
             <summary>
             Prompt templates the user can pick explicitly, each one teaching the model a working order for a common task.

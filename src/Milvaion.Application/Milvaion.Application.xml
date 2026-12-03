@@ -5723,6 +5723,11 @@
             the name mirrors an external provider group and only its permission set is editable here.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.RoleDtos.RoleDetailDto.Scope">
+            <summary>
+            Instance or Project.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.RoleDtos.RoleDetailDto.AuditInfo">
             <summary>
             Information about record audit.
@@ -5741,6 +5746,11 @@
         <member name="P:Milvaion.Application.Dtos.RoleDtos.RoleListDto.Name">
             <summary>
             Name of the role.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.RoleDtos.RoleListDto.Scope">
+            <summary>
+            Instance or Project.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Dtos.RoleDtos.RoleListDto.Projection">
@@ -13956,6 +13966,11 @@
             Role's permission id list.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Features.Roles.CreateRole.CreateRoleCommand.Scope">
+            <summary>
+            Instance (given to users) or Project (given through project memberships, project permissions only).
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Roles.CreateRole.CreateRoleCommandHandler">
             <summary>
             Handles the creation of the role.
@@ -13963,7 +13978,7 @@
             <param name="RoleRepository"></param>
             <param name="PrivilegeGuard"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.Roles.CreateRole.CreateRoleCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},Milvaion.Application.Interfaces.IPrivilegeGuard)">
+        <member name="M:Milvaion.Application.Features.Roles.CreateRole.CreateRoleCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},Milvaion.Application.Interfaces.IPrivilegeGuard,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Permission})">
             <summary>
             Handles the creation of the role.
             </summary>
@@ -14094,6 +14109,25 @@
         <member name="M:Milvaion.Application.Features.Roles.GetRoleList.GetRoleListQueryValidator.#ctor">
             <inheritdoc cref="T:Milvaion.Application.Features.Roles.GetRoleList.GetRoleListQueryValidator"/>
         </member>
+        <member name="T:Milvaion.Application.Features.Roles.RoleScopeRules">
+            <summary>
+            What each role scope may hold and where it may be given.
+            </summary>
+            <remarks>
+            A project role holds project permissions only and is given through project memberships. An instance role is given to
+            users directly; its project permissions apply in the Default project.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Features.Roles.RoleScopeRules.CheckPermissionsAsync(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Permission},Milvaion.Domain.Enums.RoleScope,System.Collections.Generic.IEnumerable{System.Int32},System.Threading.CancellationToken)">
+            <summary>
+            Why a role of <paramref name="scope"/> cannot hold <paramref name="permissionIds"/>, or null.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Roles.RoleScopeRules.CheckUserRolesAsync(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},System.Collections.Generic.IEnumerable{System.Int32},System.Threading.CancellationToken)">
+            <summary>
+            Why the roles cannot be given to a user directly, or null: project roles are given through project memberships.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Roles.UpdateRole.UpdateRoleCommand">
             <summary>
             Data transfer object for role update.
@@ -14119,7 +14153,7 @@
             <param name="ExternalIdentityService"></param>
             <param name="PrivilegeGuard"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.Roles.UpdateRole.UpdateRoleCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.RolePermissionRelation},Milvaion.Application.Interfaces.IExternalIdentityService,Milvaion.Application.Interfaces.IPrivilegeGuard)">
+        <member name="M:Milvaion.Application.Features.Roles.UpdateRole.UpdateRoleCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.RolePermissionRelation},Milvaion.Application.Interfaces.IExternalIdentityService,Milvaion.Application.Interfaces.IPrivilegeGuard,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Permission})">
             <summary>
             Handles the update of the role.
             </summary>
@@ -15539,7 +15573,7 @@
             <param name="UserManager"></param>
             <param name="PrivilegeGuard"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.Users.CreateUser.CreateUserCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvasoft.Identity.Abstract.IMilvaUserManager{Milvaion.Domain.User,System.Int32},Milvaion.Application.Interfaces.IPrivilegeGuard)">
+        <member name="M:Milvaion.Application.Features.Users.CreateUser.CreateUserCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvasoft.Identity.Abstract.IMilvaUserManager{Milvaion.Domain.User,System.Int32},Milvaion.Application.Interfaces.IPrivilegeGuard,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role})">
             <summary>
             Handles the creation of the user.
             </summary>
@@ -15721,7 +15755,7 @@
             <param name="PrivilegeGuard"></param>
             <param name="ExternalIdentityService"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserRoleRelation},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserSession},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserSessionHistory},System.Lazy{Milvasoft.Identity.Concrete.Options.MilvaIdentityOptions},System.Lazy{Milvasoft.Identity.Abstract.IMilvaUserManager{Milvaion.Domain.User,System.Int32}},System.Lazy{Milvasoft.Identity.Abstract.IMilvaPasswordHasher},Milvaion.Application.Interfaces.IPrivilegeGuard,Milvaion.Application.Interfaces.IExternalIdentityService)">
+        <member name="M:Milvaion.Application.Features.Users.UpdateUser.UpdateUserCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserRoleRelation},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserSession},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserSessionHistory},System.Lazy{Milvasoft.Identity.Concrete.Options.MilvaIdentityOptions},System.Lazy{Milvasoft.Identity.Abstract.IMilvaUserManager{Milvaion.Domain.User,System.Int32}},System.Lazy{Milvasoft.Identity.Abstract.IMilvaPasswordHasher},Milvaion.Application.Interfaces.IPrivilegeGuard,Milvaion.Application.Interfaces.IExternalIdentityService,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role})">
             <summary>
             Handles the update of the user.
             </summary>
