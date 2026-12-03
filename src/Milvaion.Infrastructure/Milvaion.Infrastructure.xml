@@ -3814,6 +3814,12 @@
             Runs single parameterized statements on pooled connections.
             </summary>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresCommands.OpenAsync(Npgsql.NpgsqlDataSource,System.Threading.CancellationToken)">
+            <summary>
+            Opens a connection, trying again when none could be had: a moment with no free connection in the pool, or a refused
+            or timed out connect. Given up on, such a failure is an outage to the callers, and a change they make is dropped.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresCommands.InLockedTransactionAsync``1(Npgsql.NpgsqlDataSource,System.String,System.Func{Npgsql.NpgsqlConnection,System.Threading.Tasks.Task{``0}},System.Threading.CancellationToken)">
             <summary>
             Runs <paramref name="work"/> in a transaction that holds an advisory lock, so only one instance is in it at a time.

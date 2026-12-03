@@ -153,7 +153,7 @@ public class PostgresStatsStore(NpgsqlDataSource dataSource, PostgresOutageGuard
     // Both or neither. Rows are locked in name order, so opposite transitions cannot deadlock.
     private async Task AddAllAsync((string Name, long Delta)[] changes, CancellationToken cancellationToken)
     {
-        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var connection = await dataSource.OpenAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
 
         foreach (var (name, delta) in changes.Where(c => c.Name != null).OrderBy(c => c.Name, StringComparer.Ordinal))
