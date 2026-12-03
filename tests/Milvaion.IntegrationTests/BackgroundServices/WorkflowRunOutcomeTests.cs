@@ -73,6 +73,41 @@ public class WorkflowRunOutcomeTests(ServicesWebApplicationFactory factory, ITes
         (await GetDbContext().JobOccurrences.AsNoTracking().SingleAsync(o => o.WorkflowRunId == runId)).StepStatus.Should().Be(WorkflowStepStatus.Skipped);
     }
 
+    [Fact]
+    public async Task StepOccurrences_ShouldBeNamedAfterTheirJob_WhenTheRunIsCreated()
+    {
+        await InitializeAsync();
+
+        var job = await SeedScheduledJobAsync($"NamedJob_{Guid.CreateVersion7():N}");
+        var taskId = Guid.CreateVersion7();
+
+        var workflow = new Workflow
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = ProjectDefaults.DefaultProjectId,
+            Name = $"Named_{Guid.CreateVersion7():N}",
+            IsActive = true,
+            Definition = new WorkflowDefinition
+            {
+                SchemaVersion = WorkflowDefinition.CurrentSchemaVersion,
+                Steps = [new WorkflowStepDefinition { Id = taskId, Key = "work", StepName = "Work", NodeType = WorkflowNodeType.Task, JobId = job.Id }],
+                Edges = []
+            }
+        };
+
+        var db = GetDbContext();
+        db.Workflows.Add(workflow);
+        await db.SaveChangesAsync();
+
+        // Scheduled for later: the engine has not touched it, only the trigger has.
+        var response = await _serviceProvider.GetRequiredService<MediatR.IMediator>().Send(new TriggerWorkflowCommand { WorkflowId = workflow.Id, Reason = "named", ExecuteAt = DateTime.UtcNow.AddHours(1) });
+        response.IsSuccess.Should().BeTrue();
+
+        var occurrence = await GetDbContext().JobOccurrences.AsNoTracking().SingleAsync(o => o.WorkflowRunId == response.Data.Id);
+        occurrence.JobName.Should().Be(job.JobNameInWorker);
+        occurrence.JobDisplayName.Should().Be(job.DisplayName);
+    }
+
     private async Task<Guid> TriggerAsync(Workflow workflow, JsonObject input)
     {
         var response = await _serviceProvider.GetRequiredService<MediatR.IMediator>().Send(new TriggerWorkflowCommand { WorkflowId = workflow.Id, Reason = "branch", Input = input });

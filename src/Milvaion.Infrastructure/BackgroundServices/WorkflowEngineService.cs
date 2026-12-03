@@ -64,8 +64,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     // need them are usually Completed, and these columns are derived from the row's own final status.
     private static readonly List<string> _stepOccurrenceRepairProps = [nameof(JobOccurrence.WorkflowStepId), nameof(JobOccurrence.StepStatus)];
     private static readonly List<string> _workflowRunUpdateProps = [nameof(WorkflowRun.Status), nameof(WorkflowRun.StartTime), nameof(WorkflowRun.EndTime), nameof(WorkflowRun.DurationMs), nameof(WorkflowRun.Error)];
-    private static readonly List<string> _stepOccurrenceUpdateProps = [nameof(JobOccurrence.StepStatus), nameof(JobOccurrence.StepRetryCount), nameof(JobOccurrence.StepScheduledAt), nameof(JobOccurrence.RetryAfter), nameof(JobOccurrence.StepRetryAfterCount), nameof(JobOccurrence.Exception), nameof(JobOccurrence.Result), nameof(JobOccurrence.Status), nameof(JobOccurrence.EndTime), nameof(JobOccurrence.DurationMs), nameof(JobOccurrence.JobName)];
-    private static readonly List<string> _stepOccurrenceDispatchProps = [nameof(JobOccurrence.Status), nameof(JobOccurrence.StepStatus), nameof(JobOccurrence.LastHeartbeat), nameof(JobOccurrence.EndTime), nameof(JobOccurrence.DurationMs), nameof(JobOccurrence.JobName), nameof(JobOccurrence.ZombieTimeoutMinutes), nameof(JobOccurrence.JobVersion), nameof(JobOccurrence.ExecutionTimeoutSeconds)];
+    private static readonly List<string> _stepOccurrenceUpdateProps = [nameof(JobOccurrence.StepStatus), nameof(JobOccurrence.StepRetryCount), nameof(JobOccurrence.StepScheduledAt), nameof(JobOccurrence.RetryAfter), nameof(JobOccurrence.StepRetryAfterCount), nameof(JobOccurrence.Exception), nameof(JobOccurrence.Result), nameof(JobOccurrence.Status), nameof(JobOccurrence.EndTime), nameof(JobOccurrence.DurationMs), nameof(JobOccurrence.JobName), nameof(JobOccurrence.JobDisplayName)];
+    private static readonly List<string> _stepOccurrenceDispatchProps = [nameof(JobOccurrence.Status), nameof(JobOccurrence.StepStatus), nameof(JobOccurrence.LastHeartbeat), nameof(JobOccurrence.EndTime), nameof(JobOccurrence.DurationMs), nameof(JobOccurrence.JobName), nameof(JobOccurrence.JobDisplayName), nameof(JobOccurrence.ZombieTimeoutMinutes), nameof(JobOccurrence.JobVersion), nameof(JobOccurrence.ExecutionTimeoutSeconds)];
     private static readonly List<string> _stepOccurrenceFailProps = [nameof(JobOccurrence.Status), nameof(JobOccurrence.StepStatus), nameof(JobOccurrence.Exception)];
 
     /// <inheritdoc/>
@@ -550,11 +550,15 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         var jobsById = jobIds.Count > 0 ? await dbContext.ScheduledJobs.AsNoTracking().Where(j => jobIds.Contains(j.Id)).ToDictionaryAsync(j => j.Id, cancellationToken) : [];
 
-        // Populate JobName for occurrences that were never dispatched (skipped, cancelled, delayed)
+        // Populate the names for occurrences that were never dispatched (skipped, cancelled, delayed) of runs created
+        // before occurrences were named when the run was created
         foreach (var occ in occurrencesToUpdate.Where(o => string.IsNullOrWhiteSpace(o.JobName) && o.WorkflowStepId.HasValue))
         {
             if (jobsById.TryGetValue(occ.JobId, out var nameJob))
+            {
                 occ.JobName = nameJob.JobNameInWorker;
+                occ.JobDisplayName ??= nameJob.DisplayName;
+            }
         }
 
         // Resolve job data for each dispatch; mark as failed if job not found
@@ -1271,6 +1275,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             occ.EndTime = null;
             occ.DurationMs = null;
             occ.JobName = job.JobNameInWorker;
+            occ.JobDisplayName = job.DisplayName;
             occ.ZombieTimeoutMinutes = job.ZombieTimeoutMinutes;
             occ.JobVersion = job.Version;
             occ.ExecutionTimeoutSeconds = stepDef.Policy?.TimeoutSeconds ?? job.ExecutionTimeoutSeconds;
@@ -1741,7 +1746,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         var jobIds = launches.Select(l => workflows.GetValueOrDefault(l.Target.WorkflowId) is { } w ? WorkflowVersioning.GetRunDefinition(w, l.Target.Version ?? w.Version) : null)
                              .SelectMany(d => d?.Steps ?? [])
                              .Where(s => s.JobId.HasValue).Select(s => s.JobId.Value).Distinct().ToList();
-        var jobs = (await dbContext.ScheduledJobs.AsNoTracking().Where(j => jobIds.Contains(j.Id)).Select(j => j.Id).ToListAsync(cancellationToken)).ToHashSet();
+        var jobs = await dbContext.ScheduledJobs.AsNoTracking().Where(j => jobIds.Contains(j.Id)).Select(j => new ScheduledJob { Id = j.Id, JobNameInWorker = j.JobNameInWorker, DisplayName = j.DisplayName }).ToDictionaryAsync(j => j.Id, cancellationToken);
         var created = ChildLaunches.None;
 
         foreach (var (run, stepId, (workflowId, version), inputJson, iteration) in launches)
@@ -1765,7 +1770,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
                 if (definition?.Steps is not { Count: > 0 })
                     error = $"The workflow '{workflow.Name}' has no steps.";
-                else if (definition.Steps.Find(s => s.NodeType == WorkflowNodeType.Task && (s.JobId is not Guid jobId || !jobs.Contains(jobId))) is { } missing)
+                else if (definition.Steps.Find(s => s.NodeType == WorkflowNodeType.Task && (s.JobId is not Guid jobId || !jobs.ContainsKey(jobId))) is { } missing)
                     error = $"Step '{missing.StepName}' of the workflow '{workflow.Name}' has no job.";
                 else if (WorkflowInputSchema.Validate(definition.InputSchema, input) is { Count: > 0 } inputErrors)
                     error = $"The input does not fit the workflow '{workflow.Name}'. {string.Join(' ', inputErrors)}";
@@ -1773,7 +1778,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 {
                     var reason = iteration == 0 ? $"Started by step '{step.StepName}' of run {run.Id}" : $"Item {iteration} of step '{step.StepName}' of run {run.Id}";
 
-                    child = WorkflowRunFactory.Create(workflow, definition, version ?? workflow.Version, reason, now);
+                    child = WorkflowRunFactory.Create(workflow, definition, version ?? workflow.Version, reason, now, jobs);
                     child.Input = inputJson;
                     child.ParentRunId = run.Id;
                     child.ParentStepId = stepId;

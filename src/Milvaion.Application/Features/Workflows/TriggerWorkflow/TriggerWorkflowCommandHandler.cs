@@ -16,7 +16,8 @@ namespace Milvaion.Application.Features.Workflows.TriggerWorkflow;
 [UserActivityTrack(UserActivity.TriggerWorkflow)]
 public record TriggerWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> WorkflowRepository,
                                              IMilvaionRepositoryBase<WorkflowRun> RunRepository,
-                                             IWorkflowEngineSignal EngineSignal = null) : IInterceptable, ICommandHandler<TriggerWorkflowCommand, TriggerWorkflowResponse>
+                                             IWorkflowEngineSignal EngineSignal = null,
+                                             IMilvaionRepositoryBase<ScheduledJob> JobRepository = null) : IInterceptable, ICommandHandler<TriggerWorkflowCommand, TriggerWorkflowResponse>
 {
     private readonly IMilvaionRepositoryBase<Workflow> _workflowRepository = WorkflowRepository;
     private readonly IMilvaionRepositoryBase<WorkflowRun> _runRepository = RunRepository;
@@ -57,7 +58,7 @@ public record TriggerWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wo
         if (scheduledAt == null && !request.FromSchedule && await _runRepository.CheckOverlapAsync(workflow, now, cancellationToken) is { } overlap)
             return Response<TriggerWorkflowResponse>.Error(default, overlap);
 
-        var workflowRun = WorkflowRunFactory.Create(workflow, workflow.Definition, workflow.Version, request.Reason ?? "Manual trigger", now);
+        var workflowRun = WorkflowRunFactory.Create(workflow, workflow.Definition, workflow.Version, request.Reason ?? "Manual trigger", now, await JobRepository.GetJobNamesAsync(workflow.Definition, cancellationToken));
 
         workflowRun.StepJobData = request.StepJobData;
         workflowRun.Input = request.Input?.ToJsonString();

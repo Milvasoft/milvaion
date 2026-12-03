@@ -151,9 +151,12 @@ public sealed class WorkflowAgentWork(IServiceScopeFactory scopeFactory) : IAgen
             return Refused($"The workflow '{workflow.Name}' has no steps.");
 
         var taskJobIds = definition.Steps.Where(s => s.NodeType == WorkflowNodeType.Task).Select(s => s.JobId ?? Guid.Empty).Distinct().ToList();
-        var jobCount = await dbContext.ScheduledJobs.IgnoreQueryFilters([MilvaionDbContext.ProjectFilterName]).CountAsync(j => taskJobIds.Contains(j.Id), cancellationToken);
+        var jobs = await dbContext.ScheduledJobs.IgnoreQueryFilters([MilvaionDbContext.ProjectFilterName]).AsNoTracking()
+                                  .Where(j => taskJobIds.Contains(j.Id))
+                                  .Select(j => new ScheduledJob { Id = j.Id, JobNameInWorker = j.JobNameInWorker, DisplayName = j.DisplayName })
+                                  .ToDictionaryAsync(j => j.Id, cancellationToken);
 
-        if (jobCount != taskJobIds.Count)
+        if (jobs.Count != taskJobIds.Count)
             return Refused($"A step of the workflow '{workflow.Name}' has no job.");
 
         JsonNode input;
@@ -179,7 +182,7 @@ public sealed class WorkflowAgentWork(IServiceScopeFactory scopeFactory) : IAgen
             return Refused($"Runs can be nested {WorkflowEngineService.MaxRunDepth} deep.");
 
         var now = DateTime.UtcNow;
-        var run = WorkflowRunFactory.Create(workflow, definition, workflow.Version, $"Started by the agent of step {request.Run.WorkflowStepId} of run {request.Run.WorkflowRunId}", now);
+        var run = WorkflowRunFactory.Create(workflow, definition, workflow.Version, $"Started by the agent of step {request.Run.WorkflowStepId} of run {request.Run.WorkflowRunId}", now, jobs);
 
         // The key is the id: a call started again finds the run.
         run.Id = request.Key;

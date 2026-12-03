@@ -107,7 +107,7 @@ public record RerunWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Work
         if (await RunRepository.CheckOverlapAsync(workflow, now, cancellationToken) is { } overlap)
             return Error(overlap);
 
-        var run = WorkflowRunFactory.Create(workflow, definition, version, string.IsNullOrWhiteSpace(request.Reason) ? $"Rerun of {original.Id}" : request.Reason, now);
+        var run = WorkflowRunFactory.Create(workflow, definition, version, string.IsNullOrWhiteSpace(request.Reason) ? $"Rerun of {original.Id}" : request.Reason, now, await JobRepository.GetJobNamesAsync(definition, cancellationToken));
 
         run.RerunOfRunId = original.Id;
         run.Input = original.Input;

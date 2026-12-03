@@ -14,7 +14,7 @@ import {
   TableFooter,
 } from './TableParts'
 import { formatDurationMs } from '../utils/dateUtils'
-import { statusOf, occurrenceDurationMs, OCCURRENCE_STATUS_FILTERS } from '../utils/occurrenceStatus'
+import { occurrenceStatusOf, occurrenceDurationMs, OCCURRENCE_STATUS_FILTERS } from '../utils/occurrenceStatus'
 
  
 
@@ -129,7 +129,7 @@ function OccurrenceTable({
             )}
 
             {occurrences.map(occurrence => {
-              const status = statusOf(occurrence.status)
+              const status = occurrenceStatusOf(occurrence)
               const ms = occurrenceDurationMs(occurrence, now)
 
               return (

@@ -9,7 +9,9 @@ public static class WorkflowRunFactory
     /// A pending run with one pending occurrence per Task step. Nodes that run no job have no occurrence. The run and its
     /// occurrences copy the workflow's project, so a cron trigger from the engine lands there too.
     /// </summary>
-    public static WorkflowRun Create(Workflow workflow, WorkflowDefinition definition, int version, string reason, DateTime now)
+    /// <param name="jobs">The jobs of the Task steps, by id: the occurrences carry their name and display name from the
+    /// start, so lists show them while they wait.</param>
+    public static WorkflowRun Create(Workflow workflow, WorkflowDefinition definition, int version, string reason, DateTime now, IReadOnlyDictionary<Guid, ScheduledJob> jobs = null)
     {
         var run = new WorkflowRun
         {
@@ -34,6 +36,8 @@ public static class WorkflowRunFactory
                 WorkflowRunId = run.Id,
                 WorkflowStepId = step.Id,
                 JobId = step.JobId!.Value,
+                JobName = jobs?.GetValueOrDefault(step.JobId.Value)?.JobNameInWorker,
+                JobDisplayName = jobs?.GetValueOrDefault(step.JobId.Value)?.DisplayName,
                 CorrelationId = run.CorrelationId,
                 StepStatus = WorkflowStepStatus.Pending,
                 Status = JobOccurrenceStatus.Queued,
@@ -42,6 +46,20 @@ public static class WorkflowRunFactory
         }
 
         return run;
+    }
+
+    /// <summary>
+    /// The names of the jobs of the Task steps of a definition, for <see cref="Create"/>.
+    /// </summary>
+    public static async Task<Dictionary<Guid, ScheduledJob>> GetJobNamesAsync(this IMilvaionRepositoryBase<ScheduledJob> repository, WorkflowDefinition definition, CancellationToken cancellationToken)
+    {
+        var ids = (definition?.Steps ?? []).Where(s => s.NodeType == WorkflowNodeType.Task && s.JobId.HasValue).Select(s => s.JobId.Value).Distinct().ToList();
+
+        if (repository == null || ids.Count == 0)
+            return [];
+
+        return (await repository.GetAllAsync(j => ids.Contains(j.Id), projection: j => new ScheduledJob { Id = j.Id, JobNameInWorker = j.JobNameInWorker, DisplayName = j.DisplayName }, cancellationToken: cancellationToken))
+               .ToDictionary(j => j.Id);
     }
 
     /// <summary>

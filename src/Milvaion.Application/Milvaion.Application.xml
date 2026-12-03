@@ -5593,6 +5593,17 @@
             Current status of this execution.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.ScheduledJobDtos.JobOccurrenceListDto.WorkflowRunId">
+            <summary>
+            The run of the workflow whose step this is; null for an occurrence of the job alone.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.ScheduledJobDtos.JobOccurrenceListDto.StepStatus">
+            <summary>
+            Where the step stands in its run: a step that waits for the steps before it is still <c>Queued</c> as an
+            occurrence, but <c>Pending</c> or <c>Delayed</c> here. Null for an occurrence of the job alone.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.ScheduledJobDtos.JobOccurrenceListDto.StartTime">
             <summary>
             Timestamp when job execution started (UTC).
@@ -15830,7 +15841,7 @@
             The WorkflowEngine background service picks up Pending runs and dispatches root steps.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal)">
+        <member name="M:Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob})">
             <summary>
             Handles workflow triggering. Creates a WorkflowRun with step runs for all steps.
             The WorkflowEngine background service picks up Pending runs and dispatches root steps.
@@ -16087,10 +16098,17 @@
             Makes runs.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunFactory.Create(Milvasoft.Milvaion.Sdk.Domain.Workflow,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Int32,System.String,System.DateTime)">
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunFactory.Create(Milvasoft.Milvaion.Sdk.Domain.Workflow,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Int32,System.String,System.DateTime,System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.ScheduledJob})">
             <summary>
             A pending run with one pending occurrence per Task step. Nodes that run no job have no occurrence. The run and its
             occurrences copy the workflow's project, so a cron trigger from the engine lands there too.
+            </summary>
+            <param name="jobs">The jobs of the Task steps, by id: the occurrences carry their name and display name from the
+            start, so lists show them while they wait.</param>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunFactory.GetJobNamesAsync(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Threading.CancellationToken)">
+            <summary>
+            The names of the jobs of the Task steps of a definition, for <see cref="M:Milvaion.Application.Features.Workflows.WorkflowRunFactory.Create(Milvasoft.Milvaion.Sdk.Domain.Workflow,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,System.Int32,System.String,System.DateTime,System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.ScheduledJob})"/>.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.WorkflowRunFactory.CheckOverlapAsync(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvasoft.Milvaion.Sdk.Domain.Workflow,System.DateTime,System.Threading.CancellationToken)">

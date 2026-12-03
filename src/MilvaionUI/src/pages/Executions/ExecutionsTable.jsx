@@ -14,7 +14,7 @@ import {
   TableFooter,
 } from '../../components/TableParts'
 import { formatDurationMs } from '../../utils/dateUtils'
-import { statusOf, occurrenceDurationMs, OCCURRENCE_STATUS_FILTERS } from '../../utils/occurrenceStatus'
+import { occurrenceStatusOf, occurrenceDurationMs, OCCURRENCE_STATUS_FILTERS } from '../../utils/occurrenceStatus'
 
  
 
@@ -134,7 +134,7 @@ function ExecutionsTable({
             )}
 
             {occurrences.map(occurrence => {
-              const status = statusOf(occurrence.status)
+              const status = occurrenceStatusOf(occurrence)
               const ms = occurrenceDurationMs(occurrence, now)
               const name = occurrence.jobDisplayName || occurrence.jobName || 'Unknown job'
               // Second line: the technical job name (when it differs from the title shown above)

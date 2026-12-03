@@ -48,6 +48,17 @@ public class JobOccurrenceListDto : MilvaionBaseDto<Guid>
     public JobOccurrenceStatus Status { get; set; }
 
     /// <summary>
+    /// The run of the workflow whose step this is; null for an occurrence of the job alone.
+    /// </summary>
+    public Guid? WorkflowRunId { get; set; }
+
+    /// <summary>
+    /// Where the step stands in its run: a step that waits for the steps before it is still <c>Queued</c> as an
+    /// occurrence, but <c>Pending</c> or <c>Delayed</c> here. Null for an occurrence of the job alone.
+    /// </summary>
+    public WorkflowStepStatus? StepStatus { get; set; }
+
+    /// <summary>
     /// Timestamp when job execution started (UTC).
     /// </summary>
     public DateTime? StartTime { get; set; }
@@ -82,6 +93,8 @@ public class JobOccurrenceListDto : MilvaionBaseDto<Guid>
         CorrelationId = r.CorrelationId,
         WorkerId = r.WorkerId,
         Status = r.Status,
+        WorkflowRunId = r.WorkflowRunId,
+        StepStatus = r.StepStatus,
         StartTime = r.StartTime,
         EndTime = r.EndTime,
         DurationMs = r.DurationMs,
