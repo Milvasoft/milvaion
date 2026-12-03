@@ -29,6 +29,8 @@ A confirmation is checked on the server. It works only for the user it was shown
 
 Read the arguments before you confirm. Job data, results and logs are written by programs and other people, and may contain text that tries to make the assistant do something. The assistant is told not to follow such text, but the protection is the confirmation, not the model.
 
+A call whose arguments contain a `{{secret:…}}` reference is refused without being offered. The reference would be filled in with the secret where the job runs, and the model would have chosen where that is. Write such job data yourself.
+
 ## Drafting Jobs and Workflows
 
 Describe what you need ("Create a job that calls this URL every Monday at nine, Istanbul time"). The assistant looks up what exists and drafts the job or workflow. A draft that creates or changes one is shown as a diff against what is stored now, field by field; a step setting the draft leaves out shows as removed. It is saved only by the same confirmation, and by the same validation as in the editors: a draft that does not pass is rejected and nothing is saved.
