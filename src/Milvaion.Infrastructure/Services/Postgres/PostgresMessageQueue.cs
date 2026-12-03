@@ -42,6 +42,12 @@ public class PostgresMessageQueue(NpgsqlDataSource dataSource, IOptions<Postgres
     // Heartbeat row of a running consumer; its value is the queue name.
     private const string _consumerPrefix = "transport:consumer:";
 
+    // Row of an instance whose lease of an occurrence another instance took over: "transport:fenced:{occurrence}:{instance}".
+    private const string _fencedPrefix = "transport:fenced:";
+
+    // How long a fenced instance stays fenced. Long enough for status updates that a worker kept through an outage.
+    private static readonly TimeSpan _fencedFor = TimeSpan.FromDays(7);
+
     private readonly PostgresTransportOptions _options = options.Value;
     private readonly PostgresKeyValueStore _entries = new(dataSource);
 
@@ -113,24 +119,38 @@ public class PostgresMessageQueue(NpgsqlDataSource dataSource, IOptions<Postgres
     /// <param name="limit">Most messages to lease.</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <param name="excludedJobTypes">Values of the <c>JobType</c> header to leave in the queue.</param>
-    public async Task<List<PostgresMessage>> ClaimAsync(string queue, int limit, CancellationToken cancellationToken, IReadOnlyCollection<string> excludedJobTypes = null)
+    /// <param name="holder">
+    /// Worker instance that takes the leases, or null. When a message whose lease expired unsettled under another holder is
+    /// taken, that holder is fenced for the message's occurrence: see <see cref="GetFencedAsync"/>.
+    /// </param>
+    public async Task<List<PostgresMessage>> ClaimAsync(string queue, int limit, CancellationToken cancellationToken, IReadOnlyCollection<string> excludedJobTypes = null, string holder = null)
     {
         var leaseId = Guid.CreateVersion7();
 
-        var claimed = await dataSource.QueryAsync("""
+        // "LeaseId" is still set on a visible message only when its lease expired without a settle: its holder may still run it.
+        var claimed = await dataSource.QueryAsync($"""
             WITH next AS (
-                SELECT "Id" FROM "TransportMessages"
+                SELECT "Id", "LeaseId" AS "PreviousLease", "LeasedBy" AS "PreviousHolder" FROM "TransportMessages"
                 WHERE "Queue" = @queue AND "VisibleAt" <= clock_timestamp() AND "DeliveryCount" < @max
                   AND COALESCE("Headers" ->> 'JobType', '') <> ALL(@excluded)
                 ORDER BY "Priority" DESC, "Id" LIMIT @limit
-                FOR UPDATE SKIP LOCKED)
-            UPDATE "TransportMessages" m SET "LeaseId" = @lease, "VisibleAt" = clock_timestamp() + @duration, "DeliveryCount" = m."DeliveryCount" + 1
-            FROM next WHERE m."Id" = next."Id"
-            RETURNING m."Id", m."Body", m."Headers"::text, m."MessageId", m."CorrelationId", m."DeliveryCount", m."Priority"
+                FOR UPDATE SKIP LOCKED),
+            claimed AS (
+                UPDATE "TransportMessages" m SET "LeaseId" = @lease, "LeasedBy" = @holder::text, "VisibleAt" = clock_timestamp() + @duration, "DeliveryCount" = m."DeliveryCount" + 1
+                FROM next WHERE m."Id" = next."Id"
+                RETURNING m."Id", m."Body", m."Headers", m."MessageId", m."CorrelationId", m."DeliveryCount", m."Priority", next."PreviousLease", next."PreviousHolder"),
+            fenced AS (
+                INSERT INTO "CoordinationEntries" ("Key", "Value", "ExpiresAt")
+                SELECT DISTINCT '{_fencedPrefix}' || lower(c."CorrelationId") || ':' || c."PreviousHolder", c."PreviousHolder", clock_timestamp() + @fencedFor
+                FROM claimed c
+                WHERE @holder::text IS NOT NULL AND c."PreviousLease" IS NOT NULL AND c."PreviousHolder" IS NOT NULL AND c."PreviousHolder" <> @holder::text
+                  AND c."CorrelationId" IS NOT NULL
+                ON CONFLICT ("Key") DO UPDATE SET "ExpiresAt" = EXCLUDED."ExpiresAt")
+            SELECT "Id", "Body", "Headers"::text, "MessageId", "CorrelationId", "DeliveryCount", "Priority" FROM claimed
             """, r => (Priority: r.GetInt16(6), Message: new PostgresMessage(r.GetInt64(0), leaseId, queue, r.GetFieldValue<byte[]>(1), ReadHeaders(r.GetString(2)),
                                                                              r.IsDBNull(3) ? null : r.GetString(3), r.IsDBNull(4) ? null : r.GetString(4), r.GetInt32(5))),
             cancellationToken, ("queue", queue), ("max", _options.MaxDeliveries), ("limit", limit), ("lease", leaseId), ("duration", Lease),
-            ("excluded", excludedJobTypes?.ToArray() ?? []));
+            ("excluded", excludedJobTypes?.ToArray() ?? []), ("holder", string.IsNullOrWhiteSpace(holder) ? null : holder), ("fencedFor", _fencedFor));
 
         // UPDATE ... RETURNING does not keep the order.
         return [.. claimed.OrderByDescending(c => c.Priority).ThenBy(c => c.Message.Id).Select(c => c.Message)];
@@ -208,6 +228,45 @@ public class PostgresMessageQueue(NpgsqlDataSource dataSource, IOptions<Postgres
             """, cancellationToken, ("ids", leases.Select(l => l.Id).ToArray()), ("leases", leases.Select(l => l.LeaseId).ToArray()), ("queue", queue), ("duration", Lease));
 
     /// <summary>
+    /// Extends leases of one queue and returns those still held.
+    /// </summary>
+    public Task<List<(long Id, Guid LeaseId)>> RenewHeldAsync((long Id, Guid LeaseId)[] leases, string queue, CancellationToken cancellationToken)
+        => dataSource.QueryAsync("""
+            UPDATE "TransportMessages" m SET "VisibleAt" = clock_timestamp() + @duration
+            FROM unnest(@ids, @leases) AS held(id, lease) WHERE m."Id" = held.id AND m."LeaseId" = held.lease AND m."Queue" = @queue
+            RETURNING m."Id", m."LeaseId"
+            """, r => (r.GetInt64(0), r.GetGuid(1)), cancellationToken, ("ids", leases.Select(l => l.Id).ToArray()), ("leases", leases.Select(l => l.LeaseId).ToArray()),
+            ("queue", queue), ("duration", Lease));
+
+    /// <summary>
+    /// Occurrences of a queue for which the given instances may no longer report: the job message is leased by another
+    /// instance, or another instance took the message over after the instance's lease expired unsettled.
+    /// </summary>
+    /// <param name="queue">Job queue of the worker.</param>
+    /// <param name="reports">Occurrence id and reporting instance id pairs.</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>The fenced pairs, occurrence ids lower case.</returns>
+    public async Task<HashSet<(string OccurrenceId, string InstanceId)>> GetFencedAsync(string queue, IReadOnlyCollection<(Guid OccurrenceId, string InstanceId)> reports, CancellationToken cancellationToken)
+    {
+        if (reports.Count == 0)
+            return [];
+
+        var fenced = await dataSource.QueryAsync($"""
+            SELECT r.occurrence, r.instance FROM unnest(@occurrences, @instances) AS r(occurrence, instance)
+            LEFT JOIN LATERAL (
+                SELECT m."LeasedBy" FROM "TransportMessages" m
+                WHERE m."Queue" = @queue AND lower(m."CorrelationId") = r.occurrence AND m."LeaseId" IS NOT NULL AND m."LeasedBy" IS NOT NULL
+                LIMIT 1) held ON true
+            WHERE CASE WHEN held."LeasedBy" IS NOT NULL THEN held."LeasedBy" <> r.instance
+                       ELSE EXISTS (SELECT 1 FROM "CoordinationEntries" e
+                                    WHERE e."Key" = '{_fencedPrefix}' || r.occurrence || ':' || r.instance AND e."ExpiresAt" > clock_timestamp()) END
+            """, r => (r.GetString(0), r.GetString(1)), cancellationToken, ("queue", queue),
+            ("occurrences", reports.Select(r => r.OccurrenceId.ToString()).ToArray()), ("instances", reports.Select(r => r.InstanceId).ToArray()));
+
+        return [.. fenced];
+    }
+
+    /// <summary>
     /// Dead-letters messages whose consumers kept disappearing, and deletes old entries of the <c>.dead</c> queues.
     /// </summary>
     /// <returns>Number of messages dead-lettered.</returns>
@@ -226,6 +285,7 @@ public class PostgresMessageQueue(NpgsqlDataSource dataSource, IOptions<Postgres
 
         // Records of crashed consumers. The coordination cleanup only runs when PostgreSQL is the coordination store.
         await dataSource.ExecuteAsync("""DELETE FROM "CoordinationEntries" WHERE starts_with("Key", @prefix) AND "ExpiresAt" <= clock_timestamp()""", cancellationToken, ("prefix", _consumerPrefix));
+        await dataSource.ExecuteAsync("""DELETE FROM "CoordinationEntries" WHERE starts_with("Key", @prefix) AND "ExpiresAt" <= clock_timestamp()""", cancellationToken, ("prefix", _fencedPrefix));
 
         return deadLettered;
     }

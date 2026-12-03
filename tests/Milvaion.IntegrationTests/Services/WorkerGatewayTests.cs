@@ -111,6 +111,20 @@ public class WorkerGatewayTests(PostgresWebApplicationFactory factory, ITestOutp
     private Task<GatewayLeaseResponse> LeaseAsync(GatewayCaller caller, int waitSeconds = 0, params string[] excluded)
         => Gateway.LeaseAsync(caller, new GatewayLeaseRequest { WorkerId = _workerId, MaxJobs = 10, WaitSeconds = waitSeconds, ExcludedJobTypes = [.. excluded] }, CancellationToken.None);
 
+    private Task<GatewayLeaseResponse> LeaseAsInstanceAsync(GatewayCaller caller, string instanceId, int waitSeconds = 0)
+        => Gateway.LeaseAsync(caller, new GatewayLeaseRequest { WorkerId = _workerId, InstanceId = instanceId, MaxJobs = 10, WaitSeconds = waitSeconds }, CancellationToken.None);
+
+    private Task<int> ReportAsync(GatewayCaller caller, JobOccurrence occurrence, string instanceId, JobOccurrenceStatus status = JobOccurrenceStatus.Running)
+        => Gateway.StatusesAsync(caller, _workerId, [new JobStatusUpdateMessage
+        {
+            OccurrenceId = occurrence.Id,
+            JobId = occurrence.JobId,
+            WorkerId = _workerId,
+            InstanceId = instanceId,
+            Status = status,
+            MessageTimestamp = DateTime.UtcNow
+        }], CancellationToken.None);
+
     private Task<bool> SettleAsync(GatewayCaller caller, GatewayLease job, GatewaySettlement settlement, int retryCount = 0, int delaySeconds = 0, string exception = null)
         => Gateway.SettleAsync(caller, new GatewaySettleRequest
         {
@@ -270,8 +284,8 @@ public class WorkerGatewayTests(PostgresWebApplicationFactory factory, ITestOutp
 
         // The lease of another project's job is worthless, even with both ids known.
         (await SettleAsync(_beta, job, GatewaySettlement.Ack)).Should().BeFalse();
-        (await Gateway.RenewAsync(_beta, new GatewayRenewRequest { WorkerId = _workerId, Leases = [job] }, CancellationToken.None)).Should().Be(0);
-        (await Gateway.RenewAsync(_alpha, new GatewayRenewRequest { WorkerId = _workerId, Leases = [job] }, CancellationToken.None)).Should().Be(1);
+        (await Gateway.RenewAsync(_beta, new GatewayRenewRequest { WorkerId = _workerId, Leases = [job] }, CancellationToken.None)).Renewed.Should().Be(0);
+        (await Gateway.RenewAsync(_alpha, new GatewayRenewRequest { WorkerId = _workerId, Leases = [job] }, CancellationToken.None)).Renewed.Should().Be(1);
         (await SettleAsync(_alpha, job, GatewaySettlement.Ack)).Should().BeTrue();
         (await SettleAsync(_alpha, job, GatewaySettlement.Ack)).Should().BeFalse();
     }
@@ -310,6 +324,63 @@ public class WorkerGatewayTests(PostgresWebApplicationFactory factory, ITestOutp
         second.Id.Should().Be(first.Id);
         second.Redelivered.Should().BeTrue();
         (await SettleAsync(_alpha, first, GatewaySettlement.Ack)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task LeaseTakenOverByAnotherInstance_FencesTheFirstInstance()
+    {
+        await Gateway.RegisterAsync(_alpha, Registration(), CancellationToken.None);
+
+        var occurrence = await SeedOccurrenceAsync(1);
+
+        await EnqueueAsync(_alpha, occurrence);
+
+        var first = (await LeaseAsInstanceAsync(_alpha, "gw-worker-1")).Jobs.Single();
+
+        (await ReportAsync(_alpha, occurrence, "gw-worker-1")).Should().Be(1);
+
+        // The first instance is cut off: its lease (3 seconds on this host) expires and another instance takes the job.
+        var second = (await LeaseAsInstanceAsync(_alpha, "gw-worker-2", waitSeconds: 10)).Jobs.Single();
+
+        second.Id.Should().Be(first.Id);
+
+        // Back, the first instance learns from its renewal that it lost the lease, and nothing it reports counts any more.
+        var renewal = await Gateway.RenewAsync(_alpha, new GatewayRenewRequest { WorkerId = _workerId, Leases = [first] }, CancellationToken.None);
+
+        renewal.Renewed.Should().Be(0);
+        renewal.Lost.Should().Equal(first.Id);
+        (await Gateway.RenewAsync(_alpha, new GatewayRenewRequest { WorkerId = _workerId, Leases = [second] }, CancellationToken.None)).Lost.Should().BeEmpty();
+
+        (await ReportAsync(_alpha, occurrence, "gw-worker-1", JobOccurrenceStatus.Completed)).Should().Be(0);
+        (await ReportAsync(_alpha, occurrence, "gw-worker-2")).Should().Be(1);
+        (await SettleAsync(_alpha, first, GatewaySettlement.Ack)).Should().BeFalse();
+
+        (await ReportAsync(_alpha, occurrence, "gw-worker-2", JobOccurrenceStatus.Completed)).Should().Be(1);
+        (await SettleAsync(_alpha, second, GatewaySettlement.Ack)).Should().BeTrue();
+
+        // Still refused once the job is gone: a worker may keep its updates through a long outage.
+        (await ReportAsync(_alpha, occurrence, "gw-worker-1", JobOccurrenceStatus.Failed)).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task LeaseTakenOverByTheSameInstance_IsNotFenced()
+    {
+        await Gateway.RegisterAsync(_alpha, Registration(), CancellationToken.None);
+
+        var occurrence = await SeedOccurrenceAsync(1);
+
+        await EnqueueAsync(_alpha, occurrence);
+
+        var first = (await LeaseAsInstanceAsync(_alpha, "gw-worker-1")).Jobs.Single();
+        var again = (await LeaseAsInstanceAsync(_alpha, "gw-worker-1", waitSeconds: 10)).Jobs.Single();
+
+        again.Id.Should().Be(first.Id);
+
+        (await ReportAsync(_alpha, occurrence, "gw-worker-1", JobOccurrenceStatus.Completed)).Should().Be(1);
+
+        // Workers that send no instance id are not fenced either.
+        (await ReportAsync(_alpha, occurrence, null, JobOccurrenceStatus.Completed)).Should().Be(1);
+        (await SettleAsync(_alpha, again, GatewaySettlement.Ack)).Should().BeTrue();
     }
 
     [Fact]

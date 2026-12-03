@@ -140,13 +140,16 @@ public sealed partial class WorkerGatewayService(NpgsqlDataSource dataSource,
         => PublishAsync(WorkerConstant.Queues.WorkerHeartbeat, heartbeat, cancellationToken);
 
     /// <summary>
-    /// Passes a status update on if its occurrence is the worker's.
+    /// Passes a status update on if its occurrence is the worker's and its instance has not lost the job's lease to another instance.
     /// </summary>
     public async Task<int> StatusAsync(GatewayCaller caller, JobStatusUpdateMessage message, CancellationToken cancellationToken)
     {
         var allowed = await GetAllowedOccurrencesAsync(caller, message.WorkerId, [message.OccurrenceId], cancellationToken);
 
         if (!allowed.TryGetValue(message.OccurrenceId, out var occurrence))
+            return 0;
+
+        if ((await GetFencedAsync(caller, message.WorkerId, [message], cancellationToken)).Count > 0)
             return 0;
 
         // Counters and the running flag go by job id, so it has to be the occurrence's own.
@@ -158,16 +161,18 @@ public sealed partial class WorkerGatewayService(NpgsqlDataSource dataSource,
     }
 
     /// <summary>
-    /// Passes the status updates on whose occurrences are the worker's, in one write.
+    /// Passes the status updates on whose occurrences are the worker's, in one write. Updates of an instance that lost the
+    /// job's lease to another instance are left out.
     /// </summary>
     public async Task<int> StatusesAsync(GatewayCaller caller, string workerId, List<JobStatusUpdateMessage> messages, CancellationToken cancellationToken)
     {
         var allowed = await GetAllowedOccurrencesAsync(caller, workerId, [.. messages.Select(m => m.OccurrenceId).Distinct()], cancellationToken);
+        var fenced = await GetFencedAsync(caller, workerId, [.. messages.Where(m => allowed.ContainsKey(m.OccurrenceId))], cancellationToken);
         var accepted = new List<byte[]>();
 
         foreach (var message in messages)
         {
-            if (!allowed.TryGetValue(message.OccurrenceId, out var occurrence))
+            if (!allowed.TryGetValue(message.OccurrenceId, out var occurrence) || IsFenced(fenced, message))
                 continue;
 
             // Counters and the running flag go by job id, so it has to be the occurrence's own.
@@ -219,7 +224,7 @@ public sealed partial class WorkerGatewayService(NpgsqlDataSource dataSource,
         while (true)
         {
             // Not cancelled: a claim that commits while its caller gives up would stay leased until the lease expires.
-            var messages = await queue.ClaimAsync(jobQueue, Math.Clamp(request.MaxJobs, 1, _maxJobs), CancellationToken.None, request.ExcludedJobTypes);
+            var messages = await queue.ClaimAsync(jobQueue, Math.Clamp(request.MaxJobs, 1, _maxJobs), CancellationToken.None, request.ExcludedJobTypes, request.InstanceId);
 
             if (messages.Count > 0)
             {
@@ -258,10 +263,14 @@ public sealed partial class WorkerGatewayService(NpgsqlDataSource dataSource,
     }
 
     /// <summary>
-    /// Renews leases of the worker's queue.
+    /// Renews leases of the worker's queue, and names those that are not held any more, so their runs can be stopped.
     /// </summary>
-    public Task<int> RenewAsync(GatewayCaller caller, GatewayRenewRequest request, CancellationToken cancellationToken)
-        => queue.RenewAsync([.. request.Leases.Select(l => (l.Id, l.LeaseId))], PostgresMessageQueue.JobQueue(caller.ProjectId, request.WorkerId), cancellationToken);
+    public async Task<GatewayRenewResponse> RenewAsync(GatewayCaller caller, GatewayRenewRequest request, CancellationToken cancellationToken)
+    {
+        var renewed = (await queue.RenewHeldAsync([.. request.Leases.Select(l => (l.Id, l.LeaseId))], PostgresMessageQueue.JobQueue(caller.ProjectId, request.WorkerId), cancellationToken)).ToHashSet();
+
+        return new GatewayRenewResponse { Renewed = renewed.Count, Lost = [.. request.Leases.Where(l => !renewed.Contains((l.Id, l.LeaseId))).Select(l => l.Id).Distinct()] };
+    }
 
     /// <summary>
     /// Settles a leased job.
@@ -409,6 +418,28 @@ public sealed partial class WorkerGatewayService(NpgsqlDataSource dataSource,
                                       || string.Equals(KafkaTopicNames.ResolveWorkerId(o.JobWorkerId, o.RoutingPattern), workerId, StringComparison.OrdinalIgnoreCase))
                           .ToDictionary(o => o.Id);
     }
+
+    /// <summary>
+    /// Fencing: status updates of an instance whose lease of the job another instance holds now, or took over after it expired.
+    /// Updates without an instance id come from workers that do not send one with their leases either, and are not fenced.
+    /// </summary>
+    private async Task<HashSet<(string OccurrenceId, string InstanceId)>> GetFencedAsync(GatewayCaller caller, string workerId, List<JobStatusUpdateMessage> messages, CancellationToken cancellationToken)
+    {
+        var reports = messages.Where(m => !string.IsNullOrEmpty(m.InstanceId)).Select(m => (m.OccurrenceId, m.InstanceId)).Distinct().ToList();
+
+        if (reports.Count == 0 || string.IsNullOrEmpty(workerId))
+            return [];
+
+        var fenced = await queue.GetFencedAsync(PostgresMessageQueue.JobQueue(caller.ProjectId, workerId), reports, cancellationToken);
+
+        foreach (var (occurrenceId, instanceId) in fenced)
+            _logger.Warning("Refused status updates of worker instance {InstanceId} for occurrence {OccurrenceId}: another instance holds or took over the job's lease", instanceId, occurrenceId);
+
+        return fenced;
+    }
+
+    private static bool IsFenced(HashSet<(string OccurrenceId, string InstanceId)> fenced, JobStatusUpdateMessage message)
+        => fenced.Count > 0 && !string.IsNullOrEmpty(message.InstanceId) && fenced.Contains((message.OccurrenceId.ToString(), message.InstanceId));
 
     private async Task PublishAsync<T>(string queueName, T message, CancellationToken cancellationToken)
     {

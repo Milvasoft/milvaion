@@ -102,7 +102,7 @@ public class WorkerGatewayController(IServiceProvider serviceProvider) : Control
             return Error(StatusCodes.Status400BadRequest, $"Between 0 and {_maxIds} leases are allowed.");
 
         return await RefuseAsync(request.WorkerId, cancellationToken)
-               ?? Json(new GatewayRenewResponse { Renewed = await _gateway.RenewAsync(_caller, request, cancellationToken) });
+               ?? Json(await _gateway.RenewAsync(_caller, request, cancellationToken));
     }
 
     /// <summary>
