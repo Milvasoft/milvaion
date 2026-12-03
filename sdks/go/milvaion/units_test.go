@@ -147,6 +147,85 @@ func TestLogBufferKeepsOrderAfterFailedSend(t *testing.T) {
 	}
 }
 
+// A flushes and its send is held; B and C buffer a log each and flush. When A's send ends, one of them sends both logs; D buffers a log meanwhile. When that send ends, the other flush must return without sending D's log: its own went out already.
+func TestLogBufferFlushReturnsWhenAnotherFlushSentItsLogs(t *testing.T) {
+	started := make(chan []string, 10)
+	release := make(chan struct{}, 10)
+
+	b := newLogBuffer(func(_ context.Context, batch workerLogBatchMessage) error {
+		var messages []string
+
+		for _, l := range batch.Logs {
+			messages = append(messages, l.Log.Message)
+		}
+
+		started <- messages
+		<-release
+
+		return nil
+	}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	b.batchSize, b.flushInterval = 1000, time.Hour
+	defer b.close()
+
+	flush := func() chan error {
+		done := make(chan error, 1)
+		go func() { done <- b.flush(context.Background()) }()
+		return done
+	}
+	expect := func(want string) {
+		select {
+		case got := <-started:
+			if strings.Join(got, ",") != want {
+				t.Fatalf("sent %v, want %s", got, want)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("nothing sent, want %s", want)
+		}
+	}
+
+	b.add("o", "i", occurrenceLog{Message: "a"})
+	a := flush()
+	expect("a")
+
+	b.add("o", "i", occurrenceLog{Message: "b"})
+	b.add("o", "i", occurrenceLog{Message: "c"})
+	bc := []chan error{flush(), flush()}
+	time.Sleep(100 * time.Millisecond)
+
+	release <- struct{}{}
+
+	select {
+	case <-a:
+	case got := <-started:
+		t.Fatalf("the first flush went on to send %v of other callers", got)
+	case <-time.After(5 * time.Second):
+		t.Fatal("the first flush did not return")
+	}
+
+	expect("b,c")
+
+	b.add("o", "i", occurrenceLog{Message: "d"})
+	release <- struct{}{}
+
+	for _, done := range bc {
+		select {
+		case <-done:
+		case got := <-started:
+			t.Fatalf("a flush whose logs were sent sent %v as well", got)
+		case <-time.After(5 * time.Second):
+			t.Fatal("a flush did not return")
+		}
+	}
+
+	release <- struct{}{}
+
+	if err := <-flush(); err != nil {
+		t.Fatal(err)
+	}
+
+	expect("d")
+}
+
 func TestLogBufferDropsOldestBeyondLimit(t *testing.T) {
 	var sent []string
 

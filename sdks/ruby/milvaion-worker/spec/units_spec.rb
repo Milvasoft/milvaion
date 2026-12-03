@@ -103,6 +103,54 @@ RSpec.describe "Milvaion units" do
       expect(buffer.pending).to eq(0)
     end
 
+    # A flushes and its send is held; B and C buffer a log each and flush. When A's send ends, one of them sends both logs;
+    # D buffers a log meanwhile. When that send ends, the other flush must return without sending D's log: its own went out.
+    it "lets a flush whose logs another flush sent return without a send of its own" do
+      started = Queue.new
+      release = Queue.new
+      buffer = described_class.new(lambda { |batch|
+        started << batch["logs"].map { |entry| entry["log"]["message"] }
+        release.pop
+      }, test_logger, batch_size: 1000, flush_interval: 3600)
+      take = lambda do
+        deadline = Time.now + 5
+
+        loop do
+          return started.pop(true)
+        rescue ThreadError
+          raise "nothing was sent" if Time.now > deadline
+
+          sleep 0.01
+        end
+      end
+
+      buffer.add(OCCURRENCE_ID, "i", { "message" => "a" })
+      a = Thread.new { buffer.flush }
+      expect(take.call).to eq(%w[a])
+
+      buffer.add(OCCURRENCE_ID, "i", { "message" => "b" })
+      buffer.add(OCCURRENCE_ID, "i", { "message" => "c" })
+      b = Thread.new { buffer.flush }
+      c = Thread.new { buffer.flush }
+      sleep 0.1
+
+      release << true
+      expect(a.join(5)).not_to be_nil, "the first flush returned"
+      expect(take.call).to eq(%w[b c])
+
+      buffer.add(OCCURRENCE_ID, "i", { "message" => "d" })
+      release << true
+      expect(b.join(5)).not_to be_nil
+      expect(c.join(5)).not_to be_nil
+      expect(started).to be_empty, "a flush whose logs were sent sent more as well"
+
+      release << true
+      buffer.flush
+      expect(take.call).to eq(%w[d])
+    ensure
+      5.times { release << true }
+    end
+
     it "drops the oldest entries beyond the limit" do
       sent = []
       buffer = described_class.new(->(batch) { sent.concat(batch["logs"].map { |entry| entry["log"]["message"] }) }, test_logger, max_buffered: 2)

@@ -60,8 +60,9 @@ function FieldRow({ field, taken, onChange }) {
  *
  * @param {string} text The schema as JSON text; empty for none.
  * @param {(text: string, mergeKey?: string) => void} onChange `mergeKey` is given while typing.
+ * @param {string} title Heading; the editor also edits other schemas, such as an approval's form.
  */
-function InputSchemaEditor({ text, onChange }) {
+function InputSchemaEditor({ text, onChange, title = 'Input Schema', hint = 'JSON Schema of the input a run starts with. Expressions read it as input.', emptyNote = 'A run can start with any input.' }) {
   const [mode, setMode] = useLocalStorageState('milvaion.workflowBuilder.schemaMode', 'fields')
 
   const parsed = parseSchema(text)
@@ -78,8 +79,8 @@ function InputSchemaEditor({ text, onChange }) {
   return (
     <div className="wfb-setting-field wfb-setting-field--full">
       <div className="wfb-schema-header">
-        <span className="wfb-schema-title" title="JSON Schema of the input a run starts with. Expressions read it as input.">Input Schema</span>
-        <div className="wfb-data-views wfb-data-views--inline" role="group" aria-label="Input schema editor">
+        <span className="wfb-schema-title" title={hint}>{title}</span>
+        <div className="wfb-data-views wfb-data-views--inline" role="group" aria-label={`${title} editor`}>
           <button type="button" className={showing === 'fields' ? 'is-active' : ''} aria-pressed={showing === 'fields'} disabled={!asFields} onClick={() => setMode('fields')}>
             Fields
           </button>
@@ -103,7 +104,7 @@ function InputSchemaEditor({ text, onChange }) {
             <button type="button" className="wfb-btn-xs" onClick={() => change(addField)}>
               <Icon name="add" size={13} /> Field
             </button>
-            {fields.length === 0 && <span className="wfb-data-note">A run can start with any input.</span>}
+            {fields.length === 0 && <span className="wfb-data-note">{emptyNote}</span>}
           </div>
         </div>
       ) : (
@@ -114,7 +115,7 @@ function InputSchemaEditor({ text, onChange }) {
             value={text}
             onChange={e => onChange(e.target.value, 'schema:json')}
             placeholder={'{"type": "object", "properties": {"id": {"type": "string"}}}'}
-            aria-label="Input schema as JSON"
+            aria-label={`${title} as JSON`}
             spellCheck={false}
           />
           {parsed.error

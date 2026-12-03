@@ -1,0 +1,164 @@
+/* Approvals inbox and the decision form, which the run page uses too. */
+
+.apv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.apv-card {
+  padding: 16px 18px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-secondary);
+  min-width: 0;
+}
+
+.apv-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.apv-card-title {
+  min-width: 0;
+}
+
+.apv-card-title h2 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.apv-card-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.apv-expires {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: #f59e0b;
+  background: #f59e0b1a;
+  white-space: nowrap;
+}
+
+.apv-message {
+  margin: 10px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.apv-meta {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 14px;
+  margin: 12px 0 0;
+  font-size: 0.82rem;
+}
+
+.apv-meta dt {
+  color: var(--text-secondary);
+}
+
+.apv-meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.apv-decision {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.apv-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.apv-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.apv-comment {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.apv-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.apv-error {
+  margin: 0;
+  color: var(--error-color, #ef4444);
+  font-size: 0.85rem;
+}
+
+.apv-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 40px 16px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.apv-answered {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #22c55e14;
+  font-size: 0.875rem;
+}
+
+.apv-answered .icon {
+  color: #22c55e;
+}
+
+/* The run page shows the decision inside the step inspector. */
+.wfr-approval {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.wfr-approval .apv-decision {
+  margin-top: 10px;
+}
+
+.wfr-approval-note {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.wfr-approval-written {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}

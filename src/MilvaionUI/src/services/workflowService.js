@@ -125,6 +125,12 @@ export const workflowService = {
   // An event for the WaitForEvent steps of the project that wait for it. The answer is how many took it.
   sendEvent: async ({ eventName, correlation = null, payload = null }) => api.post('/workflows/events', { eventName, correlation, payload }),
 
+  // Approvals of the project that wait for the signed-in user: those it holds an approver role of.
+  getApprovals: async ({ workflowId = null, runId = null } = {}) => api.patch('/workflows/approvals', { workflowId, runId }),
+
+  respondToApproval: async ({ approvalId, approved, comment = null, form = null }) =>
+    api.post('/workflows/approvals/respond', { approvalId, approved, comment, form }),
+
   getTriggers: async (workflowId) => api.get('/workflows/workflow/triggers', { params: { workflowId } }),
 
   // Answers the token once, with the path it is used on.

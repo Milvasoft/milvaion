@@ -8,6 +8,8 @@ import authService from '../services/authService'
 import signalRService from '../services/signalRService'
 import { useBranding } from '../contexts/BrandingContext'
 import notificationService from '../services/notificationService'
+import workflowService from '../services/workflowService'
+import { countLabel, onApprovalsChanged } from '../pages/Approvals/approvalCount'
 import { useTheme } from '../contexts/ThemeContext'
 import './Layout.css'
 
@@ -70,6 +72,25 @@ const { title: brandingTitle } = useBranding()
     const interval = setInterval(fetchUnseenCount, 60000)
     return () => clearInterval(interval)
   }, [fetchUnseenCount])
+
+  // Approvals that wait for this user. A user who may not list them sees no count.
+  const [approvalCount, setApprovalCount] = useState(0)
+
+  const fetchApprovalCount = useCallback(async () => {
+    try {
+      const response = await workflowService.getApprovals()
+      setApprovalCount(response?.isSuccess ? (response.data ?? []).length : 0)
+    } catch {
+      setApprovalCount(0)
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchApprovalCount()
+    const interval = setInterval(fetchApprovalCount, 60000)
+    const off = onApprovalsChanged(fetchApprovalCount)
+    return () => { clearInterval(interval); off() }
+  }, [fetchApprovalCount])
 
   const handleNotificationClose = useCallback(() => {
     setIsNotificationOpen(false)
@@ -164,6 +185,17 @@ const { title: brandingTitle } = useBranding()
             <Link to="/workflows" title="Workflows">
               <Icon name="account_tree" size={20} />
               {!isSidebarCollapsed && <span>Workflows</span>}
+            </Link>
+          </li>
+          <li className={isActive('/approvals') ? 'active' : ''}>
+            <Link to="/approvals" title={approvalCount ? `Approvals (${approvalCount} waiting)` : 'Approvals'}>
+              <Icon name="how_to_reg" size={20} />
+              {!isSidebarCollapsed && <span>Approvals</span>}
+              {countLabel(approvalCount) && (
+                <span className={`nav-count${isSidebarCollapsed ? ' nav-count--dot' : ''}`} aria-label={`${approvalCount} waiting`}>
+                  {isSidebarCollapsed ? '' : countLabel(approvalCount)}
+                </span>
+              )}
             </Link>
           </li>
           <li className={isActive('/executions') ? 'active' : ''}>

@@ -838,6 +838,82 @@ async fn log_buffer_keeps_order_after_failed_send() {
     assert!(batch.options.persistent);
 }
 
+/// Publishes once it is released, one publish per permit.
+struct GatedPublisher {
+    started: tokio::sync::mpsc::UnboundedSender<Vec<String>>,
+    release: Arc<tokio::sync::Semaphore>,
+}
+
+impl Publisher for GatedPublisher {
+    fn publish<'a>(
+        &'a self,
+        _exchange: &'a str,
+        _routing_key: &'a str,
+        body: Vec<u8>,
+        _options: PublishOptions,
+    ) -> BoxFuture<'a, Result<(), String>> {
+        Box::pin(async move {
+            let batch: serde_json::Value = serde_json::from_slice(&body).unwrap();
+            let messages = batch["logs"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|l| l["log"]["message"].as_str().unwrap().to_string())
+                .collect();
+
+            self.started.send(messages).unwrap();
+            self.release.acquire().await.unwrap().forget();
+
+            Ok(())
+        })
+    }
+}
+
+/// A flushes and its send is held; B and C buffer a log each and flush. When A's send ends, one of them sends both logs; D buffers a log meanwhile. When that send ends, the other flush must return without sending D's log: its own went out already.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn log_buffer_flush_returns_when_another_flush_sent_its_logs() {
+    let (sender, mut started) = tokio::sync::mpsc::unbounded_channel();
+    let release = Arc::new(tokio::sync::Semaphore::new(0));
+    let buffer = Arc::new(LogBuffer::new(Arc::new(GatedPublisher { started: sender, release: release.clone() })));
+    let log = |m: &str| OccurrenceLog {
+        timestamp: now(),
+        level: LogLevel::Information,
+        message: m.into(),
+        data: None,
+        category: "UserCode".into(),
+        exception_type: None,
+    };
+    let flush = |buffer: &Arc<LogBuffer>| {
+        let buffer = buffer.clone();
+        tokio::spawn(async move { buffer.flush().await })
+    };
+    let wait = Duration::from_secs(5);
+
+    buffer.add("o", "i", log("a"));
+    let a = flush(&buffer);
+    assert_eq!(tokio::time::timeout(wait, started.recv()).await.unwrap().unwrap(), vec!["a"]);
+
+    buffer.add("o", "i", log("b"));
+    buffer.add("o", "i", log("c"));
+    let b = flush(&buffer);
+    let c = flush(&buffer);
+    tokio::time::sleep(Duration::from_millis(100)).await;
+
+    release.add_permits(1);
+    tokio::time::timeout(wait, a).await.expect("the first flush did not return").unwrap().unwrap();
+    assert_eq!(tokio::time::timeout(wait, started.recv()).await.unwrap().unwrap(), vec!["b", "c"]);
+
+    buffer.add("o", "i", log("d"));
+    release.add_permits(1);
+    tokio::time::timeout(wait, b).await.expect("a flush did not return").unwrap().unwrap();
+    tokio::time::timeout(wait, c).await.expect("a flush did not return").unwrap().unwrap();
+    assert!(started.try_recv().is_err(), "a flush whose logs were sent sent more as well");
+
+    release.add_permits(1);
+    flush(&buffer).await.unwrap().unwrap();
+    assert_eq!(started.recv().await.unwrap(), vec!["d"]);
+}
+
 #[tokio::test]
 async fn log_buffer_drops_oldest_beyond_limit() {
     let publisher = Arc::new(FakePublisher::default());

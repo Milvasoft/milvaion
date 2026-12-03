@@ -34,6 +34,10 @@ final class LogBuffer implements AutoCloseable {
     private List<ObjectNode> unsent;
     private ScheduledFuture<?> scheduled;
     private long dropped;
+    // Logs buffered so far, and logs sent or dropped so far, under the buffer's lock. The buffer is first in, first out,
+    // so a flush is done once the second has caught up with what the first was when it was asked for.
+    private long buffered;
+    private long handled;
     private volatile boolean closed;
 
     LogBuffer(Sender sender) {
@@ -59,11 +63,13 @@ final class LogBuffer implements AutoCloseable {
         synchronized (buffer) {
             if (buffer.size() >= maxBuffered) {
                 buffer.remove(0);
+                handled++;
 
                 if (++dropped % 1000 == 1) LOG.warn("Log buffer is full; dropped {} oldest log(s) so far.", dropped);
             }
 
             buffer.add(message);
+            buffered++;
             full = buffer.size() >= batchSize;
 
             if (!full && scheduled == null && !closed) scheduled = timer.schedule(this::onTimer, flushIntervalMs, TimeUnit.MILLISECONDS);
@@ -103,14 +109,28 @@ final class LogBuffer implements AutoCloseable {
     }
 
     /** Sends everything buffered so far. Throws if a batch cannot be sent; it stays buffered. */
+    /**
+     * Sends everything buffered so far. A caller whose logs went out with an earlier flush sends nothing itself: jobs
+     * waiting for one request each limited the throughput of a worker.
+     */
     void flush() throws Exception {
+        long target;
+
+        synchronized (buffer) {
+            target = buffered;
+        }
+
         flushLock.lock();
 
         try {
             int perRound = batchSize * 2;
-            int rounds = (pending() + perRound - 1) / perRound + 1;
 
-            for (; rounds > 0; rounds--) {
+            // Bounded by what was buffered when the flush was asked for, so producers that keep logging cannot keep this looping.
+            while (true) {
+                synchronized (buffer) {
+                    if (handled >= target) return;
+                }
+
                 List<ObjectNode> batch = unsent;
 
                 if (batch == null) {
@@ -133,6 +153,10 @@ final class LogBuffer implements AutoCloseable {
 
                 sender.send(message);
                 unsent = null;
+
+                synchronized (buffer) {
+                    handled += batch.size();
+                }
             }
         } finally {
             flushLock.unlock();

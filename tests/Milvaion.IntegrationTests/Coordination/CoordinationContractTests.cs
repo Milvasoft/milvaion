@@ -594,7 +594,7 @@ public abstract class CoordinationContractTests(ServicesWebApplicationFactory fa
         received.Should().ContainSingle();
     }
 
-    private static WorkerDiscoveryRequest Registration(string workerId, string instanceId) => new()
+    protected static WorkerDiscoveryRequest Registration(string workerId, string instanceId) => new()
     {
         WorkerId = workerId,
         InstanceId = instanceId,
@@ -636,6 +636,24 @@ public class RedisCoordinationTests(ServicesWebApplicationFactory factory, ITest
 [Collection(nameof(ServicesTestCollection))]
 public class PostgresCoordinationTests(ServicesWebApplicationFactory factory, ITestOutputHelper output) : CoordinationContractTests(factory, output)
 {
+    [Fact]
+    public async Task ConsumerCount_KeepsEveryChange_WhenAConnectionIsNotFreeAtOnce()
+    {
+        // One connection, given up after a second: a moment without a free connection, as on a loaded machine.
+        await using var dataSource = NpgsqlDataSource.Create($"{_factory.GetConnectionString()};Maximum Pool Size=1;Timeout=1");
+        var store = new PostgresWorkerStore(dataSource, new PostgresOutageGuard(LoggerFactory), LoggerFactory);
+
+        await store.RegisterWorkerAsync(Registration("w-pool", "w-pool-a"));
+
+        var held = await dataSource.OpenConnectionAsync();
+        var release = Task.Delay(1500).ContinueWith(_ => held.Dispose());
+
+        await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => store.IncrementConsumerJobCountAsync("w-pool", "SendEmailJob")));
+        await release;
+
+        (await store.GetConsumerCapacityAsync("w-pool", "SendEmailJob")).CurrentJobs.Should().Be(5, "a change is not lost because no connection was free for a moment");
+    }
+
     protected override CoordinationInstance CreateInstance()
     {
         var dataSource = NpgsqlDataSource.Create($"{_factory.GetConnectionString()};Maximum Pool Size=10");

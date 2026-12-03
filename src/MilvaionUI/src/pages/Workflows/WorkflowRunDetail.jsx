@@ -9,6 +9,9 @@ import RescheduleRunModal from './RescheduleRunModal'
 import RerunDialog from './RerunDialog'
 import SendEventDialog from './SendEventDialog'
 import { WAIT_FOR_EVENT, isWaitingForEvent, wakeDescription, waitOutcome } from './workflowEvents'
+import { APPROVAL, approvalsByStepKey, isWaitingNode } from './approvals'
+import RunApprovalPanel from './RunApprovalPanel'
+import { notifyApprovalsChanged } from '../Approvals/approvalCount'
 import { userCan } from '../../utils/permissions'
 import { isScheduledForLater } from './runSchedule'
 import RunTimeline from './RunTimeline'
@@ -48,9 +51,11 @@ function waitsForEngine(run) {
   return !isScheduledForLater(run) && !(run.stepRuns ?? []).some(step => step.status === STEP_RUNNING && step.occurrenceId)
 }
 
-/** The status of a step run in words: a node that waits for an event is not "running". */
-const stepStatusLabel = (stepRun) => isWaitingForEvent(stepRun) ? 'Waiting' : stepStatusLabels[stepRun.status]
-const stepStatusColor = (stepRun) => isWaitingForEvent(stepRun) ? 'waiting' : stepStatusColors[stepRun.status]
+/** The status of a step run in words: a node that waits for an event or an answer is not "running". */
+const stepStatusLabel = (stepRun, nodeType) => isWaitingNode(stepRun, nodeType)
+  ? (nodeType === APPROVAL ? 'Awaiting approval' : 'Waiting')
+  : stepStatusLabels[stepRun.status]
+const stepStatusColor = (stepRun, nodeType) => isWaitingNode(stepRun, nodeType) ? 'waiting' : stepStatusColors[stepRun.status]
 
 /** The event a WaitForEvent node waits for, or got, and when it goes on by itself. */
 function WaitDetails({ stepRun }) {
@@ -100,6 +105,8 @@ function WorkflowRunDetail() {
   // The waiting step run an event is being sent to.
   const [eventFor, setEventFor] = useState(null)
   const canSendEvents = userCan('WorkflowManagement.Trigger')
+  // The approvals of this run that the user may answer, by step key.
+  const [approvals, setApprovals] = useState(new Map())
 
   // DAG'da seçili adım ve o adımın logları. Bir adım patladığında logu görmek için
   // ayrı bir sayfaya gitmek gerekiyordu; asıl aranan şey oysa bu gereksiz bir sıçrama.
@@ -226,6 +233,26 @@ function WorkflowRunDetail() {
 
   const loadedRunId = run?.id
   const isFinal = !!run && FINAL_RUN_STATUS.has(run.status)
+
+  // Which approvals of the run wait for this user. Asked again whenever the run changes; one that
+  // was answered is kept, so its title stays as it was asked.
+  const nodeTypeById = new Map((run?.steps ?? []).map(s => [s.id, s.nodeType]))
+  const waitingApprovals = (run?.stepRuns ?? []).filter(s => isWaitingNode(s, nodeTypeById.get(s.workflowStepId)) && nodeTypeById.get(s.workflowStepId) === APPROVAL).length
+
+  // Another run: its own approvals.
+  useEffect(() => { setApprovals(new Map()) }, [loadedRunId])
+
+  useEffect(() => {
+    if (!loadedRunId || waitingApprovals === 0) return
+
+    let active = true
+
+    workflowService.getApprovals({ runId: loadedRunId })
+      .then(response => { if (active) setApprovals(prev => new Map([...prev, ...approvalsByStepKey(response?.data)])) })
+      .catch(() => { /* not an approver of any: the steps show their settings */ })
+
+    return () => { active = false }
+  }, [loadedRunId, waitingApprovals, run])
 
   // Live updates until the run ends: events while connected, polling when they cannot tell.
   useEffect(() => {
@@ -504,8 +531,8 @@ function WorkflowRunDetail() {
                 </div>
                 {selectedStep && <strong>{selectedStep.stepName || 'Unnamed step'}</strong>}
                 {selectedRun && (
-                  <span className={`wfr-status-badge wfr-status-${stepStatusColor(selectedRun)}`}>
-                    {stepStatusLabel(selectedRun)}
+                  <span className={`wfr-status-badge wfr-status-${stepStatusColor(selectedRun, selectedStep?.nodeType)}`}>
+                    {stepStatusLabel(selectedRun, selectedStep?.nodeType)}
                   </span>
                 )}
               </div>
@@ -562,6 +589,19 @@ function WorkflowRunDetail() {
                 )}
 
                 {selectedRun && selectedStep?.nodeType === WAIT_FOR_EVENT && selectedRun.eventName && <WaitDetails stepRun={selectedRun} />}
+
+                {selectedRun && selectedStep?.nodeType === APPROVAL && (
+                  <RunApprovalPanel
+                    step={selectedStep}
+                    stepRun={selectedRun}
+                    approval={approvals.get(selectedStep.key) ?? null}
+                    onAnswered={async approved => {
+                      notifyApprovalsChanged()
+                      await showSuccess(approved ? 'Approved. The run goes on through the approved port.' : 'Rejected. The run goes on through the rejected port.')
+                      reloadSoon()
+                    }}
+                  />
+                )}
 
                 <div className="wfr-step-inspector-logs">
                   {!selectedStep
@@ -656,13 +696,15 @@ function WorkflowRunDetail() {
                       >
                         {step.jobDisplayName || step.jobId.substring(0, 8)}
                       </Link>
-                    ) : step.eventName && (
+                    ) : step.eventName ? (
                       <span className="mv-table-muted">Event {step.eventName}{step.port ? ` · ${step.port}` : ''}</span>
+                    ) : nodeTypeById.get(step.workflowStepId) === APPROVAL && (
+                      <span className="mv-table-muted">Approval{step.port ? ` · ${step.port}` : ''}</span>
                     )}
                   </td>
                   <td className="mv-col-tight">
-                    <span className={`wfr-status-badge wfr-status-${stepStatusColor(step)}`}>
-                      {stepStatusLabel(step)}
+                    <span className={`wfr-status-badge wfr-status-${stepStatusColor(step, nodeTypeById.get(step.workflowStepId))}`}>
+                      {stepStatusLabel(step, nodeTypeById.get(step.workflowStepId))}
                     </span>
                   </td>
                   <td className="mv-col-tight">
