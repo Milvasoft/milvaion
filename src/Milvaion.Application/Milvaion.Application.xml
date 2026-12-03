@@ -16012,7 +16012,8 @@
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.WorkflowDefinitionBuilder.AreEqual(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition)">
             <summary>
-            Whether two definitions are the same, whatever the order of their steps, edges and JSON properties.
+            Whether two definitions are the same, whatever the order of their steps, edges and JSON properties, and whatever
+            their layout: where steps and notes are drawn makes no new version.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Features.Workflows.WorkflowDiff">
