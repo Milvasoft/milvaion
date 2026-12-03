@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
 import Select from '../../../components/Select'
 import { TemplatePreview } from './ExpressionPreview'
@@ -20,6 +21,7 @@ const operators = ['==', '!=', '>', '>=', '<', '<=']
 
 /** Writes one comparison into the expression, so that a simple condition needs no typing of it. */
 function RuleInserter({ expression, steps, fieldsOf, onChange }) {
+  const { t } = useTranslation('builder')
   const [open, setOpen] = useState(false)
   const [stepKey, setStepKey] = useState('')
   const [kind, setKind] = useState('status')
@@ -33,7 +35,7 @@ function RuleInserter({ expression, steps, fieldsOf, onChange }) {
   if (!open) {
     return (
       <button type="button" className="wfb-btn-xs wfb-rule-toggle" onClick={() => setOpen(true)}>
-        <Icon name="add" size={13} /> Comparison
+        <Icon name="add" size={13} /> {t('rule.add')}
       </button>
     )
   }
@@ -56,12 +58,12 @@ function RuleInserter({ expression, steps, fieldsOf, onChange }) {
   return (
     <div className="wfb-rule">
       <div className="wfb-rule-row">
-        <Select className="wfb-select" value={step.key} onChange={e => setStepKey(e.target.value)} aria-label="Step">
+        <Select className="wfb-select" value={step.key} onChange={e => setStepKey(e.target.value)} aria-label={t('rule.step')}>
           {steps.map(s => <option key={s.key} value={s.key}>{s.stepName || s.key}</option>)}
         </Select>
-        <Select className="wfb-select" value={kind} onChange={e => changeKind(e.target.value)} aria-label="What to compare">
-          <option value="status">status</option>
-          <option value="field">result field</option>
+        <Select className="wfb-select" value={kind} onChange={e => changeKind(e.target.value)} aria-label={t('rule.what')}>
+          <option value="status">{t('rule.status')}</option>
+          <option value="field">{t('rule.resultField')}</option>
         </Select>
       </div>
 
@@ -72,8 +74,8 @@ function RuleInserter({ expression, steps, fieldsOf, onChange }) {
               className="wfb-input"
               value={field}
               onChange={e => setField(e.target.value)}
-              placeholder="field, or empty for all"
-              aria-label="Field"
+              placeholder={t('rule.fieldPlaceholder')}
+              aria-label={t('rule.field')}
               list={listId}
             />
             <datalist id={listId}>
@@ -81,15 +83,15 @@ function RuleInserter({ expression, steps, fieldsOf, onChange }) {
             </datalist>
           </>
         )}
-        <Select className="wfb-select" value={operator} onChange={e => setOperator(e.target.value)} aria-label="Operator">
+        <Select className="wfb-select" value={operator} onChange={e => setOperator(e.target.value)} aria-label={t('rule.operator')}>
           {(kind === 'status' ? operators.slice(0, 2) : operators).map(op => <option key={op} value={op}>{op}</option>)}
         </Select>
         {kind === 'status' ? (
-          <Select className="wfb-select" value={value} onChange={e => setValue(e.target.value)} aria-label="Status">
+          <Select className="wfb-select" value={value} onChange={e => setValue(e.target.value)} aria-label={t('common:fields.status')}>
             {statuses.map(status => <option key={status} value={status}>{status}</option>)}
           </Select>
         ) : (
-          <input className="wfb-input" value={value} onChange={e => setValue(e.target.value)} placeholder="value" aria-label="Value" />
+          <input className="wfb-input" value={value} onChange={e => setValue(e.target.value)} placeholder={t('rule.valuePlaceholder')} aria-label={t('common:fields.value')} />
         )}
       </div>
 
@@ -97,17 +99,17 @@ function RuleInserter({ expression, steps, fieldsOf, onChange }) {
 
       <div className="wfb-input-add">
         {empty
-          ? <button type="button" className="wfb-btn-xs" onClick={() => add('&&')}>Add</button>
+          ? <button type="button" className="wfb-btn-xs" onClick={() => add('&&')}>{t('common:actions.add')}</button>
           : (
             <>
-              <button type="button" className="wfb-btn-xs" disabled={!extendable} onClick={() => add('&&')}>And</button>
-              <button type="button" className="wfb-btn-xs" disabled={!extendable} onClick={() => add('||')}>Or</button>
+              <button type="button" className="wfb-btn-xs" disabled={!extendable} onClick={() => add('&&')}>{t('rule.and')}</button>
+              <button type="button" className="wfb-btn-xs" disabled={!extendable} onClick={() => add('||')}>{t('rule.or')}</button>
             </>
           )}
-        <button type="button" className="wfb-btn-xs" onClick={() => setOpen(false)}>Close</button>
+        <button type="button" className="wfb-btn-xs" onClick={() => setOpen(false)}>{t('common:actions.close')}</button>
       </div>
 
-      {!extendable && <span className="wfb-data-note">The text is not one whole expression, so it cannot be extended here.</span>}
+      {!extendable && <span className="wfb-data-note">{t('rule.notExtendable')}</span>}
     </div>
   )
 }
@@ -119,6 +121,7 @@ function RuleInserter({ expression, steps, fieldsOf, onChange }) {
  * @param {(step: object) => object[]} fieldsOf Result fields of a step.
  */
 function ExpressionField({ value, onChange, context, steps, fieldsOf, ariaLabel }) {
+  const { t } = useTranslation('builder')
   const text = typeof value === 'string' ? value : ''
 
   return (
@@ -132,7 +135,7 @@ function ExpressionField({ value, onChange, context, steps, fieldsOf, ariaLabel 
         ariaLabel={ariaLabel}
       />
       {text.trim() && !isSingleExpression(text) && (
-        <span className="wfb-data-note wfb-data-note--problem">It must be exactly one expression between {'{{'} and {'}}'}.</span>
+        <span className="wfb-data-note wfb-data-note--problem">{t('expression.single', { open: '{{', close: '}}' })}</span>
       )}
       <RuleInserter expression={text} steps={steps} fieldsOf={fieldsOf} onChange={onChange} />
     </div>

@@ -1,0 +1,29 @@
+{
+  "features": {
+    "scheduling": "Akıllı iş zamanlama",
+    "workflows": "İş akışı otomasyonu",
+    "workers": "Worker yönetimi"
+  },
+  "logoAlt": "Milvaion logosu",
+  "welcome": "Tekrar hoş geldiniz",
+  "signInWithDirectory": "Milvaion veya {{directory}} hesabınızla giriş yapın",
+  "signInToContinue": "Devam etmek için giriş yapın",
+  "username": "Kullanıcı adı",
+  "usernamePlaceholder": "Kullanıcı adınızı girin",
+  "password": "Parola",
+  "passwordPlaceholder": "Parolanızı girin",
+  "showPassword": "Parolayı göster",
+  "hidePassword": "Parolayı gizle",
+  "signingIn": "Giriş yapılıyor…",
+  "signIn": "Giriş yap",
+  "or": "veya",
+  "signInWith": "{{provider}} ile giriş yap",
+  "poweredBy": "Milvasoft tarafından geliştirildi",
+  "errors": {
+    "ssoUnreachable": "{{provider}} sağlayıcısına ulaşılamadı. Lütfen tekrar deneyin.",
+    "usernameRequired": "Lütfen kullanıcı adınızı girin",
+    "passwordRequired": "Lütfen parolanızı girin",
+    "failed": "Giriş başarısız. Lütfen bilgilerinizi kontrol edin.",
+    "unexpected": "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin."
+  }
+}

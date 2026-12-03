@@ -1,0 +1,179 @@
+{
+  "title": "监控",
+  "health": {
+    "Healthy": "健康",
+    "Warning": "警告",
+    "Degraded": "降级",
+    "Critical": "严重",
+    "Unknown": "未知"
+  },
+  "verdict": {
+    "allHealthy": "所有系统均健康",
+    "allGood": "调度器运行中，队列在容量范围内，Redis 响应正常。",
+    "system": {
+      "Healthy": "系统健康",
+      "Warning": "系统存在警告",
+      "Degraded": "系统已降级",
+      "Critical": "系统处于严重状态",
+      "Unknown": "系统状态未知"
+    },
+    "reasons": {
+      "dispatcherStopped": "调度器已停止，不再分派新工作。",
+      "queuesAtCapacity_other": "{{count}} 个队列已达到容量上限。",
+      "redisFailing": "Redis 失败过于频繁，可能触发熔断器。",
+      "queuesStarved_other": "{{count}} 个队列有消息但没有消费者。"
+    }
+  },
+  "dispatcher": {
+    "emergencyStop": "紧急停止",
+    "resume": "恢复调度",
+    "resuming": "正在恢复…",
+    "requestFailed": "请求失败。",
+    "stopTitle": "停止调度器",
+    "stopBody": "在有人恢复之前不会分派新工作。已交给工作节点的工作会继续运行。",
+    "reason": "原因",
+    "reasonPlaceholder": "队列积压、正在部署修复……",
+    "stop": "停止调度",
+    "stopping": "正在停止…"
+  },
+  "signals": {
+    "queueDepth": "队列深度",
+    "queueDepthHint": "所有队列中等待的消息总数。",
+    "consumerLag": "消费者延迟",
+    "consumerLagHint": "所有主题中消费者组尚未提交的记录。",
+    "activeJobs": "活动任务",
+    "activeJobsHint": "当前可被调度的任务。",
+    "redisSuccess": "Redis 成功率",
+    "redisSuccessHint": "最近一小时内成功的 Redis 操作占比。",
+    "consumers": "消费者",
+    "consumersHint": "连接到所有队列的工作节点。"
+  },
+  "queues": {
+    "queues": "队列",
+    "topics": "主题",
+    "total_other": "共 {{count}} 个",
+    "columns": {
+      "queue": "队列",
+      "topic": "主题",
+      "depth": "深度",
+      "lag": "延迟",
+      "consumers": "消费者"
+    },
+    "noQueues": "未报告队列。",
+    "noTopics": "未报告主题。",
+    "noConsumer": "未连接消费者"
+  },
+  "breaker": {
+    "title": "Redis 熔断器",
+    "states": {
+      "Closed": "关闭",
+      "Open": "打开",
+      "HalfOpen": "半开"
+    },
+    "noReport": "暂无报告。",
+    "operations": "操作数",
+    "failures": "失败数",
+    "lastFailure": "上次失败",
+    "noneRecorded": "无记录"
+  },
+  "inventory": {
+    "jobs": "<b>{{value}}</b> 个任务",
+    "active": "<b>{{value}}</b> 个活动",
+    "inactive": "<b>{{value}}</b> 个未启用",
+    "recurring": "<b>{{value}}</b> 个周期性",
+    "oneTime": "<b>{{value}}</b> 个一次性"
+  },
+  "sections": {
+    "database": "数据库",
+    "memory": "后台服务内存"
+  },
+  "database": {
+    "na": "无",
+    "bytes": "{{value}} {{unit}}",
+    "totalSize": "数据库总大小",
+    "wasted": "浪费 {{value}}",
+    "errors": {
+      "tables": "无法加载表大小",
+      "indexes": "无法加载索引效率",
+      "cache": "无法加载缓存命中率",
+      "bloat": "无法加载表膨胀数据"
+    },
+    "status": {
+      "excellent": "优秀",
+      "good": "良好",
+      "normal": "正常",
+      "warning": "警告",
+      "poor": "较差",
+      "critical": "严重",
+      "unused": "未使用",
+      "rarelyUsed": "很少使用"
+    },
+    "cache": {
+      "title": "缓存命中率",
+      "loading": "正在加载缓存统计...",
+      "overall": "总体缓存命中",
+      "index": "索引缓存命中",
+      "table": "表缓存命中",
+      "cacheReads": "缓存读取：{{value}}",
+      "diskReads": "磁盘读取：{{value}}"
+    },
+    "indexes": {
+      "title": "索引效率",
+      "loading": "正在加载索引统计...",
+      "scans_other": "扫描 {{value}} 次",
+      "efficient": "效率 {{value}}"
+    },
+    "bloat": {
+      "title": "表膨胀检测",
+      "loading": "正在加载膨胀统计...",
+      "bloat": "膨胀：",
+      "wasted": "浪费：",
+      "deadTuples": "死元组：",
+      "lastVacuum": "上次 VACUUM：{{value}}",
+      "lastAnalyze": "上次 ANALYZE：{{value}}"
+    },
+    "tables": {
+      "title": "按大小排列的最大表",
+      "loading": "正在加载表大小...",
+      "ofTotal": "占总量的 {{value}}"
+    }
+  },
+  "memory": {
+    "na": "无",
+    "loading": "正在加载内存统计...",
+    "loadFailed": "无法加载内存统计",
+    "empty": "暂无内存统计",
+    "uptime": "{{first}}{{second}}",
+    "megabytes": "{{value}} MB",
+    "gigabytes": "{{value}} GB",
+    "megabytesPerSecond": "{{value}} MB/秒",
+    "managed": "托管内存",
+    "process": "进程内存",
+    "runningServices": "运行中的服务",
+    "potentialLeaks": "潜在泄漏",
+    "gcTitle": "垃圾回收统计",
+    "gen": "第 {{value}} 代",
+    "serviceDetails": "服务详情",
+    "running": "运行中",
+    "stopped": "已停止",
+    "allocated": "已分配",
+    "allocRate": "分配速率",
+    "recentAlloc": "最近分配",
+    "uptimeLabel": "运行时长",
+    "share": "分配占比",
+    "leakDetected": "检测到潜在内存泄漏！",
+    "noServices": "当前没有已注册的后台服务",
+    "lastUpdated": "最后更新：{{value}}",
+    "legend": {
+      "title": "这些值是什么意思？",
+      "managed": "<b>托管内存</b> — 整个应用当前占用的托管堆总量（所有服务共享一个 GC 堆；这是整个进程的值，而非单个服务的值）。",
+      "process": "<b>进程内存</b> — API 进程的物理内存总量（工作集），包括本机内存。同样是整个进程的值。",
+      "allocated": "<b>已分配</b> — 此服务自启动以来累计分配的内存。这是一个只增不减的累计计数器，<em>不是</em>当前占用的内存。此值较高属于正常。",
+      "allocRate": "<b>分配速率</b> — 在最近一个检查间隔内测得的当前分配吞吐量（每秒 MB）。由于大多数分配生命周期很短并会被 GC 回收，此值超过进程内存是正常的。",
+      "recentAlloc": "<b>最近分配</b> — 此服务在最近一个检查间隔内分配的内存。可用于发现活动突增。",
+      "share": "<b>分配占比</b> — 此服务在所有服务分配总量中的占比，表明哪个服务带来的 GC 压力最大。",
+      "gc": "<b>GC 第 0/1/2 代</b> — 每一代的垃圾回收次数（整个进程）。频繁的第 2 代回收可能表明内存压力较高。",
+      "note": "真正的内存泄漏表现为<b>进程内存</b>持续上升且<b>潜在泄漏</b>计数不为零，而不是累计的已分配值很大。"
+    }
+  }
+}

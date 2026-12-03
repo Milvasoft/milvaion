@@ -2,6 +2,8 @@
  * SubWorkflow steps and runs started by them. No React in here.
  */
 
+import { t } from '../../i18n'
+
 export const SUB_WORKFLOW = 8
 export const FOR_EACH = 7
 
@@ -34,9 +36,11 @@ export const runPath = (workflowId, runId) => workflowId ? `/workflows/${workflo
 export function subWorkflowLabel(config, workflowName) {
   if (!config?.workflowId) return null
 
-  const name = workflowName ?? 'a workflow'
+  const name = workflowName ?? t('workflows:subWorkflows.aWorkflow')
 
-  return config.version != null ? `${name} · v${config.version}` : `${name} · published`
+  return config.version != null
+    ? t('workflows:subWorkflows.labelVersion', { name, version: config.version })
+    : t('workflows:subWorkflows.labelPublished', { name })
 }
 
 const MAX_SAMPLE = 120
@@ -46,28 +50,31 @@ const MAX_SAMPLE = 120
  * `preview` is what the expression preview reports.
  */
 export function itemsSummary(items, preview) {
-  if (!items?.trim()) return { text: 'One expression that gives a list, at most 1000 items.', problem: false, first: undefined }
+  if (!items?.trim()) return { text: t('workflows:subWorkflows.items.hint'), problem: false, first: undefined }
 
   switch (preview?.state) {
     case 'value': {
-      if (!Array.isArray(preview.value)) return { text: `In the last run this gives ${preview.type ?? typeof preview.value}, not a list: the step would fail.`, problem: true, first: undefined }
+      if (!Array.isArray(preview.value)) return { text: t('workflows:subWorkflows.items.notList', { type: preview.type ?? typeof preview.value }), problem: true, first: undefined }
 
       const count = preview.value.length
 
-      if (count === 0) return { text: 'In the last run this gives an empty list: the step goes on through done at once.', problem: false, first: undefined }
+      if (count === 0) return { text: t('workflows:subWorkflows.items.empty'), problem: false, first: undefined }
 
-      const first = JSON.stringify(preview.value[0]) ?? 'null'
+      const json = JSON.stringify(preview.value[0]) ?? 'null'
+      const first = json.length > MAX_SAMPLE ? `${json.slice(0, MAX_SAMPLE)}…` : json
 
       return {
-        text: `In the last run this gives ${count} item${count === 1 ? '' : 's'}${count > 1000 ? ', more than the 1000 a ForEach takes' : ''}. The first: ${first.length > MAX_SAMPLE ? `${first.slice(0, MAX_SAMPLE)}…` : first}`,
+        text: count > 1000
+          ? t('workflows:subWorkflows.items.givesTooMany', { total: count, first })
+          : t('workflows:subWorkflows.items.gives', { count, first }),
         problem: count > 1000,
         first: preview.value[0],
       }
     }
 
-    case 'error': return { text: preview.message ?? 'The expression cannot be evaluated.', problem: true, first: undefined }
-    case 'loading': return { text: 'Evaluating against the last run…', problem: false, first: undefined }
-    default: return { text: 'Evaluated when the step starts; a list of at most 1000 items.', problem: false, first: undefined }
+    case 'error': return { text: preview.message ?? t('workflows:subWorkflows.items.cannotEvaluate'), problem: true, first: undefined }
+    case 'loading': return { text: t('workflows:subWorkflows.items.evaluating'), problem: false, first: undefined }
+    default: return { text: t('workflows:subWorkflows.items.default'), problem: false, first: undefined }
   }
 }
 

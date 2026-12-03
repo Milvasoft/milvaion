@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
+import { t as translate } from '../../i18n'
 import userService from '../../services/userService'
 import roleService from '../../services/roleService'
 import Icon from '../../components/Icon'
@@ -45,22 +47,25 @@ const normalizeNotifications = (list) =>
     .map(n => (typeof n === 'number' ? n : NOTIFICATION_NAME_TO_VALUE[n]))
     .filter(n => n !== undefined && n !== null)
 
-// "JobExecutionFailed" -> "Job Execution Failed"
+// "JobExecutionFailed" -> "Job Execution Failed"; the translated name when there is one.
 const humanizeNotification = (name) =>
-  name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+  translate(`settings:alertTypes.${name}`, {
+    defaultValue: name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2'),
+  })
 
 // Maps the ExternalProvider enum (number or name) to a label and whether the record is externally managed.
 function providerMeta(p) {
   const map = {
-    0: 'Local', Local: 'Local',
-    1: 'SSO (OIDC)', Oidc: 'SSO (OIDC)',
-    2: 'LDAP / Active Directory', Ldap: 'LDAP / Active Directory'
+    0: 'local', Local: 'local',
+    1: 'oidc', Oidc: 'oidc',
+    2: 'ldap', Ldap: 'ldap'
   }
-  const label = map[p] ?? 'Local'
-  return { label, external: label !== 'Local' }
+  const kind = map[p] ?? 'local'
+  return { label: translate(`users:providers.${kind}`), external: kind !== 'local' }
 }
 
 function UserList() {
+  const { t } = useTranslation('users')
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -123,7 +128,7 @@ function UserList() {
       setUsers(data)
       setTotalCount(total)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load users'))
+      setError(getApiErrorMessage(err, translate('users:users.loadFailed')))
       console.error(err)
     } finally {
       if (showLoading) setLoading(false)
@@ -181,43 +186,43 @@ function UserList() {
       })
       setShowFormModal(true)
     } catch (err) {
-      await showError('Failed to load user details')
+      await showError(t('users.loadDetailFailed'))
       console.error(err)
     }
   }
 
   const handleDelete = async (id) => {
     const confirmed = await showConfirm(
-      'Are you sure you want to delete this user? This action cannot be undone.',
-      'Delete User',
-      'Delete',
-      'Cancel'
+      t('users.delete.confirm'),
+      t('users.delete.title'),
+      t('common:actions.delete'),
+      t('common:actions.cancel')
     )
     if (!confirmed) return
 
     try {
       const response = await userService.delete(id)
       if (response?.isSuccess === false) {
-        const message = response.messages?.[0]?.message || 'Failed to delete user.'
+        const message = response.messages?.[0]?.message || t('users.delete.failed')
         await showError(message)
         return
       }
       await loadUsers(true)
-      await showSuccess('User deleted successfully')
+      await showSuccess(t('users.delete.success'))
     } catch (err) {
-      await showError('Failed to delete user. Please try again.')
+      await showError(t('users.delete.failedRetry'))
       console.error(err)
     }
   }
 
   const handleFormSubmit = async () => {
     if (!editingUser) {
-      if (!formData.userName.trim()) { setFormError('Username is required'); return }
-      if (!formData.password.trim()) { setFormError('Password is required'); return }
+      if (!formData.userName.trim()) { setFormError(t('users.form.errors.userNameRequired')); return }
+      if (!formData.password.trim()) { setFormError(t('users.form.errors.passwordRequired')); return }
     }
 
     if (formData.password && formData.password !== formData.confirmPassword) {
-      setFormError('Passwords do not match'); return
+      setFormError(t('users.form.errors.passwordMismatch')); return
     }
 
     setFormLoading(true)
@@ -240,14 +245,14 @@ function UserList() {
 
         const response = await userService.update(editingUser.id, updateData, updatedFields)
         if (response?.isSuccess === false) {
-          setFormError(response.messages?.[0]?.message || 'Failed to update user.')
+          setFormError(response.messages?.[0]?.message || t('users.form.errors.updateFailed'))
           setFormLoading(false)
           return
         }
         setShowFormModal(false)
         setFormLoading(false)
         loadUsers(true)
-        await showSuccess('User updated successfully')
+        await showSuccess(t('users.form.updated'))
       } else {
         const response = await userService.create({
           userName: formData.userName,
@@ -259,17 +264,17 @@ function UserList() {
           allowedNotifications: formData.allowedNotifications
         })
         if (response?.isSuccess === false) {
-          setFormError(response.messages?.[0]?.message || 'Failed to create user.')
+          setFormError(response.messages?.[0]?.message || t('users.form.errors.createFailed'))
           setFormLoading(false)
           return
         }
         setShowFormModal(false)
         setFormLoading(false)
         loadUsers(true)
-        await showSuccess('User created successfully')
+        await showSuccess(t('users.form.created'))
       }
     } catch (err) {
-      setFormError(err.response?.data?.messages?.[0]?.message || 'An error occurred. Please try again.')
+      setFormError(err.response?.data?.messages?.[0]?.message || t('common:errors.generic'))
       setFormLoading(false)
       console.error(err)
     }
@@ -313,10 +318,10 @@ function UserList() {
     <div className="page user-list-page">
       <Modal {...modalProps} />
 
-      <PageHeader icon="group" title="Users" count={totalCount}>
+      <PageHeader icon="group" title={t('users.title')} count={totalCount}>
         <button className="create-btn" onClick={handleCreate}>
           <Icon name="person_add" size={18} />
-          <span>Create User</span>
+          <span>{t('users.create')}</span>
         </button>
       </PageHeader>
 
@@ -325,26 +330,26 @@ function UserList() {
           <div className="empty-icon">
             <Icon name="group" size={64} />
           </div>
-          <h3>No Users Found</h3>
-          <p>{searchTerm ? 'No users match your search.' : 'Get started by creating your first user.'}</p>
+          <h3>{t('users.empty.title')}</h3>
+          <p>{searchTerm ? t('users.empty.noMatch') : t('users.empty.getStarted')}</p>
           {!searchTerm && (
-            <button className="empty-action-btn" onClick={handleCreate}>Create Your First User</button>
+            <button className="empty-action-btn" onClick={handleCreate}>{t('users.empty.createFirst')}</button>
           )}
         </div>
       ) : (
         <div className="mv-table-card">
           <TableToolbar>
-            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder="Search by username…" />
+            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('users.searchPlaceholder')} />
           </TableToolbar>
 
           <div className="mv-table-scroll">
             <table className="mv-table">
               <thead>
                 <tr>
-                  <th>User</th>
-                  <th>Email</th>
-                  <th className="mv-col-tight">ID</th>
-                  <th className="mv-table-actions">Actions</th>
+                  <th>{t('users.columns.user')}</th>
+                  <th>{t('common:fields.email')}</th>
+                  <th className="mv-col-tight">{t('common:fields.id')}</th>
+                  <th className="mv-table-actions">{t('common:fields.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -355,7 +360,7 @@ function UserList() {
                           it does not need a column of its own. */}
                       <span className="mv-table-primary">{user.userName}</span>
                       <span className="mv-table-muted">
-                        {[user.name, user.surname].filter(Boolean).join(' ') || 'no name set'}
+                        {[user.name, user.surname].filter(Boolean).join(' ') || t('users.noNameSet')}
                       </span>
                     </td>
                     <td>{user.email || <span className="mv-table-dim">—</span>}</td>
@@ -364,8 +369,8 @@ function UserList() {
                     </td>
                     <td className="mv-table-actions">
                       <TableActions>
-                        <ActionButton intent="edit" icon="edit" title="Edit" onClick={() => handleEdit(user)} />
-                        <ActionButton intent="danger" icon="delete" title="Delete" onClick={() => handleDelete(user.id)} />
+                        <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => handleEdit(user)} />
+                        <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => handleDelete(user.id)} />
                       </TableActions>
                     </td>
                   </tr>
@@ -374,7 +379,7 @@ function UserList() {
             </table>
           </div>
 
-          <TableFooter totalCount={totalCount} noun="users">
+          <TableFooter totalCount={totalCount} noun={t('users.noun', { count: totalCount })}>
             <Pagination
               page={currentPage}
               pageSize={pageSize}
@@ -391,8 +396,8 @@ function UserList() {
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowFormModal(false) }}>
           <div className="form-modal">
             <div className="form-modal-header">
-              <h2>{editingUser ? 'Edit User' : 'Create User'}</h2>
-              <button className="modal-close-btn" onClick={() => setShowFormModal(false)}>
+              <h2>{editingUser ? t('users.form.editTitle') : t('users.form.createTitle')}</h2>
+              <button className="modal-close-btn" onClick={() => setShowFormModal(false)} aria-label={t('common:actions.close')}>
                 <Icon name="close" size={20} />
               </button>
             </div>
@@ -403,7 +408,7 @@ function UserList() {
               {isExternalUser && (
                 <div className="form-error" style={{ background: 'transparent', color: 'var(--text-muted, #888)' }}>
                   <Icon name="info" size={16} />
-                  <span>This user is managed by {editUserProvider.label}. Identity, password and roles are set there; only notification preferences and the lock are editable here.</span>
+                  <span>{t('users.form.externalNotice', { provider: editUserProvider.label })}</span>
                 </div>
               )}
 
@@ -416,7 +421,7 @@ function UserList() {
                       onChange={(e) => setFormData(prev => ({ ...prev, lockout: e.target.checked }))}
                     />
                     <Icon name="lock" size={14} />
-                    <span>Locked: cannot sign in until unlocked</span>
+                    <span>{t('users.form.locked')}</span>
                   </label>
                 </div>
               )}
@@ -424,24 +429,24 @@ function UserList() {
               {!editingUser && (
                 <>
                   <div className="form-group">
-                    <label htmlFor="userName">Username *</label>
+                    <label htmlFor="userName">{t('users.form.userName')} *</label>
                     <input
                       id="userName"
                       type="text"
                       value={formData.userName}
                       onChange={(e) => setFormData(prev => ({ ...prev, userName: e.target.value }))}
-                      placeholder="e.g. johndoe"
+                      placeholder={t('users.form.userNamePlaceholder')}
                       className="form-input"
                     />
                   </div>
                   <div className="form-group">
-                    <label htmlFor="email">Email</label>
+                    <label htmlFor="email">{t('common:fields.email')}</label>
                     <input
                       id="email"
                       type="email"
                       value={formData.email}
                       onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                      placeholder="e.g. john@example.com"
+                      placeholder={t('users.form.emailPlaceholder')}
                       className="form-input"
                     />
                   </div>
@@ -450,25 +455,25 @@ function UserList() {
 
               <div className="form-row">
                 <div className="form-group">
-                  <label htmlFor="name">Name</label>
+                  <label htmlFor="name">{t('users.form.name')}</label>
                   <input
                     id="name"
                     type="text"
                     value={formData.name}
                     onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                    placeholder="First name"
+                    placeholder={t('users.form.namePlaceholder')}
                     className="form-input"
                     disabled={isExternalUser}
                   />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="surname">Surname</label>
+                  <label htmlFor="surname">{t('users.form.surname')}</label>
                   <input
                     id="surname"
                     type="text"
                     value={formData.surname}
                     onChange={(e) => setFormData(prev => ({ ...prev, surname: e.target.value }))}
-                    placeholder="Last name"
+                    placeholder={t('users.form.surnamePlaceholder')}
                     className="form-input"
                     disabled={isExternalUser}
                   />
@@ -476,13 +481,13 @@ function UserList() {
               </div>
 
               <div className="form-group">
-                <label htmlFor="password">{editingUser ? 'New Password' : 'Password *'}</label>
+                <label htmlFor="password">{editingUser ? t('users.form.newPassword') : `${t('common:fields.password')} *`}</label>
                 <input
                   id="password"
                   type="password"
                   value={formData.password}
                   onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
-                  placeholder={editingUser ? 'Leave empty to keep current' : 'Enter password'}
+                  placeholder={editingUser ? t('users.form.keepPassword') : t('users.form.passwordPlaceholder')}
                   className="form-input"
                   disabled={isExternalUser}
                 />
@@ -490,29 +495,29 @@ function UserList() {
 
               {(formData.password || !editingUser) && (
                 <div className="form-group">
-                  <label htmlFor="confirmPassword">{editingUser ? 'Confirm New Password' : 'Confirm Password *'}</label>
+                  <label htmlFor="confirmPassword">{editingUser ? t('users.form.confirmNewPassword') : `${t('users.form.confirmPassword')} *`}</label>
                   <input
                     id="confirmPassword"
                     type="password"
                     value={formData.confirmPassword}
                     onChange={(e) => setFormData(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                    placeholder="Re-enter password"
+                    placeholder={t('users.form.confirmPasswordPlaceholder')}
                     className={`form-input${formData.confirmPassword && formData.password !== formData.confirmPassword ? ' input-error' : ''}`}
                   />
                   {formData.confirmPassword && formData.password !== formData.confirmPassword && (
-                    <span className="field-error">Passwords do not match</span>
+                    <span className="field-error">{t('users.form.errors.passwordMismatch')}</span>
                   )}
                 </div>
               )}
 
               <div className="form-group">
                 <label>
-                  Roles
-                  <span className="selected-count">({formData.roleIdList.length} selected)</span>
+                  {t('users.form.roles')}
+                  <span className="selected-count">{t('users.form.selectedCount', { count: formData.roleIdList.length })}</span>
                 </label>
 
                 {rolesLoading ? (
-                  <div className="roles-loading">Loading roles...</div>
+                  <div className="roles-loading">{t('users.form.loadingRoles')}</div>
                 ) : (
                   <div className="roles-list">
                     {/* Project roles are given through the members of a project, not here. */}
@@ -528,18 +533,18 @@ function UserList() {
                         <span>{role.name}</span>
                       </label>
                     ))}
-                    {allRoles.length === 0 && <div className="no-roles">No roles available</div>}
+                    {allRoles.length === 0 && <div className="no-roles">{t('users.form.noRoles')}</div>}
                   </div>
                 )}
               </div>
 
               <div className="form-group">
                 <label>
-                  Notifications
-                  <span className="selected-count">({formData.allowedNotifications.length} selected)</span>
+                  {t('users.form.notifications')}
+                  <span className="selected-count">{t('users.form.selectedCount', { count: formData.allowedNotifications.length })}</span>
                 </label>
                 <p style={{ fontSize: '12px', color: 'var(--text-muted, #888)', margin: '0 0 8px' }}>
-                  Alert types this user receives. Selecting “All” covers every type.
+                  {t('users.form.notificationsHint')}
                 </p>
 
                 <div className="roles-list">
@@ -555,7 +560,7 @@ function UserList() {
                           onChange={() => toggleNotification(opt.value)}
                         />
                         <Icon name="notifications" size={14} />
-                        <span>{humanizeNotification(opt.name)}</span>
+                        <span>{opt.value === 0 ? t('common:values.all') : humanizeNotification(opt.name)}</span>
                       </label>
                     )
                   })}
@@ -568,9 +573,9 @@ function UserList() {
             </div>
 
             <div className="form-modal-footer">
-              <button className="btn-cancel" onClick={() => setShowFormModal(false)}>Cancel</button>
+              <button className="btn-cancel" onClick={() => setShowFormModal(false)}>{t('common:actions.cancel')}</button>
               <button className="btn-submit" onClick={handleFormSubmit} disabled={formLoading}>
-                {formLoading ? 'Saving...' : (editingUser ? 'Update User' : 'Create User')}
+                {formLoading ? t('common:state.saving') : (editingUser ? t('users.form.update') : t('users.create'))}
               </button>
             </div>
           </div>

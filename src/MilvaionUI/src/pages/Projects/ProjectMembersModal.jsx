@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
 import Select from '../../components/Select'
 import projectService from '../../services/projectService'
@@ -7,13 +8,15 @@ import { getApiErrorMessage } from '../../utils/errorUtils'
 import { FormError, FormModal } from './projectUi'
 import { messageOf } from './projectFormat'
 
-const SOURCE_LABELS = { 0: 'Local', 1: 'OIDC', 2: 'LDAP' }
+// Local is translated where it is shown; the others are protocol names.
+const SOURCE_LABELS = { 1: 'OIDC', 2: 'LDAP' }
 
 /**
  * The members of a project and their project roles. Members that come from single sign-on are
  * shown read-only: they are replaced at every sign-in.
  */
 function ProjectMembersModal({ project, canEdit, onClose, inline = false }) {
+  const { t } = useTranslation('projects')
   const [members, setMembers] = useState([])
   const [roles, setRoles] = useState([])
   const [loading, setLoading] = useState(true)
@@ -35,11 +38,11 @@ function ProjectMembersModal({ project, canEdit, onClose, inline = false }) {
       setRoles(roleResponse?.data ?? [])
       setChosenRole(prev => prev || String(roleResponse?.data?.[0]?.id ?? ''))
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load the members'))
+      setError(getApiErrorMessage(err, t('errors.loadMembers')))
     } finally {
       setLoading(false)
     }
-  }, [project.id, canEdit])
+  }, [project.id, canEdit, t])
 
   useEffect(() => {
     load()
@@ -82,7 +85,7 @@ function ProjectMembersModal({ project, canEdit, onClose, inline = false }) {
       await load()
       return true
     } catch (err) {
-      setError(getApiErrorMessage(err, 'The change was refused'))
+      setError(getApiErrorMessage(err, t('errors.changeRefused')))
       return false
     } finally {
       setBusy(false)
@@ -109,10 +112,10 @@ function ProjectMembersModal({ project, canEdit, onClose, inline = false }) {
             {chosenUser ? (
               <span className="projects-chip is-user">
                 {chosenUser.userName}
-                <button type="button" onClick={() => setChosenUser(null)} aria-label="Choose another user"><Icon name="close" size={14} /></button>
+                <button type="button" onClick={() => setChosenUser(null)} aria-label={t('members.chooseAnother')}><Icon name="close" size={14} /></button>
               </span>
             ) : (
-              <input className="form-input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a user by name or e-mail" aria-label="Find a user" />
+              <input className="form-input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('members.findPlaceholder')} aria-label={t('members.findLabel')} />
             )}
             {!chosenUser && candidates.length > 0 && (
               <ul className="projects-member-candidates" role="listbox">
@@ -127,32 +130,32 @@ function ProjectMembersModal({ project, canEdit, onClose, inline = false }) {
               </ul>
             )}
           </div>
-          <Select className="form-input" value={chosenRole} onChange={(e) => setChosenRole(e.target.value)} aria-label="Project role">
+          <Select className="form-input" value={chosenRole} onChange={(e) => setChosenRole(e.target.value)} aria-label={t('members.roleLabel')}>
             {roles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
           </Select>
           <button type="button" className="create-btn" onClick={add} disabled={busy || !chosenUser || !chosenRole}>
             <Icon name="person_add" size={18} />
-            <span>Add</span>
+            <span>{t('common:actions.add')}</span>
           </button>
         </div>
       )}
 
       {canEdit && roles.length === 0 && !loading && (
-        <p className="field-hint">There is no role with the Project scope yet. Create one in Roles, with Scope set to Project.</p>
+        <p className="field-hint">{t('members.noRoles')}</p>
       )}
 
-      {loading ? <p className="field-hint">Loading…</p> : members.length === 0 ? (
+      {loading ? <p className="field-hint">{t('common:state.loading')}</p> : members.length === 0 ? (
         <p className="projects-empty">
-          No members yet.{project.slug === 'default' ? ' Everyone with a role works in the Default project; a membership adds a project role on top.' : ' Only super admins can work here until you add someone.'}
+          {project.slug === 'default' ? t('members.emptyDefault') : t('members.emptyOther')}
         </p>
       ) : (
         <table className="mv-table projects-members-table">
           <thead>
             <tr>
-              <th>User</th>
-              <th>Role</th>
-              <th>Source</th>
-              {canEdit && <th className="mv-table-actions" aria-label="Actions" />}
+              <th>{t('members.columns.user')}</th>
+              <th>{t('members.columns.role')}</th>
+              <th>{t('members.columns.source')}</th>
+              {canEdit && <th className="mv-table-actions" aria-label={t('common:fields.actions')} />}
             </tr>
           </thead>
           <tbody>
@@ -172,7 +175,7 @@ function ProjectMembersModal({ project, canEdit, onClose, inline = false }) {
                         value={String(member.roleId)}
                         onChange={(e) => run(() => projectService.saveMember(project.id, member.userId, Number(e.target.value)))}
                         disabled={busy}
-                        aria-label={`Role of ${member.userName}`}
+                        aria-label={t('members.roleOf', { name: member.userName })}
                       >
                         {roles.some(r => r.id === member.roleId) ? null : <option value={member.roleId}>{member.roleName}</option>}
                         {roles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
@@ -180,12 +183,12 @@ function ProjectMembersModal({ project, canEdit, onClose, inline = false }) {
                     ) : member.roleName}
                   </td>
                   <td>
-                    <span className={`projects-chip${local ? '' : ' is-sso'}`} title={local ? 'Added here' : 'From single sign-on; replaced at every sign-in'}>{SOURCE_LABELS[member.source] ?? member.source}</span>
+                    <span className={`projects-chip${local ? '' : ' is-sso'}`} title={local ? t('members.addedHere') : t('members.fromSso')}>{local ? t('members.local') : (SOURCE_LABELS[member.source] ?? member.source)}</span>
                   </td>
                   {canEdit && (
                     <td className="mv-table-actions">
                       {local && (
-                        <button type="button" className="mv-action-btn intent-danger" title={`Remove ${member.userName}`} aria-label={`Remove ${member.userName}`} disabled={busy}
+                        <button type="button" className="mv-action-btn intent-danger" title={t('members.remove', { name: member.userName })} aria-label={t('members.remove', { name: member.userName })} disabled={busy}
                           onClick={() => run(() => projectService.removeMember(project.id, member.userId))}>
                           <Icon name="person_remove" size={16} />
                         </button>
@@ -204,7 +207,7 @@ function ProjectMembersModal({ project, canEdit, onClose, inline = false }) {
   if (inline) return content
 
   return (
-    <FormModal title={`Members of ${project.name}`} onClose={onClose} wide footer={<button className="btn-cancel" onClick={onClose}>Close</button>}>
+    <FormModal title={t('members.title', { name: project.name })} onClose={onClose} wide footer={<button className="btn-cancel" onClick={onClose}>{t('common:actions.close')}</button>}>
       {content}
     </FormModal>
   )

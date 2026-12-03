@@ -1,0 +1,58 @@
+{
+  "title": "Asistan",
+  "open": "Asistanı aç",
+  "newConversation": "Yeni konuşma",
+  "conversations": "Konuşmalar",
+  "noConversations": "Bu projede konuşma yok.",
+  "deleteConversation": "Sil: {{title}}",
+  "intro": "Bu projenin işleri, çalıştırmaları, logları ve iş akışları hakkında soru sorun. Yazdıklarınız ve asistanın baktığı veriler seçtiğiniz AI bağlantısına gönderilir. Bir şeyi değiştiren her işlem önce size gösterilir.",
+  "starts": {
+    "draftJob": {
+      "label": "İş taslağı hazırla",
+      "text": "Şunu yapan bir iş oluştur: "
+    },
+    "draftWorkflow": {
+      "label": "İş akışı taslağı hazırla",
+      "text": "Şunu yapan bir iş akışı oluştur: "
+    },
+    "failedToday": {
+      "label": "Bugün ne başarısız oldu?",
+      "text": "Bugün hangi işler başarısız oldu ve neden?"
+    }
+  },
+  "working": "Çalışıyor…",
+  "stopped": "Durduruldu.",
+  "noConnection": "Bu projede etkin bir AI bağlantısı yok.",
+  "connection": "AI bağlantısı",
+  "placeholder": "Bir mesaj yazın",
+  "message": "Mesaj",
+  "send": "Gönder",
+  "doneNotes": {
+    "maxTokens": "Yanıt token sınırında kesildi.",
+    "turns": "Asistan adım sınırına ulaştı. Devam etmesi için bir mesaj yazın."
+  },
+  "toolStatus": {
+    "queued": "<b>{{tool}}</b>: kuyrukta",
+    "waitsForYou": "<b>{{tool}}</b>: onayınızı bekliyor",
+    "running": "<b>{{tool}}</b>: çalışıyor",
+    "done": "<b>{{tool}}</b>: tamamlandı",
+    "failed": "<b>{{tool}}</b>: başarısız",
+    "refused": "<b>{{tool}}</b>: reddedildi",
+    "notRun": "<b>{{tool}}</b>: çalıştırılmadı"
+  },
+  "confirm": {
+    "label": "Onayla: {{tool}}",
+    "title": "Asistan şu aracı çalıştırmak istiyor: <b>{{tool}}</b>",
+    "noChanges": "Bu hiçbir şeyi değiştirmez.",
+    "arguments": "Tam argümanlar",
+    "warning": "Tam olarak bu, bir kez ve sizin yetkilerinizle çalışır. İstek bir işteki veya logdaki metinden gelmiş olabilir; lütfen kontrol edin.",
+    "refuse": "Reddet",
+    "run": "Çalıştır"
+  },
+  "errors": {
+    "notAllowed": "Asistanı kullanma yetkiniz yok.",
+    "failed": "Asistan başarısız oldu.",
+    "openFailed": "Konuşma açılamadı.",
+    "deleteFailed": "Konuşma silinemedi."
+  }
+}

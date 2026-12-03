@@ -1,0 +1,140 @@
+{
+  "occurrenceStatus": {
+    "queued": "排队中",
+    "running": "运行中",
+    "completed": "已完成",
+    "failed": "失败",
+    "cancelled": "已取消",
+    "timedOut": "已超时",
+    "unknown": "未知",
+    "skipped": "已跳过",
+    "waiting": "等待中"
+  },
+  "failureTypes": {
+    "unknown": "未知",
+    "maxRetriesExceeded": "超过最大重试次数",
+    "timeout": "超时",
+    "workerCrash": "工作节点崩溃",
+    "invalidJobData": "任务数据无效",
+    "externalDependencyFailure": "外部依赖故障",
+    "unhandledException": "未处理的异常",
+    "cancelled": "已取消",
+    "zombieDetection": "僵死检测"
+  },
+  "errors": {
+    "unexpected": "发生意外错误。",
+    "notAuthorized": "您无权执行此操作。"
+  },
+  "runInput": {
+    "required": "必填。",
+    "number": "请输入数字。",
+    "integer": "请输入整数。",
+    "json": "这不是有效的 JSON。"
+  },
+  "missedRunPolicies": {
+    "skip": {
+      "label": "跳过",
+      "description": "错过的运行不会执行；记录一次已跳过的执行，任务从下一个时间点继续。"
+    },
+    "runOnce": {
+      "label": "运行一次",
+      "description": "用一次补偿运行代替所有错过的运行。"
+    },
+    "runAll": {
+      "label": "全部运行",
+      "description": "依次执行每次错过的运行，直至上限。"
+    }
+  },
+  "weekdays": {
+    "long": {
+      "0": "星期日",
+      "1": "星期一",
+      "2": "星期二",
+      "3": "星期三",
+      "4": "星期四",
+      "5": "星期五",
+      "6": "星期六"
+    },
+    "short": {
+      "0": "周日",
+      "1": "周一",
+      "2": "周二",
+      "3": "周三",
+      "4": "周四",
+      "5": "周五",
+      "6": "周六"
+    }
+  },
+  "months": {
+    "1": "一月",
+    "2": "二月",
+    "3": "三月",
+    "4": "四月",
+    "5": "五月",
+    "6": "六月",
+    "7": "七月",
+    "8": "八月",
+    "9": "九月",
+    "10": "十月",
+    "11": "十一月",
+    "12": "十二月"
+  },
+  "cron": {
+    "frequencies": {
+      "seconds": "秒",
+      "minutes": "分钟",
+      "hourly": "每小时",
+      "daily": "每天",
+      "weekly": "每周",
+      "monthly": "每月",
+      "yearly": "每年"
+    },
+    "nth": {
+      "first": "第一个",
+      "second": "第二个",
+      "third": "第三个",
+      "fourth": "第四个",
+      "last": "最后一个"
+    },
+    "validation": {
+      "noWeekday": "请至少选择一周中的一天。",
+      "noWeekdayFiltered": "请至少选择一周中的一天，或关闭星期筛选。",
+      "hourOrder": "开始小时必须早于或等于结束小时。",
+      "dayNeverExists": "{{month}}永远没有 {{day}} 天，因此此任务永远不会运行。"
+    },
+    "warnings": {
+      "shortMonthsSkipped": "天数少于 {{day}} 天的月份将被跳过。如需在每月月底运行，请使用“最后一天”。",
+      "leapDay": "2 月 29 日仅在闰年存在，因此大约每四年运行一次。",
+      "fourthNotLast": "一个月中可能有五个相同的星期几；“第四个”始终选择第四个，而不是最后一个。"
+    }
+  },
+  "modal": {
+    "ok": "确定",
+    "title": "对话框",
+    "alert": "提示",
+    "success": "成功",
+    "error": "错误",
+    "warning": "警告"
+  },
+  "trigger": {
+    "succeeded": "任务已触发",
+    "forceSucceeded": "强制触发成功",
+    "occurrenceId": "执行 ID",
+    "goToOccurrence": "转到执行",
+    "customData": "本次执行使用了自定义任务数据。",
+    "bypassed": "已跳过并发策略检查。",
+    "failed": "触发任务失败",
+    "failedTitle": "❌ 触发失败",
+    "policyTitle": "⚠️ 违反并发策略",
+    "forceQuestion": "是否要强制触发此任务？",
+    "forceExplanation": "这将跳过并发策略检查并立即启动任务。",
+    "force": "强制触发"
+  },
+  "auth": {
+    "loginFailed": "登录失败",
+    "loginNetworkError": "登录时发生网络错误"
+  },
+  "branding": {
+    "defaultSubtitle": "任务调度器与工作流引擎"
+  }
+}

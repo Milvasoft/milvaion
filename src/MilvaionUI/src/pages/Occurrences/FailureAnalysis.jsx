@@ -1,13 +1,16 @@
 import PropTypes from 'prop-types'
 import aiFailureAnalysisService from '../../services/aiFailureAnalysisService'
 import AiSendCard from '../../components/AiSendCard'
+import { useTranslation } from 'react-i18next'
 
 /** AI analysis of a failed execution. */
 function FailureAnalysis({ occurrenceId }) {
+  const { t } = useTranslation('executions')
+
   return (
     <AiSendCard
-      title="Failure analysis"
-      action="Analyze with AI"
+      title={t('analysis.title')}
+      action={t('analysis.action')}
       onPreview={() => aiFailureAnalysisService.preview(occurrenceId)}
       onSend={(preview, connectionId) => aiFailureAnalysisService.analyze(occurrenceId, connectionId, preview.hash)}
     />

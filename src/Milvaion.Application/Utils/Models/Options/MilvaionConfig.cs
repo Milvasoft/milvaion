@@ -35,6 +35,13 @@ public class MilvaionConfig
     public string EffectivePublicBasePath => string.IsNullOrWhiteSpace(PublicBasePath) ? BasePath : PublicBasePath;
 
     /// <summary>
+    /// Culture the API answers in when a request names no supported language (no Accept-Language header, or one the
+    /// API does not speak), and the culture of background work such as alerts. One of en-US, tr-TR, ja-JP, zh-CN;
+    /// defaults to en-US.
+    /// </summary>
+    public string DefaultLanguage { get; set; }
+
+    /// <summary>
     /// Api key signing and versioning settings.
     /// </summary>
     public ApiKeyOptions ApiKey { get; set; }

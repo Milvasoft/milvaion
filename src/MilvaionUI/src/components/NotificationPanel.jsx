@@ -1,9 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
 import notificationService from '../services/notificationService'
+import { formatDateIntl, formatDateTimeIntl } from '../i18n/format'
 import './NotificationPanel.css'
 
 function NotificationPanel({ isOpen, onClose }) {
+  const { t } = useTranslation('components')
   const [notifications, setNotifications] = useState([])
   const [loading, setLoading] = useState(false)
   const [hasMore, setHasMore] = useState(true)
@@ -112,22 +115,21 @@ function NotificationPanel({ isOpen, onClose }) {
     const now = new Date()
     const diffMs = now - date
     const diffMin = Math.floor(diffMs / 60000)
-    if (diffMin < 1) return 'Just now'
-    if (diffMin < 60) return `${diffMin}m ago`
+    if (diffMin < 1) return t('common:time.justNow')
+    if (diffMin < 60) return t('common:time.minutesAgo', { count: diffMin })
     const diffH = Math.floor(diffMin / 60)
-    if (diffH < 24) return `${diffH}h ago`
+    if (diffH < 24) return t('common:time.hoursAgo', { count: diffH })
     const diffD = Math.floor(diffH / 24)
-    if (diffD < 7) return `${diffD}d ago`
-    return date.toLocaleDateString()
+    if (diffD < 7) return t('common:time.daysAgo', { count: diffD })
+    return formatDateIntl(date)
   }
 
   const formatFullDate = (dateStr) => {
     if (!dateStr) return ''
-    const date = new Date(dateStr)
-    return date.toLocaleString('en-US', {
+    return formatDateTimeIntl(dateStr, {
       year: 'numeric', month: 'short', day: 'numeric',
       hour: '2-digit', minute: '2-digit'
-    })
+    }, '')
   }
 
   const getTypeIcon = (type) => {
@@ -162,13 +164,13 @@ function NotificationPanel({ isOpen, onClose }) {
         className={`notification-panel ${isOpen ? 'open' : ''}`}
       >
         <div className="notification-panel-header">
-          <h3>Notifications</h3>
+          <h3>{t('notifications.title')}</h3>
           <div className="notification-header-actions">
             {unseenCount > 0 && (
               <button
                 className="notification-header-btn"
                 onClick={handleMarkAllSeen}
-                title="Mark all as read"
+                title={t('notifications.markAllRead')}
               >
                 <Icon name="done_all" size={18} />
               </button>
@@ -177,7 +179,7 @@ function NotificationPanel({ isOpen, onClose }) {
               <button
                 className="notification-header-btn danger"
                 onClick={() => setShowDeleteConfirm(true)}
-                title="Delete all"
+                title={t('notifications.deleteAll')}
               >
                 <Icon name="delete_sweep" size={18} />
               </button>
@@ -185,7 +187,7 @@ function NotificationPanel({ isOpen, onClose }) {
             <button
               className="notification-header-btn"
               onClick={onClose}
-              title="Close"
+              title={t('common:actions.close')}
             >
               <Icon name="close" size={18} />
             </button>
@@ -195,10 +197,10 @@ function NotificationPanel({ isOpen, onClose }) {
         {showDeleteConfirm && (
           <div className="notification-confirm">
             <Icon name="warning" size={20} />
-            <span>Are you sure you want to delete all notifications?</span>
+            <span>{t('notifications.deleteAllConfirm')}</span>
             <div className="notification-confirm-actions">
-              <button className="confirm-btn cancel" onClick={() => setShowDeleteConfirm(false)}>Cancel</button>
-              <button className="confirm-btn delete" onClick={handleDeleteAll}>Delete All</button>
+              <button className="confirm-btn cancel" onClick={() => setShowDeleteConfirm(false)}>{t('common:actions.cancel')}</button>
+              <button className="confirm-btn delete" onClick={handleDeleteAll}>{t('notifications.deleteAllButton')}</button>
             </div>
           </div>
         )}
@@ -207,12 +209,12 @@ function NotificationPanel({ isOpen, onClose }) {
           {loading && notifications.length === 0 ? (
             <div className="notification-empty">
               <Icon name="hourglass_empty" size={40} />
-              <p>Loading...</p>
+              <p>{t('common:state.loading')}</p>
             </div>
           ) : notifications.length === 0 ? (
             <div className="notification-empty">
               <Icon name="notifications_none" size={40} />
-              <p>No notifications</p>
+              <p>{t('notifications.empty')}</p>
             </div>
           ) : (
             <>
@@ -229,7 +231,7 @@ function NotificationPanel({ isOpen, onClose }) {
                   </div>
                   <div className="notification-content">
                     <p className="notification-text">
-                      {n.text || n.typeDescription || 'Notification'}
+                      {n.text || n.typeDescription || t('notifications.fallback')}
                     </p>
                     <span className="notification-time" title={formatFullDate(n.creationDate)}>
                       {formatTime(n.creationDate)} · {formatFullDate(n.creationDate)}
@@ -240,7 +242,7 @@ function NotificationPanel({ isOpen, onClose }) {
                       <button
                         className="notification-action-btn"
                         onClick={(e) => { e.stopPropagation(); window.open(n.actionLink, '_blank', 'noopener,noreferrer') }}
-                        title="Open link"
+                        title={t('notifications.openLink')}
                       >
                         <Icon name="open_in_new" size={16} />
                       </button>
@@ -249,7 +251,7 @@ function NotificationPanel({ isOpen, onClose }) {
                       <button
                         className="notification-action-btn"
                         onClick={(e) => { e.stopPropagation(); handleMarkSeen(n.id) }}
-                        title="Mark as read"
+                        title={t('notifications.markRead')}
                       >
                         <Icon name="check" size={16} />
                       </button>
@@ -257,7 +259,7 @@ function NotificationPanel({ isOpen, onClose }) {
                     <button
                       className="notification-action-btn danger"
                       onClick={(e) => { e.stopPropagation(); handleDelete(n.id) }}
-                      title="Delete"
+                      title={t('common:actions.delete')}
                     >
                       <Icon name="close" size={16} />
                     </button>
@@ -270,7 +272,7 @@ function NotificationPanel({ isOpen, onClose }) {
                   onClick={handleLoadMore}
                   disabled={loading}
                 >
-                  {loading ? 'Loading...' : 'Load more'}
+                  {loading ? t('common:state.loading') : t('notifications.loadMore')}
                 </button>
               )}
             </>

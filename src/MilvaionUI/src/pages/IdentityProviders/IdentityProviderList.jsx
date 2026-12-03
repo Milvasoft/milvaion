@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useTranslation, Trans } from 'react-i18next'
+import { t as translate } from '../../i18n'
 import identityProviderService from '../../services/identityProviderService'
 import roleService from '../../services/roleService'
 import projectService from '../../services/projectService'
@@ -55,6 +57,7 @@ function Field({ id, label, hint, warning, children }) {
 }
 
 function IdentityProviderList() {
+  const { t } = useTranslation('identity')
   const [providers, setProviders] = useState([])
   const [encryptionReady, setEncryptionReady] = useState(true)
   const [localRoles, setLocalRoles] = useState([])
@@ -81,7 +84,7 @@ function IdentityProviderList() {
       setProviders(data?.providers || [])
       setEncryptionReady(data?.encryptionConfigured === true)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load identity providers'))
+      setError(getApiErrorMessage(err, translate('identity:loadFailed')))
     } finally {
       setLoading(false)
     }
@@ -145,9 +148,9 @@ function IdentityProviderList() {
       const response = await identityProviderService.test(provider.id)
       const result = response?.data
       if (result?.success) await showSuccess(result.message, provider.name)
-      else await showError(result?.message || 'The test failed.', provider.name)
+      else await showError(result?.message || t('test.failed'), provider.name)
     } catch (err) {
-      await showError(getApiErrorMessage(err, 'The test failed.'), provider.name)
+      await showError(getApiErrorMessage(err, t('test.failed')), provider.name)
     } finally {
       setTestingId(null)
     }
@@ -155,19 +158,19 @@ function IdentityProviderList() {
 
   const handleDelete = async (provider) => {
     const confirmed = await showConfirm(
-      `"${provider.name}" will be deleted permanently. Its users stay, but can no longer sign in through it.`,
-      'Delete Provider',
-      'Delete',
-      'Cancel'
+      t('delete.confirm', { name: provider.name }),
+      t('delete.title'),
+      t('common:actions.delete'),
+      t('common:actions.cancel')
     )
     if (!confirmed) return
 
     try {
       await identityProviderService.delete(provider.id)
       await loadProviders()
-      await showSuccess('Provider deleted')
+      await showSuccess(t('delete.success'))
     } catch (err) {
-      await showError(getApiErrorMessage(err, 'Failed to delete the provider.'))
+      await showError(getApiErrorMessage(err, t('delete.failed')))
     }
   }
 
@@ -188,9 +191,9 @@ function IdentityProviderList() {
 
       closeForm()
       await loadProviders()
-      await showSuccess(editing ? 'Provider updated' : 'Provider created')
+      await showSuccess(editing ? t('form.updated') : t('form.created'))
     } catch (err) {
-      setFormError(getApiErrorMessage(err, 'Failed to save the provider.'))
+      setFormError(getApiErrorMessage(err, t('form.saveFailed')))
     } finally {
       setFormLoading(false)
     }
@@ -234,10 +237,10 @@ function IdentityProviderList() {
     <div className="page role-list secret-list identity-provider-list">
       <Modal {...modalProps} />
 
-      <PageHeader icon="passkey" title="Single Sign-On" count={providers.length}>
-        <button className="create-btn" onClick={openCreate} disabled={!encryptionReady} title={encryptionReady ? undefined : 'The server has no encryption key'}>
+      <PageHeader icon="passkey" title={t('title')} count={providers.length}>
+        <button className="create-btn" onClick={openCreate} disabled={!encryptionReady} title={encryptionReady ? undefined : t('noEncryptionKey')}>
           <Icon name="add" size={18} />
-          <span>Add Provider</span>
+          <span>{t('add')}</span>
         </button>
       </PageHeader>
 
@@ -245,18 +248,19 @@ function IdentityProviderList() {
         <div className="secret-banner is-warning">
           <Icon name="warning" size={20} />
           <span>
-            Providers cannot be saved on this server: it has no encryption key. Set <code>MilvaionConfig__Secrets__Database__EncryptionKey</code> to
-            base64 of 32 random bytes (for example <code>openssl rand -base64 32</code>) on the API and restart it.
+            <Trans
+              t={t}
+              i18nKey="encryptionBanner"
+              values={{ setting: 'MilvaionConfig__Secrets__Database__EncryptionKey', command: 'openssl rand -base64 32' }}
+              components={{ code: <code /> }}
+            />
           </span>
         </div>
       )}
 
       <div className="secret-banner">
         <Icon name="info" size={20} />
-        <span>
-          A provider decides who can sign in, so only a super admin can change one. Changes apply at once, without a restart.
-          Password login for local users, including the root user, always works.
-        </span>
+        <span>{t('infoBanner')}</span>
       </div>
 
       <div className="mv-table-card">
@@ -264,14 +268,14 @@ function IdentityProviderList() {
           <table className="mv-table">
             <thead>
               <tr>
-                <th>Provider</th>
-                <th>Type</th>
-                <th>Status</th>
-                <th className="mv-table-actions">Actions</th>
+                <th>{t('columns.provider')}</th>
+                <th>{t('common:fields.type')}</th>
+                <th>{t('common:fields.status')}</th>
+                <th className="mv-table-actions">{t('common:fields.actions')}</th>
               </tr>
             </thead>
             <tbody>
-              {providers.length === 0 && <TableEmpty colSpan={4} icon="passkey" message="No identity providers. Users sign in with their password." />}
+              {providers.length === 0 && <TableEmpty colSpan={4} icon="passkey" message={t('empty')} />}
               {providers.map(provider => {
                 const oidc = typeOf(provider) === OIDC
 
@@ -281,31 +285,31 @@ function IdentityProviderList() {
                       <span className="mv-table-primary">{provider.name}</span>
                       <span className="mv-table-muted">{oidc ? provider.oidc?.authority : provider.ldap?.host}</span>
                     </td>
-                    <td>{oidc ? 'OIDC' : 'LDAP / AD'}</td>
+                    <td>{oidc ? 'OIDC' : t('types.ldap')}</td>
                     <td>
                       <div className="provider-badges">
-                        <span className={`ds-badge ${provider.enabled ? 'ds-badge-success' : 'ds-badge-neutral'}`}>{provider.enabled ? 'Enabled' : 'Disabled'}</span>
-                        {provider.isReadOnly && <span className="ds-badge ds-badge-info">Configuration file</span>}
-                        {provider.overridden && <span className="ds-badge ds-badge-warning">Replaced</span>}
-                        {provider.settingsUnreadable && <span className="ds-badge ds-badge-error">Settings unreadable</span>}
+                        <span className={`ds-badge ${provider.enabled ? 'ds-badge-success' : 'ds-badge-neutral'}`}>{provider.enabled ? t('common:values.enabled') : t('common:values.disabled')}</span>
+                        {provider.isReadOnly && <span className="ds-badge ds-badge-info">{t('badges.configFile')}</span>}
+                        {provider.overridden && <span className="ds-badge ds-badge-warning">{t('badges.replaced')}</span>}
+                        {provider.settingsUnreadable && <span className="ds-badge ds-badge-error">{t('badges.unreadable')}</span>}
                       </div>
                     </td>
                     <td className="mv-table-actions">
                       <TableActions>
                         {provider.isReadOnly ? (
-                          <ActionButton icon="visibility" title="View" onClick={() => openEdit(provider)} />
+                          <ActionButton icon="visibility" title={t('common:actions.view')} onClick={() => openEdit(provider)} />
                         ) : (
                           <>
                             <ActionButton
                               intent="primary"
                               icon={testingId === provider.id ? 'sync' : 'network_check'}
-                              title="Test"
+                              title={t('common:actions.test')}
                               onClick={() => handleTest(provider)}
                               disabled={testingId !== null}
                               spinning={testingId === provider.id}
                             />
-                            <ActionButton intent="edit" icon="edit" title="Edit" onClick={() => openEdit(provider)} />
-                            <ActionButton intent="danger" icon="delete" title="Delete" onClick={() => handleDelete(provider)} />
+                            <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => openEdit(provider)} />
+                            <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => handleDelete(provider)} />
                           </>
                         )}
                       </TableActions>
@@ -317,15 +321,15 @@ function IdentityProviderList() {
           </table>
         </div>
 
-        <TableFooter totalCount={providers.length} noun="providers" />
+        <TableFooter totalCount={providers.length} noun={t('noun', { count: providers.length })} />
       </div>
 
       {showFormModal && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeForm() }}>
           <div className="form-modal provider-form-modal">
             <div className="form-modal-header">
-              <h2>{readOnly ? 'Provider' : editing ? 'Edit Provider' : 'Add Provider'}</h2>
-              <button className="modal-close-btn" onClick={closeForm} aria-label="Close">
+              <h2>{readOnly ? t('form.viewTitle') : editing ? t('form.editTitle') : t('add')}</h2>
+              <button className="modal-close-btn" onClick={closeForm} aria-label={t('common:actions.close')}>
                 <Icon name="close" size={20} />
               </button>
             </div>
@@ -337,7 +341,7 @@ function IdentityProviderList() {
                 <div className="secret-banner">
                   <Icon name="info" size={20} />
                   <span>
-                    This provider comes from the configuration file. To change it here, add a provider named <code>{editing.name}</code>; it replaces this one.
+                    <Trans t={t} i18nKey="form.readOnlyNotice" values={{ name: editing.name }} components={{ code: <code /> }} />
                   </span>
                 </div>
               )}
@@ -345,91 +349,91 @@ function IdentityProviderList() {
               {!editing && (
                 <div className="form-group">
                   <SegmentedFilter
-                    label="Provider type"
-                    options={[{ value: OIDC, label: 'OIDC' }, { value: LDAP, label: 'LDAP / AD' }]}
+                    label={t('form.providerType')}
+                    options={[{ value: OIDC, label: 'OIDC' }, { value: LDAP, label: t('types.ldap') }]}
                     value={formData.type}
                     onChange={(type) => setFormData(prev => ({ ...prev, type }))}
                   />
                 </div>
               )}
 
-              <Field id="providerName" label="Name *" hint="Shown on the login page.">
+              <Field id="providerName" label={`${t('common:fields.name')} *`} hint={t('form.nameHint')}>
                 <input
                   id="providerName"
                   type="text"
                   className="form-input"
                   value={formData.name}
                   onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder={isOidc ? 'e.g. Keycloak' : 'e.g. Active Directory'}
+                  placeholder={isOidc ? t('form.namePlaceholderOidc') : t('form.namePlaceholderLdap')}
                   disabled={readOnly}
                   autoComplete="off"
                 />
               </Field>
 
-              {checkField(formData.enabled, (enabled) => setFormData(prev => ({ ...prev, enabled })), 'Enabled')}
-              {!readOnly && !formData.enabled && <span className="field-hint">Save it disabled, run the test, then enable it.</span>}
+              {checkField(formData.enabled, (enabled) => setFormData(prev => ({ ...prev, enabled })), t('common:values.enabled'))}
+              {!readOnly && !formData.enabled && <span className="field-hint">{t('form.enableHint')}</span>}
 
               {isOidc ? (
                 <>
-                  {textField('oidc', 'authority', 'Authority *', { placeholder: 'https://keycloak.example.com/realms/milvaion', hint: 'Issuer address, exactly as the provider reports it.' })}
+                  {textField('oidc', 'authority', `${t('form.oidc.authority')} *`, { placeholder: 'https://keycloak.example.com/realms/milvaion', hint: t('form.oidc.authorityHint') })}
                   <div className="provider-fields">
-                    {textField('oidc', 'clientId', 'Client id *', { placeholder: 'milvaion-spa' })}
-                    {textField('oidc', 'audience', 'Audience *', formData.oidc.audience || !readOnly
-                      ? { hint: 'Usually the client id. Tokens issued to other applications are refused.' }
-                      : { hint: 'Without an audience, tokens issued to other applications are accepted too.', warning: true })}
+                    {textField('oidc', 'clientId', `${t('form.oidc.clientId')} *`, { placeholder: 'milvaion-spa' })}
+                    {textField('oidc', 'audience', `${t('form.oidc.audience')} *`, formData.oidc.audience || !readOnly
+                      ? { hint: t('form.oidc.audienceHint') }
+                      : { hint: t('form.oidc.audienceMissing'), warning: true })}
                   </div>
-                  {textField('oidc', 'clientSecret', 'Client secret', {
+                  {textField('oidc', 'clientSecret', t('form.oidc.clientSecret'), {
                     type: 'password',
-                    placeholder: editing?.hasClientSecret ? 'Leave empty to keep the current value' : 'Not needed for a public client',
-                    hint: 'Stored encrypted. It cannot be viewed after saving.',
+                    placeholder: editing?.hasClientSecret ? t('form.keepValue') : t('form.oidc.clientSecretPlaceholder'),
+                    hint: t('form.oidc.clientSecretHint'),
                   })}
                   <div className="provider-fields">
-                    {textField('oidc', 'metadataAddress', 'Metadata address', { hint: 'When the server reaches the provider on another address than the browser.' })}
-                    {textField('oidc', 'validIssuers', 'Valid issuers', { hint: 'Extra issuer values, comma-separated.' })}
-                    {textField('oidc', 'nameClaim', 'Name claim')}
-                    {textField('oidc', 'subjectClaim', 'Subject claim')}
-                    {textField('oidc', 'rolesClaim', 'Roles claim')}
-                    {textField('oidc', 'rolePrefix', 'Role prefix', { hint: 'Only roles starting with this are used.' })}
+                    {textField('oidc', 'metadataAddress', t('form.oidc.metadataAddress'), { hint: t('form.oidc.metadataAddressHint') })}
+                    {textField('oidc', 'validIssuers', t('form.oidc.validIssuers'), { hint: t('form.oidc.validIssuersHint') })}
+                    {textField('oidc', 'nameClaim', t('form.oidc.nameClaim'))}
+                    {textField('oidc', 'subjectClaim', t('form.oidc.subjectClaim'))}
+                    {textField('oidc', 'rolesClaim', t('form.oidc.rolesClaim'))}
+                    {textField('oidc', 'rolePrefix', t('form.oidc.rolePrefix'), { hint: t('form.oidc.rolePrefixHint') })}
                   </div>
-                  {checkField(formData.oidc.requireHttpsMetadata, (value) => setOidc('requireHttpsMetadata', value), 'Require HTTPS')}
-                  {checkField(formData.oidc.endProviderSession, (value) => setOidc('endProviderSession', value), 'Sign out at the provider too')}
+                  {checkField(formData.oidc.requireHttpsMetadata, (value) => setOidc('requireHttpsMetadata', value), t('form.oidc.requireHttps'))}
+                  {checkField(formData.oidc.endProviderSession, (value) => setOidc('endProviderSession', value), t('form.oidc.endProviderSession'))}
                   <span className="field-hint">
                     {formData.oidc.endProviderSession
-                      ? 'Signing out of Milvaion also ends the session at the provider, which then returns to the login page.'
-                      : 'Users stay signed in at the provider, so their next sign-in asks for no password.'}
+                      ? t('form.oidc.endProviderSessionOn')
+                      : t('form.oidc.endProviderSessionOff')}
                   </span>
                   <span className="field-hint">
-                    Redirect URI: <code>{oidcRedirectUri()}</code><br />
-                    Post-logout redirect URI: <code>{oidcPostLogoutRedirectUri()}</code>
+                    {t('form.oidc.redirectUri')} <code>{oidcRedirectUri()}</code><br />
+                    {t('form.oidc.postLogoutRedirectUri')} <code>{oidcPostLogoutRedirectUri()}</code>
                   </span>
                 </>
               ) : (
                 <>
                   <div className="provider-fields">
-                    {textField('ldap', 'host', 'Host *', { placeholder: 'ldap.example.com' })}
-                    {textField('ldap', 'port', 'Port *', { type: 'number' })}
+                    {textField('ldap', 'host', `${t('form.ldap.host')} *`, { placeholder: 'ldap.example.com' })}
+                    {textField('ldap', 'port', `${t('form.ldap.port')} *`, { type: 'number' })}
                   </div>
-                  {checkField(formData.ldap.useSsl, (value) => setLdap('useSsl', value), 'Use SSL (LDAPS)')}
-                  {!formData.ldap.useSsl && <span className="field-hint is-warning">Passwords cross the network unencrypted without SSL.</span>}
+                  {checkField(formData.ldap.useSsl, (value) => setLdap('useSsl', value), t('form.ldap.useSsl'))}
+                  {!formData.ldap.useSsl && <span className="field-hint is-warning">{t('form.ldap.noSslWarning')}</span>}
                   <div className="provider-fields">
-                    {textField('ldap', 'baseDn', 'Search base', { placeholder: 'dc=corp,dc=example,dc=com' })}
-                    {textField('ldap', 'userDnFormat', 'User DN format', { placeholder: '{0}@corp.example.com', hint: '{0} is the user name.' })}
-                    {textField('ldap', 'bindDn', 'Service account', { placeholder: 'svc-milvaion@corp.example.com' })}
-                    {textField('ldap', 'bindPassword', 'Service account password', {
+                    {textField('ldap', 'baseDn', t('form.ldap.baseDn'), { placeholder: 'dc=corp,dc=example,dc=com' })}
+                    {textField('ldap', 'userDnFormat', t('form.ldap.userDnFormat'), { placeholder: '{0}@corp.example.com', hint: t('form.ldap.userDnFormatHint') })}
+                    {textField('ldap', 'bindDn', t('form.ldap.bindDn'), { placeholder: 'svc-milvaion@corp.example.com' })}
+                    {textField('ldap', 'bindPassword', t('form.ldap.bindPassword'), {
                       type: 'password',
-                      placeholder: editing?.hasBindPassword ? 'Leave empty to keep the current value' : '',
-                      hint: 'Stored encrypted. Enter it again when the host, port or SSL setting changes.',
+                      placeholder: editing?.hasBindPassword ? t('form.keepValue') : '',
+                      hint: t('form.ldap.bindPasswordHint'),
                     })}
-                    {textField('ldap', 'userSearchFilter', 'User search filter')}
-                    {textField('ldap', 'groupMemberAttribute', 'Group attribute')}
-                    {textField('ldap', 'rolePrefix', 'Group prefix', { hint: 'Only groups starting with this are used.' })}
+                    {textField('ldap', 'userSearchFilter', t('form.ldap.userSearchFilter'))}
+                    {textField('ldap', 'groupMemberAttribute', t('form.ldap.groupMemberAttribute'))}
+                    {textField('ldap', 'rolePrefix', t('form.ldap.groupPrefix'), { hint: t('form.ldap.groupPrefixHint') })}
                   </div>
                 </>
               )}
 
-              <h3 className="provider-section">Role mappings</h3>
+              <h3 className="provider-section">{t('mappings.title')}</h3>
               <span className="field-hint">
-                Grants local roles, or project memberships with a project role, to the holders of a provider role or group. Roles without a mapping appear on the Roles page with no permissions until you assign some. Memberships from a mapping are replaced at every sign-in.
+                {t('mappings.hint')}
               </span>
               <br />
 
@@ -440,19 +444,19 @@ function IdentityProviderList() {
                     className="form-input"
                     value={mapping.providerRole}
                     onChange={(e) => setMapping(index, { providerRole: e.target.value })}
-                    placeholder="Provider role"
-                    aria-label="Provider role"
+                    placeholder={t('mappings.providerRole')}
+                    aria-label={t('mappings.providerRole')}
                     disabled={readOnly}
                   />
                   <div className="role-mapping-roles">
                     {!readOnly && (
                       <Select
                         value=""
-                        placeholder="Add local role…"
-                        aria-label="Add local role"
+                        placeholder={t('mappings.addLocalRole')}
+                        aria-label={t('mappings.addLocalRole')}
                         onChange={(e) => { if (e.target.value) setMapping(index, { localRoles: [...mapping.localRoles, e.target.value] }) }}
                       >
-                        <option value="">Add local role…</option>
+                        <option value="">{t('mappings.addLocalRole')}</option>
                         {localRoles.filter(role => !mapping.localRoles.includes(role)).map(role => <option key={role} value={role}>{role}</option>)}
                       </Select>
                     )}
@@ -462,19 +466,19 @@ function IdentityProviderList() {
                           <div className="role-mapping-project-add">
                             <Select
                               value={grantDraft[index]?.project ?? ''}
-                              aria-label="Project"
+                              aria-label={t('mappings.project')}
                               onChange={(e) => setGrantDraft(prev => ({ ...prev, [index]: { ...prev[index], project: e.target.value } }))}
                             >
-                              <option value="">Project…</option>
-                              <option value="*">Every project (*)</option>
+                              <option value="">{t('mappings.projectPlaceholder')}</option>
+                              <option value="*">{t('mappings.everyProject')}</option>
                               {projectSlugs.map(slug => <option key={slug} value={slug}>{slug}</option>)}
                             </Select>
                             <Select
                               value={grantDraft[index]?.role ?? ''}
-                              aria-label="Project role"
+                              aria-label={t('mappings.projectRole')}
                               onChange={(e) => setGrantDraft(prev => ({ ...prev, [index]: { ...prev[index], role: e.target.value } }))}
                             >
-                              <option value="">Project role…</option>
+                              <option value="">{t('mappings.projectRolePlaceholder')}</option>
                               {projectRoles.map(role => <option key={role} value={role}>{role}</option>)}
                             </Select>
                             <button
@@ -488,7 +492,7 @@ function IdentityProviderList() {
                               }}
                             >
                               <Icon name="add" size={16} />
-                              Add membership
+                              {t('mappings.addMembership')}
                             </button>
                           </div>
                         )}
@@ -498,7 +502,7 @@ function IdentityProviderList() {
                               key={grant.project}
                               type="button"
                               className="role-chip is-project"
-                              title={readOnly ? undefined : `Remove the membership in ${grant.project}`}
+                              title={readOnly ? undefined : t('mappings.removeMembership', { project: grant.project })}
                               disabled={readOnly}
                               onClick={() => setMapping(index, { projects: mapping.projects.filter(p => p.project !== grant.project) })}
                             >
@@ -516,7 +520,7 @@ function IdentityProviderList() {
                           key={role}
                           type="button"
                           className="role-chip"
-                          title={readOnly ? undefined : `Remove ${role}`}
+                          title={readOnly ? undefined : t('mappings.removeRole', { role })}
                           disabled={readOnly}
                           onClick={() => setMapping(index, { localRoles: mapping.localRoles.filter(r => r !== role) })}
                         >
@@ -530,7 +534,7 @@ function IdentityProviderList() {
                     <ActionButton
                       intent="danger"
                       icon="delete"
-                      title="Remove mapping"
+                      title={t('mappings.remove')}
                       onClick={() => setFormData(prev => ({ ...prev, roleMappings: prev.roleMappings.filter((_, i) => i !== index) }))}
                     />
                   )}
@@ -544,16 +548,16 @@ function IdentityProviderList() {
                   onClick={() => setFormData(prev => ({ ...prev, roleMappings: [...prev.roleMappings, { providerRole: '', localRoles: [], projects: [] }] }))}
                 >
                   <Icon name="add" size={16} />
-                  Add mapping
+                  {t('mappings.add')}
                 </button>
               )}
             </div>
 
             <div className="form-modal-footer">
-              <button className="btn-cancel" onClick={closeForm}>{readOnly ? 'Close' : 'Cancel'}</button>
+              <button className="btn-cancel" onClick={closeForm}>{readOnly ? t('common:actions.close') : t('common:actions.cancel')}</button>
               {!readOnly && (
                 <button className="btn-submit" onClick={handleSubmit} disabled={formLoading || !encryptionReady}>
-                  {formLoading ? 'Saving...' : (editing ? 'Update Provider' : 'Add Provider')}
+                  {formLoading ? t('common:state.saving') : (editing ? t('form.update') : t('add'))}
                 </button>
               )}
             </div>

@@ -1,12 +1,15 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import Icon from '../components/Icon'
 import api from '../services/api'
 import { getApiErrorMessage } from '../utils/errorUtils'
+import { t as translate } from '../i18n'
 import './Tags.css'
 import { SkeletonGrid } from '../components/Skeleton'
 
 function Tags() {
+  const { t } = useTranslation('tags')
   const [tags, setTags] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -20,7 +23,7 @@ function Tags() {
       const tagList = response?.data?.data || response?.data || []
       setTags(tagList)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load tags'))
+      setError(getApiErrorMessage(err, translate('tags:errors.load')))
       console.error(err)
     } finally {
       setLoading(false)
@@ -43,7 +46,7 @@ function Tags() {
     return (
       <div className="page tags-page">
         <div className="page-header">
-          <h1><Icon name="label" size={28} /> Job Tags</h1>
+          <h1><Icon name="label" size={28} /> {t('title')}</h1>
         </div>
         <SkeletonGrid cards={8} lines={2} />
       </div>
@@ -56,15 +59,15 @@ function Tags() {
       <div className="page-header">
         <h1>
           <Icon name="label" size={28} />
-          Job Tags
+          {t('title')}
           <span>({tags.length})</span>
         </h1>
-        <p className="subtitle">Click on a tag to view related jobs</p>
+        <p className="subtitle">{t('subtitle')}</p>
       </div>
 
       {tags.length === 0 ? (
         <div className="empty-state">
-          <p>No tags found. Tags will appear here when you add them to jobs.</p>
+          <p>{t('empty')}</p>
         </div>
       ) : (
         <div className="tags-grid">

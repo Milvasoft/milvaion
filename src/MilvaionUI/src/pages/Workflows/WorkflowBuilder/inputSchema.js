@@ -1,5 +1,7 @@
 /** The JSON Schema of a workflow's run input, kept as text while it is edited. */
 
+import { t } from '../../../i18n'
+
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
 /** The schema as `{ value }`, null for none, or `{ error }`. */
@@ -9,7 +11,7 @@ export function parseSchema(text) {
   try {
     const value = JSON.parse(text)
 
-    return isObject(value) ? { value } : { error: 'It must be a JSON object.' }
+    return isObject(value) ? { value } : { error: t('builder:validation.jsonObject') }
   } catch (err) {
     return { error: err.message }
   }

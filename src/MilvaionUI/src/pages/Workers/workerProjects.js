@@ -1,3 +1,5 @@
+import { t } from '../../i18n'
+
 /**
  * How the Workers page talks about projects.
  */
@@ -7,19 +9,19 @@ export function canSeeAllWorkers(projects, can) {
   return !!projects?.enabled && (projects.projects?.length ?? 0) > 1 && can('WorkerAdministration.List')
 }
 
-/** Badge text for how a worker connects and which project it serves. */
+/** Badge text for how a worker connects and which project it serves, in the chosen language. */
 export function workerConnectionLabel(worker) {
   if (worker?.connectsThrough === 'Gateway') {
-    const project = worker.projectName || worker.projectSlug || 'its key'
+    const project = worker.projectName || worker.projectSlug || t('workers:connection.itsKey')
 
     return {
-      label: `Gateway · ${project}`,
-      title: `Connects through the worker gateway with an API key of ${project}, and receives that project's jobs only.`,
+      label: t('workers:connection.gateway', { project }),
+      title: t('workers:connection.gatewayTitle', { project }),
     }
   }
 
   return {
-    label: 'Broker · every project',
-    title: 'Takes its jobs from RabbitMQ or Kafka, so it serves every project.',
+    label: t('workers:connection.broker'),
+    title: t('workers:connection.brokerTitle'),
   }
 }

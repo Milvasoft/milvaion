@@ -5,5 +5,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.js'],
     environment: 'node',
+    // Modules that format text for the user read it from i18next; start it in English.
+    setupFiles: ['src/i18n/testSetup.js'],
   },
 })

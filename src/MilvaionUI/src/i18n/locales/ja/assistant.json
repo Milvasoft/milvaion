@@ -1,0 +1,58 @@
+{
+  "title": "アシスタント",
+  "open": "アシスタントを開く",
+  "newConversation": "新しい会話",
+  "conversations": "会話",
+  "noConversations": "このプロジェクトには会話がありません。",
+  "deleteConversation": "{{title}} を削除",
+  "intro": "このプロジェクトのジョブ、実行、ログ、ワークフローについて質問できます。入力した内容と参照されたデータは、選択した AI 接続に送信されます。何かを変更する操作は、実行前に必ず表示されます。",
+  "starts": {
+    "draftJob": {
+      "label": "ジョブを作成",
+      "text": "次の処理を行うジョブを作成してください: "
+    },
+    "draftWorkflow": {
+      "label": "ワークフローを作成",
+      "text": "次の処理を行うワークフローを作成してください: "
+    },
+    "failedToday": {
+      "label": "今日失敗したものは？",
+      "text": "今日失敗したジョブはどれで、原因は何ですか？"
+    }
+  },
+  "working": "処理中…",
+  "stopped": "停止しました。",
+  "noConnection": "このプロジェクトには有効な AI 接続がありません。",
+  "connection": "AI 接続",
+  "placeholder": "メッセージを入力",
+  "message": "メッセージ",
+  "send": "送信",
+  "doneNotes": {
+    "maxTokens": "回答はトークン上限で途切れました。",
+    "turns": "アシスタントがステップ数の上限に達しました。続けるにはメッセージを送信してください。"
+  },
+  "toolStatus": {
+    "queued": "<b>{{tool}}</b>: キュー待ち",
+    "waitsForYou": "<b>{{tool}}</b>: 確認待ち",
+    "running": "<b>{{tool}}</b>: 実行中",
+    "done": "<b>{{tool}}</b>: 完了",
+    "failed": "<b>{{tool}}</b>: 失敗",
+    "refused": "<b>{{tool}}</b>: 拒否",
+    "notRun": "<b>{{tool}}</b>: 未実行"
+  },
+  "confirm": {
+    "label": "{{tool}} の確認",
+    "title": "アシスタントが <b>{{tool}}</b> の実行を求めています",
+    "noChanges": "変更はありません。",
+    "arguments": "引数の詳細",
+    "warning": "まさにこの内容が、あなたの権限で 1 回だけ実行されます。このリクエストはジョブやログ内のテキストに由来する可能性があるため、内容を確認してください。",
+    "refuse": "拒否",
+    "run": "実行"
+  },
+  "errors": {
+    "notAllowed": "アシスタントを使用する権限がありません。",
+    "failed": "アシスタントでエラーが発生しました。",
+    "openFailed": "会話を開けませんでした。",
+    "deleteFailed": "会話を削除できませんでした。"
+  }
+}

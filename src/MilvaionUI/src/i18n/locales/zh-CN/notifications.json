@@ -1,0 +1,71 @@
+{
+  "title": "通知渠道",
+  "add": "添加渠道",
+  "update": "更新渠道",
+  "noEncryptionKey": "服务器没有加密密钥",
+  "encryptionWarning": "此服务器无法保存渠道：它没有加密密钥。请在 API 上将 <code>{{variable}}</code> 设置为 32 个随机字节的 base64 值（例如 <code>{{command}}</code>），然后重启 API。",
+  "banner": "渠道是一个目的地，本身不会发送任何内容：由 <navlink>告警规则</navlink> 决定哪条告警发往哪个渠道（包括这里的渠道和配置文件中的渠道）。仪表板通知始终开启。",
+  "types": {
+    "email": "电子邮件（SMTP）",
+    "notifike": "Notifike（电子邮件）"
+  },
+  "columns": {
+    "channel": "渠道"
+  },
+  "empty": "暂无通知渠道。",
+  "settingsUnreadable": "设置无法读取",
+  "sendTest": "发送测试消息",
+  "noun": "个渠道",
+  "projectFallback": "项目 {{id}}",
+  "form": {
+    "editTitle": "编辑渠道",
+    "namePlaceholder": "例如 运维团队",
+    "nameHint": "告警规则通过名称引用渠道，因此重命名会影响这些规则。",
+    "project": "项目",
+    "allProjects": "所有项目",
+    "projectHint": "单个项目的渠道会接收该项目所有已启用的告警，且只接收这些告警。告警规则无法选择它。创建后不可更改。",
+    "keepCurrent": "留空以保留当前值",
+    "secretHint": "加密存储。保存后无法查看。",
+    "smtpHost": "SMTP 主机",
+    "port": "端口",
+    "user": "用户",
+    "userHint": "留空则使用发件人地址。",
+    "passwordHint": "加密存储。主机、端口或 SSL 设置更改时请重新输入。",
+    "from": "发件人地址",
+    "displayName": "发件人名称",
+    "useSsl": "使用 SSL/TLS",
+    "recipients": "收件人",
+    "recipientsHint": "以逗号分隔。",
+    "botToken": "机器人令牌",
+    "chatId": "聊天 ID",
+    "chatIdPlaceholder": "-1001234567890 或 @channel",
+    "chatIdHint": "请先将机器人添加到聊天中。",
+    "address": "地址",
+    "apiKey": "API 密钥",
+    "apiKeyHint": "加密存储。地址更改时请重新输入。",
+    "signingSecret": "签名密钥",
+    "signingSecretHint": "可选。设置后请求会带有 HMAC-SHA256 签名。",
+    "webhookAddress": "Webhook 地址",
+    "webhookHint": "该地址包含密钥，因此会加密存储，保存后无法查看。"
+  },
+  "test": {
+    "title": "发送测试消息",
+    "message": "将向“{{name}}”发送一条测试消息。",
+    "send": "发送"
+  },
+  "delete": {
+    "title": "删除渠道",
+    "message": "“{{name}}”将被永久删除。使用它的告警规则会跳过该渠道。"
+  },
+  "toast": {
+    "created": "渠道已创建",
+    "updated": "渠道已更新",
+    "deleted": "渠道已删除"
+  },
+  "errors": {
+    "load": "无法加载通知渠道",
+    "test": "测试失败。",
+    "delete": "无法删除该渠道。",
+    "save": "无法保存该渠道。"
+  }
+}

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import metricReportService from '../../services/metricReportService'
 import ReportEmptyData, { isReportEmpty } from '../../components/ReportEmptyData'
 import Icon from '../../components/Icon'
@@ -10,9 +11,11 @@ import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
 import Select from '../../components/Select'
 import AiSummary from '../../components/AiSummary'
+import { periodLabel, num, pct, secs } from './reportFormat'
 
 function WorkflowSuccessRateReport() {
   const navigate = useNavigate()
+  const { t } = useTranslation('reports')
   const [reports, setReports] = useState([])
   const [selectedReport, setSelectedReport] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -24,6 +27,7 @@ function WorkflowSuccessRateReport() {
 
   useEffect(() => {
     fetchReports()
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- loads once on mount, as before
   }, [])
 
   const fetchReports = async () => {
@@ -38,7 +42,7 @@ function WorkflowSuccessRateReport() {
         setSelectedReport(reportList[0])
       }
     } catch (err) {
-      setError(err.message || 'Failed to fetch reports')
+      setError(err.message || t('detail.fetchFailed'))
     } finally {
       setLoading(false)
     }
@@ -46,7 +50,7 @@ function WorkflowSuccessRateReport() {
 
   const handleDelete = async () => {
     if (!selectedReport) return
-    const confirmed = await showConfirm('Are you sure you want to delete this metric report?', 'Delete Report', 'Delete', 'Cancel')
+    const confirmed = await showConfirm(t('detail.deleteConfirm'), t('detail.deleteTitle'), t('common:actions.delete'), t('common:actions.cancel'))
     if (!confirmed) return
     try {
       setDeleting(true)
@@ -55,7 +59,7 @@ function WorkflowSuccessRateReport() {
       setReports(remaining)
       setSelectedReport(remaining.length > 0 ? remaining[0] : null)
     } catch (err) {
-      setError(err.message || 'Failed to delete report')
+      setError(err.message || t('detail.deleteFailed'))
     } finally {
       setDeleting(false)
     }
@@ -68,9 +72,9 @@ function WorkflowSuccessRateReport() {
   }
 
   const getHealthLabel = (rate) => {
-    if (rate >= 95) return 'Healthy'
-    if (rate >= 80) return 'Warning'
-    return 'Critical'
+    if (rate >= 95) return t('workflowSuccess.labels.healthy')
+    if (rate >= 80) return t('workflowSuccess.labels.warning')
+    return t('workflowSuccess.labels.critical')
   }
 
   const renderContent = () => {
@@ -96,10 +100,10 @@ function WorkflowSuccessRateReport() {
     })
 
     const filterCards = [
-      { key: 'all', label: 'Total Workflows', count: totalCount, color: '#3b82f6' },
-      { key: 'healthy', label: 'Healthy (>95%)', count: healthyCount, color: '#10b981' },
-      { key: 'warning', label: 'Warning (80-95%)', count: warningCount, color: '#f59e0b' },
-      { key: 'critical', label: 'Critical (<80%)', count: criticalCount, color: '#ef4444' },
+      { key: 'all', label: t('workflowSuccess.cards.all'), count: totalCount, color: '#3b82f6' },
+      { key: 'healthy', label: t('workflowSuccess.cards.healthy'), count: healthyCount, color: '#10b981' },
+      { key: 'warning', label: t('workflowSuccess.cards.warning'), count: warningCount, color: '#f59e0b' },
+      { key: 'critical', label: t('workflowSuccess.cards.critical'), count: criticalCount, color: '#ef4444' },
     ]
 
     return (
@@ -115,7 +119,7 @@ function WorkflowSuccessRateReport() {
               onClick={() => setActiveFilter(card.key === 'all' ? null : (activeFilter === card.key ? null : card.key))}
             >
               <div className="stat-label">{card.label}</div>
-              <div className="stat-value" style={{ color: card.color }}>{card.count}</div>
+              <div className="stat-value" style={{ color: card.color }}>{num(card.count)}</div>
             </div>
           ))}
         </div>
@@ -125,7 +129,7 @@ function WorkflowSuccessRateReport() {
             <Icon name="search" size={18} />
             <input
               type="text"
-              placeholder="Search workflows..."
+              placeholder={t('workflowSuccess.search')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -140,7 +144,7 @@ function WorkflowSuccessRateReport() {
         {filteredWorkflows.length === 0 ? (
           <div className="empty-state">
             <Icon name="filter_list_off" size={48} />
-            <h3>No workflows match the filters</h3>
+            <h3>{t('workflowSuccess.noMatch')}</h3>
           </div>
         ) : (
           <div className="health-cards-grid">
@@ -180,7 +184,7 @@ function WorkflowSuccessRateReport() {
                       <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="var(--border-color)" strokeWidth="12" strokeLinecap="round" />
                       <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke={`url(#wf-gauge-${wf.WorkflowId})`} strokeWidth="12" strokeLinecap="round" strokeDasharray={`${(rate / 100) * 251.2} 251.2`} />
                       <text x="100" y="80" textAnchor="middle" fontSize="32" fontWeight="bold" fill={healthColor}>
-                        {rate.toFixed(1)}%
+                        {pct(rate, 1)}
                       </text>
                     </svg>
                   </div>
@@ -188,23 +192,23 @@ function WorkflowSuccessRateReport() {
                   <div className="health-stats">
                     <div className="health-stat">
                       <Icon name="check_circle" size={16} />
-                      <span className="stat-label">Completed:</span>
-                      <span className="stat-value">{wf.CompletedCount}</span>
+                      <span className="stat-label">{t('workflowSuccess.stats.completed')}</span>
+                      <span className="stat-value">{num(wf.CompletedCount)}</span>
                     </div>
                     <div className="health-stat">
                       <Icon name="warning" size={16} />
-                      <span className="stat-label">Partial:</span>
-                      <span className="stat-value">{wf.PartialCount}</span>
+                      <span className="stat-label">{t('workflowSuccess.stats.partial')}</span>
+                      <span className="stat-value">{num(wf.PartialCount)}</span>
                     </div>
                     <div className="health-stat">
                       <Icon name="cancel" size={16} />
-                      <span className="stat-label">Failed:</span>
-                      <span className="stat-value">{wf.FailedCount}</span>
+                      <span className="stat-label">{t('workflowSuccess.stats.failed')}</span>
+                      <span className="stat-value">{num(wf.FailedCount)}</span>
                     </div>
                     <div className="health-stat">
                       <Icon name="timer" size={16} />
-                      <span className="stat-label">Avg Duration:</span>
-                      <span className="stat-value">{(wf.AvgDurationMs / 1000).toFixed(1)}s</span>
+                      <span className="stat-label">{t('workflowSuccess.stats.avgDuration')}</span>
+                      <span className="stat-value">{secs(wf.AvgDurationMs / 1000, 1)}</span>
                     </div>
                   </div>
                 </div>
@@ -220,7 +224,7 @@ function WorkflowSuccessRateReport() {
     return (
       <div className="page-container">
         <div className="page-header">
-          <h1><Icon name="account_tree" size={28} /> Workflow Success Rate</h1>
+          <h1><Icon name="account_tree" size={28} /> {t('types.WorkflowSuccessRate.name')}</h1>
         </div>
         <SkeletonChart bars={14} height={300} />
       </div>
@@ -234,9 +238,9 @@ function WorkflowSuccessRateReport() {
           <button className="btn-back" onClick={() => navigate('/reports')}>
             <Icon name="arrow_back" size={20} />
           </button>
-          <h1><Icon name="account_tree" size={28} /> Workflow Success Rate</h1>
-          <p className="page-description">Success and failure rates for each workflow</p>
-          {selectedReport?.period && <span className="report-period-badge">{selectedReport.period}</span>}
+          <h1><Icon name="account_tree" size={28} /> {t('types.WorkflowSuccessRate.name')}</h1>
+          <p className="page-description">{t('types.WorkflowSuccessRate.summary')}</p>
+          {selectedReport?.period && <span className="report-period-badge">{periodLabel(selectedReport.period)}</span>}
         </div>
         <div className="page-header-actions">
           {reports.length > 1 && (
@@ -250,7 +254,7 @@ function WorkflowSuccessRateReport() {
             >
               {reports.map((report) => (
                 <option key={report.id} value={report.id}>
-                  {report.period ? report.period + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
+                  {report.period ? periodLabel(report.period) + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
                 </option>
               ))}
             </Select>
@@ -262,11 +266,11 @@ function WorkflowSuccessRateReport() {
               disabled={deleting}
             >
               <Icon name="delete" size={20} />
-              {deleting ? 'Deleting...' : 'Delete'}
+              {deleting ? t('common:state.deleting') : t('common:actions.delete')}
             </button>
           )}
           <button className="btn btn-secondary" onClick={fetchReports} disabled={loading}>
-            <Icon name="refresh" size={20} /> Refresh
+            <Icon name="refresh" size={20} /> {t('common:actions.refresh')}
           </button>
         </div>
       </div>
@@ -278,8 +282,8 @@ function WorkflowSuccessRateReport() {
       {reports.length === 0 ? (
         <div className="empty-state">
           <Icon name="inbox" size={64} />
-          <h3>No reports available</h3>
-          <p>Reports will appear here once generated by ReporterWorker</p>
+          <h3>{t('detail.emptyTitle')}</h3>
+          <p>{t('detail.emptyHint')}</p>
         </div>
       ) : renderContent()}
 

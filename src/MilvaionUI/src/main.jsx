@@ -2,6 +2,7 @@ import ReactDOM from 'react-dom/client'
 // Before the app: its listener has to come before the router's.
 import './utils/popStateGuard'
 import App from './App.jsx'
+import { initI18n } from './i18n'
 import './index.css'
 import './styles/page.css'
 import './styles/detail.css'
@@ -74,6 +75,9 @@ window.addEventListener('unhandledrejection', (event) => {
   console.error('Unhandled promise rejection:', event.reason)
 })
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <App />
-)
+// Translations first: the first paint is already in the user's language.
+initI18n().finally(() => {
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <App />
+  )
+})

@@ -1,0 +1,58 @@
+{
+  "title": "Assistant",
+  "open": "Open the assistant",
+  "newConversation": "New conversation",
+  "conversations": "Conversations",
+  "noConversations": "No conversations in this project.",
+  "deleteConversation": "Delete {{title}}",
+  "intro": "Ask about jobs, executions, logs and workflows of this project. What you write and the data it looks up go to the AI connection you choose. Anything that changes something is shown to you first.",
+  "starts": {
+    "draftJob": {
+      "label": "Draft a job",
+      "text": "Create a job that "
+    },
+    "draftWorkflow": {
+      "label": "Draft a workflow",
+      "text": "Create a workflow that "
+    },
+    "failedToday": {
+      "label": "What failed today?",
+      "text": "Which jobs failed today, and why?"
+    }
+  },
+  "working": "Working…",
+  "stopped": "Stopped.",
+  "noConnection": "This project has no enabled AI connection.",
+  "connection": "AI connection",
+  "placeholder": "Write a message",
+  "message": "Message",
+  "send": "Send",
+  "doneNotes": {
+    "maxTokens": "The answer was cut off at the token limit.",
+    "turns": "The assistant reached its limit of steps. Write to let it go on."
+  },
+  "toolStatus": {
+    "queued": "<b>{{tool}}</b> queued",
+    "waitsForYou": "<b>{{tool}}</b> waits for you",
+    "running": "<b>{{tool}}</b> running",
+    "done": "<b>{{tool}}</b> done",
+    "failed": "<b>{{tool}}</b> failed",
+    "refused": "<b>{{tool}}</b> refused",
+    "notRun": "<b>{{tool}}</b> not run"
+  },
+  "confirm": {
+    "label": "Confirm {{tool}}",
+    "title": "The assistant wants to run <b>{{tool}}</b>",
+    "noChanges": "This would change nothing.",
+    "arguments": "Exact arguments",
+    "warning": "Exactly this runs, once, with your permissions. The request may come from text in a job or a log, so check it.",
+    "refuse": "Refuse",
+    "run": "Run it"
+  },
+  "errors": {
+    "notAllowed": "You may not use the assistant.",
+    "failed": "The assistant failed.",
+    "openFailed": "The conversation could not be opened.",
+    "deleteFailed": "The conversation could not be deleted."
+  }
+}

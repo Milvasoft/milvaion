@@ -860,6 +860,11 @@
             credentials; otherwise identity and password are owned by the external provider (OIDC/LDAP).
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.AccountDtos.AccountDetailDto.PreferredLanguage">
+            <summary>
+            Culture the user chose for the panel, or null when none was chosen.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.AccountDtos.AccountDetailDto.Projection">
             <summary>
             Projection expression for mapping User entity to AccountDetailDto.
@@ -8733,6 +8738,37 @@
         <member name="M:Milvaion.Application.Features.Account.RefreshLogin.RefreshLoginCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <inheritdoc cref="T:Milvaion.Application.Features.Account.Logout.LogoutCommandValidator"/>
         </member>
+        <member name="T:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommand">
+            <summary>
+            Saves the panel language of the signed-in user.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommand.Language">
+            <summary>
+            One of the supported cultures (en-US, tr-TR, ja-JP, zh-CN).
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommandHandler">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommand"/>. Only ever changes the caller's own account.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommand"/>. Only ever changes the caller's own account.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommandHandler.Handle(Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommandValidator">
+            <summary>
+            Accepts only the cultures Milvaion has translations for.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <inheritdoc cref="T:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommandValidator"/>
+        </member>
         <member name="T:Milvaion.Application.Features.ActivityLogs.GetActivityLogList.GetActivityLogListQuery">
             <summary>
             Data transfer object for user activity log list.
@@ -13322,7 +13358,7 @@
             Handles the plan.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Projects.Moving.PlanProjectMoveQueryHandler.#ctor(Milvaion.Application.Interfaces.IProjectAdministration)">
+        <member name="M:Milvaion.Application.Features.Projects.Moving.PlanProjectMoveQueryHandler.#ctor(Milvaion.Application.Interfaces.IProjectAdministration,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <summary>
             Handles the plan.
             </summary>
@@ -13451,15 +13487,21 @@
             </list>
             </remarks>
         </member>
-        <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner.Plan(Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest,Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot)">
+        <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner.Plan(Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest,Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <summary>
             The plan for <paramref name="request"/>.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner.AddWorkerWarnings(Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest,Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot,System.Collections.Generic.List{Milvaion.Application.Features.Projects.Moving.ProjectMoveJob},Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto)">
+        <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner.AddWorkerWarnings(Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest,Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot,System.Collections.Generic.List{Milvaion.Application.Features.Projects.Moving.ProjectMoveJob},Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <summary>
             Warns about moved jobs that no worker of the target serves: a gateway worker takes the jobs of its key's project
             only, so after the move they would wait in the queue.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner._englishWorkerWarnings">
+            <summary>
+            The English texts of the worker warnings, used when there is no localizer (tests, tools). With one, the
+            warning is in the language of the request, from the SharedResource files.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner.References(Milvaion.Application.Features.Projects.Moving.ProjectMoveWorkflow)">
@@ -20953,6 +20995,57 @@
             Represents a class that contains global constants for the application.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Utils.Constants.SupportedLanguages">
+            <summary>
+            The languages Milvaion answers in: the cultures of the SharedResource resx files and of the panel.
+            </summary>
+            <remarks>
+            The library seed (<see cref="T:Milvasoft.Core.MultiLanguage.Manager.LanguagesSeed"/>) lists fifteen languages, has Turkish as the default and Chinese under the
+            obsolete "zh-CHS" code. Milvaion keeps its order, so the ids of existing rows do not move, and corrects it: English is the
+            default, the four languages that have translations are the supported ones, and Chinese is "zh-CN".
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Constants.SupportedLanguages.DefaultCode">
+            <summary>
+            The default culture: requests without a supported Accept-Language, and background work, use it unless
+            MilvaionConfig:DefaultLanguage names another supported one.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Constants.SupportedLanguages.Codes">
+            <summary>
+            Supported culture codes, default first.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Constants.SupportedLanguages.LegacyChineseCode">
+            <summary>
+            The obsolete code of Simplified Chinese in the library seed.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Constants.SupportedLanguages.IsSupported(System.String)">
+            <summary>
+            Whether the culture code is one of <see cref="P:Milvaion.Application.Utils.Constants.SupportedLanguages.Codes"/> (case-insensitive).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Constants.SupportedLanguages.Normalize(System.String)">
+            <summary>
+            The supported code as written in <see cref="P:Milvaion.Application.Utils.Constants.SupportedLanguages.Codes"/>, or null.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Constants.SupportedLanguages.ResolveDefault(System.String)">
+            <summary>
+            The configured default when it is supported, otherwise <see cref="F:Milvaion.Application.Utils.Constants.SupportedLanguages.DefaultCode"/>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Constants.SupportedLanguages.Cultures">
+            <summary>
+            Supported cultures, for request localization.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Constants.SupportedLanguages.Seed(System.String)">
+            <summary>
+            Rows of the Languages table for a new installation, in the order of the library seed.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Utils.Enums.QueueHealthStatus">
             <summary>
             Queue health status enum
@@ -22351,6 +22444,13 @@
             The prefix to hand to the browser: <see cref="P:Milvaion.Application.Utils.Models.Options.MilvaionConfig.PublicBasePath"/> when configured, otherwise
             <see cref="P:Milvaion.Application.Utils.Models.Options.MilvaionConfig.BasePath"/>. Null and empty are treated alike, so an unset value falls through rather than
             forcing the UI to the root.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.MilvaionConfig.DefaultLanguage">
+            <summary>
+            Culture the API answers in when a request names no supported language (no Accept-Language header, or one the
+            API does not speak), and the culture of background work such as alerts. One of en-US, tr-TR, ja-JP, zh-CN;
+            defaults to en-US.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.MilvaionConfig.ApiKey">

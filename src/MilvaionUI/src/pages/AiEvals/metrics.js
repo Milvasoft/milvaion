@@ -1,10 +1,19 @@
+import { t } from '../../i18n'
+
 // Values of AiEvalMetricType on the API.
 export const JUDGE = 4
 
+// The labels are getters, so that they are read in the language chosen when they are shown.
+const metric = (value, labelKey, valueLabel) => ({
+  value,
+  get label() { return t(`ai:metrics.${labelKey}`) },
+  get valueLabel() { return valueLabel() }
+})
+
 export const METRICS = [
-  { value: 0, label: 'Contains', valueLabel: 'Text (empty: the expected text of the case)' },
-  { value: 1, label: 'Regular expression', valueLabel: 'Pattern *' },
-  { value: 2, label: 'Length', valueLabel: '' },
-  { value: 3, label: 'JSON schema', valueLabel: 'Schema *' },
-  { value: JUDGE, label: 'Judge', valueLabel: 'Criteria *' }
+  metric(0, 'contains', () => t('ai:metrics.containsValue')),
+  metric(1, 'regex', () => `${t('ai:metrics.pattern')} *`),
+  metric(2, 'length', () => ''),
+  metric(3, 'jsonSchema', () => `${t('ai:metrics.schema')} *`),
+  metric(JUDGE, 'judge', () => `${t('ai:metrics.criteria')} *`)
 ]

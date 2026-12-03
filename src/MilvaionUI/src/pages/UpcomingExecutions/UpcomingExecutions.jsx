@@ -10,6 +10,7 @@ import { formatInZone } from '../../utils/timeZones'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import './UpcomingExecutions.css'
 import Select from '../../components/Select'
+import { useTranslation } from 'react-i18next'
 
 /**
  * Enums arrive as either a name or an ordinal depending on serializer settings,
@@ -35,37 +36,38 @@ const HEALTH_META = {
   Scheduled: {
     tone: 'success',
     icon: 'check_circle',
-    label: 'Scheduled',
-    title: 'The dispatcher is holding this time. It will fire unless something changes.',
+    labelKey: 'upcoming.health.scheduled',
+    titleKey: 'upcoming.health.scheduledTitle',
   },
   Projected: {
     tone: 'info',
     icon: 'calculate',
-    label: 'Projected',
-    title: 'Derived from the cron expression. The workflow engine works the time out on each poll rather than storing it.',
+    labelKey: 'upcoming.health.projected',
+    titleKey: 'upcoming.health.projectedTitle',
   },
   NotScheduled: {
     tone: 'danger',
     icon: 'error',
-    label: 'Not scheduled',
-    title: 'Active and recurring, but the dispatcher holds no run time for it, so it will not run.',
+    labelKey: 'upcoming.health.notScheduled',
+    titleKey: 'upcoming.health.notScheduledTitle',
   },
   InvalidSchedule: {
     tone: 'danger',
     icon: 'report',
-    label: 'Invalid cron',
-    title: 'The cron expression could not be parsed, so no next run can be worked out.',
+    labelKey: 'upcoming.health.invalid',
+    titleKey: 'upcoming.health.invalidTitle',
   },
 }
 
 const WINDOWS = [
-  { hours: 1, label: '1 hour' },
-  { hours: 6, label: '6 hours' },
-  { hours: 24, label: '24 hours' },
-  { hours: 168, label: '7 days' },
+  { hours: 1, labelKey: 'upcoming.windows.h1' },
+  { hours: 6, labelKey: 'upcoming.windows.h6' },
+  { hours: 24, labelKey: 'upcoming.windows.h24' },
+  { hours: 168, labelKey: 'upcoming.windows.d7' },
 ]
 
 function UpcomingExecutions() {
+  const { t } = useTranslation('executions')
   const navigate = useNavigate()
 
   const [data, setData] = useState(null)
@@ -111,12 +113,12 @@ function UpcomingExecutions() {
       setData(response?.data?.data ?? response?.data ?? null)
       setLastRefreshTime(new Date())
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load upcoming executions'))
+      setError(getApiErrorMessage(err, t('upcoming.loadFailed')))
       console.error(err)
     } finally {
       setLoading(false)
     }
-  }, [withinHours, kind, debouncedSearch, onlyProblems])
+  }, [withinHours, kind, debouncedSearch, onlyProblems, t])
 
   useEffect(() => {
     load()
@@ -131,7 +133,7 @@ function UpcomingExecutions() {
   }, [load, autoRefreshEnabled])
 
   useEffect(() => {
-    const interval = setInterval(() => forceTick(t => t + 1), 1000)
+    const interval = setInterval(() => forceTick(n => n + 1), 1000)
 
     return () => clearInterval(interval)
   }, [])
@@ -172,19 +174,19 @@ function UpcomingExecutions() {
 
     const diffSeconds = Math.round((target - serverNow) / 1000)
 
-    if (diffSeconds <= 0) return 'due now'
+    if (diffSeconds <= 0) return t('upcoming.countdown.due')
 
-    if (diffSeconds < 60) return `in ${diffSeconds}s`
+    if (diffSeconds < 60) return t('upcoming.countdown.seconds', { s: diffSeconds })
 
     const minutes = Math.floor(diffSeconds / 60)
 
-    if (minutes < 60) return `in ${minutes}m`
+    if (minutes < 60) return t('upcoming.countdown.minutes', { m: minutes })
 
     const hours = Math.floor(minutes / 60)
 
-    if (hours < 24) return `in ${hours}h ${minutes % 60}m`
+    if (hours < 24) return t('upcoming.countdown.hours', { h: hours, m: minutes % 60 })
 
-    return `in ${Math.floor(hours / 24)}d ${hours % 24}h`
+    return t('upcoming.countdown.days', { d: Math.floor(hours / 24), h: hours % 24 })
   }
 
   const isOverdue = (item) => {
@@ -205,9 +207,9 @@ function UpcomingExecutions() {
     <div className="page-header">
       <h1>
         <Icon name="schedule_send" size={28} />
-        Upcoming Executions
+        {t('upcoming.title')}
       </h1>
-      <p className="page-subtitle">Next run for each scheduled job and workflow</p>
+      <p className="page-subtitle">{t('upcoming.subtitle')}</p>
       <div className="page-header-actions">
         <AutoRefreshIndicator
           enabled={autoRefreshEnabled}
@@ -238,10 +240,9 @@ function UpcomingExecutions() {
         <div className="upcoming-banner critical">
           <Icon name="cloud_off" size={20} />
           <div>
-            <strong>The scheduler cannot be reached.</strong>
+            <strong>{t('upcoming.unreachableTitle')}</strong>
             <p>
-              The Redis circuit breaker is open, so job run times could not be read. This
-              timeline is incomplete - it is not saying that nothing is scheduled.
+              {t('upcoming.unreachableText')}
             </p>
           </div>
         </div>
@@ -252,15 +253,14 @@ function UpcomingExecutions() {
           <Icon name="warning" size={20} />
           <div>
             <strong>
-              {data.notScheduledCount} recurring {data.notScheduledCount === 1 ? 'job has' : 'jobs have'} no run time.
+              {t('upcoming.notScheduledTitle', { count: data.notScheduledCount })}
             </strong>
             <p>
-              They are active and have a cron expression, but the dispatcher holds nothing for
-              them, so they will not run. They are listed at the bottom.
+              {t('upcoming.notScheduledText')}
             </p>
           </div>
           <button className="btn-secondary" onClick={() => setOnlyProblems(true)}>
-            Show only these
+            {t('upcoming.showOnlyThese')}
           </button>
         </div>
       )}
@@ -270,8 +270,7 @@ function UpcomingExecutions() {
           <Icon name="info" size={20} />
           <div>
             <p>
-              There are more recurring jobs than the health check inspects, so the count above
-              is a floor rather than a total.
+              {t('upcoming.truncated')}
             </p>
           </div>
         </div>
@@ -279,18 +278,18 @@ function UpcomingExecutions() {
 
       <div className="mv-table-card">
         <TableToolbar>
-          <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder="Search by name…" />
+          <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('upcoming.searchPlaceholder')} />
 
-          <Select value={withinHours} onChange={(e) => setWithinHours(Number(e.target.value))} aria-label="Time window">
+          <Select value={withinHours} onChange={(e) => setWithinHours(Number(e.target.value))} aria-label={t('upcoming.window')}>
             {WINDOWS.map(w => (
-              <option key={w.hours} value={w.hours}>Next {w.label}</option>
+              <option key={w.hours} value={w.hours}>{t(w.labelKey)}</option>
             ))}
           </Select>
 
-          <Select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Filter by type">
-            <option value="">Jobs and workflows</option>
-            <option value="0">Jobs only</option>
-            <option value="1">Workflows only</option>
+          <Select value={kind} onChange={(e) => setKind(e.target.value)} aria-label={t('upcoming.filterByType')}>
+            <option value="">{t('upcoming.kinds.all')}</option>
+            <option value="0">{t('upcoming.kinds.jobs')}</option>
+            <option value="1">{t('upcoming.kinds.workflows')}</option>
           </Select>
 
           <label className="upcoming-toggle">
@@ -299,7 +298,7 @@ function UpcomingExecutions() {
               checked={onlyProblems}
               onChange={(e) => setOnlyProblems(e.target.checked)}
             />
-            <span>Only problems</span>
+            <span>{t('upcoming.onlyProblems')}</span>
           </label>
         </TableToolbar>
 
@@ -307,12 +306,12 @@ function UpcomingExecutions() {
           <table className="mv-table">
             <thead>
               <tr>
-                <th className="mv-col-tight">When</th>
-                <th>Name</th>
-                <th className="mv-col-tight">Type</th>
-                <th>Schedule</th>
-                <th>Target</th>
-                <th className="mv-col-tight">Status</th>
+                <th className="mv-col-tight">{t('upcoming.columns.when')}</th>
+                <th>{t('common:fields.name')}</th>
+                <th className="mv-col-tight">{t('common:fields.type')}</th>
+                <th>{t('upcoming.columns.schedule')}</th>
+                <th>{t('upcoming.columns.target')}</th>
+                <th className="mv-col-tight">{t('common:fields.status')}</th>
               </tr>
             </thead>
             <tbody>
@@ -321,8 +320,8 @@ function UpcomingExecutions() {
                   colSpan={6}
                   icon="event_available"
                   message={onlyProblems
-                    ? 'Every recurring job has a run time.'
-                    : 'Nothing scheduled in this window. Try widening it, or check that the jobs you expect are active.'}
+                    ? t('upcoming.emptyProblems')
+                    : t('upcoming.empty')}
                 />
               )}
 
@@ -352,18 +351,18 @@ function UpcomingExecutions() {
                           </span>
                           <span className="mv-table-muted">{formatDateTime(item.scheduledAt)}</span>
                           {item.timeZoneId && item.timeZoneId !== 'UTC' && (
-                            <span className="mv-table-muted" title={`Wall clock time in ${item.timeZoneId}`}>
+                            <span className="mv-table-muted" title={t('upcoming.wallClock', { zone: item.timeZoneId })}>
                               {formatInZone(item.scheduledAt, item.timeZoneId)} {item.timeZoneId}
                             </span>
                           )}
                           {item.shiftedByCalendar && (
-                            <span className="mv-table-muted" title="The run before this falls on a day excluded by an exclusion calendar and will be recorded as skipped.">
-                              <Icon name="event_busy" size={12} /> after excluded day
+                            <span className="mv-table-muted" title={t('upcoming.shiftedTitle')}>
+                              <Icon name="event_busy" size={12} /> {t('upcoming.shifted')}
                             </span>
                           )}
                         </>
                       ) : (
-                        <span className="mv-table-dim">never</span>
+                        <span className="mv-table-dim">{t('upcoming.never')}</span>
                       )}
                     </td>
 
@@ -375,14 +374,14 @@ function UpcomingExecutions() {
                     <td className="mv-col-tight">
                       <span className="mv-status tone-idle">
                         <Icon name={itemKind === 'Workflow' ? 'account_tree' : 'work'} size={14} />
-                        {itemKind}
+                        {itemKind === 'Workflow' ? t('upcoming.kind.workflow') : itemKind === 'Job' ? t('upcoming.kind.job') : itemKind}
                       </span>
                     </td>
 
                     <td>
                       {item.cronExpression
                         ? <code className="mv-table-code">{item.cronExpression}</code>
-                        : <span className="mv-table-dim">one-time</span>}
+                        : <span className="mv-table-dim">{t('upcoming.oneTime')}</span>}
                       {item.cronExpression && item.timeZoneId && (
                         <span className="mv-table-muted">{item.timeZoneId}</span>
                       )}
@@ -402,13 +401,13 @@ function UpcomingExecutions() {
                     </td>
 
                     <td className="mv-col-tight">
-                      <span className={`mv-status tone-${meta.tone}`} title={meta.title}>
+                      <span className={`mv-status tone-${meta.tone}`} title={t(meta.titleKey)}>
                         <Icon name={meta.icon} size={14} />
-                        {meta.label}
+                        {t(meta.labelKey)}
                       </span>
                       {item.isExternal && (
-                        <span className="mv-table-muted" title="Runs on an external scheduler. Milvaion only records what it ran.">
-                          external
+                        <span className="mv-table-muted" title={t('upcoming.externalTitle')}>
+                          {t('upcoming.external')}
                         </span>
                       )}
                     </td>
@@ -421,7 +420,7 @@ function UpcomingExecutions() {
 
         {data?.hasMore && (
           <div className="mv-table-footer">
-            More runs fall inside this window than are shown. Narrow the window or search to see the rest.
+            {t('upcoming.hasMore')}
           </div>
         )}
       </div>

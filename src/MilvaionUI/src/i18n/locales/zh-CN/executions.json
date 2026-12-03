@@ -1,0 +1,311 @@
+{
+  "status": {
+    "queued": "排队中",
+    "running": "运行中",
+    "completed": "已完成",
+    "failed": "失败",
+    "cancelled": "已取消",
+    "timedOut": "已超时",
+    "unknown": "未知",
+    "skipped": "已跳过",
+    "code": "状态 {{code}}"
+  },
+  "fields": {
+    "job": "任务",
+    "worker": "工作节点",
+    "jobVersion": "任务版本",
+    "executionId": "执行 ID",
+    "copyExecutionId": "复制执行 ID",
+    "correlationId": "关联 ID",
+    "copyCorrelationId": "复制关联 ID",
+    "sameAsExecution": "与执行 ID 相同",
+    "externalId": "外部 ID",
+    "lastHeartbeat": "最后心跳",
+    "jobId": "任务 ID",
+    "jobType": "任务类型",
+    "jobData": "任务数据"
+  },
+  "list": {
+    "title": "任务执行",
+    "loadFailed": "无法加载执行记录"
+  },
+  "table": {
+    "searchPlaceholder": "按 ID 或名称搜索…",
+    "filterByStatus": "按状态筛选",
+    "empty": "没有符合当前筛选条件的执行。",
+    "unknownJob": "未知任务",
+    "noWorker": "无工作节点",
+    "selectExecution": "选择执行",
+    "notStarted": "未开始",
+    "running": "运行中",
+    "noun": "次执行"
+  },
+  "bulkDelete": {
+    "title": "删除执行",
+    "confirm_other": "确定要删除 {{count}} 条执行记录吗？此操作无法撤销。",
+    "success_other": "已删除 {{count}} 条执行记录",
+    "failed": "无法删除执行记录。",
+    "failedRetry": "无法删除执行记录，请重试。"
+  },
+  "analysis": {
+    "title": "失败分析",
+    "action": "使用 AI 分析"
+  },
+  "detail": {
+    "notFound": "未找到执行",
+    "loadFailed": "无法加载执行详情",
+    "ok": "确定",
+    "waitingForWorker": "正在等待工作节点",
+    "runningOn": "正在 {{worker}} 上运行",
+    "runningOnAny": "正在工作节点上运行",
+    "finishedFirstAttempt": "{{time}}完成 · 首次尝试",
+    "finishedAttempt": "{{time}}完成 · 第 {{attempt}} 次尝试",
+    "tabs": {
+      "result": "结果",
+      "exception": "异常"
+    },
+    "breadcrumb": "面包屑导航",
+    "crumb": "执行",
+    "backToJob": "返回任务",
+    "fallbackTitle": "执行",
+    "updatedAt": "更新于 {{time}}",
+    "live": "实时",
+    "ended": "已结束",
+    "reconnecting": "正在重新连接…",
+    "openJob": "打开任务",
+    "now": "现在",
+    "text": "文本",
+    "downloadResult": "下载结果",
+    "noResult": "此次执行未返回结果。",
+    "resultPending": "执行完成后，结果将显示在此处。",
+    "recentRuns": "此任务的最近执行",
+    "thisRun": "本次执行",
+    "today": "今天",
+    "yesterday": "昨天"
+  },
+  "kpi": {
+    "average_other": "{{count}} 次平均 {{duration}}",
+    "counting": "计时中",
+    "waited": "排队等待",
+    "stillWaiting": "仍在等待",
+    "pickedUp": "立即被领取",
+    "attempt": "尝试",
+    "retries_other": "重试 {{count}} 次",
+    "noRetries": "无重试",
+    "finished": "结束"
+  },
+  "cancel": {
+    "cannotTitle": "⚠️ 无法取消",
+    "queued": "无法取消排队中的执行，请等待执行开始。",
+    "onlyRunning": "只能取消正在运行的执行。",
+    "requestedTitle": "✅ 已请求取消",
+    "requested": "取消请求已发送，工作节点将停止此次执行。",
+    "failed": "无法取消执行",
+    "failedTitle": "❌ 取消失败",
+    "modalTitle": "取消执行",
+    "confirm": "确定要取消此次执行吗？",
+    "warning": "这会向工作节点发送取消请求。",
+    "reason": "取消原因（可选）",
+    "reasonPlaceholder": "输入取消原因...",
+    "cancelling": "正在取消…",
+    "yes": "是，取消",
+    "keepRunning": "否，继续运行",
+    "externalTitle": "外部任务的执行无法从 Milvaion 取消",
+    "buttonTitle": "取消执行"
+  },
+  "delete": {
+    "cannotTitle": "⚠️ 无法删除",
+    "queued": "无法删除排队中的执行，请先取消或等待执行。",
+    "running": "无法删除正在运行的执行，请先取消。",
+    "title": "⚠️ 删除执行",
+    "confirm": "确定要删除此执行（{{status}}）吗？\n\n此操作无法撤销。",
+    "yes": "是，删除",
+    "failed": "无法删除执行",
+    "failedTitle": "❌ 删除失败",
+    "successTitle": "✅ 执行已删除",
+    "success": "执行已删除",
+    "buttonTitle": "删除执行"
+  },
+  "runAgain": {
+    "title": "再次运行",
+    "message": "将立即使用已保存的任务数据触发“{{name}}”。",
+    "confirm": "立即运行",
+    "failedTitle": "无法运行",
+    "failed": "无法触发任务。",
+    "starting": "正在启动…",
+    "button": "再次运行"
+  },
+  "ai": {
+    "config": "配置 <b>{{name}}</b>",
+    "stop": "停止原因 <b>{{reason}}</b>",
+    "call": "调用 <b>{{duration}}</b>",
+    "inputTokens": "输入 {{value}} token",
+    "outputTokens": "输出 {{value}} token",
+    "cutOff": "<b>回答在 token 上限处被截断。</b>如内容不完整，请在任务数据中调高 <code>maxTokens</code>。"
+  },
+  "logs": {
+    "title": "日志",
+    "relativeTitle": "显示自执行创建以来的时间",
+    "relative": "相对时间",
+    "followTitle": "始终显示最新条目",
+    "follow": "跟随",
+    "all": "全部 {{total}}",
+    "levels": {
+      "error": "错误 {{total}}",
+      "warning": "警告 {{total}}",
+      "information": "信息 {{total}}",
+      "debug": "调试 {{total}}"
+    },
+    "filterPlaceholder": "筛选消息",
+    "filterLabel": "筛选日志消息",
+    "clearFilter": "清除筛选",
+    "none": "此次执行没有写入日志。",
+    "pending": "任务运行时，日志会实时显示在此处。",
+    "noMatch": "没有符合此筛选条件的条目。",
+    "clearIt": "清除",
+    "noMessage": "无消息",
+    "finished_other": "执行完成 · {{count}} 条",
+    "streaming": "正在接收新条目",
+    "waitingConnection": "正在等待实时连接"
+  },
+  "failureTypes": {
+    "maxRetries": "超过最大重试次数",
+    "timeout": "超时",
+    "workerCrash": "工作节点崩溃",
+    "invalidData": "任务数据无效",
+    "externalDependency": "外部依赖故障",
+    "unhandledException": "未处理的异常",
+    "cancelled": "已取消",
+    "zombie": "僵尸检测"
+  },
+  "failed": {
+    "title": "失败的执行（DLQ）",
+    "loadFailed": "无法加载失败的执行",
+    "detailLoadFailed": "无法加载详情",
+    "notFound": "未找到记录",
+    "back": "返回失败的执行",
+    "resolved": "已解决",
+    "unresolved": "未解决",
+    "markResolved": "标记为已解决",
+    "markResolvedButton": "标记为已解决",
+    "searchPlaceholder": "按任务名称或处理说明搜索…",
+    "filterByResolution": "按处理状态筛选",
+    "filterByType": "按失败类型筛选",
+    "allTypes": "所有失败类型",
+    "select": "选择失败的执行",
+    "empty": "没有失败的执行，一切运行正常。",
+    "emptyFiltered": "没有符合当前筛选条件的失败执行。",
+    "noun": "次失败的执行",
+    "notAvailable": "无",
+    "columns": {
+      "failure": "失败",
+      "failed": "失败时间",
+      "retries": "重试"
+    },
+    "selectToDelete": "请至少选择一条要删除的失败执行。",
+    "selectToResolve": "请至少选择一条要处理的失败执行。",
+    "deleteTitle": "删除失败的执行",
+    "deleteConfirm_other": "确定要删除 {{count}} 条失败执行记录吗？此操作无法撤销。",
+    "deleteFailed": "无法删除记录。",
+    "deleteFailedRetry": "无法删除记录，请重试。",
+    "deleted_other": "已删除 {{count}} 条失败执行",
+    "tries_other": "次",
+    "sections": {
+      "failure": "失败信息",
+      "job": "任务信息",
+      "resolution": "处理信息"
+    },
+    "fields": {
+      "failureType": "失败类型",
+      "failedAt": "失败时间",
+      "attempts": "尝试次数",
+      "originalExecuteAt": "原定执行时间",
+      "resolvedBy": "处理人",
+      "resolvedAt": "处理时间",
+      "resolutionNote": "处理说明"
+    },
+    "actions": {
+      "manual": "手动解决",
+      "retried": "手动重试",
+      "fixedData": "修复数据并重新排队",
+      "ignoredInvalid": "已忽略 - 数据无效",
+      "ignoredDuplicate": "已忽略 - 重复",
+      "fixedConfig": "已修复配置",
+      "other": "其他"
+    },
+    "resolve": {
+      "action": "处理方式",
+      "notes": "处理说明",
+      "notesPlaceholder": "描述为解决此问题所做的处理...",
+      "bulkInfo_other": "将使用相同说明把 {{count}} 条失败执行标记为已解决。",
+      "title_other": "处理 {{count}} 条失败执行",
+      "confirm": "解决",
+      "notesRequired": "请填写处理说明",
+      "done_other": "已将 {{count}} 条失败执行标记为已解决",
+      "failed": "无法标记为已解决，请重试。",
+      "failedOne": "无法标记为已解决。"
+    }
+  },
+  "upcoming": {
+    "title": "即将执行",
+    "subtitle": "每个计划任务和工作流的下次执行",
+    "loadFailed": "无法加载即将执行的任务",
+    "unreachableTitle": "无法连接调度器。",
+    "unreachableText": "Redis 熔断器已打开，无法读取任务执行时间。此时间线不完整，并不表示没有任何调度。",
+    "notScheduledTitle_other": "有 {{count}} 个周期性任务没有执行时间。",
+    "notScheduledText": "这些任务已启用且有 cron 表达式，但分派器中没有它们的记录，因此不会运行。它们列在最下方。",
+    "showOnlyThese": "仅显示这些",
+    "truncated": "周期性任务数量超过了健康检查的检查范围，因此上面的数量是下限而非总数。",
+    "searchPlaceholder": "按名称搜索…",
+    "window": "时间范围",
+    "windows": {
+      "h1": "未来 1 小时",
+      "h6": "未来 6 小时",
+      "h24": "未来 24 小时",
+      "d7": "未来 7 天"
+    },
+    "filterByType": "按类型筛选",
+    "kinds": {
+      "all": "任务和工作流",
+      "jobs": "仅任务",
+      "workflows": "仅工作流"
+    },
+    "kind": {
+      "job": "任务",
+      "workflow": "工作流"
+    },
+    "onlyProblems": "仅显示问题",
+    "columns": {
+      "when": "时间",
+      "schedule": "调度",
+      "target": "目标"
+    },
+    "emptyProblems": "所有周期性任务都有执行时间。",
+    "empty": "此时间范围内没有调度。请尝试扩大范围，或检查预期的任务是否已启用。",
+    "wallClock": "{{zone}} 的本地时间",
+    "shiftedTitle": "此前的一次执行落在排除日历排除的日期，将被记录为已跳过。",
+    "shifted": "排除日之后",
+    "never": "从不",
+    "oneTime": "一次性",
+    "externalTitle": "在外部调度器上运行，Milvaion 只记录其执行情况。",
+    "external": "外部",
+    "hasMore": "此时间范围内的执行多于当前显示的数量。请缩小范围或搜索以查看其余部分。",
+    "countdown": {
+      "due": "即将执行",
+      "seconds": "{{s}} 秒后",
+      "minutes": "{{m}} 分钟后",
+      "hours": "{{h}} 小时 {{m}} 分钟后",
+      "days": "{{d}} 天 {{h}} 小时后"
+    },
+    "health": {
+      "scheduled": "已调度",
+      "scheduledTitle": "分派器已保留此时间。除非有变化，否则将按时触发。",
+      "projected": "预计",
+      "projectedTitle": "根据 cron 表达式推算。工作流引擎不会存储该时间，而是在每次轮询时计算。",
+      "notScheduled": "未调度",
+      "notScheduledTitle": "已启用且为周期性任务，但分派器中没有其执行时间，因此不会运行。",
+      "invalid": "cron 无效",
+      "invalidTitle": "无法解析 cron 表达式，因此无法计算下次执行时间。"
+    }
+  }
+}

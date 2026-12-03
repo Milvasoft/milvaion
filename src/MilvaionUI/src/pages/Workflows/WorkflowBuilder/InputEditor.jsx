@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
 import Select from '../../../components/Select'
 import { useLocalStorageState } from '../../../hooks/useLocalStorageState'
@@ -11,6 +12,7 @@ import { allowFieldDrop, readFieldDrop, fieldExpression, fieldName, insertIntoJs
 
 /** A value that is not a text, edited as JSON. Half-typed JSON stays here until it parses. */
 function JsonValueInput({ name, value, context, onChange }) {
+  const { t } = useTranslation('builder')
   const [json, setJson] = useState(() => JSON.stringify(value, null, 2))
   const [problem, setProblem] = useState(null)
 
@@ -51,16 +53,17 @@ function JsonValueInput({ name, value, context, onChange }) {
         onChange={change}
         insert={insertIntoJson}
         rows={Math.min(8, json.split('\n').length)}
-        aria-label={`Value of ${name}`}
+        aria-label={t('input.valueOf', { name })}
       />
       {problem
-        ? <span className="wfb-data-note wfb-data-note--problem">Not taken over: {problem}</span>
+        ? <span className="wfb-data-note wfb-data-note--problem">{t('input.notTaken', { problem })}</span>
         : <ValuePreviews value={value} context={context} />}
     </>
   )
 }
 
 function InputRow({ name, value, taken, context, onRename, onChange, onRemove }) {
+  const { t } = useTranslation('builder')
   const isText = typeof value === 'string'
 
   const changeKind = (kind) => {
@@ -85,27 +88,28 @@ function InputRow({ name, value, taken, context, onRename, onChange, onRemove })
       <div className="wfb-input-row-head">
         <DraftInput
           value={name}
-          aria-label="Field name"
-          check={next => !next ? 'A name is needed.' : taken.includes(next) ? 'This name is used already.' : null}
+          aria-label={t('fields.name')}
+          check={next => !next ? t('fields.nameNeeded') : taken.includes(next) ? t('fields.nameTaken') : null}
           onCommit={onRename}
         />
-        <Select className="wfb-select" value={isText ? 'text' : 'json'} onChange={e => changeKind(e.target.value)} aria-label={`Kind of ${name}`}>
-          <option value="text">Text</option>
+        <Select className="wfb-select" value={isText ? 'text' : 'json'} onChange={e => changeKind(e.target.value)} aria-label={t('input.kindOf', { name })}>
+          <option value="text">{t('input.text')}</option>
           <option value="json">JSON</option>
         </Select>
-        <button type="button" className="wfb-connection-remove" onClick={onRemove} title={`Remove ${name}`} aria-label={`Remove ${name}`}>
+        <button type="button" className="wfb-connection-remove" onClick={onRemove} title={t('fields.remove', { name })} aria-label={t('fields.remove', { name })}>
           <Icon name="close" size={14} />
         </button>
       </div>
 
       {isText
-        ? <TemplateInput value={value} onChange={onChange} context={context} ariaLabel={`Value of ${name}`} />
+        ? <TemplateInput value={value} onChange={onChange} context={context} ariaLabel={t('input.valueOf', { name })} />
         : <JsonValueInput name={name} value={value} context={context} onChange={onChange} />}
     </div>
   )
 }
 
 function FieldRows({ value, context, schemaFields, onChange, emptyNote }) {
+  const { t } = useTranslation('builder')
   const entries = Object.entries(value ?? {})
   const names = entries.map(([name]) => name)
   const missing = schemaFields.filter(f => !f.name.includes('.') && !names.includes(f.name))
@@ -142,12 +146,12 @@ function FieldRows({ value, context, schemaFields, onChange, emptyNote }) {
       ))}
 
       {entries.length === 0 && (
-        <span className="wfb-data-note">{emptyNote ?? 'Nothing yet: the job runs with its own data. Drop a field here, or add one.'}</span>
+        <span className="wfb-data-note">{emptyNote ?? t('input.empty')}</span>
       )}
 
       <div className="wfb-input-add">
         <button type="button" className="wfb-btn-xs" onClick={() => add('field', '')}>
-          <Icon name="add" size={13} /> Field
+          <Icon name="add" size={13} /> {t('fields.add')}
         </button>
         {missing.map(f => (
           <button
@@ -155,7 +159,7 @@ function FieldRows({ value, context, schemaFields, onChange, emptyNote }) {
             type="button"
             className="wfb-btn-xs"
             onClick={() => add(f.name, '')}
-            title={f.description || `${f.type} field`}
+            title={f.description || t('input.typeField', { type: f.type })}
           >
             <Icon name="add" size={13} /> {f.name}
           </button>
@@ -174,7 +178,10 @@ function FieldRows({ value, context, schemaFields, onChange, emptyNote }) {
  * @param {object[]} schemaFields Fields to offer: those of the job's data, or of the input schema of the workflow a step runs.
  * @param {string} title Heading; `hint` says what happens to the input.
  */
-function InputEditor({ text, onChange, context, schemaFields = [], emptyNote, title = 'Input', hint = "Merged over the job's own data." }) {
+function InputEditor({ text, onChange, context, schemaFields = [], emptyNote, title: titleProp, hint: hintProp }) {
+  const { t } = useTranslation('builder')
+  const title = titleProp ?? t('input.title')
+  const hint = hintProp ?? t('input.hint')
   const [mode, setMode] = useLocalStorageState('milvaion.workflowBuilder.inputMode', 'fields')
 
   const parsed = parseInput(text)
@@ -184,7 +191,7 @@ function InputEditor({ text, onChange, context, schemaFields = [], emptyNote, ti
     <div className="wfb-field">
       <div className="wfb-field-header">
         <label>{title}</label>
-        <div className="wfb-data-views wfb-data-views--inline" role="group" aria-label="Input editor">
+        <div className="wfb-data-views wfb-data-views--inline" role="group" aria-label={t('input.editorLabel')}>
           <button
             type="button"
             className={showing === 'fields' ? 'is-active' : ''}
@@ -192,7 +199,7 @@ function InputEditor({ text, onChange, context, schemaFields = [], emptyNote, ti
             disabled={!!parsed.error}
             onClick={() => setMode('fields')}
           >
-            Fields
+            {t('fields.fields')}
           </button>
           <button
             type="button"
@@ -215,7 +222,7 @@ function InputEditor({ text, onChange, context, schemaFields = [], emptyNote, ti
               insert={insertIntoJson}
               rows={Math.min(16, Math.max(5, text.split('\n').length))}
               placeholder={'{"key": "value"}'}
-              aria-label="Input as JSON"
+              aria-label={t('input.asJson')}
             />
             {parsed.error
               ? <span className="wfb-data-note wfb-data-note--problem">{parsed.error}</span>
@@ -224,7 +231,7 @@ function InputEditor({ text, onChange, context, schemaFields = [], emptyNote, ti
         )}
 
       <span className="wfb-hint">
-        {hint} Texts may hold expressions such as {'{{ steps.load.result.id }}'}.
+        {hint} {t('input.expressionsHint', { example: '{{ steps.load.result.id }}' })}
       </span>
     </div>
   )

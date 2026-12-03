@@ -1,0 +1,45 @@
+{
+  "title": "Milvaion のセットアップ",
+  "steps": {
+    "administrator": "管理者",
+    "basics": "基本設定",
+    "nextSteps": "次のステップ"
+  },
+  "admin": {
+    "token": "セットアップトークン",
+    "tokenHint": "API コンテナーのログに記載されています：<code>docker compose logs api</code>",
+    "password": "<code>rootuser</code> のパスワード",
+    "repeat": "パスワード（確認）",
+    "continue": "続行"
+  },
+  "basics": {
+    "title": "タイトル",
+    "subtitle": "サブタイトル",
+    "finish": "セットアップを完了"
+  },
+  "next": {
+    "intro": "管理者の準備ができました。以下は任意で、後から設定できます。",
+    "toDashboard": "ダッシュボードへ",
+    "links": {
+      "sso": {
+        "title": "シングルサインオン",
+        "text": "OIDC プロバイダーと LDAP / Active Directory"
+      },
+      "notificationChannels": {
+        "title": "通知チャネル",
+        "text": "メール、Slack、Teams、webhook など"
+      },
+      "aiConnections": {
+        "title": "AI 接続",
+        "text": "AI ジョブとアシスタント用のモデル"
+      }
+    }
+  },
+  "errors": {
+    "tokenRequired": "セットアップトークンを入力してください",
+    "passwordRequired": "パスワードを入力してください",
+    "passwordMismatch": "パスワードが一致しません",
+    "tooManyAttempts": "試行回数が多すぎます。1 分後にもう一度お試しください。",
+    "failed": "セットアップを完了できませんでした。"
+  }
+}

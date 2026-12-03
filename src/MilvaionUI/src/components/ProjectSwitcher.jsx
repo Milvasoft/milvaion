@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
 import { useProjects } from '../contexts/ProjectContext'
 import { shouldShowSwitcher } from '../services/projectState'
@@ -28,6 +29,7 @@ ProjectBadge.propTypes = {
  * while projects are on and the user can work in more than one.
  */
 function ProjectSwitcher({ collapsed }) {
+  const { t } = useTranslation('components')
   const projects = useProjects()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -74,27 +76,27 @@ function ProjectSwitcher({ collapsed }) {
         onClick={() => setOpen(o => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        title={`Project: ${current?.name ?? ''}`}
+        title={t('projectSwitcher.title', { name: current?.name ?? '' })}
       >
         <ProjectBadge project={current} />
         {!collapsed && (
           <>
             <span className="project-switcher-text">
-              <span className="project-switcher-label">Project</span>
+              <span className="project-switcher-label">{t('projectSwitcher.label')}</span>
               <span className="project-switcher-name">{current?.name}</span>
             </span>
-            {current?.isArchived && <span className="project-switcher-archived">Archived</span>}
+            {current?.isArchived && <span className="project-switcher-archived">{t('projectSwitcher.archived')}</span>}
             <Icon name="unfold_more" size={18} />
           </>
         )}
       </button>
 
       {open && (
-        <div className="project-switcher-menu" role="listbox" aria-label="Projects">
+        <div className="project-switcher-menu" role="listbox" aria-label={t('projectSwitcher.projects')}>
           {projects.projects.length > 6 && (
             <div className="project-switcher-search">
               <Icon name="search" size={16} />
-              <input autoFocus type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a project" aria-label="Find a project" />
+              <input autoFocus type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('projectSwitcher.find')} aria-label={t('projectSwitcher.find')} />
             </div>
           )}
 
@@ -112,20 +114,20 @@ function ProjectSwitcher({ collapsed }) {
                   <span className="project-switcher-option-text">
                     <span>{project.name}</span>
                     <span className="project-switcher-option-meta">
-                      {project.slug}{project.role ? ` · ${project.role}` : ''}{project.isArchived ? ' · archived' : ''}
+                      {project.slug}{project.role ? ` · ${project.role}` : ''}{project.isArchived ? ` · ${t('projectSwitcher.archivedMeta')}` : ''}
                     </span>
                   </span>
                   {project.slug === current?.slug && <Icon name="check" size={16} />}
                 </button>
               </li>
             ))}
-            {visible.length === 0 && <li className="project-switcher-empty">No project matches</li>}
+            {visible.length === 0 && <li className="project-switcher-empty">{t('projectSwitcher.noMatch')}</li>}
           </ul>
 
           {canManage && (
             <Link to="/settings/projects" className="project-switcher-manage" onClick={() => setOpen(false)}>
               <Icon name="settings" size={16} />
-              <span>Manage projects</span>
+              <span>{t('projectSwitcher.manage')}</span>
             </Link>
           )}
         </div>

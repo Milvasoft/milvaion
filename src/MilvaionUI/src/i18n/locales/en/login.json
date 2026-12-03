@@ -1,0 +1,29 @@
+{
+  "features": {
+    "scheduling": "Smart job scheduling",
+    "workflows": "Workflow automation",
+    "workers": "Worker management"
+  },
+  "logoAlt": "Milvaion logo",
+  "welcome": "Welcome back",
+  "signInWithDirectory": "Sign in with your Milvaion or {{directory}} account",
+  "signInToContinue": "Sign in to continue",
+  "username": "Username",
+  "usernamePlaceholder": "Enter your username",
+  "password": "Password",
+  "passwordPlaceholder": "Enter your password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "signingIn": "Signing in…",
+  "signIn": "Sign in",
+  "or": "or",
+  "signInWith": "Sign in with {{provider}}",
+  "poweredBy": "Powered by Milvasoft",
+  "errors": {
+    "ssoUnreachable": "{{provider}} could not be reached. Please try again.",
+    "usernameRequired": "Please enter your username",
+    "passwordRequired": "Please enter your password",
+    "failed": "Login failed. Please check your credentials.",
+    "unexpected": "An unexpected error occurred. Please try again."
+  }
+}

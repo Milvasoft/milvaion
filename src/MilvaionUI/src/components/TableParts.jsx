@@ -1,4 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
+import { formatNumber } from '../i18n/format'
 import { formatDateTime, formatRelativeTime } from '../utils/dateUtils'
 import Select from './Select'
 
@@ -32,18 +34,20 @@ export function TableToolbar({ children }) {
  * The search field. Quiet until focused, with a clear button once there is something to
  * clear - looking for the field's own "x" is faster than selecting the text and deleting.
  */
-export function TableSearch({ value, onChange, placeholder = 'Search…' }) {
+export function TableSearch({ value, onChange, placeholder }) {
+  const { t } = useTranslation('components')
+
   return (
     <div className="mv-table-search">
       <Icon name="search" size={16} />
       <input
         type="text"
         value={value ?? ''}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('table.search')}
         onChange={(e) => onChange(e.target.value)}
       />
       {value && (
-        <button type="button" onClick={() => onChange('')} title="Clear search" aria-label="Clear search">
+        <button type="button" onClick={() => onChange('')} title={t('table.clearSearch')} aria-label={t('table.clearSearch')}>
           <Icon name="close" size={14} />
         </button>
       )}
@@ -60,9 +64,11 @@ export function TableSearch({ value, onChange, placeholder = 'Search…' }) {
  *
  * @param {{value: any, label: string}[]} options
  */
-export function SegmentedFilter({ options, value, onChange, label = 'Filter' }) {
+export function SegmentedFilter({ options, value, onChange, label }) {
+  const { t } = useTranslation('components')
+
   return (
-    <div className="mv-segmented" role="group" aria-label={label}>
+    <div className="mv-segmented" role="group" aria-label={label ?? t('common:actions.filter')}>
       {options.map((option) => (
         <button
           key={String(option.value)}
@@ -90,23 +96,27 @@ export function Spacer() {
  * moment the only actions that matter are the ones acting on the selection.
  */
 export function SelectionBar({ count, onClear, children }) {
+  const { t } = useTranslation('components')
+
   if (!count) return null
 
   return (
     <div className="mv-table-selection">
-      <span>{count} selected</span>
-      <button type="button" className="mv-link" onClick={onClear}>Clear</button>
+      <span>{t('table.selected', { count })}</span>
+      <button type="button" className="mv-link" onClick={onClear}>{t('common:actions.clear')}</button>
       <Spacer />
       {children}
     </div>
   )
 }
 
-export function BulkDeleteButton({ onClick, label = 'Delete' }) {
+export function BulkDeleteButton({ onClick, label }) {
+  const { t } = useTranslation('components')
+
   return (
     <button type="button" className="mv-bulk-danger" onClick={onClick}>
       <Icon name="delete" size={16} />
-      {label}
+      {label ?? t('common:actions.delete')}
     </button>
   )
 }
@@ -199,10 +209,14 @@ export function TableEmpty({ colSpan, icon = 'inbox', message }) {
  * `onNext`/`onPrevious` drive cursor paging, where there is no page number to show - only
  * whether more exists in either direction. Pages that page by number drop a `Pagination`
  * in as `children` instead.
+ *
+ * The count reads "<count> <noun>". Pass `label` instead of `noun` for the whole count text, already
+ * translated, when the word order or plural of the language needs it.
  */
 export function TableFooter({
   totalCount,
-  noun = 'records',
+  noun,
+  label,
   pageSize,
   onPageSizeChange,
   pageSizes = [20, 50, 100],
@@ -212,13 +226,16 @@ export function TableFooter({
   onPrevious,
   children,
 }) {
+  const { t } = useTranslation('components')
   const paged = typeof onNext === 'function' || typeof onPrevious === 'function'
 
   return (
     <div className="mv-table-footer">
       {totalCount != null && (
         <span className="mv-table-count">
-          {totalCount.toLocaleString?.() ?? totalCount} {noun}
+          {label ?? (noun
+            ? t('table.countWithNoun', { value: formatNumber(totalCount, undefined, String(totalCount)), noun })
+            : t('table.records', { count: totalCount, formatted: formatNumber(totalCount, undefined, String(totalCount)) }))}
         </span>
       )}
 
@@ -228,7 +245,7 @@ export function TableFooter({
 
       {onPageSizeChange && (
         <label className="mv-table-pagesize">
-          Rows
+          {t('table.rows')}
           <Select value={pageSize} onChange={(e) => onPageSizeChange(Number(e.target.value))}>
             {pageSizes.map((size) => <option key={size} value={size}>{size}</option>)}
           </Select>
@@ -237,10 +254,10 @@ export function TableFooter({
 
       {paged && (
         <div className="mv-table-pager">
-          <button type="button" onClick={onPrevious} disabled={!hasPrevious} title="Previous page" aria-label="Previous page">
+          <button type="button" onClick={onPrevious} disabled={!hasPrevious} title={t('common:pagination.previous')} aria-label={t('common:pagination.previous')}>
             <Icon name="chevron_left" size={18} style={{ userSelect: 'none', display: 'flex', justifyContent: 'center' }} />
           </button>
-          <button type="button" onClick={onNext} disabled={!hasNext} title="Next page" aria-label="Next page">
+          <button type="button" onClick={onNext} disabled={!hasNext} title={t('common:pagination.next')} aria-label={t('common:pagination.next')}>
             <Icon name="chevron_right" size={18} style={{ userSelect: 'none', display: 'flex', justifyContent: 'center' }} />
           </button>
         </div>

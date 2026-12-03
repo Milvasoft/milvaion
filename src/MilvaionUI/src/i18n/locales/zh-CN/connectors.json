@@ -1,0 +1,99 @@
+{
+  "title": "连接器",
+  "createConnection": "创建连接",
+  "loadFailed": "无法加载连接器",
+  "infoBanner": "连接器的操作在 HTTP 工作节点上运行。连接指定请求发往何处，以及发送此项目的哪些机密；任务在其任务数据中使用 <code>{{example}}</code> 来调用它。",
+  "connections": {
+    "title": "连接",
+    "noun_other": "个连接",
+    "inSecret": "在机密中",
+    "testAction": "测试操作（通过 HTTP 工作节点发送请求）",
+    "empty": {
+      "title": "尚无连接",
+      "text": "先在“机密”页面保存凭据，然后为下方的某个连接器创建连接。"
+    },
+    "columns": {
+      "connection": "连接",
+      "connector": "连接器",
+      "address": "地址",
+      "secrets": "机密"
+    }
+  },
+  "catalog": {
+    "title": "目录",
+    "builtIn": "内置",
+    "actions_other": "{{count}} 个操作",
+    "key": "键",
+    "versions": "版本 {{versions}}",
+    "input": "输入",
+    "output": "输出"
+  },
+  "deleteConnection": {
+    "title": "删除连接",
+    "confirm": "“{{name}}”将被永久删除。使用它的任务会在发送到工作节点之前失败。它引用的机密会保留。",
+    "failed": "无法删除连接。"
+  },
+  "deleteConnector": {
+    "action": "删除连接器",
+    "title": "删除连接器",
+    "confirm": "“{{name}}”的所有版本都将被删除。使用它的任务会失败。",
+    "failed": "无法删除连接器。"
+  },
+  "form": {
+    "editTitle": "编辑连接",
+    "update": "更新连接",
+    "created": "连接已创建",
+    "updated": "连接已更新",
+    "namePlaceholder": "例如 team-slack",
+    "nameLocked": "任务通过名称引用它，因此名称无法更改。",
+    "nameHint": "任务通过此名称使用它。",
+    "chooseConnector": "选择连接器",
+    "descriptionPlaceholder": "此连接用于什么？",
+    "baseUrl": "基础 URL",
+    "baseUrlHint": "连接的机密会发送到此地址。不会跟随重定向。",
+    "authentication": "身份验证",
+    "chooseSecret": "选择机密",
+    "secretNamePlaceholder": "机密名称",
+    "secretHint": "此项目中某个机密的名称，而不是值本身。",
+    "needsSecretPermission": "更改地址、身份验证、设置或机密需要 <code>{{permission}}</code> 权限。",
+    "disabledHint": "使用已禁用连接的任务会在发送到工作节点之前失败。",
+    "errors": {
+      "namePattern": "名称可包含字母、数字、'.'、'-' 和 '_'，且必须以字母或数字开头。",
+      "chooseConnector": "请选择连接器。",
+      "settingRequired": "{{field}} 为必填项。",
+      "secretRequired": "请选择保存 {{field}} 的机密。",
+      "saveFailed": "无法保存连接。"
+    }
+  },
+  "import": {
+    "title": "导入 OpenAPI",
+    "importing": "正在导入...",
+    "success": "已导入为版本 {{version}}。",
+    "keyPlaceholder": "例如 billing",
+    "keyHint": "使用已存在的键导入会添加一个新版本。",
+    "namePlaceholder": "文档标题",
+    "file": "OpenAPI 3 文档（JSON 或 YAML，最大 5 MB）",
+    "url": "或其地址",
+    "urlHint": "只读取公共地址，且不跟随重定向。引用必须指向文档内部。",
+    "errors": {
+      "tooLarge": "文档超过 5 MB。",
+      "keyPattern": "键可包含小写字母、数字、'.'、'-' 和 '_'。",
+      "noSource": "请选择文件或填写文档地址。",
+      "failed": "无法导入文档。"
+    }
+  },
+  "tester": {
+    "title": "测试 {{name}}",
+    "action": "操作",
+    "inputHint": "将按照操作的输入架构进行校验。此处不接受机密引用。",
+    "inputSchema": "输入架构",
+    "jobData": "此调用的任务数据",
+    "openOccurrence": "打开执行",
+    "note": "请求由 HTTP 工作节点作为任务“{{job}}”的一次执行发送。",
+    "running": "运行中...",
+    "errors": {
+      "notObject": "输入必须是 JSON 对象。",
+      "runFailed": "无法运行该操作。"
+    }
+  }
+}

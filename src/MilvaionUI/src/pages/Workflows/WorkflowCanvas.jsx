@@ -10,6 +10,7 @@ import {
   applyNodeChanges,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
+import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
 import FlowNode from './WorkflowBuilder/FlowNode'
 import NoteNode from './WorkflowBuilder/NoteNode'
@@ -61,6 +62,8 @@ function WorkflowCanvasInner({
   selectedStepId = null,
   height = 460,
 }) {
+  const { t } = useTranslation('workflows')
+
   // Adım id'si → o adımın çalışma sonucu. Run ekranında dolu, tanım ekranlarında null.
   const runsByStepId = useMemo(() => {
     if (!stepRuns) return null
@@ -252,7 +255,7 @@ function WorkflowCanvasInner({
       // Dal etiketi bilerek yok: kaynak düğümün içinde gösteriliyor. Kenarda yalnızca
       // kaynağın ürettiği öğe sayısı duruyor.
       ...(items !== undefined && {
-        label: `${items} ${items === 1 ? 'item' : 'items'}`,
+        label: t('canvas.items', { count: items }),
         labelStyle: { fill: 'var(--text-secondary)', fontSize: 10, fontWeight: 600 },
         labelBgStyle: { fill: 'var(--bg-secondary)' },
         labelBgPadding: [5, 2],
@@ -267,7 +270,7 @@ function WorkflowCanvasInner({
       },
       markerEnd: { type: MarkerType.ArrowClosed, color },
     }
-  }), [edges, stepsById, runsByStepId, itemCounts])
+  }), [edges, stepsById, runsByStepId, itemCounts, t])
 
   const handleNodeClick = useCallback((_event, node) => {
     if (node.type === 'flow') onStepClick?.(node.data.step, node.data.run)
@@ -307,7 +310,7 @@ function WorkflowCanvasInner({
         {steps.length === 0 && (
           <Panel position="top-center" className="wfb-empty-hint">
             <Icon name="schema" size={18} />
-            This workflow has no steps yet
+            {t('canvas.noSteps')}
           </Panel>
         )}
       </ReactFlow>

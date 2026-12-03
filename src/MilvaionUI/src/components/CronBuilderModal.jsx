@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import PropTypes from 'prop-types'
-import cronstrue from 'cronstrue'
-import moment from 'moment'
+import { useTranslation } from 'react-i18next'
+import { describeCron, formatDateTimeIntl } from '../i18n/format'
 import Icon from './Icon'
 import {
   FREQUENCIES,
@@ -27,6 +27,10 @@ import DateTimePicker from './DateTimePicker'
 
 const pad = (n) => String(n).padStart(2, '0')
 const HOURS = Array.from({ length: 24 }, (_, i) => i)
+
+// Day and month names in the chosen language. Cron numbers Sunday as 0; 2024-01-07 was a Sunday.
+const weekdayName = (day, weekday = 'long') => formatDateTimeIntl(new Date(2024, 0, 7 + day), { weekday })
+const monthName = (month) => formatDateTimeIntl(new Date(2024, month - 1, 1), { month: 'long' })
 
 // ── small controls ───────────────────────────────────────────────────────────
 
@@ -114,6 +118,7 @@ TimeInput.propTypes = {
 }
 
 function WeekdayPicker({ selected, onChange }) {
+  const { t } = useTranslation('components')
   const toggle = (day) => onChange(
     selected.includes(day)
       ? selected.filter((d) => d !== day)
@@ -128,19 +133,19 @@ function WeekdayPicker({ selected, onChange }) {
           type="button"
           className={`cb-weekday${selected.includes(day.value) ? ' cb-weekday--on' : ''}`}
           onClick={() => toggle(day.value)}
-          title={day.label}
+          title={weekdayName(day.value)}
         >
-          {day.short}
+          {weekdayName(day.value, 'short')}
         </button>
       ))}
       <button type="button" className="cb-weekday-quick" onClick={() => onChange([1, 2, 3, 4, 5])}>
-        Mon-Fri
+        {t('cronBuilder.weekdaysQuick')}
       </button>
       <button type="button" className="cb-weekday-quick" onClick={() => onChange([0, 6])}>
-        Weekend
+        {t('cronBuilder.weekend')}
       </button>
       <button type="button" className="cb-weekday-quick" onClick={() => onChange([0, 1, 2, 3, 4, 5, 6])}>
-        All
+        {t('common:values.all')}
       </button>
     </div>
   )
@@ -167,6 +172,7 @@ WeekdayPicker.propTypes = {
  *   onClose - called when the dialog should close without applying
  */
 export default function CronBuilderModal({ value, onApply, onClose }) {
+  const { t } = useTranslation('components')
   const [state, setState] = useState(() => parseCronExpression(value) || defaultBuilderState())
 
   const set = (patch) => setState((prev) => ({ ...prev, ...patch }))
@@ -175,14 +181,15 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
   const warning = error ? null : getBuilderWarning(state)
   const expression = error ? '' : buildCronExpression(state)
 
-  const description = useMemo(() => {
-    if (!expression) return ''
+  // Not memoised: it is cheap, and a memo keyed on the expression would keep the text of the previous language.
+  let description = ''
+  if (expression) {
     try {
-      return cronstrue.toString(expression)
+      description = describeCron(expression)
     } catch {
-      return ''
+      description = ''
     }
-  }, [expression])
+  }
 
   const nextRuns = useMemo(
     () => (expression ? getNextOccurrences(expression, 5) : []),
@@ -197,15 +204,15 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
           checked={state.restrictHours}
           onChange={(e) => set({ restrictHours: e.target.checked })}
         />
-        <span>Only between these hours</span>
+        <span>{t('cronBuilder.onlyBetweenHours')}</span>
       </label>
       {state.restrictHours && (
         <div className="cb-inline">
           <HourSelect value={state.hourFrom} onChange={(v) => set({ hourFrom: v })} />
-          <span className="cb-sep">and</span>
+          <span className="cb-sep">{t('cronBuilder.and')}</span>
           <HourSelect value={state.hourTo} onChange={(v) => set({ hourTo: v })} />
           <span className="cb-row-hint">
-            The end hour is included, so {pad(state.hourTo)} still runs until {pad(state.hourTo)}:59.
+            {t('cronBuilder.endHourIncluded', { hour: pad(state.hourTo) })}
           </span>
         </div>
       )}
@@ -220,7 +227,7 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
           checked={state.restrictWeekdays}
           onChange={(e) => set({ restrictWeekdays: e.target.checked })}
         />
-        <span>Only on these days</span>
+        <span>{t('cronBuilder.onlyOnDays')}</span>
       </label>
       {state.restrictWeekdays && (
         <WeekdayPicker selected={state.weekdays} onChange={(weekdays) => set({ weekdays })} />
@@ -233,60 +240,60 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
       case 'seconds':
         return (
           <>
-            <Row label="Run every">
+            <Row label={t('cronBuilder.runEvery')}>
               <NumberInput
                 value={state.secondInterval}
                 min={1}
                 max={59}
-                suffix="seconds"
+                suffix={t('cronBuilder.units.seconds', { count: state.secondInterval })}
                 onChange={(secondInterval) => set({ secondInterval })}
               />
             </Row>
-            <Row label="Hours">{hourWindow}</Row>
-            <Row label="Days">{weekdayFilter}</Row>
+            <Row label={t('cronBuilder.hours')}>{hourWindow}</Row>
+            <Row label={t('cronBuilder.days')}>{weekdayFilter}</Row>
           </>
         )
 
       case 'minutes':
         return (
           <>
-            <Row label="Run every">
+            <Row label={t('cronBuilder.runEvery')}>
               <NumberInput
                 value={state.minuteInterval}
                 min={1}
                 max={59}
-                suffix="minutes"
+                suffix={t('cronBuilder.units.minutes', { count: state.minuteInterval })}
                 onChange={(minuteInterval) => set({ minuteInterval })}
               />
             </Row>
-            <Row label="Hours">{hourWindow}</Row>
-            <Row label="Days">{weekdayFilter}</Row>
+            <Row label={t('cronBuilder.hours')}>{hourWindow}</Row>
+            <Row label={t('cronBuilder.days')}>{weekdayFilter}</Row>
           </>
         )
 
       case 'hourly':
         return (
           <>
-            <Row label="Run every">
+            <Row label={t('cronBuilder.runEvery')}>
               <NumberInput
                 value={state.hourInterval}
                 min={1}
                 max={23}
-                suffix="hour(s)"
+                suffix={t('cronBuilder.units.hours', { count: state.hourInterval })}
                 onChange={(hourInterval) => set({ hourInterval })}
               />
             </Row>
-            <Row label="At minute">
+            <Row label={t('cronBuilder.atMinute')}>
               <NumberInput
                 value={state.hourMinute}
                 min={0}
                 max={59}
-                suffix="past the hour"
+                suffix={t('cronBuilder.pastTheHour')}
                 onChange={(hourMinute) => set({ hourMinute })}
               />
             </Row>
-            <Row label="Hours">{hourWindow}</Row>
-            <Row label="Days">{weekdayFilter}</Row>
+            <Row label={t('cronBuilder.hours')}>{hourWindow}</Row>
+            <Row label={t('cronBuilder.days')}>{weekdayFilter}</Row>
           </>
         )
 
@@ -294,20 +301,20 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
         return (
           <>
             <Row
-              label="Run every"
+              label={t('cronBuilder.runEvery')}
               hint={state.dayInterval > 1
-                ? 'Cron counts days from the 1st of each month, so the interval restarts at the start of every month.'
+                ? t('cronBuilder.dayIntervalHint')
                 : undefined}
             >
               <NumberInput
                 value={state.dayInterval}
                 min={1}
                 max={31}
-                suffix="day(s)"
+                suffix={t('cronBuilder.units.days', { count: state.dayInterval })}
                 onChange={(dayInterval) => set({ dayInterval })}
               />
             </Row>
-            <Row label="At">
+            <Row label={t('cronBuilder.at')}>
               <TimeInput hour={state.hour} minute={state.minute} onChange={(hour, minute) => set({ hour, minute })} />
             </Row>
           </>
@@ -316,10 +323,10 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
       case 'weekly':
         return (
           <>
-            <Row label="On">
+            <Row label={t('cronBuilder.on')}>
               <WeekdayPicker selected={state.weekdays} onChange={(weekdays) => set({ weekdays })} />
             </Row>
-            <Row label="At">
+            <Row label={t('cronBuilder.at')}>
               <TimeInput hour={state.hour} minute={state.minute} onChange={(hour, minute) => set({ hour, minute })} />
             </Row>
           </>
@@ -328,16 +335,16 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
       case 'monthly':
         return (
           <>
-            <Row label="Run every">
+            <Row label={t('cronBuilder.runEvery')}>
               <NumberInput
                 value={state.monthInterval}
                 min={1}
                 max={12}
-                suffix="month(s)"
+                suffix={t('cronBuilder.units.months', { count: state.monthInterval })}
                 onChange={(monthInterval) => set({ monthInterval })}
               />
             </Row>
-            <Row label="On">
+            <Row label={t('cronBuilder.on')}>
               <div className="cb-modes">
                 <label className="cb-check">
                   <input
@@ -345,7 +352,7 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
                     checked={state.monthlyMode === 'dayOfMonth'}
                     onChange={() => set({ monthlyMode: 'dayOfMonth' })}
                   />
-                  <span>A day of the month</span>
+                  <span>{t('cronBuilder.dayOfMonth')}</span>
                 </label>
                 {state.monthlyMode === 'dayOfMonth' && (
                   <div className="cb-inline cb-indent">
@@ -361,7 +368,7 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
                         checked={state.lastDayOfMonth}
                         onChange={(e) => set({ lastDayOfMonth: e.target.checked })}
                       />
-                      <span>Last day instead</span>
+                      <span>{t('cronBuilder.lastDayInstead')}</span>
                     </label>
                   </div>
                 )}
@@ -372,7 +379,7 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
                     checked={state.monthlyMode === 'nthWeekday'}
                     onChange={() => set({ monthlyMode: 'nthWeekday' })}
                   />
-                  <span>A weekday of the month</span>
+                  <span>{t('cronBuilder.weekdayOfMonth')}</span>
                 </label>
                 {state.monthlyMode === 'nthWeekday' && (
                   <div className="cb-inline cb-indent">
@@ -382,7 +389,7 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
                       onChange={(e) => set({ nth: Number(e.target.value) })}
                     >
                       {NTH_OPTIONS.map((o) => (
-                        <option key={o.value} value={o.value}>{o.label}</option>
+                        <option key={o.value} value={o.value}>{t(`cronBuilder.nth.${o.value}`)}</option>
                       ))}
                     </Select>
                     <Select
@@ -391,14 +398,14 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
                       onChange={(e) => set({ nthWeekday: Number(e.target.value) })}
                     >
                       {WEEKDAYS.map((d) => (
-                        <option key={d.value} value={d.value}>{d.label}</option>
+                        <option key={d.value} value={d.value}>{weekdayName(d.value)}</option>
                       ))}
                     </Select>
                   </div>
                 )}
               </div>
             </Row>
-            <Row label="At">
+            <Row label={t('cronBuilder.at')}>
               <TimeInput hour={state.hour} minute={state.minute} onChange={(hour, minute) => set({ hour, minute })} />
             </Row>
           </>
@@ -407,7 +414,7 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
       case 'yearly':
         return (
           <>
-            <Row label="On">
+            <Row label={t('cronBuilder.on')}>
               <div className="cb-inline">
                 <Select
                   className="cb-select"
@@ -415,7 +422,7 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
                   onChange={(e) => set({ month: Number(e.target.value) })}
                 >
                   {MONTHS.map((m) => (
-                    <option key={m.value} value={m.value}>{m.label}</option>
+                    <option key={m.value} value={m.value}>{monthName(m.value)}</option>
                   ))}
                 </Select>
                 {!state.lastDayOfMonth && (
@@ -432,11 +439,11 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
                     checked={state.lastDayOfMonth}
                     onChange={(e) => set({ lastDayOfMonth: e.target.checked })}
                   />
-                  <span>Last day of the month</span>
+                  <span>{t('cronBuilder.lastDayOfMonth')}</span>
                 </label>
               </div>
             </Row>
-            <Row label="At">
+            <Row label={t('cronBuilder.at')}>
               <TimeInput hour={state.hour} minute={state.minute} onChange={(hour, minute) => set({ hour, minute })} />
             </Row>
           </>
@@ -452,8 +459,8 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
       <div className="modal-content cb-modal" onClick={(e) => e.stopPropagation()}>
 
         <div className="modal-header">
-          <h2 className="cb-title"><Icon name="edit_calendar" size={22} /> Cron Builder</h2>
-          <button className="modal-close-btn" onClick={onClose} title="Close">
+          <h2 className="cb-title"><Icon name="edit_calendar" size={22} /> {t('cronBuilder.title')}</h2>
+          <button className="modal-close-btn" onClick={onClose} title={t('common:actions.close')}>
             <Icon name="close" size={20} />
           </button>
         </div>
@@ -468,7 +475,7 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
                 onClick={() => set({ frequency: f.value })}
               >
                 <Icon name={f.icon} size={18} />
-                <span>{f.label}</span>
+                <span>{t(`cronBuilder.frequencies.${f.value}`)}</span>
               </button>
             ))}
           </div>
@@ -484,7 +491,7 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
             ) : (
               <>
                 <code className="cb-expression">{expression}</code>
-                <div className="cb-fields">second minute hour day month day-of-week</div>
+                <div className="cb-fields">{t('cronBuilder.fields')}</div>
                 {description && (
                   <div className="cb-description">
                     <Icon name="check_circle" size={15} />
@@ -500,14 +507,14 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
                 {nextRuns.length > 0 && (
                   <div className="cb-next">
                     <span className="cb-next-label">
-                      Next runs
+                      {t('cronBuilder.nextRuns')}
                       {/* The dispatcher evaluates cron against TimeZoneInfo.Utc, so showing
                           browser-local times here would mislead anyone off UTC. */}
                       <span className="cb-next-tz">UTC</span>
                     </span>
                     <ul className="cb-next-list">
                       {nextRuns.map((run) => (
-                        <li key={run.toISOString()}>{moment.utc(run).format('ddd, DD MMM YYYY HH:mm:ss')}</li>
+                        <li key={run.toISOString()}>{formatDateTimeIntl(run, { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'UTC' })}</li>
                       ))}
                     </ul>
                   </div>
@@ -519,7 +526,7 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
 
         <div className="modal-footer">
           <button type="button" className="modal-btn modal-btn-cancel" onClick={onClose}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button
             type="button"
@@ -527,7 +534,7 @@ export default function CronBuilderModal({ value, onApply, onClose }) {
             onClick={() => onApply(expression)}
             disabled={!expression}
           >
-            Apply
+            {t('common:actions.apply')}
           </button>
         </div>
       </div>

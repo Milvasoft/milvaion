@@ -1,0 +1,323 @@
+{
+  "modal": {
+    "ok": "OK"
+  },
+  "pagination": {
+    "info_other": "{{page}} / {{total}} ページ（全 {{count}} 件）"
+  },
+  "table": {
+    "search": "検索…",
+    "clearSearch": "検索をクリア",
+    "selected_other": "{{count}} 件選択中",
+    "countWithNoun": "{{value}} {{noun}}",
+    "records_other": "{{formatted}} 件",
+    "rows": "行数"
+  },
+  "select": {
+    "search": "検索…",
+    "searchOptions": "選択肢を検索",
+    "noMatch": "一致なし"
+  },
+  "viewToggle": {
+    "label": "表示モード"
+  },
+  "collapsible": {
+    "collapse": "セクションを折りたたむ",
+    "expand": "セクションを展開"
+  },
+  "autoRefresh": {
+    "enable": "自動更新を有効化",
+    "disable": "自動更新を無効化",
+    "on": "自動更新 ON",
+    "off": "自動更新 OFF"
+  },
+  "audit": {
+    "title": "監査情報",
+    "createdBy": "作成者",
+    "createdAt": "作成日時",
+    "lastModifiedBy": "最終更新者",
+    "lastModifiedAt": "最終更新日時"
+  },
+  "aiSummary": {
+    "reportTitle": "このレポートの要約",
+    "logsTitle": "過去 24 時間の要約",
+    "action": "AI で要約"
+  },
+  "aiSend": {
+    "prepareFailed": "送信内容を準備できませんでした。",
+    "callFailed": "呼び出しに失敗しました。",
+    "refresh": "送信内容を更新",
+    "answerNote": "{{model}} · 入力 {{input}}、出力 {{output}} トークン。AI の回答は誤っている可能性があります。データと照らし合わせて確認してください。",
+    "answerNoteCutOff": "{{model}} · 入力 {{input}}、出力 {{output}} トークン。回答はトークン上限で途切れました。AI の回答は誤っている可能性があります。データと照らし合わせて確認してください。",
+    "previewNote": "これがプロバイダーに送信される内容のすべてです。既知のシークレットは名前に置き換えられます。ログやジョブデータのそれ以外の内容はそのまま送信されます。この呼び出しはプロバイダーにより課金される場合があります。",
+    "previewNoteTruncated": "これがプロバイダーに送信される内容のすべてです。既知のシークレットは名前に置き換えられます。ログやジョブデータのそれ以外の内容はそのまま送信されます。長い部分は省略されています。この呼び出しはプロバイダーにより課金される場合があります。",
+    "sentText": "送信されるテキスト",
+    "connection": "AI 接続",
+    "chooseConnection": "接続を選択",
+    "working": "処理中…",
+    "send": "送信",
+    "noConnection": "このプロジェクトには有効な AI 接続がありません。"
+  },
+  "cron": {
+    "oneTime": "1 回限りのジョブ",
+    "invalid": "無効な cron 式",
+    "invalidTitle": "無効: {{expression}}",
+    "placeholder": "例: 0 0 9 * * *（毎日 9:00）",
+    "generateTitle": "ビジュアルエディターで式を作成",
+    "generate": "作成",
+    "format": "形式: 秒 分 時 日 月 曜日",
+    "presetsLabel": "クイックプリセット:",
+    "presets": {
+      "everyMinute": "毎分",
+      "every5Minutes": "5 分ごと",
+      "every10Minutes": "10 分ごと",
+      "everyHour": "毎時",
+      "midnight": "毎日 0:00",
+      "daily9am": "毎日 9:00",
+      "daily6pm": "毎日 18:00",
+      "monday9am": "毎週月曜 9:00",
+      "firstOfMonth": "毎月 1 日"
+    }
+  },
+  "cronBuilder": {
+    "title": "cron ビルダー",
+    "frequencies": {
+      "seconds": "秒",
+      "minutes": "分",
+      "hourly": "毎時",
+      "daily": "毎日",
+      "weekly": "毎週",
+      "monthly": "毎月",
+      "yearly": "毎年"
+    },
+    "nth": {
+      "1": "第 1",
+      "2": "第 2",
+      "3": "第 3",
+      "4": "第 4",
+      "5": "最終"
+    },
+    "weekdaysQuick": "月〜金",
+    "weekend": "週末",
+    "onlyBetweenHours": "次の時間帯のみ",
+    "and": "〜",
+    "endHourIncluded": "終了時刻は含まれるため、{{hour}} 時台は {{hour}}:59 まで実行されます。",
+    "onlyOnDays": "次の曜日のみ",
+    "runEvery": "実行間隔",
+    "hours": "時間帯",
+    "days": "曜日",
+    "atMinute": "分",
+    "at": "時刻",
+    "on": "日付",
+    "units": {
+      "seconds_other": "秒ごと",
+      "minutes_other": "分ごと",
+      "hours_other": "時間ごと",
+      "days_other": "日ごと",
+      "months_other": "か月ごと"
+    },
+    "pastTheHour": "分（毎時）",
+    "dayIntervalHint": "cron は毎月 1 日から日数を数えるため、間隔は毎月の初めにリセットされます。",
+    "dayOfMonth": "月の特定の日",
+    "lastDayInstead": "代わりに末日",
+    "weekdayOfMonth": "月の特定の曜日",
+    "lastDayOfMonth": "月末日",
+    "fields": "秒 分 時 日 月 曜日",
+    "nextRuns": "次回の実行"
+  },
+  "dateTime": {
+    "selectTime": "時刻を選択",
+    "selectDate": "日付を選択",
+    "selectDateTime": "日時を選択",
+    "previousMonth": "前の月",
+    "nextMonth": "次の月",
+    "time": "時刻",
+    "today": "今日",
+    "now": "現在"
+  },
+  "timeZone": {
+    "searchPlaceholder": "都市、地域、オフセットで検索（例: Tokyo、+09）",
+    "search": "タイムゾーンを検索",
+    "noMatch": "「{{query}}」に一致するタイムゾーンはありません"
+  },
+  "jobDataChoices": {
+    "notSet": "（未設定）",
+    "custom": "{{value}}（カスタム）",
+    "invalidJson": "これらのフィールドを使うには、ジョブデータの JSON を修正してください。"
+  },
+  "jobSelect": {
+    "placeholder": "ジョブを選択...",
+    "clear": "選択をクリア",
+    "search": "ジョブを検索...",
+    "searching": "検索中…",
+    "noMatch": "検索に一致するジョブはありません。",
+    "none": "ジョブが見つかりません。",
+    "loadingMore": "さらに読み込み中…",
+    "end": "リストの終わり"
+  },
+  "jsonString": {
+    "title": "テキスト → JSON 文字列",
+    "description": "任意のテキスト（SQL、JSON など）を正しくエスケープされた JSON 文字列値に変換します。",
+    "input": "入力（任意のテキスト）",
+    "convert": "変換",
+    "output": "出力（エスケープ済み文字列）",
+    "copied": "コピーしました！"
+  },
+  "json": {
+    "notSerialisable": "値をシリアル化できませんでした。",
+    "items_other": "{{count}} 個の要素",
+    "keys_other": "{{count}} 個のキー",
+    "secretReferenceTitle": "シークレット参照です。Milvaion はジョブがワーカーに送信されるときにのみこれを解決します。値が保存または表示されることはありません。",
+    "copyValue": "値をコピー",
+    "copyPath": "パスをコピー",
+    "copyPathTitle": "パスをコピー: {{path}}",
+    "showMore": "さらに {{shown}} 件を表示（全 {{total}} 件）",
+    "noData": "データがありません。",
+    "peekValue": "値",
+    "peekText": "テキスト",
+    "searchPlaceholder": "キーまたは値を検索…",
+    "search": "JSON を検索",
+    "valid": "有効な JSON",
+    "invalid": "無効な JSON",
+    "notJson": "JSON ではありません — テキストとして表示",
+    "secretReferences_other": "シークレット参照 {{count}} 件",
+    "hide": "隠す",
+    "view": "表示",
+    "tree": "ツリー",
+    "treeTitle": "ドキュメントをツリーで表示",
+    "raw": "未加工",
+    "text": "テキスト",
+    "beautify": "整形",
+    "beautifyTitle": "ドキュメントのインデントを整える",
+    "minify": "圧縮",
+    "minifyTitle": "空白を削除",
+    "notValidYet": "まだ有効な JSON ではありません。",
+    "noHits": "「{{term}}」に一致するものはありません。",
+    "keyRange": "キー {{start}} – {{end}}",
+    "characters_other": "{{formatted}} 文字",
+    "part": "パート {{part}} / {{total}}"
+  },
+  "notifications": {
+    "title": "通知",
+    "markAllRead": "すべて既読にする",
+    "deleteAll": "すべて削除",
+    "deleteAllConfirm": "すべての通知を削除してもよろしいですか？",
+    "deleteAllButton": "すべて削除",
+    "empty": "通知はありません",
+    "fallback": "通知",
+    "openLink": "リンクを開く",
+    "markRead": "既読にする",
+    "loadMore": "さらに読み込む"
+  },
+  "occurrences": {
+    "loading": "実行を読み込み中…",
+    "filterByStatus": "ステータスで絞り込み",
+    "columns": {
+      "job": "ジョブ"
+    },
+    "empty": "現在のフィルターに一致する実行はありません。",
+    "select": "実行を選択",
+    "unknownJob": "不明なジョブ",
+    "noWorker": "ワーカーなし",
+    "notStarted": "未開始",
+    "running": "実行中",
+    "noun": "件の実行"
+  },
+  "projectSwitcher": {
+    "title": "プロジェクト: {{name}}",
+    "label": "プロジェクト",
+    "archived": "アーカイブ済み",
+    "archivedMeta": "アーカイブ済み",
+    "projects": "プロジェクト",
+    "find": "プロジェクトを検索",
+    "noMatch": "一致するプロジェクトはありません",
+    "manage": "プロジェクトを管理"
+  },
+  "reportEmpty": {
+    "title": "この期間のデータはありません",
+    "fallback": "選択した期間に、このレポートの条件に一致するレコードはありません。",
+    "includes": "このレポートの対象",
+    "reports": {
+      "FailureRateTrend": {
+        "emptyReason": "選択した期間内に開始されたジョブ実行がないため、表示する 1 時間ごとの失敗率がありません。",
+        "criteria": "完了および失敗したジョブ実行を 1 時間ごとに集計します。開始時刻が分析期間内にある実行のみが対象です。"
+      },
+      "PercentileDurations": {
+        "emptyReason": "この期間に、所要時間のパーセンタイルを算出できるほど頻繁に実行されたジョブはありません。",
+        "criteria": "期間内に所要時間が計測された完了実行が 10 件以上あるジョブのみが対象です。実行頻度の低いジョブは除外されます。"
+      },
+      "TopSlowJobs": {
+        "emptyReason": "この期間に所要時間が計測されて完了したジョブはありません。",
+        "criteria": "平均所要時間でジョブを順位付けします。所要時間が記録された完了実行のみが対象で、キュー待ちや実行中のものは除外されます。"
+      },
+      "WorkerThroughput": {
+        "emptyReason": "この期間にワーカーに割り当てられた実行はありません。",
+        "criteria": "実行を処理したワーカーごとに集計します。WorkerId を持つ実行のみが対象です。"
+      },
+      "WorkerUtilizationTrend": {
+        "emptyReason": "この期間に、完了してワーカーに割り当てられた実行はありません。",
+        "criteria": "WorkerId と計測済みの所要時間の両方を持つ実行から、1 時間ごとのワーカー稼働率を算出します。"
+      },
+      "CronScheduleVsActual": {
+        "emptyReason": "この期間に、予定時刻と比較できるスケジュール実行はありません。",
+        "criteria": "各実行の予定起動時刻と実際の開始時刻を比較します。両方のタイムスタンプを持つ実行のみが対象です。"
+      },
+      "JobHealthScore": {
+        "emptyReason": "この期間に、信頼性を評価できるほど頻繁に実行されたジョブはありません。",
+        "criteria": "期間内に 5 回以上実行されたジョブのみを評価します。実行頻度の低いジョブは除外されます。"
+      },
+      "WorkflowSuccessRate": {
+        "emptyReason": "この期間に終了したワークフローの実行はありません。",
+        "criteria": "期間内に完了、失敗、部分完了、またはキャンセルされたワークフローの実行を集計します。進行中の実行は除外されます。"
+      },
+      "WorkflowStepBottleneck": {
+        "emptyReason": "この期間にワークフローステップの実行はありません。",
+        "criteria": "ワークフローごとにステップの平均および最大所要時間を示します。期間内のワークフローステップの実行が必要です。"
+      },
+      "WorkflowDurationTrend": {
+        "emptyReason": "この期間に推移を表示できるワークフローの実行はありません。",
+        "criteria": "ワークフローの平均実行時間の推移を表示します。期間内に所要時間が計測されたワークフローの実行が必要です。"
+      }
+    }
+  },
+  "runInput": {
+    "notJson": "JSON ではありません。",
+    "fieldsMissing": "値が必要なフィールドがあります。",
+    "editor": "入力エディター",
+    "fields": "フィールド",
+    "noFields": "スキーマにフィールドがないため、実行には空の入力が渡されます。",
+    "choose": "選択…",
+    "asJson": "JSON での入力"
+  },
+  "triggerResult": {
+    "notReturned": "返されませんでした",
+    "ok": "OK"
+  },
+  "triggerWorkflow": {
+    "invalidSchema": "無効なスキーマ",
+    "expectedSchema": "想定スキーマ",
+    "generateExampleTitle": "テキストエリアにサンプル JSON を入力",
+    "generateExample": "サンプルを生成",
+    "required": "必須",
+    "hideRawSchema": "未加工のスキーマを隠す",
+    "showRawSchema": "未加工のスキーマを表示",
+    "mustBeObject": "JSON オブジェクトである必要があります",
+    "invalidJson": "無効な JSON",
+    "timeInPast": "未来の時刻を選択するか、今すぐ実行する場合はクリアしてください。",
+    "failed": "ワークフローをトリガーできませんでした",
+    "resultFailed": "ワークフローはトリガーされましたが、このページで結果を表示できませんでした。実行一覧を確認してください。",
+    "title": "ワークフローを実行",
+    "reason": "トリガーの理由",
+    "reasonPlaceholder": "手動トリガー",
+    "runAt": "実行日時",
+    "runAtHint": "今すぐ実行する場合は空欄のままにします。ローカル時刻（{{timeZone}}）です。",
+    "input": "入力",
+    "inputChecked": "ワークフローの入力スキーマで検証されます",
+    "inputHint": "式からは input として参照されます",
+    "stepJobData": "ステップのジョブデータ",
+    "stepJobDataHint": "空欄の場合、各ステップの既定のジョブデータが使われます",
+    "scheduling": "スケジュール中...",
+    "triggering": "トリガー中...",
+    "schedule": "スケジュール"
+  }
+}

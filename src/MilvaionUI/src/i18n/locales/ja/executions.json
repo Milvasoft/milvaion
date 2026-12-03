@@ -1,0 +1,311 @@
+{
+  "status": {
+    "queued": "キュー待ち",
+    "running": "実行中",
+    "completed": "完了",
+    "failed": "失敗",
+    "cancelled": "キャンセル済み",
+    "timedOut": "タイムアウト",
+    "unknown": "不明",
+    "skipped": "スキップ",
+    "code": "ステータス {{code}}"
+  },
+  "fields": {
+    "job": "ジョブ",
+    "worker": "ワーカー",
+    "jobVersion": "ジョブのバージョン",
+    "executionId": "実行 ID",
+    "copyExecutionId": "実行 ID をコピー",
+    "correlationId": "相関 ID",
+    "copyCorrelationId": "相関 ID をコピー",
+    "sameAsExecution": "実行 ID と同じ",
+    "externalId": "外部 ID",
+    "lastHeartbeat": "最終ハートビート",
+    "jobId": "ジョブ ID",
+    "jobType": "ジョブタイプ",
+    "jobData": "ジョブデータ"
+  },
+  "list": {
+    "title": "ジョブの実行",
+    "loadFailed": "実行を読み込めませんでした"
+  },
+  "table": {
+    "searchPlaceholder": "ID または名前で検索…",
+    "filterByStatus": "ステータスで絞り込み",
+    "empty": "現在のフィルターに一致する実行はありません。",
+    "unknownJob": "不明なジョブ",
+    "noWorker": "ワーカーなし",
+    "selectExecution": "実行を選択",
+    "notStarted": "未開始",
+    "running": "実行中",
+    "noun": "件の実行"
+  },
+  "bulkDelete": {
+    "title": "実行を削除",
+    "confirm_other": "{{count}} 件の実行を削除してもよろしいですか？この操作は元に戻せません。",
+    "success_other": "{{count}} 件の実行を削除しました",
+    "failed": "実行を削除できませんでした。",
+    "failedRetry": "実行を削除できませんでした。もう一度お試しください。"
+  },
+  "analysis": {
+    "title": "失敗の分析",
+    "action": "AI で分析"
+  },
+  "detail": {
+    "notFound": "実行が見つかりません",
+    "loadFailed": "実行の詳細を読み込めませんでした",
+    "ok": "OK",
+    "waitingForWorker": "ワーカーを待機中",
+    "runningOn": "{{worker}} で実行中",
+    "runningOnAny": "ワーカーで実行中",
+    "finishedFirstAttempt": "{{time}}に完了 · 初回の試行",
+    "finishedAttempt": "{{time}}に完了 · {{attempt}} 回目の試行",
+    "tabs": {
+      "result": "結果",
+      "exception": "例外"
+    },
+    "breadcrumb": "パンくずリスト",
+    "crumb": "実行",
+    "backToJob": "ジョブに戻る",
+    "fallbackTitle": "実行",
+    "updatedAt": "{{time}} に更新",
+    "live": "ライブ",
+    "ended": "終了",
+    "reconnecting": "再接続中…",
+    "openJob": "ジョブを開く",
+    "now": "現在",
+    "text": "テキスト",
+    "downloadResult": "結果をダウンロード",
+    "noResult": "この実行は結果を返しませんでした。",
+    "resultPending": "実行が完了すると、ここに結果が表示されます。",
+    "recentRuns": "このジョブの最近の実行",
+    "thisRun": "この実行",
+    "today": "今日",
+    "yesterday": "昨日"
+  },
+  "kpi": {
+    "average_other": "{{count}} 回の平均 {{duration}}",
+    "counting": "計測中",
+    "waited": "キュー待機時間",
+    "stillWaiting": "待機中",
+    "pickedUp": "すぐに取得",
+    "attempt": "試行",
+    "retries_other": "再試行 {{count}} 回",
+    "noRetries": "再試行なし",
+    "finished": "終了"
+  },
+  "cancel": {
+    "cannotTitle": "⚠️ キャンセルできません",
+    "queued": "キュー待ちの実行はキャンセルできません。実行が開始されるまでお待ちください。",
+    "onlyRunning": "キャンセルできるのは実行中のものだけです。",
+    "requestedTitle": "✅ キャンセルを要求しました",
+    "requested": "キャンセル要求を送信しました。ワーカーが実行を停止します。",
+    "failed": "実行をキャンセルできませんでした",
+    "failedTitle": "❌ キャンセルに失敗しました",
+    "modalTitle": "実行をキャンセル",
+    "confirm": "この実行をキャンセルしてもよろしいですか？",
+    "warning": "ワーカーにキャンセル要求が送信されます。",
+    "reason": "キャンセルの理由（任意）",
+    "reasonPlaceholder": "キャンセルの理由を入力...",
+    "cancelling": "キャンセル中…",
+    "yes": "はい、キャンセルします",
+    "keepRunning": "いいえ、実行を続けます",
+    "externalTitle": "外部ジョブの実行は Milvaion からキャンセルできません",
+    "buttonTitle": "実行をキャンセル"
+  },
+  "delete": {
+    "cannotTitle": "⚠️ 削除できません",
+    "queued": "キュー待ちの実行は削除できません。先にキャンセルするか、実行されるまでお待ちください。",
+    "running": "実行中のものは削除できません。先にキャンセルしてください。",
+    "title": "⚠️ 実行を削除",
+    "confirm": "この実行（{{status}}）を削除してもよろしいですか？\n\nこの操作は元に戻せません。",
+    "yes": "はい、削除します",
+    "failed": "実行を削除できませんでした",
+    "failedTitle": "❌ 削除に失敗しました",
+    "successTitle": "✅ 実行を削除しました",
+    "success": "実行を削除しました",
+    "buttonTitle": "実行を削除"
+  },
+  "runAgain": {
+    "title": "再実行",
+    "message": "「{{name}}」を保存済みのジョブデータで今すぐトリガーします。",
+    "confirm": "今すぐ実行",
+    "failedTitle": "実行できませんでした",
+    "failed": "ジョブをトリガーできませんでした。",
+    "starting": "開始中…",
+    "button": "再実行"
+  },
+  "ai": {
+    "config": "構成 <b>{{name}}</b>",
+    "stop": "停止理由 <b>{{reason}}</b>",
+    "call": "呼び出し <b>{{duration}}</b>",
+    "inputTokens": "入力 {{value}} トークン",
+    "outputTokens": "出力 {{value}} トークン",
+    "cutOff": "<b>回答はトークン上限で途切れました。</b>不完全に見える場合は、ジョブデータの <code>maxTokens</code> を増やしてください。"
+  },
+  "logs": {
+    "title": "ログ",
+    "relativeTitle": "実行の作成からの経過時間を表示",
+    "relative": "相対時間",
+    "followTitle": "最新のエントリーを常に表示",
+    "follow": "追従",
+    "all": "すべて {{total}}",
+    "levels": {
+      "error": "エラー {{total}}",
+      "warning": "警告 {{total}}",
+      "information": "情報 {{total}}",
+      "debug": "デバッグ {{total}}"
+    },
+    "filterPlaceholder": "メッセージを絞り込み",
+    "filterLabel": "ログメッセージを絞り込み",
+    "clearFilter": "フィルターをクリア",
+    "none": "この実行ではログが出力されませんでした。",
+    "pending": "ジョブの実行中は、ここにログが流れます。",
+    "noMatch": "このフィルターに一致するエントリーはありません。",
+    "clearIt": "クリア",
+    "noMessage": "メッセージなし",
+    "finished_other": "実行完了 · {{count}} 件",
+    "streaming": "新しいエントリーを受信中",
+    "waitingConnection": "ライブ接続を待機中"
+  },
+  "failureTypes": {
+    "maxRetries": "最大再試行回数を超過",
+    "timeout": "タイムアウト",
+    "workerCrash": "ワーカーのクラッシュ",
+    "invalidData": "無効なジョブデータ",
+    "externalDependency": "外部依存関係の障害",
+    "unhandledException": "未処理の例外",
+    "cancelled": "キャンセル済み",
+    "zombie": "ゾンビ検出"
+  },
+  "failed": {
+    "title": "失敗した実行 (DLQ)",
+    "loadFailed": "失敗した実行を読み込めませんでした",
+    "detailLoadFailed": "詳細を読み込めませんでした",
+    "notFound": "見つかりません",
+    "back": "失敗した実行に戻る",
+    "resolved": "解決済み",
+    "unresolved": "未解決",
+    "markResolved": "解決済みにする",
+    "markResolvedButton": "解決済みにする",
+    "searchPlaceholder": "ジョブ名または解決メモで検索…",
+    "filterByResolution": "解決状況で絞り込み",
+    "filterByType": "失敗の種類で絞り込み",
+    "allTypes": "すべての失敗の種類",
+    "select": "失敗した実行を選択",
+    "empty": "失敗した実行はありません。すべて正常に動作しています。",
+    "emptyFiltered": "現在のフィルターに一致する失敗した実行はありません。",
+    "noun": "件の失敗した実行",
+    "notAvailable": "なし",
+    "columns": {
+      "failure": "失敗",
+      "failed": "失敗日時",
+      "retries": "再試行"
+    },
+    "selectToDelete": "削除する失敗した実行を 1 件以上選択してください。",
+    "selectToResolve": "解決する失敗した実行を 1 件以上選択してください。",
+    "deleteTitle": "失敗した実行を削除",
+    "deleteConfirm_other": "失敗した実行の記録 {{count}} 件を削除してもよろしいですか？この操作は元に戻せません。",
+    "deleteFailed": "記録を削除できませんでした。",
+    "deleteFailedRetry": "記録を削除できませんでした。もう一度お試しください。",
+    "deleted_other": "失敗した実行 {{count}} 件を削除しました",
+    "tries_other": "回",
+    "sections": {
+      "failure": "失敗の情報",
+      "job": "ジョブ情報",
+      "resolution": "解決の情報"
+    },
+    "fields": {
+      "failureType": "失敗の種類",
+      "failedAt": "失敗日時",
+      "attempts": "試行回数",
+      "originalExecuteAt": "本来の実行日時",
+      "resolvedBy": "解決者",
+      "resolvedAt": "解決日時",
+      "resolutionNote": "解決メモ"
+    },
+    "actions": {
+      "manual": "手動で解決",
+      "retried": "手動で再試行",
+      "fixedData": "データを修正して再投入",
+      "ignoredInvalid": "無視 - 無効なデータ",
+      "ignoredDuplicate": "無視 - 重複",
+      "fixedConfig": "構成を修正",
+      "other": "その他"
+    },
+    "resolve": {
+      "action": "解決の方法",
+      "notes": "解決メモ",
+      "notesPlaceholder": "この問題を解決するために行ったことを記入...",
+      "bulkInfo_other": "失敗した実行 {{count}} 件を同じメモで解決済みにします。",
+      "title_other": "失敗した実行 {{count}} 件を解決",
+      "confirm": "解決",
+      "notesRequired": "解決メモを入力してください",
+      "done_other": "失敗した実行 {{count}} 件を解決済みにしました",
+      "failed": "解決済みにできませんでした。もう一度お試しください。",
+      "failedOne": "解決済みにできませんでした。"
+    }
+  },
+  "upcoming": {
+    "title": "今後の実行",
+    "subtitle": "スケジュールされた各ジョブとワークフローの次回実行",
+    "loadFailed": "今後の実行を読み込めませんでした",
+    "unreachableTitle": "スケジューラーに接続できません。",
+    "unreachableText": "Redis のサーキットブレーカーが開いているため、ジョブの実行時刻を読み取れませんでした。このタイムラインは不完全です。何もスケジュールされていないという意味ではありません。",
+    "notScheduledTitle_other": "実行時刻のない繰り返しジョブが {{count}} 件あります。",
+    "notScheduledText": "これらは有効で cron 式もありますが、ディスパッチャーに実行予定が登録されていないため実行されません。一覧の最後に表示されています。",
+    "showOnlyThese": "これらのみ表示",
+    "truncated": "繰り返しジョブがヘルスチェックの確認上限を超えているため、上記の件数は合計ではなく最小値です。",
+    "searchPlaceholder": "名前で検索…",
+    "window": "期間",
+    "windows": {
+      "h1": "今後 1 時間",
+      "h6": "今後 6 時間",
+      "h24": "今後 24 時間",
+      "d7": "今後 7 日間"
+    },
+    "filterByType": "種類で絞り込み",
+    "kinds": {
+      "all": "ジョブとワークフロー",
+      "jobs": "ジョブのみ",
+      "workflows": "ワークフローのみ"
+    },
+    "kind": {
+      "job": "ジョブ",
+      "workflow": "ワークフロー"
+    },
+    "onlyProblems": "問題のみ",
+    "columns": {
+      "when": "日時",
+      "schedule": "スケジュール",
+      "target": "対象"
+    },
+    "emptyProblems": "すべての繰り返しジョブに実行時刻があります。",
+    "empty": "この期間にスケジュールされたものはありません。期間を広げるか、対象のジョブが有効になっているか確認してください。",
+    "wallClock": "{{zone}} の現地時刻",
+    "shiftedTitle": "この前の実行は除外カレンダーで除外された日に当たるため、スキップとして記録されます。",
+    "shifted": "除外日の後",
+    "never": "なし",
+    "oneTime": "1 回のみ",
+    "externalTitle": "外部スケジューラーで実行されます。Milvaion は実行内容を記録するだけです。",
+    "external": "外部",
+    "hasMore": "この期間には表示されている以上の実行があります。残りを見るには期間を狭めるか検索してください。",
+    "countdown": {
+      "due": "まもなく",
+      "seconds": "{{s}} 秒後",
+      "minutes": "{{m}} 分後",
+      "hours": "{{h}} 時間 {{m}} 分後",
+      "days": "{{d}} 日 {{h}} 時間後"
+    },
+    "health": {
+      "scheduled": "スケジュール済み",
+      "scheduledTitle": "ディスパッチャーがこの時刻を保持しています。変更がなければ実行されます。",
+      "projected": "予測",
+      "projectedTitle": "cron 式から算出した時刻です。ワークフローエンジンは時刻を保存せず、ポーリングのたびに計算します。",
+      "notScheduled": "未スケジュール",
+      "notScheduledTitle": "有効な繰り返しジョブですが、ディスパッチャーに実行時刻がないため実行されません。",
+      "invalid": "無効な cron",
+      "invalidTitle": "cron 式を解析できないため、次回の実行を算出できません。"
+    }
+  }
+}

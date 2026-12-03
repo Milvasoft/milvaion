@@ -1,0 +1,67 @@
+{
+  "title": "Dashboard",
+  "period": {
+    "title": "Last 7 days",
+    "inline": "last 7 days"
+  },
+  "outcomes": {
+    "completed": "Completed",
+    "failed": "Failed",
+    "timedOut": "Timed out",
+    "cancelled": "Cancelled",
+    "running": "Running",
+    "queued": "Queued",
+    "empty": "No executions in this period.",
+    "ariaLabel": "Execution outcomes",
+    "segmentTitle": "{{label}}: {{value}} ({{share}})",
+    "segmentAria": "{{label}}, {{value}}"
+  },
+  "health": {
+    "failing_one": "{{failing}} of {{count}} check not healthy",
+    "failing_other": "{{failing}} of {{count}} checks not healthy",
+    "allPassing_one": "{{count}} health check passing",
+    "allPassing_other": "All {{count}} health checks passing",
+    "none": "No health checks reported",
+    "allResponding": "Database, cache and broker all responding.",
+    "status": {
+      "Healthy": "Healthy",
+      "Degraded": "Degraded",
+      "Unhealthy": "Unhealthy",
+      "Unknown": "Unknown"
+    }
+  },
+  "rate": {
+    "label_one": "succeeded of {{total}} execution · {{period}}",
+    "label_other": "succeeded of {{total}} executions · {{period}}"
+  },
+  "tiles": {
+    "throughput": {
+      "label": "Throughput",
+      "perSecond": "{{value}} per second",
+      "peak": "peak {{value}}/min in the last hour",
+      "foot": "executions per minute"
+    },
+    "duration": {
+      "label": "Average duration",
+      "foot": "per execution"
+    },
+    "capacity": {
+      "label": "Worker capacity",
+      "scope": "now",
+      "slots": "{{used}} of {{total}} slots",
+      "workers": "{{workers}} workers, {{instances}} instances"
+    },
+    "total": {
+      "label": "Total executions",
+      "scope": "all time",
+      "foot": "since the first run"
+    }
+  },
+  "checks": {
+    "title": "Health checks"
+  },
+  "units": {
+    "us": "{{value}}µs",
+    "minutesSeconds": "{{minutes}} {{seconds}}"
+  }
+}

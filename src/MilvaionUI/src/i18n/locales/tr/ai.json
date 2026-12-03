@@ -1,0 +1,298 @@
+{
+  "connections": {
+    "title": "AI bağlantıları",
+    "create": "Bağlantı oluştur",
+    "update": "Bağlantıyı güncelle",
+    "banner": "Kendi AI sağlayıcılarınızı bağlayın. API anahtarı bu projenin bir gizli değerinde tutulur; bağlantı yalnızca o gizli değerin adını taşır. AI işleri bir bağlantıyı iş verisindeki <code>{{example}}</code> ile kullanır.",
+    "providers": {
+      "openAiCompatible": "OpenAI uyumlu"
+    },
+    "empty": {
+      "title": "Henüz AI bağlantısı yok",
+      "text": "Sağlayıcının anahtarını Gizli değerler sayfasına kaydedin, ardından onu kullanan bir bağlantı oluşturun.",
+      "action": "İlk bağlantınızı oluşturun"
+    },
+    "search": "Bağlantılarda ara…",
+    "noMatch": "Aramayla eşleşen bağlantı yok.",
+    "noun": "bağlantı",
+    "columns": {
+      "connection": "Bağlantı",
+      "provider": "Sağlayıcı",
+      "defaultModel": "Varsayılan model",
+      "secret": "Gizli değer"
+    },
+    "privateAllowed": "özel adrese izin var",
+    "testTitle": "Test et (sağlayıcıya kısa bir istem gönderir)",
+    "form": {
+      "createTitle": "AI bağlantısı oluştur",
+      "editTitle": "AI bağlantısını düzenle",
+      "namePlaceholder": "örn. claude",
+      "nameHintEdit": "İşler bu ada başvurduğu için ad değiştirilemez.",
+      "nameHintNew": "İşler bağlantıyı bu adla kullanır. Adlarda büyük/küçük harf ayrımı yoktur.",
+      "provider": "Sağlayıcı",
+      "descriptionPlaceholder": "Bu bağlantı ne için?",
+      "secret": "API anahtarı gizli değeri",
+      "noKey": "Anahtar yok",
+      "chooseSecret": "Gizli değer seçin",
+      "secretPlaceholder": "Gizli değerin adı",
+      "secretHint": "Anahtarın kendisi değil, bu projedeki bir gizli değerin adı. Anahtarı önce Gizli değerler sayfasına ekleyin.",
+      "baseUrl": "Temel URL",
+      "baseUrlPlaceholder": "Boş bırakılırsa sağlayıcının kendi adresi kullanılır",
+      "baseUrlHint": "API anahtarı bu adrese gönderilir.",
+      "allowPrivate": "Özel adrese izin ver",
+      "allowPrivateHint": "Ollama gibi ağınızdaki bir sunucu için. Link-local adresler engelli kalır. Temel URL'yi yönetici olmayan biri değiştirirse bu ayar kapanır.",
+      "privateAllowedByAdmin": "Bir yönetici bu bağlantının özel adres kullanmasına izin verdi. Sağlayıcıyı veya temel URL'yi değiştirmek bu izni kapatır.",
+      "needsPermission": "Sağlayıcıyı, temel URL'yi veya gizli değeri değiştirmek için <code>{{permission}}</code> yetkisi gerekir.",
+      "defaultModel": "Varsayılan model",
+      "defaultModelPlaceholder": "örn. claude-opus-5-5",
+      "otherModels": "Diğer modeller",
+      "otherModelsPlaceholder": "Her satıra bir tane",
+      "inputPrice": "Milyon girdi token'ı başına fiyat",
+      "outputPrice": "Milyon çıktı token'ı başına fiyat",
+      "enabledHint": "Devre dışı bir bağlantıyı kullanan işler bir worker'a gönderilmeden başarısız olur."
+    },
+    "validation": {
+      "name": "Ad harf, rakam, '.', '-' ve '_' içerebilir ve bir harf ya da rakamla başlamalıdır.",
+      "defaultModel": "Varsayılan model zorunludur.",
+      "secret": "API anahtarını tutan gizli değeri seçin.",
+      "baseUrl": "OpenAI uyumlu bir bağlantı için temel URL zorunludur."
+    },
+    "delete": {
+      "title": "AI bağlantısını sil",
+      "message": "\"{{name}}\" kalıcı olarak silinecek. Onu kullanan işler worker'ın aynı adlı kendi yapılandırmasına döner ya da başarısız olur. Anahtarını tutan gizli değer korunur."
+    },
+    "toast": {
+      "testSucceeded": "{{model}} {{duration}} ms içinde yanıt verdi ({{input}} girdi, {{output}} çıktı token'ı).",
+      "created": "AI bağlantısı oluşturuldu",
+      "updated": "AI bağlantısı güncellendi",
+      "deleted": "AI bağlantısı silindi"
+    },
+    "errors": {
+      "load": "AI bağlantıları yüklenemedi",
+      "test": "Bağlantı test edilemedi.",
+      "noAnswer": "Sağlayıcı yanıt vermedi.",
+      "delete": "AI bağlantısı silinemedi.",
+      "save": "AI bağlantısı kaydedilemedi."
+    }
+  },
+  "metrics": {
+    "contains": "İçerir",
+    "containsValue": "Metin (boş: vakanın beklenen metni)",
+    "regex": "Düzenli ifade",
+    "pattern": "Desen",
+    "length": "Uzunluk",
+    "jsonSchema": "JSON şeması",
+    "schema": "Şema",
+    "judge": "Hakem",
+    "criteria": "Ölçütler"
+  },
+  "evals": {
+    "title": "AI değerlendirmeleri",
+    "createDataset": "Veri kümesi oluştur",
+    "columns": {
+      "dataset": "Veri kümesi",
+      "cases": "Vakalar",
+      "metrics": "Metrikler",
+      "lastRun": "Son çalıştırma"
+    },
+    "empty": "Veri kümesi yok. Birkaç girdi ve iyi bir yanıtın karşılaması gerekenlerle bir tane oluşturun.",
+    "ofTotal": "{{value}} / {{total}}",
+    "form": {
+      "createTitle": "Veri kümesi oluştur",
+      "editTitle": "Veri kümesini düzenle",
+      "save": "Veri kümesini kaydet",
+      "cases": "Vakalar",
+      "caseName": "{{number}}. vakanın adı",
+      "caseNumber": "Vaka {{number}}",
+      "removeCase": "{{number}}. vakayı kaldır",
+      "input": "Girdi",
+      "expected": "Beklenen",
+      "addCase": "Vaka ekle",
+      "metrics": "Metrikler",
+      "metricsHint": "Bir yanıt, her metrik geçtiğinde geçer.",
+      "metric": "Metrik {{number}}",
+      "removeMetric": "{{number}}. metriği kaldır",
+      "shortest": "En kısa",
+      "longest": "En uzun",
+      "ignoreCase": "Büyük/küçük harfi yok say",
+      "aiConnection": "AI bağlantısı",
+      "choose": "Seçin",
+      "model": "Model",
+      "modelPlaceholder": "Bağlantının varsayılanı",
+      "lowestRating": "Geçen en düşük puan",
+      "judgeHint": "Hakem yanıtı okur ve yanıt onu iyi bir puan vermeye ikna edebilir. Kontrol etmediğiniz girdiler için onu tek metrik olarak kullanmayın.",
+      "addMetric": "Metrik ekle"
+    },
+    "delete": {
+      "title": "Veri kümesini sil",
+      "message": "\"{{name}}\" veri kümesi ve çalıştırmaları silinecek. Kaydedilen kullanım korunur."
+    },
+    "toast": {
+      "created": "Veri kümesi oluşturuldu",
+      "updated": "Veri kümesi güncellendi",
+      "deleted": "Veri kümesi silindi"
+    },
+    "errors": {
+      "loadDatasets": "Veri kümeleri yüklenemedi",
+      "loadDataset": "Veri kümesi yüklenemedi.",
+      "delete": "Veri kümesi silinemedi.",
+      "save": "Veri kümesi kaydedilemedi."
+    },
+    "status": {
+      "queued": "Kuyrukta",
+      "running": "Çalışıyor",
+      "completed": "Tamamlandı",
+      "failed": "Başarısız",
+      "cancelled": "İptal edildi"
+    },
+    "dataset": {
+      "fallbackName": "Veri kümesi",
+      "back": "Veri kümelerine dön",
+      "newRun": "Yeni çalıştırma",
+      "columns": {
+        "run": "Çalıştırma",
+        "answers": "Yanıtlar"
+      },
+      "noRuns": "Çalıştırma yok.",
+      "answers": "Yanıtlar",
+      "case": "Vaka",
+      "prompts": "İstemler",
+      "deletedConnection": "Silinmiş bağlantı"
+    },
+    "answer": {
+      "notYet": "Henüz yok",
+      "passed": "Geçti",
+      "notPassed": "Geçmedi",
+      "scorePassed": "geçti",
+      "scoreNotPassed": "geçmedi",
+      "score": "{{metric}}: {{result}}",
+      "scoreRated": "{{metric}} {{rating}}/5: {{result}}"
+    },
+    "compare": {
+      "passed": "Geçen",
+      "averageRating": "Ortalama puan",
+      "failedCalls": "Başarısız çağrılar",
+      "costWithoutJudges": "Hakemler hariç maliyet",
+      "costUnknown": "{{cost}} ({{unknown}} bilinmiyor)",
+      "averageDuration": "Ortalama süre",
+      "seconds": "{{value}} sn"
+    },
+    "run": {
+      "defaultName": "Çalıştırma {{number}}",
+      "variantName": "Varyant {{number}}",
+      "variantNameLabel": "{{number}}. varyantın adı",
+      "removeVariant": "{{number}}. varyantı kaldır",
+      "outputTokens": "Çıktı token'ları",
+      "systemPrompt": "Sistem istemi",
+      "prompt": "İstem * ({{token}} vakanın girdisidir)",
+      "addVariant": "Varyant ekle",
+      "calls_one": "{{count}} çağrı. Kullanım olarak sayılır ve bütçelere tabidir.",
+      "calls_other": "{{count}} çağrı. Kullanım olarak sayılır ve bütçelere tabidir.",
+      "starting": "Başlatılıyor…",
+      "start": "Başlat",
+      "chooseConnection": "Her varyant için bir AI bağlantısı seçin.",
+      "startFailed": "Çalıştırma başlatılamadı."
+    },
+    "deleteRun": {
+      "title": "Çalıştırmayı sil",
+      "message": "\"{{name}}\" çalıştırması ve yanıtları silinecek. Kaydedilen kullanım korunur."
+    },
+    "runErrors": {
+      "load": "Çalıştırmalar yüklenemedi",
+      "delete": "Çalıştırma silinemedi.",
+      "cancel": "Çalıştırma iptal edilemedi."
+    }
+  },
+  "usage": {
+    "title": "AI kullanımı",
+    "timeRange": "Zaman aralığı",
+    "ranges": {
+      "last24h": "Son 24 saat",
+      "last7d": "Son 7 gün",
+      "last30d": "Son 30 gün",
+      "last90d": "Son 90 gün"
+    },
+    "totals": {
+      "projectCost": "Proje maliyeti",
+      "calls": "Çağrılar",
+      "unknownCostCalls": "Maliyeti bilinmeyen çağrılar",
+      "inputTokens": "Girdi token'ları",
+      "outputTokens": "Çıktı token'ları"
+    },
+    "budgetsLink": "Harcama sınırları <navlink>Ayarlar → AI bütçeleri</navlink> altında belirlenir.",
+    "columns": {
+      "calls": "Çağrılar",
+      "inputTokens": "Girdi token'ları",
+      "outputTokens": "Çıktı token'ları",
+      "cost": "Maliyet"
+    },
+    "costUnknown": "{{calls}} çağrının {{unknown}} tanesi bilinmiyor",
+    "byConnection": "Bağlantıya göre",
+    "byWorkflow": "İş akışına göre",
+    "latestRuns": "Son iş akışı çalıştırmaları",
+    "emptyConnections": "Bu sürede AI çağrısı yok.",
+    "emptyWorkflows": "Bu sürede iş akışlarından AI çağrısı yok.",
+    "emptyRuns": "Bu sürede iş akışı çalıştırmalarından AI çağrısı yok.",
+    "workerConfiguration": "Worker yapılandırması",
+    "deletedWorkflow": "Silinmiş iş akışı",
+    "errors": {
+      "load": "AI kullanımı yüklenemedi"
+    }
+  },
+  "budgets": {
+    "title": "AI bütçeleri",
+    "create": "Bütçe oluştur",
+    "update": "Bütçeyi güncelle",
+    "columns": {
+      "budget": "Bütçe",
+      "covers": "Kapsam",
+      "spent": "Harcanan",
+      "action": "Eylem"
+    },
+    "periods": {
+      "daily": "Günlük",
+      "monthly": "Aylık"
+    },
+    "actions": {
+      "warn": "Uyar",
+      "stop": "Durdur"
+    },
+    "empty": "Bütçe yok.",
+    "disabled": "devre dışı",
+    "wholeProject": "Tüm proje",
+    "spentOf": "{{spent}} / {{limit}}",
+    "callsUnknown": "{{calls}} çağrı bilinmiyor",
+    "form": {
+      "createTitle": "AI bütçesi oluştur",
+      "editTitle": "AI bütçesini düzenle",
+      "covers": "Kapsam",
+      "limit": "Sınır",
+      "limitHint": "Bağlantı fiyatlarının para biriminde.",
+      "period": "Dönem",
+      "periodHint": "UTC'ye göre takvim dönemleri.",
+      "whenReached": "Sınıra ulaşıldığında",
+      "warnOption": "Uyar: uyarı gönder",
+      "stopOption": "Durdur: uyarı gönder ve yeni çağrıları reddet",
+      "stopHint": "Kuyrukta bekleyen veya çalışan çağrılar devam eder, bu yüzden sınır aşılabilir. Fiyatı bilinmeyen çağrılar reddedilir.",
+      "warnHint": "Çağrılar uyarıdan sonra devam eder."
+    },
+    "validation": {
+      "name": "Ad zorunludur.",
+      "limit": "Sınır sıfırdan büyük olmalıdır."
+    },
+    "delete": {
+      "title": "AI bütçesini sil",
+      "message": "\"{{name}}\" bütçesi silinecek. Kaydedilen kullanım korunur."
+    },
+    "toast": {
+      "created": "AI bütçesi oluşturuldu",
+      "updated": "AI bütçesi güncellendi",
+      "deleted": "AI bütçesi silindi"
+    },
+    "errors": {
+      "load": "AI bütçeleri yüklenemedi",
+      "delete": "Bütçe silinemedi.",
+      "save": "Bütçe kaydedilemedi."
+    }
+  }
+}

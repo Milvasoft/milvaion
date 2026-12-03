@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation, Trans } from 'react-i18next'
+import { t as translate } from '../../i18n'
 import connectorService from '../../services/connectorService'
 import secretService from '../../services/secretService'
 import occurrenceService from '../../services/occurrenceService'
@@ -32,6 +34,7 @@ const emptyForm = () => ({ name: '', connectorKey: '', description: '', baseUrl:
 const dataOf = (response) => response?.data?.data ?? response?.data ?? response
 
 function ConnectorList() {
+  const { t } = useTranslation('connectors')
   const [catalog, setCatalog] = useState([])
   const [connections, setConnections] = useState([])
   const [secretNames, setSecretNames] = useState(null)
@@ -63,7 +66,7 @@ function ConnectorList() {
       setCatalog(dataOf(catalogResponse) || [])
       setConnections(dataOf(connectionResponse) || [])
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load connectors'))
+      setError(getApiErrorMessage(err, translate('connectors:loadFailed')))
     } finally {
       setLoading(false)
     }
@@ -118,12 +121,12 @@ function ConnectorList() {
   }
 
   const validate = () => {
-    if (!editing && !NAME_PATTERN.test(formData.name.trim())) return "Name may contain letters, digits, '.', '-' and '_' and must start with a letter or digit."
-    if (!formDefinition) return 'Choose a connector.'
+    if (!editing && !NAME_PATTERN.test(formData.name.trim())) return t('form.errors.namePattern')
+    if (!formDefinition) return t('form.errors.chooseConnector')
     const missingSetting = (formDefinition.settings || []).find(s => s.required && !formData.settings[s.name]?.trim())
-    if (missingSetting) return `${missingSetting.label || missingSetting.name} is required.`
+    if (missingSetting) return t('form.errors.settingRequired', { field: missingSetting.label || missingSetting.name })
     const missingSecret = (formAuth?.secrets || []).find(s => s.required && !formData.secrets[s.name]?.trim())
-    if (missingSecret) return `Choose the secret that holds ${missingSecret.label || missingSecret.name}.`
+    if (missingSecret) return t('form.errors.secretRequired', { field: missingSecret.label || missingSecret.name })
     return ''
   }
 
@@ -154,15 +157,15 @@ function ConnectorList() {
         : await connectorService.createConnection({ name: formData.name.trim(), connectorKey: formData.connectorKey, ...payload })
 
       if (response?.isSuccess === false) {
-        setFormError(response.messages?.map(m => m.message).join(' ') || 'Failed to save the connection.')
+        setFormError(response.messages?.map(m => m.message).join(' ') || t('form.errors.saveFailed'))
         return
       }
 
       setShowFormModal(false)
       load()
-      await showSuccess(editing ? 'Connection updated' : 'Connection created')
+      await showSuccess(editing ? t('form.updated') : t('form.created'))
     } catch (err) {
-      setFormError(getApiErrorMessage(err, 'Failed to save the connection.'))
+      setFormError(getApiErrorMessage(err, t('form.errors.saveFailed')))
     } finally {
       setFormLoading(false)
     }
@@ -170,43 +173,43 @@ function ConnectorList() {
 
   const handleDelete = async (connection) => {
     const confirmed = await showConfirm(
-      `"${connection.name}" will be deleted permanently. Jobs that use it fail before they are sent to a worker. The secrets it names are kept.`,
-      'Delete Connection', 'Delete', 'Cancel')
+      t('deleteConnection.confirm', { name: connection.name }),
+      t('deleteConnection.title'), t('common:actions.delete'), t('common:actions.cancel'))
     if (!confirmed) return
 
     try {
       const response = await connectorService.deleteConnection(connection.id)
       if (response?.isSuccess === false) {
-        await showError(response.messages?.[0]?.message || 'Failed to delete the connection.')
+        await showError(response.messages?.[0]?.message || t('deleteConnection.failed'))
         return
       }
       load()
     } catch (err) {
-      await showError(getApiErrorMessage(err, 'Failed to delete the connection.'))
+      await showError(getApiErrorMessage(err, t('deleteConnection.failed')))
     }
   }
 
   const handleDeleteConnector = async (definition) => {
-    const confirmed = await showConfirm(`Every version of "${definition.name}" will be deleted. Jobs that use it fail.`, 'Delete Connector', 'Delete', 'Cancel')
+    const confirmed = await showConfirm(t('deleteConnector.confirm', { name: definition.name }), t('deleteConnector.title'), t('common:actions.delete'), t('common:actions.cancel'))
     if (!confirmed) return
 
     try {
       const response = await connectorService.deleteConnector(definition.key)
       if (response?.isSuccess === false) {
-        await showError(response.messages?.[0]?.message || 'Failed to delete the connector.')
+        await showError(response.messages?.[0]?.message || t('deleteConnector.failed'))
         return
       }
       setBrowsing(null)
       load()
     } catch (err) {
-      await showError(getApiErrorMessage(err, 'Failed to delete the connector.'))
+      await showError(getApiErrorMessage(err, t('deleteConnector.failed')))
     }
   }
 
   const handleFile = async (file) => {
     if (!file) return
     if (file.size > 5 * 1024 * 1024) {
-      setImportError('The document is larger than 5 MB.')
+      setImportError(t('import.errors.tooLarge'))
       return
     }
     setImportData(prev => ({ ...prev, document: '', url: '' }))
@@ -216,11 +219,11 @@ function ConnectorList() {
 
   const handleImport = async () => {
     if (!KEY_PATTERN.test(importData.key.trim())) {
-      setImportError("The key may contain lower case letters, digits, '.', '-' and '_'.")
+      setImportError(t('import.errors.keyPattern'))
       return
     }
     if (!importData.document && !importData.url.trim()) {
-      setImportError('Choose a file or give the address of the document.')
+      setImportError(t('import.errors.noSource'))
       return
     }
 
@@ -236,15 +239,15 @@ function ConnectorList() {
       })
 
       if (response?.isSuccess === false) {
-        setImportError(response.messages?.map(m => m.message).join(' ') || 'The document could not be imported.')
+        setImportError(response.messages?.map(m => m.message).join(' ') || t('import.errors.failed'))
         return
       }
 
       setShowImport(false)
       load()
-      await showSuccess(`Imported as version ${dataOf(response)}.`)
+      await showSuccess(t('import.success', { version: dataOf(response) }))
     } catch (err) {
-      setImportError(getApiErrorMessage(err, 'The document could not be imported.'))
+      setImportError(getApiErrorMessage(err, t('import.errors.failed')))
     } finally {
       setImportLoading(false)
     }
@@ -259,16 +262,16 @@ function ConnectorList() {
     <div className="page role-list secret-list ai-connection-list connector-list">
       <Modal {...modalProps} />
 
-      <PageHeader icon="extension" title="Connectors" count={catalog.length}>
+      <PageHeader icon="extension" title={t('title')} count={catalog.length}>
         {canChooseSecretTarget && (
           <div className="connector-header-actions">
             <button className="create-btn is-secondary" onClick={() => { setImportData({ key: '', name: '', document: '', url: '' }); setImportError(''); setShowImport(true) }}>
               <Icon name="upload_file" size={18} />
-              <span>Import OpenAPI</span>
+              <span>{t('import.title')}</span>
             </button>
             <button className="create-btn" onClick={() => openCreate()}>
               <Icon name="add" size={18} />
-              <span>Create Connection</span>
+              <span>{t('createConnection')}</span>
             </button>
           </div>
         )}
@@ -277,18 +280,22 @@ function ConnectorList() {
       <div className="secret-banner">
         <Icon name="info" size={20} />
         <span>
-          Actions of a connector run on the HTTP worker. A connection says where requests go and which secrets of this project they send;
-          a job uses it with <code>{'{"connector": {"connection": "name", "action": "…"}, "input": {…}}'}</code> in its job data.
+          <Trans
+            t={t}
+            i18nKey="infoBanner"
+            values={{ example: '{"connector": {"connection": "name", "action": "…"}, "input": {…}}' }}
+            components={{ code: <code /> }}
+          />
         </span>
       </div>
 
-      <h2 className="connector-section-title">Connections</h2>
+      <h2 className="connector-section-title">{t('connections.title')}</h2>
 
       {connections.length === 0 ? (
         <div className="empty-state-card">
           <div className="empty-icon"><Icon name="cable" size={64} /></div>
-          <h3>No Connections Yet</h3>
-          <p>Store the credentials on the Secrets page, then create a connection of one of the connectors below.</p>
+          <h3>{t('connections.empty.title')}</h3>
+          <p>{t('connections.empty.text')}</p>
         </div>
       ) : (
         <div className="mv-table-card">
@@ -296,11 +303,11 @@ function ConnectorList() {
             <table className="mv-table">
               <thead>
                 <tr>
-                  <th>Connection</th>
-                  <th>Connector</th>
-                  <th>Address</th>
-                  <th>Secrets</th>
-                  <th className="mv-table-actions">Actions</th>
+                  <th>{t('connections.columns.connection')}</th>
+                  <th>{t('connections.columns.connector')}</th>
+                  <th>{t('connections.columns.address')}</th>
+                  <th>{t('connections.columns.secrets')}</th>
+                  <th className="mv-table-actions">{t('common:fields.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -311,19 +318,19 @@ function ConnectorList() {
                       <td>
                         <span className="mv-table-primary">{connection.name}</span>
                         {connection.description && <span className="mv-table-muted">{connection.description}</span>}
-                        {!connection.isEnabled && <span className="mv-table-muted ai-connection-disabled">Disabled</span>}
+                        {!connection.isEnabled && <span className="mv-table-muted ai-connection-disabled">{t('common:values.disabled')}</span>}
                       </td>
                       <td>
                         {definition?.name || connection.connectorKey}
                         {connection.auth && <span className="mv-table-muted">{authOf(definition, connection.auth)?.label || connection.auth}</span>}
                       </td>
-                      <td>{hasSecretUrl(definition) ? <span className="mv-table-muted">In a secret</span> : (connection.baseUrl || definition?.baseUrl || '—')}</td>
+                      <td>{hasSecretUrl(definition) ? <span className="mv-table-muted">{t('connections.inSecret')}</span> : (connection.baseUrl || definition?.baseUrl || '—')}</td>
                       <td>{Object.values(connection.secrets || {}).join(', ') || '—'}</td>
                       <td className="mv-table-actions">
                         <TableActions>
-                          <ActionButton intent="primary" icon="play_arrow" title="Test an action (sends the request through the HTTP worker)" onClick={() => setTesting(connection)} disabled={!definition} />
-                          <ActionButton intent="edit" icon="edit" title="Edit" onClick={() => openEdit(connection)} />
-                          <ActionButton intent="danger" icon="delete" title="Delete" onClick={() => handleDelete(connection)} />
+                          <ActionButton intent="primary" icon="play_arrow" title={t('connections.testAction')} onClick={() => setTesting(connection)} disabled={!definition} />
+                          <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => openEdit(connection)} />
+                          <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => handleDelete(connection)} />
                         </TableActions>
                       </td>
                     </tr>
@@ -332,11 +339,11 @@ function ConnectorList() {
               </tbody>
             </table>
           </div>
-          <TableFooter totalCount={connections.length} noun="connections" />
+          <TableFooter totalCount={connections.length} noun={t('connections.noun', { count: connections.length })} />
         </div>
       )}
 
-      <h2 className="connector-section-title">Catalog</h2>
+      <h2 className="connector-section-title">{t('catalog.title')}</h2>
 
       <div className="connector-grid">
         {catalog.map(({ definition, isBuiltIn, versions }) => (
@@ -344,10 +351,10 @@ function ConnectorList() {
             <div className="connector-card-head">
               <Icon name={definition.icon || 'api'} size={22} />
               <span className="connector-card-name">{definition.name}</span>
-              <span className="connector-badge">{isBuiltIn ? 'Built in' : `v${definition.version}`}</span>
+              <span className="connector-badge">{isBuiltIn ? t('catalog.builtIn') : `v${definition.version}`}</span>
             </div>
             {definition.description && <p className="connector-card-description">{definition.description}</p>}
-            <span className="connector-card-meta">{definition.actions.length} action{definition.actions.length === 1 ? '' : 's'}</span>
+            <span className="connector-card-meta">{t('catalog.actions', { count: definition.actions.length })}</span>
           </button>
         ))}
       </div>
@@ -357,14 +364,14 @@ function ConnectorList() {
           <div className="form-modal connector-browse-modal">
             <div className="form-modal-header">
               <h2>{browsing.definition.name} <span className="connector-badge">v{browsing.definition.version}</span></h2>
-              <button className="modal-close-btn" onClick={() => setBrowsing(null)}><Icon name="close" size={20} /></button>
+              <button className="modal-close-btn" onClick={() => setBrowsing(null)} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
             </div>
             <div className="form-modal-body">
               {browsing.definition.description && <p className="field-hint">{browsing.definition.description}</p>}
               <p className="field-hint">
-                Key <code>{browsing.definition.key}</code>
+                {t('catalog.key')} <code>{browsing.definition.key}</code>
                 {browsing.definition.baseUrl && !hasSecretUrl(browsing.definition) && <> · <code>{browsing.definition.baseUrl}</code></>}
-                {!browsing.isBuiltIn && browsing.versions?.length > 1 && <> · versions {browsing.versions.join(', ')}</>}
+                {!browsing.isBuiltIn && browsing.versions?.length > 1 && <> · {t('catalog.versions', { versions: browsing.versions.join(', ') })}</>}
               </p>
               {browsing.definition.actions.map(action => (
                 <details key={action.name} className="connector-action">
@@ -374,11 +381,11 @@ function ConnectorList() {
                     <code>{action.name}</code>
                   </summary>
                   {action.description && <p className="field-hint">{action.description}</p>}
-                  <span className="connector-schema-label">Input</span>
+                  <span className="connector-schema-label">{t('catalog.input')}</span>
                   <JsonView data={action.inputSchema} />
                   {action.outputSchema && (
                     <>
-                      <span className="connector-schema-label">Output</span>
+                      <span className="connector-schema-label">{t('catalog.output')}</span>
                       <JsonView data={action.outputSchema} />
                     </>
                   )}
@@ -387,11 +394,11 @@ function ConnectorList() {
             </div>
             <div className="form-modal-footer">
               {!browsing.isBuiltIn && canChooseSecretTarget && (
-                <button className="btn-cancel connector-danger" onClick={() => handleDeleteConnector(browsing.definition)}>Delete connector</button>
+                <button className="btn-cancel connector-danger" onClick={() => handleDeleteConnector(browsing.definition)}>{t('deleteConnector.action')}</button>
               )}
-              <button className="btn-cancel" onClick={() => setBrowsing(null)}>Close</button>
+              <button className="btn-cancel" onClick={() => setBrowsing(null)}>{t('common:actions.close')}</button>
               {canChooseSecretTarget && (
-                <button className="btn-submit" onClick={() => { const key = browsing.definition.key; setBrowsing(null); openCreate(key) }}>Create Connection</button>
+                <button className="btn-submit" onClick={() => { const key = browsing.definition.key; setBrowsing(null); openCreate(key) }}>{t('createConnection')}</button>
               )}
             </div>
           </div>
@@ -402,8 +409,8 @@ function ConnectorList() {
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowFormModal(false) }}>
           <div className="form-modal ai-connection-form-modal">
             <div className="form-modal-header">
-              <h2>{editing ? 'Edit Connection' : 'Create Connection'}</h2>
-              <button className="modal-close-btn" onClick={() => setShowFormModal(false)}><Icon name="close" size={20} /></button>
+              <h2>{editing ? t('form.editTitle') : t('createConnection')}</h2>
+              <button className="modal-close-btn" onClick={() => setShowFormModal(false)} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
             </div>
 
             <div className="form-modal-body">
@@ -411,40 +418,40 @@ function ConnectorList() {
 
               <div className="ai-connection-row">
                 <div className="form-group">
-                  <label htmlFor="connName">Name {!editing && '*'}</label>
+                  <label htmlFor="connName">{t('common:fields.name')} {!editing && '*'}</label>
                   <input id="connName" type="text" className="form-input" value={formData.name} onChange={(e) => setField('name', e.target.value)}
-                    placeholder="e.g. team-slack" disabled={!!editing} autoComplete="off" spellCheck={false} />
-                  <span className="field-hint">{editing ? 'The name cannot change, since jobs refer to it.' : 'Jobs use it by this name.'}</span>
+                    placeholder={t('form.namePlaceholder')} disabled={!!editing} autoComplete="off" spellCheck={false} />
+                  <span className="field-hint">{editing ? t('form.nameLocked') : t('form.nameHint')}</span>
                 </div>
                 <div className="form-group">
-                  <label htmlFor="connConnector">Connector *</label>
+                  <label htmlFor="connConnector">{t('connections.columns.connector')} *</label>
                   <Select id="connConnector" className="form-input" value={formData.connectorKey} disabled={!!editing}
                     onChange={(e) => { const definition = definitionOf(e.target.value); setFormData(prev => ({ ...prev, connectorKey: e.target.value, auth: definition?.auth?.[0]?.key || '', settings: {}, secrets: {} })) }}>
-                    <option value="">Choose a connector</option>
+                    <option value="">{t('form.chooseConnector')}</option>
                     {catalog.map(({ definition }) => <option key={definition.key} value={definition.key}>{definition.name}</option>)}
                   </Select>
                 </div>
               </div>
 
               <div className="form-group">
-                <label htmlFor="connDescription">Description</label>
-                <input id="connDescription" type="text" className="form-input" value={formData.description} onChange={(e) => setField('description', e.target.value)} placeholder="What is this connection for?" />
+                <label htmlFor="connDescription">{t('common:fields.description')}</label>
+                <input id="connDescription" type="text" className="form-input" value={formData.description} onChange={(e) => setField('description', e.target.value)} placeholder={t('form.descriptionPlaceholder')} />
               </div>
 
               {formDefinition && canChooseSecretTarget && (
                 <>
                   {!hasSecretUrl(formDefinition) && (
                     <div className="form-group">
-                      <label htmlFor="connBaseUrl">Base URL {!formDefinition.baseUrl && '*'}</label>
+                      <label htmlFor="connBaseUrl">{t('form.baseUrl')} {!formDefinition.baseUrl && '*'}</label>
                       <input id="connBaseUrl" type="text" className="form-input" value={formData.baseUrl} onChange={(e) => setField('baseUrl', e.target.value)}
                         placeholder={formDefinition.baseUrl || 'https://…'} autoComplete="off" spellCheck={false} />
-                      <span className="field-hint">The secrets of the connection are sent to this address. Redirects are not followed.</span>
+                      <span className="field-hint">{t('form.baseUrlHint')}</span>
                     </div>
                   )}
 
                   {formDefinition.auth?.length > 1 && (
                     <div className="form-group">
-                      <label htmlFor="connAuth">Authentication</label>
+                      <label htmlFor="connAuth">{t('form.authentication')}</label>
                       <Select id="connAuth" className="form-input" value={formData.auth} onChange={(e) => setField('auth', e.target.value)}>
                         {formDefinition.auth.map(a => <option key={a.key} value={a.key}>{a.label || a.key}</option>)}
                       </Select>
@@ -465,38 +472,38 @@ function ConnectorList() {
                       <label htmlFor={`secret-${slot.name}`}>{slot.label || slot.name} {slot.required && '*'}</label>
                       {secretOptions(formData.secrets[slot.name]) ? (
                         <Select id={`secret-${slot.name}`} className="form-input" value={formData.secrets[slot.name] || ''} onChange={(e) => setMapField('secrets', slot.name, e.target.value)}>
-                          <option value="">Choose a secret</option>
+                          <option value="">{t('form.chooseSecret')}</option>
                           {secretOptions(formData.secrets[slot.name]).map(name => <option key={name} value={name}>{name}</option>)}
                         </Select>
                       ) : (
                         <input id={`secret-${slot.name}`} type="text" className="form-input" value={formData.secrets[slot.name] || ''}
-                          onChange={(e) => setMapField('secrets', slot.name, e.target.value)} placeholder="Name of the secret" autoComplete="off" spellCheck={false} />
+                          onChange={(e) => setMapField('secrets', slot.name, e.target.value)} placeholder={t('form.secretNamePlaceholder')} autoComplete="off" spellCheck={false} />
                       )}
-                      <span className="field-hint">{slot.description || 'The name of a secret of this project, not the value itself.'}</span>
+                      <span className="field-hint">{slot.description || t('form.secretHint')}</span>
                     </div>
                   ))}
                 </>
               )}
 
               {!canChooseSecretTarget && (
-                <span className="field-hint">Changing the address, authentication, settings or secrets needs the <code>SecretManagement.Update</code> permission.</span>
+                <span className="field-hint"><Trans t={t} i18nKey="form.needsSecretPermission" values={{ permission: 'SecretManagement.Update' }} components={{ code: <code /> }} /></span>
               )}
 
               <div className="form-group">
                 <label className="ai-connection-check">
                   <input type="checkbox" checked={formData.isEnabled} onChange={(e) => setField('isEnabled', e.target.checked)} />
-                  <span>Enabled</span>
+                  <span>{t('common:values.enabled')}</span>
                 </label>
-                <span className="field-hint">Jobs that use a disabled connection fail before they are sent to a worker.</span>
+                <span className="field-hint">{t('form.disabledHint')}</span>
               </div>
 
               {editing?.auditInfo && <AuditInfoCard auditInfo={editing.auditInfo} inline />}
             </div>
 
             <div className="form-modal-footer">
-              <button className="btn-cancel" onClick={() => setShowFormModal(false)}>Cancel</button>
+              <button className="btn-cancel" onClick={() => setShowFormModal(false)}>{t('common:actions.cancel')}</button>
               <button className="btn-submit" onClick={handleSubmit} disabled={formLoading}>
-                {formLoading ? 'Saving...' : (editing ? 'Update Connection' : 'Create Connection')}
+                {formLoading ? t('common:state.saving') : (editing ? t('form.update') : t('createConnection'))}
               </button>
             </div>
           </div>
@@ -507,36 +514,36 @@ function ConnectorList() {
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowImport(false) }}>
           <div className="form-modal ai-connection-form-modal">
             <div className="form-modal-header">
-              <h2>Import OpenAPI</h2>
-              <button className="modal-close-btn" onClick={() => setShowImport(false)}><Icon name="close" size={20} /></button>
+              <h2>{t('import.title')}</h2>
+              <button className="modal-close-btn" onClick={() => setShowImport(false)} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
             </div>
             <div className="form-modal-body">
               {importError && <div className="form-error"><Icon name="error" size={16} /><span>{importError}</span></div>}
               <div className="ai-connection-row">
                 <div className="form-group">
-                  <label htmlFor="importKey">Key *</label>
-                  <input id="importKey" type="text" className="form-input" value={importData.key} onChange={(e) => setImportData(prev => ({ ...prev, key: e.target.value }))} placeholder="e.g. billing" autoComplete="off" spellCheck={false} />
-                  <span className="field-hint">An import under a key that exists adds a version.</span>
+                  <label htmlFor="importKey">{t('catalog.key')} *</label>
+                  <input id="importKey" type="text" className="form-input" value={importData.key} onChange={(e) => setImportData(prev => ({ ...prev, key: e.target.value }))} placeholder={t('import.keyPlaceholder')} autoComplete="off" spellCheck={false} />
+                  <span className="field-hint">{t('import.keyHint')}</span>
                 </div>
                 <div className="form-group">
-                  <label htmlFor="importName">Name</label>
-                  <input id="importName" type="text" className="form-input" value={importData.name} onChange={(e) => setImportData(prev => ({ ...prev, name: e.target.value }))} placeholder="The title of the document" />
+                  <label htmlFor="importName">{t('common:fields.name')}</label>
+                  <input id="importName" type="text" className="form-input" value={importData.name} onChange={(e) => setImportData(prev => ({ ...prev, name: e.target.value }))} placeholder={t('import.namePlaceholder')} />
                 </div>
               </div>
               <div className="form-group">
-                <label htmlFor="importFile">OpenAPI 3 document (JSON or YAML, up to 5 MB)</label>
+                <label htmlFor="importFile">{t('import.file')}</label>
                 <input id="importFile" type="file" accept=".json,.yaml,.yml,application/json,application/yaml" className="form-input" onChange={(e) => handleFile(e.target.files?.[0])} />
               </div>
               <div className="form-group">
-                <label htmlFor="importUrl">Or its address</label>
+                <label htmlFor="importUrl">{t('import.url')}</label>
                 <input id="importUrl" type="text" className="form-input" value={importData.url} disabled={!!importData.document}
                   onChange={(e) => setImportData(prev => ({ ...prev, url: e.target.value }))} placeholder="https://…/openapi.yaml" autoComplete="off" spellCheck={false} />
-                <span className="field-hint">Only public addresses are read, and redirects are not followed. References must point into the document.</span>
+                <span className="field-hint">{t('import.urlHint')}</span>
               </div>
             </div>
             <div className="form-modal-footer">
-              <button className="btn-cancel" onClick={() => setShowImport(false)}>Cancel</button>
-              <button className="btn-submit" onClick={handleImport} disabled={importLoading}>{importLoading ? 'Importing...' : 'Import'}</button>
+              <button className="btn-cancel" onClick={() => setShowImport(false)}>{t('common:actions.cancel')}</button>
+              <button className="btn-submit" onClick={handleImport} disabled={importLoading}>{importLoading ? t('import.importing') : t('common:actions.import')}</button>
             </div>
           </div>
         </div>
@@ -551,6 +558,7 @@ function ConnectorList() {
  * Runs one action of a connection through the HTTP worker and follows the occurrence until it ends.
  */
 function ActionTester({ connection, definition, onClose }) {
+  const { t } = useTranslation('connectors')
   const [actionName, setActionName] = useState(definition.actions[0]?.name || '')
   const action = definition.actions.find(a => a.name === actionName)
   const [inputText, setInputText] = useState(JSON.stringify(sampleInput(action?.inputSchema), null, 2))
@@ -589,7 +597,7 @@ function ActionTester({ connection, definition, onClose }) {
   const run = async () => {
     const input = parsedInput()
     if (!input) {
-      setProblem('The input must be a JSON object.')
+      setProblem(t('tester.errors.notObject'))
       return
     }
 
@@ -600,13 +608,13 @@ function ActionTester({ connection, definition, onClose }) {
     try {
       const response = await connectorService.testAction(connection.id, actionName, input)
       if (response?.isSuccess === false) {
-        setProblem(response.messages?.map(m => m.message).join(' ') || 'The action could not be run.')
+        setProblem(response.messages?.map(m => m.message).join(' ') || t('tester.errors.runFailed'))
         setRunning(false)
         return
       }
       follow(dataOf(response))
     } catch (err) {
-      setProblem(getApiErrorMessage(err, 'The action could not be run.'))
+      setProblem(getApiErrorMessage(err, t('tester.errors.runFailed')))
       setRunning(false)
     }
   }
@@ -618,33 +626,33 @@ function ActionTester({ connection, definition, onClose }) {
     <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="form-modal connector-browse-modal">
         <div className="form-modal-header">
-          <h2>Test {connection.name}</h2>
-          <button className="modal-close-btn" onClick={onClose}><Icon name="close" size={20} /></button>
+          <h2>{t('tester.title', { name: connection.name })}</h2>
+          <button className="modal-close-btn" onClick={onClose} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
         </div>
         <div className="form-modal-body">
           {problem && <div className="form-error"><Icon name="error" size={16} /><span>{problem}</span></div>}
 
           <div className="form-group">
-            <label htmlFor="testAction">Action</label>
+            <label htmlFor="testAction">{t('tester.action')}</label>
             <Select id="testAction" className="form-input" value={actionName} onChange={(e) => chooseAction(e.target.value)}>
               {definition.actions.map(a => <option key={a.name} value={a.name}>{a.title || a.name}</option>)}
             </Select>
             {action?.description && <span className="field-hint">{action.description}</span>}
           </div>
 
-          <JsonEditor label="Input" name="testInput" value={inputText} rows={8} onChange={(e) => setInputText(e.target.value)}
-            hint="Checked against the input schema of the action. Secret references are not accepted here." />
+          <JsonEditor label={t('catalog.input')} name="testInput" value={inputText} rows={8} onChange={(e) => setInputText(e.target.value)}
+            hint={t('tester.inputHint')} />
 
           {action && (
             <details className="connector-action">
-              <summary><span className="connector-schema-label">Input schema</span></summary>
+              <summary><span className="connector-schema-label">{t('tester.inputSchema')}</span></summary>
               <JsonView data={action.inputSchema} />
             </details>
           )}
 
           {input && (
             <details className="connector-action">
-              <summary><span className="connector-schema-label">Job data for this call</span></summary>
+              <summary><span className="connector-schema-label">{t('tester.jobData')}</span></summary>
               <JsonView data={jobDataFor(connection.name, actionName, definition.version, input)} />
             </details>
           )}
@@ -653,7 +661,7 @@ function ActionTester({ connection, definition, onClose }) {
             <div className="connector-test-result">
               <div className="connector-test-status">
                 <span className={`mv-status tone-${status.tone}`}><Icon name={status.icon} size={16} /> {status.label}</span>
-                <Link to={`/occurrences/${occurrence.id}`}>Open the occurrence</Link>
+                <Link to={`/occurrences/${occurrence.id}`}>{t('tester.openOccurrence')}</Link>
               </div>
               {occurrence.exception && <pre className="connector-test-error">{occurrence.exception}</pre>}
               {occurrence.result && <JsonView data={occurrence.result} />}
@@ -661,9 +669,9 @@ function ActionTester({ connection, definition, onClose }) {
           )}
         </div>
         <div className="form-modal-footer">
-          <span className="field-hint connector-test-note">The request is sent by the HTTP worker, as an occurrence of the job “Connector tests”.</span>
-          <button className="btn-cancel" onClick={onClose}>Close</button>
-          <button className="btn-submit" onClick={run} disabled={running || !actionName}>{running ? 'Running...' : 'Run'}</button>
+          <span className="field-hint connector-test-note">{t('tester.note', { job: 'Connector tests' })}</span>
+          <button className="btn-cancel" onClick={onClose}>{t('common:actions.close')}</button>
+          <button className="btn-submit" onClick={run} disabled={running || !actionName}>{running ? t('tester.running') : t('common:actions.run')}</button>
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import * as signalR from '@microsoft/signalr'
 import authService from './authService'
 import { currentProjectSlug } from './projectState'
+import { apiLanguage, onLanguageChanged } from '../i18n'
 
 class SignalRService {
   constructor() {
@@ -34,14 +35,20 @@ class SignalRService {
       const basePath = (window.__MILVAION_CONFIG__?.basePath ?? import.meta.env.VITE_BASE_PATH ?? '').replace(/\/$/, '')
       // A connection belongs to one project: browsers cannot set headers on the socket, so it is named in the query.
       const project = currentProjectSlug()
-      const hubUrl = `${apiUrl}${basePath}/hubs/jobs${project ? `?project=${encodeURIComponent(project)}` : ''}`
+      // The language too: a WebSocket cannot carry Accept-Language, and the API reads ?culture= the same way.
+      const language = apiLanguage()
+      const query = new URLSearchParams({ culture: language, 'ui-culture': language })
+      if (project) query.set('project', project)
+      const hubUrl = `${apiUrl}${basePath}/hubs/jobs?${query}`
       this.connectedProject = project
+      this.connectedLanguage = language
 
       this.connection = new signalR.HubConnectionBuilder()
         .withUrl(hubUrl, {
           skipNegotiation: false,
           // Read on every (re)connect so a renewed token is picked up.
           accessTokenFactory: () => authService.getAccessToken(),
+          headers: { 'Accept-Language': language },
           transport: signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.ServerSentEvents,
         })
         .withAutomaticReconnect({
@@ -147,6 +154,25 @@ class SignalRService {
     await this.connect()
   }
 
+  /** Opens the connection again in the language now chosen; subscriptions are kept. */
+  async switchLanguage() {
+    if (!this.connection || this.connectedLanguage === apiLanguage()) return
+
+    clearTimeout(this.retryTimer)
+
+    const old = this.connection
+    this.connection = null
+
+    try {
+      await old.stop()
+    } catch {
+      // A connection that was already closing is fine to drop.
+    }
+
+    await this.connect()
+    await this._resubscribeAll()
+  }
+
   async disconnect() {
     clearTimeout(this.retryTimer)
     this.reconnectAttempts = 0
@@ -235,4 +261,10 @@ class SignalRService {
   }
 }
 
-export default new SignalRService()
+const signalRService = new SignalRService()
+
+onLanguageChanged(() => {
+  signalRService.switchLanguage().catch(error => console.warn('SignalR language switch failed', error?.message || error))
+})
+
+export default signalRService

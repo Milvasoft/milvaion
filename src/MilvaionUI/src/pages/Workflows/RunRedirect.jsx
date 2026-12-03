@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import workflowService from '../../services/workflowService'
 import { SkeletonDetail } from '../../components/Skeleton'
 
@@ -8,6 +9,7 @@ import { SkeletonDetail } from '../../components/Skeleton'
  * its workflow.
  */
 export default function RunRedirect() {
+  const { t } = useTranslation('workflows')
   const { runId } = useParams()
   const [target, setTarget] = useState(undefined)
 
@@ -22,7 +24,7 @@ export default function RunRedirect() {
   }, [runId])
 
   if (target === undefined) return <SkeletonDetail />
-  if (target === null) return <div className="wfr-loading">Workflow run not found</div>
+  if (target === null) return <div className="wfr-loading">{t('run.notFound')}</div>
 
   return <Navigate to={target} replace />
 }

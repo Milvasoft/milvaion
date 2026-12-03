@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import metricReportService from '../../services/metricReportService'
 import ReportEmptyData, { isReportEmpty } from '../../components/ReportEmptyData'
@@ -11,6 +12,7 @@ import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
 import Select from '../../components/Select'
 import AiSummary from '../../components/AiSummary'
+import { periodLabel, chartTime, num, pct } from './reportFormat'
 
 const WORKER_COLORS = [
   '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
@@ -19,6 +21,7 @@ const WORKER_COLORS = [
 
 function WorkerUtilizationTrendReport() {
   const navigate = useNavigate()
+  const { t } = useTranslation('reports')
   const [reports, setReports] = useState([])
   const [selectedReport, setSelectedReport] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -28,6 +31,7 @@ function WorkerUtilizationTrendReport() {
 
   useEffect(() => {
     fetchReports()
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- loads once on mount, as before
   }, [])
 
   const fetchReports = async () => {
@@ -42,7 +46,7 @@ function WorkerUtilizationTrendReport() {
         setSelectedReport(reportList[0])
       }
     } catch (err) {
-      setError(err.message || 'Failed to fetch reports')
+      setError(err.message || t('detail.fetchFailed'))
     } finally {
       setLoading(false)
     }
@@ -50,7 +54,7 @@ function WorkerUtilizationTrendReport() {
 
   const handleDelete = async () => {
     if (!selectedReport) return
-    const confirmed = await showConfirm('Are you sure you want to delete this metric report?', 'Delete Report', 'Delete', 'Cancel')
+    const confirmed = await showConfirm(t('detail.deleteConfirm'), t('detail.deleteTitle'), t('common:actions.delete'), t('common:actions.cancel'))
     if (!confirmed) return
     try {
       setDeleting(true)
@@ -59,7 +63,7 @@ function WorkerUtilizationTrendReport() {
       setReports(remaining)
       setSelectedReport(remaining.length > 0 ? remaining[0] : null)
     } catch (err) {
-      setError(err.message || 'Failed to delete report')
+      setError(err.message || t('detail.deleteFailed'))
     } finally {
       setDeleting(false)
     }
@@ -73,12 +77,7 @@ function WorkerUtilizationTrendReport() {
     if (isReportEmpty('WorkerUtilizationTrend', data)) return <ReportEmptyData metricType="WorkerUtilizationTrend" report={selectedReport} />
 
     const chartData = data.DataPoints.map(point => ({
-      time: new Date(point.Timestamp).toLocaleTimeString('tr-TR', {
-        hour: '2-digit',
-        minute: '2-digit',
-        day: '2-digit',
-        month: 'short'
-      }),
+      time: chartTime(point.Timestamp),
       timestamp: point.Timestamp,
       ...point.WorkerUtilization
     }))
@@ -91,15 +90,15 @@ function WorkerUtilizationTrendReport() {
       <div className="chart-container">
         <div className="chart-stats">
           <div className="stat-card">
-            <div className="stat-label">Workers Tracked</div>
+            <div className="stat-label">{t('utilization.workersTracked')}</div>
             <div className="stat-value" style={{ color: '#3b82f6' }}>
-              {workerIds.length}
+              {num(workerIds.length)}
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Time Points</div>
+            <div className="stat-label">{t('stats.timePoints')}</div>
             <div className="stat-value" style={{ color: '#10b981' }}>
-              {chartData.length}
+              {num(chartData.length)}
             </div>
           </div>
         </div>
@@ -118,7 +117,8 @@ function WorkerUtilizationTrendReport() {
             <YAxis
               stroke="var(--text-secondary)"
               style={{ fontSize: '0.875rem' }}
-              label={{ value: 'Utilization (%)', angle: -90, position: 'insideLeft' }}
+              label={{ value: t('utilization.axis'), angle: -90, position: 'insideLeft' }}
+              tickFormatter={num}
               domain={[0, 100]}
             />
             <Tooltip
@@ -127,7 +127,7 @@ function WorkerUtilizationTrendReport() {
                 border: '1px solid var(--border-color)',
                 borderRadius: '8px'
               }}
-              formatter={(value) => [`${Number(value).toFixed(2)}%`, 'Utilization']}
+              formatter={(value) => [pct(value, 2), t('utilization.series')]}
             />
             <Legend />
             {workerIds.map((workerId, index) => (
@@ -152,7 +152,7 @@ function WorkerUtilizationTrendReport() {
     return (
       <div className="page-container">
         <div className="page-header">
-          <h1><Icon name="timeline" size={28} /> Worker Utilization Trend</h1>
+          <h1><Icon name="timeline" size={28} /> {t('types.WorkerUtilizationTrend.name')}</h1>
         </div>
         <SkeletonChart bars={14} height={300} />
       </div>
@@ -166,9 +166,9 @@ function WorkerUtilizationTrendReport() {
           <button className="btn-back" onClick={() => navigate('/reports')}>
             <Icon name="arrow_back" size={20} />
           </button>
-          <h1><Icon name="timeline" size={28} /> Worker Utilization Trend</h1>
-          <p className="page-description">Capacity vs actual utilization rate (time series)</p>
-          {selectedReport?.period && <span className="report-period-badge">{selectedReport.period}</span>}
+          <h1><Icon name="timeline" size={28} /> {t('types.WorkerUtilizationTrend.name')}</h1>
+          <p className="page-description">{t('utilization.description')}</p>
+          {selectedReport?.period && <span className="report-period-badge">{periodLabel(selectedReport.period)}</span>}
         </div>
         <div className="page-header-actions">
           {reports.length > 1 && (
@@ -182,7 +182,7 @@ function WorkerUtilizationTrendReport() {
             >
               {reports.map((report) => (
                 <option key={report.id} value={report.id}>
-                  {report.period ? report.period + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
+                  {report.period ? periodLabel(report.period) + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
                 </option>
               ))}
             </Select>
@@ -194,7 +194,7 @@ function WorkerUtilizationTrendReport() {
               disabled={deleting}
             >
               <Icon name="delete" size={20} />
-              {deleting ? 'Deleting...' : 'Delete'}
+              {deleting ? t('common:state.deleting') : t('common:actions.delete')}
             </button>
           )}
           <button
@@ -203,7 +203,7 @@ function WorkerUtilizationTrendReport() {
             disabled={loading}
           >
             <Icon name="refresh" size={20} />
-            Refresh
+            {t('common:actions.refresh')}
           </button>
         </div>
       </div>
@@ -218,8 +218,8 @@ function WorkerUtilizationTrendReport() {
       {reports.length === 0 ? (
         <div className="empty-state">
           <Icon name="inbox" size={64} />
-          <h3>No reports available</h3>
-          <p>Reports will appear here once generated by ReporterWorker</p>
+          <h3>{t('detail.emptyTitle')}</h3>
+          <p>{t('detail.emptyHint')}</p>
         </div>
       ) : (
         <>

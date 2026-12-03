@@ -1,5 +1,7 @@
 import { useState, useMemo, useCallback, useDeferredValue } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
+import { t as translate } from '../i18n'
 import { VirtualTree, VirtualText } from './JsonVirtual'
 import './JsonView.css'
 
@@ -101,7 +103,7 @@ function parseSafely(data) {
       return { ok: true, value: data, raw: JSON.stringify(data, null, 2) }
     } catch {
       // Circular references reach here. Rare from an API, not impossible from a caller.
-      return { ok: false, value: null, raw: String(data), error: 'Value could not be serialised.' }
+      return { ok: false, value: null, raw: String(data), error: translate('components:json.notSerialisable') }
     }
   }
 
@@ -130,12 +132,12 @@ const childrenOf = (value) =>
 /** The one-line stand-in for a collapsed node. */
 function summarise(value) {
   if (Array.isArray(value)) {
-    return value.length === 0 ? '[]' : `[ ${value.length} ${value.length === 1 ? 'item' : 'items'} ]`
+    return value.length === 0 ? '[]' : `[ ${translate('components:json.items', { count: value.length })} ]`
   }
 
   const keys = Object.keys(value)
 
-  return keys.length === 0 ? '{}' : `{ ${keys.length} ${keys.length === 1 ? 'key' : 'keys'} }`
+  return keys.length === 0 ? '{}' : `{ ${translate('components:json.keys', { count: keys.length })} }`
 }
 
 /**
@@ -194,8 +196,7 @@ function Highlight({ text, term }) {
  */
 const SECRET_REFERENCE = /\{\{\s*secret:[^{}\s"\\]+\s*\}\}/g
 
-const SECRET_REFERENCE_TITLE =
-  'Secret reference. Milvaion resolves it only when the job is sent to a worker; the value is never stored or shown.'
+const secretReferenceTitle = () => translate('components:json.secretReferenceTitle')
 
 /** Number of secret references in a piece of text. */
 function countSecretReferences(text) {
@@ -205,7 +206,7 @@ function countSecretReferences(text) {
 
 function SecretReference({ text }) {
   return (
-    <span className="mvj-secret" title={SECRET_REFERENCE_TITLE}>
+    <span className="mvj-secret" title={secretReferenceTitle()}>
       <Icon name="lock" size={12} />
       {text}
     </span>
@@ -246,6 +247,7 @@ function Scalar({ value, term }) {
 /* ── Node ────────────────────────────────────────────────────────────────── */
 
 function Node({ name, value, path, depth, term, openPaths, toggle, onCopy }) {
+  const { t } = useTranslation('components')
   const [shown, setShown] = useState(_pageSize)
 
   const container = isContainer(value)
@@ -271,7 +273,7 @@ function Node({ name, value, path, depth, term, openPaths, toggle, onCopy }) {
             className="mvj-twisty"
             onClick={() => toggle(path)}
             aria-expanded={open}
-            aria-label={open ? 'Collapse' : 'Expand'}
+            aria-label={open ? t('common:actions.collapse') : t('common:actions.expand')}
             disabled={!!term}
           >
             <Icon name={open ? 'expand_more' : 'chevron_right'} size={15} />
@@ -301,8 +303,8 @@ function Node({ name, value, path, depth, term, openPaths, toggle, onCopy }) {
         <span className="mvj-actions">
           <button
             type="button"
-            title="Copy value"
-            aria-label="Copy value"
+            title={t('json.copyValue')}
+            aria-label={t('json.copyValue')}
             onClick={() => onCopy(container ? JSON.stringify(value, null, 2) : String(value))}
           >
             <Icon name="content_copy" size={13} />
@@ -310,8 +312,8 @@ function Node({ name, value, path, depth, term, openPaths, toggle, onCopy }) {
           {path && (
             <button
               type="button"
-              title={`Copy path: ${path}`}
-              aria-label="Copy path"
+              title={t('json.copyPathTitle', { path })}
+              aria-label={t('json.copyPath')}
               onClick={() => onCopy(path)}
             >
               <Icon name="alternate_email" size={13} />
@@ -342,7 +344,7 @@ function Node({ name, value, path, depth, term, openPaths, toggle, onCopy }) {
               className="mvj-more"
               onClick={() => setShown(current => current + _pageSize)}
             >
-              Show {Math.min(hidden, _pageSize)} more of {entries.length}
+              {t('json.showMore', { shown: Math.min(hidden, _pageSize), total: entries.length })}
             </button>
           )}
 
@@ -371,6 +373,7 @@ function JsonView({
   placeholder = '{\n  "key": "value"\n}',
   collapsible = false,
 }) {
+  const { t } = useTranslation('components')
   const [term, setTerm] = useState('')
   const [expanded, setExpanded] = useState(false)
   const [copied, setCopied] = useState(null)
@@ -471,7 +474,7 @@ function JsonView({
   // An empty read-only payload has nothing to show. An empty editable one is a field
   // waiting to be typed into, which is not the same thing.
   if (parsed.empty && !editable) {
-    return <div className="mvj-empty">No data.</div>
+    return <div className="mvj-empty">{t('json.noData')}</div>
   }
 
   const showing = editable && view === VIEWS.edit
@@ -500,8 +503,8 @@ function JsonView({
     const summary = parsed.ok && isContainer(parsed.value)
       ? summarise(parsed.value)
       : parsed.ok
-        ? 'value'
-        : 'text'
+        ? t('json.peekValue')
+        : t('json.peekText')
 
     return (
       <button type="button" className="mvj-peek" onClick={() => setExpanded(true)}>
@@ -524,13 +527,13 @@ function JsonView({
               type="text"
               value={term}
               onChange={e => setTerm(e.target.value)}
-              placeholder="Find a key or value…"
-              aria-label="Search JSON"
+              placeholder={t('json.searchPlaceholder')}
+              aria-label={t('json.search')}
             />
             {term && (
               <>
                 <span className="mvj-hits">{hits}</span>
-                <button type="button" onClick={() => setTerm('')} aria-label="Clear search">
+                <button type="button" onClick={() => setTerm('')} aria-label={t('table.clearSearch')}>
                   <Icon name="close" size={14} />
                 </button>
               </>
@@ -559,14 +562,14 @@ function JsonView({
             title={!parsed.ok && parsed.error ? parsed.error : undefined}
           >
             <Icon name={parsed.ok ? 'check_circle' : editable ? 'error' : 'subject'} size={14} />
-            {parsed.ok ? 'Valid JSON' : editable ? 'Invalid JSON' : 'Not JSON — showing as text'}
+            {parsed.ok ? t('json.valid') : editable ? t('json.invalid') : t('json.notJson')}
           </span>
         )}
 
         {secretCount > 0 && (
-          <span className="mvj-validity is-secret" title={SECRET_REFERENCE_TITLE}>
+          <span className="mvj-validity is-secret" title={secretReferenceTitle()}>
             <Icon name="lock" size={14} />
-            {secretCount === 1 ? '1 secret reference' : `${secretCount} secret references`}
+            {t('json.secretReferences', { count: secretCount })}
           </span>
         )}
 
@@ -578,16 +581,16 @@ function JsonView({
             type="button"
             className="mvj-tool"
             onClick={() => setExpanded(false)}
-            title="Collapse"
+            title={t('common:actions.collapse')}
           >
             <Icon name="expand_less" size={15} />
-            Hide
+            {t('json.hide')}
           </button>
         )}
 
         {/* The views. One control rather than a toggle, because with editing there are
             three of them and a two-state switch cannot express that. */}
-        <div className="mvj-views" role="group" aria-label="View">
+        <div className="mvj-views" role="group" aria-label={t('json.view')}>
           {editable && (
             <button
               type="button"
@@ -595,7 +598,7 @@ function JsonView({
               onClick={() => setView(VIEWS.edit)}
             >
               <Icon name="edit" size={14} />
-              Edit
+              {t('common:actions.edit')}
             </button>
           )}
           {/* The tree only exists for something that parsed. Hidden rather than disabled
@@ -606,10 +609,10 @@ function JsonView({
               type="button"
               className={'mvj-view' + (showing === VIEWS.tree ? ' is-active' : '')}
               onClick={() => setView(VIEWS.tree)}
-              title="Show the document as a tree"
+              title={t('json.treeTitle')}
             >
               <Icon name="account_tree" size={14} />
-              Tree
+              {t('json.tree')}
             </button>
           )}
           <button
@@ -618,7 +621,7 @@ function JsonView({
             onClick={() => setView(VIEWS.raw)}
           >
             <Icon name={parsed.ok ? 'code' : 'subject'} size={14} />
-            {parsed.ok ? 'Raw' : 'Text'}
+            {parsed.ok ? t('json.raw') : t('json.text')}
           </button>
         </div>
 
@@ -629,27 +632,27 @@ function JsonView({
               className="mvj-tool"
               onClick={() => reformat(2)}
               disabled={!parsed.ok}
-              title="Re-indent the document"
+              title={t('json.beautifyTitle')}
             >
               <Icon name="format_align_left" size={15} />
-              Beautify
+              {t('json.beautify')}
             </button>
             <button
               type="button"
               className="mvj-tool"
               onClick={() => reformat(0)}
               disabled={!parsed.ok}
-              title="Strip whitespace"
+              title={t('json.minifyTitle')}
             >
               <Icon name="compress" size={15} />
-              Minify
+              {t('json.minify')}
             </button>
           </>
         )}
 
         <button type="button" className="mvj-tool" onClick={() => copy(text)} disabled={!hasText}>
           <Icon name={copied ? 'check' : 'content_copy'} size={15} />
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? t('common:actions.copied') : t('common:actions.copy')}
         </button>
       </div>
 
@@ -664,7 +667,7 @@ function JsonView({
       {editable && !parsed.ok && hasText && (
         <div className="mvj-invalid">
           <Icon name="warning" size={16} />
-          <span>{parsed.error || 'This is not valid JSON yet.'}</span>
+          <span>{parsed.error || t('json.notValidYet')}</span>
         </div>
       )}
 
@@ -702,7 +705,7 @@ function JsonView({
       )}
 
       {showing === VIEWS.tree && search && hits === 0 && (
-        <div className="mvj-nohits">Nothing matches “{term}”.</div>
+        <div className="mvj-nohits">{t('json.noHits', { term })}</div>
       )}
 
       <span className="mvj-name">{name}</span>

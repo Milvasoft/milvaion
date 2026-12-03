@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+
 /**
  * Extracts a human-readable error message from an API error response.
  * Falls back to the provided default message if no API message is found.
@@ -6,12 +8,12 @@
  * @param {string} fallback - Fallback message when no API message is available.
  * @returns {string}
  */
-export function getApiErrorMessage(err, fallback = 'An unexpected error occurred.') {
+export function getApiErrorMessage(err, fallback = t('shared:errors.unexpected')) {
   const status = err?.response?.status
 
   // 403 Forbidden — no response body from API
   if (status === 403) {
-    return 'You are not authorized to perform this action.'
+    return t('shared:errors.notAuthorized')
   }
 
   // Axios error with response body

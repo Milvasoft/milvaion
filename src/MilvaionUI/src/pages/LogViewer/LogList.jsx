@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import logService from '../../services/logService'
 import AiSummary from '../../components/AiSummary'
 import Icon from '../../components/Icon'
@@ -8,6 +9,7 @@ import { SkeletonTable } from '../../components/Skeleton'
 import { TableToolbar, TableSearch, SegmentedFilter, Spacer } from '../../components/TableParts'
 import { formatTime, formatDateTime, formatRelativeTime } from '../../utils/dateUtils'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { t as translate } from '../../i18n'
 import './LogList.css'
 
 /*
@@ -24,11 +26,11 @@ const POLL_MS = 3000
 const PAGE_SIZE = 100
 const HARD_CAP = 2000
 
-const LEVEL_OPTIONS = [
-  { value: '', label: 'All' },
-  { value: 'Information', label: 'Info' },
-  { value: 'Warning', label: 'Warning' },
-  { value: 'Error', label: 'Error' },
+const levelOptions = (t) => [
+  { value: '', label: t('common:values.all') },
+  { value: 'Information', label: t('logs:levels.info') },
+  { value: 'Warning', label: t('logs:levels.warning') },
+  { value: 'Error', label: t('logs:levels.error') },
 ]
 
 /** Maps a worker-reported level onto one of the shared status tones. */
@@ -64,6 +66,7 @@ const mergeDesc = (existing, incoming) => {
 }
 
 function LogList() {
+  const { t } = useTranslation('logs')
   const location = useLocation()
 
   // Filters. A job id can arrive from another page (e.g. "view logs for this job").
@@ -91,8 +94,8 @@ function LogList() {
 
   // Debounce the free-text box so a poll does not fire on every keystroke.
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 400)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 400)
+    return () => clearTimeout(timer)
   }, [searchTerm])
 
   const baseParams = useCallback((extra = {}) => ({
@@ -116,7 +119,7 @@ function LogList() {
       setHasMore(!!dto.hasMore)
       setLastRefresh(new Date())
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load logs'))
+      setError(getApiErrorMessage(err, translate('logs:errors.load')))
       setLogs([])
       setHasMore(false)
     } finally {
@@ -223,7 +226,7 @@ function LogList() {
           <span className="log-time" title={formatDateTime(line.timestamp)}>{formatTime(line.timestamp)}</span>
           <span className={`log-level tone-${tone}`}>
             <span className="log-dot" />
-            {line.level || 'Log'}
+            {line.level || t('line.noLevel')}
           </span>
           {!groupByOccurrence && line.jobName && (
             <span className="log-job" title={line.jobName}>{line.jobName}</span>
@@ -247,7 +250,7 @@ function LogList() {
               </div>
             ))}
             {!includeData && (
-              <p className="log-data-hint">Turn on “Show data” to load field values.</p>
+              <p className="log-data-hint">{t('line.dataHint')}</p>
             )}
           </div>
         )}
@@ -260,51 +263,51 @@ function LogList() {
       <div className="page-header log-header">
         <h1>
           <Icon name="terminal" size={28} />
-          <span>Logs</span>
+          <span>{t('title')}</span>
           {logs.length > 0 && <span className="log-count">({logs.length}{hasMore ? '+' : ''})</span>}
         </h1>
         <div className="log-header-actions">
           {lastRefresh && (
             <span className="log-updated" title={formatDateTime(lastRefresh)}>
-              {refreshing ? 'Updating…' : `Updated ${formatRelativeTime(lastRefresh)}`}
+              {refreshing ? t('common:state.updating') : t('header.updated', { time: formatRelativeTime(lastRefresh) })}
             </span>
           )}
           <button
             type="button"
             className={`log-live ${live ? 'is-live' : ''}`}
             onClick={() => setLive((v) => !v)}
-            title={live ? 'Pause live updates' : 'Resume live updates'}
+            title={live ? t('header.pause') : t('header.resume')}
           >
             <span className="log-live-dot" />
-            {live ? 'Live' : 'Paused'}
+            {live ? t('header.live') : t('header.paused')}
           </button>
         </div>
       </div>
 
       <TableToolbar>
         <div className="log-jobfilter">
-          <JobSelect value={jobId} onChange={(id) => setJobId(id)} placeholder="All jobs" />
+          <JobSelect value={jobId} onChange={(id) => setJobId(id)} placeholder={t('filters.allJobs')} />
         </div>
-        <SegmentedFilter label="Level" options={LEVEL_OPTIONS} value={level} onChange={setLevel} />
-        <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder="Search message…" />
+        <SegmentedFilter label={t('filters.level')} options={levelOptions(t)} value={level} onChange={setLevel} />
+        <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('filters.search')} />
         <Spacer />
         <button
           type="button"
           className={`log-toggle ${groupByOccurrence ? 'is-active' : ''}`}
           onClick={() => setGroupByOccurrence((v) => !v)}
-          title="Group lines by execution"
+          title={t('filters.groupTitle')}
         >
           <Icon name="workspaces" size={16} />
-          <span>Group by occurrence</span>
+          <span>{t('filters.group')}</span>
         </button>
         <button
           type="button"
           className={`log-toggle ${includeData ? 'is-active' : ''}`}
           onClick={() => setIncludeData((v) => !v)}
-          title="Include the values of structured fields"
+          title={t('filters.showDataTitle')}
         >
           <Icon name="data_object" size={16} />
-          <span>Show data</span>
+          <span>{t('filters.showData')}</span>
         </button>
       </TableToolbar>
 
@@ -322,15 +325,15 @@ function LogList() {
       ) : error && logs.length === 0 ? (
         <div className="empty-state-card">
           <div className="empty-icon"><Icon name="error" size={64} /></div>
-          <h3>Couldn’t load logs</h3>
+          <h3>{t('empty.loadFailedTitle')}</h3>
           <p>{error}</p>
-          <button type="button" className="empty-action-btn" onClick={reload}>Try again</button>
+          <button type="button" className="empty-action-btn" onClick={reload}>{t('common:actions.tryAgain')}</button>
         </div>
       ) : logs.length === 0 ? (
         <div className="empty-state-card">
           <div className="empty-icon"><Icon name="terminal" size={64} /></div>
-          <h3>No log lines</h3>
-          <p>{hasActiveFilters ? 'No logs match the current filters.' : 'Nothing has been logged yet. New lines will appear here as jobs run.'}</p>
+          <h3>{t('empty.title')}</h3>
+          <p>{hasActiveFilters ? t('empty.filtered') : t('empty.text')}</p>
         </div>
       ) : (
         <div className="log-console">
@@ -342,11 +345,11 @@ function LogList() {
                 <div className={`log-group tone-${tone}`} key={group.occurrenceId}>
                   <button type="button" className="log-group-head" onClick={() => toggleGroup(group.occurrenceId)}>
                     <Icon name={collapsed ? 'chevron_right' : 'expand_more'} size={18} />
-                    <span className="log-group-job">{group.jobName || 'Unknown job'}</span>
+                    <span className="log-group-job">{group.jobName || t('group.unknownJob')}</span>
                     <span className="log-group-occ" title={group.occurrenceId}>#{shortId(group.occurrenceId)}</span>
                     <span className={`log-level tone-${tone}`}>
                       <span className="log-dot" />
-                      {group.lines.length} {group.lines.length === 1 ? 'line' : 'lines'}
+                      {t('group.lines', { count: group.lines.length })}
                     </span>
                     <Spacer />
                     <span className="log-group-time" title={formatDateTime(group.latest)}>{formatRelativeTime(group.latest)}</span>
@@ -362,11 +365,11 @@ function LogList() {
           {hasMore ? (
             <div className="log-more">
               <button type="button" className="log-more-btn" onClick={loadOlder} disabled={loadingOlder}>
-                {loadingOlder ? 'Loading…' : 'Load older logs'}
+                {loadingOlder ? t('common:state.loading') : t('more.loadOlder')}
               </button>
             </div>
           ) : (
-            <div className="log-end">— end of logs —</div>
+            <div className="log-end">{t('more.end')}</div>
           )}
         </div>
       )}

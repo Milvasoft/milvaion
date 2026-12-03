@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
 import './JobDataChoiceFields.css'
 import Select from './Select'
 
@@ -8,6 +9,7 @@ import Select from './Select'
  * editor stays the source of truth, so anything set there shows up here and values outside the list are kept.
  */
 function JobDataChoiceFields({ schema, value, onChange, disabled = false }) {
+  const { t } = useTranslation('components')
   let parsedSchema = schema
 
   if (typeof schema === 'string') {
@@ -72,8 +74,8 @@ function JobDataChoiceFields({ schema, value, onChange, disabled = false }) {
                 onChange={(e) => handleSelect(name, e.target.value)}
                 disabled={disabled || !data}
               >
-                <option value="">(not set)</option>
-                {isCustom && <option value={currentText}>{currentText} (custom)</option>}
+                <option value="">{t('jobDataChoices.notSet')}</option>
+                {isCustom && <option value={currentText}>{t('jobDataChoices.custom', { value: currentText })}</option>}
                 {prop.enum.map(option => (
                   <option key={option} value={option}>{option}</option>
                 ))}
@@ -83,7 +85,7 @@ function JobDataChoiceFields({ schema, value, onChange, disabled = false }) {
           )
         })}
       </div>
-      {!data && <small className="job-data-choices-warning">Fix the job data JSON to use these fields.</small>}
+      {!data && <small className="job-data-choices-warning">{t('jobDataChoices.invalidJson')}</small>}
     </div>
   )
 }

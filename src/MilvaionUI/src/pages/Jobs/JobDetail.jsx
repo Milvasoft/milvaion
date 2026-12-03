@@ -19,11 +19,15 @@ import './JobDetail.css'
 import CronDisplay from '../../components/CronDisplay'
 import OccurrenceTable from '../../components/OccurrenceTable'
 import AuditInfoCard from '../../components/AuditInfoCard'
+import { useTranslation, Trans } from 'react-i18next'
+import { t as translate } from '../../i18n'
+import { formatNumber, formatPercent } from '../../i18n/format'
 import { useWorkerCoverage } from '../../hooks/useWorkerCoverage'
 import { unservedReason } from '../../utils/workerCoverage'
 import { UnservedWorkerBanner } from '../../components/UnservedWorkerBadge'
 
 function JobDetail() {
+const { t } = useTranslation('jobs')
 const { id } = useParams()
 const navigate = useNavigate()
 const [job, setJob] = useState(null)
@@ -104,7 +108,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
       
       setLastRefreshTime(new Date())
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load job details'))
+      setError(getApiErrorMessage(err, translate('jobs:detail.loadFailed')))
       console.error(err)
     } finally {
       if (showLoading) {
@@ -290,9 +294,9 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
   const handleShowVersionHistory = () => {
     if (!job.jobVersions || job.jobVersions.length === 0) {
       showModal({
-        title: 'ℹ️ No Version History',
-        message: 'This job has no previous versions yet.',
-        confirmText: 'OK',
+        title: t('versions.noneTitle'),
+        message: t('versions.noneMessage'),
+        confirmText: t('versions.ok'),
         showCancel: false
       })
       return
@@ -311,7 +315,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
         return {
           version: job.jobVersions.length - index,
           data: null,
-          error: `Parse error: ${err.message}`
+          error: t('versions.parseError', { message: err.message })
         }
       }
     })
@@ -321,10 +325,10 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
         <div className="current-version-info">
           <div className="version-badge-large">
             <Icon name="history" size={20} />
-            Current Version: v{job.version || 1}
+            {t('versions.current', { version: job.version || 1 })}
           </div>
           <p className="version-note">
-            Showing {versionHistory.length} previous {versionHistory.length === 1 ? 'version' : 'versions'}
+            {t('versions.showingPrevious', { count: versionHistory.length })}
           </p>
         </div>
 
@@ -334,10 +338,10 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
               <div className="version-header">
                 <span className="version-number">
                   <Icon name="label" size={16} />
-                  Version {version.version}
+                  {t('versions.item', { version: version.version })}
                 </span>
                 <span className="version-date">
-                  {version.data?.creationDate ? formatDate(version.data.creationDate) : 'Unknown date'}
+                  {version.data?.creationDate ? formatDate(version.data.creationDate) : t('versions.unknownDate')}
                 </span>
               </div>
               <div className="version-content">
@@ -345,7 +349,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
                   <div className="version-error">
                     <Icon name="error" size={20} />
                     <div>
-                      <strong>Failed to parse version data</strong>
+                      <strong>{t('versions.parseFailed')}</strong>
                       <p>{version.error}</p>
                     </div>
                   </div>
@@ -361,8 +365,8 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
 
     showModal({
       message: modalContent,
-      title: `Version History - ${job.displayName || job.name}`,
-      confirmText: 'Close',
+      title: t('versions.title', { name: job.displayName || job.name }),
+      confirmText: t('common:actions.close'),
       showCancel: false,
       className: 'modal-large',
       type: 'custom'
@@ -371,10 +375,10 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
 
   const handleBulkDelete = async (occurrenceIds) => {
     const confirmed = await showConfirm(
-      `Are you sure you want to delete ${occurrenceIds.length} execution${occurrenceIds.length > 1 ? 's' : ''}? This action cannot be undone.`,
-      'Delete Executions',
-      'Delete',
-      'Cancel'
+      t('executions:bulkDelete.confirm', { count: occurrenceIds.length }),
+      t('executions:bulkDelete.title'),
+      t('common:actions.delete'),
+      t('common:actions.cancel')
     )
 
     if (!confirmed) return
@@ -383,15 +387,15 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
       const response = await occurrenceService.delete(occurrenceIds)
 
       if (response?.isSuccess === false) {
-        const message = response.messages?.[0]?.message || 'Failed to delete execution(s).'
+        const message = response.messages?.[0]?.message || t('executions:bulkDelete.failed')
         await showError(message)
         return
       }
 
       await loadOccurrences()
-      await showSuccess(`${occurrenceIds.length} execution${occurrenceIds.length > 1 ? 's' : ''} deleted successfully`)
+      await showSuccess(t('executions:bulkDelete.success', { count: occurrenceIds.length }))
     } catch (err) {
-      await showError('Failed to delete execution(s). Please try again.')
+      await showError(t('executions:bulkDelete.failedRetry'))
       console.error(err)
     }
   }
@@ -409,16 +413,16 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
       await runDelete()
     } catch (err) {
       console.error('Delete flow failed before the request was sent:', err)
-      await showError('Something went wrong before the delete request was sent. The console has the details.')
+      await showError(t('delete.flowFailed'))
     }
   }
 
   const runDelete = async () => {
     const confirmed = await showConfirm(
-      `Are you sure you want to delete "${job.displayName || job.name}"? This action cannot be undone and will remove all associated data.`,
-      'Delete Job',
-      'Delete',
-      'Cancel'
+      t('delete.confirmNamed', { name: job.displayName || job.name }),
+      t('delete.title'),
+      t('common:actions.delete'),
+      t('common:actions.cancel')
     )
 
     if (!confirmed) return
@@ -429,16 +433,16 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
       const response = await jobService.delete(id)
 
       if (response?.isSuccess === false) {
-        const message = response.messages?.[0]?.message || 'Failed to delete job.'
+        const message = response.messages?.[0]?.message || t('delete.failed')
         await showError(message)
         return
       }
 
-      await showSuccess('Job deleted successfully')
+      await showSuccess(t('delete.success'))
       // Navigate back to jobs list after successful deletion
       navigate('/jobs')
     } catch (err) {
-      await showError('Failed to delete job. Please try again.')
+      await showError(t('delete.failedRetry'))
       console.error(err)
     } finally {
       setDeleting(false)
@@ -447,7 +451,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
 
   if (loading) return <SkeletonDetail />
   if (error) return <div className="error">{error}</div>
-  if (!job) return <div className="error">Job not found</div>
+  if (!job) return <div className="error">{t('detail.notFound')}</div>
 
   // Başarı oranının rengi. Hiç çalışmamış bir iş nötr kalıyor: %0 başarı ile
   // "henüz veri yok" aynı şey değil ve kırmızı göstermek yanlış alarm veriyor.
@@ -469,11 +473,11 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
         <Modal
           isOpen={true}
           onClose={handleTriggerCancel}
-          title="🚀 Trigger Job"
+          title={t('trigger.modalTitle')}
           message={
             <div className="trigger-modal-content">
               <p className="trigger-modal-description">
-                You are about to manually trigger <strong>{job.displayName || job.name}</strong>.
+                <Trans t={t} i18nKey="trigger.about" values={{ name: job.displayName || job.name }} components={{ b: <strong /> }} />
               </p>
 
               <div className="trigger-option">
@@ -483,7 +487,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
                     checked={useCustomData}
                     onChange={(e) => setUseCustomData(e.target.checked)}
                   />
-                  <span>Use custom Job Data for this execution</span>
+                  <span>{t('trigger.useCustomData')}</span>
                 </label>
               </div>
 
@@ -495,21 +499,21 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
                     onChange={(e) => setTriggerJobData(e.target.value)}
                     rows={8}
                     placeholder='{"key": "value"}'
-                    hint="Leave empty to use job's existing data. If provided, this data will be used only for this execution."
+                    hint={t('trigger.customDataHint')}
                   />
                 </div>
               )}
 
               {!useCustomData && job.jobData && (
                 <div className="trigger-current-data">
-                  <label>Current Job Data:</label>
+                  <label>{t('trigger.currentData')}</label>
                   <pre>{JSON.stringify(JSON.parse(job.jobData || '{}'), null, 2)}</pre>
                 </div>
               )}
             </div>
           }
-          confirmText={triggering ? 'Triggering...' : 'Trigger Job'}
-          cancelText="Cancel"
+          confirmText={triggering ? t('trigger.triggering') : t('trigger.confirm')}
+          cancelText={t('common:actions.cancel')}
           showCancel={true}
           onConfirm={handleTriggerConfirm}
           onCancel={handleTriggerCancel}
@@ -524,16 +528,16 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
             <Icon name="warning" size={24} />
           </div>
           <div className="warning-content">
-            <h3>Job Auto-Disabled</h3>
+            <h3>{t('autoDisable.bannerTitle')}</h3>
             <p>
-              This job was automatically disabled after {job.autoDisableSettings.consecutiveFailureCount || 0} consecutive failures.
+              {t('autoDisable.bannerText', { count: job.autoDisableSettings.consecutiveFailureCount || 0 })}
               {job.autoDisableSettings.disabledAt && (
-                <> Disabled {formatDate(job.autoDisableSettings.disabledAt)}.</>
+                <> {t('autoDisable.bannerDisabledAt', { date: formatDate(job.autoDisableSettings.disabledAt) })}</>
               )}
             </p>
           </div>
           <Link to={`/jobs/${id}/edit`} className="warning-action">
-            Re-enable
+            {t('autoDisable.reEnable')}
           </Link>
         </div>
       )}
@@ -541,7 +545,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
       {/* Header Section */}
       <div className="dtl-header">
         <div className="dtl-header-left">
-          <Link to="/jobs" className="dtl-back" title="Back to Jobs">
+          <Link to="/jobs" className="dtl-back" title={t('detail.back')}>
             <Icon name="arrow_back" size={24} />
           </Link>
 
@@ -554,7 +558,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
               <span className="dtl-title-text">{job.displayName || job.name}</span>
               <span className={`job-status-badge ${job.isActive ? 'active' : 'inactive'} ${isAutoDisabled ? 'auto-disabled' : ''}`}>
                 <Icon name={job.isActive ? 'check_circle' : isAutoDisabled ? 'power_off' : 'pause_circle'} size={16} />
-                {isAutoDisabled ? 'Auto-Disabled' : job.isActive ? 'Active' : 'Inactive'}
+                {isAutoDisabled ? t('autoDisable.badge') : job.isActive ? t('common:values.active') : t('common:values.inactive')}
               </span>
               {/* Ayrı bir rozet: job hâlâ aktif, sadece çalışacak bir şeyi kalmadı.
                   İkisini tek rozette birleştirmek "kullanıcı kapattı" ile "bitti"yi
@@ -562,10 +566,10 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
               {job.completedAt && (
                 <span
                   className="job-status-badge completed"
-                  title={`One-time job, dispatched ${formatDate(job.completedAt)}. It will not be scheduled again.`}
+                  title={t('badges.completedAtTitle', { date: formatDate(job.completedAt) })}
                 >
                   <Icon name="task_alt" size={16} />
-                  Completed
+                  {t('badges.completed')}
                 </span>
               )}
             </h1>
@@ -589,11 +593,11 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
 
               {job.externalJobInfo && (
                 <div className="external-job-info">
-                  <span className="external-badge-large" title="This job is managed by an external scheduler (Quartz, Hangfire, etc.)">
+                  <span className="external-badge-large" title={t('badges.externalManagedTitle')}>
                     <Icon name="cloud_sync" size={16} />
-                    External Job
+                    {t('badges.externalJob')}
                   </span>
-                  <span className="external-id">ID: {job.externalJobInfo.externalJobId}</span>
+                  <span className="external-id">{t('detail.externalId', { id: job.externalJobInfo.externalJobId })}</span>
                 </div>
               )}
             </div>
@@ -602,25 +606,25 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
 
         <div className="dtl-actions">
           <Link to={`/jobs/${id}/edit`} className="dtl-btn dtl-btn--secondary">
-            <Icon name="edit" size={18} /> Edit Job
+            <Icon name="edit" size={18} /> {t('detail.edit')}
           </Link>
           <button
             onClick={handleTrigger}
             className="dtl-btn dtl-btn--primary"
             disabled={!job.isActive || triggering || job.externalJobInfo}
-            title={job.externalJobInfo ? "External jobs cannot be triggered from Milvaion" : "Trigger job now"}
+            title={job.externalJobInfo ? t('actions.externalNoTrigger') : t('actions.triggerJobNow')}
           >
-            <Icon name="play_arrow" size={18} /> {triggering ? 'Triggering...' : 'Trigger Now'}
+            <Icon name="play_arrow" size={18} /> {triggering ? t('trigger.triggering') : t('actions.triggerNowButton')}
           </button>
           <button
             onClick={handleDeleteJob}
             className="dtl-btn dtl-btn--danger"
             disabled={!!job.externalJobInfo || deleting}
-            title={job.externalJobInfo ? "External jobs cannot be deleted from Milvaion" : "Delete job"}
+            title={job.externalJobInfo ? t('actions.externalNoDelete') : t('actions.deleteJob')}
           >
             {deleting
-              ? <><Icon name="progress_activity" size={18} className="dtl-spin" /> Deleting…</>
-              : <><Icon name="delete" size={18} /> Delete</>}
+              ? <><Icon name="progress_activity" size={18} className="dtl-spin" /> {t('common:state.deleting')}</>
+              : <><Icon name="delete" size={18} /> {t('common:actions.delete')}</>}
           </button>
           <AuditInfoCard auditInfo={job.auditInfo} />
         </div>
@@ -632,45 +636,45 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
 
       <div className="jd-summary">
         <div className={`jd-summary-metric jd-summary-metric--${healthTone}`}>
-          <label>Success rate</label>
+          <label>{t('summary.successRate')}</label>
           <span className="jd-summary-value">
-            {job.successRate != null ? `${job.successRate}%` : '—'}
+            {job.successRate != null ? formatPercent(job.successRate / 100) : '—'}
           </span>
           <span className="jd-summary-note">
             {job.totalExecutions > 0
-              ? `over ${job.totalExecutions} ${job.totalExecutions === 1 ? 'run' : 'runs'}`
-              : 'no runs yet'}
+              ? t('summary.overRuns', { count: job.totalExecutions })
+              : t('summary.noRuns')}
           </span>
         </div>
 
         <div className="jd-summary-metric">
-          <label>Average duration</label>
+          <label>{t('summary.averageDuration')}</label>
           <span className="jd-summary-value">
             {job.avarageDuration != null
               ? job.avarageDuration >= 1000
-                ? `${(job.avarageDuration / 1000).toFixed(1)}s`
-                : `${Math.round(job.avarageDuration)}ms`
+                ? t('common:time.units.sDecimal', { value: formatNumber(job.avarageDuration / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })
+                : t('common:time.units.ms', { count: Math.round(job.avarageDuration) })
               : '—'}
           </span>
-          <span className="jd-summary-note">per execution</span>
+          <span className="jd-summary-note">{t('summary.perExecution')}</span>
         </div>
 
         <div className="jd-summary-metric">
-          <label>{job.cronExpression ? 'Next run' : 'Scheduled for'}</label>
+          <label>{job.cronExpression ? t('summary.nextRun') : t('summary.scheduledFor')}</label>
           <span className="jd-summary-value jd-summary-value--time">
             {job.executeAt ? formatDate(job.executeAt) : '—'}
           </span>
           <span className="jd-summary-note">
             {job.isActive
-              ? (job.cronExpression ? 'recurring' : 'one-time')
-              : 'job is paused'}
+              ? (job.cronExpression ? t('summary.recurring') : t('summary.oneTime'))
+              : t('summary.paused')}
           </span>
         </div>
 
         <div className="jd-summary-metric">
-          <label>Worker</label>
+          <label>{t('filters.worker')}</label>
           <span className="jd-summary-value jd-summary-value--time">{job.workerId || '—'}</span>
-          <span className="jd-summary-note">{job.jobType || 'no job type'}</span>
+          <span className="jd-summary-note">{job.jobType || t('summary.noJobType')}</span>
         </div>
       </div>
 
@@ -681,16 +685,16 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
           className="info-card config-card"
           storageKey="milvaion.jobDetail.configOpen"
           icon="settings"
-          title="Configuration"
+          title={t('detail.configuration')}
         >
           <div className="card-body">
             <div className="info-row">
-              <span className="info-label">Job Type</span>
+              <span className="info-label">{t('fields.jobType')}</span>
               <span className="info-value code">{job.jobType}</span>
             </div>
 
             <div className="info-row">
-              <span className="info-label">Version</span>
+              <span className="info-label">{t('fields.version')}</span>
               <span className="info-value">
                 <span className="version-badge">
                   <Icon name="history" size={14} />
@@ -700,10 +704,10 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
                   <button
                     onClick={handleShowVersionHistory}
                     className="version-history-btn"
-                    title="View version history"
+                    title={t('versions.view')}
                   >
                     <Icon name="visibility" size={14} />
-                    {job.jobVersions.length} {job.jobVersions.length === 1 ? 'version' : 'versions'}
+                    {t('versions.count', { count: job.jobVersions.length })}
                   </button>
                 )}
               </span>
@@ -711,23 +715,23 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
 
             {job.workerId && (
               <div className="info-row">
-                <span className="info-label">Worker</span>
+                <span className="info-label">{t('filters.worker')}</span>
                 <span className="info-value worker-badge">{job.workerId}</span>
               </div>
             )}
 
             <div className="info-row">
-              <span className="info-label">Schedule Type</span>
+              <span className="info-label">{t('fields.scheduleType')}</span>
               <span className="info-value">
                 {job.cronExpression ? (
                   <span className="schedule-type-badge recurring">
                     <Icon name="repeat" size={16} />
-                    Recurring
+                    {t('filters.recurring')}
                   </span>
                 ) : (
                   <span className="schedule-type-badge one-time">
                     <Icon name="event" size={16} />
-                    One-Time
+                    {t('filters.oneTime')}
                   </span>
                 )}
               </span>
@@ -735,7 +739,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
 
             {job.cronExpression && (
               <div className="info-row">
-                <span className="info-label">Schedule</span>
+                <span className="info-label">{t('filters.schedule')}</span>
                 <div className="info-value">
                   <CronDisplay expression={job.cronExpression} showTooltip={true} />
                 </div>
@@ -744,7 +748,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
 
             {job.cronExpression && (
               <div className="info-row">
-                <span className="info-label">Time Zone</span>
+                <span className="info-label">{t('fields.timeZone')}</span>
                 <span className="info-value">
                   <Icon name="public" size={16} />
                   {job.timeZoneId || 'UTC'}
@@ -755,7 +759,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
 
             {job.executeAt && (
               <div className="info-row">
-                <span className="info-label">{job.cronExpression ? 'Next Execution' : 'Execute At'}</span>
+                <span className="info-label">{job.cronExpression ? t('fields.nextExecution') : t('fields.executeAt')}</span>
                 <span className="info-value">
                   {formatDate(job.executeAt)}
                   {job.cronExpression && job.timeZoneId && job.timeZoneId !== 'UTC' && (
@@ -766,50 +770,50 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
             )}
 
             <div className="info-row">
-              <span className="info-label">Priority</span>
-              <span className="info-value">{job.priority ?? 0}{(job.priority ?? 0) === 0 ? ' (default)' : ''}</span>
+              <span className="info-label">{t('fields.priority')}</span>
+              <span className="info-value">{job.priority ?? 0}{(job.priority ?? 0) === 0 ? ` ${t('detail.priorityDefault')}` : ''}</span>
             </div>
 
             {job.cronExpression && (
               <div className="info-row">
-                <span className="info-label">Missed Runs</span>
+                <span className="info-label">{t('fields.missedRuns')}</span>
                 <span className="info-value">
                   {missedRunPolicyLabel(job.missedRunPolicy)}
-                  {(job.missedRunPolicy === 2 || job.missedRunPolicy === 'RunAll') && ` (up to ${job.maxCatchUpRuns})`}
+                  {(job.missedRunPolicy === 2 || job.missedRunPolicy === 'RunAll') && ` ${t('detail.upTo', { max: job.maxCatchUpRuns })}`}
                 </span>
               </div>
             )}
 
             <div className="info-row">
-              <span className="info-label">Exclusion Calendars</span>
+              <span className="info-label">{t('fields.exclusionCalendars')}</span>
               <span className="info-value">
                 {job.exclusionCalendars?.length
                   ? job.exclusionCalendars.map((c, i) => (
                     <span key={c.id}>{i > 0 && ', '}<Link to="/calendars">{c.name}</Link></span>
                   ))
-                  : 'None'}
+                  : t('common:state.none')}
               </span>
             </div>
 
             <div className="info-row">
-              <span className="info-label">Concurrent Policy</span>
+              <span className="info-label">{t('list.concurrentPolicy')}</span>
               <span className="info-value">
                 {job.concurrentExecutionPolicy === 0 && (
                   <>
                     <Icon name="block" size={16} />
-                    Skip
+                    {t('policy.skip')}
                   </>
                 )}
                 {job.concurrentExecutionPolicy === 1 && (
                   <>
                     <Icon name="schedule" size={16} />
-                    Queue
+                    {t('policy.queue')}
                   </>
                 )}
                 {job.concurrentExecutionPolicy === 2 && (
                   <>
                     <Icon name="check" size={16} />
-                    Allow
+                    {t('policy.allow')}
                   </>
                 )}
               </span>
@@ -817,22 +821,22 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
 
             {job.description && (
               <div className="info-row full-width">
-                <span className="info-label">Description</span>
+                <span className="info-label">{t('common:fields.description')}</span>
                 <p className="info-value description">{job.description}</p>
               </div>
             )}
 
             {job.zombieTimeoutMinutes && (
               <div className="info-row">
-                <span className="info-label">Zombie Timeout</span>
-                <span className="info-value">{job.zombieTimeoutMinutes} minutes</span>
+                <span className="info-label">{t('fields.zombieTimeout')}</span>
+                <span className="info-value">{t('common:time.minutes', { count: job.zombieTimeoutMinutes })}</span>
               </div>
             )}
 
             {job.executionTimeoutSeconds && (
               <div className="info-row">
-                <span className="info-label">Execution Timeout</span>
-                <span className="info-value">{job.executionTimeoutSeconds} seconds</span>
+                <span className="info-label">{t('fields.executionTimeout')}</span>
+                <span className="info-value">{t('common:time.seconds', { count: job.executionTimeoutSeconds })}</span>
               </div>
             )}
 
@@ -850,35 +854,35 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
             className="info-card auto-disable-card"
             storageKey="milvaion.jobDetail.autoDisableOpen"
             icon="power_off"
-            title="Auto-Disable (Circuit Breaker)"
+            title={t('autoDisable.sectionTitle')}
           >
             <div className="card-body">
               <div className="info-row">
-                <span className="info-label">Status</span>
+                <span className="info-label">{t('common:fields.status')}</span>
                 <span className={`info-value badge ${job.autoDisableSettings.enabled !== false ? 'enabled' : 'disabled'}`}>
                   <Icon name={job.autoDisableSettings.enabled !== false ? 'check_circle' : 'cancel'} size={16} />
-                  {job.autoDisableSettings.enabled !== false ? 'Enabled' : 'Disabled'}
+                  {job.autoDisableSettings.enabled !== false ? t('common:values.enabled') : t('common:values.disabled')}
                 </span>
               </div>
 
               {job.autoDisableSettings.enabled !== false && (
                 <>
                   <div className="info-row">
-                    <span className="info-label">Failure Threshold</span>
+                    <span className="info-label">{t('autoDisable.threshold')}</span>
                     <span className="info-value">
-                      {job.autoDisableSettings.threshold || 'Default (5)'}
+                      {job.autoDisableSettings.threshold || t('autoDisable.thresholdDefault')}
                     </span>
                   </div>
 
                   <div className="info-row">
-                    <span className="info-label">Failure Window</span>
+                    <span className="info-label">{t('autoDisable.window')}</span>
                     <span className="info-value">
-                      {job.autoDisableSettings.failureWindowMinutes ? `${job.autoDisableSettings.failureWindowMinutes} min` : 'Default (60 min)'}
+                      {job.autoDisableSettings.failureWindowMinutes ? t('autoDisable.windowMinutes', { count: job.autoDisableSettings.failureWindowMinutes }) : t('autoDisable.windowDefault')}
                     </span>
                   </div>
 
                   <div className="info-row">
-                    <span className="info-label">Current Failure Count</span>
+                    <span className="info-label">{t('autoDisable.currentCount')}</span>
                     <span className={`info-value ${job.autoDisableSettings.consecutiveFailureCount > 0 ? 'warning' : ''}`}>
                       {job.autoDisableSettings.consecutiveFailureCount || 0}
                     </span>
@@ -886,7 +890,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
 
                   {job.autoDisableSettings.lastFailureTime && (
                     <div className="info-row">
-                      <span className="info-label">Last Failure</span>
+                      <span className="info-label">{t('autoDisable.lastFailure')}</span>
                       <span className="info-value">
                         {formatDate(job.autoDisableSettings.lastFailureTime)}
                       </span>
@@ -895,7 +899,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
 
                   {job.autoDisableSettings.disabledAt && (
                     <div className="info-row">
-                      <span className="info-label">Auto-Disabled At</span>
+                      <span className="info-label">{t('autoDisable.disabledAt')}</span>
                       <span className="info-value danger">
                         {formatDate(job.autoDisableSettings.disabledAt)}
                       </span>
@@ -914,11 +918,11 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
         className="occurrences-card"
         storageKey="milvaion.jobDetail.historyOpen"
         icon="history"
-        title="Execution History"
+        title={t('detail.history')}
         actions={
           <div className={`signalr-indicator ${signalRConnected ? 'connected' : 'disconnected'}`}>
             <span className="indicator-dot"></span>
-            <span>{signalRConnected ? 'Live' : 'Reconnecting...'}</span>
+            <span>{signalRConnected ? t('detail.live') : t('detail.reconnecting')}</span>
           </div>
         }
       >

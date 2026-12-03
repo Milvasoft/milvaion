@@ -1,0 +1,229 @@
+{
+  "providers": {
+    "local": "ローカル",
+    "oidc": "SSO (OIDC)",
+    "ldap": "LDAP / Active Directory"
+  },
+  "users": {
+    "title": "ユーザー",
+    "create": "ユーザーを作成",
+    "loadFailed": "ユーザーを読み込めませんでした",
+    "loadDetailFailed": "ユーザーの詳細を読み込めませんでした",
+    "searchPlaceholder": "ユーザー名で検索…",
+    "noNameSet": "名前未設定",
+    "noun_other": "人のユーザー",
+    "columns": {
+      "user": "ユーザー"
+    },
+    "empty": {
+      "title": "ユーザーが見つかりません",
+      "noMatch": "検索に一致するユーザーはありません。",
+      "getStarted": "最初のユーザーを作成して始めましょう。",
+      "createFirst": "最初のユーザーを作成"
+    },
+    "delete": {
+      "title": "ユーザーを削除",
+      "confirm": "このユーザーを削除してもよろしいですか？この操作は元に戻せません。",
+      "failed": "ユーザーを削除できませんでした。",
+      "failedRetry": "ユーザーを削除できませんでした。もう一度お試しください。",
+      "success": "ユーザーを削除しました"
+    },
+    "form": {
+      "createTitle": "ユーザーを作成",
+      "editTitle": "ユーザーを編集",
+      "update": "ユーザーを更新",
+      "created": "ユーザーを作成しました",
+      "updated": "ユーザーを更新しました",
+      "externalNotice": "このユーザーは {{provider}} で管理されています。ID、パスワード、ロールはそちらで設定され、ここで編集できるのは通知設定とロックのみです。",
+      "locked": "ロック中：解除されるまでログインできません",
+      "userName": "ユーザー名",
+      "userNamePlaceholder": "例: johndoe",
+      "emailPlaceholder": "例: john@example.com",
+      "name": "名",
+      "namePlaceholder": "名",
+      "surname": "姓",
+      "surnamePlaceholder": "姓",
+      "newPassword": "新しいパスワード",
+      "keepPassword": "変更しない場合は空欄のまま",
+      "passwordPlaceholder": "パスワードを入力",
+      "confirmPassword": "パスワードの確認",
+      "confirmNewPassword": "新しいパスワードの確認",
+      "confirmPasswordPlaceholder": "パスワードを再入力",
+      "roles": "ロール",
+      "selectedCount_other": "（{{count}} 件選択）",
+      "loadingRoles": "ロールを読み込み中...",
+      "noRoles": "利用できるロールはありません",
+      "notifications": "通知",
+      "notificationsHint": "このユーザーが受け取るアラートの種類です。「すべて」を選ぶと全種類が対象になります。",
+      "errors": {
+        "userNameRequired": "ユーザー名は必須です",
+        "passwordRequired": "パスワードは必須です",
+        "passwordMismatch": "パスワードが一致しません",
+        "updateFailed": "ユーザーを更新できませんでした。",
+        "createFailed": "ユーザーを作成できませんでした。"
+      }
+    }
+  },
+  "roles": {
+    "title": "ロール",
+    "create": "ロールを作成",
+    "loadFailed": "ロールを読み込めませんでした",
+    "loadDetailFailed": "ロールの詳細を読み込めませんでした",
+    "searchPlaceholder": "ロール名で検索…",
+    "noun_other": "件のロール",
+    "columns": {
+      "role": "ロール",
+      "scope": "スコープ"
+    },
+    "scopes": {
+      "instance": "インスタンス",
+      "project": "プロジェクト"
+    },
+    "empty": {
+      "title": "ロールが見つかりません",
+      "noMatch": "検索に一致するロールはありません。",
+      "getStarted": "最初のロールを作成して始めましょう。",
+      "createFirst": "最初のロールを作成"
+    },
+    "delete": {
+      "title": "ロールを削除",
+      "confirm": "このロールを削除してもよろしいですか？この操作は元に戻せません。",
+      "failed": "ロールを削除できませんでした。",
+      "failedRetry": "ロールを削除できませんでした。もう一度お試しください。",
+      "success": "ロールを削除しました"
+    },
+    "form": {
+      "createTitle": "ロールを作成",
+      "editTitle": "ロールを編集",
+      "update": "ロールを更新",
+      "created": "ロールを作成しました",
+      "updated": "ロールを更新しました",
+      "externalNotice": "このロールは {{provider}} で管理されています。名前はプロバイダー側のグループと同じで、ここで編集できるのは権限のみです。",
+      "name": "ロール名",
+      "namePlaceholder": "例: Editor、Viewer",
+      "scopeInstance": "インスタンス：ユーザーに直接付与",
+      "scopeProject": "プロジェクト：プロジェクトのメンバーに付与",
+      "scopeProjectHint": "プロジェクト権限のみを持ち、メンバーに付与されたプロジェクトで有効になります。",
+      "scopeInstanceHint": "「ユーザー」でユーザーに付与します。プロジェクト権限は Default プロジェクトで有効になります。",
+      "scopeLocked": "スコープは変更できません。",
+      "permissions": "権限",
+      "loadingPermissions": "権限を読み込み中...",
+      "searchPermissions": "権限を検索...",
+      "noPermissions": "権限が見つかりません",
+      "errors": {
+        "nameRequired": "ロール名は必須です",
+        "updateFailed": "ロールを更新できませんでした。",
+        "createFailed": "ロールを作成できませんでした。"
+      }
+    }
+  },
+  "apiKeys": {
+    "title": "API キー",
+    "create": "API キーを作成",
+    "loadFailed": "API キーを読み込めませんでした",
+    "loadDetailFailed": "API キーの詳細を読み込めませんでした",
+    "searchPlaceholder": "API キー名で検索…",
+    "neverUsed": "未使用",
+    "noun_other": "件の API キー",
+    "columns": {
+      "key": "キー",
+      "expires": "有効期限",
+      "lastUsed": "最終使用"
+    },
+    "status": {
+      "revoked": "失効済み",
+      "expired": "期限切れ"
+    },
+    "expiry": {
+      "days_other": "{{count}} 日",
+      "oneYear": "1 年",
+      "never": "無期限"
+    },
+    "empty": {
+      "title": "API キーが見つかりません",
+      "noMatch": "検索に一致する API キーはありません。",
+      "getStarted": "API キーを使うと、CI パイプライン、スクリプト、MCP クライアントが対話的なログインなしで Milvaion を呼び出せます。",
+      "createFirst": "最初の API キーを作成"
+    },
+    "revoke": {
+      "action": "失効",
+      "title": "API キーを失効",
+      "confirm": "「{{name}}」は直ちに使えなくなり、これを使っているものはすべて失敗し始めます。記録は監査証跡として残ります。",
+      "failed": "API キーを失効できませんでした。",
+      "failedRetry": "API キーを失効できませんでした。もう一度お試しください。",
+      "success": "API キーを失効しました"
+    },
+    "delete": {
+      "title": "API キーを削除",
+      "confirm": "削除するとキーとその監査証跡が消えます。後でこのキーについて説明が必要になる可能性がある場合は、代わりに失効してください。",
+      "failed": "API キーを削除できませんでした。",
+      "failedRetry": "API キーを削除できませんでした。もう一度お試しください。",
+      "success": "API キーを削除しました"
+    },
+    "form": {
+      "createTitle": "API キーを作成",
+      "editTitle": "API キーを編集",
+      "update": "API キーを更新",
+      "updated": "API キーを更新しました",
+      "project": "プロジェクト",
+      "projectHint": "キーはこのプロジェクトでのみ、下の権限で動作します。これらの権限をそのプロジェクトで保有している必要があります。ワーカーゲートウェイ経由で接続するワーカーは、このプロジェクトのジョブを受け取ります。後から別のプロジェクトへ移動することはできません。",
+      "projectFixed": "{{project}}：キーは作成されたプロジェクトから移動できません。",
+      "namePlaceholder": "例: CI パイプライン、Claude Code - Bugra",
+      "descriptionPlaceholder": "このキーの用途は？",
+      "expiryHint": "有効期限は作成時に固定されます。変更するには新しいキーを作成し、このキーを失効してください。",
+      "permissionsHint": "このキーに必要な権限だけを付与してください。読み取り専用の連携なら、List と Detail の権限だけを選びます。",
+      "errors": {
+        "nameRequired": "API キー名は必須です",
+        "updateFailed": "API キーを更新できませんでした。",
+        "createFailed": "API キーを作成できませんでした。"
+      }
+    },
+    "reveal": {
+      "title": "今すぐ API キーをコピーしてください",
+      "warning": "キーが表示されるのはこの一度だけです。どこにも保存されないため、紛失した場合は新しいキーを作成する必要があります。",
+      "nameInProject": "{{name}} · プロジェクト {{project}}",
+      "howTo": "使い方",
+      "howToHint": "キーを X-ApiKey リクエストヘッダーで送信します。",
+      "done": "コピーしました"
+    }
+  },
+  "activity": {
+    "title": "アクティビティログ",
+    "loadFailed": "アクティビティログを読み込めませんでした",
+    "noun_other": "件のアクティビティ",
+    "unknown": "アクティビティ {{code}}",
+    "columns": {
+      "activity": "アクティビティ",
+      "when": "日時"
+    },
+    "empty": {
+      "title": "アクティビティログはありません",
+      "noMatch": "検索に一致するログはありません。",
+      "none": "ユーザーのアクティビティはまだ記録されていません。"
+    },
+    "types": {
+      "createUser": "ユーザー作成",
+      "updateUser": "ユーザー更新",
+      "deleteUser": "ユーザー削除",
+      "createRole": "ロール作成",
+      "updateRole": "ロール更新",
+      "deleteRole": "ロール削除",
+      "createNamespace": "名前空間作成",
+      "updateNamespace": "名前空間更新",
+      "deleteNamespace": "名前空間削除",
+      "createResourceGroup": "リソースグループ作成",
+      "updateResourceGroup": "リソースグループ更新",
+      "deleteResourceGroup": "リソースグループ削除",
+      "createContent": "コンテンツ作成",
+      "updateContent": "コンテンツ更新",
+      "deleteContent": "コンテンツ削除",
+      "updateLanguages": "言語更新",
+      "createScheduledJob": "スケジュールジョブ作成",
+      "updateScheduledJob": "スケジュールジョブ更新",
+      "deleteScheduledJob": "スケジュールジョブ削除",
+      "updateFailedOccurrence": "失敗した実行の更新",
+      "deleteFailedOccurrence": "失敗した実行の削除",
+      "deleteJobOccurrence": "ジョブ実行の削除"
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { NavLink, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
 import Select from '../../components/Select'
 import { SkeletonCard } from '../../components/Skeleton'
@@ -36,6 +37,8 @@ const SECTION_PAGES = {
 function SettingsHub() {
   const { section: sectionId } = useParams()
   const navigate = useNavigate()
+  // Re-renders on a language change; the section labels below translate when they are read.
+  const { t } = useTranslation('settings')
   const groups = useMemo(() => visibleSettingsGroups(userCan), [])
   const allowed = useMemo(() => groups.flatMap(group => group.sections), [groups])
 
@@ -62,12 +65,12 @@ function SettingsHub() {
       <div className="page-header settings-hub-header">
         <div className="page-title">
           <Icon name="settings" size={24} />
-          <h1>Settings</h1>
+          <h1>{t('hub.title')}</h1>
         </div>
       </div>
 
       <div className="settings-hub-layout">
-        <nav className="settings-hub-nav" aria-label="Settings sections">
+        <nav className="settings-hub-nav" aria-label={t('hub.sectionsNav')}>
           {groups.map(group => (
             <div key={group.id} className="settings-hub-group">
               <div className="settings-hub-group-label">{group.label}</div>
@@ -86,7 +89,7 @@ function SettingsHub() {
         </nav>
 
         <div className="settings-hub-picker">
-          <Select className="form-input" value={requested.id} onChange={(e) => navigate(settingsPath(e.target.value))} aria-label="Settings section">
+          <Select className="form-input" value={requested.id} onChange={(e) => navigate(settingsPath(e.target.value))} aria-label={t('hub.sectionPicker')}>
             {allowed.map(section => <option key={section.id} value={section.id}>{section.label}</option>)}
           </Select>
         </div>

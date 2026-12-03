@@ -1,31 +1,31 @@
 import { useState, useEffect } from 'react'
 import PropTypes from 'prop-types'
-import cronstrue from 'cronstrue'
+import { useTranslation } from 'react-i18next'
+import { describeCron } from '../i18n/format'
 import Icon from './Icon'
 import CronBuilderModal from './CronBuilderModal'
 
 export default function CronExpressionInput({ value, onChange, required = false, disabled = false }) {
+  const { t } = useTranslation('components')
   const [cronInput, setCronInput] = useState(value || '')
-  const [humanReadable, setHumanReadable] = useState('')
-  const [error, setError] = useState('')
   const [builderOpen, setBuilderOpen] = useState(false)
 
   // Sync local state with prop value
   useEffect(() => {
     setCronInput(value || '')
-    if (value) {
-      try {
-        setHumanReadable(cronstrue.toString(value))
-        setError('')
-      } catch (err) {
-        setHumanReadable('')
-        setError('Invalid cron expression')
-      }
-    } else {
-      setHumanReadable('')
-      setError('')
-    }
   }, [value])
+
+  // Described at render time, so the text follows a change of language.
+  let humanReadable = ''
+  let error = ''
+
+  if (cronInput) {
+    try {
+      humanReadable = describeCron(cronInput)
+    } catch {
+      error = t('cron.invalid')
+    }
+  }
 
   /**
    * Single path for every way the expression can change - typing, a preset, the builder.
@@ -44,34 +44,21 @@ export default function CronExpressionInput({ value, onChange, required = false,
       }
     }
     onChange(syntheticEvent)
-
-    if (newValue) {
-      try {
-        setHumanReadable(cronstrue.toString(newValue))
-        setError('')
-      } catch (err) {
-        setHumanReadable('')
-        setError('Invalid cron expression')
-      }
-    } else {
-      setHumanReadable('')
-      setError('')
-    }
   }
 
   const handleChange = (e) => commit(e.target.value)
 
   // Preset cron templates (6-part format: second minute hour day month dayOfWeek)
   const presets = [
-    { label: 'Every minute', value: '0 * * * * *' },
-    { label: 'Every 5 minutes', value: '0 */5 * * * *' },
-    { label: 'Every 10 minutes', value: '0 */10 * * * *' },
-    { label: 'Every hour', value: '0 0 * * * *' },
-    { label: 'Every day at midnight', value: '0 0 0 * * *' },
-    { label: 'Every day at 9 AM', value: '0 0 9 * * *' },
-    { label: 'Every day at 6 PM', value: '0 0 18 * * *' },
-    { label: 'Every Monday at 9 AM', value: '0 0 9 * * 1' },
-    { label: 'Every 1st of month', value: '0 0 0 1 * *' },
+    { label: t('cron.presets.everyMinute'), value: '0 * * * * *' },
+    { label: t('cron.presets.every5Minutes'), value: '0 */5 * * * *' },
+    { label: t('cron.presets.every10Minutes'), value: '0 */10 * * * *' },
+    { label: t('cron.presets.everyHour'), value: '0 0 * * * *' },
+    { label: t('cron.presets.midnight'), value: '0 0 0 * * *' },
+    { label: t('cron.presets.daily9am'), value: '0 0 9 * * *' },
+    { label: t('cron.presets.daily6pm'), value: '0 0 18 * * *' },
+    { label: t('cron.presets.monday9am'), value: '0 0 9 * * 1' },
+    { label: t('cron.presets.firstOfMonth'), value: '0 0 0 1 * *' },
   ]
 
   const handlePresetClick = (presetValue) => commit(presetValue)
@@ -85,7 +72,7 @@ export default function CronExpressionInput({ value, onChange, required = false,
             name="cronExpression"
             value={cronInput}
             onChange={handleChange}
-            placeholder="e.g., 0 0 9 * * * (every day at 9 AM)"
+            placeholder={t('cron.placeholder')}
             required={required}
             disabled={disabled}
             className={error ? 'cron-input error' : 'cron-input'}
@@ -96,10 +83,10 @@ export default function CronExpressionInput({ value, onChange, required = false,
             className="btn-cron-builder"
             onClick={() => setBuilderOpen(true)}
             disabled={disabled}
-            title="Generate the expression with a visual editor"
+            title={t('cron.generateTitle')}
           >
             <Icon name="edit_calendar" size={16} />
-            <span>Generate</span>
+            <span>{t('cron.generate')}</span>
           </button>
         </div>
 
@@ -119,11 +106,11 @@ export default function CronExpressionInput({ value, onChange, required = false,
       </div>
 
       <small className="cron-hint">
-        Format: second minute hour day month dayOfWeek
+        {t('cron.format')}
       </small>
 
       <div className="cron-presets">
-        <label className="presets-label">Quick presets:</label>
+        <label className="presets-label">{t('cron.presetsLabel')}</label>
         <div className="preset-buttons">
           {presets.map((preset) => (
             <button

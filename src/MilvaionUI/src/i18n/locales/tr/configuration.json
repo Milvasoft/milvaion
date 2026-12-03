@@ -1,0 +1,191 @@
+{
+  "loadFailed": "Yapılandırma yüklenemedi",
+  "sectionsNav": "Bölümler",
+  "identity": {
+    "apiHost": "API sunucusu",
+    "apiHostHint": "API'yi çalıştıran makine veya container. Container dağıtımında bu, container kimliğidir.",
+    "cpuDetail": "Süreç CPU kullanımı",
+    "memory": "Bellek",
+    "memoryDetail": "{{used}} MB / {{total}} MB kullanılıyor · süreç {{process}} MB",
+    "disk": "Disk",
+    "diskDetail": "{{total}} GB içinde {{free}} GB boş"
+  },
+  "switches": {
+    "allOn": "Bu sayfadaki tüm servisler ve entegrasyonlar açık.",
+    "offCount_one": "{{count}} kapalı:",
+    "offCount_other": "{{count}} kapalı:",
+    "separator": ", ",
+    "jobDispatcher": "İş dağıtıcı",
+    "startupRecovery": "Başlangıç kurtarma",
+    "jobAutoDisable": "İş otomatik devre dışı bırakma",
+    "workerAutoDiscovery": "Worker otomatik keşfi",
+    "zombieDetector": "Zombi dedektörü",
+    "logCollector": "Log toplayıcı",
+    "statusTracker": "Durum izleyici",
+    "failedOccurrenceHandler": "Başarısız çalıştırma işleyici",
+    "externalJobTracker": "Harici iş izleyici",
+    "workflowEngine": "İş akışı motoru",
+    "seq": "Seq",
+    "openTelemetry": "OpenTelemetry"
+  },
+  "search": {
+    "placeholder": "Tüm ayarlarda ara — örn. “batch”, “timeout”, “queue”…",
+    "label": "Ayarlarda ara",
+    "clear": "Aramayı temizle",
+    "hits_one": "{{count}} ayar",
+    "hits_other": "{{count}} ayar",
+    "noHits": "“{{query}}” ile eşleşen bir şey yok."
+  },
+  "uptime": {
+    "daysHours": "{{days}} {{hours}}",
+    "hoursMinutes": "{{hours}} {{minutes}}"
+  },
+  "units": {
+    "s": "{{value}} sn",
+    "ms": "{{value}} ms",
+    "min": "{{value}} dk",
+    "failures": "{{value}} hata",
+    "lines": "{{value}} satır",
+    "messages": "{{value}} mesaj"
+  },
+  "values": {
+    "on": "Açık",
+    "off": "Kapalı",
+    "yes": "Evet",
+    "no": "Hayır",
+    "alertTypesEnabled": "{{total}} içinde {{enabled}} etkin",
+    "enabledTarget": "Etkin · {{target}}",
+    "none": "(yok)",
+    "brokerDefault": "Broker varsayılanı"
+  },
+  "sections": {
+    "dispatch": {
+      "title": "Dağıtım",
+      "note": "Dağıtıcının vadesi gelen işleri ne sıklıkla aradığı ve bir seferde ne kadar aldığı."
+    },
+    "autoDisable": {
+      "title": "Otomatik devre dışı",
+      "noteReEnable": "{{window}} dakika içinde art arda {{failures}} kez başarısız olan bir iş otomatik olarak kapatılır ve {{cooldown}} dakika sonra yeniden açılır.",
+      "noteStaysOff": "{{window}} dakika içinde art arda {{failures}} kez başarısız olan bir iş otomatik olarak kapatılır ve biri İşler sayfasından yeniden etkinleştirene kadar kapalı kalır."
+    },
+    "services": {
+      "title": "Arka plan servisleri",
+      "note": "API sürecinin içinde çalışan servisler. Hiç dağıtılmayan bir iş veya geç gelen loglar genellikle bunlardan birinin kapalı olmasından ya da yavaş yoklama yapmasından kaynaklanır."
+    },
+    "alerting": {
+      "title": "Uyarılar",
+      "note": "Yalnızca kanal durumu. Webhook URL'leri ve SMTP kimlik bilgileri bilerek burada gösterilmez."
+    },
+    "observability": {
+      "title": "Gözlemlenebilirlik"
+    },
+    "database": {
+      "title": "Veritabanı"
+    },
+    "redis": {
+      "note": "Redis canlı zamanlamayı tutar. Aynı örneği paylaşan dağıtımları birbirinden ayıran şey anahtar önekidir."
+    },
+    "runtime": {
+      "title": "Çalışma ortamı"
+    }
+  },
+  "groups": {
+    "workerAutoDiscovery": "Worker otomatik keşfi",
+    "zombieOccurrenceDetector": "Zombi çalıştırma dedektörü",
+    "logCollector": "Log toplayıcı",
+    "statusTracker": "Durum izleyici",
+    "failedOccurrenceHandler": "Başarısız çalıştırma işleyici",
+    "externalJobTracker": "Harici iş izleyici",
+    "workflowEngine": "İş akışı motoru",
+    "seq": "Seq",
+    "opentelemetry": "OpenTelemetry",
+    "connection": "Bağlantı",
+    "topology": "Topoloji",
+    "depthThresholds": "Derinlik eşikleri",
+    "queues": "Kuyruklar",
+    "topics": "Topic'ler",
+    "lagThresholds": "Gecikme eşikleri",
+    "channels": "Kanallar"
+  },
+  "labels": {
+    "dispatcher": "Dağıtıcı",
+    "pollingInterval": "Yoklama aralığı",
+    "batchSize": "Toplu işlem boyutu",
+    "lockTTL": "Kilit TTL",
+    "startupRecovery": "Başlangıç kurtarma",
+    "autoDisable": "Otomatik devre dışı bırakma",
+    "failureThreshold": "Hata eşiği",
+    "failureWindow": "Hata penceresi",
+    "reEnableAfterCooldown": "Bekleme sonrası yeniden etkinleştir",
+    "cooldown": "Bekleme süresi",
+    "service": "Servis",
+    "checkInterval": "Kontrol aralığı",
+    "zombieTimeout": "Zombi zaman aşımı",
+    "batchInterval": "Toplu işlem aralığı",
+    "executionLogLimit": "Çalıştırma log sınırı",
+    "registrationBatchSize": "Kayıt toplu işlem boyutu",
+    "occurrenceBatchSize": "Çalıştırma toplu işlem boyutu",
+    "appUrl": "Uygulama URL'si",
+    "defaultChannel": "Varsayılan kanal",
+    "productionOnly": "Yalnızca production",
+    "alertTypes": "Uyarı türleri",
+    "export": "Dışa aktarım",
+    "uri": "URI",
+    "exportPath": "Dışa aktarım yolu",
+    "environment": "Ortam",
+    "job": "İş",
+    "instance": "Örnek",
+    "provider": "Sağlayıcı",
+    "database": "Veritabanı",
+    "host": "Sunucu",
+    "connection": "Bağlantı",
+    "keyPrefix": "Anahtar öneki",
+    "connectTimeout": "Bağlanma zaman aşımı",
+    "syncTimeout": "Senkron zaman aşımı",
+    "defaultLockTTL": "Varsayılan kilit TTL",
+    "port": "Port",
+    "virtualHost": "Sanal sunucu",
+    "connectionTimeout": "Bağlantı zaman aşımı",
+    "heartbeat": "Heartbeat",
+    "automaticRecovery": "Otomatik kurtarma",
+    "networkRecoveryInterval": "Ağ kurtarma aralığı",
+    "durable": "Kalıcı",
+    "autoDelete": "Otomatik silme",
+    "exchange": "Exchange",
+    "deadLetterExchange": "Dead letter exchange",
+    "warningAt": "Uyarı eşiği",
+    "criticalAt": "Kritik eşik",
+    "scheduledJobs": "Zamanlanmış işler",
+    "workerLogs": "Worker logları",
+    "workerHeartbeat": "Worker heartbeat",
+    "workerRegistration": "Worker kaydı",
+    "statusUpdates": "Durum güncellemeleri",
+    "failedOccurrences": "Başarısız çalıştırmalar",
+    "bootstrapServers": "Bootstrap sunucuları",
+    "securityProtocol": "Güvenlik protokolü",
+    "saslMechanism": "SASL mekanizması",
+    "topicPrefix": "Topic öneki",
+    "autoCreateTopics": "Topic'leri otomatik oluştur",
+    "partitions": "Bölümler",
+    "replicationFactor": "Replikasyon faktörü",
+    "apiConsumerGroup": "API tüketici grubu",
+    "workerJobTopics": "Worker iş topic'leri",
+    "topic": "Topic",
+    "version": "Sürüm",
+    "started": "Başlangıç",
+    "uptime": "Çalışma süresi",
+    "apiKeyVersion": "API anahtarı sürümü"
+  },
+  "hints": {
+    "pollingInterval": "Dağıtıcının vadesi gelen işleri kontrol etmeden önce ne kadar beklediği.",
+    "batchSize": "Her geçişte alınan iş sayısı.",
+    "lockTtl": "Başka bir örneğin işi alabilmesinden önce bir sahiplenmenin ne kadar tutulduğu.",
+    "zombieTimeout": "Bu süre boyunca heartbeat göndermeyen bir çalıştırma ölü kabul edilir.",
+    "executionLogLimit": "Çalıştırma başına tutulan satır sayısı. Eski satırlar silinir.",
+    "appUrl": "Giden uyarılardaki bağlantıları oluşturmak için kullanılır.",
+    "durable": "Kuyruklar broker yeniden başlatıldığında korunur.",
+    "autoDelete": "Son tüketici bağlantıyı kestiğinde kuyruklar kaldırılır.",
+    "autoCreateTopics": "Eksik topic'ler başlangıçta oluşturulur.",
+    "partitions": "Otomatik oluşturulan topic'lerin bölüm sayısı. Bir topic'i kaç örneğin paylaşabileceğini sınırlar."
+  }
+}

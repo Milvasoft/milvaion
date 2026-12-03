@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
 import './ViewToggle.css'
 
@@ -15,8 +16,10 @@ import './ViewToggle.css'
  * @param {{value: string, icon: string, label: string}[]} options
  */
 function ViewToggle({ value, onChange, options }) {
+  const { t } = useTranslation('components')
+
   return (
-    <div className="mv-view-toggle" role="group" aria-label="View mode">
+    <div className="mv-view-toggle" role="group" aria-label={t('viewToggle.label')}>
       {options.map(option => (
         <button
           key={option.value}

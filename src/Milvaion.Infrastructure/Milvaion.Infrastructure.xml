@@ -4724,7 +4724,7 @@
             ignores the project filter, and writes run in a system scope.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectAdministration.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Projects.ProjectAdministration},Milvaion.Application.Interfaces.Coordination.IWorkerStore,Milvaion.Application.Interfaces.IWorkerProjectDirectory)">
+        <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectAdministration.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Projects.ProjectAdministration},Milvaion.Application.Interfaces.Coordination.IWorkerStore,Milvaion.Application.Interfaces.IWorkerProjectDirectory,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <summary>
             Default <see cref="T:Milvaion.Application.Interfaces.IProjectAdministration"/>. Works across projects: every query names its project explicitly and
             ignores the project filter, and writes run in a system scope.

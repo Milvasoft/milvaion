@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
 import workflowService from '../../services/workflowService'
 import { getApiErrorMessage } from '../../utils/errorUtils'
@@ -9,6 +10,8 @@ import { getApiErrorMessage } from '../../utils/errorUtils'
  * completed and skipped steps that do not depend on it keep their results.
  */
 function RerunDialog({ run, fromStep, onClose, onDone }) {
+  const { t } = useTranslation('workflows')
+  const defaultReason = fromStep ? t('rerun.reasonFrom', { step: fromStep.stepName }) : t('rerun.reasonDefault')
   // From a step the run's own version is the default: the kept results belong to it.
   const [useOriginalVersion, setUseOriginalVersion] = useState(!!fromStep)
   const [reason, setReason] = useState('')
@@ -24,51 +27,51 @@ function RerunDialog({ run, fromStep, onClose, onDone }) {
         runId: run.id,
         fromStepId: fromStep?.id ?? null,
         useOriginalVersion,
-        reason: reason.trim() || (fromStep ? `Rerun from ${fromStep.stepName}` : 'Rerun'),
+        reason: reason.trim() || defaultReason,
       })
 
       onDone(result?.data?.id ?? result?.data)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'The run could not be started again.'))
+      setError(getApiErrorMessage(err, t('rerun.failed')))
       setBusy(false)
     }
   }
 
   return (
     <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget && !busy) onClose() }}>
-      <div className="modal-content wfr-rerun" role="dialog" aria-label="Run again">
+      <div className="modal-content wfr-rerun" role="dialog" aria-label={t('rerun.title')}>
         <div className="modal-header">
-          <h2><Icon name="replay" size={22} /> {fromStep ? `Run again from ${fromStep.stepName}` : 'Run again'}</h2>
-          <button className="modal-close-btn" onClick={onClose} disabled={busy} aria-label="Close"><Icon name="close" size={20} /></button>
+          <h2><Icon name="replay" size={22} /> {fromStep ? t('rerun.titleFrom', { step: fromStep.stepName }) : t('rerun.title')}</h2>
+          <button className="modal-close-btn" onClick={onClose} disabled={busy} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
         </div>
         <div className="modal-body">
           <p className="wfr-rerun-text">
             {fromStep
-              ? `A new run starts at ${fromStep.stepName}. Steps that completed or were skipped keep their results, unless they depend on it or on a step that did not complete.`
-              : 'A new run starts with the same input and step data.'}
+              ? t('rerun.textFrom', { step: fromStep.stepName })
+              : t('rerun.text')}
           </p>
 
           <fieldset className="wfr-rerun-choice">
-            <legend>Version</legend>
+            <legend>{t('rerun.version')}</legend>
             <label>
               <input type="radio" name="rerunVersion" checked={useOriginalVersion} onChange={() => setUseOriginalVersion(true)} />
-              Version {run.workflowVersion}, as this run used
+              {t('rerun.originalVersion', { version: run.workflowVersion })}
             </label>
             <label>
               <input type="radio" name="rerunVersion" checked={!useOriginalVersion} onChange={() => setUseOriginalVersion(false)} />
-              The published version
+              {t('rerun.publishedVersion')}
             </label>
           </fieldset>
 
-          <label className="wfr-rerun-label" htmlFor="rerunReason">Reason</label>
-          <input id="rerunReason" className="form-input" value={reason} onChange={e => setReason(e.target.value)} placeholder={fromStep ? `Rerun from ${fromStep.stepName}` : 'Rerun'} disabled={busy} />
+          <label className="wfr-rerun-label" htmlFor="rerunReason">{t('rerun.reason')}</label>
+          <input id="rerunReason" className="form-input" value={reason} onChange={e => setReason(e.target.value)} placeholder={defaultReason} disabled={busy} />
 
           {error && <p className="wfr-rerun-error" role="alert">{error}</p>}
         </div>
         <div className="modal-footer">
-          <button className="wfd-btn" onClick={onClose} disabled={busy}>Cancel</button>
+          <button className="wfd-btn" onClick={onClose} disabled={busy}>{t('common:actions.cancel')}</button>
           <button className="wfd-btn wfd-btn-primary" onClick={submit} disabled={busy}>
-            <Icon name="replay" size={16} /> {busy ? 'Starting…' : 'Run again'}
+            <Icon name="replay" size={16} /> {busy ? t('rerun.starting') : t('rerun.title')}
           </button>
         </div>
       </div>

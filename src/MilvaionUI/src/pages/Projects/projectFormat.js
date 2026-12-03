@@ -1,6 +1,8 @@
+import { t } from '../../i18n'
+
 /** The messages of a refused response, joined. */
-export function messageOf(response, fallback = 'The request was refused.') {
-  return response?.messages?.map(m => m.message).filter(Boolean).join(' ') || fallback
+export function messageOf(response, fallback) {
+  return response?.messages?.map(m => m.message).filter(Boolean).join(' ') || fallback || t('projects:errors.refused')
 }
 
 /** The list in a response, whether it is paged or not. */

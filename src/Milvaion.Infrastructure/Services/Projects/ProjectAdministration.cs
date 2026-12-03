@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Milvaion.Application.Dtos.ProjectDtos;
 using Milvaion.Application.Features.Projects.Moving;
@@ -19,7 +19,8 @@ public sealed class ProjectAdministration(MilvaionDbContext dbContext,
                                           ISchedulerStore schedulerStore,
                                           ILogger<ProjectAdministration> logger,
                                           IWorkerStore workerStore = null,
-                                          IWorkerProjectDirectory workerProjects = null) : IProjectAdministration
+                                          IWorkerProjectDirectory workerProjects = null,
+                                          Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer localizer = null) : IProjectAdministration
 {
     /// <summary>Executions and runs are counted up to this many; more shows as this number.</summary>
     public const int HistoryCountCap = 100_000;
@@ -211,7 +212,7 @@ public sealed class ProjectAdministration(MilvaionDbContext dbContext,
             // Planned again inside the transaction, so nothing that changed since the preview slips through.
             var snapshot = await LoadMoveSnapshotAsync(request.SourceProjectId, request.TargetProjectId, cancellationToken);
 
-            plan = ProjectMovePlanner.Plan(request, snapshot);
+            plan = ProjectMovePlanner.Plan(request, snapshot, localizer);
 
             if (!plan.CanMove)
             {

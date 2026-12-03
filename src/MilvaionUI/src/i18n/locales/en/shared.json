@@ -1,0 +1,140 @@
+{
+  "occurrenceStatus": {
+    "queued": "Queued",
+    "running": "Running",
+    "completed": "Completed",
+    "failed": "Failed",
+    "cancelled": "Cancelled",
+    "timedOut": "Timed Out",
+    "unknown": "Unknown",
+    "skipped": "Skipped",
+    "waiting": "Waiting"
+  },
+  "failureTypes": {
+    "unknown": "Unknown",
+    "maxRetriesExceeded": "Max Retries Exceeded",
+    "timeout": "Timeout",
+    "workerCrash": "Worker Crash",
+    "invalidJobData": "Invalid Job Data",
+    "externalDependencyFailure": "External Dependency Failure",
+    "unhandledException": "Unhandled Exception",
+    "cancelled": "Cancelled",
+    "zombieDetection": "Zombie Detection"
+  },
+  "errors": {
+    "unexpected": "An unexpected error occurred.",
+    "notAuthorized": "You are not authorized to perform this action."
+  },
+  "runInput": {
+    "required": "Required.",
+    "number": "A number is needed.",
+    "integer": "A whole number is needed.",
+    "json": "This is not JSON."
+  },
+  "missedRunPolicies": {
+    "skip": {
+      "label": "Skip",
+      "description": "Missed runs are not executed; one skipped occurrence is recorded and the job resumes at its next time."
+    },
+    "runOnce": {
+      "label": "Run once",
+      "description": "One catch-up run stands in for all the missed runs."
+    },
+    "runAll": {
+      "label": "Run all",
+      "description": "Each missed run is executed, one after another, up to the maximum."
+    }
+  },
+  "weekdays": {
+    "long": {
+      "0": "Sunday",
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday"
+    },
+    "short": {
+      "0": "Sun",
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat"
+    }
+  },
+  "months": {
+    "1": "January",
+    "2": "February",
+    "3": "March",
+    "4": "April",
+    "5": "May",
+    "6": "June",
+    "7": "July",
+    "8": "August",
+    "9": "September",
+    "10": "October",
+    "11": "November",
+    "12": "December"
+  },
+  "cron": {
+    "frequencies": {
+      "seconds": "Seconds",
+      "minutes": "Minutes",
+      "hourly": "Hourly",
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "yearly": "Yearly"
+    },
+    "nth": {
+      "first": "First",
+      "second": "Second",
+      "third": "Third",
+      "fourth": "Fourth",
+      "last": "Last"
+    },
+    "validation": {
+      "noWeekday": "Select at least one day of the week.",
+      "noWeekdayFiltered": "Select at least one day of the week, or turn the day filter off.",
+      "hourOrder": "The start hour must be earlier than or equal to the end hour.",
+      "dayNeverExists": "{{month}} never has {{day}} days, so this job would never run."
+    },
+    "warnings": {
+      "shortMonthsSkipped": "Months with fewer than {{day}} days are skipped. Use \"last day\" to run at the end of every month.",
+      "leapDay": "February 29 only exists in leap years, so this runs roughly every four years.",
+      "fourthNotLast": "A month can have a fifth matching weekday; \"Fourth\" always picks the fourth, never the last."
+    }
+  },
+  "modal": {
+    "ok": "OK",
+    "title": "Modal",
+    "alert": "Alert",
+    "success": "Success",
+    "error": "Error",
+    "warning": "Warning"
+  },
+  "trigger": {
+    "succeeded": "Job triggered",
+    "forceSucceeded": "Force trigger successful",
+    "occurrenceId": "Occurrence ID",
+    "goToOccurrence": "Go to occurrence",
+    "customData": "Custom job data was used for this execution.",
+    "bypassed": "Concurrent policy checks were bypassed.",
+    "failed": "Failed to trigger job",
+    "failedTitle": "❌ Trigger Failed",
+    "policyTitle": "⚠️ Concurrent Policy Violation",
+    "forceQuestion": "Do you want to FORCE trigger this job?",
+    "forceExplanation": "This will bypass concurrent policy checks and start the job immediately.",
+    "force": "Force Trigger"
+  },
+  "auth": {
+    "loginFailed": "Login failed",
+    "loginNetworkError": "Network error during login"
+  },
+  "branding": {
+    "defaultSubtitle": "Job Scheduler & Workflow Engine"
+  }
+}

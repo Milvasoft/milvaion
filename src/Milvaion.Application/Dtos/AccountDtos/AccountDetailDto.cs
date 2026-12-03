@@ -43,6 +43,11 @@ public class AccountDetailDto : MilvaionBaseDto<int>
     public ExternalProvider Provider { get; set; }
 
     /// <summary>
+    /// Culture the user chose for the panel, or null when none was chosen.
+    /// </summary>
+    public string PreferredLanguage { get; set; }
+
+    /// <summary>
     /// Projection expression for mapping User entity to AccountDetailDto.
     /// </summary>
     [JsonIgnore]
@@ -55,6 +60,7 @@ public class AccountDetailDto : MilvaionBaseDto<int>
         Name = u.Name,
         Surname = u.Surname,
         Provider = u.Provider,
+        PreferredLanguage = u.PreferredLanguage,
         Roles = u.RoleRelations.Select(rr => new NameIntNavigationDto { Id = rr.Role.Id, Name = rr.Role.Name }).ToList()
     };
 }

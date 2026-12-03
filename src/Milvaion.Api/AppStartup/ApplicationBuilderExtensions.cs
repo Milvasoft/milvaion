@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.RateLimiting;
@@ -62,9 +62,11 @@ public static partial class StartupExtensions
     /// <returns></returns>
     public static IApplicationBuilder UseRequestLocalization(this WebApplication app)
     {
-        var supportedCultures = LanguagesSeed.Seed.Select(i => new CultureInfo(i.Code)).ToArray();
+        // Only the cultures that have translations. The library seed listed fifteen with Turkish as the default, so a
+        // request without Accept-Language (SignalR, a download link, an SDK, curl) and all background work got Turkish.
+        var supportedCultures = SupportedLanguages.Cultures;
 
-        var defaultLanguageCode = LanguagesSeed.Seed.First(l => l.IsDefault).Code;
+        var defaultLanguageCode = SupportedLanguages.ResolveDefault(app.Configuration[$"{nameof(MilvaionConfig)}:{nameof(MilvaionConfig.DefaultLanguage)}"]);
 
         var options = new RequestLocalizationOptions
         {

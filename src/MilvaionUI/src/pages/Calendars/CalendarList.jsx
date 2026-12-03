@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import calendarService from '../../services/calendarService'
 import Icon from '../../components/Icon'
 import DateTimePicker from '../../components/DateTimePicker'
@@ -10,7 +11,8 @@ import { getApiErrorMessage } from '../../utils/errorUtils'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { TableToolbar, TableSearch, TableFooter } from '../../components/TableParts'
-import { WEEKDAYS } from '../../utils/timeZones'
+import { WEEKDAYS, weekdayShortName } from '../../utils/timeZones'
+import { t as translate } from '../../i18n'
 // Shared list-page styling (header, table, form modal) lives in RoleList.css, scoped under .role-list.
 import '../UserManagement/RoleList.css'
 import './CalendarList.css'
@@ -19,13 +21,14 @@ const emptyForm = () => ({ name: '', description: '', dates: [], dateRanges: [],
 
 const summarize = (calendar) => {
   const parts = []
-  if (calendar.weekdays?.length) parts.push(calendar.weekdays.map(d => WEEKDAYS[d].slice(0, 3)).join(', '))
-  if (calendar.dateCount) parts.push(`${calendar.dateCount} date${calendar.dateCount === 1 ? '' : 's'}`)
-  if (calendar.dateRangeCount) parts.push(`${calendar.dateRangeCount} range${calendar.dateRangeCount === 1 ? '' : 's'}`)
+  if (calendar.weekdays?.length) parts.push(calendar.weekdays.map(d => weekdayShortName(d)).join(translate('calendars:list.weekdaySeparator')))
+  if (calendar.dateCount) parts.push(translate('calendars:list.dates', { count: calendar.dateCount }))
+  if (calendar.dateRangeCount) parts.push(translate('calendars:list.ranges', { count: calendar.dateRangeCount }))
   return parts.join(' · ') || '—'
 }
 
 function CalendarList() {
+  const { t } = useTranslation('calendars')
   const [calendars, setCalendars] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -55,7 +58,7 @@ function CalendarList() {
       const response = await calendarService.getAll(debouncedSearchTerm ? { searchTerm: debouncedSearchTerm } : {})
       setCalendars(response?.data?.data || response?.data || [])
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load calendars'))
+      setError(getApiErrorMessage(err, translate('calendars:errors.loadList')))
     } finally {
       if (showLoading) setLoading(false)
     }
@@ -93,29 +96,29 @@ function CalendarList() {
       })
       setShowFormModal(true)
     } catch (err) {
-      await showError(getApiErrorMessage(err, 'Failed to load the calendar'))
+      await showError(getApiErrorMessage(err, t('errors.load')))
     }
   }
 
   const handleDelete = async (calendar) => {
     const confirmed = await showConfirm(
-      `"${calendar.name}" will be deleted. A calendar that a job still uses cannot be deleted - remove it from those jobs first.`,
-      'Delete Calendar',
-      'Delete',
-      'Cancel'
+      t('delete.message', { name: calendar.name }),
+      t('delete.title'),
+      t('common:actions.delete'),
+      t('common:actions.cancel')
     )
     if (!confirmed) return
 
     try {
       const response = await calendarService.delete(calendar.id)
       if (response?.isSuccess === false) {
-        await showError(response.messages?.[0]?.message || 'Failed to delete the calendar.')
+        await showError(response.messages?.[0]?.message || t('errors.delete'))
         return
       }
       await loadCalendars(true)
-      await showSuccess('Calendar deleted')
+      await showSuccess(t('toast.deleted'))
     } catch (err) {
-      await showError(getApiErrorMessage(err, 'Failed to delete the calendar.'))
+      await showError(getApiErrorMessage(err, t('errors.delete')))
     }
   }
 
@@ -134,11 +137,11 @@ function CalendarList() {
 
   const addRange = () => {
     if (!newRange.start || !newRange.end) {
-      setFormError('A range needs a start and an end date.')
+      setFormError(t('form.errors.rangeIncomplete'))
       return
     }
     if (newRange.end < newRange.start) {
-      setFormError('A range must end on or after its start date.')
+      setFormError(t('form.errors.rangeOrder'))
       return
     }
     setFormError('')
@@ -148,12 +151,12 @@ function CalendarList() {
 
   const handleSubmit = async () => {
     if (!formData.name.trim()) {
-      setFormError('Calendar name is required.')
+      setFormError(t('form.errors.nameRequired'))
       return
     }
 
     if (formData.dates.length + formData.dateRanges.length + formData.weekdays.length === 0) {
-      setFormError('Add at least one excluded date, date range or weekday.')
+      setFormError(t('form.errors.empty'))
       return
     }
 
@@ -172,15 +175,15 @@ function CalendarList() {
       const response = editing ? await calendarService.update(editing.id, payload) : await calendarService.create(payload)
 
       if (response?.isSuccess === false) {
-        setFormError(response.messages?.map(m => m.message).join(' ') || 'Failed to save the calendar.')
+        setFormError(response.messages?.map(m => m.message).join(' ') || t('errors.save'))
         return
       }
 
       setShowFormModal(false)
       loadCalendars(true)
-      await showSuccess(editing ? 'Calendar updated' : 'Calendar created')
+      await showSuccess(editing ? t('toast.updated') : t('toast.created'))
     } catch (err) {
-      setFormError(getApiErrorMessage(err, 'Failed to save the calendar.'))
+      setFormError(getApiErrorMessage(err, t('errors.save')))
     } finally {
       setFormLoading(false)
     }
@@ -196,12 +199,12 @@ function CalendarList() {
       <div className="page-header">
         <h1>
           <Icon name="event_busy" size={28} />
-          <span>Exclusion Calendars</span>
+          <span>{t('list.title')}</span>
           <span>({calendars.length})</span>
         </h1>
         <button className="create-btn" onClick={openCreate}>
           <Icon name="add" size={18} />
-          <span>Create Calendar</span>
+          <span>{t('list.create')}</span>
         </button>
       </div>
 
@@ -210,26 +213,23 @@ function CalendarList() {
           <div className="empty-icon">
             <Icon name="event_busy" size={64} />
           </div>
-          <h3>No Calendars Yet</h3>
-          <p>
-            A calendar lists days on which jobs should not run - public holidays, maintenance windows, weekends.
-            Jobs that reference it skip those days and record the run as skipped.
-          </p>
-          <button className="empty-action-btn" onClick={openCreate}>Create Your First Calendar</button>
+          <h3>{t('list.emptyTitle')}</h3>
+          <p>{t('list.emptyText')}</p>
+          <button className="empty-action-btn" onClick={openCreate}>{t('list.createFirst')}</button>
         </div>
       ) : (
         <div className="mv-table-card">
           <TableToolbar>
-            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder="Search calendars…" />
+            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('list.search')} />
           </TableToolbar>
 
           <div className="mv-table-scroll">
             <table className="mv-table">
               <thead>
                 <tr>
-                  <th>Calendar</th>
-                  <th>Excludes</th>
-                  <th className="mv-table-actions">Actions</th>
+                  <th>{t('list.columns.calendar')}</th>
+                  <th>{t('list.columns.excludes')}</th>
+                  <th className="mv-table-actions">{t('common:fields.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -242,8 +242,8 @@ function CalendarList() {
                     <td>{summarize(calendar)}</td>
                     <td className="mv-table-actions">
                       <TableActions>
-                        <ActionButton intent="edit" icon="edit" title="Edit" onClick={() => openEdit(calendar)} />
-                        <ActionButton intent="danger" icon="delete" title="Delete" onClick={() => handleDelete(calendar)} />
+                        <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => openEdit(calendar)} />
+                        <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => handleDelete(calendar)} />
                       </TableActions>
                     </td>
                   </tr>
@@ -252,7 +252,7 @@ function CalendarList() {
             </table>
           </div>
 
-          <TableFooter totalCount={calendars.length} noun="calendars" />
+          <TableFooter totalCount={calendars.length} noun={t('list.footerNoun')} />
         </div>
       )}
 
@@ -260,7 +260,7 @@ function CalendarList() {
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowFormModal(false) }}>
           <div className="form-modal calendar-form-modal">
             <div className="form-modal-header">
-              <h2>{editing ? 'Edit Calendar' : 'Create Calendar'}</h2>
+              <h2>{editing ? t('form.editTitle') : t('form.createTitle')}</h2>
               <button className="modal-close-btn" onClick={() => setShowFormModal(false)}>
                 <Icon name="close" size={20} />
               </button>
@@ -270,53 +270,53 @@ function CalendarList() {
               {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="form-group">
-                <label htmlFor="calendarName">Name *</label>
+                <label htmlFor="calendarName">{t('form.name')}</label>
                 <input
                   id="calendarName"
                   type="text"
                   className="form-input"
                   value={formData.name}
                   onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder="e.g. Public holidays 2027"
+                  placeholder={t('form.namePlaceholder')}
                 />
               </div>
 
               <div className="form-group">
-                <label htmlFor="calendarDescription">Description</label>
+                <label htmlFor="calendarDescription">{t('common:fields.description')}</label>
                 <input
                   id="calendarDescription"
                   type="text"
                   className="form-input"
                   value={formData.description}
                   onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder="What is this calendar for?"
+                  placeholder={t('form.descriptionPlaceholder')}
                 />
               </div>
 
               <div className="form-group">
-                <label>Weekdays</label>
+                <label>{t('form.weekdays')}</label>
                 <div className="calendar-weekdays">
                   {WEEKDAYS.map((name, day) => (
                     <button
-                      key={name}
+                      key={day}
                       type="button"
                       className={'calendar-weekday' + (formData.weekdays.includes(day) ? ' is-selected' : '')}
                       onClick={() => toggleWeekday(day)}
                       aria-pressed={formData.weekdays.includes(day)}
                     >
-                      {name.slice(0, 3)}
+                      {weekdayShortName(day)}
                     </button>
                   ))}
                 </div>
-                <span className="field-hint">Every week, on these days, jobs using this calendar do not run.</span>
+                <span className="field-hint">{t('form.weekdaysHint')}</span>
               </div>
 
               <div className="form-group">
-                <label>Dates</label>
+                <label>{t('form.dates')}</label>
                 <div className="calendar-add-row">
-                  <DateTimePicker mode="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} aria-label="Date" />
+                  <DateTimePicker mode="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} aria-label={t('form.date')} />
                   <button type="button" className="calendar-add-btn" onClick={addDate} disabled={!newDate}>
-                    <Icon name="add" size={16} /> Add
+                    <Icon name="add" size={16} /> {t('common:actions.add')}
                   </button>
                 </div>
                 {formData.dates.length > 0 && (
@@ -324,7 +324,7 @@ function CalendarList() {
                     {formData.dates.map(date => (
                       <span key={date} className="calendar-chip">
                         {date}
-                        <button type="button" onClick={() => setFormData(prev => ({ ...prev, dates: prev.dates.filter(d => d !== date) }))} aria-label={`Remove ${date}`}>
+                        <button type="button" onClick={() => setFormData(prev => ({ ...prev, dates: prev.dates.filter(d => d !== date) }))} aria-label={t('form.removeDate', { date })}>
                           <Icon name="close" size={14} />
                         </button>
                       </span>
@@ -334,13 +334,13 @@ function CalendarList() {
               </div>
 
               <div className="form-group">
-                <label>Date Ranges</label>
+                <label>{t('form.dateRanges')}</label>
                 <div className="calendar-add-row">
-                  <DateTimePicker mode="date" value={newRange.start} onChange={(e) => setNewRange(prev => ({ ...prev, start: e.target.value }))} aria-label="Range start" />
-                  <DateTimePicker mode="date" value={newRange.end} min={newRange.start || undefined} onChange={(e) => setNewRange(prev => ({ ...prev, end: e.target.value }))} aria-label="Range end" />
-                  <input type="text" className="form-input" value={newRange.label} onChange={(e) => setNewRange(prev => ({ ...prev, label: e.target.value }))} placeholder="Label (optional)" />
+                  <DateTimePicker mode="date" value={newRange.start} onChange={(e) => setNewRange(prev => ({ ...prev, start: e.target.value }))} aria-label={t('form.rangeStart')} />
+                  <DateTimePicker mode="date" value={newRange.end} min={newRange.start || undefined} onChange={(e) => setNewRange(prev => ({ ...prev, end: e.target.value }))} aria-label={t('form.rangeEnd')} />
+                  <input type="text" className="form-input" value={newRange.label} onChange={(e) => setNewRange(prev => ({ ...prev, label: e.target.value }))} placeholder={t('form.rangeLabel')} />
                   <button type="button" className="calendar-add-btn" onClick={addRange}>
-                    <Icon name="add" size={16} /> Add
+                    <Icon name="add" size={16} /> {t('common:actions.add')}
                   </button>
                 </div>
                 {formData.dateRanges.length > 0 && (
@@ -348,21 +348,19 @@ function CalendarList() {
                     {formData.dateRanges.map((range, index) => (
                       <span key={`${range.start}-${range.end}-${index}`} className="calendar-chip">
                         {range.start} → {range.end}{range.label ? ` · ${range.label}` : ''}
-                        <button type="button" onClick={() => setFormData(prev => ({ ...prev, dateRanges: prev.dateRanges.filter((_, i) => i !== index) }))} aria-label="Remove range">
+                        <button type="button" onClick={() => setFormData(prev => ({ ...prev, dateRanges: prev.dateRanges.filter((_, i) => i !== index) }))} aria-label={t('form.removeRange')}>
                           <Icon name="close" size={14} />
                         </button>
                       </span>
                     ))}
                   </div>
                 )}
-                <span className="field-hint">
-                  Dates are calendar days. Each job checks them against the local date of its run in its own time zone.
-                </span>
+                <span className="field-hint">{t('form.datesHint')}</span>
               </div>
 
               {editing?.jobs?.length > 0 && (
                 <div className="form-group">
-                  <label>Used by</label>
+                  <label>{t('form.usedBy')}</label>
                   <div className="calendar-chips">
                     {editing.jobs.map(job => (
                       <Link key={job.id} to={`/jobs/${job.id}`} className="calendar-chip is-link">{job.displayName}</Link>
@@ -375,9 +373,9 @@ function CalendarList() {
             </div>
 
             <div className="form-modal-footer">
-              <button className="btn-cancel" onClick={() => setShowFormModal(false)}>Cancel</button>
+              <button className="btn-cancel" onClick={() => setShowFormModal(false)}>{t('common:actions.cancel')}</button>
               <button className="btn-submit" onClick={handleSubmit} disabled={formLoading}>
-                {formLoading ? 'Saving...' : (editing ? 'Update Calendar' : 'Create Calendar')}
+                {formLoading ? t('common:state.saving') : (editing ? t('form.update') : t('form.createTitle'))}
               </button>
             </div>
           </div>

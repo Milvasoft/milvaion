@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
 import Select from './Select'
 import { buildInput, initialValues, inputFields } from '../utils/runInput'
 
@@ -8,6 +9,7 @@ import { buildInput, initialValues, inputFields } from '../utils/runInput'
  * `{ value }` when it can be sent, otherwise `{ error }`.
  */
 function RunInputForm({ schema, onChange, disabled }) {
+  const { t } = useTranslation('components')
   const fields = useMemo(() => inputFields(schema), [schema])
   const [mode, setMode] = useState(fields ? 'form' : 'json')
   const [values, setValues] = useState(() => initialValues(fields ?? []))
@@ -21,13 +23,13 @@ function RunInputForm({ schema, onChange, disabled }) {
     try {
       return { value: JSON.parse(json) }
     } catch {
-      return { error: 'This is not JSON.' }
+      return { error: t('runInput.notJson') }
     }
-  }, [json])
+  }, [json, t])
 
   useEffect(() => {
     if (mode === 'json') onChange(jsonResult.error ? { error: jsonResult.error } : { value: jsonResult.value })
-    else onChange(built.errors ? { error: 'Some fields need a value.' } : { value: built.value })
+    else onChange(built.errors ? { error: t('runInput.fieldsMissing') } : { value: built.value })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, built, jsonResult])
 
@@ -42,15 +44,15 @@ function RunInputForm({ schema, onChange, disabled }) {
   return (
     <div className="twm-input">
       {fields && (
-        <div className="twm-input-views" role="group" aria-label="Input editor">
-          <button type="button" className={mode === 'form' ? 'is-active' : ''} aria-pressed={mode === 'form'} onClick={() => switchTo('form')}>Fields</button>
+        <div className="twm-input-views" role="group" aria-label={t('runInput.editor')}>
+          <button type="button" className={mode === 'form' ? 'is-active' : ''} aria-pressed={mode === 'form'} onClick={() => switchTo('form')}>{t('runInput.fields')}</button>
           <button type="button" className={mode === 'json' ? 'is-active' : ''} aria-pressed={mode === 'json'} onClick={() => switchTo('json')}>JSON</button>
         </div>
       )}
 
       {mode === 'form' && fields ? (
         <div className="twm-input-fields">
-          {fields.length === 0 && <span className="twm-hint">The schema has no fields; the run gets an empty input.</span>}
+          {fields.length === 0 && <span className="twm-hint">{t('runInput.noFields')}</span>}
           {fields.map(field => {
             const id = `twm-input-${field.name}`
             const error = built?.errors?.[field.name]
@@ -63,12 +65,12 @@ function RunInputForm({ schema, onChange, disabled }) {
                 </label>
                 {field.enum ? (
                   <Select id={id} value={values[field.name]} onChange={e => set(field.name, e.target.value)} disabled={disabled} aria-label={field.name}>
-                    <option value="">{field.required ? 'Choose…' : 'None'}</option>
+                    <option value="">{field.required ? t('runInput.choose') : t('common:state.none')}</option>
                     {field.enum.map(option => <option key={String(option)} value={String(option)}>{String(option)}</option>)}
                   </Select>
                 ) : field.type === 'boolean' ? (
                   <Select id={id} value={values[field.name]} onChange={e => set(field.name, e.target.value)} disabled={disabled} aria-label={field.name}>
-                    <option value="">{field.required ? 'Choose…' : 'None'}</option>
+                    <option value="">{field.required ? t('runInput.choose') : t('common:state.none')}</option>
                     <option value="true">true</option>
                     <option value="false">false</option>
                   </Select>
@@ -101,7 +103,7 @@ function RunInputForm({ schema, onChange, disabled }) {
             onChange={e => setJson(e.target.value)}
             disabled={disabled}
             spellCheck={false}
-            aria-label="Input as JSON"
+            aria-label={t('runInput.asJson')}
           />
           {jsonResult.error && <span className="twm-error">{jsonResult.error}</span>}
         </>

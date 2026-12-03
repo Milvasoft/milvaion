@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
 import useExpressionPreview from './useExpressionPreview'
 import { expressionStrings, hasExpression, readsStep } from './expressions'
@@ -12,13 +13,15 @@ function valueText(value) {
   return text.length > MAX_VALUE ? `${text.slice(0, MAX_VALUE)}…` : text
 }
 
+// States that are not the fault of the expression, with the key of what is said about them.
 const problems = {
-  unavailable: 'This server has no expression preview. It needs an API with POST /workflows/expressions/preview.',
-  forbidden: 'You do not have permission to preview expressions.',
-  failed: 'The preview could not be loaded.',
+  unavailable: 'preview.unavailable',
+  forbidden: 'preview.forbidden',
+  failed: 'preview.failed',
 }
 
 function Row({ template, context, path = null }) {
+  const { t } = useTranslation('builder')
   // Only the steps the text mentions are sent; a step result can be large.
   const contextJson = useMemo(() => context && JSON.stringify({
     ...context,
@@ -34,7 +37,7 @@ function Row({ template, context, path = null }) {
   return (
     <div className={`wfb-preview wfb-preview--${preview.state}`}>
       {path && <code className="wfb-preview-path">{path}</code>}
-      {preview.state === 'loading' && <span className="wfb-preview-note">{context ? 'Evaluating…' : 'Loading the last run…'}</span>}
+      {preview.state === 'loading' && <span className="wfb-preview-note">{context ? t('preview.evaluating') : t('data.loadingRun')}</span>}
       {preview.state === 'value' && (
         <>
           <span className="wfb-preview-value">{valueText(preview.value)}</span>
@@ -45,10 +48,10 @@ function Row({ template, context, path = null }) {
         <span className="wfb-preview-note"><Icon name="error" size={13} /> {preview.message}</span>
       )}
       {preview.state === 'error' && missing.length > 0 && (
-        <span className="wfb-preview-note">No data of {missing.join(', ')} in the last run.</span>
+        <span className="wfb-preview-note">{t('preview.missing', { steps: missing.join(', ') })}</span>
       )}
       {problems[preview.state] && (
-        <span className="wfb-preview-note"><Icon name="cloud_off" size={13} /> {problems[preview.state]}</span>
+        <span className="wfb-preview-note"><Icon name="cloud_off" size={13} /> {t(problems[preview.state])}</span>
       )}
     </div>
   )
@@ -67,6 +70,7 @@ export function TemplatePreview({ template, context }) {
 
 /** Previews of every expression in a JSON value, each under its own path. */
 function ValuePreviews({ value, context }) {
+  const { t } = useTranslation('builder')
   const found = useMemo(() => expressionStrings(value), [value])
 
   if (found.length === 0) return null
@@ -78,7 +82,7 @@ function ValuePreviews({ value, context }) {
       ))}
 
       {found.length > MAX_PREVIEWS && (
-        <span className="wfb-data-note">{found.length - MAX_PREVIEWS} more expressions are not previewed.</span>
+        <span className="wfb-data-note">{t('preview.more', { count: found.length - MAX_PREVIEWS })}</span>
       )}
     </div>
   )

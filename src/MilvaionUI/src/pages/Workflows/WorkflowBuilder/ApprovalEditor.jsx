@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
 import roleService from '../../../services/roleService'
 import notificationChannelService from '../../../services/notificationChannelService'
@@ -23,6 +24,7 @@ const loadChannels = () => (channelsRequest ??= notificationChannelService.getAl
 
 /** Names picked from a list, or typed. */
 function NameList({ id, label, names, options, placeholder, onChange, hint }) {
+  const { t } = useTranslation('builder')
   const [draft, setDraft] = useState('')
   const listId = `${id}-options`
 
@@ -41,7 +43,7 @@ function NameList({ id, label, names, options, placeholder, onChange, hint }) {
           {names.map(name => (
             <span key={name} className="wfb-name-chip">
               {name}
-              <button type="button" onClick={() => onChange(names.filter(n => n !== name))} aria-label={`Remove ${name}`} title={`Remove ${name}`}>
+              <button type="button" onClick={() => onChange(names.filter(n => n !== name))} aria-label={t('fields.remove', { name })} title={t('fields.remove', { name })}>
                 <Icon name="close" size={12} />
               </button>
             </span>
@@ -63,7 +65,7 @@ function NameList({ id, label, names, options, placeholder, onChange, hint }) {
           {options.filter(o => !names.includes(o.name)).map(o => <option key={o.name} value={o.name}>{o.note}</option>)}
         </datalist>
         <button type="button" className="wfb-btn-xs" onClick={add} disabled={!draft.trim()}>
-          <Icon name="add" size={13} /> Add
+          <Icon name="add" size={13} /> {t('common:actions.add')}
         </button>
       </div>
       {hint && <span className="wfb-hint">{hint}</span>}
@@ -73,6 +75,7 @@ function NameList({ id, label, names, options, placeholder, onChange, hint }) {
 
 /** Who answers an Approval, what they see and fill in, where they are told, and how long it waits. */
 export function ApprovalEditor({ step, onChange, context }) {
+  const { t } = useTranslation('builder')
   const config = step.config ?? {}
   const [roles, setRoles] = useState([])
   const [channels, setChannels] = useState([])
@@ -118,81 +121,77 @@ export function ApprovalEditor({ step, onChange, context }) {
   return (
     <>
       <div className="wfb-field">
-        <label>Title</label>
+        <label>{t('approval.title')}</label>
         <TemplateInput
           value={config.title ?? ''}
           onChange={value => set('title', value)}
           context={context}
-          placeholder="Pay {{ steps.invoice.result.total }}"
-          ariaLabel="Title"
+          placeholder={t('approval.titlePlaceholder', { example: '{{ steps.invoice.result.total }}' })}
+          ariaLabel={t('approval.title')}
         />
-        <span className="wfb-hint">What the approvers are asked. Expressions are read when the node starts to wait.</span>
+        <span className="wfb-hint">{t('approval.titleHint')}</span>
       </div>
 
       <div className="wfb-field">
-        <label>Message</label>
+        <label>{t('approval.message')}</label>
         <TemplateInput
           value={config.message ?? ''}
           onChange={value => set('message', value)}
           context={context}
-          placeholder="Invoice {{ steps.invoice.result.number }}"
-          ariaLabel="Message"
+          placeholder={t('approval.messagePlaceholder', { example: '{{ steps.invoice.result.number }}' })}
+          ariaLabel={t('approval.message')}
         />
       </div>
 
       <NameList
         id={`roles-${step.tempId}`}
-        label="Approver roles"
+        label={t('approval.roles')}
         names={approverRoles}
         options={roles.map(name => ({ name }))}
-        placeholder={roles.length ? 'Pick or type a role' : 'Type a role name'}
+        placeholder={roles.length ? t('approval.rolesPick') : t('approval.rolesType')}
         onChange={value => set('approverRoles', value)}
-        hint="Users with one of these roles, for the whole installation or in the project of the run, answer in Milvaion. Super admins are not let through without one."
+        hint={t('approval.rolesHint')}
       />
 
       <NameList
         id={`channels-${step.tempId}`}
-        label="Notification channels"
+        label={t('approval.channels')}
         names={channelNames}
-        options={channels.map(c => ({ name: c.name, note: [c.global ? 'global' : null, c.enabled ? null : 'disabled'].filter(Boolean).join(', ') }))}
-        placeholder={channels.length ? 'Pick a channel' : 'Type a channel name'}
+        options={channels.map(c => ({ name: c.name, note: [c.global ? t('approval.channelGlobal') : null, c.enabled ? null : t('approval.channelDisabled')].filter(Boolean).join(', ') }))}
+        placeholder={channels.length ? t('approval.channelsPick') : t('approval.channelsType')}
         onChange={value => set('channels', value)}
-        hint="Each one gets the title, the message and a link to the approval. Channels of the project, or global ones."
+        hint={t('approval.channelsHint')}
       />
 
       <div className="wfb-field">
         <label className="wfb-check">
           <input type="checkbox" checked={config.allowLinkDecision === true} onChange={e => set('allowLinkDecision', e.target.checked)} />
-          Allow answers through links without signing in
+          {t('approval.allowLinks')}
         </label>
         {config.allowLinkDecision === true && (
           <div className="wfb-warning" role="note">
             <Icon name="warning" size={16} />
-            <span>
-              Anyone who holds a link from the channels can approve or reject, without an account. The answer is recorded with the
-              channel and address, not with a person. Use it only for channels whose members may all decide. An approval with a
-              form is still approved in Milvaion.
-            </span>
+            <span>{t('approval.allowLinksWarning')}</span>
           </div>
         )}
-        {nobody && <span className="wfb-hint wfb-hint--problem">Nobody could answer: add an approver role or allow answers through links.</span>}
+        {nobody && <span className="wfb-hint wfb-hint--problem">{t('approval.nobody')}</span>}
       </div>
 
       <div className="wfb-field">
         <InputSchemaEditor
           text={schemaText}
           onChange={changeForm}
-          title="Approval form"
-          hint="JSON Schema of what the approver fills in to approve. It is the form in the step's result."
-          emptyNote="No form: approving needs no fields."
+          title={t('approval.form')}
+          hint={t('approval.formHint')}
+          emptyNote={t('approval.formEmpty')}
         />
-        {formFromText(schemaText).error && <span className="wfb-hint wfb-hint--problem">The form is not saved until it is a JSON object.</span>}
+        {formFromText(schemaText).error && <span className="wfb-hint wfb-hint--problem">{t('approval.formInvalid')}</span>}
       </div>
 
       <div className="wfb-field">
         <label className="wfb-check">
           <input type="checkbox" checked={timeout != null} onChange={e => set('timeoutSeconds', e.target.checked ? 172800 : null)} />
-          Time out
+          {t('timeout.toggle')}
         </label>
         {timeout != null && (
           <input
@@ -202,18 +201,22 @@ export function ApprovalEditor({ step, onChange, context }) {
             max={MAX_EVENT_WAIT_SECONDS}
             value={timeout}
             onChange={e => set('timeoutSeconds', e.target.value === '' ? 0 : Number(e.target.value))}
-            aria-label="Timeout in seconds"
+            aria-label={t('timeout.seconds')}
           />
         )}
         <span className="wfb-hint">
           {timeout != null
-            ? `Seconds${timeout > 0 ? ` (${formatSpan(timeout * 1000)})` : ''}. Without an answer by then, the flow goes out of the timeout port and links stop working.`
-            : 'Without a timeout it waits until it is answered or the run ends; links work 30 days.'}
+            ? (timeout > 0 ? t('approval.timeoutSpan', { span: formatSpan(timeout * 1000) }) : t('approval.timeoutPlain'))
+            : t('approval.noTimeout')}
         </span>
       </div>
 
       <span className="wfb-hint">
-        The answer is the node&apos;s result: <code>{`{{ steps.${step.key || 'key'}.result.approved }}`}</code>, <code>comment</code>, <code>form</code>, <code>userName</code>.
+        <Trans
+          t={t}
+          i18nKey="approval.result"
+          components={{ expression: <code>{`{{ steps.${step.key || 'key'}.result.approved }}`}</code>, comment: <code>comment</code>, form: <code>form</code>, user: <code>userName</code> }}
+        />
       </span>
     </>
   )

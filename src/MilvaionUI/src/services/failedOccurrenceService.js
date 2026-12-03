@@ -1,4 +1,5 @@
 import api from './api'
+import { t } from '../i18n'
 
 // Helper function to wrap value with isUpdated flag
 const wrapForUpdate = (value, isUpdated = true) => ({
@@ -62,15 +63,15 @@ export const failedOccurrenceService = {
   // Get failure type display info
   getFailureTypeInfo: (failureType) => {
     const failureTypeMap = {
-      0: { icon: 'help', label: 'Unknown', className: 'failure-unknown', color: '#757575' },
-      1: { icon: 'replay', label: 'Max Retries Exceeded', className: 'failure-retries', color: '#ff9800' },
-      2: { icon: 'timer_off', label: 'Timeout', className: 'failure-timeout', color: '#ff5722' },
-      3: { icon: 'computer', label: 'Worker Crash', className: 'failure-crash', color: '#f44336' },
-      4: { icon: 'error', label: 'Invalid Job Data', className: 'failure-data', color: '#9c27b0' },
-      5: { icon: 'cloud_off', label: 'External Dependency Failure', className: 'failure-external', color: '#e91e63' },
-      6: { icon: 'bug_report', label: 'Unhandled Exception', className: 'failure-exception', color: '#d32f2f' },
-      7: { icon: 'cancel', label: 'Cancelled', className: 'failure-cancelled', color: '#607d8b' },
-      8: { icon: 'warning', label: 'Zombie Detection', className: 'failure-zombie', color: '#795548' },
+      0: { icon: 'help', label: t('shared:failureTypes.unknown'), className: 'failure-unknown', color: '#757575' },
+      1: { icon: 'replay', label: t('shared:failureTypes.maxRetriesExceeded'), className: 'failure-retries', color: '#ff9800' },
+      2: { icon: 'timer_off', label: t('shared:failureTypes.timeout'), className: 'failure-timeout', color: '#ff5722' },
+      3: { icon: 'computer', label: t('shared:failureTypes.workerCrash'), className: 'failure-crash', color: '#f44336' },
+      4: { icon: 'error', label: t('shared:failureTypes.invalidJobData'), className: 'failure-data', color: '#9c27b0' },
+      5: { icon: 'cloud_off', label: t('shared:failureTypes.externalDependencyFailure'), className: 'failure-external', color: '#e91e63' },
+      6: { icon: 'bug_report', label: t('shared:failureTypes.unhandledException'), className: 'failure-exception', color: '#d32f2f' },
+      7: { icon: 'cancel', label: t('shared:failureTypes.cancelled'), className: 'failure-cancelled', color: '#607d8b' },
+      8: { icon: 'warning', label: t('shared:failureTypes.zombieDetection'), className: 'failure-zombie', color: '#795548' },
     }
 
     return failureTypeMap[failureType] || failureTypeMap[0]

@@ -1,0 +1,189 @@
+{
+  "loadFailed": "構成を読み込めませんでした",
+  "sectionsNav": "セクション",
+  "identity": {
+    "apiHost": "API ホスト",
+    "apiHostHint": "API を実行しているマシンまたはコンテナーです。コンテナーでのデプロイではコンテナー ID になります。",
+    "cpuDetail": "プロセスの CPU 使用率",
+    "memory": "メモリ",
+    "memoryDetail": "{{total}} MB 中 {{used}} MB 使用 · プロセス {{process}} MB",
+    "disk": "ディスク",
+    "diskDetail": "{{total}} GB 中 {{free}} GB 空き"
+  },
+  "switches": {
+    "allOn": "このページのすべてのサービスと連携がオンです。",
+    "offCount_other": "{{count}} 件がオフ：",
+    "separator": "、",
+    "jobDispatcher": "ジョブディスパッチャー",
+    "startupRecovery": "起動時リカバリー",
+    "jobAutoDisable": "ジョブの自動無効化",
+    "workerAutoDiscovery": "ワーカー自動検出",
+    "zombieDetector": "ゾンビ検出",
+    "logCollector": "ログコレクター",
+    "statusTracker": "ステータストラッカー",
+    "failedOccurrenceHandler": "失敗実行ハンドラー",
+    "externalJobTracker": "外部ジョブトラッカー",
+    "workflowEngine": "ワークフローエンジン",
+    "seq": "Seq",
+    "openTelemetry": "OpenTelemetry"
+  },
+  "search": {
+    "placeholder": "すべての設定を検索（例:「batch」「timeout」「queue」）…",
+    "label": "設定を検索",
+    "clear": "検索をクリア",
+    "hits_other": "{{count}} 件の設定",
+    "noHits": "「{{query}}」に一致するものはありません。"
+  },
+  "uptime": {
+    "daysHours": "{{days}} {{hours}}",
+    "hoursMinutes": "{{hours}} {{minutes}}"
+  },
+  "units": {
+    "s": "{{value}} 秒",
+    "ms": "{{value}} ミリ秒",
+    "min": "{{value}} 分",
+    "failures": "{{value}} 回失敗",
+    "lines": "{{value}} 行",
+    "messages": "{{value}} 件のメッセージ"
+  },
+  "values": {
+    "on": "オン",
+    "off": "オフ",
+    "yes": "はい",
+    "no": "いいえ",
+    "alertTypesEnabled": "{{total}} 件中 {{enabled}} 件が有効",
+    "enabledTarget": "有効 · {{target}}",
+    "none": "（なし）",
+    "brokerDefault": "ブローカーの既定値"
+  },
+  "sections": {
+    "dispatch": {
+      "title": "ディスパッチ",
+      "note": "ディスパッチャーが期限の来た処理を探す頻度と、一度に取得する量です。"
+    },
+    "autoDisable": {
+      "title": "自動無効化",
+      "noteReEnable": "{{window}} 分以内に {{failures}} 回連続で失敗したジョブは自動的にオフになり、{{cooldown}} 分後に再びオンになります。",
+      "noteStaysOff": "{{window}} 分以内に {{failures}} 回連続で失敗したジョブは自動的にオフになり、誰かが「ジョブ」ページから再度有効にするまでオフのままです。"
+    },
+    "services": {
+      "title": "バックグラウンドサービス",
+      "note": "API プロセス内で動作するサービスです。ディスパッチされないジョブや遅れて届くログの原因は、たいていこれらのいずれかがオフになっているか、ポーリングが遅いことです。"
+    },
+    "alerting": {
+      "title": "アラート",
+      "note": "チャネルの状態のみです。webhook URL と SMTP の認証情報は意図的にここには表示しません。"
+    },
+    "observability": {
+      "title": "オブザーバビリティ"
+    },
+    "database": {
+      "title": "データベース"
+    },
+    "redis": {
+      "note": "Redis はライブのスケジュールを保持します。同じインスタンスを共有するデプロイ同士を区別するのはキープレフィックスです。"
+    },
+    "runtime": {
+      "title": "ランタイム"
+    }
+  },
+  "groups": {
+    "workerAutoDiscovery": "ワーカー自動検出",
+    "zombieOccurrenceDetector": "ゾンビ実行検出",
+    "logCollector": "ログコレクター",
+    "statusTracker": "ステータストラッカー",
+    "failedOccurrenceHandler": "失敗実行ハンドラー",
+    "externalJobTracker": "外部ジョブトラッカー",
+    "workflowEngine": "ワークフローエンジン",
+    "seq": "Seq",
+    "opentelemetry": "OpenTelemetry",
+    "connection": "接続",
+    "topology": "トポロジー",
+    "depthThresholds": "深さのしきい値",
+    "queues": "キュー",
+    "topics": "トピック",
+    "lagThresholds": "ラグのしきい値",
+    "channels": "チャネル"
+  },
+  "labels": {
+    "dispatcher": "ディスパッチャー",
+    "pollingInterval": "ポーリング間隔",
+    "batchSize": "バッチサイズ",
+    "lockTTL": "ロック TTL",
+    "startupRecovery": "起動時リカバリー",
+    "autoDisable": "自動無効化",
+    "failureThreshold": "失敗しきい値",
+    "failureWindow": "失敗ウィンドウ",
+    "reEnableAfterCooldown": "クールダウン後に再有効化",
+    "cooldown": "クールダウン",
+    "service": "サービス",
+    "checkInterval": "チェック間隔",
+    "zombieTimeout": "ゾンビタイムアウト",
+    "batchInterval": "バッチ間隔",
+    "executionLogLimit": "実行ログの上限",
+    "registrationBatchSize": "登録バッチサイズ",
+    "occurrenceBatchSize": "実行バッチサイズ",
+    "appUrl": "アプリ URL",
+    "defaultChannel": "既定のチャネル",
+    "productionOnly": "本番環境のみ",
+    "alertTypes": "アラートの種類",
+    "export": "エクスポート",
+    "uri": "URI",
+    "exportPath": "エクスポートパス",
+    "environment": "環境",
+    "job": "ジョブ",
+    "instance": "インスタンス",
+    "provider": "プロバイダー",
+    "database": "データベース",
+    "host": "ホスト",
+    "connection": "接続",
+    "keyPrefix": "キープレフィックス",
+    "connectTimeout": "接続タイムアウト",
+    "syncTimeout": "同期タイムアウト",
+    "defaultLockTTL": "既定のロック TTL",
+    "port": "ポート",
+    "virtualHost": "仮想ホスト",
+    "connectionTimeout": "接続タイムアウト",
+    "heartbeat": "ハートビート",
+    "automaticRecovery": "自動リカバリー",
+    "networkRecoveryInterval": "ネットワークリカバリー間隔",
+    "durable": "永続",
+    "autoDelete": "自動削除",
+    "exchange": "Exchange",
+    "deadLetterExchange": "デッドレター Exchange",
+    "warningAt": "警告しきい値",
+    "criticalAt": "危険しきい値",
+    "scheduledJobs": "スケジュール済みジョブ",
+    "workerLogs": "ワーカーログ",
+    "workerHeartbeat": "ワーカーハートビート",
+    "workerRegistration": "ワーカー登録",
+    "statusUpdates": "ステータス更新",
+    "failedOccurrences": "失敗した実行",
+    "bootstrapServers": "ブートストラップサーバー",
+    "securityProtocol": "セキュリティプロトコル",
+    "saslMechanism": "SASL メカニズム",
+    "topicPrefix": "トピックプレフィックス",
+    "autoCreateTopics": "トピックの自動作成",
+    "partitions": "パーティション",
+    "replicationFactor": "レプリケーション係数",
+    "apiConsumerGroup": "API コンシューマーグループ",
+    "workerJobTopics": "ワーカージョブトピック",
+    "topic": "トピック",
+    "version": "バージョン",
+    "started": "起動日時",
+    "uptime": "稼働時間",
+    "apiKeyVersion": "API キーのバージョン"
+  },
+  "hints": {
+    "pollingInterval": "ディスパッチャーが期限の来たジョブを確認する間隔です。",
+    "batchSize": "1 回の処理で取得するジョブ数です。",
+    "lockTtl": "別のインスタンスがジョブを取得できるようになるまで、確保を保持する時間です。",
+    "zombieTimeout": "この時間ハートビートがない実行は停止したものとみなされます。",
+    "executionLogLimit": "実行ごとに保持する行数です。古い行は破棄されます。",
+    "appUrl": "送信するアラート内のリンク作成に使われます。",
+    "durable": "ブローカーを再起動してもキューが残ります。",
+    "autoDelete": "最後のコンシューマーが切断されるとキューが削除されます。",
+    "autoCreateTopics": "不足しているトピックを起動時に作成します。",
+    "partitions": "自動作成されるトピックのパーティション数です。1 つのトピックを共有できるインスタンス数の上限になります。"
+  }
+}

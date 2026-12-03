@@ -1,4 +1,26 @@
 import moment from 'moment'
+import { t } from '../i18n'
+import { formatNumber, formatRelativeIntl } from '../i18n/format'
+import { intlLocale } from '../i18n'
+
+/*
+ * Moment parses and does arithmetic; text is formatted with Intl in the chosen language. Moment's own locales
+ * are not used: under Vite a locale file can register on a different moment instance than this one.
+ * The localized moment tokens callers pass map to Intl styles.
+ */
+const LOCALIZED_FORMATS = {
+  L: { dateStyle: 'short' },
+  l: { dateStyle: 'short' },
+  LL: { dateStyle: 'long' },
+  ll: { dateStyle: 'medium' },
+  LLL: { dateStyle: 'long', timeStyle: 'short' },
+  lll: { dateStyle: 'medium', timeStyle: 'short' },
+  LLLL: { dateStyle: 'full', timeStyle: 'short' },
+  llll: { dateStyle: 'medium', timeStyle: 'short' },
+  LT: { timeStyle: 'short' },
+  LTS: { timeStyle: 'medium' },
+  'LL LTS': { dateStyle: 'long', timeStyle: 'medium' },
+}
 
 /**
  * Format date from API (ISO 8601) to human readable format
@@ -16,7 +38,9 @@ export const formatDate = (date, format = 'LLL') => {
     return '-'
   }
 
-  return momentDate.format(format)
+  const intl = LOCALIZED_FORMATS[format]
+
+  return intl ? new Intl.DateTimeFormat(intlLocale(), intl).format(momentDate.toDate()) : momentDate.format(format)
 }
 
 /**
@@ -34,7 +58,7 @@ export const formatRelativeTime = (date) => {
     return '-'
   }
 
-  return momentDate.fromNow()
+  return formatRelativeIntl(momentDate.toDate())
 }
 
 /**
@@ -68,14 +92,14 @@ export const formatDuration = (startDate, endDate = null) => {
   const milliseconds = duration.milliseconds()
 
   const parts = []
-  if (days > 0) parts.push(`${days}d`)
-  if (hours > 0) parts.push(`${hours}h`)
-  if (minutes > 0) parts.push(`${minutes}m`)
-  if (seconds > 0) parts.push(`${seconds}s`)
+  if (days > 0) parts.push(t('common:time.units.d', { count: days }))
+  if (hours > 0) parts.push(t('common:time.units.h', { count: hours }))
+  if (minutes > 0) parts.push(t('common:time.units.m', { count: minutes }))
+  if (seconds > 0) parts.push(t('common:time.units.s', { count: seconds }))
 
   // Show milliseconds if total duration is less than 1 second
   if (parts.length === 0) {
-    parts.push(`${milliseconds}ms`)
+    parts.push(t('common:time.units.ms', { count: milliseconds }))
   }
 
   return parts.join(' ')
@@ -94,15 +118,15 @@ export const formatDuration = (startDate, endDate = null) => {
 export const formatDurationMs = (ms) => {
   if (ms === null || ms === undefined || Number.isNaN(ms)) return null
 
-  if (ms < 1000) return `${Math.max(0, Math.round(ms))}ms`
-  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`
+  if (ms < 1000) return t('common:time.units.ms', { count: Math.max(0, Math.round(ms)) })
+  if (ms < 60000) return t('common:time.units.sDecimal', { value: formatNumber(ms / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })
 
   const minutes = Math.floor(ms / 60000)
   const seconds = Math.round((ms % 60000) / 1000)
 
-  if (minutes < 60) return `${minutes}m ${seconds}s`
+  if (minutes < 60) return `${t('common:time.units.m', { count: minutes })} ${t('common:time.units.s', { count: seconds })}`
 
-  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+  return `${t('common:time.units.h', { count: Math.floor(minutes / 60) })} ${t('common:time.units.m', { count: minutes % 60 })}`
 }
 
 /**
@@ -111,7 +135,7 @@ export const formatDurationMs = (ms) => {
  * @returns {string} Short date string
  */
 export const formatDateShort = (date) => {
-  return formatDate(date, 'MMM D, YYYY')
+  return formatDate(date, 'll')
 }
 
 /**
@@ -157,16 +181,16 @@ export const isValidDate = (date) => {
  * @returns {string} Time ago string or "Never"
  */
 export const formatTimeSince = (date) => {
-  if (!isValidDate(date)) return 'No Heartbeat'
+  if (!isValidDate(date)) return t('common:time.noHeartbeat')
 
   const momentDate = moment.utc(date)
   const seconds = moment.utc().diff(momentDate, 'seconds')
 
-  if (seconds <= 2) return 'Just now'
-  if (seconds < 60) return `${seconds}s ago`
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`
-  return `${Math.floor(seconds / 86400)}d ago`
+  if (seconds <= 2) return t('common:time.justNow')
+  if (seconds < 60) return t('common:time.secondsAgo', { count: seconds })
+  if (seconds < 3600) return t('common:time.minutesAgo', { count: Math.floor(seconds / 60) })
+  if (seconds < 86400) return t('common:time.hoursAgo', { count: Math.floor(seconds / 3600) })
+  return t('common:time.daysAgo', { count: Math.floor(seconds / 86400) })
 }
 
 /**

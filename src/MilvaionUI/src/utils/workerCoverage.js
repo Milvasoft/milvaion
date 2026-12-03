@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+
 /**
  * Which worker ids no worker of the current project serves, from GET /workers/coverage.
  * A job on such a worker is queued and never picked up.
@@ -21,15 +23,15 @@ export function unservedReason(map, workerId) {
   return map.get(workerId.toLowerCase()) ?? null
 }
 
-/** One line for a badge's tooltip or a banner. */
+/** One line for a badge's tooltip or a banner, in the chosen language. */
 export function unservedMessage(item) {
   if (!item) return null
 
   if (item.reason === 'GatewayOfAnotherProject') {
-    const where = item.projectName ? `project ${item.projectName}` : 'another project'
+    const where = item.projectName ? t('workers:coverage.projectNamed', { name: item.projectName }) : t('workers:coverage.anotherProject')
 
-    return `No worker in this project serves ${item.workerId}. It connects through the worker gateway with an API key of ${where}, so it only receives that project's jobs. Jobs here stay queued until a worker serves them: create an API key with WorkerGateway.Connect in this project and run a worker with it under a new worker id.`
+    return t('workers:coverage.gatewayOfAnotherProject', { workerId: item.workerId, where })
   }
 
-  return `No worker in this project serves ${item.workerId}: no worker with this id is registered. Jobs on it stay queued until one connects.`
+  return t('workers:coverage.notRegistered', { workerId: item.workerId })
 }

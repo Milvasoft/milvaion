@@ -1,0 +1,130 @@
+{
+  "hub": {
+    "title": "Ayarlar",
+    "sectionsNav": "Ayar bölümleri",
+    "sectionPicker": "Ayar bölümü"
+  },
+  "groups": {
+    "general": "Genel",
+    "notifications": "Bildirimler",
+    "ai": "AI",
+    "integrations": "Entegrasyonlar",
+    "access": "Erişim"
+  },
+  "sections": {
+    "branding": {
+      "label": "Marka",
+      "description": "Tarayıcı sekmesinde, kenar çubuğunda ve giriş sayfasında görünen ad."
+    },
+    "configuration": {
+      "label": "Yapılandırma",
+      "description": "Bu sunucunun yapılandırma dosyalarından okunan çalışma ayarları. Salt okunur."
+    },
+    "notificationChannels": {
+      "label": "Bildirim kanalları",
+      "description": "Uyarıların gidebileceği yerler: e-posta, Slack, Teams, webhook'lar ve diğerleri. Uyarı kuralları bunlar arasından seçer."
+    },
+    "alertRules": {
+      "label": "Uyarı kuralları",
+      "description": "Hangi uyarıların açık olduğu ve her birinin hangi kanallara gönderildiği."
+    },
+    "aiConnections": {
+      "label": "AI bağlantıları",
+      "description": "AI işlerinin ve asistanın çağırdığı AI sağlayıcıları; her birinin anahtarı bir gizli değerde durur."
+    },
+    "aiBudgets": {
+      "label": "AI bütçeleri",
+      "description": "AI çağrıları için harcama limitleri; tüm proje ya da tek bir iş akışı için."
+    },
+    "connectors": {
+      "label": "Bağlayıcılar",
+      "description": "Diğer servislerin hazır HTTP eylemleri ve işlerin bunları çağırmak için kullandığı bağlantılar."
+    },
+    "secrets": {
+      "label": "Gizli değerler",
+      "description": "İşlerin, bağlantıların ve kanalların adıyla başvurduğu şifreli değerler."
+    },
+    "projects": {
+      "label": "Projeler",
+      "description": "Bu kurulumu paylaşan ekipler; her birinin kendi işleri, iş akışları ve anahtarları vardır. Üyeler, arşivleme ve işlerin projeler arasında taşınması."
+    },
+    "singleSignOn": {
+      "label": "Tek oturum açma",
+      "description": "Kullanıcıların giriş yapabileceği OIDC ve LDAP sağlayıcıları ve getirdikleri roller."
+    },
+    "users": {
+      "label": "Kullanıcılar",
+      "description": "Giriş yapabilen kişiler ve rolleri."
+    },
+    "roles": {
+      "label": "Roller",
+      "description": "Kullanıcılara verilen yetki kümeleri."
+    },
+    "apiKeys": {
+      "label": "API anahtarları",
+      "description": "Milvaion'ı giriş yapmadan çağıran CI hatları, betikler ve MCP istemcileri için anahtarlar."
+    },
+    "activityLogs": {
+      "label": "Etkinlik kaydı",
+      "description": "Kim neyi, ne zaman değiştirdi."
+    }
+  },
+  "alertRules": {
+    "loadFailed": "Uyarı kuralları yüklenemedi",
+    "saveFailed": "Uyarı kuralları kaydedilemedi",
+    "saved": "Kaydedildi. Değişiklikler çalışma anında, tüm örneklerde uygulanır.",
+    "readOnly": "Kuralları görebilirsiniz ama değiştiremezsiniz: bunun için SystemAdministration.Update yetkisi gerekir.",
+    "channels": {
+      "title": "Kanallar",
+      "subtitle": "Bir uyarının gönderilebileceği hedefler.",
+      "manage": "Kanalları yönet",
+      "statusLabel": "Kanal durumu",
+      "onProductionOnly": "Açık (yalnızca production)",
+      "notConfigured": "Yapılandırılmamış",
+      "hint": "Kanallar Bildirim kanallarından ve yapılandırma dosyasından gelir. Pano bildirimleri her zaman açıktır. Kapalı bir kanalı seçen kural, kanal açılana kadar oraya hiçbir şey göndermez."
+    },
+    "rules": {
+      "title": "Kurallar",
+      "subtitle": "Her uyarıyı açın ya da kapatın ve gideceği kanalları seçin.",
+      "channelOff": "Kanal açık değil: {{channel}}"
+    }
+  },
+  "alertTypes": {
+    "JobDispatcherMemoryUsageCritical": "İş dağıtıcı bellek kullanımı kritik",
+    "DatabaseConnectionFailed": "Veritabanı bağlantısı başarısız",
+    "ZombieOccurrenceDetected": "Zombi çalıştırma tespit edildi",
+    "JobAutoDisabled": "İş otomatik olarak devre dışı bırakıldı",
+    "QueueDepthCritical": "Kuyruk derinliği kritik",
+    "WorkerDisconnected": "Worker bağlantısı koptu",
+    "RedisConnectionFailed": "Redis bağlantısı başarısız",
+    "RabbitMQConnectionFailed": "RabbitMQ bağlantısı başarısız",
+    "JobExecutionFailed": "İş çalıştırması başarısız",
+    "UnknownException": "Bilinmeyen hata",
+    "FailedOccurrenceReceived": "Başarısız çalıştırma alındı",
+    "ServiceDegraded": "Servis performansı düştü",
+    "MemoryLeakDetected": "Bellek sızıntısı tespit edildi",
+    "ApiKeyExpiring": "API anahtarının süresi doluyor",
+    "ApiKeyExpired": "API anahtarının süresi doldu",
+    "JobMisfired": "İş zamanında çalışmadı",
+    "AiBudgetReached": "AI bütçesine ulaşıldı",
+    "WorkflowDeadlineMissed": "İş akışı son tarihi kaçırıldı"
+  },
+  "branding": {
+    "loadFailed": "Marka ayarları yüklenemedi",
+    "saveFailed": "Marka ayarları kaydedilemedi",
+    "saved": "Kaydedildi. Başka yerde açık olan paneller yeni adı yeniden yüklendikten sonra gösterir.",
+    "readOnly": "Marka ayarlarını görebilirsiniz ama değiştiremezsiniz: bunun için SystemAdministration.Update yetkisi gerekir.",
+    "name": {
+      "title": "Ad",
+      "subtitle": "İçinde gösterilen varsayılanı kullanmak için alanı boş bırakın."
+    },
+    "fields": {
+      "title": "Başlık",
+      "subtitle": "Alt başlık"
+    },
+    "preview": {
+      "title": "Önizleme",
+      "subtitle": "Giriş sayfasında göründüğü gibi. Logo ve favicon burada değil, yapılandırmadan ayarlanan dosyalardır."
+    }
+  }
+}

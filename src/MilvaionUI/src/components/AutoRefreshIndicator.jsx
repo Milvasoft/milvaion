@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
 import './AutoRefreshIndicator.css'
 
@@ -9,12 +10,13 @@ function AutoRefreshIndicator({
   lastRefreshTime,
   intervalSeconds = 10
 }) {
+  const { t } = useTranslation('components')
   const [timeAgo, setTimeAgo] = useState('')
 
   useEffect(() => {
     const updateTimeAgo = () => {
       if (!lastRefreshTime) {
-        setTimeAgo('Never')
+        setTimeAgo(t('common:state.never'))
         return
       }
 
@@ -23,15 +25,15 @@ function AutoRefreshIndicator({
       const diffInSeconds = Math.floor((now - lastRefresh) / 1000)
 
       if (diffInSeconds < 3) {
-        setTimeAgo('Just now')
+        setTimeAgo(t('common:time.justNow'))
       } else if (diffInSeconds < 60) {
-        setTimeAgo(`${diffInSeconds}s ago`)
+        setTimeAgo(t('common:time.secondsAgo', { count: diffInSeconds }))
       } else if (diffInSeconds < 3600) {
         const minutes = Math.floor(diffInSeconds / 60)
-        setTimeAgo(`${minutes}m ago`)
+        setTimeAgo(t('common:time.minutesAgo', { count: minutes }))
       } else {
         const hours = Math.floor(diffInSeconds / 3600)
-        setTimeAgo(`${hours}h ago`)
+        setTimeAgo(t('common:time.hoursAgo', { count: hours }))
       }
     }
 
@@ -39,7 +41,7 @@ function AutoRefreshIndicator({
     const interval = setInterval(updateTimeAgo, 1000)
 
     return () => clearInterval(interval)
-  }, [lastRefreshTime])
+  }, [lastRefreshTime, t])
 
   return (
     <div className="auto-refresh-indicator">
@@ -50,7 +52,7 @@ function AutoRefreshIndicator({
         </div>
         {enabled && (
           <div className="next-refresh">
-            {intervalSeconds}s
+            {t('common:time.units.s', { count: intervalSeconds })}
           </div>
         )}
       </div>
@@ -58,12 +60,12 @@ function AutoRefreshIndicator({
       <button
         className={`refresh-toggle ${enabled ? 'active' : 'inactive'}`}
         onClick={onToggle}
-        title={enabled ? 'Disable auto-refresh' : 'Enable auto-refresh'}
-        aria-label={enabled ? 'Disable auto-refresh' : 'Enable auto-refresh'}
+        title={enabled ? t('autoRefresh.disable') : t('autoRefresh.enable')}
+        aria-label={enabled ? t('autoRefresh.disable') : t('autoRefresh.enable')}
       >
         <Icon name={enabled ? 'sync' : 'sync_disabled'} size={14} />
         <span className="toggle-label">
-          Auto-refresh {enabled ? 'ON' : 'OFF'}
+          {enabled ? t('autoRefresh.on') : t('autoRefresh.off')}
         </span>
       </button>
     </div>

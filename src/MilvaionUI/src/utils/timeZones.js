@@ -1,5 +1,7 @@
 // Time zone helpers for the job form, job detail and Upcoming Executions.
 
+import { t } from '../i18n'
+
 const FALLBACK_ZONES = [
   'UTC', 'Europe/London', 'Europe/Berlin', 'Europe/Istanbul', 'Europe/Moscow', 'Asia/Dubai', 'Asia/Kolkata',
   'Asia/Singapore', 'Asia/Tokyo', 'Australia/Sydney', 'America/Sao_Paulo', 'America/New_York', 'America/Chicago',
@@ -79,16 +81,31 @@ export function formatInZone(utcValue, timeZone, withSeconds = false) {
   }
 }
 
+// `label` and `description` are getters: they are read in the language of the moment they are shown.
+const missedRunPolicy = (value, key, textKey) => ({
+  value,
+  key,
+  get label() { return t(`shared:missedRunPolicies.${textKey}.label`) },
+  get description() { return t(`shared:missedRunPolicies.${textKey}.description`) },
+})
+
 export const MISSED_RUN_POLICIES = [
-  { value: 0, key: 'Skip', label: 'Skip', description: 'Missed runs are not executed; one skipped occurrence is recorded and the job resumes at its next time.' },
-  { value: 1, key: 'RunOnce', label: 'Run once', description: 'One catch-up run stands in for all the missed runs.' },
-  { value: 2, key: 'RunAll', label: 'Run all', description: 'Each missed run is executed, one after another, up to the maximum.' }
+  missedRunPolicy(0, 'Skip', 'skip'),
+  missedRunPolicy(1, 'RunOnce', 'runOnce'),
+  missedRunPolicy(2, 'RunAll', 'runAll'),
 ]
 
 /** Label for a missed-run policy, whether the API sent it as a number or a name. */
 export function missedRunPolicyLabel(value) {
   const policy = MISSED_RUN_POLICIES.find(p => p.value === value || p.key === value)
-  return policy ? policy.label : 'Run once'
+  return policy ? policy.label : t('shared:missedRunPolicies.runOnce.label')
 }
 
-export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+/** The name of a day of the week, Sunday being 0. */
+export const weekdayName = (day) => t(`shared:weekdays.long.${day}`)
+
+/** Its short form, e.g. "Mon". */
+export const weekdayShortName = (day) => t(`shared:weekdays.short.${day}`)
+
+/** The day names, Sunday first. Each element is read in the language of the moment. */
+export const WEEKDAYS = Object.defineProperties([], Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(day => [day, { get: () => weekdayName(day), enumerable: true }])))

@@ -1,0 +1,46 @@
+{
+  "title": "Loglar",
+  "levels": {
+    "info": "Bilgi",
+    "warning": "Uyarı",
+    "error": "Hata"
+  },
+  "header": {
+    "updated": "Güncellendi: {{time}}",
+    "pause": "Canlı güncellemeyi duraklat",
+    "resume": "Canlı güncellemeyi sürdür",
+    "live": "Canlı",
+    "paused": "Duraklatıldı"
+  },
+  "filters": {
+    "allJobs": "Tüm işler",
+    "level": "Düzey",
+    "search": "Mesajda ara…",
+    "group": "Çalıştırmaya göre grupla",
+    "groupTitle": "Satırları çalıştırmaya göre grupla",
+    "showData": "Verileri göster",
+    "showDataTitle": "Yapılandırılmış alanların değerlerini de getir"
+  },
+  "line": {
+    "noLevel": "Log",
+    "dataHint": "Alan değerlerini yüklemek için “Verileri göster”i açın."
+  },
+  "group": {
+    "unknownJob": "Bilinmeyen iş",
+    "lines_one": "{{count}} satır",
+    "lines_other": "{{count}} satır"
+  },
+  "empty": {
+    "loadFailedTitle": "Loglar yüklenemedi",
+    "title": "Log satırı yok",
+    "filtered": "Geçerli filtrelerle eşleşen log yok.",
+    "text": "Henüz bir şey loglanmadı. İşler çalıştıkça yeni satırlar burada görünür."
+  },
+  "more": {
+    "loadOlder": "Daha eski logları yükle",
+    "end": "— logların sonu —"
+  },
+  "errors": {
+    "load": "Loglar yüklenemedi"
+  }
+}

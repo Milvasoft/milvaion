@@ -11,53 +11,49 @@
  * with when the job really fires for anyone not sitting on UTC.
  */
 
+import { t } from '../i18n'
+
 // ── Domain values ────────────────────────────────────────────────────────────
+//
+// The labels are getters, so a list built once at load is read in the language of the moment it
+// is rendered.
+
+const frequencyOption = (value, icon) => ({ value, icon, get label() { return t(`shared:cron.frequencies.${value}`) } })
 
 export const FREQUENCIES = [
-  { value: 'seconds', label: 'Seconds', icon: 'timer' },
-  { value: 'minutes', label: 'Minutes', icon: 'timelapse' },
-  { value: 'hourly', label: 'Hourly', icon: 'schedule' },
-  { value: 'daily', label: 'Daily', icon: 'today' },
-  { value: 'weekly', label: 'Weekly', icon: 'date_range' },
-  { value: 'monthly', label: 'Monthly', icon: 'calendar_month' },
-  { value: 'yearly', label: 'Yearly', icon: 'event_repeat' },
+  frequencyOption('seconds', 'timer'),
+  frequencyOption('minutes', 'timelapse'),
+  frequencyOption('hourly', 'schedule'),
+  frequencyOption('daily', 'today'),
+  frequencyOption('weekly', 'date_range'),
+  frequencyOption('monthly', 'calendar_month'),
+  frequencyOption('yearly', 'event_repeat'),
 ]
 
 // Cron numbers Sunday as 0, which is also what `Date.getUTCDay()` returns.
-export const WEEKDAYS = [
-  { value: 0, short: 'Sun', label: 'Sunday' },
-  { value: 1, short: 'Mon', label: 'Monday' },
-  { value: 2, short: 'Tue', label: 'Tuesday' },
-  { value: 3, short: 'Wed', label: 'Wednesday' },
-  { value: 4, short: 'Thu', label: 'Thursday' },
-  { value: 5, short: 'Fri', label: 'Friday' },
-  { value: 6, short: 'Sat', label: 'Saturday' },
-]
+const weekdayOption = (value) => ({
+  value,
+  get short() { return t(`shared:weekdays.short.${value}`) },
+  get label() { return t(`shared:weekdays.long.${value}`) },
+})
 
-export const MONTHS = [
-  { value: 1, label: 'January' },
-  { value: 2, label: 'February' },
-  { value: 3, label: 'March' },
-  { value: 4, label: 'April' },
-  { value: 5, label: 'May' },
-  { value: 6, label: 'June' },
-  { value: 7, label: 'July' },
-  { value: 8, label: 'August' },
-  { value: 9, label: 'September' },
-  { value: 10, label: 'October' },
-  { value: 11, label: 'November' },
-  { value: 12, label: 'December' },
-]
+export const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6].map(weekdayOption)
+
+const monthOption = (value) => ({ value, get label() { return t(`shared:months.${value}`) } })
+
+export const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(monthOption)
 
 // `5` is "last" rather than a fifth occurrence, because a fifth Monday does not exist in
 // most months and a schedule that silently skips two months out of three is never what
 // anyone means by it.
+const nthOption = (value, key) => ({ value, get label() { return t(`shared:cron.nth.${key}`) } })
+
 export const NTH_OPTIONS = [
-  { value: 1, label: 'First' },
-  { value: 2, label: 'Second' },
-  { value: 3, label: 'Third' },
-  { value: 4, label: 'Fourth' },
-  { value: 5, label: 'Last' },
+  nthOption(1, 'first'),
+  nthOption(2, 'second'),
+  nthOption(3, 'third'),
+  nthOption(4, 'fourth'),
+  nthOption(5, 'last'),
 ]
 
 // February gets 29 so a genuine leap-day schedule stays selectable.
@@ -178,18 +174,18 @@ function hourWindowField(state) {
  */
 export function validateBuilderState(state) {
   if (state.frequency === 'weekly' && state.weekdays.length === 0) {
-    return 'Select at least one day of the week.'
+    return t('shared:cron.validation.noWeekday')
   }
 
   if (state.restrictWeekdays && state.weekdays.length === 0 &&
       ['seconds', 'minutes', 'hourly'].includes(state.frequency)) {
-    return 'Select at least one day of the week, or turn the day filter off.'
+    return t('shared:cron.validation.noWeekdayFiltered')
   }
 
   // Cron ranges do not wrap around midnight, so 22-06 is not an overnight window - it is
   // simply invalid, and saying so beats emitting an expression the API will reject.
   if (state.restrictHours && state.hourFrom > state.hourTo) {
-    return 'The start hour must be earlier than or equal to the end hour.'
+    return t('shared:cron.validation.hourOrder')
   }
 
   /*
@@ -204,8 +200,7 @@ export function validateBuilderState(state) {
   if (state.frequency === 'yearly' && !state.lastDayOfMonth) {
     const maxDay = DAYS_IN_MONTH[state.month - 1]
     if (state.dayOfMonth > maxDay) {
-      const month = MONTHS[state.month - 1].label
-      return `${month} never has ${state.dayOfMonth} days, so this job would never run.`
+      return t('shared:cron.validation.dayNeverExists', { month: MONTHS[state.month - 1].label, day: state.dayOfMonth })
     }
   }
 
@@ -221,16 +216,16 @@ export function validateBuilderState(state) {
 export function getBuilderWarning(state) {
   if (state.frequency === 'monthly' && state.monthlyMode === 'dayOfMonth' &&
       !state.lastDayOfMonth && state.dayOfMonth > 28) {
-    return `Months with fewer than ${state.dayOfMonth} days are skipped. Use "last day" to run at the end of every month.`
+    return t('shared:cron.warnings.shortMonthsSkipped', { day: state.dayOfMonth })
   }
 
   if (state.frequency === 'yearly' && !state.lastDayOfMonth &&
       state.month === 2 && state.dayOfMonth === 29) {
-    return 'February 29 only exists in leap years, so this runs roughly every four years.'
+    return t('shared:cron.warnings.leapDay')
   }
 
   if (state.frequency === 'monthly' && state.monthlyMode === 'nthWeekday' && state.nth === 4) {
-    return 'A month can have a fifth matching weekday; "Fourth" always picks the fourth, never the last.'
+    return t('shared:cron.warnings.fourthNotLast')
   }
 
   return null

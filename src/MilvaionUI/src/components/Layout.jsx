@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import PropTypes from 'prop-types'
 import Icon from './Icon'
 import NotificationPanel from './NotificationPanel'
@@ -14,6 +15,10 @@ import { useTheme } from '../contexts/ThemeContext'
 import { userCan } from '../utils/permissions'
 import { visibleSettingsGroups } from '../pages/Settings/settingsSections'
 import ProjectSwitcher from './ProjectSwitcher'
+import LanguagePicker from './LanguagePicker'
+import accountService from '../services/accountService'
+import { changeLanguage, currentLanguage } from '../i18n'
+import { languageInfo, matchLanguage, takeLanguageChosenBeforeSignIn } from '../i18n/languages'
 import { useProjects } from '../contexts/ProjectContext'
 import { resetProjects } from '../services/projectState'
 import './Layout.css'
@@ -23,27 +28,28 @@ import './Layout.css'
  * integrations and access - is in the settings hub behind the Settings entry below them.
  */
 const NAV_ITEMS = [
-  { to: '/dashboard', icon: 'dashboard', label: 'Dashboard' },
-  { to: '/jobs', icon: 'work', label: 'Jobs' },
-  { to: '/workflows', icon: 'account_tree', label: 'Workflows' },
-  { to: '/approvals', icon: 'how_to_reg', label: 'Approvals' },
-  { to: '/executions', icon: 'assignment', label: 'Executions' },
-  { to: '/upcoming', icon: 'schedule_send', label: 'Upcoming Executions' },
-  { to: '/failed-executions', icon: 'error', label: 'Failed Executions' },
-  { to: '/logs', icon: 'terminal', label: 'Logs' },
-  { to: '/tags', icon: 'label', label: 'Tags' },
-  { to: '/calendars', icon: 'event_busy', label: 'Calendars', title: 'Exclusion Calendars' },
-  { to: '/workers', icon: 'engineering', label: 'Workers' },
-  { to: '/admin', icon: 'monitor_heart', label: 'Monitoring', exact: true },
-  { to: '/reports', icon: 'analytics', label: 'Reports' },
-  { to: '/ai-usage', icon: 'monitoring', label: 'AI Usage' },
-  { to: '/ai-evals', icon: 'fact_check', label: 'AI Evaluations' },
+  { to: '/dashboard', icon: 'dashboard', labelKey: 'nav.dashboard' },
+  { to: '/jobs', icon: 'work', labelKey: 'nav.jobs' },
+  { to: '/workflows', icon: 'account_tree', labelKey: 'nav.workflows' },
+  { to: '/approvals', icon: 'how_to_reg', labelKey: 'nav.approvals' },
+  { to: '/executions', icon: 'assignment', labelKey: 'nav.executions' },
+  { to: '/upcoming', icon: 'schedule_send', labelKey: 'nav.upcoming' },
+  { to: '/failed-executions', icon: 'error', labelKey: 'nav.failed' },
+  { to: '/logs', icon: 'terminal', labelKey: 'nav.logs' },
+  { to: '/tags', icon: 'label', labelKey: 'nav.tags' },
+  { to: '/calendars', icon: 'event_busy', labelKey: 'nav.calendars', titleKey: 'nav.calendarsTitle' },
+  { to: '/workers', icon: 'engineering', labelKey: 'nav.workers' },
+  { to: '/admin', icon: 'monitor_heart', labelKey: 'nav.monitoring', exact: true },
+  { to: '/reports', icon: 'analytics', labelKey: 'nav.reports' },
+  { to: '/ai-usage', icon: 'monitoring', labelKey: 'nav.aiUsage' },
+  { to: '/ai-evals', icon: 'fact_check', labelKey: 'nav.aiEvals' },
 ]
 
 function Layout({ children }) {
 const location = useLocation()
 const navigate = useNavigate()
 const { toggleTheme, isDark } = useTheme()
+const { t, i18n } = useTranslation('layout')
 const [showUserMenu, setShowUserMenu] = useState(false)
 const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
 const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
@@ -102,6 +108,25 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
     return () => clearInterval(interval)
   }, [fetchUnseenCount])
 
+  // The language saved in the profile follows the user to another browser: it wins over this browser's choice,
+  // unless the user picked one on the login page just now, which is then saved to the profile.
+  useEffect(() => {
+    if (takeLanguageChosenBeforeSignIn()) {
+      accountService.updateLanguage(languageInfo(currentLanguage()).api).catch(() => {})
+      return
+    }
+
+    let active = true
+    accountService.getDetail(user?.id)
+      .then(response => {
+        const saved = matchLanguage((response?.data ?? response)?.preferredLanguage)
+        if (active && saved && saved !== currentLanguage()) changeLanguage(saved)
+      })
+      .catch(() => { /* the browser's choice stays */ })
+    return () => { active = false }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once per sign-in
+  }, [])
+
   // Approvals that wait for this user. A user who may not list them sees no count.
   const [approvalCount, setApprovalCount] = useState(0)
 
@@ -154,7 +179,7 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
       <button
         className="mobile-menu-toggle"
         onClick={toggleMobileMenu}
-        aria-label="Toggle menu"
+        aria-label={t('toggleMenu')}
       >
         <Icon name={isMobileMenuOpen ? 'close' : 'menu'} size={24} />
       </button>
@@ -169,7 +194,7 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
         <div className="sidebar-header">
           <div className="sidebar-header-top">
             <Link to="/dashboard" className="logo-link">
-              <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Milvaion Logo" className="logo" />
+              <img src={`${import.meta.env.BASE_URL}logo.png`} alt={t('logoAlt')} className="logo" />
               {!isSidebarCollapsed && (
                 <div className="logo-text">
                   <h1>{brandingTitle}</h1>
@@ -180,8 +205,8 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
               <button
                 className="sidebar-toggle"
                 onClick={toggleSidebar}
-                title="Collapse sidebar"
-                aria-label="Collapse sidebar"
+                title={t('collapseSidebar')}
+                aria-label={t('collapseSidebar')}
               >
                 <Icon name="chevron_left" size={24} />
               </button>
@@ -191,8 +216,8 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
             <button
               className="sidebar-toggle"
               onClick={toggleSidebar}
-              title="Expand sidebar"
-              aria-label="Expand sidebar"
+              title={t('expandSidebar')}
+              aria-label={t('expandSidebar')}
             >
               <Icon name="chevron_right" size={24} />
             </button>
@@ -203,19 +228,19 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
           {NAV_ITEMS.map(item => (
             <li key={item.to} className={(item.exact ? isExactActive(item.to) : isActive(item.to)) ? 'active' : ''}>
               {item.to === '/approvals' ? (
-                <Link to="/approvals" title={approvalCount ? `Approvals (${approvalCount} waiting)` : 'Approvals'}>
+                <Link to="/approvals" title={approvalCount ? t('approvalsWaiting', { count: approvalCount }) : t('nav.approvals')}>
                   <Icon name={item.icon} size={20} />
-                  {!isSidebarCollapsed && <span>{item.label}</span>}
+                  {!isSidebarCollapsed && <span>{t(item.labelKey)}</span>}
                   {countLabel(approvalCount) && (
-                    <span className={`nav-count${isSidebarCollapsed ? ' nav-count--dot' : ''}`} aria-label={`${approvalCount} waiting`}>
+                    <span className={`nav-count${isSidebarCollapsed ? ' nav-count--dot' : ''}`} aria-label={t('waiting', { count: approvalCount })}>
                       {isSidebarCollapsed ? '' : countLabel(approvalCount)}
                     </span>
                   )}
                 </Link>
               ) : (
-                <Link to={item.to} title={item.title ?? item.label}>
+                <Link to={item.to} title={t(item.titleKey ?? item.labelKey)}>
                   <Icon name={item.icon} size={20} />
-                  {!isSidebarCollapsed && <span>{item.label}</span>}
+                  {!isSidebarCollapsed && <span>{t(item.labelKey)}</span>}
                 </Link>
               )}
             </li>
@@ -226,9 +251,9 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
             <>
               <li className="nav-divider" role="separator" aria-hidden="true" />
               <li className={isActive('/settings') ? 'active' : ''}>
-                <Link to="/settings" title="Settings">
+                <Link to="/settings" title={t('nav.settings')}>
                   <Icon name="settings" size={20} />
-                  {!isSidebarCollapsed && <span>Settings</span>}
+                  {!isSidebarCollapsed && <span>{t('nav.settings')}</span>}
                 </Link>
               </li>
             </>
@@ -247,8 +272,8 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
             <button
               className="sidebar-action-btn notification-trigger-btn"
               onClick={() => setIsNotificationOpen(true)}
-              title="Notifications"
-              aria-label="Notifications"
+              title={t('notifications')}
+              aria-label={t('notifications')}
             >
               <Icon name="notifications" size={20} />
               {unseenCount > 0 && (
@@ -260,8 +285,8 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
             <button
               className="sidebar-action-btn theme-toggle-btn"
               onClick={(e) => toggleTheme(e)}
-              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              title={isDark ? t('lightMode') : t('darkMode')}
+              aria-label={isDark ? t('lightMode') : t('darkMode')}
             >
               <Icon name={isDark ? 'light_mode' : 'dark_mode'} size={20} />
             </button>
@@ -274,7 +299,7 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
                 target="_blank"
                 rel="noopener noreferrer"
                 className="sidebar-action-btn"
-                title="Documentation"
+                title={t('documentation')}
               >
                 <Icon name="description" size={20} />
               </a>
@@ -300,14 +325,14 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
             <button
               className="user-menu-trigger"
               onClick={() => setShowUserMenu(!showUserMenu)}
-              title={user?.username || 'User'}
-              aria-label={`Account menu for ${user?.username || 'User'}`}
+              title={user?.username || t('user')}
+              aria-label={t('accountMenu', { name: user?.username || t('user') })}
             >
                 <Icon name="person" size={20} />
               {!isSidebarCollapsed && (
                 <>
                   <div className="user-info">
-                    <span className="user-name">{user?.username || 'User'}</span>
+                    <span className="user-name">{user?.username || t('user')}</span>
                   </div>
                   <Icon name={showUserMenu ? 'expand_less' : 'expand_more'} size={20} />
                 </>
@@ -318,20 +343,27 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
               <div className="user-menu-dropdown">
                 <button onClick={() => { setShowUserMenu(false); navigate('/profile') }} className="profile-button">
                   <Icon name="account_circle" size={20} />
-                  <span>Profile</span>
+                  <span>{t('profile')}</span>
                 </button>
                 <button onClick={handleLogout} className="logout-button">
                   <Icon name="logout" size={20} />
-                  <span>Sign Out</span>
+                  <span>{t('signOut')}</span>
                 </button>
+                <div className="user-menu-divider" role="separator" />
+                <div className="user-menu-section-label">
+                  <Icon name="translate" size={16} />
+                  <span>{t('common:language.label')}</span>
+                </div>
+                <LanguagePicker variant="list" onChanged={() => setShowUserMenu(false)} />
               </div>
             )}
           </div>
         </div>
       </nav>
       <main className={`main-content ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-        {/* Keyed by the project: switching remounts the page, which loads the new project's data. */}
-        <div className="project-scope" key={projectSlug}>
+        {/* Keyed by the project and the language: switching remounts the page, which loads the new project's data
+            and rebuilds every text, including those formatted outside React. */}
+        <div className="project-scope" key={`${projectSlug}:${i18n.language}`}>
           {children}
         </div>
       </main>

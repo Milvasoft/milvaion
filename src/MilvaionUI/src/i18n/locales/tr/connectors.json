@@ -1,0 +1,101 @@
+{
+  "title": "Bağlayıcılar",
+  "createConnection": "Bağlantı oluştur",
+  "loadFailed": "Bağlayıcılar yüklenemedi",
+  "infoBanner": "Bir bağlayıcının eylemleri HTTP worker üzerinde çalışır. Bağlantı, isteklerin nereye gideceğini ve bu projenin hangi gizli değerlerini göndereceğini belirtir; bir iş onu iş verisinde <code>{{example}}</code> ile kullanır.",
+  "connections": {
+    "title": "Bağlantılar",
+    "noun_one": "bağlantı",
+    "noun_other": "bağlantı",
+    "inSecret": "Gizli değerde",
+    "testAction": "Bir eylemi test et (isteği HTTP worker üzerinden gönderir)",
+    "empty": {
+      "title": "Henüz bağlantı yok",
+      "text": "Kimlik bilgilerini Gizli değerler sayfasında saklayın, ardından aşağıdaki bağlayıcılardan biri için bağlantı oluşturun."
+    },
+    "columns": {
+      "connection": "Bağlantı",
+      "connector": "Bağlayıcı",
+      "address": "Adres",
+      "secrets": "Gizli değerler"
+    }
+  },
+  "catalog": {
+    "title": "Katalog",
+    "builtIn": "Yerleşik",
+    "actions_one": "{{count}} eylem",
+    "actions_other": "{{count}} eylem",
+    "key": "Anahtar",
+    "versions": "sürümler: {{versions}}",
+    "input": "Girdi",
+    "output": "Çıktı"
+  },
+  "deleteConnection": {
+    "title": "Bağlantıyı sil",
+    "confirm": "\"{{name}}\" kalıcı olarak silinecek. Onu kullanan işler bir worker'a gönderilmeden önce başarısız olur. Adı geçen gizli değerler korunur.",
+    "failed": "Bağlantı silinemedi."
+  },
+  "deleteConnector": {
+    "action": "Bağlayıcıyı sil",
+    "title": "Bağlayıcıyı sil",
+    "confirm": "\"{{name}}\" bağlayıcısının tüm sürümleri silinecek. Onu kullanan işler başarısız olur.",
+    "failed": "Bağlayıcı silinemedi."
+  },
+  "form": {
+    "editTitle": "Bağlantıyı düzenle",
+    "update": "Bağlantıyı güncelle",
+    "created": "Bağlantı oluşturuldu",
+    "updated": "Bağlantı güncellendi",
+    "namePlaceholder": "örn. team-slack",
+    "nameLocked": "İşler bu ada başvurduğu için ad değiştirilemez.",
+    "nameHint": "İşler onu bu adla kullanır.",
+    "chooseConnector": "Bağlayıcı seçin",
+    "descriptionPlaceholder": "Bu bağlantı ne için?",
+    "baseUrl": "Temel URL",
+    "baseUrlHint": "Bağlantının gizli değerleri bu adrese gönderilir. Yönlendirmeler izlenmez.",
+    "authentication": "Kimlik doğrulama",
+    "chooseSecret": "Gizli değer seçin",
+    "secretNamePlaceholder": "Gizli değerin adı",
+    "secretHint": "Bu projedeki bir gizli değerin adı; değerin kendisi değil.",
+    "needsSecretPermission": "Adresi, kimlik doğrulamayı, ayarları veya gizli değerleri değiştirmek için <code>{{permission}}</code> yetkisi gerekir.",
+    "disabledHint": "Devre dışı bir bağlantıyı kullanan işler bir worker'a gönderilmeden önce başarısız olur.",
+    "errors": {
+      "namePattern": "Ad harf, rakam, '.', '-' ve '_' içerebilir ve bir harf ya da rakamla başlamalıdır.",
+      "chooseConnector": "Lütfen bir bağlayıcı seçin.",
+      "settingRequired": "Bu alan zorunludur: {{field}}.",
+      "secretRequired": "Şu değeri tutan gizli değeri seçin: {{field}}.",
+      "saveFailed": "Bağlantı kaydedilemedi."
+    }
+  },
+  "import": {
+    "title": "OpenAPI içe aktar",
+    "importing": "İçe aktarılıyor...",
+    "success": "Sürüm {{version}} olarak içe aktarıldı.",
+    "keyPlaceholder": "örn. billing",
+    "keyHint": "Var olan bir anahtarla yapılan içe aktarma yeni bir sürüm ekler.",
+    "namePlaceholder": "Belgenin başlığı",
+    "file": "OpenAPI 3 belgesi (JSON veya YAML, en fazla 5 MB)",
+    "url": "Ya da adresi",
+    "urlHint": "Yalnızca herkese açık adresler okunur ve yönlendirmeler izlenmez. Referanslar belgenin içini göstermelidir.",
+    "errors": {
+      "tooLarge": "Belge 5 MB'tan büyük.",
+      "keyPattern": "Anahtar küçük harf, rakam, '.', '-' ve '_' içerebilir.",
+      "noSource": "Lütfen bir dosya seçin ya da belgenin adresini girin.",
+      "failed": "Belge içe aktarılamadı."
+    }
+  },
+  "tester": {
+    "title": "Test et: {{name}}",
+    "action": "Eylem",
+    "inputHint": "Eylemin girdi şemasına göre denetlenir. Gizli değer referansları burada kabul edilmez.",
+    "inputSchema": "Girdi şeması",
+    "jobData": "Bu çağrının iş verisi",
+    "openOccurrence": "Çalıştırmayı aç",
+    "note": "İstek, “{{job}}” işinin bir çalıştırması olarak HTTP worker tarafından gönderilir.",
+    "running": "Çalışıyor...",
+    "errors": {
+      "notObject": "Girdi bir JSON nesnesi olmalıdır.",
+      "runFailed": "Eylem çalıştırılamadı."
+    }
+  }
+}

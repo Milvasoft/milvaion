@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import jobService from '../services/jobService'
 import { useModal } from './useModal'
 import { triggerResultModal } from '../components/TriggerResult'
@@ -14,6 +15,7 @@ export function useTriggerJob() {
   const [triggering, setTriggering] = useState(false)
   const { modalProps, showModal } = useModal()
   const navigate = useNavigate()
+  const { t } = useTranslation('shared')
 
   /**
    * Triggers a job with optional force parameter and custom job data.
@@ -48,17 +50,17 @@ export function useTriggerJob() {
         const occurrenceId = typeof response.data === 'string' ? response.data : response.data?.id
 
         showModal(triggerResultModal({
-          title: force ? 'Force trigger successful' : 'Job triggered',
+          title: force ? t('trigger.forceSucceeded') : t('trigger.succeeded'),
           // Named for what it is. It was labelled "Correlation ID" - the same value here,
           // but that name sends people looking for a different kind of record.
-          label: 'Occurrence ID',
+          label: t('trigger.occurrenceId'),
           id: occurrenceId,
-          goToLabel: 'Go to occurrence',
+          goToLabel: t('trigger.goToOccurrence'),
           to: `/occurrences/${occurrenceId}`,
           navigate,
           notes: [
-            jobData && { text: 'Custom job data was used for this execution.', tone: 'info' },
-            force && { text: 'Concurrent policy checks were bypassed.', tone: 'warning' },
+            jobData && { text: t('trigger.customData'), tone: 'info' },
+            force && { text: t('trigger.bypassed'), tone: 'warning' },
           ],
           onConfirm: () => {
             if (onSuccess) onSuccess(occurrenceId)
@@ -69,7 +71,7 @@ export function useTriggerJob() {
       } else {
         const errorMessage = response.message ||
           response.messages?.[0]?.message ||
-          'Failed to trigger job'
+          t('trigger.failed')
 
         // Check if it's a concurrent policy violation
         if (errorMessage.includes('ConcurrentExecutionPolicy') ||
@@ -78,28 +80,28 @@ export function useTriggerJob() {
 
           // Show force trigger confirmation modal
           showModal({
-            title: '⚠️ Concurrent Policy Violation',
+            title: t('trigger.policyTitle'),
             message: (
               <div style={{ textAlign: 'left' }}>
                 <p>{errorMessage}</p>
                 <br />
-                <p><strong>Do you want to FORCE trigger this job?</strong></p>
+                <p><strong>{t('trigger.forceQuestion')}</strong></p>
                 <p style={{ fontSize: '14px', color: '#666' }}>
-                  This will bypass concurrent policy checks and start the job immediately.
+                  {t('trigger.forceExplanation')}
                 </p>
               </div>
             ),
-            confirmText: 'Force Trigger',
-            cancelText: 'Cancel',
+            confirmText: t('trigger.force'),
+            cancelText: t('common:actions.cancel'),
             showCancel: true,
             onConfirm: () => triggerJob(jobId, reason, true, jobData, onSuccess)
           })
         } else {
           // Show regular error modal
           showModal({
-            title: '❌ Trigger Failed',
+            title: t('trigger.failedTitle'),
             message: errorMessage,
-            confirmText: 'OK'
+            confirmText: t('modal.ok')
           })
         }
 
@@ -111,7 +113,7 @@ export function useTriggerJob() {
       const errorMessage = err.response?.data?.message ||
         err.response?.data?.messages?.[0]?.message ||
         err.message ||
-        'Failed to trigger job'
+        t('trigger.failed')
 
       // Check if it's a concurrent policy error
       if (errorMessage.includes('ConcurrentExecutionPolicy') ||
@@ -119,27 +121,27 @@ export function useTriggerJob() {
         errorMessage.includes('already has')) {
 
         showModal({
-          title: '⚠️ Concurrent Policy Violation',
+          title: t('trigger.policyTitle'),
           message: (
             <div style={{ textAlign: 'left' }}>
               <p>{errorMessage}</p>
               <br />
-              <p><strong>Do you want to FORCE trigger this job?</strong></p>
+              <p><strong>{t('trigger.forceQuestion')}</strong></p>
               <p style={{ fontSize: '14px', color: '#666' }}>
-                This will bypass concurrent policy checks and start the job immediately.
+                {t('trigger.forceExplanation')}
               </p>
             </div>
           ),
-          confirmText: 'Force Trigger',
-          cancelText: 'Cancel',
+          confirmText: t('trigger.force'),
+          cancelText: t('common:actions.cancel'),
           showCancel: true,
           onConfirm: () => triggerJob(jobId, reason, true, jobData, onSuccess)
         })
       } else {
         showModal({
-          title: '❌ Trigger Failed',
+          title: t('trigger.failedTitle'),
           message: errorMessage,
-          confirmText: 'OK'
+          confirmText: t('modal.ok')
         })
       }
 

@@ -1,0 +1,130 @@
+{
+  "hub": {
+    "title": "設定",
+    "sectionsNav": "設定セクション",
+    "sectionPicker": "設定セクション"
+  },
+  "groups": {
+    "general": "一般",
+    "notifications": "通知",
+    "ai": "AI",
+    "integrations": "連携",
+    "access": "アクセス"
+  },
+  "sections": {
+    "branding": {
+      "label": "ブランディング",
+      "description": "ブラウザーのタブ、サイドバー、ログインページに表示される名前です。"
+    },
+    "configuration": {
+      "label": "構成",
+      "description": "このサーバーが構成ファイルから読み込んだ実行設定です。読み取り専用です。"
+    },
+    "notificationChannels": {
+      "label": "通知チャネル",
+      "description": "アラートの送信先（メール、Slack、Teams、webhook など）です。アラートルールはこの中から選びます。"
+    },
+    "alertRules": {
+      "label": "アラートルール",
+      "description": "どのアラートを有効にし、それぞれをどのチャネルに送るかを設定します。"
+    },
+    "aiConnections": {
+      "label": "AI 接続",
+      "description": "AI ジョブとアシスタントが呼び出す AI プロバイダーです。各キーはシークレットに保存されます。"
+    },
+    "aiBudgets": {
+      "label": "AI 予算",
+      "description": "プロジェクト全体または個々のワークフローに対する AI 呼び出しの支出上限です。"
+    },
+    "connectors": {
+      "label": "コネクタ",
+      "description": "他サービスの既製 HTTP アクションと、ジョブがそれを呼び出すための接続です。"
+    },
+    "secrets": {
+      "label": "シークレット",
+      "description": "ジョブ、接続、チャネルが名前で参照する暗号化された値です。"
+    },
+    "projects": {
+      "label": "プロジェクト",
+      "description": "このインストールを共有するチームです。それぞれが独自のジョブ、ワークフロー、キーを持ちます。メンバー、アーカイブ、プロジェクト間の移動を管理します。"
+    },
+    "singleSignOn": {
+      "label": "シングルサインオン",
+      "description": "ログインに使える OIDC / LDAP プロバイダーと、それがもたらすロールです。"
+    },
+    "users": {
+      "label": "ユーザー",
+      "description": "ログインできるユーザーとそのロールです。"
+    },
+    "roles": {
+      "label": "ロール",
+      "description": "ユーザーに付与する権限のセットです。"
+    },
+    "apiKeys": {
+      "label": "API キー",
+      "description": "ログインせずに Milvaion を呼び出す CI パイプライン、スクリプト、MCP クライアント用のキーです。"
+    },
+    "activityLogs": {
+      "label": "アクティビティログ",
+      "description": "誰が、何を、いつ変更したか。"
+    }
+  },
+  "alertRules": {
+    "loadFailed": "アラートルールを読み込めませんでした",
+    "saveFailed": "アラートルールを保存できませんでした",
+    "saved": "保存しました。変更は実行中にすべてのインスタンスへ適用されます。",
+    "readOnly": "ルールは表示できますが変更はできません。変更には SystemAdministration.Update 権限が必要です。",
+    "channels": {
+      "title": "チャネル",
+      "subtitle": "アラートの送信先です。",
+      "manage": "チャネルを管理",
+      "statusLabel": "チャネルの状態",
+      "onProductionOnly": "オン（本番環境のみ）",
+      "notConfigured": "未構成",
+      "hint": "チャネルは「通知チャネル」と構成ファイルから読み込まれます。ダッシュボード通知は常にオンです。オフのチャネルを選んだルールは、そのチャネルがオンになるまで何も配信しません。"
+    },
+    "rules": {
+      "title": "ルール",
+      "subtitle": "各アラートのオン／オフを切り替え、送信先のチャネルを選びます。",
+      "channelOff": "{{channel}} はオンになっていません"
+    }
+  },
+  "alertTypes": {
+    "JobDispatcherMemoryUsageCritical": "ジョブディスパッチャーのメモリ使用量が危険域",
+    "DatabaseConnectionFailed": "データベース接続失敗",
+    "ZombieOccurrenceDetected": "ゾンビ実行を検出",
+    "JobAutoDisabled": "ジョブの自動無効化",
+    "QueueDepthCritical": "キューの深さが危険域",
+    "WorkerDisconnected": "ワーカー切断",
+    "RedisConnectionFailed": "Redis 接続失敗",
+    "RabbitMQConnectionFailed": "RabbitMQ 接続失敗",
+    "JobExecutionFailed": "ジョブ実行失敗",
+    "UnknownException": "不明な例外",
+    "FailedOccurrenceReceived": "失敗した実行を受信",
+    "ServiceDegraded": "サービス性能低下",
+    "MemoryLeakDetected": "メモリリークを検出",
+    "ApiKeyExpiring": "API キーの期限切れ間近",
+    "ApiKeyExpired": "API キーの期限切れ",
+    "JobMisfired": "ジョブの実行漏れ",
+    "AiBudgetReached": "AI 予算に到達",
+    "WorkflowDeadlineMissed": "ワークフローの期限超過"
+  },
+  "branding": {
+    "loadFailed": "ブランディングを読み込めませんでした",
+    "saveFailed": "ブランディングを保存できませんでした",
+    "saved": "保存しました。他で開いているパネルには、再読み込み後に新しい名前が表示されます。",
+    "readOnly": "ブランディングは表示できますが変更はできません。変更には SystemAdministration.Update 権限が必要です。",
+    "name": {
+      "title": "名前",
+      "subtitle": "空欄にすると、欄に表示されている既定値が使われます。"
+    },
+    "fields": {
+      "title": "タイトル",
+      "subtitle": "サブタイトル"
+    },
+    "preview": {
+      "title": "プレビュー",
+      "subtitle": "ログインページでの表示です。ロゴとファビコンはここではなく、構成で設定するファイルです。"
+    }
+  }
+}

@@ -488,6 +488,14 @@
             <param name="cancellation"></param>
             <returns></returns>
         </member>
+        <member name="M:Milvaion.Api.Controllers.AccountController.UpdateLanguageAsync(Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommand,System.Threading.CancellationToken)">
+            <summary>
+            Saves the panel language of the signed-in user (en-US, tr-TR, ja-JP or zh-CN).
+            </summary>
+            <param name="request"></param>
+            <param name="cancellation"></param>
+            <returns></returns>
+        </member>
         <member name="M:Milvaion.Api.Controllers.AccountController.AccountDetailsAsync(Milvaion.Application.Features.Account.AccountDetail.AccountDetailQuery,System.Threading.CancellationToken)">
             <summary>
             User can access his/her account information through this endpoint. If the logged in user and the sent id information do not match, the request will fail.
@@ -3934,6 +3942,18 @@
             <inheritdoc />
         </member>
         <member name="M:Milvaion.Api.Migrations._20261203104545_AddProjectColor.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261203134913_AddUserPreferredLanguage">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203134913_AddUserPreferredLanguage.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203134913_AddUserPreferredLanguage.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203134913_AddUserPreferredLanguage.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

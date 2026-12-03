@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { formatDate, formatDurationMs, parseApiInstant } from '../../utils/dateUtils'
 
 const RUNNING = 1
@@ -17,6 +18,7 @@ const millis = (value) => parseApiInstant(value)?.getTime() ?? null
  * @param {(stepId: string) => void} onSelect
  */
 function RunTimeline({ run, statusLabels, statusColors, selectedStepId, onSelect }) {
+  const { t } = useTranslation('workflows')
   const stepRuns = [...(run.stepRuns ?? [])].sort((a, b) =>
     (millis(a.startTime) ?? Infinity) - (millis(b.startTime) ?? Infinity) || (a.order ?? 0) - (b.order ?? 0))
 
@@ -47,7 +49,7 @@ function RunTimeline({ run, statusLabels, statusColors, selectedStepId, onSelect
   const times = bars.filter(Boolean)
 
   if (times.length === 0)
-    return <span className="wfr-step-inspector-empty">No step has started yet.</span>
+    return <span className="wfr-step-inspector-empty">{t('timeline.noneStarted')}</span>
 
   // The run starts before its first step, and that wait is part of the picture.
   const from = Math.min(millis(run.startTime) ?? Infinity, ...times.map(t => t.start))
@@ -73,7 +75,7 @@ function RunTimeline({ run, statusLabels, statusColors, selectedStepId, onSelect
 
       {stepRuns.map((step, index) => {
         const bar = bars[index]
-        const status = statusLabels[step.status] ?? 'Unknown'
+        const status = statusLabels[step.status] ?? t('common:state.unknown')
         const duration = bar ? formatDurationMs(bar.end - bar.start) : null
 
         return (
@@ -85,12 +87,12 @@ function RunTimeline({ run, statusLabels, statusColors, selectedStepId, onSelect
             title={[
               step.stepName,
               status,
-              step.startTime && `started ${formatDate(step.startTime, 'LL LTS')}`,
+              step.startTime && t('timeline.startedAt', { date: formatDate(step.startTime, 'LL LTS') }),
               duration,
-              step.retryCount > 0 && `${step.retryCount} retries; the bar is the last attempt`,
+              step.retryCount > 0 && t('timeline.retries', { count: step.retryCount }),
             ].filter(Boolean).join(' · ')}
           >
-            <span className="wfr-timeline-name">{step.stepName || 'Unnamed step'}</span>
+            <span className="wfr-timeline-name">{step.stepName || t('run.unnamedStep')}</span>
             <span className="wfr-timeline-track">
               {bar
                 ? (

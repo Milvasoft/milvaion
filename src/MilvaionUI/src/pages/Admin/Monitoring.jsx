@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import api from '../../services/api'
 import Icon from '../../components/Icon'
 import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
@@ -6,6 +7,7 @@ import DatabaseStatistics from '../../components/DatabaseStatistics/DatabaseStat
 import ServiceMemoryStats from '../../components/ServiceMemoryStats/ServiceMemoryStats'
 import CollapsibleSection from '../../components/CollapsibleSection'
 import { SkeletonDashboard } from '../../components/Skeleton'
+import { formatNumber } from '../../i18n/format'
 import './Monitoring.css'
 
  
@@ -50,11 +52,11 @@ import './Monitoring.css'
    same vocabulary the tables use, so a warning looks like a warning everywhere. */
 
 const HEALTH = {
-  Healthy: { tone: 'success', icon: 'check_circle', label: 'Healthy' },
-  Warning: { tone: 'warning', icon: 'warning', label: 'Warning' },
-  Degraded: { tone: 'warning', icon: 'error', label: 'Degraded' },
-  Critical: { tone: 'danger', icon: 'error', label: 'Critical' },
-  Unknown: { tone: 'idle', icon: 'help', label: 'Unknown' },
+  Healthy: { tone: 'success', icon: 'check_circle', key: 'Healthy' },
+  Warning: { tone: 'warning', icon: 'warning', key: 'Warning' },
+  Degraded: { tone: 'warning', icon: 'error', key: 'Degraded' },
+  Critical: { tone: 'danger', icon: 'error', key: 'Critical' },
+  Unknown: { tone: 'idle', icon: 'help', key: 'Unknown' },
 }
 
 const HEALTH_BY_ORDINAL = { 0: 'Healthy', 1: 'Warning', 2: 'Critical', 3: 'Degraded' }
@@ -137,7 +139,9 @@ function Signal({ label, value, unit = '', tone = 'accent', history = [], hint }
         {direction && (
           <span className={`mvm-delta is-${direction}`}>
             <Icon name={direction === 'up' ? 'trending_up' : 'trending_down'} size={13} />
-            {Math.abs(delta) >= 1 ? Math.round(Math.abs(delta)).toLocaleString() : Math.abs(delta).toFixed(2)}
+            {Math.abs(delta) >= 1
+              ? formatNumber(Math.round(Math.abs(delta)))
+              : formatNumber(Math.abs(delta), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </span>
         )}
       </div>
@@ -155,6 +159,7 @@ function pushSample(series, value, limit = 60) {
 }
 
 function Monitoring() {
+  const { t } = useTranslation('monitoring')
   const [health, setHealth] = useState(null)
   const [breaker, setBreaker] = useState(null)
   const [catalogue, setCatalogue] = useState(null)
@@ -280,7 +285,7 @@ function Monitoring() {
     } catch (err) {
       // Reported in place rather than through `alert`, which loses the page behind a
       // modal the user cannot copy from.
-      setActionError(err?.response?.data?.message || err?.message || 'The request failed.')
+      setActionError(err?.response?.data?.message || err?.message || t('dispatcher.requestFailed'))
       console.error('Dispatcher control failed:', err)
     } finally {
       setBusy(false)
@@ -300,7 +305,6 @@ function Monitoring() {
   const queues = health?.queueStats || []
   // On Kafka every entry is a topic and its depth is the consumer lag of the group that reads it.
   const isKafka = queues.some(q => q.transport === 'Kafka')
-  const unitLabel = isKafka ? 'topic' : 'queue'
   const queueDepth = queues.reduce((sum, q) => sum + (q.messageCount || 0), 0)
   const starvedQueues = queues.filter(q => q.messageCount > 0 && q.consumerCount === 0)
   const criticalQueues = queues.filter(q => q.healthStatus === 'Critical')
@@ -312,13 +316,13 @@ function Monitoring() {
    * a list of problems in a banner is a wall, and the detail is right below anyway.
    */
   const reason = !dispatcherOn
-    ? 'The dispatcher is stopped. No new work is being handed out.'
+    ? t('verdict.reasons.dispatcherStopped')
     : criticalQueues.length > 0
-      ? `${criticalQueues.length} ${criticalQueues.length === 1 ? 'queue is' : 'queues are'} at capacity.`
+      ? t('verdict.reasons.queuesAtCapacity', { count: criticalQueues.length })
       : breaker?.healthStatus === 'Critical'
-        ? 'Redis is failing often enough to put the circuit breaker at risk.'
+        ? t('verdict.reasons.redisFailing')
         : starvedQueues.length > 0
-          ? `${starvedQueues.length} ${starvedQueues.length === 1 ? 'queue has' : 'queues have'} messages but no consumer.`
+          ? t('verdict.reasons.queuesStarved', { count: starvedQueues.length })
           : null
 
   return (
@@ -326,12 +330,12 @@ function Monitoring() {
       <div className="page-header">
         <h1>
           <Icon name="monitor_heart" size={28} />
-          <span>Monitoring</span>
+          <span>{t('title')}</span>
         </h1>
         <div className="page-header-actions">
           <button type="button" className="mvm-btn-quiet" onClick={loadAll}>
             <Icon name="refresh" size={18} />
-            Refresh
+            {t('common:actions.refresh')}
           </button>
         </div>
       </div>
@@ -345,21 +349,21 @@ function Monitoring() {
 
         <div className="mvm-verdict-text">
           <strong>
-            {overall.label === 'Healthy' && !reason ? 'All systems healthy' : `System ${overall.label.toLowerCase()}`}
+            {overall.key === 'Healthy' && !reason ? t('verdict.allHealthy') : t(`verdict.system.${overall.key}`)}
           </strong>
-          <p>{reason || 'Dispatcher running, queues within capacity, Redis responding.'}</p>
+          <p>{reason || t('verdict.allGood')}</p>
         </div>
 
         <div className="mvm-verdict-actions">
           {dispatcherOn ? (
             <button type="button" className="mvm-btn-danger" onClick={() => setStopOpen(true)}>
               <Icon name="stop_circle" size={18} />
-              Emergency stop
+              {t('dispatcher.emergencyStop')}
             </button>
           ) : (
             <button type="button" className="mvm-btn-primary" onClick={resume} disabled={busy}>
               <Icon name="play_arrow" size={18} />
-              {busy ? 'Resuming…' : 'Resume dispatching'}
+              {busy ? t('dispatcher.resuming') : t('dispatcher.resume')}
             </button>
           )}
         </div>
@@ -376,32 +380,32 @@ function Monitoring() {
           The four values that move. Everything else on the page explains one of them. */}
       <div className="mvm-signals">
         <Signal
-          label={isKafka ? 'Consumer lag' : 'Queue depth'}
-          value={queueDepth.toLocaleString()}
+          label={isKafka ? t('signals.consumerLag') : t('signals.queueDepth')}
+          value={formatNumber(queueDepth)}
           tone={criticalQueues.length ? 'danger' : queueDepth > 1000 ? 'warning' : 'accent'}
           history={series.queue}
-          hint={isKafka ? 'Records not yet committed by their consumer group, across all topics.' : 'Total messages waiting across all queues.'}
+          hint={isKafka ? t('signals.consumerLagHint') : t('signals.queueDepthHint')}
         />
         <Signal
-          label="Active jobs"
-          value={(health?.totalActiveJobs ?? 0).toLocaleString()}
+          label={t('signals.activeJobs')}
+          value={formatNumber(health?.totalActiveJobs ?? 0)}
           tone="accent"
           history={series.active}
-          hint="Jobs currently eligible to be dispatched."
+          hint={t('signals.activeJobsHint')}
         />
         <Signal
-          label="Redis success"
-          value={(breaker?.successRatePercentage ?? 0).toFixed(1)}
+          label={t('signals.redisSuccess')}
+          value={formatNumber(breaker?.successRatePercentage ?? 0, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
           unit="%"
           tone={healthOf(breaker?.healthStatus).tone === 'success' ? 'success' : healthOf(breaker?.healthStatus).tone}
           history={series.success}
-          hint="Share of Redis operations that succeeded in the last hour."
+          hint={t('signals.redisSuccessHint')}
         />
         <Signal
-          label="Consumers"
-          value={queues.reduce((sum, q) => sum + (q.consumerCount || 0), 0)}
+          label={t('signals.consumers')}
+          value={formatNumber(queues.reduce((sum, q) => sum + (q.consumerCount || 0), 0))}
           tone={starvedQueues.length ? 'warning' : 'accent'}
-          hint="Workers attached across all queues."
+          hint={t('signals.consumersHint')}
         />
       </div>
 
@@ -413,20 +417,20 @@ function Monitoring() {
         <div className="mv-table-toolbar">
           <span className="mvm-toolbar-title">
             <Icon name="storage" size={18} />
-            {isKafka ? 'Topics' : 'Queues'}
+            {isKafka ? t('queues.topics') : t('queues.queues')}
           </span>
           <span className="mv-spacer" />
-          <span className="mvm-toolbar-note">{queues.length} total</span>
+          <span className="mvm-toolbar-note">{t('queues.total', { count: queues.length })}</span>
         </div>
 
         <div className="mv-table-scroll">
           <table className="mv-table">
             <thead>
               <tr>
-                <th>{isKafka ? 'Topic' : 'Queue'}</th>
-                <th className="mv-col-tight">Status</th>
-                <th>{isKafka ? 'Lag' : 'Depth'}</th>
-                <th className="mv-col-tight">Consumers</th>
+                <th>{isKafka ? t('queues.columns.topic') : t('queues.columns.queue')}</th>
+                <th className="mv-col-tight">{t('common:fields.status')}</th>
+                <th>{isKafka ? t('queues.columns.lag') : t('queues.columns.depth')}</th>
+                <th className="mv-col-tight">{t('queues.columns.consumers')}</th>
               </tr>
             </thead>
             <tbody>
@@ -434,7 +438,7 @@ function Monitoring() {
                 <tr>
                   <td colSpan={4} className="mv-table-empty">
                     <Icon name="storage" size={32} />
-                    <p>No {unitLabel}s reported.</p>
+                    <p>{isKafka ? t('queues.noTopics') : t('queues.noQueues')}</p>
                   </td>
                 </tr>
               )}
@@ -450,14 +454,14 @@ function Monitoring() {
                       <span className="mv-table-primary">{queue.queueName}</span>
                       {/* A queue with work and nobody to do it is not "unhealthy" by
                           depth, so the status column will not say it. Said here. */}
-                      {starved && <span className="mv-table-muted">no consumer attached</span>}
+                      {starved && <span className="mv-table-muted">{t('queues.noConsumer')}</span>}
                       {queue.note && <span className="mv-table-muted">{queue.note}</span>}
                     </td>
 
                     <td className="mv-col-tight">
                       <span className={`mv-status tone-${status.tone}`}>
                         <Icon name={status.icon} size={14} />
-                        {status.label}
+                        {t(`health.${status.key}`)}
                       </span>
                     </td>
 
@@ -465,7 +469,7 @@ function Monitoring() {
                       {/* Depth as a number and a bar against capacity. The number alone
                           means nothing without knowing what "a lot" is. */}
                       <div className="mvm-depth">
-                        <span className="mvm-depth-value">{queue.messageCount.toLocaleString()}</span>
+                        <span className="mvm-depth-value">{formatNumber(queue.messageCount)}</span>
                         <span className="mvm-depth-bar">
                           <span className={`tone-${status.tone}`} style={{ width: `${Math.max(1.5, fill)}%` }} />
                         </span>
@@ -474,7 +478,7 @@ function Monitoring() {
 
                     <td className="mv-col-tight">
                       <span className={starved ? 'mvm-starved' : 'mv-table-dim'}>
-                        {queue.consumerCount}
+                        {formatNumber(queue.consumerCount)}
                       </span>
                     </td>
                   </tr>
@@ -492,31 +496,31 @@ function Monitoring() {
       <div className={`mvm-panel tone-${healthOf(breaker?.healthStatus).tone}`}>
         <div className="mvm-panel-head">
           <Icon name="bolt" size={18} />
-          <h2>Redis circuit breaker</h2>
+          <h2>{t('breaker.title')}</h2>
           <span className={`mv-status tone-${healthOf(breaker?.healthStatus).tone}`}>
             <Icon name={healthOf(breaker?.healthStatus).icon} size={14} />
-            {breaker?.state || 'Unknown'}
+            {breaker?.state ? t(`breaker.states.${breaker.state}`, { defaultValue: breaker.state }) : t('health.Unknown')}
           </span>
         </div>
 
         <p className="mvm-panel-line">
-          {breaker?.healthMessage || 'No report yet.'}
+          {breaker?.healthMessage || t('breaker.noReport')}
         </p>
 
         <dl className="mvm-facts">
           <div>
-            <dt>Operations</dt>
-            <dd>{breaker?.totalOperations?.toLocaleString() ?? '—'}</dd>
+            <dt>{t('breaker.operations')}</dt>
+            <dd>{formatNumber(breaker?.totalOperations)}</dd>
           </div>
           <div>
-            <dt>Failures</dt>
+            <dt>{t('breaker.failures')}</dt>
             <dd className={breaker?.totalFailures > 0 ? 'is-bad' : undefined}>
-              {breaker?.totalFailures?.toLocaleString() ?? '—'}
+              {formatNumber(breaker?.totalFailures)}
             </dd>
           </div>
           <div>
-            <dt>Last failure</dt>
-            <dd>{breaker?.timeSinceLastFailure || 'none recorded'}</dd>
+            <dt>{t('breaker.lastFailure')}</dt>
+            <dd>{breaker?.timeSinceLastFailure || t('breaker.noneRecorded')}</dd>
           </div>
         </dl>
 
@@ -533,11 +537,11 @@ function Monitoring() {
       {catalogue && (
         <div className="mvm-inventory">
           <Icon name="inventory_2" size={16} />
-          <span><strong>{catalogue.totalJobs?.toLocaleString() ?? 0}</strong> jobs</span>
-          <span><strong>{catalogue.activeJobs?.toLocaleString() ?? 0}</strong> active</span>
-          <span><strong>{catalogue.inactiveJobs?.toLocaleString() ?? 0}</strong> inactive</span>
-          <span><strong>{catalogue.recurringJobs?.toLocaleString() ?? 0}</strong> recurring</span>
-          <span><strong>{catalogue.oneTimeJobs?.toLocaleString() ?? 0}</strong> one-time</span>
+          <span><Trans t={t} i18nKey="inventory.jobs" values={{ value: formatNumber(catalogue.totalJobs ?? 0) }} components={{ b: <strong /> }} /></span>
+          <span><Trans t={t} i18nKey="inventory.active" values={{ value: formatNumber(catalogue.activeJobs ?? 0) }} components={{ b: <strong /> }} /></span>
+          <span><Trans t={t} i18nKey="inventory.inactive" values={{ value: formatNumber(catalogue.inactiveJobs ?? 0) }} components={{ b: <strong /> }} /></span>
+          <span><Trans t={t} i18nKey="inventory.recurring" values={{ value: formatNumber(catalogue.recurringJobs ?? 0) }} components={{ b: <strong /> }} /></span>
+          <span><Trans t={t} i18nKey="inventory.oneTime" values={{ value: formatNumber(catalogue.oneTimeJobs ?? 0) }} components={{ b: <strong /> }} /></span>
         </div>
       )}
 
@@ -546,7 +550,7 @@ function Monitoring() {
       <CollapsibleSection
         storageKey="milvaion.monitoring.databaseOpen"
         icon="database"
-        title="Database"
+        title={t('sections.database')}
         defaultOpen={false}
       >
         <DatabaseStatistics />
@@ -555,7 +559,7 @@ function Monitoring() {
       <CollapsibleSection
         storageKey="milvaion.monitoring.memoryOpen"
         icon="memory"
-        title="Background service memory"
+        title={t('sections.memory')}
         defaultOpen={false}
       >
         <ServiceMemoryStats />
@@ -569,20 +573,19 @@ function Monitoring() {
           <div className="mvm-dialog" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
             <div className="mvm-dialog-head">
               <Icon name="stop_circle" size={22} />
-              <h2>Stop the dispatcher</h2>
+              <h2>{t('dispatcher.stopTitle')}</h2>
             </div>
 
             <p className="mvm-dialog-body">
-              Nothing new will be dispatched until someone resumes it. Work already handed
-              to a worker keeps running.
+              {t('dispatcher.stopBody')}
             </p>
 
             <label className="mvm-field">
-              <span>Reason</span>
+              <span>{t('dispatcher.reason')}</span>
               <textarea
                 value={stopReason}
                 onChange={e => setStopReason(e.target.value)}
-                placeholder="Queue backing up, deploying a fix, …"
+                placeholder={t('dispatcher.reasonPlaceholder')}
                 rows={3}
                 autoFocus
               />
@@ -597,10 +600,10 @@ function Monitoring() {
 
             <div className="mvm-dialog-actions">
               <button type="button" className="mvm-btn-quiet" onClick={() => setStopOpen(false)} disabled={busy}>
-                Cancel
+                {t('common:actions.cancel')}
               </button>
               <button type="button" className="mvm-btn-danger" onClick={emergencyStop} disabled={busy}>
-                {busy ? 'Stopping…' : 'Stop dispatching'}
+                {busy ? t('dispatcher.stopping') : t('dispatcher.stop')}
               </button>
             </div>
           </div>

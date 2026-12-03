@@ -1,6 +1,7 @@
 import axios from 'axios'
 import authService from './authService'
 import { PROJECT_HEADER, currentProjectSlug } from './projectState'
+import { apiLanguage, t } from '../i18n'
 
 const basePath = (window.__MILVAION_CONFIG__?.basePath ?? import.meta.env.VITE_BASE_PATH ?? '').replace(/\/$/, '')
 const loginPath = `${basePath}/login`
@@ -9,7 +10,6 @@ const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || `${basePath}/api/v1`,
   headers: {
     'Content-Type': 'application/json',
-    'Accept-Language': 'en-US',
   },
 })
 
@@ -30,6 +30,9 @@ const processQueue = (error, token = null) => {
 
 api.interceptors.request.use(
   (config) => {
+    // The API answers (messages, validation errors, enum names) in the language the user chose.
+    config.headers['Accept-Language'] = apiLanguage()
+
     if (config.url?.endsWith('/account/login')) {
       return config
     }
@@ -58,7 +61,7 @@ api.interceptors.response.use(
     const data = response.data
 
     if (data && typeof data.isSuccess === 'boolean' && data.isSuccess === false) {
-      const errorMessages = data.messages?.map(m => m.message).join('\n') || 'Request failed'
+      const errorMessages = data.messages?.map(m => m.message).join('\n') || t('common:errors.requestFailed')
       const error = new Error(errorMessages)
       error.response = response
       error.isValidationError = true

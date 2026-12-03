@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
 import { nodeCatalog } from './nodeCatalog'
 
@@ -13,6 +14,7 @@ const WIDTH = 320
  * @param {() => void} onClose
  */
 function NodePalette({ anchor, onPick, onClose }) {
+  const { t, i18n } = useTranslation('builder')
   const [query, setQuery] = useState('')
   const [highlight, setHighlight] = useState(0)
   const [position, setPosition] = useState({ left: anchor.left, top: anchor.top })
@@ -41,7 +43,9 @@ function NodePalette({ anchor, onPick, onClose }) {
 
       return [...inCategory.filter(named), ...inCategory.filter(t => !named(t))]
     })
-  }, [query])
+    // The catalog's texts are read in the language in use, so a change of language searches again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, i18n.language])
 
   // Never past the edge of the window.
   useLayoutEffect(() => {
@@ -89,7 +93,7 @@ function NodePalette({ anchor, onPick, onClose }) {
       className="wfb-palette"
       style={{ ...position, width: WIDTH }}
       role="dialog"
-      aria-label="Add a step"
+      aria-label={t('palette.title')}
       onKeyDown={onKeyDown}
     >
       <div className="wfb-palette-search">
@@ -99,13 +103,13 @@ function NodePalette({ anchor, onPick, onClose }) {
           type="text"
           value={query}
           onChange={e => { setQuery(e.target.value); setHighlight(0) }}
-          placeholder="Search nodes…"
-          aria-label="Search nodes"
+          placeholder={t('palette.searchPlaceholder')}
+          aria-label={t('palette.search')}
         />
       </div>
 
       <div className="wfb-palette-list" role="listbox">
-        {matches.length === 0 && <div className="wfb-palette-empty">No node matches “{query.trim()}”.</div>}
+        {matches.length === 0 && <div className="wfb-palette-empty">{t('palette.noMatch', { query: query.trim() })}</div>}
 
         {matches.map((type, index) => (
           <div key={type.value}>

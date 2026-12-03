@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
 import { allowFieldDrop, dropPosition, fieldLabel, readFieldDrop } from './expressions'
 import { FieldsContext } from './stepFields'
@@ -8,6 +9,7 @@ const WIDTH = 340
 
 /** Searchable list of the fields of the steps before this one. */
 function FieldPicker({ anchor, onPick, onClose }) {
+  const { t } = useTranslation('builder')
   const sources = useContext(FieldsContext)
   const [query, setQuery] = useState('')
   const [highlight, setHighlight] = useState(0)
@@ -72,7 +74,7 @@ function FieldPicker({ anchor, onPick, onClose }) {
   const top = Math.max(8, Math.min(anchor.bottom + 4, window.innerHeight - 340))
 
   return createPortal(
-    <div ref={panelRef} className="wfb-palette wfb-field-picker" style={{ left, top, width: WIDTH }} role="dialog" aria-label="Insert a field" onKeyDown={onKeyDown}>
+    <div ref={panelRef} className="wfb-palette wfb-field-picker" style={{ left, top, width: WIDTH }} role="dialog" aria-label={t('picker.title')} onKeyDown={onKeyDown}>
       <div className="wfb-palette-search">
         <Icon name="search" size={16} />
         <input
@@ -80,14 +82,14 @@ function FieldPicker({ anchor, onPick, onClose }) {
           type="text"
           value={query}
           onChange={e => { setQuery(e.target.value); setHighlight(0) }}
-          placeholder="Search fields…"
-          aria-label="Search fields"
+          placeholder={t('picker.searchPlaceholder')}
+          aria-label={t('picker.search')}
         />
       </div>
 
       <div className="wfb-palette-list" role="listbox" ref={listRef}>
-        {sources.length === 0 && <div className="wfb-palette-empty">No task step comes before this one.</div>}
-        {sources.length > 0 && matches.length === 0 && <div className="wfb-palette-empty">No field matches “{query.trim()}”.</div>}
+        {sources.length === 0 && <div className="wfb-palette-empty">{t('data.noUpstream')}</div>}
+        {sources.length > 0 && matches.length === 0 && <div className="wfb-palette-empty">{t('picker.noMatch', { query: query.trim() })}</div>}
 
         {matches.map((field, index) => (
           <div key={`${field.key}.${fieldLabel(field)}`}>
@@ -119,6 +121,7 @@ function FieldPicker({ anchor, onPick, onClose }) {
  *   field put in at a position.
  */
 function FieldTextarea({ value, onChange, insert, className = 'wfb-textarea', ...rest }) {
+  const { t } = useTranslation('builder')
   const areaRef = useRef(null)
   const [picker, setPicker] = useState(null)
 
@@ -170,7 +173,7 @@ function FieldTextarea({ value, onChange, insert, className = 'wfb-textarea', ..
         }}
         spellCheck={false}
       />
-      <button type="button" className="wfb-field-insert" onClick={open} title="Insert a field (Ctrl+Space)" aria-label={`Insert a field into ${rest['aria-label'] ?? 'this text'}`}>
+      <button type="button" className="wfb-field-insert" onClick={open} title={t('picker.insertShortcut')} aria-label={rest['aria-label'] ? t('picker.insertInto', { field: rest['aria-label'] }) : t('picker.insertIntoText')}>
         <Icon name="data_object" size={14} />
       </button>
 

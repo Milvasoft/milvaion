@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
+import { formatDateTimeIntl } from '../i18n/format'
 import './DateTimePicker.css'
 
-const WEEKDAY_LABELS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+// Short weekday names, Monday first, in the chosen language (2024-01-01 was a Monday).
+const weekdayLabels = () => Array.from({ length: 7 }, (_, i) => formatDateTimeIntl(new Date(2024, 0, 1 + i), { weekday: 'short' }))
 const pad = (n) => String(n).padStart(2, '0')
 
 /** Parses the native input formats: "YYYY-MM-DD", "HH:mm" and "YYYY-MM-DDTHH:mm". All are wall clock values. */
@@ -40,7 +42,7 @@ function format(date, hour, minute, mode) {
 function display(parsed, mode) {
   const { date, hour, minute } = parsed
   const t = hour !== null ? `${pad(hour)}:${pad(minute ?? 0)}` : ''
-  const d = date ? `${pad(date.day)} ${MONTHS[date.month].slice(0, 3)} ${date.year}` : ''
+  const d = date ? formatDateTimeIntl(new Date(date.year, date.month, date.day), { day: '2-digit', month: 'short', year: 'numeric' }, '') : ''
 
   if (mode === 'date') return d
   if (mode === 'time') return t
@@ -53,6 +55,7 @@ function display(parsed, mode) {
  * event-like object whose `target.value` is that string. It does no time zone conversion of its own.
  */
 function DateTimePicker({ id, name, value, onChange, mode = 'datetime', disabled = false, placeholder, min, className = '', clearable = true, minuteStep = 1, 'aria-label': ariaLabel }) {
+  const { t } = useTranslation('components')
   const parsed = useMemo(() => parse(value, mode), [value, mode])
   const today = new Date()
   const [open, setOpen] = useState(false)
@@ -192,13 +195,13 @@ function DateTimePicker({ id, name, value, onChange, mode = 'datetime', disabled
         aria-expanded={open}
       >
         <Icon name={mode === 'time' ? 'schedule' : 'calendar_month'} size={17} />
-        <span className="mv-dtp-label">{label || placeholder || (mode === 'time' ? 'Select time' : mode === 'date' ? 'Select date' : 'Select date and time')}</span>
+        <span className="mv-dtp-label">{label || placeholder || (mode === 'time' ? t('dateTime.selectTime') : mode === 'date' ? t('dateTime.selectDate') : t('dateTime.selectDateTime'))}</span>
         {clearable && label && !disabled && (
           <span
             role="button"
             tabIndex={-1}
             className="mv-dtp-clear"
-            title="Clear"
+            title={t('common:actions.clear')}
             onClick={(e) => { e.stopPropagation(); emit('') }}
           >
             <Icon name="close" size={15} />
@@ -212,12 +215,12 @@ function DateTimePicker({ id, name, value, onChange, mode = 'datetime', disabled
             {showDate && (
               <div className="mv-dtp-calendar">
                 <div className="mv-dtp-nav">
-                  <button type="button" onClick={() => shiftMonth(-1)} aria-label="Previous month"><Icon name="chevron_left" size={18} /></button>
-                  <span>{MONTHS[view.month]} {view.year}</span>
-                  <button type="button" onClick={() => shiftMonth(1)} aria-label="Next month"><Icon name="chevron_right" size={18} /></button>
+                  <button type="button" onClick={() => shiftMonth(-1)} aria-label={t('dateTime.previousMonth')}><Icon name="chevron_left" size={18} /></button>
+                  <span>{formatDateTimeIntl(new Date(view.year, view.month, 1), { month: 'long', year: 'numeric' })}</span>
+                  <button type="button" onClick={() => shiftMonth(1)} aria-label={t('dateTime.nextMonth')}><Icon name="chevron_right" size={18} /></button>
                 </div>
                 <div className="mv-dtp-grid">
-                  {WEEKDAY_LABELS.map(w => <span key={w} className="mv-dtp-weekday">{w}</span>)}
+                  {weekdayLabels().map((w, i) => <span key={i} className="mv-dtp-weekday">{w}</span>)}
                   {days.map(day => {
                     const outside = day.month !== view.month
                     const disabledDay = before(day, minDate)
@@ -242,7 +245,7 @@ function DateTimePicker({ id, name, value, onChange, mode = 'datetime', disabled
 
             {showTime && (
               <div className="mv-dtp-time">
-                <div className="mv-dtp-time-head">Time</div>
+                <div className="mv-dtp-time-head">{t('dateTime.time')}</div>
                 <div className="mv-dtp-columns">
                   <div className="mv-dtp-column" ref={hoursRef}>
                     {Array.from({ length: 24 }, (_, h) => (
@@ -264,8 +267,8 @@ function DateTimePicker({ id, name, value, onChange, mode = 'datetime', disabled
           </div>
 
           <div className="mv-dtp-footer">
-            <button type="button" className="mv-dtp-link" onClick={setNow}>{mode === 'date' ? 'Today' : 'Now'}</button>
-            <button type="button" className="mv-dtp-done" onClick={() => { setOpen(false); controlRef.current?.focus() }}>Done</button>
+            <button type="button" className="mv-dtp-link" onClick={setNow}>{mode === 'date' ? t('dateTime.today') : t('dateTime.now')}</button>
+            <button type="button" className="mv-dtp-done" onClick={() => { setOpen(false); controlRef.current?.focus() }}>{t('common:actions.done')}</button>
           </div>
         </div>,
         document.body

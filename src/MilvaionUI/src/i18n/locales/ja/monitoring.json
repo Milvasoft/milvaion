@@ -1,0 +1,179 @@
+{
+  "title": "モニタリング",
+  "health": {
+    "Healthy": "正常",
+    "Warning": "警告",
+    "Degraded": "低下",
+    "Critical": "重大",
+    "Unknown": "不明"
+  },
+  "verdict": {
+    "allHealthy": "すべてのシステムが正常です",
+    "allGood": "ディスパッチャーは稼働中、キューは容量内、Redis は応答しています。",
+    "system": {
+      "Healthy": "システムは正常です",
+      "Warning": "システムに警告があります",
+      "Degraded": "システムのパフォーマンスが低下しています",
+      "Critical": "システムが重大な状態です",
+      "Unknown": "システムの状態は不明です"
+    },
+    "reasons": {
+      "dispatcherStopped": "ディスパッチャーが停止しています。新しい作業は割り当てられていません。",
+      "queuesAtCapacity_other": "{{count}} 件のキューが容量の上限に達しています。",
+      "redisFailing": "Redis のエラーが多く、サーキットブレーカーが作動するおそれがあります。",
+      "queuesStarved_other": "{{count}} 件のキューにメッセージがありますが、コンシューマーがいません。"
+    }
+  },
+  "dispatcher": {
+    "emergencyStop": "緊急停止",
+    "resume": "ディスパッチを再開",
+    "resuming": "再開しています…",
+    "requestFailed": "リクエストに失敗しました。",
+    "stopTitle": "ディスパッチャーを停止",
+    "stopBody": "再開されるまで新しい作業はディスパッチされません。すでにワーカーに渡された作業は実行を続けます。",
+    "reason": "理由",
+    "reasonPlaceholder": "キューの滞留、修正のデプロイなど…",
+    "stop": "ディスパッチを停止",
+    "stopping": "停止しています…"
+  },
+  "signals": {
+    "queueDepth": "キューの深さ",
+    "queueDepthHint": "すべてのキューで待機しているメッセージの合計です。",
+    "consumerLag": "コンシューマーラグ",
+    "consumerLagHint": "すべてのトピックで、コンシューマーグループがまだコミットしていないレコードです。",
+    "activeJobs": "アクティブなジョブ",
+    "activeJobsHint": "現在ディスパッチ可能なジョブです。",
+    "redisSuccess": "Redis 成功率",
+    "redisSuccessHint": "直近 1 時間に成功した Redis 操作の割合です。",
+    "consumers": "コンシューマー",
+    "consumersHint": "すべてのキューに接続しているワーカーです。"
+  },
+  "queues": {
+    "queues": "キュー",
+    "topics": "トピック",
+    "total_other": "合計 {{count}}",
+    "columns": {
+      "queue": "キュー",
+      "topic": "トピック",
+      "depth": "深さ",
+      "lag": "ラグ",
+      "consumers": "コンシューマー"
+    },
+    "noQueues": "報告されたキューはありません。",
+    "noTopics": "報告されたトピックはありません。",
+    "noConsumer": "コンシューマー未接続"
+  },
+  "breaker": {
+    "title": "Redis サーキットブレーカー",
+    "states": {
+      "Closed": "クローズ",
+      "Open": "オープン",
+      "HalfOpen": "ハーフオープン"
+    },
+    "noReport": "まだ報告はありません。",
+    "operations": "操作数",
+    "failures": "失敗数",
+    "lastFailure": "最後の失敗",
+    "noneRecorded": "記録なし"
+  },
+  "inventory": {
+    "jobs": "ジョブ <b>{{value}}</b>",
+    "active": "アクティブ <b>{{value}}</b>",
+    "inactive": "非アクティブ <b>{{value}}</b>",
+    "recurring": "繰り返し <b>{{value}}</b>",
+    "oneTime": "1 回限り <b>{{value}}</b>"
+  },
+  "sections": {
+    "database": "データベース",
+    "memory": "バックグラウンドサービスのメモリ"
+  },
+  "database": {
+    "na": "なし",
+    "bytes": "{{value}} {{unit}}",
+    "totalSize": "データベースの合計サイズ",
+    "wasted": "{{value}} の無駄",
+    "errors": {
+      "tables": "テーブルサイズを読み込めませんでした",
+      "indexes": "インデックス効率を読み込めませんでした",
+      "cache": "キャッシュヒット率を読み込めませんでした",
+      "bloat": "テーブルの肥大化を読み込めませんでした"
+    },
+    "status": {
+      "excellent": "優良",
+      "good": "良好",
+      "normal": "通常",
+      "warning": "警告",
+      "poor": "不良",
+      "critical": "重大",
+      "unused": "未使用",
+      "rarelyUsed": "ほぼ未使用"
+    },
+    "cache": {
+      "title": "キャッシュヒット率",
+      "loading": "キャッシュ統計を読み込んでいます...",
+      "overall": "全体のキャッシュヒット",
+      "index": "インデックスのキャッシュヒット",
+      "table": "テーブルのキャッシュヒット",
+      "cacheReads": "キャッシュ読み取り: {{value}}",
+      "diskReads": "ディスク読み取り: {{value}}"
+    },
+    "indexes": {
+      "title": "インデックス効率",
+      "loading": "インデックス統計を読み込んでいます...",
+      "scans_other": "スキャン {{value}} 回",
+      "efficient": "効率 {{value}}"
+    },
+    "bloat": {
+      "title": "テーブル肥大化の検出",
+      "loading": "肥大化の統計を読み込んでいます...",
+      "bloat": "肥大化:",
+      "wasted": "無駄:",
+      "deadTuples": "デッドタプル:",
+      "lastVacuum": "最終 VACUUM: {{value}}",
+      "lastAnalyze": "最終 ANALYZE: {{value}}"
+    },
+    "tables": {
+      "title": "サイズ上位のテーブル",
+      "loading": "テーブルサイズを読み込んでいます...",
+      "ofTotal": "全体の {{value}}"
+    }
+  },
+  "memory": {
+    "na": "なし",
+    "loading": "メモリ統計を読み込んでいます...",
+    "loadFailed": "メモリ統計を読み込めませんでした",
+    "empty": "メモリ統計はありません",
+    "uptime": "{{first}}{{second}}",
+    "megabytes": "{{value}} MB",
+    "gigabytes": "{{value}} GB",
+    "megabytesPerSecond": "{{value}} MB/秒",
+    "managed": "マネージドメモリ",
+    "process": "プロセスメモリ",
+    "runningServices": "実行中のサービス",
+    "potentialLeaks": "リークの可能性",
+    "gcTitle": "ガベージコレクションの統計",
+    "gen": "第 {{value}} 世代",
+    "serviceDetails": "サービスの詳細",
+    "running": "実行中",
+    "stopped": "停止",
+    "allocated": "割り当て済み",
+    "allocRate": "割り当て速度",
+    "recentAlloc": "直近の割り当て",
+    "uptimeLabel": "稼働時間",
+    "share": "割り当ての割合",
+    "leakDetected": "メモリリークの可能性を検出しました。",
+    "noServices": "現在登録されているバックグラウンドサービスはありません",
+    "lastUpdated": "最終更新: {{value}}",
+    "legend": {
+      "title": "これらの値の意味",
+      "managed": "<b>マネージドメモリ</b> — アプリケーション全体が現在保持しているマネージドヒープの合計です（すべてのサービスが 1 つの GC ヒープを共有するため、サービスごとではなくプロセス全体の値です）。",
+      "process": "<b>プロセスメモリ</b> — ネイティブメモリを含む API プロセスの物理メモリ（ワーキングセット）の合計です。こちらもプロセス全体の値です。",
+      "allocated": "<b>割り当て済み</b> — このサービスが起動してから割り当てたメモリの累計です。累積カウンターのため増える一方で、現在保持しているメモリでは<em>ありません</em>。ここが大きいのは正常です。",
+      "allocRate": "<b>割り当て速度</b> — 直近のチェック間隔で測定した現在の割り当てスループット（MB/秒）です。ほとんどの割り当ては短命で GC に回収されるため、プロセスメモリを上回ることがあっても問題ありません。",
+      "recentAlloc": "<b>直近の割り当て</b> — 直近のチェック間隔にこのサービスが割り当てたメモリです。急な処理の増加を見つけるのに役立ちます。",
+      "share": "<b>割り当ての割合</b> — 全サービスの割り当て合計に占めるこのサービスの割合で、最も GC に負荷をかけているサービスを示します。",
+      "gc": "<b>GC 第 0/1/2 世代</b> — 世代ごとのガベージコレクションの回数です（プロセス全体）。第 2 世代のコレクションが頻繁な場合、メモリ負荷が高い可能性があります。",
+      "note": "実際のメモリリークは、累積の割り当て済みの値が大きいことではなく、<b>プロセスメモリ</b>が増え続け、<b>リークの可能性</b>の件数が 0 でないことで現れます。"
+    }
+  }
+}

@@ -1,0 +1,183 @@
+{
+  "title": "İzleme",
+  "health": {
+    "Healthy": "Sağlıklı",
+    "Warning": "Uyarı",
+    "Degraded": "Düşük performans",
+    "Critical": "Kritik",
+    "Unknown": "Bilinmiyor"
+  },
+  "verdict": {
+    "allHealthy": "Tüm sistemler sağlıklı",
+    "allGood": "Dağıtıcı çalışıyor, kuyruklar kapasite içinde, Redis yanıt veriyor.",
+    "system": {
+      "Healthy": "Sistem sağlıklı",
+      "Warning": "Sistemde uyarı var",
+      "Degraded": "Sistem performansı düştü",
+      "Critical": "Sistem kritik durumda",
+      "Unknown": "Sistem durumu bilinmiyor"
+    },
+    "reasons": {
+      "dispatcherStopped": "Dağıtıcı durduruldu. Yeni iş dağıtılmıyor.",
+      "queuesAtCapacity_one": "{{count}} kuyruk kapasitesinin sınırında.",
+      "queuesAtCapacity_other": "{{count}} kuyruk kapasitesinin sınırında.",
+      "redisFailing": "Redis, devre kesiciyi riske atacak sıklıkta hata veriyor.",
+      "queuesStarved_one": "{{count}} kuyrukta mesaj var ama tüketici yok.",
+      "queuesStarved_other": "{{count}} kuyrukta mesaj var ama tüketici yok."
+    }
+  },
+  "dispatcher": {
+    "emergencyStop": "Acil durdur",
+    "resume": "Dağıtımı sürdür",
+    "resuming": "Sürdürülüyor…",
+    "requestFailed": "İstek başarısız oldu.",
+    "stopTitle": "Dağıtıcıyı durdur",
+    "stopBody": "Biri yeniden başlatana kadar yeni iş dağıtılmaz. Bir worker'a verilmiş işler çalışmaya devam eder.",
+    "reason": "Neden",
+    "reasonPlaceholder": "Kuyruk birikiyor, düzeltme yayınlanıyor, …",
+    "stop": "Dağıtımı durdur",
+    "stopping": "Durduruluyor…"
+  },
+  "signals": {
+    "queueDepth": "Kuyruk derinliği",
+    "queueDepthHint": "Tüm kuyruklarda bekleyen toplam mesaj.",
+    "consumerLag": "Tüketici gecikmesi",
+    "consumerLagHint": "Tüm topic'lerde, tüketici grubunun henüz commit etmediği kayıtlar.",
+    "activeJobs": "Aktif işler",
+    "activeJobsHint": "Şu anda dağıtılmaya uygun işler.",
+    "redisSuccess": "Redis başarısı",
+    "redisSuccessHint": "Son bir saatte başarılı olan Redis işlemlerinin oranı.",
+    "consumers": "Tüketiciler",
+    "consumersHint": "Tüm kuyruklara bağlı worker'lar."
+  },
+  "queues": {
+    "queues": "Kuyruklar",
+    "topics": "Topic'ler",
+    "total_one": "Toplam {{count}}",
+    "total_other": "Toplam {{count}}",
+    "columns": {
+      "queue": "Kuyruk",
+      "topic": "Topic",
+      "depth": "Derinlik",
+      "lag": "Gecikme",
+      "consumers": "Tüketiciler"
+    },
+    "noQueues": "Bildirilen kuyruk yok.",
+    "noTopics": "Bildirilen topic yok.",
+    "noConsumer": "bağlı tüketici yok"
+  },
+  "breaker": {
+    "title": "Redis devre kesici",
+    "states": {
+      "Closed": "Kapalı",
+      "Open": "Açık",
+      "HalfOpen": "Yarı açık"
+    },
+    "noReport": "Henüz rapor yok.",
+    "operations": "İşlemler",
+    "failures": "Hatalar",
+    "lastFailure": "Son hata",
+    "noneRecorded": "kayıt yok"
+  },
+  "inventory": {
+    "jobs": "<b>{{value}}</b> iş",
+    "active": "<b>{{value}}</b> aktif",
+    "inactive": "<b>{{value}}</b> pasif",
+    "recurring": "<b>{{value}}</b> yinelenen",
+    "oneTime": "<b>{{value}}</b> tek seferlik"
+  },
+  "sections": {
+    "database": "Veritabanı",
+    "memory": "Arka plan servisi belleği"
+  },
+  "database": {
+    "na": "Yok",
+    "bytes": "{{value}} {{unit}}",
+    "totalSize": "Toplam veritabanı boyutu",
+    "wasted": "{{value}} boşa harcanıyor",
+    "errors": {
+      "tables": "Tablo boyutları yüklenemedi",
+      "indexes": "İndeks verimliliği yüklenemedi",
+      "cache": "Önbellek isabet oranı yüklenemedi",
+      "bloat": "Tablo şişkinliği yüklenemedi"
+    },
+    "status": {
+      "excellent": "Mükemmel",
+      "good": "İyi",
+      "normal": "Normal",
+      "warning": "Uyarı",
+      "poor": "Zayıf",
+      "critical": "Kritik",
+      "unused": "Kullanılmıyor",
+      "rarelyUsed": "Nadiren kullanılıyor"
+    },
+    "cache": {
+      "title": "Önbellek isabet oranı",
+      "loading": "Önbellek istatistikleri yükleniyor...",
+      "overall": "Genel önbellek isabeti",
+      "index": "İndeks önbellek isabeti",
+      "table": "Tablo önbellek isabeti",
+      "cacheReads": "Önbellekten okuma: {{value}}",
+      "diskReads": "Diskten okuma: {{value}}"
+    },
+    "indexes": {
+      "title": "İndeks verimliliği",
+      "loading": "İndeks istatistikleri yükleniyor...",
+      "scans_one": "{{value}} tarama",
+      "scans_other": "{{value}} tarama",
+      "efficient": "{{value}} verimli"
+    },
+    "bloat": {
+      "title": "Tablo şişkinliği tespiti",
+      "loading": "Şişkinlik istatistikleri yükleniyor...",
+      "bloat": "Şişkinlik:",
+      "wasted": "Boşa harcanan:",
+      "deadTuples": "Ölü satırlar:",
+      "lastVacuum": "Son VACUUM: {{value}}",
+      "lastAnalyze": "Son ANALYZE: {{value}}"
+    },
+    "tables": {
+      "title": "Boyuta göre en büyük tablolar",
+      "loading": "Tablo boyutları yükleniyor...",
+      "ofTotal": "Toplamın {{value}} kadarı"
+    }
+  },
+  "memory": {
+    "na": "Yok",
+    "loading": "Bellek istatistikleri yükleniyor...",
+    "loadFailed": "Bellek istatistikleri yüklenemedi",
+    "empty": "Bellek istatistiği yok",
+    "uptime": "{{first}} {{second}}",
+    "megabytes": "{{value}} MB",
+    "gigabytes": "{{value}} GB",
+    "megabytesPerSecond": "{{value}} MB/sn",
+    "managed": "Yönetilen bellek",
+    "process": "Süreç belleği",
+    "runningServices": "Çalışan servisler",
+    "potentialLeaks": "Olası sızıntılar",
+    "gcTitle": "Çöp toplama istatistikleri",
+    "gen": "Nesil {{value}}",
+    "serviceDetails": "Servis ayrıntıları",
+    "running": "Çalışıyor",
+    "stopped": "Durdu",
+    "allocated": "Ayrılan",
+    "allocRate": "Ayırma hızı",
+    "recentAlloc": "Son ayırma",
+    "uptimeLabel": "Çalışma süresi",
+    "share": "Ayırmalardaki payı",
+    "leakDetected": "Olası bellek sızıntısı tespit edildi!",
+    "noServices": "Şu anda kayıtlı arka plan servisi yok",
+    "lastUpdated": "Son güncelleme: {{value}}",
+    "legend": {
+      "title": "Bu değerler ne anlama geliyor?",
+      "managed": "<b>Yönetilen bellek</b> — Uygulamanın tamamının şu anda tuttuğu toplam yönetilen heap (tüm servisler tek bir GC heap'ini paylaşır; bu değer servis başına değil, süreç geneli içindir).",
+      "process": "<b>Süreç belleği</b> — API sürecinin yerel bellek dahil toplam fiziksel belleği (working set). Bu da süreç genelidir.",
+      "allocated": "<b>Ayrılan</b> — Bu servisin başladığından beri ayırdığı toplam bellek. Ömür boyu sayaçtır, yalnızca artar; şu anda tutulan bellek <em>değildir</em>. Burada yüksek bir sayı normaldir.",
+      "allocRate": "<b>Ayırma hızı</b> — Son kontrol aralığında ölçülen güncel ayırma hızı (saniyede MB). Ayırmaların çoğu kısa ömürlü olup GC tarafından geri alındığı için süreç belleğini aşması normaldir.",
+      "recentAlloc": "<b>Son ayırma</b> — Bu servisin en son kontrol aralığında ayırdığı bellek. Ani etkinlik artışlarını fark etmek için kullanışlıdır.",
+      "share": "<b>Ayırmalardaki payı</b> — Bu servisin tüm servislerdeki toplam ayırmalar içindeki payı; en çok GC baskısı yaratan servisi gösterir.",
+      "gc": "<b>GC Nesil 0/1/2</b> — Nesil başına çöp toplama sayısı (süreç geneli). Sık Nesil 2 toplamaları yüksek bellek baskısına işaret edebilir.",
+      "note": "Gerçek bir bellek sızıntısı, büyük bir toplam Ayrılan değeriyle değil, sürekli artan <b>Süreç belleği</b> ve sıfırdan büyük <b>Olası sızıntılar</b> sayısıyla kendini gösterir."
+    }
+  }
+}

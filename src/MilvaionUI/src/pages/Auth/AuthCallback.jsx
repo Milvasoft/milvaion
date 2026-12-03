@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import api from '../../services/api'
 import settingsService from '../../services/settingsService'
 import { afterSignInPath } from '../../services/approvalLinkService'
@@ -11,6 +12,7 @@ import { createOidcManager, rememberOidcSession, takePendingProvider } from '../
  * login page.
  */
 export default function AuthCallback() {
+  const { t } = useTranslation('auth')
   const navigate = useNavigate()
   const [error, setError] = useState('')
 
@@ -54,7 +56,7 @@ export default function AuthCallback() {
         navigate(afterSignInPath('/dashboard'), { replace: true })
       } catch {
         if (!active) return
-        setError('Sign-in failed. Returning to the login page.')
+        setError('failed')
         setTimeout(() => navigate('/login', { replace: true }), 2500)
       }
     }
@@ -66,7 +68,7 @@ export default function AuthCallback() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem', textAlign: 'center' }}>
-      {error || 'Signing you in...'}
+      {error ? t('callback.failed') : t('callback.signingIn')}
     </div>
   )
 }
