@@ -1,0 +1,90 @@
+.wfdiff {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  max-height: 55vh;
+  overflow: auto;
+  text-align: left;
+}
+
+.wfdiff h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.wfdiff-empty {
+  color: var(--text-secondary);
+}
+
+.wfdiff-step,
+.wfdiff-edge {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.wfdiff-step-head,
+.wfdiff-edge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wfdiff-change {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.wfdiff-change.is-added { background: rgba(34, 197, 94, 0.16); color: var(--success-color, #16a34a); }
+.wfdiff-change.is-removed { background: rgba(239, 68, 68, 0.16); color: var(--error-color, #dc2626); }
+.wfdiff-change.is-changed { background: rgba(245, 158, 11, 0.16); color: var(--warning-color, #d97706); }
+
+.wfdiff-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.3rem 0 0 0.25rem;
+}
+
+.wfdiff-field {
+  display: grid;
+  grid-template-columns: minmax(90px, 160px) minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+}
+
+.wfdiff-name {
+  color: var(--text-secondary);
+}
+
+.wfdiff code {
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+}
+
+.wfdiff-none {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.wfdiff-arrow {
+  color: var(--text-muted);
+}
+
+@media (max-width: 600px) {
+  .wfdiff-field {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .wfdiff-name {
+    grid-column: 1 / -1;
+  }
+}

@@ -61,9 +61,39 @@ public class WorkflowDetailDto : MilvaionBaseDto<Guid>
     public string CronExpression { get; set; }
 
     /// <summary>
+    /// IANA time zone of the cron expression.
+    /// </summary>
+    public string TimeZoneId { get; set; }
+
+    /// <summary>
+    /// What happens to a run that is due while as many runs as allowed are active.
+    /// </summary>
+    public WorkflowOverlapPolicy OverlapPolicy { get; set; }
+
+    /// <summary>
+    /// How many runs may be active at once.
+    /// </summary>
+    public int? MaxConcurrentRuns { get; set; }
+
+    /// <summary>
+    /// A run that has not finished this many seconds after it was due raises an alert.
+    /// </summary>
+    public int? DeadlineSeconds { get; set; }
+
+    /// <summary>
+    /// Input of the runs the cron schedule starts.
+    /// </summary>
+    public JsonNode ScheduleInput { get; set; }
+
+    /// <summary>
     /// Last time the workflow was triggered by cron scheduler.
     /// </summary>
     public DateTime? LastScheduledRunAt { get; set; }
+
+    /// <summary>
+    /// The draft, when there is one that is not published.
+    /// </summary>
+    public WorkflowDraftDto Draft { get; set; }
 
     /// <summary>
     /// Information about record audit.
@@ -95,6 +125,33 @@ public class WorkflowDetailDto : MilvaionBaseDto<Guid>
     /// Each entry is a JSON snapshot of the workflow definition before it was updated.
     /// </summary>
     public List<WorkflowSnapshot> WorkflowVersions { get; set; } = [];
+}
+
+/// <summary>
+/// An edited definition that is not published.
+/// </summary>
+[ExcludeFromMetadata]
+public class WorkflowDraftDto
+{
+    /// <summary>
+    /// Steps.
+    /// </summary>
+    public List<WorkflowStepDto> Steps { get; set; } = [];
+
+    /// <summary>
+    /// Edges.
+    /// </summary>
+    public List<WorkflowEdgeDto> Edges { get; set; } = [];
+
+    /// <summary>
+    /// JSON Schema of the run input.
+    /// </summary>
+    public JsonObject InputSchema { get; set; }
+
+    /// <summary>
+    /// Notes on the canvas.
+    /// </summary>
+    public JsonArray Notes { get; set; }
 }
 
 /// <summary>

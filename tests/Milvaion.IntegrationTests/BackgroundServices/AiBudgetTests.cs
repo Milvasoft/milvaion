@@ -126,7 +126,105 @@ public class AiBudgetTests(ServicesWebApplicationFactory factory, ITestOutputHel
         await guard.AlertReachedAsync(projectId, null);
         await guard.AlertReachedAsync(projectId, null);
 
-        notifier.Sent.Should().ContainSingle().Which.Message.Should().Contain("cap");
+        var alert = notifier.Sent.Should().ContainSingle().Subject;
+
+        alert.Message.Should().Contain("cap");
+        alert.ProjectId.Should().Be(projectId, "the alert goes to the channels of the project of the budget");
+    }
+
+    [Fact]
+    public async Task ReportedTokens_ShouldNotLowerWhatIsSpent()
+    {
+        await InitializeAsync();
+
+        var connection = await SeedConnectionAsync(limit: 1m);
+        var answer = _factory.AiClient.Answer;
+
+        try
+        {
+            // A server a member runs himself can report whatever it likes.
+            foreach (var tokens in new[] { -1_000_000_000L, long.MinValue, long.MaxValue })
+            {
+                _factory.AiClient.Answer = (_, _) => new AiCompletion { Text = "x", Model = "m\0", StopReason = "end", InputTokens = tokens, OutputTokens = tokens };
+                await Client.CompleteAsync(connection, new AiCompletionRequest { Prompt = "hi", MaxTokens = 10 }, new AiCallContext { Operation = "test" });
+            }
+        }
+        finally
+        {
+            _factory.AiClient.Answer = answer;
+        }
+
+        var usages = await GetDbContext().AiUsages.AsNoTracking().Where(u => u.ProjectId == connection.ProjectId).ToListAsync();
+        usages.Should().HaveCount(3, "every call is recorded").And.OnlyContain(u => u.Cost == null && u.InputTokens == null);
+    }
+
+    [Fact]
+    public async Task CallsWithoutReportedTokens_ShouldCountAgainstAStopBudget()
+    {
+        await InitializeAsync();
+
+        var connection = await SeedConnectionAsync(limit: 0.1m);
+        var answer = _factory.AiClient.Answer;
+        var calls = 0;
+
+        try
+        {
+            _factory.AiClient.Answer = (_, _) => { calls++; return new AiCompletion { Text = new string('x', 3_000), StopReason = "end" }; };
+
+            var act = async () =>
+            {
+                for (var i = 0; i < 300; i++)
+                    await Client.CompleteAsync(connection, new AiCompletionRequest { Prompt = new string('y', 3_000), MaxTokens = 1_000 }, new AiCallContext { Operation = "test" });
+            };
+
+            await act.Should().ThrowAsync<AiBudgetException>();
+        }
+        finally
+        {
+            _factory.AiClient.Answer = answer;
+        }
+
+        calls.Should().BeLessThan(100);
+        (await GetDbContext().AiUsages.AsNoTracking().Where(u => u.ProjectId == connection.ProjectId).ToListAsync()).Should().OnlyContain(u => u.Cost == null, "an unknown cost stays unknown");
+    }
+
+    [Fact]
+    public async Task StoppedAnswers_ShouldCountAgainstAStopBudget()
+    {
+        await InitializeAsync();
+
+        var connection = await SeedConnectionAsync(limit: 0.1m);
+        var stopped = 0;
+
+        var act = async () =>
+        {
+            for (var i = 0; i < 300; i++)
+            {
+                // Reads the first words and leaves, as Stop does: the provider charges, but no token count ever arrives.
+                await foreach (var _ in Client.StreamAsync(connection, new AiCompletionRequest { Prompt = "hi", MaxTokens = 2_000 }, new AiCallContext { Operation = "test" }))
+                    break;
+
+                stopped++;
+            }
+        };
+
+        await act.Should().ThrowAsync<AiBudgetException>();
+        stopped.Should().BeLessThan(100);
+    }
+
+    private IAiConnectionClient Client => _serviceProvider.GetRequiredService<IAiConnectionClient>();
+
+    /// <summary>A connection that costs 0.00001 a token, in a project with a stop budget.</summary>
+    private async Task<AiConnection> SeedConnectionAsync(decimal limit)
+    {
+        var db = GetDbContext();
+        var connection = new AiConnection { Id = Guid.CreateVersion7(), ProjectId = await SeedProjectAsync(), Name = "own", Provider = AiConnectionProvider.OpenAICompatible, BaseUrl = "http://llm.test/v1", DefaultModel = "m", InputPricePerMillion = 10, OutputPricePerMillion = 10 };
+
+        db.AiConnections.Add(connection);
+        db.AiBudgets.Add(new AiBudget { Id = Guid.CreateVersion7(), ProjectId = connection.ProjectId, Name = "cap", Limit = limit, Action = AiBudgetAction.Stop, Period = AiBudgetPeriod.Monthly });
+        await db.SaveChangesAsync();
+
+        return connection;
     }
 
     [Fact]

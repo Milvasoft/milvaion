@@ -424,12 +424,12 @@ public class DatabaseMigrator(IServiceProvider serviceProvider)
             var initialMigration = await _dbContext.Database.SqlQueryRaw<EfMigrationHistory>(initialMigrationSql).FirstOrDefaultAsync(cancellationToken);
 
             if (initialMigration == null)
-                return Response<string>.Error("Initial migration cannot found!");
+                return Response<string>.Error(null, "Initial migration cannot found!");
 
             var migrationLog = await _dbContext.MigrationHistory.FirstOrDefaultAsync(m => m.MigrationId == initialMigration.MigrationId, cancellationToken: cancellationToken);
 
             if (migrationLog?.MigrationCompleted ?? false)
-                return Response<string>.Error("Already initialized!");
+                return Response<string>.Error(null, "Already initialized!");
 
             var indexesSql = await File.ReadAllTextAsync(Path.Combine(GlobalConstant.SqlFilesPath, "indexes.sql"), cancellationToken);
 
@@ -486,7 +486,7 @@ public class DatabaseMigrator(IServiceProvider serviceProvider)
         {
             Console.WriteLine("Database initialization failed: " + ex.Message);
 
-            return Response<string>.Error("Already initialized!");
+            return Response<string>.Error(null, "Database initialization failed. See the log of the API.");
         }
     }
 }

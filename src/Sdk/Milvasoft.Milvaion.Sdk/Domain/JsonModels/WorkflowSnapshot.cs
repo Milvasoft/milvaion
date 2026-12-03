@@ -20,6 +20,10 @@ public class WorkflowSnapshot
     public int? TimeoutSeconds { get; set; }
     public int Version { get; set; }
     public string CronExpression { get; set; }
+    public string TimeZoneId { get; set; }
+    public WorkflowOverlapPolicy OverlapPolicy { get; set; }
+    public int? MaxConcurrentRuns { get; set; }
+    public int? DeadlineSeconds { get; set; }
     public DateTime? LastScheduledRunAt { get; set; }
     public DateTime? CreationDate { get; set; }
     public string CreatorUserName { get; set; }

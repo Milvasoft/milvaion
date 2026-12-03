@@ -148,6 +148,31 @@ public class JobsControllerTests(CustomWebApplicationFactory factory, ITestOutpu
     }
 
     [Fact]
+    public async Task GetScheduledJobsAsync_FilteredByWorkerAndType_ShouldReturnThoseJobs()
+    {
+        // Arrange
+        await SeedRootUserAndSuperAdminRoleAsync();
+        var wanted = await SeedSingleScheduledJobAsync("Wanted", "runs on the other worker");
+        await SeedSingleScheduledJobAsync("Not wanted", "runs on another worker");
+
+        await _serviceProvider.GetRequiredService<MilvaionDbContext>().ScheduledJobs.Where(j => j.Id == wanted.Id)
+                              .ExecuteUpdateAsync(s => s.SetProperty(j => j.WorkerId, "other-worker").SetProperty(j => j.JobNameInWorker, "OtherJob"));
+
+        var client = await _factory.CreateClient().LoginAsync();
+
+        foreach (var (filterBy, value) in new[] { ("WorkerId", "other-worker"), ("JobType", "OtherJob") })
+        {
+            // Act
+            var httpResponse = await client.PatchAsJsonAsync(_baseUrl, new { pageNumber = 1, rowCount = 10, filtering = new { criterias = new[] { new { filterBy, value, type = 5 } } } });
+            var result = await httpResponse.Content.ReadFromJsonAsync<ListResponse<ScheduledJobListDto>>();
+
+            // Assert
+            result.IsSuccess.Should().BeTrue($"{filterBy} is a filter of the job list");
+            result.Data.Should().ContainSingle().Which.DisplayName.Should().Be("Wanted");
+        }
+    }
+
+    [Fact]
     public async Task GetScheduledJobsAsync_WithLastStatus_ShouldLookAtTheMostRecentExecutionOnly()
     {
         // Arrange

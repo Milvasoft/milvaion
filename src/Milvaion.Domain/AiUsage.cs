@@ -93,6 +93,13 @@ public class AiUsage : BaseEntity<Guid>, IProjectScoped
     public decimal? Cost { get; set; }
 
     /// <summary>
+    /// What the call cost at most by an estimate of its tokens, when <see cref="Cost"/> is unknown and the prices are known. Only
+    /// budgets count it, so that calls without token counts cannot be made for free.
+    /// </summary>
+    [Precision(18, 6)]
+    public decimal? EstimatedCost { get; set; }
+
+    /// <summary>
     /// Execution the call belongs to.
     /// </summary>
     public Guid? OccurrenceId { get; set; }

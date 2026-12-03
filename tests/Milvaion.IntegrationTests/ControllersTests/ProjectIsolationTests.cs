@@ -93,6 +93,11 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         PermissionCatalog.AiBudgetManagement.Update,
         PermissionCatalog.AiBudgetManagement.Delete,
         PermissionCatalog.AiAssistantManagement.Use,
+        PermissionCatalog.AiEvalManagement.List,
+        PermissionCatalog.AiEvalManagement.Create,
+        PermissionCatalog.AiEvalManagement.Update,
+        PermissionCatalog.AiEvalManagement.Delete,
+        PermissionCatalog.AiEvalManagement.Run,
     ];
 
     private sealed record ProjectData(int ProjectId, Guid JobId, Guid OccurrenceId, Guid FailedOccurrenceId, Guid WorkflowId, Guid RunId, Guid CalendarId, Guid ReportId, int ApiKeyId)
@@ -164,6 +169,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         yield return ("PATCH", "aiconnections");
         yield return ("GET", "aibudgets");
         yield return ("GET", "aiusage/summary");
+        yield return ("GET", "aievals/datasets");
         yield return ("PATCH", "metricreports");
         yield return ("GET", "metricreports/latest?MetricType=FailureRate");
         yield return ("PATCH", "apikeys");
@@ -182,6 +188,8 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
             yield return ("GET", $"jobs/occurrences/occurrence/failed?FailedOccurrenceId={data.FailedOccurrenceId}");
             yield return ("GET", $"workflows/workflow?WorkflowId={data.WorkflowId}");
             yield return ("GET", $"workflows/runs/run?RunId={data.RunId}");
+            yield return ("GET", $"workflows/workflow/triggers?WorkflowId={data.WorkflowId}");
+            yield return ("GET", $"workflows/workflow/diff?WorkflowId={data.WorkflowId}&From=published&To=published");
             yield return ("GET", $"exclusioncalendars/calendar?CalendarId={data.CalendarId}");
             yield return ("GET", $"metricreports?Id={data.ReportId}");
             yield return ("GET", $"apikeys/apiKey?ApiKeyId={data.ApiKeyId}");
@@ -745,6 +753,39 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
     }
 
     [Fact]
+    public async Task AiEval_OfAnotherProject_CannotBeReadRunOrChanged_NorUseItsConnections()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        var alpha = await GetDbContext().AiEvalDatasets.SingleAsync(d => d.ProjectId == _alpha.ProjectId);
+        var beta = await GetDbContext().AiEvalDatasets.SingleAsync(d => d.ProjectId == _beta.ProjectId);
+        var alphaRun = await GetDbContext().AiEvalRuns.SingleAsync(r => r.ProjectId == _alpha.ProjectId);
+        var alphaConnection = await GetDbContext().AiConnections.SingleAsync(c => c.ProjectId == _alpha.ProjectId);
+
+        object Dataset(object metric) => new { alpha.Id, Name = "x", Cases = new[] { new { Input = "x" } }, Metrics = new[] { metric } };
+
+        foreach (var refused in new[]
+        {
+            await bob.GetAsync($"{_baseUrl}/aievals/datasets/dataset?DatasetId={alpha.Id}"),
+            await bob.GetAsync($"{_baseUrl}/aievals/runs/run?RunId={alphaRun.Id}"),
+            await bob.PutAsJsonAsync($"{_baseUrl}/aievals/datasets/dataset", Dataset(new { Type = 2, Max = 1 })),
+            await bob.DeleteAsync($"{_baseUrl}/aievals/datasets/dataset?DatasetId={alpha.Id}"),
+            await bob.PostAsJsonAsync($"{_baseUrl}/aievals/datasets/dataset", Dataset(new { Type = 4, Value = "x", ConnectionId = alphaConnection.Id })),
+            await bob.PostAsJsonAsync($"{_baseUrl}/aievals/runs/run", new { DatasetId = alpha.Id, Name = "x", Variants = new[] { new { Name = "a", ConnectionId = alphaConnection.Id, Prompt = "{{input}}" } } }),
+            await bob.PostAsJsonAsync($"{_baseUrl}/aievals/runs/run", new { DatasetId = beta.Id, Name = "x", Variants = new[] { new { Name = "a", ConnectionId = alphaConnection.Id, Prompt = "{{input}}" } } }),
+            await bob.PostAsJsonAsync($"{_baseUrl}/aievals/runs/run/cancel", new { RunId = alphaRun.Id }),
+            await bob.DeleteAsync($"{_baseUrl}/aievals/runs/run?RunId={alphaRun.Id}"),
+        })
+        {
+            (await IsSuccessAsync(refused)).Should().BeFalse(refused.RequestMessage!.RequestUri!.ToString());
+            (await refused.Content.ReadAsStringAsync()).Should().NotContain("ALPHA", "nothing of the other project is told");
+        }
+
+        (await bob.GetStringAsync($"{_baseUrl}/aievals/runs?DatasetId={alpha.Id}")).Should().NotContain(alphaRun.Id.ToString());
+        (await GetDbContext().AiEvalRuns.CountAsync()).Should().Be(2);
+        (await GetDbContext().AiEvalDatasets.CountAsync()).Should().Be(2);
+    }
+
+    [Fact]
     public async Task AiUsageSummary_ShouldAddUpTheProjectsCalls_WithoutCountingUnknownAsZero()
     {
         var bob = await LoginInProjectAsync("bob", _betaSlug);
@@ -891,6 +932,59 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
     }
 
     [Fact]
+    public async Task AssistantReadTools_ForBeta_SendNothingOfTheDefaultProjectToTheModel()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        var answer = _factory.AiClient.Answer;
+        var connectionId = (await GetDbContext().AiConnections.SingleAsync(c => c.ProjectId == _beta.ProjectId)).Id;
+
+        await GetDbContext().AiConnections.Where(c => c.Id == connectionId).ExecuteUpdateAsync(s => s.SetProperty(c => c.SecretName, (string)null));
+        await bob.PostAsJsonAsync($"{_baseUrl}/aiassistant/messages", new { ConnectionId = connectionId, Text = "warm up" });
+
+        var results = new StringBuilder();
+        Queue<Milvaion.Ai.AiToolCall> plan = null;
+        var batch = 0;
+
+        try
+        {
+            // Every read-only tool, with every id of the Default project. Ten calls a turn, then an answer.
+            _factory.AiClient.Answer = (_, request) =>
+            {
+                plan ??= new(request.Tools.Where(t => Regex.IsMatch(t.Name, "^(get|list|search|summarize)_"))
+                                          .SelectMany(t => ArgumentSets(Required(t.InputSchema), _alpha).Select(a => new Milvaion.Ai.AiToolCall($"c{Guid.NewGuid():N}", t.Name, JsonSerializer.Serialize(a)))));
+
+                foreach (var result in request.Messages.LastOrDefault()?.ToolResults ?? [])
+                    results.Append(result.Content);
+
+                if (batch++ % 2 == 1 || plan.Count == 0)
+                    return new AiCompletion { Text = "ok", StopReason = "end" };
+
+                return new AiCompletion { StopReason = "tool_use", ToolCalls = [.. Enumerable.Range(0, Math.Min(10, plan.Count)).Select(_ => plan.Dequeue())] };
+            };
+
+            while (plan == null || plan.Count > 0)
+                (await (await bob.PostAsJsonAsync($"{_baseUrl}/aiassistant/messages", new { ConnectionId = connectionId, Text = "read" })).Content.ReadAsStringAsync()).Should().Contain("\"reason\":\"end\"");
+        }
+        finally
+        {
+            _factory.AiClient.Answer = answer;
+        }
+
+        results.Length.Should().BeGreaterThan(1000, "the tools ran");
+        results.ToString().Should().NotContain(_alphaMarker);
+    }
+
+    private static List<(string Name, string Type)> Required(string schema)
+    {
+        using var document = JsonDocument.Parse(schema);
+        var root = document.RootElement;
+
+        return root.TryGetProperty("required", out var names)
+            ? [.. names.EnumerateArray().Select(n => (n.GetString(), root.GetProperty("properties").GetProperty(n.GetString()).TryGetProperty("type", out var t) ? t.ToString() : "string"))]
+            : [];
+    }
+
+    [Fact]
     public async Task Summaries_ShouldSendOnlyWhatWasShown_OfTheOwnProject()
     {
         var bob = await LoginInProjectAsync("bob", _betaSlug);
@@ -1017,6 +1111,185 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         var body = await (await SendAsync(root, "PATCH", "jobs")).Content.ReadAsStringAsync();
 
         body.Should().Contain(_betaMarker).And.NotContain(_alphaMarker);
+    }
+
+    #endregion
+
+    #region Webhooks
+
+    [Fact]
+    public async Task Webhook_InBeta_TriggersInBeta_AndCannotBeManagedFromOutside()
+    {
+        var root = await LoginRootAsync(_betaSlug);
+        var workflowId = await CreateBetaWorkflowAsync(root);
+
+        // Another project, and a member without the permissions.
+        var outside = await LoginRootAsync(ProjectDefaults.DefaultProjectSlug);
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+
+        (await IsSuccessAsync(await outside.PostAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers", new { workflowId, name = "hook" }))).Should().BeFalse();
+        (await bob.PostAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers", new { workflowId, name = "hook" })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await bob.PostAsJsonAsync($"{_baseUrl}/workflows/runs/rerun", new { runId = _beta.RunId })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await bob.PostAsJsonAsync($"{_baseUrl}/workflows/workflow/publish", new { workflowId })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        foreach (var (action, body) in new (string, object)[] { ("workflow/publish", new { workflowId }), ("workflow/restore", new { workflowId, version = 1 }), ("runs/rerun", new { runId = _beta.RunId }) })
+            (await IsSuccessAsync(await outside.PostAsJsonAsync($"{_baseUrl}/workflows/{action}", body))).Should().BeFalse($"{action} is in another project");
+
+        var (triggerId, token) = await CreateTriggerAsync(root, new { workflowId, name = "hook" });
+
+        // Only the hash is kept, and the token is not shown again.
+        var stored = await GetDbContext().WorkflowTriggers.SingleAsync(t => t.Id == triggerId);
+        stored.ProjectId.Should().Be(_beta.ProjectId);
+        stored.TokenHash.Should().HaveLength(64).And.NotBe(token);
+        (await root.GetStringAsync($"{_baseUrl}/workflows/workflow/triggers?WorkflowId={workflowId}")).Should().Contain("hook").And.NotContain(token).And.NotContain(stored.TokenHash);
+
+        var response = await PostHookAsync(token, """{"id": 7}""");
+        response.StatusCode.Should().Be(HttpStatusCode.Accepted);
+
+        var runId = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("runId").GetGuid();
+        var run = await GetDbContext().WorkflowRuns.Include(r => r.StepOccurrences).SingleAsync(r => r.Id == runId);
+
+        run.ProjectId.Should().Be(_beta.ProjectId);
+        run.Input.Should().Contain("7");
+        run.StepOccurrences.Should().OnlyContain(o => o.ProjectId == _beta.ProjectId);
+
+        // Wrong requests.
+        (await PostHookAsync(token, """{"id": "private"}""")).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await PostHookAsync(token, "{")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await PostHookAsync(token, "id=7", contentType: "application/x-www-form-urlencoded")).StatusCode.Should().Be(HttpStatusCode.UnsupportedMediaType);
+        (await PostHookAsync(token, $$"""{"id": 7, "x": "{{new string('x', 300 * 1024)}}"}""")).StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
+        (await PostHookAsync(token, $$"""{"id": 7, "x": "{{new string('x', 300 * 1024)}}"}""", chunked: true)).StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
+        (await PostHookAsync(new string('a', 43), "{}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        // Outside its project the trigger does not exist.
+        (await IsSuccessAsync(await outside.PutAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers", new { triggerId, isEnabled = new { value = false, isUpdated = true } }))).Should().BeFalse();
+        (await IsSuccessAsync(await outside.PostAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers/rotate", new { triggerId }))).Should().BeFalse();
+        (await IsSuccessAsync(await outside.DeleteAsync($"{_baseUrl}/workflows/workflow/triggers?TriggerId={triggerId}"))).Should().BeFalse();
+
+        // Rotation and disabling.
+        var rotated = JsonDocument.Parse(await (await root.PostAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers/rotate", new { triggerId })).Content.ReadAsStringAsync()).RootElement.GetProperty("data").GetProperty("token").GetString();
+
+        (await PostHookAsync(token, """{"id": 7}""")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await PostHookAsync(rotated, """{"id": 7}""")).StatusCode.Should().Be(HttpStatusCode.Accepted);
+
+        (await IsSuccessAsync(await root.PutAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers", new { triggerId, isEnabled = new { value = false, isUpdated = true } }))).Should().BeTrue();
+        (await PostHookAsync(rotated, """{"id": 7}""")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Webhook_Signed_AcceptsARequestOnce()
+    {
+        const string secret = "hook-secret-\"quoted\"";
+
+        var root = await LoginRootAsync(_betaSlug);
+        var workflowId = await CreateBetaWorkflowAsync(root);
+
+        (await IsSuccessAsync(await root.PostAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers", new { workflowId, name = "signed", secretName = "hook-key" }))).Should().BeFalse("the secret does not exist");
+        (await IsSuccessAsync(await root.PostAsJsonAsync($"{_baseUrl}/secrets/secret", new { Name = "hook-key", Value = secret }))).Should().BeTrue();
+
+        var (triggerId, token) = await CreateTriggerAsync(root, new { workflowId, name = "signed", secretName = "Hook-Key" });
+
+        static string Sign(string key, long timestamp, string body)
+            => "sha256=" + Convert.ToHexStringLower(System.Security.Cryptography.HMACSHA256.HashData(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes($"{timestamp}.{body}")));
+
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        const string body = """{"id": 1}""";
+
+        (await PostHookAsync(token, body)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await PostHookAsync(token, body, (now, Sign("wrong", now, body)))).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await PostHookAsync(token, """{"id": 2}""", (now, Sign(secret, now, body)))).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await PostHookAsync(token, body, (now - 600, Sign(secret, now - 600, body)))).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        // Nothing was started, so the same request may be sent again: it is refused for its content, not as a replay.
+        const string invalid = """{"id": "x"}""";
+        (await PostHookAsync(token, invalid, (now, Sign(secret, now, invalid)))).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await PostHookAsync(token, invalid, (now, Sign(secret, now, invalid)))).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        (await PostHookAsync(token, body, (now, Sign(secret, now, body)))).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        (await PostHookAsync(token, body, (now, Sign(secret, now, body)))).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await PostHookAsync(token, body, (now, Sign(secret, now, body).ToUpperInvariant().Replace("SHA256", "sha256")))).StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        (await GetDbContext().WorkflowRuns.CountAsync(r => r.WorkflowId == workflowId)).Should().Be(1);
+        (await GetDbContext().WorkflowTriggers.SingleAsync(t => t.Id == triggerId)).LastTriggeredAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Webhook_ShouldWaitForTheRun_AndLimitTheRate()
+    {
+        var root = await LoginRootAsync(_betaSlug);
+        var workflowId = await CreateBetaWorkflowAsync(root);
+
+        var (_, limited) = await CreateTriggerAsync(root, new { workflowId, name = "limited", rateLimitPerMinute = 1, responseTimeoutSeconds = 1 });
+
+        // The engine does not run here, so the run does not finish in time.
+        (await PostHookAsync(limited, """{"id": 1}""")).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        (await PostHookAsync(limited, """{"id": 1}""")).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+
+        var (_, waiting) = await CreateTriggerAsync(root, new { workflowId, name = "waiting", responseTimeoutSeconds = 30 });
+
+        var request = PostHookAsync(waiting, """{"id": 42}""");
+
+        var db = GetDbContext();
+        Guid runId;
+
+        while ((runId = await db.WorkflowRuns.Where(r => r.WorkflowId == workflowId && r.TriggerReason == "Webhook 'waiting'").Select(r => r.Id).FirstOrDefaultAsync()) == Guid.Empty)
+            await Task.Delay(100);
+
+        await db.JobOccurrences.Where(o => o.WorkflowRunId == runId).ExecuteUpdateAsync(s => s.SetProperty(o => o.StepStatus, WorkflowStepStatus.Completed).SetProperty(o => o.Result, """{"total": 3}"""));
+        await db.WorkflowRuns.Where(r => r.Id == runId).ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, WorkflowStatus.Completed));
+
+        var response = await request;
+        var answer = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        answer.GetProperty("status").GetString().Should().Be("Completed");
+        answer.GetProperty("results").GetProperty("a").GetProperty("total").GetInt32().Should().Be(3);
+    }
+
+    private async Task<HttpClient> LoginRootAsync(string project)
+    {
+        if (!await GetDbContext().Users.AnyAsync(u => u.UserName == GlobalConstant.RootUsername))
+            await SeedRootUserAndSuperAdminRoleAsync();
+
+        return await LoginInProjectAsync(GlobalConstant.RootUsername, project);
+    }
+
+    private async Task<Guid> CreateBetaWorkflowAsync(HttpClient root)
+    {
+        var response = await root.PostAsJsonAsync($"{_baseUrl}/workflows/workflow", new
+        {
+            name = "webhook",
+            inputSchema = new { type = "object", required = new[] { "id" }, properties = new { id = new { type = "integer" } } },
+            steps = new[] { new { tempId = "a", key = "a", stepName = "A", nodeType = 0, jobId = _beta.JobId } }
+        });
+
+        return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("data").GetGuid();
+    }
+
+    private async Task<(Guid Id, string Token)> CreateTriggerAsync(HttpClient root, object body)
+    {
+        var response = await (await root.PostAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers", body)).Content.ReadAsStringAsync();
+        var data = JsonDocument.Parse(response).RootElement.GetProperty("data");
+
+        data.GetProperty("path").GetString().Should().Be($"/hooks/{data.GetProperty("token").GetString()}");
+
+        return (data.GetProperty("id").GetGuid(), data.GetProperty("token").GetString());
+    }
+
+    private async Task<HttpResponseMessage> PostHookAsync(string token, string body, (long Timestamp, string Signature)? signed = null, string contentType = "application/json", bool chunked = false)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, $"/hooks/{token}") { Content = new StringContent(body, Encoding.UTF8, contentType) };
+
+        if (signed is { } s)
+        {
+            request.Headers.Add("X-Milvaion-Timestamp", s.Timestamp.ToString());
+            request.Headers.Add("X-Milvaion-Signature", s.Signature);
+        }
+
+        if (chunked)
+            request.Headers.TransferEncodingChunked = true;
+
+        return await _factory.CreateClient().SendAsync(request);
     }
 
     #endregion
@@ -1326,11 +1599,15 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         var aiUsage = new AiUsage { Id = Guid.CreateVersion7(), ProjectId = projectId, CreatedAt = now, ConnectionName = $"{marker}-ai", WorkflowId = workflow.Id, WorkflowRunId = run.Id };
 
+        var aiEvalDataset = new AiEvalDataset { Id = Guid.CreateVersion7(), ProjectId = projectId, Name = $"{marker}-dataset", Cases = [new() { Input = $"{marker}-input" }], Metrics = [new() { Type = AiEvalMetricType.Length, Max = 5 }] };
+
+        var aiEvalRun = new AiEvalRun { Id = Guid.CreateVersion7(), ProjectId = projectId, DatasetId = aiEvalDataset.Id, Name = $"{marker}-evalrun", Status = AiEvalRunStatus.Completed, CreatedAt = now };
+
         var apiKey = new MilvaionApiKey { ProjectId = projectId, Name = $"{marker}-key", Description = $"{marker}-key", MaskedKey = "mk_****", KeyVersion = 1 };
 
         var activity = new ActivityLog { ProjectId = projectId, UserName = $"{marker}-user", Activity = UserActivity.CreateUser, ActivityDate = DateTimeOffset.UtcNow };
 
-        db.AddRange(job, occurrence, log, failed, workflow, run, report, calendar, secret, aiConnection, aiBudget, aiUsage, apiKey, activity);
+        db.AddRange(job, occurrence, log, failed, workflow, run, report, calendar, secret, aiConnection, aiBudget, aiUsage, aiEvalDataset, aiEvalRun, apiKey, activity);
 
         await db.SaveChangesAsync();
 

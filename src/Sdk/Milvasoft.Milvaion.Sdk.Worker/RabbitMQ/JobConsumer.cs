@@ -414,6 +414,8 @@ public class JobConsumer : BackgroundService
             var job = JsonSerializer.Deserialize<ScheduledJob>(delivery.Body.Span, ConstantJsonOptions.PropNameCaseInsensitive);
             jobId = job.Id;
 
+            OccurrenceAttempt.Current = job.Attempt;
+
             // Create scope for DI services
             await using var scope = _serviceProvider.CreateAsyncScope();
 

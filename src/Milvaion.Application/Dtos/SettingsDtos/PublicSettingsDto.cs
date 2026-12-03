@@ -63,4 +63,7 @@ public class PublicOidcDto
 
     /// <summary>Public client id the SPA authenticates as.</summary>
     public string ClientId { get; set; }
+
+    /// <summary>Whether signing out also ends the session at the provider.</summary>
+    public bool EndProviderSession { get; set; }
 }

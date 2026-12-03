@@ -86,8 +86,8 @@ const { title: brandingTitle } = useBranding()
 
   const handleLogout = async () => {
     await signalRService.disconnect().catch(() => {})
-    await authService.logout()
-    navigate('/login')
+    // Signing out at the identity provider leaves the page; it returns to the login page itself.
+    if (!(await authService.logout())) navigate('/login')
   }
 
   const toggleSidebar = () => {
@@ -218,6 +218,12 @@ const { title: brandingTitle } = useBranding()
             <Link to="/ai-usage" title="AI Usage">
               <Icon name="monitoring" size={20} />
               {!isSidebarCollapsed && <span>AI Usage</span>}
+            </Link>
+          </li>
+          <li className={isActive('/ai-evals') ? 'active' : ''}>
+            <Link to="/ai-evals" title="AI Evaluations">
+              <Icon name="fact_check" size={20} />
+              {!isSidebarCollapsed && <span>AI Evaluations</span>}
             </Link>
           </li>
           <li className={isActive('/reports') ? 'active' : ''}>

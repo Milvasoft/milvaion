@@ -14,6 +14,7 @@ using Milvaion.Domain;
 using Milvaion.Infrastructure.Persistence.Context;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Milvaion.Sdk.Utils;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
@@ -32,12 +33,14 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
                               IHttpContextAccessor httpContextAccessor,
                               ILoggerFactory loggerFactory) : IAssistantService
 {
-    // Longer than a request can take: only a request that died leaves it behind.
-    private static readonly TimeSpan _busyTime = TimeSpan.FromMinutes(30);
+    // A request holds its conversation for this long and renews that. A server that is gone does not.
+    private const int _holdSeconds = 15;
+    private static readonly TimeSpan _renewInterval = TimeSpan.FromSeconds(5);
 
     private readonly AssistantOptions _options = options.Value;
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<AssistantService>();
-    private readonly Dictionary<string, AssistantTool> _tools = tools.Tools.ToDictionary(t => t.Name, StringComparer.Ordinal);
+    // Read when a request starts work: which workflows are tools can change.
+    private Dictionary<string, AssistantTool> _tools = [];
 
     private string UserName => httpContextAccessor.HttpContext?.User?.Identity?.Name;
 
@@ -103,6 +106,10 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         run.Connection = await GetConnectionAsync(run, request.ConnectionId, cancellationToken);
 
+        // A secret pasted by the user goes no further than the ones in tool results.
+        await masking.LearnAsync(projectContext.ProjectId, text, cancellationToken);
+        text = masking.Mask(text);
+
         if (request.ConversationId is { } conversationId)
             run.Conversation = await Conversations(run.Db, userId).FirstOrDefaultAsync(c => c.Id == conversationId, cancellationToken) ?? throw new AssistantException("Conversation not found.");
         else
@@ -117,7 +124,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
         await run.Events.WriteAsync(new AssistantEventDto { Type = "conversation", ConversationId = run.Conversation.Id }, cancellationToken);
 
-        await HoldAsync(run, async () =>
+        await HoldAsync(run, async cancellationToken =>
         {
             if (run.Conversation.UsedTokens >= _options.MaxConversationTokens)
                 throw new AssistantException("This conversation has used all the tokens it may. Start a new one.");
@@ -133,7 +140,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         run.Connection = await GetConnectionAsync(run, request.ConnectionId, cancellationToken);
         run.Conversation = await Conversations(run.Db, userId).FirstOrDefaultAsync(c => c.Id == request.ConversationId, cancellationToken) ?? throw new AssistantException("Conversation not found.");
 
-        await HoldAsync(run, async () =>
+        await HoldAsync(run, async cancellationToken =>
         {
             var now = DateTime.UtcNow;
 
@@ -266,7 +273,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         {
             SystemPrompt = AssistantPrompt.Build(UserName, projectContext.ProjectSlug, DateTime.UtcNow),
             Messages = await BuildMessagesAsync(run, cancellationToken),
-            Tools = [.. tools.Tools.Select(t => new AiToolDefinition(t.Name, t.Description, t.InputSchema))],
+            Tools = [.. _tools.Values.Select(t => new AiToolDefinition(t.Name, t.Description, t.InputSchema))],
             MaxTokens = _options.MaxOutputTokens
         };
 
@@ -517,27 +524,87 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
     /// <summary>
     /// Runs <paramref name="work"/> while no other request can work on the conversation.
     /// </summary>
-    private static async Task HoldAsync(Run run, Func<Task> work, CancellationToken cancellationToken)
+    private async Task HoldAsync(Run run, Func<CancellationToken, Task> work, CancellationToken cancellationToken)
     {
-        var now = DateTime.UtcNow;
+        var holder = Guid.CreateVersion7();
 
-        var held = await run.Db.AiConversations.Where(c => c.Id == run.Conversation.Id && (c.BusyUntil == null || c.BusyUntil < now))
-                                               .ExecuteUpdateAsync(s => s.SetProperty(c => c.BusyUntil, now + _busyTime), cancellationToken);
+        // Both times are the database's, so the clocks of the servers need not agree.
+        var held = await run.Db.AiConversations.Where(c => c.Id == run.Conversation.Id && (c.BusyUntil == null || c.BusyUntil < DateTime.UtcNow))
+                                               .ExecuteUpdateAsync(s => s.SetProperty(c => c.BusyUntil, c => DateTime.UtcNow.AddSeconds(_holdSeconds)).SetProperty(c => c.BusyBy, holder), cancellationToken);
 
         if (held == 0)
             throw new AssistantException("The assistant is still working on this conversation.");
+
+        using var lost = new CancellationTokenSource();
+        using var ended = new CancellationTokenSource();
+        using var working = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lost.Token);
+
+        var renewal = RenewAsync(run.Conversation.Id, holder, lost, ended.Token);
 
         try
         {
             // Read again: a request that ended just now may have used tokens.
             run.Conversation = await run.Db.AiConversations.AsNoTracking().FirstAsync(c => c.Id == run.Conversation.Id, cancellationToken);
 
-            await work();
+            await work(working.Token);
+        }
+        catch (OperationCanceledException) when (lost.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw new AssistantException("This server lost the conversation to another request.");
         }
         finally
         {
-            await run.Db.AiConversations.Where(c => c.Id == run.Conversation.Id).ExecuteUpdateAsync(s => s.SetProperty(c => c.BusyUntil, (DateTime?)null), CancellationToken.None);
+            await ended.CancelAsync();
+            await renewal;
+
+            await run.Db.AiConversations.Where(c => c.Id == run.Conversation.Id && c.BusyBy == holder)
+                                        .ExecuteUpdateAsync(s => s.SetProperty(c => c.BusyUntil, (DateTime?)null).SetProperty(c => c.BusyBy, (Guid?)null), CancellationToken.None);
         }
+    }
+
+    /// <summary>
+    /// Keeps the conversation held, and stops the work when that is no longer possible: another request may be working then.
+    /// </summary>
+    private async Task RenewAsync(Guid conversationId, Guid holder, CancellationTokenSource lost, CancellationToken ended)
+    {
+        var heldAt = Stopwatch.GetTimestamp();
+
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(_renewInterval, ended);
+
+                var asked = Stopwatch.GetTimestamp();
+
+                try
+                {
+                    await using var scope = scopeFactory.CreateAsyncScope();
+
+                    var renewed = await Db(scope).AiConversations.Where(c => c.Id == conversationId && c.BusyBy == holder && c.BusyUntil > DateTime.UtcNow)
+                                                                 .ExecuteUpdateAsync(s => s.SetProperty(c => c.BusyUntil, c => DateTime.UtcNow.AddSeconds(_holdSeconds)), ended);
+
+                    if (renewed == 0)
+                        break;
+
+                    heldAt = asked;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException && Stopwatch.GetElapsedTime(heldAt) + _renewInterval < TimeSpan.FromSeconds(_holdSeconds))
+                {
+                    _logger.Warning(ex, "A conversation with the assistant could not be renewed, trying again");
+                }
+            }
+        }
+        catch (OperationCanceledException) when (ended.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "A conversation with the assistant could not be renewed");
+        }
+
+        await lost.CancelAsync();
     }
 
     /// <summary>
@@ -573,6 +640,8 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         {
             if (projectContext.Kind != ProjectScopeKind.Resolved)
                 throw new AssistantException("Select a project first.");
+
+            _tools = (await tools.ListAsync(cancellationToken)).ToDictionary(t => t.Name, StringComparer.Ordinal);
 
             await work(new Run { Db = Db(scope), Events = events }, cancellationToken);
         }

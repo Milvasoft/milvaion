@@ -23,6 +23,10 @@ What changes for upgraded workflows:
 - Steps that depend on a failed step, directly or through other steps, are skipped. They ran before. A Condition node that reads the failed step's status or error still runs.
 - `MaxStepRetries` applies. It was ignored with this strategy before.
 
+## Versions
+
+- Steps and edges can be changed while runs are active; they keep their version. The update was rejected before.
+
 ## Branches, ports and retries
 
 - A branch that is not taken is skipped to its end. Before, only the steps on the port were skipped; a step after a skipped step ran, and a nested condition was evaluated.
@@ -30,3 +34,13 @@ What changes for upgraded workflows:
 - A permanent job error is not retried by the engine. `MaxStepRetries` retried it before.
 - A step that could not be published fails with "Failed to publish to the message broker" (it named RabbitMQ).
 - Workers report a permanent failure with the prefix `[PERMANENT FAILURE]` in the exception of the occurrence.
+
+## Scheduling
+
+- A cron expression of a workflow follows the same daylight saving rules as a job's: a time that does not exist on a day is dropped, and one that occurs twice runs once. This matters only outside UTC, which is the default.
+
+## Run detail and errors
+
+- `stepRuns` of a run also has the nodes without a job (Condition, Switch, Merge, Delay), with `port` and without `occurrenceId`. `steps` and `edges` are those of the run's version; they were the current ones.
+- `steps.<key>.error` in expressions is the message of the job's error, without the worker's prefix and the stack trace.
+- The run input and `stepJobData` are masked in the API log.

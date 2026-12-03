@@ -12,7 +12,7 @@ const PARALLEL = 4
  * @param {object[]} workflows Workflows on screen.
  * @returns {{stats: Map<string, object>, upcoming: object|null, refresh: (id: string) => void}}
  */
-export default function useWorkflowListStats(workflows) {
+export default function useWorkflowListStats(workflows, enabled = true) {
   const [stats, setStats] = useState(new Map())
   const [upcoming, setUpcoming] = useState(null)
   const requested = useRef(new Set())
@@ -54,6 +54,8 @@ export default function useWorkflowListStats(workflows) {
   }, [])
 
   useEffect(() => {
+    if (!enabled) return
+
     for (const { id } of workflows) {
       if (requested.current.has(id)) continue
 
@@ -62,9 +64,11 @@ export default function useWorkflowListStats(workflows) {
     }
 
     pump()
-  }, [workflows, pump])
+  }, [workflows, pump, enabled])
 
   useEffect(() => {
+    if (!enabled) return
+
     let current = true
 
     jobService.getUpcoming({ kind: 1, withinHours: UPCOMING_HOURS, limit: UPCOMING_LIMIT })
@@ -76,7 +80,7 @@ export default function useWorkflowListStats(workflows) {
       .catch(() => {})
 
     return () => { current = false }
-  }, [])
+  }, [enabled])
 
   return { stats, upcoming, refresh }
 }

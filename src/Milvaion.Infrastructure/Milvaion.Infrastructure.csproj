@@ -43,6 +43,7 @@
 		<PackageReference Include="Milvasoft.Caching.Redis" Version="11.0.2" />
 		<PackageReference Include="Milvasoft.JobScheduling" Version="11.0.2" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+		<PackageReference Include="ModelContextProtocol.Core" Version="2.4.0" />
 		<PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
 		<PackageReference Include="Confluent.Kafka" Version="2.16.0" />
 		<PackageReference Include="RabbitMQ.Client" Version="7.3.0" />

@@ -65,6 +65,12 @@ public class OidcOptions
     /// <summary>Reject non-HTTPS metadata/authority. Keep true outside local development.</summary>
     public bool RequireHttpsMetadata { get; set; } = true;
 
+    /// <summary>
+    /// Whether signing out of Milvaion also ends the session at the provider, which then returns to the login page. Off leaves
+    /// the user signed in there, so the next sign-in needs no password.
+    /// </summary>
+    public bool EndProviderSession { get; set; } = true;
+
     /// <summary>Claim used as the user name / display identity.</summary>
     public string NameClaim { get; set; } = "preferred_username";
 

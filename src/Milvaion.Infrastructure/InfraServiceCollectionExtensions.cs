@@ -27,6 +27,7 @@ using Milvaion.Infrastructure.Persistence.Context;
 using Milvaion.Infrastructure.Persistence.Repository;
 using Milvaion.Infrastructure.Services;
 using Milvaion.Infrastructure.Services.Ai;
+using Milvaion.Infrastructure.Services.Ai.Agents;
 using Milvaion.Infrastructure.Services.Alerting;
 using Milvaion.Infrastructure.Services.Alerting.Channels;
 using Milvaion.Infrastructure.Services.Monitoring;
@@ -214,7 +215,7 @@ public static class InfraServiceCollectionExtensions
         // Register background service telemetry metrics
         services.AddSingleton<BackgroundServiceMetrics>();
 
-        services.AddMilvaionAi();
+        services.AddAiProviders(configuration);
         services.AddSingleton<IAiJobConnectionExpander, AiJobConnectionExpander>();
         services.AddSingleton<IAiBudgetGuard, AiBudgetGuard>();
         services.AddSingleton<IAiUsageRecorder, AiUsageRecorder>();
@@ -224,6 +225,8 @@ public static class InfraServiceCollectionExtensions
         services.AddScoped<FailureAnalysisSource>();
         services.AddScoped<SummarySource>();
         services.AddScoped<IAssistantService, AssistantService>();
+        services.AddAgents(configuration);
+        services.AddHostedService<AiEvalRunService>();
 
         services.AddSecretReferences(configuration)
                 .AddCoordination(configuration)
@@ -424,6 +427,37 @@ public static class InfraServiceCollectionExtensions
         services.AddSingleton<IAlertNotifier, AlertNotifier>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Adds the AI providers. Base URLs are typed in by project members: no metadata services, no private addresses unless
+    /// allowed, no redirects (they would carry the key elsewhere) and no answers without end.
+    /// </summary>
+    public static IServiceCollection AddAiProviders(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddMilvaionAi();
+        services.AddOptions<AiOptions>().Bind(configuration.GetSection(AiOptions.SectionKey));
+        services.AddHttpClient(AiServiceCollectionExtensions.HttpClientName)
+                .ConfigurePrimaryHttpMessageHandler(sp => OutboundAddressGuard.CreateHandler(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AiOptions>>().Value.AllowPrivateAddresses))
+                .AddHttpMessageHandler(sp => new ResponseLimitHandler(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AiOptions>>().Value.MaxAnswerBytes))
+                .RemoveAllLoggers();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds the agent steps. The workflow engine registers <see cref="IAgentWork"/>.
+    /// </summary>
+    private static void AddAgents(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<AgentOptions>().Bind(configuration.GetSection(AgentOptions.SectionKey));
+        services.TryAddSingleton<IAgentWork, NoAgentWork>();
+        services.AddSingleton<IAgentMcp, AgentMcpClient>();
+        services.AddSingleton<IAgentRunner, AgentRunner>();
+
+        services.AddHttpClient(AgentMcpClient.HttpClientName)
+                .ConfigurePrimaryHttpMessageHandler(sp => OutboundAddressGuard.CreateHandler(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AgentOptions>>().Value.AllowPrivateMcpAddresses))
+                .RemoveAllLoggers();
     }
 
     /// <summary>

@@ -5,7 +5,7 @@ namespace Milvaion.Application.Utils.Attributes;
 /// <summary>
 /// Specifies that the method marked with this attribute will be added to as activity to database by the <see cref="UserActivityLogInterceptor"/>.
 /// </summary>
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
 public class AuthAttribute : AuthorizeAttribute
 {
     /// <summary>

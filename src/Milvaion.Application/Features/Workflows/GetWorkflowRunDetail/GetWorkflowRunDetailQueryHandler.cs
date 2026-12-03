@@ -2,6 +2,7 @@ using Milvaion.Application.Dtos.WorkflowDtos;
 using Milvasoft.Components.CQRS.Query;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
+using System.Text.Json.Nodes;
 
 namespace Milvaion.Application.Features.Workflows.GetWorkflowRunDetail;
 
@@ -28,21 +29,24 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
 
         var workflow = await _workflowRepository.GetByIdAsync(run.WorkflowId, projection: Workflow.Projections.Detail, cancellationToken: cancellationToken);
 
+        // The run's version of the workflow, which may have been edited since.
+        var definition = workflow == null ? null : WorkflowVersioning.GetRunDefinition(workflow, run.WorkflowVersion);
+
         var stepOccurrences = await _occurrenceRepository.GetAllAsync(condition: o => o.WorkflowRunId == run.Id, projection: o => o, cancellationToken: cancellationToken);
 
         var stepDtos = new List<WorkflowStepRunDto>();
 
         var stepIds = stepOccurrences?.Select(so => so.WorkflowStepId).Where(id => id.HasValue).Select(id => id.Value).Distinct().ToList();
 
-        var steps = workflow?.Definition?.Steps?.Where(s => stepIds.Contains(s.Id)).ToDictionary(s => s.Id) ?? [];
+        var steps = definition?.Steps?.Where(s => stepIds.Contains(s.Id)).ToDictionary(s => s.Id) ?? [];
 
         var stepJobIds = steps.Values.Where(s => s.JobId.HasValue).Select(s => s.JobId.Value).Distinct().ToList();
 
         // Collect all job IDs including workflow definition jobs
         var allJobIds = stepJobIds.ToHashSet();
-        if (workflow?.Definition?.Steps != null)
+        if (definition?.Steps != null)
         {
-            foreach (var step in workflow.Definition.Steps.Where(s => s.JobId.HasValue))
+            foreach (var step in definition.Steps.Where(s => s.JobId.HasValue))
                 allJobIds.Add(step.JobId.Value);
         }
 
@@ -78,6 +82,7 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
                 EndTime = occ.EndTime,
                 DurationMs = occ.DurationMs,
                 RetryCount = occ.StepRetryCount,
+                ReusedFromOccurrenceId = occ.ReusedFromOccurrenceId,
                 DependsOnStepIds = null,
                 Condition = null,
                 DelaySeconds = step?.DelaySeconds ?? 0,
@@ -87,9 +92,29 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
             });
         }
 
+        foreach (var (stepId, node) in WorkflowRunNodes.Get(run, definition, stepOccurrences ?? []))
+        {
+            var step = definition.Steps.Find(s => s.Id == stepId);
+
+            stepDtos.Add(new WorkflowStepRunDto
+            {
+                Id = stepId,
+                WorkflowStepId = stepId,
+                StepName = step.StepName,
+                Status = node.Status,
+                Port = node.Port,
+                Error = node.Error,
+                StartTime = node.At,
+                EndTime = node.At,
+                Order = step.Order,
+                PositionX = step.PositionX,
+                PositionY = step.PositionY,
+            });
+        }
+
         stepDtos.Sort((a, b) => a.Order.CompareTo(b.Order));
 
-        var jobIds = (workflow?.Definition?.Steps ?? []).Where(s => s.JobId.HasValue).Select(s => s.JobId!.Value).Distinct().ToList();
+        var jobIds = (definition?.Steps ?? []).Where(s => s.JobId.HasValue).Select(s => s.JobId!.Value).Distinct().ToList();
 
         var jobNames = new Dictionary<Guid, string>();
 
@@ -110,9 +135,12 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
             DurationMs = run.DurationMs,
             TriggerReason = run.TriggerReason,
             ScheduledAt = run.ScheduledAt,
+            RerunOfRunId = run.RerunOfRunId,
+            Notes = definition?.Notes,
+            Input = run.Input == null ? null : JsonNode.Parse(run.Input),
             Error = run.Error,
             StepRuns = stepDtos,
-            Steps = workflow?.Definition?.Steps?.Select(s => new WorkflowStepDto
+            Steps = definition?.Steps?.Select(s => new WorkflowStepDto
             {
                 Id = s.Id,
                 NodeType = s.NodeType,
@@ -127,7 +155,7 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
                 PositionX = s.PositionX,
                 PositionY = s.PositionY,
             }).OrderBy(s => s.Order).ToList() ?? [],
-            Edges = workflow?.Definition?.Edges?.Select(e => new WorkflowEdgeDto
+            Edges = definition?.Edges?.Select(e => new WorkflowEdgeDto
             {
                 SourceStepId = e.SourceStepId,
                 TargetStepId = e.TargetStepId,

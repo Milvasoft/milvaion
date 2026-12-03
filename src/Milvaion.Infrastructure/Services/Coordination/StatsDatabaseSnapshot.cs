@@ -8,6 +8,9 @@ namespace Milvaion.Infrastructure.Services.Coordination;
 /// </summary>
 internal static class StatsDatabaseSnapshot
 {
+    /// <summary>Tables with fewer rows than this are counted exactly.</summary>
+    public const int ExactCountRows = 500_000;
+
     public static async Task<StatsSyncDto> LoadAsync(IMilvaBulkDbContextBase context, CancellationToken cancellationToken)
     {
         var sevenDaysAgo = DateTime.UtcNow.AddDays(-7);
@@ -19,21 +22,25 @@ internal static class StatsDatabaseSnapshot
         // counters, and the real-time increments keep the live deltas accurate between syncs.
         // Autovacuum's ANALYZE keeps these statistics fresh.
         //
-        // Queued and Running are the exception: they are too rare to appear in the most-common-values
-        // list, where a missing status would read as zero. Those rows are few, so they are counted exactly.
+        // Below ExactCountRows rows the statistics are no cheaper than counting, and they lag behind: autovacuum analyses
+        // a small table rarely. Such a table is counted exactly.
+        //
+        // A status that is too rare to appear in the most-common-values list, or all of them while the table was never
+        // analysed, would read as zero and its rows as completed. Those rows are few and the status is the first column of
+        // an index, so they are counted exactly. Queued and Running are always counted: they change too fast for an estimate.
         //
         // Duration stays an exact aggregate over a 7-day window - it needs real sums, and that
         // window is small and cheap.
         var sql = @"
-             WITH tbl AS (
-                 -- Estimate from planner stats on large tables (instant), but fall back to an
-                 -- exact count when the table has never been analysed (reltuples <= 0: fresh or
-                 -- just-created), which only happens while it is still small and cheap to count.
-                 SELECT CASE WHEN reltuples > 0 THEN reltuples::double precision
+             WITH est AS (
+                 SELECT reltuples::double precision AS rows FROM pg_class WHERE oid = '""JobOccurrences""'::regclass
+             ),
+             tbl AS (
+                 -- Estimate from planner stats on large tables (instant); count a small or never analysed one.
+                 SELECT CASE WHEN (SELECT rows FROM est) >= {1} THEN (SELECT rows FROM est)
                              ELSE (SELECT COUNT(*)::double precision FROM ""JobOccurrences"")
-                        END AS total
-                 FROM pg_class
-                 WHERE oid = '""JobOccurrences""'::regclass
+                        END AS total,
+                        (SELECT rows FROM est) < {1} AS exact
              ),
              mcv AS (
                  SELECT u.v AS status, u.f AS freq
@@ -57,16 +64,17 @@ internal static class StatsDatabaseSnapshot
                  (SELECT total FROM tbl)::bigint AS ""TotalExecutions"",
                  (SELECT COUNT(*) FROM ""JobOccurrences"" WHERE ""Status"" = 0)::bigint AS ""QueuedJobs"",
                  (SELECT COUNT(*) FROM ""JobOccurrences"" WHERE ""Status"" = 1)::bigint AS ""RunningJobs"",
-                 COALESCE((SELECT t.total * m.freq FROM tbl t, mcv m WHERE m.status = '3'), 0)::bigint AS ""FailedJobs"",
-                 COALESCE((SELECT t.total * m.freq FROM tbl t, mcv m WHERE m.status = '4'), 0)::bigint AS ""CancelledJobs"",
-                 COALESCE((SELECT t.total * m.freq FROM tbl t, mcv m WHERE m.status = '5'), 0)::bigint AS ""TimedOutJobs"",
-                 COALESCE((SELECT t.total * m.freq FROM tbl t, mcv m WHERE m.status = '6'), 0)::bigint AS ""UnknownJobs"",
+                 COALESCE(CASE WHEN NOT (SELECT exact FROM tbl) THEN (SELECT t.total * m.freq FROM tbl t, mcv m WHERE m.status = '3') END, (SELECT COUNT(*) FROM ""JobOccurrences"" WHERE ""Status"" = 3))::bigint AS ""FailedJobs"",
+                 COALESCE(CASE WHEN NOT (SELECT exact FROM tbl) THEN (SELECT t.total * m.freq FROM tbl t, mcv m WHERE m.status = '4') END, (SELECT COUNT(*) FROM ""JobOccurrences"" WHERE ""Status"" = 4))::bigint AS ""CancelledJobs"",
+                 COALESCE(CASE WHEN NOT (SELECT exact FROM tbl) THEN (SELECT t.total * m.freq FROM tbl t, mcv m WHERE m.status = '5') END, (SELECT COUNT(*) FROM ""JobOccurrences"" WHERE ""Status"" = 5))::bigint AS ""TimedOutJobs"",
+                 COALESCE(CASE WHEN NOT (SELECT exact FROM tbl) THEN (SELECT t.total * m.freq FROM tbl t, mcv m WHERE m.status = '6') END, (SELECT COUNT(*) FROM ""JobOccurrences"" WHERE ""Status"" = 6))::bigint AS ""UnknownJobs"",
+                 COALESCE(CASE WHEN NOT (SELECT exact FROM tbl) THEN (SELECT t.total * m.freq FROM tbl t, mcv m WHERE m.status = '7') END, (SELECT COUNT(*) FROM ""JobOccurrences"" WHERE ""Status"" = 7))::bigint AS ""SkippedJobs"",
                  dur.total_duration::bigint AS ""TotalDuration"",
                  dur.duration_count::bigint AS ""DurationCount"",
                  0::bigint AS ""RecentCount""
              FROM dur";
 
-        return await context.Database.SqlQueryRaw<StatsSyncDto>(sql, sevenDaysAgo).FirstOrDefaultAsync(cancellationToken);
+        return await context.Database.SqlQueryRaw<StatsSyncDto>(sql, sevenDaysAgo, ExactCountRows).FirstOrDefaultAsync(cancellationToken);
     }
 }
 
@@ -82,10 +90,11 @@ internal class StatsSyncDto
     public long CancelledJobs { get; set; }
     public long TimedOutJobs { get; set; }
     public long UnknownJobs { get; set; }
+    public long SkippedJobs { get; set; }
     public long TotalDuration { get; set; }
     public long DurationCount { get; set; }
     public long RecentCount { get; set; }
 
     /// <summary>Everything that is in no other status.</summary>
-    public long GetCompletedJobs() => Math.Max(0, TotalExecutions - QueuedJobs - RunningJobs - FailedJobs - CancelledJobs - TimedOutJobs - UnknownJobs);
+    public long GetCompletedJobs() => Math.Max(0, TotalExecutions - QueuedJobs - RunningJobs - FailedJobs - CancelledJobs - TimedOutJobs - UnknownJobs - SkippedJobs);
 }

@@ -10,7 +10,7 @@ namespace Milvaion.Api.Migrations;
 /// Hash of the first-run setup token. Used through plain SQL only, see <see cref="AddPostgresCoordination"/>.
 /// </summary>
 [DbContext(typeof(MilvaionDbContext))]
-[Migration("20261203100000_AddSetupToken")]
+[Migration("20261203010300_AddSetupToken")]
 public class AddSetupToken : Migration
 {
     /// <inheritdoc />
