@@ -27,7 +27,7 @@ Your machine                          Your Milvaion server
 └────────────────────────┘           └──────────────────┘
 ```
 
-**Milvaion never calls a language model.** It does not store an OpenAI, Anthropic or Google key, and it does not consume tokens. It is the data source; the model lives entirely in your editor, on your subscription.
+**The MCP server never calls a language model.** It is the data source; the model lives entirely in your editor, on your subscription. (Milvaion's own AI features, the [AI assistant](36-ai-assistant.md) and the [AI worker](35-ai-worker.md), use the AI connections you add in the panel; the MCP server does not need any.)
 
 The only credential involved is a **Milvaion api key**, which your editor uses to authenticate to Milvaion.
 
@@ -262,6 +262,7 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `get_configuration` | Effective scheduler configuration | `SystemAdministration.List` |
 | `list_notifications` | Alerts Milvaion itself raised | `InternalNotificationManagement.List` |
 | `list_permissions` | The permission catalog, for explaining what to grant | `PermissionManagement.List` |
+| `get_settings` | Branding, alert rules and the available notification channels | `SystemAdministration.Detail` |
 
 ### Running and pausing
 
@@ -272,6 +273,10 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `set_job_active` | Pauses or resumes a job without deleting it | `ScheduledJobManagement.Update` |
 | `trigger_workflow` | Starts a workflow run immediately | `WorkflowManagement.Trigger` |
 | `cancel_workflow_run` | Cancels a run in progress | `WorkflowManagement.Trigger` |
+| `set_workflow_active` | Pauses or resumes a workflow without touching its definition | `WorkflowManagement.Update` |
+| `rerun_workflow_run` | Runs a finished run again, from the start or from a step | `WorkflowManagement.Trigger` |
+| `reschedule_workflow_run` | Moves a run triggered for later to another time | `WorkflowManagement.Trigger` |
+| `send_workflow_event` | Sends an event to the WaitForEvent steps waiting for it | `WorkflowManagement.Trigger` |
 
 ### Editing
 
@@ -282,6 +287,11 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `create_exclusion_calendar` | Creates an exclusion calendar | `ExclusionCalendarManagement.Create` |
 | `update_exclusion_calendar` | Replaces an exclusion calendar | `ExclusionCalendarManagement.Update` |
 | `resolve_failures` | Marks dead letter records resolved with a note | `FailedOccurrenceManagement.Update` |
+| `set_job_auto_disable` | Whether and when a job disables itself after repeated failures | `ScheduledJobManagement.Update` |
+| `create_workflow` | Creates a workflow from steps and edges | `WorkflowManagement.Create` |
+| `update_workflow` | Changes a workflow; steps and edges replace the graph as a unit | `WorkflowManagement.Update` |
+| `update_branding` | Application title and subtitle | `SystemAdministration.Update` |
+| `configure_notification` | Turns an alert type on or off and sets its channels | `SystemAdministration.Update` |
 
 ### Deleting
 
@@ -326,7 +336,7 @@ These matter more than they look. Left to itself a model tends to start with whi
 
 ### Not exposed
 
-Users, roles, permissions, api keys, dispatcher control, configuration and content management have no tools and are not reachable over MCP, regardless of what the key is granted. Workflow creation and editing are also absent: authoring a directed graph with conditions and data mappings belongs in the visual builder, not in a tool call.
+Users, roles, permissions, api keys, dispatcher control and content management have no tools and are not reachable over MCP, regardless of what the key is granted. Of the configuration, only branding and alert rules can be changed (`update_branding`, `configure_notification`).
 
 :::tip Scope the key, not the tool list
 
@@ -350,7 +360,7 @@ A workflow that is exposed as a tool appears in the tool list of its project as 
 
 **Fields cannot be cleared by accident.** `update_job` only changes the arguments it is given; an omitted argument is left alone rather than blanked. The trade-off is that clearing a field on purpose has to be done in the dashboard, which is the safer way round.
 
-**Tools declare what they do.** Every tool carries the MCP annotations clients use to decide whether to prompt: reading tools are marked read-only, `delete_job` and the other four deletions are marked destructive, and the `set_*` and `update_*` tools are marked idempotent. A client that offers "always allow" for a tool can then treat `list_jobs` and `delete_job` differently, which without these it cannot.
+**Tools declare what they do.** Every tool carries the MCP annotations clients use to decide whether to prompt: reading tools are marked read-only, `delete_job` and the other five deletions are marked destructive, and the `set_*` and `update_*` tools are marked idempotent. A client that offers "always allow" for a tool can then treat `list_jobs` and `delete_job` differently, which without these it cannot.
 
 :::warning Treat write permissions as production access
 

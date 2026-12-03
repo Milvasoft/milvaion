@@ -195,7 +195,7 @@ Add configuration for your new job in `appsettings.json`:
 }
 ```
 
-The SDK **automatically discovers** jobs that implement `IJob`, `IAsyncJob`, `IJobWithResult`, or `IAsyncJobWithResult`.
+The SDK **automatically discovers** jobs that implement `IJob`, `IAsyncJob`, `IJobWithResult<TResult>`, or `IAsyncJobWithResult<TResult>`.
 
 ## Step 6: Run the Worker
 
@@ -238,6 +238,7 @@ docker run -d --name billing-worker \
 
 ```bash
 curl -X POST http://localhost:5000/api/v1/jobs/job \
+  -H "X-ApiKey: $MILVAION_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "displayName": "Generate Invoice",
@@ -253,6 +254,7 @@ curl -X POST http://localhost:5000/api/v1/jobs/job \
 
 ```bash
 curl -X POST http://localhost:5000/api/v1/jobs/job/trigger \
+  -H "X-ApiKey: $MILVAION_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"jobId": "YOUR_JOB_ID", "reason": "Testing", "force": true}'
 ```
@@ -297,8 +299,8 @@ Every job receives a context object:
 ```csharp
 public interface IJobContext
 {
-    // Unique ID for this execution (for tracing)
-    Guid CorrelationId { get; }
+    // Id of this execution (the occurrence)
+    Guid OccurrenceId { get; }
     
     // The job definition (name, data, etc.)
     ScheduledJob Job { get; }
@@ -399,10 +401,10 @@ public async Task ExecuteAsync(IJobContext context)
 
 ### Returning Results
 
-Use `IAsyncJobWithResult` to return data:
+Use `IAsyncJobWithResult<TResult>` to return data:
 
 ```csharp
-public class GenerateReportJob : IAsyncJobWithResult
+public class GenerateReportJob : IAsyncJobWithResult<string>
 {
     public async Task<string> ExecuteAsync(IJobContext context)
     {
@@ -450,10 +452,10 @@ If you already have a .NET project and want to add Milvaion Worker functionality
 
 ### Step 1: Install the Worker SDK Package
 
-Add the `Milvaion.Sdk.Worker` NuGet package to your existing project:
+Add the `Milvasoft.Milvaion.Sdk.Worker` NuGet package to your existing project:
 
 ```bash
-dotnet add package Milvaion.Sdk.Worker
+dotnet add package Milvasoft.Milvaion.Sdk.Worker
 ```
 
 ### Step 2: Add Worker Configuration
@@ -512,7 +514,7 @@ Add the Worker SDK configuration to your existing `appsettings.json`:
 Register Worker services to your existing startup configuration:
 
 ```csharp
-using Milvaion.Sdk.Worker;
+using Milvasoft.Milvaion.Sdk.Worker;
 
 var builder = WebApplication.CreateBuilder(args);
 

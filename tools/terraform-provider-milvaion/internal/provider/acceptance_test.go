@@ -44,6 +44,7 @@ func accEnv(t *testing.T) (url, key, worker, jobName string) {
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("set TF_ACC=1 to run acceptance tests against a real Milvaion")
 	}
+	requireTerraform(t)
 	url, key = os.Getenv("MILVAION_ACC_URL"), os.Getenv("MILVAION_ACC_API_KEY")
 	worker, jobName = os.Getenv("MILVAION_ACC_WORKER_ID"), os.Getenv("MILVAION_ACC_JOB_NAME")
 	if url == "" || key == "" || worker == "" || jobName == "" {

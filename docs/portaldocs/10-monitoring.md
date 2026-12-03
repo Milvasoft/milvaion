@@ -16,9 +16,10 @@ This guide covers monitoring Milvaion in production, including health checks, me
 
 | Endpoint | Purpose | Use For |
 |----------|---------|---------|
-| `/health/live` | Is the process running? | Kubernetes liveness probe |
-| `/health/ready` | Are dependencies healthy? | Kubernetes readiness probe |
-| `/health` | Full health with details | Debugging, dashboards |
+| `/api/v1/healthcheck/live` | Is the process running? | Kubernetes liveness probe |
+| `/api/v1/healthcheck/ready` | Are dependencies healthy? | Kubernetes readiness probe |
+| `/api/v1/healthcheck/startup` | Has startup finished? | Kubernetes startup probe |
+| `/api/v1/healthcheck` | Simple check, answers `"Ok"` | Load balancers |
 
 ### Liveness Check
 
@@ -106,14 +107,14 @@ spec:
       livenessProbe:
         httpGet:
           path: /api/v1/healthcheck/live
-          port: 8080
+          port: 5000
         initialDelaySeconds: 30
         periodSeconds: 10
         failureThreshold: 3
       readinessProbe:
         httpGet:
           path: /api/v1/healthcheck/ready
-          port: 8080
+          port: 5000
         initialDelaySeconds: 10
         periodSeconds: 5
         failureThreshold: 3
@@ -208,19 +209,14 @@ For workers with HTTP endpoints, use `AddHealthCheckEndpoints()` and `UseHealthC
 
 ```csharp
 using Milvasoft.Milvaion.Sdk.Worker;
-using Milvasoft.Milvaion.Sdk.Worker.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
-
-// Add health checks (Redis + RabbitMQ)
-builder.Services.AddHealthChecks()
-                .AddCheck<RedisHealthCheck>("Redis", tags: ["redis", "cache"])
-                .AddCheck<RabbitMQHealthCheck>("RabbitMQ", tags: ["rabbitmq", "messaging"]);
 
 // Register Worker SDK
 builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
 
-// Register health check endpoint services
+// Register health check endpoint services. With Worker:HealthCheck:Enabled this adds the checks of the
+// transport the worker uses (Redis, RabbitMQ, Kafka or the worker gateway); do not add them again.
 builder.Services.AddHealthCheckEndpoints(builder.Configuration);
 
 var app = builder.Build();
@@ -392,7 +388,7 @@ service's current usage, its growth since start, and whether a leak is suspected
 ### Worker Status
 
 ```bash
-curl http://localhost:5000/api/v1/workers
+curl -X PATCH http://localhost:5000/api/v1/workers -H "X-ApiKey: $MILVAION_API_KEY" -H "Content-Type: application/json" -d '{}'
 ```
 
 ```json
@@ -510,7 +506,7 @@ the lines themselves would not be.
 
 ```bash
 curl -H "X-ApiKey: $MILVAION_API_KEY" \
-  "http://localhost:5000/api/v1/jobs/logs/summary?withinHours=24&level=Error"
+  "http://localhost:5000/api/v1/jobs/logs/summary?since=2026-12-01T00:00:00Z&level=Error"
 ```
 
 ```json
@@ -535,7 +531,7 @@ the summary pointed at.
 | `since`, `until` | Time bounds, UTC |
 | `searchTerm` | Substring match on the message |
 | `includeData` | Return the values of structured fields, not just their names |
-| `pageNumber`, `pageSize` | Paging, up to 200 lines per page |
+| `rowCount` | Lines to return. Default 50, up to 200 |
 
 ```bash
 curl -H "X-ApiKey: $MILVAION_API_KEY" \
@@ -618,7 +614,7 @@ Milvaion exposes metrics via a Prometheus-compatible HTTP endpoint for easy scra
 Access metrics at:
 
 ```bash
-curl http://localhost:5000/metrics
+curl http://localhost:5000/api/metrics
 ```
 
 **Example output:**
@@ -749,7 +745,7 @@ scrape_configs:
   - job_name: 'milvaion-api'
     static_configs:
       - targets: ['milvaion-api:5000']
-    metrics_path: '/metrics'
+    metrics_path: '/api/metrics'
     scrape_interval: 15s
 ```
 
@@ -791,31 +787,29 @@ groups:
         annotations:
           summary: "Milvaion API is down"
 
-      - alert: MilvaionNoActiveWorkers
-        expr: count(milvaion_worker_active) == 0
+      - alert: MilvaionNoWorkerHeartbeats
+        expr: sum(rate(milvaion_worker_discovery_heartbeats_total[5m])) == 0
         for: 2m
         labels:
           severity: critical
         annotations:
-          summary: "No active Milvaion workers"
+          summary: "No Milvaion worker has sent a heartbeat for 5 minutes"
 
-      - alert: MilvaionHighFailureRate
-        expr: |
-          rate(milvaion_jobs_failed[5m]) / 
-          rate(milvaion_jobs_completed[5m]) > 0.1
+      - alert: MilvaionDispatchFailures
+        expr: rate(milvaion_dispatcher_dispatch_failures_total[5m]) > 0
         for: 5m
         labels:
           severity: high
         annotations:
-          summary: "Job failure rate > 10%"
+          summary: "The dispatcher cannot publish jobs"
 
       - alert: MilvaionDLQGrowing
-        expr: milvaion_dlq_depth > 50
+        expr: increase(milvaion_failed_handler_processed_total[10m]) > 50
         for: 10m
         labels:
           severity: high
         annotations:
-          summary: "Dead letter queue has {{ $value }} messages"
+          summary: "{{ $value }} jobs reached the dead letter queue in 10 minutes"
 ```
 
 ### Grafana Dashboards
@@ -874,7 +868,7 @@ sum by (service) (rate(milvaion_background_service_errors_total[5m]))
 
 #### Access Dashboards
 
-1. **Grafana UI**: http://localhost:3001 (default: admin/admin)
+1. **Grafana UI**: http://localhost:3001 (user `admin`, password `GRAFANA_ADMIN_PASSWORD` from `.env`)
 2. **Milvaion API Dashboard**: Pre-loaded as "Milvaion API Dashboard"
 3. **Background Services Dashboard**: Pre-loaded as "Milvaion Background Services"
 
@@ -962,10 +956,10 @@ Retrieve queue stats via the Admin API:
 
 ```bash
 # All queues (includes dynamic consumer queues when Management API is enabled)
-curl http://localhost:5000/api/v1/admin/queues
+curl http://localhost:5000/api/v1/admin/queue-stats
 
 # Single queue depth
-curl http://localhost:5000/api/v1/admin/queues/{queueName}
+curl http://localhost:5000/api/v1/admin/queue/{queueName}
 ```
 
 **Example response for a single queue:**
@@ -1033,21 +1027,21 @@ WHERE "CreatedAt" > NOW() - INTERVAL '24 hours'
 GROUP BY "Status";
 
 -- Slowest jobs (avg duration)
-SELECT j."JobType", AVG(o."DurationMs") as avg_ms, COUNT(*) as count
+SELECT j."JobNameInWorker", AVG(o."DurationMs") as avg_ms, COUNT(*) as count
 FROM "JobOccurrences" o
 JOIN "ScheduledJobs" j ON o."JobId" = j."Id"
 WHERE o."Status" = 2 -- Completed
-GROUP BY j."JobType"
+GROUP BY j."JobNameInWorker"
 ORDER BY avg_ms DESC
 LIMIT 10;
 
 -- Failed jobs by type (last 7 days)
-SELECT j."JobType", COUNT(*) as failures
+SELECT j."JobNameInWorker", COUNT(*) as failures
 FROM "JobOccurrences" o
 JOIN "ScheduledJobs" j ON o."JobId" = j."Id"
 WHERE o."Status" = 3 -- Failed
 AND o."CreatedAt" > NOW() - INTERVAL '7 days'
-GROUP BY j."JobType"
+GROUP BY j."JobNameInWorker"
 ORDER BY failures DESC;
 ```
 
@@ -1058,7 +1052,7 @@ ORDER BY failures DESC;
 ### Jobs Not Executing
 
 1. Check dispatcher is running: `docker logs milvaion-api | grep -i dispatch`
-2. Check workers are registered: `curl http://localhost:5000/api/v1/workers`
+2. Check workers are registered: `curl -X PATCH http://localhost:5000/api/v1/workers -H "X-ApiKey: $MILVAION_API_KEY" -H "Content-Type: application/json" -d '{}'`
 3. Check RabbitMQ queues: http://localhost:15672
 4. Check Redis scheduled jobs:
    ```bash

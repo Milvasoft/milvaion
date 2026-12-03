@@ -43,11 +43,12 @@ The template generates the following structure out of the box:
 ```
 MyWorker/
 ├── MyWorker.csproj          ← your worker
-├── MyJobs.cs
+├── Jobs/
+│   └── SampleJobs.cs
 ├── Program.cs
 └── MyWorker.Tests/
     ├── MyWorker.Tests.csproj  ← test project (pre-configured)
-    └── SampleJobTests.cs      ← ready-to-run example tests
+    └── JobTests.cs            ← ready-to-run example tests
 ```
 
 The test project already has:
@@ -104,7 +105,7 @@ Your `.csproj` should look like:
 	<PackageReference Include="xunit" Version="2.9.3" />
 	<PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
 	<PackageReference Include="FluentAssertions" Version="7.0.0" />
-	<PackageReference Include="Milvasoft.Milvaion.Sdk.Worker" Version="11.0.0" />
+	<PackageReference Include="Milvasoft.Milvaion.Sdk.Worker" Version="11.2.1" />
   </ItemGroup>
 
   <ItemGroup>
@@ -118,7 +119,11 @@ Your `.csproj` should look like:
 
 ## JobTestRunner API
 
-`JobTestRunner` is a fluent builder that wraps `JobExecutor` — the same component that runs your jobs in production.
+`JobTestRunner` is a fluent builder that wraps `JobExecutor` — the same component that runs your jobs in production. It is in the `Milvasoft.Milvaion.Sdk.Worker.Testing` namespace:
+
+```csharp
+using Milvasoft.Milvaion.Sdk.Worker.Testing;
+```
 
 ### Builder Methods
 

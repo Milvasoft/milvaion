@@ -17,9 +17,9 @@ Milvaion provides four interfaces:
 | Interface                 | Async | Returns Result | Use Case                                   |
 |---------------------------|-------|----------------|--------------------------------------------|
 | `IJob`                    | No    | No             | Simple synchronous operations (legacy)     |
-| `IJobWithResult`          | No    | Yes            | Sync operations that return data            |
+| `IJobWithResult<TResult>` | No   | Yes            | Sync operations that return data            |
 | `IAsyncJob`               | Yes   | No             | **Recommended** for most jobs               |
-| `IAsyncJobWithResult`     | Yes   | Yes            | Async operations that return data           |
+| `IAsyncJobWithResult<TResult>` | Yes | Yes         | Async operations that return data           |
 
 
 > **Best Practice**: Always use async interfaces (`IAsyncJob` or `IAsyncJobWithResult`). Synchronous jobs block threads and don't support cancellation properly.
@@ -288,10 +288,10 @@ The worker doesn't retry the job and doesn't send it to the dead letter queue; i
 
 ## Returning Results
 
-Use `IAsyncJobWithResult` to return data:
+Use `IAsyncJobWithResult<TResult>` to return data:
 
 ```csharp
-public class GenerateReportJob : IAsyncJobWithResult
+public class GenerateReportJob : IAsyncJobWithResult<string>
 {
     private readonly IReportService _reportService;
     
@@ -405,7 +405,7 @@ public async Task ExecuteAsync(IJobContext context)
     context.LogError("Failed to send email", exception);
     
     // Debug - Detailed info for troubleshooting (not shown by default)
-    context.LogDebug($"Email payload: {jsonPayload}");
+    context.Log(LogLevel.Debug, $"Email payload: {jsonPayload}");
 }
 ```
 
@@ -501,7 +501,7 @@ Create a test helper:
 ```csharp
 public class MockJobContext : IJobContext
 {
-    public Guid CorrelationId { get; set; } = Guid.CreateVersion7();
+    public Guid OccurrenceId { get; set; } = Guid.CreateVersion7();
     public ScheduledJob Job { get; set; } = new();
     public string WorkerId { get; set; } = "test-worker";
     public CancellationToken CancellationToken { get; set; } = CancellationToken.None;

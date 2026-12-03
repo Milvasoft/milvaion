@@ -58,15 +58,15 @@ resource "milvaion_job" "migration" {
 - `concurrent_execution_policy` (String) What happens when a run is due while the previous one is still running: Skip or Queue. Defaults to Skip.
 - `cron_expression` (String) Six-field cron expression, seconds first: "0 0 2 * * *" runs at 02:00 every day.
 - `description` (String) Free text shown in the dashboard.
-- `execute_at` (String) RFC 3339 time of a one-time run. Ignored when cron_expression is set. Changing it replaces the job.
+- `execute_at` (String) RFC 3339 time of a one-time run, in the future. Ignored when cron_expression is set. Changed in place.
 - `execution_timeout_seconds` (Number) Seconds a run may take before the worker cancels it. Unset uses the worker default.
-- `external_job_id` (String) Identifier in the external scheduler. Required when is_external is true. Changing it replaces the job.
+- `external_job_id` (String) Identifier in the external scheduler. Required when is_external is true. Changing it replaces the job: apply creates a new job, points the workflow steps that run the old job at the new one, then deletes the old job.
 - `is_active` (Boolean) Whether the scheduler dispatches the job. Defaults to true.
-- `is_external` (Boolean) The job runs in an external scheduler (Quartz, Hangfire) and only reports to Milvaion. Changing it replaces the job.
+- `is_external` (Boolean) The job runs in an external scheduler (Quartz, Hangfire) and only reports to Milvaion. Changing it replaces the job: apply creates a new job, points the workflow steps that run the old job at the new one, then deletes the old job.
 - `job_data` (String) JSON payload passed to the job. Use jsonencode({...}).
 - `job_name` (String) Job type on the worker, e.g. SendEmailJob.
 - `tags` (Set of String) Tags. They must not contain commas.
-- `worker_id` (String) Worker that runs the job. Changing it replaces the job.
+- `worker_id` (String) Worker that runs the job. Changing it replaces the job: apply creates a new job, points the workflow steps that run the old job at the new one, then deletes the old job.
 - `zombie_timeout_minutes` (Number) Minutes a run may stay queued before it is marked failed. Unset uses the server default.
 
 ### Read-Only

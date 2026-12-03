@@ -444,7 +444,7 @@ After successful execution, the job stores a result summary:
 }
 ```
 
-> **Note:** Response bodies larger than 2000 characters are truncated in the result.
+> **Note:** Response bodies longer than `maxResponseLength` (default 10000 characters) are truncated in the result.
 
 With `"resultFormat": "Body"` the result is the response itself, when it is JSON and not longer than `maxResponseLength`. Otherwise it is the summary above.
 
@@ -474,13 +474,12 @@ services:
   http-worker:
     image: milvasoft/milvaion-http-worker:latest
     environment:
-      - Milvaion__WorkerId=http-worker
-      - Milvaion__DisplayName=HTTP Worker
-      - Milvaion__RabbitMQ__Host=rabbitmq
-      - Milvaion__RabbitMQ__Port=5672
-      - Milvaion__RabbitMQ__Username=guest
-      - Milvaion__RabbitMQ__Password=guest
-      - Milvaion__MaxParallelJobs=10
+      - Worker__WorkerId=http-worker
+      - Worker__RabbitMQ__Host=rabbitmq
+      - Worker__RabbitMQ__Port=5672
+      - Worker__RabbitMQ__Username=guest
+      - Worker__RabbitMQ__Password=guest
+      - Worker__MaxParallelJobs=10
 ```
 
 ### Best Practices
@@ -511,8 +510,6 @@ services:
 
 Future built-in workers planned for Milvaion:
 
-- **Email Worker** - Send emails via SMTP or email service providers
-- **Database Worker** - Execute SQL queries and stored procedures
 - **File Worker** - File operations (copy, move, compress, upload to cloud storage)
 - **Message Queue Worker** - Send messages to other queues (Kafka, Azure Service Bus)
 

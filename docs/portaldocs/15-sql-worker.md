@@ -41,7 +41,7 @@ For security, database connection strings are **never** included in job data. In
 ???????????????????????????????????????????????????????????
 ?  Worker appsettings.json                                ?
 ?  ?????????????????????????????????????????????????????  ?
-?  ?  "ExecutorConfig": {                              ?  ?
+?  ?  "SqlExecutorConfig": {                              ?  ?
 ?  ?    "Connections": {                               ?  ?
 ?  ?      "MainDatabase": {                            ?  ?
 ?  ?        "ConnectionString": "Server=...;Pass=...", ?  ?  ? Secrets stay here
@@ -72,7 +72,7 @@ Configure database connections in the worker's `appsettings.json`:
 
 ```json
 {
-  "ExecutorConfig": {
+  "SqlExecutorConfig": {
     "Connections": {
       "MainDatabase": {
         "ConnectionString": "Host=localhost;Port=5432;Database=mydb;Username=user;Password=secret;",
@@ -397,8 +397,8 @@ services:
       - Worker__RabbitMQ__Password=guest
       - Worker__MaxParallelJobs=16
       # Connection strings should use secrets in production
-      - ExecutorConfig__Connections__MainDatabase__ConnectionString=Host=postgres;Database=mydb;Username=user;Password=secret
-      - ExecutorConfig__Connections__MainDatabase__Provider=PostgreSql
+      - SqlExecutorConfig__Connections__MainDatabase__ConnectionString=Host=postgres;Database=mydb;Username=user;Password=secret
+      - SqlExecutorConfig__Connections__MainDatabase__Provider=PostgreSql
 ```
 
 > **Security Note:** In production, use Docker secrets or a secrets manager (Azure Key Vault, AWS Secrets Manager, HashiCorp Vault) for connection strings.

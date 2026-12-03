@@ -111,7 +111,7 @@ services:
     container_name: milvaion-api
     restart: always
     ports:
-      - "5000:8080"
+      - "5000:5000"
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - ConnectionStrings__DefaultConnectionString=Host=postgres;Port=5432;Database=MilvaionDb;Username=milvaion;Password=${DB_PASSWORD}
@@ -130,7 +130,7 @@ services:
       rabbitmq:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/v1/healthcheck/live"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -239,7 +239,7 @@ spec:
         - name: api
           image: milvasoft/milvaion-api:1.0.0
           ports:
-            - containerPort: 8080
+            - containerPort: 5000
           env:
             - name: ASPNETCORE_ENVIRONMENT
               value: "Production"
@@ -271,14 +271,14 @@ spec:
               cpu: "1000m"
           livenessProbe:
             httpGet:
-              path: /health/live
-              port: 8080
+              path: /api/v1/healthcheck/live
+              port: 5000
             initialDelaySeconds: 30
             periodSeconds: 10
           readinessProbe:
             httpGet:
-              path: /health/ready
-              port: 8080
+              path: /api/v1/healthcheck/ready
+              port: 5000
             initialDelaySeconds: 10
             periodSeconds: 5
 
@@ -293,7 +293,7 @@ spec:
     app: milvaion-api
   ports:
     - port: 80
-      targetPort: 8080
+      targetPort: 5000
   type: ClusterIP
 ```
 
@@ -380,30 +380,31 @@ spec:
 
 | Endpoint | Purpose |
 |----------|---------|
-| `/health/live` | Liveness probe (is the process running?) |
-| `/health/ready` | Readiness probe (are dependencies healthy?) |
-| `/health` | Full health check with details |
+| `/api/v1/healthcheck/live` | Liveness probe (is the process running?) |
+| `/api/v1/healthcheck/ready` | Readiness probe (are dependencies healthy?) |
+| `/api/v1/healthcheck/startup` | Startup probe |
+| `/api/v1/healthcheck` | Simple check, answers `"Ok"` |
 
 ### Worker Health
 
-Workers don't expose HTTP endpoints by default. Options:
+Console workers don't expose HTTP endpoints. Options:
 
 **Option 1: File-based health check**
 
-```csharp
-// In worker, create a health file periodically
-File.WriteAllText("/tmp/healthy", DateTime.UtcNow.ToString());
-```
+With `Worker:HealthCheck:Enabled` set to `true`, the SDK writes `/tmp/live` and `/tmp/ready` while the worker is alive and connected:
 
 ```yaml
 livenessProbe:
   exec:
-    command: ["test", "-f", "/tmp/healthy"]
+    command: ["test", "-f", "/tmp/live"]
+readinessProbe:
+  exec:
+    command: ["test", "-f", "/tmp/ready"]
 ```
 
 **Option 2: Use API Worker template**
 
-The `milvaion-sampleworker-api` template exposes HTTP endpoints:
+The `milvaion-api-worker` template exposes HTTP endpoints:
 
 ```yaml
 livenessProbe:

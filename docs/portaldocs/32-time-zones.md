@@ -52,4 +52,4 @@ Exclusion calendars are matched against the local date of the run in the job's z
 
 ## Workflows
 
-Workflow schedules are still evaluated in UTC.
+A workflow has its own time zone (`timeZoneId`), used for its cron schedule the same way as a job's. Without one, its schedule is evaluated in UTC.

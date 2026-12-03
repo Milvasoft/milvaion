@@ -120,7 +120,7 @@ Run `milvaion schema` for the full field list. The fields are:
 | `worker` | Worker id. Changing it replaces the job (see below). |
 | `jobName` | Job type on the worker. |
 | `cron` | Recurring schedule. Six fields, seconds first. |
-| `executeAt` | One-time run, RFC 3339. Ignored when `cron` is set. Changing it replaces the job. |
+| `executeAt` | One-time run, RFC 3339, in the future. Ignored when `cron` is set. Changed in place. |
 | `active` | Default `true`. |
 | `concurrencyPolicy` | `Skip` (default) or `Queue`. |
 | `jobData` | Payload. A YAML value or a JSON string. |
@@ -160,7 +160,7 @@ milvaion apply -f jobs/
 
 **Renaming** a job in the file creates a new job under the new name. The old one stays (and keeps its run history) until you run `apply --prune`. To keep the history on the renamed job, rename it in the dashboard first, then in the file.
 
-**Replacements.** The API cannot change `worker`, `executeAt`, `external` or `externalJobId` on an existing job. When one of them changes, `apply` creates the new job and then deletes the old one, which drops its run history. It refuses to do that unless you pass `--allow-replace`. If the create fails, the old job is left untouched.
+**Replacements.** The API cannot change `worker`, `external` or `externalJobId` on an existing job. When one of them changes, `apply` creates the new job and then deletes the old one, which drops its run history. It refuses to do that unless you pass `--allow-replace`. If the create fails, the old job is left untouched.
 
 The new job has a new id. Before deleting the old job, `apply` points every workflow step that runs it at the new one, in every workflow on the server, whether or not the workflow is in your files. Only the job of those steps changes: the steps keep their ids and keys, their run history stays attached, and the workflow's conflict fingerprint does not change. If a workflow has an unpublished draft, the draft still runs the old job and `apply` warns about it. If pointing a workflow at the new job fails, the old job is kept so nothing runs a deleted job; delete it by hand once the workflow is fixed.
 
@@ -478,8 +478,8 @@ resource "milvaion_job" "invoice_report" {
 | Attribute | Notes |
 |-----------|-------|
 | `name` | Required. Display name. |
-| `description`, `tags`, `job_name`, `cron_expression` | Updated in place. |
-| `worker_id`, `execute_at`, `is_external`, `external_job_id` | Changing them replaces the job. |
+| `description`, `tags`, `job_name`, `cron_expression`, `execute_at` | Updated in place. |
+| `worker_id`, `is_external`, `external_job_id` | Changing them replaces the job (see below). |
 | `is_active` | Default `true`. |
 | `concurrent_execution_policy` | `Skip` (default) or `Queue`. |
 | `job_data` | JSON string. Use `jsonencode()`. Key order and whitespace do not cause diffs. |
@@ -487,6 +487,8 @@ resource "milvaion_job" "invoice_report" {
 | `auto_disable` | Leave it out to keep whatever the server has. Removing it later stops managing it; it does not reset it. |
 
 Terraform tracks jobs by id, not by name, so renaming a `milvaion_job` updates it in place and keeps its history.
+
+**Replacements.** A change to `worker_id`, `is_external` or `external_job_id` shows in the plan as an update with a warning, and `id` becomes `(known after apply)`. The provider does the replacement itself, the way `milvaion apply` does, rather than letting Terraform destroy the job and create it again: it creates the new job, points every workflow step that runs the old job at it (in every workflow on the server, whether Terraform manages it or not), and only then deletes the old job. Workflows keep running and `milvaion_workflow` shows no drift. Runs recorded under the old job are not moved. An unpublished workflow draft still runs the old job, and apply warns about it. If pointing a workflow at the new job fails, the old job is kept and apply fails with its id; delete it by hand once no workflow runs it. `lifecycle { create_before_destroy = true }` is not needed.
 
 ### Define Workflows
 

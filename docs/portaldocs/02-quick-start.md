@@ -82,13 +82,14 @@ services:
     image: milvasoft/milvaion-api:latest
     container_name: milvaion-api
     ports:
-      - "5000:8080"
+      - "5000:5000"
     environment:
       - ConnectionStrings__DefaultConnectionString=Host=postgres;Port=5432;Database=MilvaionDb;Username=postgres;Password=postgres123
       - MilvaionConfig__Redis__ConnectionString=redis:6379
       - MilvaionConfig__RabbitMQ__Host=rabbitmq
       - MILVAION_ROOT_PASSWORD=admin
       - MILVA_ENV=dev
+      - MilvaionConfig__Developer__ApiDocsEnabled=true
     depends_on:
       postgres:
         condition: service_healthy
@@ -98,7 +99,7 @@ services:
         condition: service_healthy
 
   test-worker:
-    image: milvasoft/milvaion-test-worker:latest
+    image: milvasoft/milvaion-sampleworker:latest
     container_name: milvaion-test-worker
     environment:
       - Worker__WorkerId=sample-worker
@@ -127,7 +128,7 @@ You should see all containers running:
 
 ```
 NAME                  STATUS          PORTS
-milvaion-api          Up              0.0.0.0:5000->8080/tcp
+milvaion-api          Up              0.0.0.0:5000->5000/tcp
 milvaion-postgres     Up (healthy)    0.0.0.0:5432->5432/tcp
 milvaion-rabbitmq     Up (healthy)    5672/tcp, 0.0.0.0:15672->15672/tcp
 milvaion-redis        Up (healthy)    0.0.0.0:6379->6379/tcp
@@ -154,7 +155,7 @@ docker logs milvaion-api 2>&1 | grep "setup token"
 
 Open your browser: **http://localhost:5000/api/documentation/index.html**
 
-You'll see the Milvaion rest client. It is enabled by `MILVAION_API_DOCS_ENABLED` in `.env`; authorize with the access token returned by the login endpoint.
+You'll see the Milvaion rest client. It is on because the compose file above sets `MilvaionConfig__Developer__ApiDocsEnabled=true` (the repository's `docker-compose.yml` reads it from `MILVAION_API_DOCS_ENABLED` in `.env`); it is off by default; authorize with the access token returned by the login endpoint.
 ![Milvaion Dashboard](./src/scalar.png)
 
 Without proxy, the api will serve only http. For http/https switch on rest client;
@@ -162,10 +163,11 @@ Without proxy, the api will serve only http. For http/https switch on rest clien
 
 ## Step 3: Create Your First Job
 
-Use the Dashboard UI, Rest Client or make an API call:
+Use the Dashboard UI, Rest Client or make an API call. API calls need a credential: create an API key in the dashboard (see [Api Keys](24-api-keys.md)) and export it as `MILVAION_API_KEY`.
 
 ```bash
 curl -X POST http://localhost:5000/api/v1/jobs/job \
+  -H "X-ApiKey: $MILVAION_API_KEY" \
   -H "Content-Type: application/json" \
   -H "Accept-Language: en-US" \
   -d '{
@@ -173,12 +175,12 @@ curl -X POST http://localhost:5000/api/v1/jobs/job \
     "description": "This is a test job!",
     "tags": "test,first-job",
     "workerId": "sample-worker",
-    "selectedJobName": "SampleJob",
-    "cronExpression": "* * * * *",
+    "selectedJobName": "TestJob",
+    "cronExpression": "0 * * * * *",
     "executeAt": null,
     "isActive": true,
     "concurrentExecutionPolicy": 0,
-    "timeoutMinutes": null,
+    "executionTimeoutSeconds": null,
     "jobData": "{\"message\": \"Hello from Milvaion!\"}"
   }'
 ```
@@ -190,13 +192,13 @@ curl -X POST http://localhost:5000/api/v1/jobs/job \
 | `displayName` | "My First Job" | Human-readable name shown in dashboard |
 | `description` | "This is a test job!" | Human-readable description shown in dashboard |
 | `tags` | "test,first-job" | Comma seperated tags for job grouping. |
-| `workerId` | "sample-worker-01" | Routes to the test worker. This must be exactly the same as your worker configuration. |
-| `selectedJobName` | "SampleJob" | Job class name in worker. Must match a job class in the worker |
-| `cronExpression` | `* * * * *` | Schedule configuration. Run every minute |
+| `workerId` | "sample-worker" | Routes to the test worker. This must be exactly the same as your worker configuration. |
+| `selectedJobName` | "TestJob" | Job class name in worker. Must match a job class in the worker |
+| `cronExpression` | `0 * * * * *` | Schedule configuration, six fields with seconds first. Runs every minute |
 | `executeAt` | "2026-01-15T15:39:00.000Z" | One time job schedule time. Send `null` for the recurring jobs. If both `cronExpression` and `executeAt` sent, `cronExpression` have priority. |
 | `concurrentExecutionPolicy` | 0 -> Skip , 1 -> Queue | Scheduling mechanism when concurrent execution happens. |
 | `isActive` | `true` | Job is active or not. Deactivated jobs will not create executions. |
-| `timeoutMinutes` | `null` | Job timeout in minutes. Default is 10 minute. |
+| `executionTimeoutSeconds` | `null` | Seconds a run may take before the worker cancels it. `null` uses the worker default (3600). |
 | `jobData` | JSON object | Data passed to the job |
 
 You should receive:
@@ -240,19 +242,14 @@ docker logs -f milvaion-test-worker
 Expected output when job runs:
 
 ```
-info: SampleJob[0]
-      🚀 SampleJob started!
-info: SampleJob[0]
-      Job ID: f47ac10b-58cc-4372-a567-0e02b2c3d479
-info: SampleJob[0]
-      Received data: {"message":"Hello from Milvaion!"}
-info: SampleJob[0]
-      ⏳ Processing step 1/5...
-info: SampleJob[0]
-      ⏳ Processing step 2/5...
+TestJob started!
+Job ID: f47ac10b-58cc-4372-a567-0e02b2c3d479
+Job Type: TestJob
 ...
-info: SampleJob[0]
-      ✅ SampleJob completed successfully!
+Processing step 1/5...
+Processing step 2/5...
+...
+TestJob completed successfully!
 ```
 
 ## Step 5: Trigger Manually (Optional)
@@ -261,10 +258,11 @@ Don't want to wait for cron → Trigger immediately via Dashboard or:
 
 ```bash
 curl -X POST "http://localhost:5000/api/v1/jobs/job/trigger" \
+  -H "X-ApiKey: $MILVAION_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "jobId": "YOUR_JOB_ID",
-    "reason": "Manual test"
+    "reason": "Manual test",
     "force": true
   }'
 ```
@@ -280,13 +278,15 @@ curl http://localhost:5000/api/v1/healthcheck
 ### List Workers
 
 ```bash
-curl http://localhost:5000/api/v1/workers
+curl -X PATCH http://localhost:5000/api/v1/workers \
+  -H "X-ApiKey: $MILVAION_API_KEY" -H "Content-Type: application/json" -d '{}'
 ```
 
 ### List Job Occurrences(Executions)
 
 ```bash
-curl "http://localhost:5000/api/v1/jobs/occurrences"
+curl -X PATCH "http://localhost:5000/api/v1/jobs/occurrences" \
+  -H "X-ApiKey: $MILVAION_API_KEY" -H "Content-Type: application/json" -d '{}'
 ```
 
 ### RabbitMQ Management
@@ -320,7 +320,7 @@ docker compose down -v
 
 1. Check PostgreSQL is healthy: `docker logs milvaion-postgres`
 2. Wait for migrations: `docker logs milvaion-api | grep -i migration`
-3. Port conflict → Change `5000:8080` to `5001:8080`
+3. Port conflict → Change `5000:5000` to `5001:5000`
 
 ### "Worker can't connect"
 
@@ -334,4 +334,4 @@ Now that Milvaion is running:
 
 1. **[Core Concepts](03-core-concepts.md)** - Understand the architecture
 2. **[Your First Worker](04-your-first-worker.md)** - Create a custom worker with your own jobs
-3. **[Configuration Reference](05-configuration.md)** - All available settings
+3. **[Configuration Reference](06-configuration.md)** - All available settings

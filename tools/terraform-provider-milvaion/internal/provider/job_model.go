@@ -176,6 +176,17 @@ func updateChanges(ctx context.Context, plan, state *jobModel) (map[string]any, 
 	if !plan.CronExpression.Equal(state.CronExpression) {
 		changes["cronExpression"] = stringOrNil(plan.CronExpression)
 	}
+	// A one-time job's run time is changed in place. It goes with a cron change too, so a job that stops recurring
+	// runs at execute_at and not at the last run its cron expression computed.
+	if plan.CronExpression.IsNull() && !plan.IsExternal.ValueBool() && !plan.ExecuteAt.IsNull() && !plan.ExecuteAt.IsUnknown() &&
+		(!sameTime(plan.ExecuteAt, state.ExecuteAt) || !plan.CronExpression.Equal(state.CronExpression)) {
+		at, err := time.Parse(time.RFC3339, plan.ExecuteAt.ValueString())
+		if err != nil {
+			diags.AddError("Invalid execute_at", err.Error())
+		} else {
+			changes["executeAt"] = at.UTC().Format(time.RFC3339)
+		}
+	}
 	if !plan.IsActive.Equal(state.IsActive) {
 		changes["isActive"] = plan.IsActive.ValueBool()
 	}
@@ -211,6 +222,41 @@ func updateChanges(ctx context.Context, plan, state *jobModel) (map[string]any, 
 		}
 	}
 	return changes, diags
+}
+
+// sameTime reports whether two RFC 3339 attributes hold the same instant, however they are written.
+func sameTime(a, b types.String) bool {
+	if a.IsNull() || b.IsNull() || a.IsUnknown() || b.IsUnknown() {
+		return a.Equal(b)
+	}
+	ta, errA := time.Parse(time.RFC3339, a.ValueString())
+	tb, errB := time.Parse(time.RFC3339, b.ValueString())
+	if errA != nil || errB != nil {
+		return a.Equal(b)
+	}
+	return ta.Equal(tb)
+}
+
+// replacedBy lists the attributes whose change the API cannot make in place, so the job has to be replaced.
+// An unknown value counts as a change; Update decides again once it is known.
+func replacedBy(plan, state *jobModel) []string {
+	var out []string
+	sameText := func(a, b types.String) bool {
+		if a.IsUnknown() || b.IsUnknown() {
+			return false
+		}
+		return a.ValueString() == b.ValueString() // null and "" are the same: no value
+	}
+	if !sameText(plan.WorkerID, state.WorkerID) {
+		out = append(out, "worker_id")
+	}
+	if plan.IsExternal.IsUnknown() || plan.IsExternal.ValueBool() != state.IsExternal.ValueBool() {
+		out = append(out, "is_external")
+	}
+	if !sameText(plan.ExternalJobID, state.ExternalJobID) {
+		out = append(out, "external_job_id")
+	}
+	return out
 }
 
 // readFrom copies a job returned by the API into m. Values that are equivalent

@@ -1,0 +1,25 @@
+<Project>
+  <!--
+    Stamps the assembly with the version in a VERSION file, the same file the image builds tag with.
+    By default the file next to the project is read; a project can point MilvaionVersionFile at another one.
+    Version, AssemblyVersion, FileVersion and InformationalVersion all come from it, so nothing has to be
+    kept in step by hand. A suffix such as 2.0.0-rc.1 stays in Version and InformationalVersion and is left
+    out of the numeric AssemblyVersion and FileVersion.
+  -->
+  <PropertyGroup>
+    <MilvaionVersionFile Condition="'$(MilvaionVersionFile)' == ''">$(MSBuildProjectDirectory)/VERSION</MilvaionVersionFile>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="Exists('$(MilvaionVersionFile)')">
+    <MilvaionVersion>$([System.IO.File]::ReadAllText('$(MilvaionVersionFile)').Trim())</MilvaionVersion>
+    <MilvaionNumericVersion>$([System.Text.RegularExpressions.Regex]::Match('$(MilvaionVersion)', '^\d+(\.\d+){0,3}').Value)</MilvaionNumericVersion>
+    <Version>$(MilvaionVersion)</Version>
+    <AssemblyVersion>$(MilvaionNumericVersion)</AssemblyVersion>
+    <FileVersion>$(MilvaionNumericVersion)</FileVersion>
+    <InformationalVersion>$(MilvaionVersion)</InformationalVersion>
+  </PropertyGroup>
+
+  <Target Name="MilvaionCheckVersionFile" BeforeTargets="BeforeBuild" Condition="!Exists('$(MilvaionVersionFile)')">
+    <Error Text="The version file $(MilvaionVersionFile) does not exist." />
+  </Target>
+</Project>

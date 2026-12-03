@@ -20217,6 +20217,26 @@
         <member name="M:Milvaion.Application.Utils.LinkedWithFormatters.YesNoFormatter.Format(System.Object)">
             <inheritdoc/>
         </member>
+        <member name="T:Milvaion.Application.Utils.MilvaionVersion">
+            <summary>
+            The version of the running Milvaion API, as written in <c>src/Milvaion.Api/VERSION</c>.
+            </summary>
+            <remarks>
+            The API, Application, Domain and Infrastructure assemblies are stamped from that file by <c>src/Milvaion.Version.props</c>.
+            The informational version is used because it keeps the text of the file (for example <c>2.0.0</c> or <c>2.0.0-rc.1</c>);
+            the build may append <c>+commit</c>, which is cut off.
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Application.Utils.MilvaionVersion.Current">
+            <summary>
+            The version text, for example <c>2.0.0</c>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.MilvaionVersion.Read(System.Reflection.Assembly)">
+            <summary>
+            Reads the version of <paramref name="assembly"/> the way <see cref="P:Milvaion.Application.Utils.MilvaionVersion.Current"/> does.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Utils.Models.Options.AgentOptions">
             <summary>
             What agent steps may do. Set by whoever runs the server.

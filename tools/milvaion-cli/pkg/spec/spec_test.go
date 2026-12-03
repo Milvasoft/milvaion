@@ -177,6 +177,20 @@ func TestPlanActions(t *testing.T) {
 		}
 	})
 
+	t.Run("a new run time of a one-time job is changed in place", func(t *testing.T) {
+		current := jobs[1]
+		current.Values = copyValues(jobs[1].Values)
+		current.Values["executeAt"] = "2030-01-01T00:00:00Z"
+		p := ComputePlan(jobs[1:], map[string]Current{"one-off": {ID: "id-2", Spec: current, Managed: true}}, nil, false)
+		s := p.Steps[0]
+		if s.Action != Update {
+			t.Fatalf("action = %v, changes = %+v", s.Action, s.Changes)
+		}
+		if body := UpdateBody(&s, "managed-by:cli"); body["executeAt"] != "2030-01-31T06:00:00Z" {
+			t.Fatalf("update body = %v", body)
+		}
+	})
+
 	t.Run("adopting an unmanaged job adds the tag", func(t *testing.T) {
 		p := ComputePlan(jobs[:1], map[string]Current{"nightly-report": {ID: "id-1", Spec: cur, Managed: false}}, nil, false)
 		s := p.Steps[0]

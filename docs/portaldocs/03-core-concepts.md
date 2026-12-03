@@ -82,7 +82,8 @@ A **job** is a recurring or one-time task definition stored in PostgreSQL.
     "avarageDuration": 6156.828328846552,
     "successRate": 99,
     "totalExecutions": 4829,
-    "timeoutMinutes": null,
+    "zombieTimeoutMinutes": null,
+    "executionTimeoutSeconds": null,
     "version": 1,
     "jobVersions": []
   }
@@ -175,6 +176,7 @@ Occurrence statuses:
 | Cancelled | 4 | Job was cancelled by user |
 | TimedOut | 5 | Execution exceeded timeout |
 | Unknown | 6 | Lost heartbeat from worker. Possible causes: Worker crashed, RabbitMQ connection lost, or network failure. Health monitor marks running jobs as Unknown when they don't send heartbeat for threshold time. |
+| Skipped | 7 | Not run: a workflow step on a branch that was not taken. |
 
 ### Worker
 
@@ -189,7 +191,7 @@ A **worker** is a process that:
 Workers are identified by:
 
 - **WorkerId**: Logical group name (e.g., `email-worker`)
-- **InstanceId**: Unique per-process (e.g., `email-worker_host123_12345`)
+- **InstanceId**: Unique per-process: the WorkerId and 8 random hex digits (e.g., `email-worker-4817786d`)
 
 ### IJob Interface
 
@@ -217,9 +219,9 @@ The SDK provides four interfaces:
 | Interface | Async | Returns Result |
 |-----------|-------|----------------|
 | `IJob` | No | No |
-| `IJobWithResult` | No | Yes |
+| `IJobWithResult<TResult>` | No | Yes |
 | `IAsyncJob` | Yes | No |
-| `IAsyncJobWithResult` | Yes | Yes |
+| `IAsyncJobWithResult<TResult>` | Yes | Yes |
 
 **Always prefer `IAsyncJob`** for async I/O operations.
 
@@ -262,7 +264,7 @@ The SDK provides four interfaces:
 Jobs are routed to workers using RabbitMQ topic exchange:
 
 ```
-Exchange: milvaion.jobs (type: topic)
+Exchange: jobs.topic (type: topic)
 
 Routing Key Format: {jobtype}.{occurrenceId}
 
@@ -313,30 +315,7 @@ Example:
 
 ### Cron Expressions
 
-There are two types of cron commands;
-
-**Standard 5-field cron format:**
-
-```
-* * * * *
-| | | | |
-| | | | +-- Day of Week (0–6, Sunday = 0)
-| | | +---- Month (1–12)
-| | +------ Day of Month (1–31)
-| +-------- Hour (0–23)
-+---------- Minute (0–59)
-```
-
-Common 5-field examples;
-
-| Expression | Schedule |
-|------------|----------|
-| `0 * * * *` | Every hour at :00 |
-| `0 9 * * *` | Daily at 9:00 AM |
-| `*/15 * * * *` | Every 15 minutes |
-
-
-**6-field seconds included cron format.**
+Milvaion uses the 6-field cron format, with seconds first. A 5-field expression such as `0 9 * * *` is rejected; write `0 0 9 * * *`.
 
 ```
 * * * * * *

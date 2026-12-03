@@ -34,7 +34,9 @@ public class WorkerListenerPublisher(IOptions<WorkerOptions> options,
     private IChannel _channel;
     private IQueuePublisher _queuePublisher;
     private readonly SemaphoreSlim _publishLock = new(1, 1);
-    private readonly string _version = (Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly()).GetName().Version?.ToString() ?? "1.0.0";
+    // The informational version keeps the text of the worker's VERSION file (2.0.0, not 2.0.0.0); the build may append +commit.
+    private readonly string _version = (Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly()).GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0]
+                                       ?? (Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly()).GetName().Version?.ToString() ?? "1.0.0";
     private readonly string _hostName = Environment.MachineName;
     private static readonly string _sdkVersion = typeof(WorkerListenerPublisher).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0]
                                                  ?? typeof(WorkerListenerPublisher).Assembly.GetName().Version?.ToString();

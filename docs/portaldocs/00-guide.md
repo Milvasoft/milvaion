@@ -22,6 +22,7 @@ Welcome to the official Milvaion documentation. This documentation will help you
 | [Introduction](01-introduction.md) | What is Milvaion, when to use it, comparison with alternatives |
 | [Quick Start](02-quick-start.md) | Get running locally in under 10 minutes |
 | [Core Concepts](03-core-concepts.md) | Understand the architecture and key terms |
+| [Upgrading to 2.0](40-upgrading-to-v2.md) | What changes for a 1.6.x installation, upgrade order, license change, rollback |
 
 ### Developer Guide
 
@@ -30,7 +31,7 @@ Welcome to the official Milvaion documentation. This documentation will help you
 | [Your First Worker](04-your-first-worker.md) | Create and deploy a custom worker |
 | [Implementing Jobs](05-implementing-jobs.md) | Write jobs with DI, error handling, testing |
 | [Configuration](06-configuration.md) | All configuration options for API and Workers |
-| [Testing](23-testing.md) | Unit test jobs locally without RabbitMQ, Redis, or a live environment |
+| [Testing](23-local-job-testing.md) | Unit test jobs locally without RabbitMQ, Redis, or a live environment |
 
 ### Operations Guide
 
@@ -41,7 +42,7 @@ Welcome to the official Milvaion documentation. This documentation will help you
 | [Scaling](09-scaling.md) | Horizontal scaling strategies |
 | [Monitoring](10-monitoring.md) | Health checks, metrics, logging, alerting |
 | [Maintenance](11-maintenance.md) | Database cleanup and retention policies |
-| [Built-in Workers](./built-in-workers/14-http-worker.md) | Pre-built workers (HTTP Worker, SQL Worker, Email Worker, Command Worker, Maintenance Worker) |
+| [Built-in Workers](14-http-worker.md) | Pre-built workers (HTTP Worker, SQL Worker, Email Worker, Command Worker, Maintenance Worker) |
 | [Workflows](20-workflows.md) | Build multi-step job pipelines with DAG-based orchestration |
 | [Scheduling Options](31-scheduling.md) | Time zones, missed runs after downtime, priority and exclusion calendars |
 | [Time Zones](32-time-zones.md) | Run jobs at local wall clock time, with daylight saving time handled |
@@ -57,9 +58,10 @@ Welcome to the official Milvaion documentation. This documentation will help you
 - **Want to run it →** Jump to [Quick Start](02-quick-start.md)
 - **Building a worker →** See [Your First Worker](04-your-first-worker.md)
 - **Going to production →** Read [Deployment](07-deployment.md)
+- **Upgrading from 1.6.x →** Read [Upgrading to 2.0](40-upgrading-to-v2.md)
 - **Security considerations →** Read [Security](12-security.md)
 - **Milvaion UI Features →** See [UI Screenshots](13-dashboard-screenshots.md)
-- **Built-in Workers →** See [Built-in Workers](./built-in-workers/14-http-worker.md)
+- **Built-in Workers →** See [Built-in Workers](14-http-worker.md)
 - **Workflows →** See [Workflows](20-workflows.md)
 - **Using it from an AI assistant →** See [MCP Server](25-mcp-server.md)
 - **CI or script access →** See [Api Keys](24-api-keys.md)
@@ -79,7 +81,7 @@ For new users, we recommend reading in this order:
 
 ## Version
 
-This documentation covers **Milvaion 1.0.0** with:
+This documentation covers **Milvaion 2.0** with:
 - .NET 11
 - PostgreSQL 16
 - Redis 7

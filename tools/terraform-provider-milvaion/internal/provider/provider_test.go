@@ -3,6 +3,7 @@ package provider
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"regexp"
 	"testing"
 
@@ -19,8 +20,19 @@ var protoV6Factories = map[string]func() (tfprotov6.ProviderServer, error){
 }
 
 // These tests run Terraform against an in-memory fake of the Milvaion API. They
-// need no Milvaion and no TF_ACC; terraform-plugin-testing downloads a
-// Terraform binary when none is on PATH.
+// need no Milvaion and no TF_ACC, but they need a Terraform binary: see requireTerraform.
+
+// requireTerraform skips a test that runs the Terraform binary when there is none on PATH and TF_ACC_TERRAFORM_PATH
+// is not set. terraform-plugin-testing would otherwise download one, and tests must not reach the internet.
+func requireTerraform(t *testing.T) {
+	t.Helper()
+	if os.Getenv("TF_ACC_TERRAFORM_PATH") != "" {
+		return
+	}
+	if _, err := exec.LookPath("terraform"); err != nil {
+		t.Skip("no terraform binary on PATH and TF_ACC_TERRAFORM_PATH is not set; not downloading one")
+	}
+}
 
 func providerBlock(url string) string {
 	return fmt.Sprintf(`
@@ -32,6 +44,7 @@ provider "milvaion" {
 }
 
 func TestJobResourceLifecycle(t *testing.T) {
+	requireTerraform(t)
 	srv := fakeapi.New()
 	defer srv.Close()
 
@@ -142,6 +155,7 @@ resource "milvaion_job" "test" {
 }
 
 func TestJobResourceReplacesOnWorkerChange(t *testing.T) {
+	requireTerraform(t)
 	srv := fakeapi.New()
 	defer srv.Close()
 	srv.Workers = append(srv.Workers, map[string]any{"workerId": "second-worker", "status": "Active", "jobNames": []string{"TestJob"}})
@@ -187,6 +201,7 @@ resource "milvaion_job" "test" {
 }
 
 func TestJobResourceDetectsDriftAndDeletion(t *testing.T) {
+	requireTerraform(t)
 	srv := fakeapi.New()
 	defer srv.Close()
 	config := providerBlock(srv.URL) + `
@@ -231,6 +246,7 @@ resource "milvaion_job" "test" {
 }
 
 func TestJobResourceValidation(t *testing.T) {
+	requireTerraform(t)
 	srv := fakeapi.New()
 	defer srv.Close()
 	cases := map[string]struct{ body, want string }{
@@ -256,6 +272,7 @@ func TestJobResourceValidation(t *testing.T) {
 }
 
 func TestProviderReportsBadKey(t *testing.T) {
+	requireTerraform(t)
 	srv := fakeapi.New()
 	defer srv.Close()
 	resource.UnitTest(t, resource.TestCase{

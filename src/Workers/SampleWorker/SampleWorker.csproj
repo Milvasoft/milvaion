@@ -8,6 +8,8 @@
     <UserSecretsId>dotnet-SampleWorker-d886ec5f-6fe1-4e27-8a74-bed229fefd1f</UserSecretsId>
   </PropertyGroup>
 
+  <Import Project="../../Milvaion.Version.props" />
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
     <PackageReference Include="Serilog.Extensions.Hosting" Version="10.0.0" />

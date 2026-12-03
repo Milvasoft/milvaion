@@ -66,8 +66,6 @@ Configure the Reporter Worker in `appsettings.json`:
   "Reporter": {
     "DatabaseConnectionString": "Host=localhost;Port=5432;Database=MilvaionDb;Username=postgres;Password=secret;",
     "ReportGeneration": {
-      "DataRetentionDays": 30,
-      "LookbackHours": 24,
       "TopNLimit": 10,
       "MaxScheduleDeviations": 500
     }
@@ -80,10 +78,22 @@ Configure the Reporter Worker in `appsettings.json`:
 | Property | Type | Required | Default | Description |
 |----------|------|----------|---------|-------------|
 | `DatabaseConnectionString` | string | ✓ | - | PostgreSQL connection string for reading occurrence/workflow data and writing reports |
-| `DataRetentionDays` | int | - | `30` | How many days of historical data to consider |
-| `LookbackHours` | int | - | `24` | Time window (in hours) for time-series reports |
 | `TopNLimit` | int | - | `10` | Maximum items in ranking reports (TopSlowJobs) |
 | `MaxScheduleDeviations` | int | - | `500` | Maximum deviation records for CronScheduleVsActual |
+| `MaxGroupsPerReport` | int | - | `500` | Maximum jobs or workers one report lists |
+| `QueryTimeoutSeconds` | int | - | `120` | Timeout of a report's query |
+
+
+#### Report Window
+
+The window a report covers comes from the job's data, not from the worker's settings:
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| `Period` | `Daily` | `Daily`, `Weekly` and `Monthly` cover the previous complete day, week or month (UTC). `Custom` uses the two fields below. |
+| `CustomStart`, `CustomEnd` | - | Window in UTC. Required and used only with `Custom`. |
+
+A `Daily` report run several times a day produces the same report each time, so schedule each report once per period, shortly after it ends.
 
 ### Scheduling Report Jobs
 
@@ -93,7 +103,7 @@ Each report type is an independent job. Schedule them through the Milvaion API j
 {
   "displayName": "Failure Rate Trend Report",
   "selectedJobName": "FailureRateTrendReportJob",
-  "cronExpression": "0 */6 * * *",
+  "cronExpression": "0 15 0 * * *",
   "isActive": true
 }
 ```
@@ -102,23 +112,23 @@ Each report type is an independent job. Schedule them through the Milvaion API j
 
 | Job | Cron Expression | Frequency | Rationale |
 |-----|-----------------|-----------|-----------|
-| `FailureRateTrendReportJob` | `0 */6 * * *` | Every 6 hours | Track error trends throughout the day |
-| `PercentileDurationsReportJob` | `0 */6 * * *` | Every 6 hours | Monitor latency distribution changes |
-| `TopSlowJobsReportJob` | `0 0 * * *` | Daily at midnight | Daily ranking is sufficient |
-| `WorkerThroughputReportJob` | `0 */6 * * *` | Every 6 hours | Track worker load throughout the day |
-| `WorkerUtilizationTrendReportJob` | `0 */6 * * *` | Every 6 hours | Capacity monitoring |
-| `CronScheduleVsActualReportJob` | `0 0 * * *` | Daily at midnight | Accumulated daily deviations |
-| `JobHealthScoreReportJob` | `0 0 * * *` | Daily at midnight | Daily health overview |
-| `WorkflowSuccessRateReportJob` | `0 0 * * *` | Daily at midnight | Daily workflow health |
-| `WorkflowStepBottleneckReportJob` | `0 0 * * *` | Daily at midnight | Daily step analysis |
-| `WorkflowDurationTrendReportJob` | `0 */6 * * *` | Every 6 hours | Track workflow duration trends |
+| `FailureRateTrendReportJob` | `0 15 0 * * *` | Daily at 00:15 | Track error trends throughout the day |
+| `PercentileDurationsReportJob` | `0 15 0 * * *` | Daily at 00:15 | Monitor latency distribution changes |
+| `TopSlowJobsReportJob` | `0 0 0 * * *` | Daily at midnight | Daily ranking is sufficient |
+| `WorkerThroughputReportJob` | `0 15 0 * * *` | Daily at 00:15 | Track worker load throughout the day |
+| `WorkerUtilizationTrendReportJob` | `0 15 0 * * *` | Daily at 00:15 | Capacity monitoring |
+| `CronScheduleVsActualReportJob` | `0 0 0 * * *` | Daily at midnight | Accumulated daily deviations |
+| `JobHealthScoreReportJob` | `0 0 0 * * *` | Daily at midnight | Daily health overview |
+| `WorkflowSuccessRateReportJob` | `0 0 0 * * *` | Daily at midnight | Daily workflow health |
+| `WorkflowStepBottleneckReportJob` | `0 0 0 * * *` | Daily at midnight | Daily step analysis |
+| `WorkflowDurationTrendReportJob` | `0 15 0 * * *` | Daily at 00:15 | Track workflow duration trends |
 
 ### How Reports Are Generated
 
 All report jobs follow the same pattern:
 
 1. **Open a direct PostgreSQL connection** using `DatabaseConnectionString`
-2. **Execute an aggregation SQL query** with the configured lookback window (`LookbackHours`)
+2. **Execute an aggregation SQL query** over the window of the job's `Period` (by default the previous complete day, UTC)
 3. **Map results** into a strongly-typed data model
 4. **Serialize to JSON** and insert into the `MetricReports` table via Dapper
 5. **Return a success result** with the new report ID and summary counts
@@ -336,7 +346,6 @@ services:
       - Worker__RabbitMQ__Password=guest
       - Worker__MaxParallelJobs=4
       - Reporter__DatabaseConnectionString=Host=postgres;Port=5432;Database=MilvaionDb;Username=postgres;Password=secret
-      - Reporter__ReportGeneration__LookbackHours=24
       - Reporter__ReportGeneration__TopNLimit=10
     depends_on:
       - postgres
@@ -374,8 +383,6 @@ spec:
                 secretKeyRef:
                   name: milvaion-secrets
                   key: database-connection-string
-            - name: Reporter__ReportGeneration__LookbackHours
-              value: "24"
           resources:
             requests:
               memory: "128Mi"
@@ -385,18 +392,17 @@ spec:
               cpu: "500m"
 ```
 
-> **Note:** A single replica is typically sufficient since report generation jobs run periodically (every 6 hours or daily), not continuously. Scale only if you have very high report frequency requirements.
+> **Note:** A single replica is typically sufficient since report generation jobs run once per period, not continuously. Scale only if you have very high report frequency requirements.
 
 ### Best Practices
 
 1. **Schedule Reports During Low Traffic**
    - Run daily reports (TopSlowJobs, JobHealthScore, CronScheduleVsActual) at off-peak hours
-   - Time-series reports (FailureRateTrend, WorkerUtilizationTrend) can run every 6 hours safely
+   - Run each report once per period: a `Daily` report run more often repeats the same window
 
-2. **Tune the Lookback Window**
-   - Default `LookbackHours: 24` covers a full day
-   - For high-volume environments, consider shorter windows (6–12 hours) to reduce query load
-   - For low-volume environments, extend to 48–72 hours for more meaningful data
+2. **Choose the Period**
+   - `Daily` (the default) covers the previous complete day
+   - For low-volume environments, `Weekly` or `Monthly` gives more meaningful data
 
 3. **Set Appropriate TopN Limits**
    - Default `TopNLimit: 10` works well for most deployments
@@ -425,7 +431,7 @@ spec:
 
 #### Reports Show Empty Data
 
-1. **Check lookback window**: If `LookbackHours` is 24 but no jobs ran in the last 24 hours, data will be empty
+1. **Check the window**: a `Daily` report covers the previous complete day (UTC); if no jobs ran that day, data will be empty
 2. **Check minimum thresholds**: PercentileDurations requires ≥10 occurrences, JobHealthScore requires ≥5 occurrences per job
 3. **Check workflow data**: Workflow reports require `WorkflowRuns` records
 
@@ -441,8 +447,7 @@ Npgsql.NpgsqlException: Failed to connect to ...
 
 #### High Query Load
 
-- Reduce `LookbackHours` to narrow the query window
-- Schedule reports less frequently (e.g., daily instead of every 6 hours)
+- Use `Weekly` or `Monthly` reports instead of `Daily`
 - Point `DatabaseConnectionString` to a read replica
 - Add appropriate indexes on `JobOccurrences.StartTime` and `WorkflowRuns.StartTime`
 

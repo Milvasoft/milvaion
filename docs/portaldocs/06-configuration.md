@@ -26,6 +26,8 @@ This page documents all configuration options for Milvaion API and Workers.
       }
     },
     "OpenTelemetry": {
+      "Enabled": true,
+      "ExportPath": "/api/metrics",
       "Service": "milvaion-backend",
       "Environment": "milvaion-test",
       "Job": "app-metrics",
@@ -53,8 +55,8 @@ This page documents all configuration options for Milvaion API and Workers.
       "Heartbeat": 60,
       "AutomaticRecoveryEnabled": true,
       "NetworkRecoveryInterval": 10,
-      "QueueDepthWarningThreshold": 100,
-      "QueueDepthCriticalThreshold": 500,
+      "QueueDepthWarningThreshold": 5000,
+      "QueueDepthCriticalThreshold": 10000,
       "ManagementEnabled": false,
       "ManagementPort": 15672
     },
@@ -63,16 +65,7 @@ This page documents all configuration options for Milvaion API and Workers.
       "PollingIntervalSeconds": 1,
       "BatchSize": 100,
       "LockTtlSeconds": 600,
-      "EnableStartupRecovery": true,
-      "ZombieThresholdMinutes": 2,
-      "MaxRetryAttempts": 3,
-      "RetryDelayMilliseconds": 1000
-    },
-    "WorkerHealthMonitor": {
-      "Enabled": true,
-      "CheckIntervalSeconds": 30,
-      "HeartbeatTimeoutSeconds": 120,
-      "JobHeartbeatTimeoutSeconds": 300
+      "EnableStartupRecovery": true
     },
     "WorkerAutoDiscovery": {
       "Enabled": true
@@ -90,7 +83,7 @@ This page documents all configuration options for Milvaion API and Workers.
     "StatusTracker": {
       "Enabled": true,
       "BatchSize": 50,
-      "BatchIntervalMs": 100
+      "BatchIntervalMs": 500
     },
     "FailedOccurrenceHandler": {
       "Enabled": true
@@ -98,9 +91,7 @@ This page documents all configuration options for Milvaion API and Workers.
     "JobAutoDisable": {
       "Enabled": true,
       "ConsecutiveFailureThreshold": 5,
-      "FailureWindowMinutes": 60,
-      "AutoReEnableAfterCooldown": false,
-      "AutoReEnableCooldownMinutes": 30
+      "FailureWindowMinutes": 60
     }
   }
 }
@@ -201,14 +192,14 @@ Delivery is at least once. Dead job messages go to the failed occurrence queue; 
 | `Username` | `guest` | RabbitMQ username |
 | `Password` | `guest` | RabbitMQ password |
 | `VirtualHost` | `/` | Virtual host name |
-| `Durable` | `/` | Whether the queue should be durable (survives broker restart). |
-| `AutoDelete` | `/` | Whether the queue should auto-delete when no consumers. |
+| `Durable` | `true` | Whether the queue should be durable (survives broker restart). |
+| `AutoDelete` | `false` | Whether the queue should auto-delete when no consumers. |
 | `QueueType` | `Classic` | RabbitMQ queue type used when declaring queues. Accepted values: `Classic`, `Quorum`. Must match the value used by any connected worker's `Worker:RabbitMQ:QueueType` setting for the same queues, otherwise RabbitMQ rejects the redeclare with a `PRECONDITION_FAILED` error. Changing this value for an already-existing queue requires deleting the queue in RabbitMQ first, since RabbitMQ does not support converting a queue's type in place. |
 | `PublisherConfirms` | `true` | Whether publishing channels wait for the broker to acknowledge each message. With confirms on, a publish only completes once RabbitMQ has accepted the message and throws on nack or timeout; with them off it returns as soon as the bytes leave the socket, so a dropped message goes unreported. Turning it off saves one round trip per publish and is only reasonable where losing a message is acceptable. Consume-only channels never use confirms either way. |
-| `ConnectionTimeout` | `/` | Connection timeout in seconds. |
-| `Heartbeat` | `/` | Heartbeat interval in seconds (0 = disabled). |
-| `AutomaticRecoveryEnabled` | `/` | Automatic connection recovery enabled. |
-| `NetworkRecoveryInterval` | `/` | Network recovery interval in seconds. |
+| `ConnectionTimeout` | `30` | Connection timeout in seconds. |
+| `Heartbeat` | `60` | Heartbeat interval in seconds (0 = disabled). |
+| `AutomaticRecoveryEnabled` | `true` | Automatic connection recovery enabled. |
+| `NetworkRecoveryInterval` | `10` | Network recovery interval in seconds. |
 | `QueueDepthWarningThreshold` | `5000` | Message count that triggers a Warning health status. |
 | `QueueDepthCriticalThreshold` | `10000` | Message count that triggers a Critical health status. |
 | `ManagementEnabled` | `false` | Enable RabbitMQ Management HTTP API integration for richer queue stats and dynamic queue discovery. |
@@ -219,19 +210,10 @@ Delivery is at least once. Dead job messages go to the failed occurrence queue; 
 | Setting | Default | Description |
 |---------|---------|-------------|
 | `Enabled` | `true` | Enable/disable job dispatching |
-| `PollingIntervalSeconds` | `1` | How often to check for due jobs |
+| `PollingIntervalSeconds` | `10` | How often to check for due jobs. The shipped `appsettings.json` sets `1`. |
 | `BatchSize` | `100` | Max jobs to dispatch per poll |
 | `LockTtlSeconds` | `600` | Distributed lock TTL (10 min) |
 | `EnableStartupRecovery` | `true` | Whether to perform zombie job recovery on startup. Default: true. |
-
-### Worker Health Monitor Configuration
-
-| Setting | Default | Description |
-|---------|---------|-------------|
-| `Enabled` | `true` | Enable/disable worker health monitoring |
-| `CheckIntervalSeconds` | `30` | Interval between health checks in seconds |
-| `HeartbeatTimeoutSeconds` | `120` | Worker heartbeat timeout in seconds. Workers that don't send heartbeat for this duration are marked as zombie. Default: 120 seconds (2 minutes) |
-| `JobHeartbeatTimeoutSeconds` | `300` | Job heartbeat timeout in seconds. Running jobs that don't update heartbeat for this duration are marked as Unknown. Default: 300 seconds (5 minutes). |
 
 ### Worker Auto Discovery Configuration
 
@@ -261,7 +243,7 @@ Delivery is at least once. Dead job messages go to the failed occurrence queue; 
 |---------|---------|-------------|
 | `Enabled` | `true` | Enable status tracking |
 | `BatchSize` | `50` | Batch size for processing status updates. |
-| `BatchIntervalMs` | `100` | Interval in milliseconds between processing batches. |
+| `BatchIntervalMs` | `500` | Interval in milliseconds between processing batches. |
 
 
 ### Failed Occurrence Handler Configuration
@@ -363,8 +345,8 @@ When `BasePath` is set:
 
 - The REST API is available at `{BasePath}/api/v1/...` (e.g. `/milvaion/api/v1/jobs`)
 - The SignalR hub is available at `{BasePath}/hubs/jobs`
-- The Prometheus metrics endpoint is available at `{BasePath}/metrics`
-- The Scalar/OpenAPI documentation is available at `{BasePath}/scalar/v1`
+- The Prometheus metrics endpoint is available at `{BasePath}` plus `MilvaionConfig:OpenTelemetry:ExportPath` (`/api/metrics` in the shipped settings)
+- The Scalar/OpenAPI documentation is available at `{BasePath}/api/documentation`, when `MilvaionConfig:Developer:ApiDocsEnabled` is `true`
 - The SPA (UI) is served at `{BasePath}` and all sub-routes fall back to the SPA index
 
 When `BasePath` is empty or not set, the application is hosted at the root (`/`).
@@ -568,8 +550,8 @@ switched off. Until then every installation has a single project, **Default**, w
 
 | Setting | Default | Required | Description |
 |---------|---------|----------|-------------|
-| `WorkerId` | - | Yes | Unique identifier for this worker (app-level, user-defined). Example: "test-worker", "email-worker". Same across all replicas/instances. |
-| `MaxParallelJobs` | `10` | No | Maximum parallel jobs this instance can run simultaneously. Default: ProcessorCount * 2 (e.g., 8 cores = 16 parallel jobs). |
+| `WorkerId` | machine name | Yes | Unique identifier for this worker (app-level, user-defined). Example: "test-worker", "email-worker". Same across all replicas/instances. |
+| `MaxParallelJobs` | processor count x 2 | No | Maximum parallel jobs this instance can run simultaneously. Default: ProcessorCount * 2 (e.g., 8 cores = 16 parallel jobs). |
 | `ExecutionTimeoutSeconds` | `3600` | No | Default maximum execution time allowed for jobs (in seconds). If a job exceeds this timeout, it will be cancelled and marked as TimedOut. Default: 3600 seconds (1 hour). Set to 0 or negative value for no timeout (not recommended). Can be overridden per job consumer in JobConsumerOptions. |
 
 ### Worker RabbitMQ Settings
@@ -601,7 +583,8 @@ switched off. Until then every installation has a single project, **Default**, w
 | Setting | Default | Description |
 |---------|---------|-------------|
 | `Enabled` | `true` | Send heartbeats to Redis |
-| `IntervalSeconds` | `10` | Heartbeat frequency |
+| `IntervalSeconds` | `30` | Heartbeat frequency |
+| `JobHeartbeatIntervalSeconds` | `60` | How often a running job's heartbeat is sent |
 
 ### Offline Resilience Settings
 

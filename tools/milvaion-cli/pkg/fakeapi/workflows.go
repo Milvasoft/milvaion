@@ -204,5 +204,24 @@ func (s *Server) workflowDetail(wf map[string]any) map[string]any {
 	for k, v := range wf {
 		out[k] = v
 	}
+	// The API looks the job names up when the workflow is read: a step whose job was deleted has none.
+	if steps, ok := wf["steps"].([]map[string]any); ok {
+		named := make([]map[string]any, len(steps))
+		for i, st := range steps {
+			c := map[string]any{}
+			for k, v := range st {
+				c[k] = v
+			}
+			if jid, ok := st["jobId"].(string); ok {
+				if job := s.Jobs[jid]; job != nil {
+					c["jobDisplayName"] = job["displayName"]
+				} else {
+					c["jobDisplayName"] = nil
+				}
+			}
+			named[i] = c
+		}
+		out["steps"] = named
+	}
 	return out
 }

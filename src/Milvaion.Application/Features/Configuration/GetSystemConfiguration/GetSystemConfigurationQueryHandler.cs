@@ -6,7 +6,6 @@ using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Milvaion.Sdk.Utils;
 using Milvasoft.Milvaion.Sdk.Utils.Kafka;
-using System.Reflection;
 
 namespace Milvaion.Application.Features.Configuration.GetSystemConfiguration;
 
@@ -26,7 +25,7 @@ public class GetSystemConfigurationQueryHandler(IConfiguration configuration, Mi
     {
         var config = new SystemConfigurationDto
         {
-            Version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "1.0.0",
+            Version = MilvaionVersion.Current,
             Environment = _configuration["ASPNETCORE_ENVIRONMENT"] ?? "Unknown",
             HostName = Environment.MachineName,
             StartupTime = _startupTime,

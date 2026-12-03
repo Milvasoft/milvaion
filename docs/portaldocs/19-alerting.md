@@ -144,6 +144,14 @@ Milvaion supports the following built-in alert types:
 | 8 | `RabbitMQConnectionFailed` | RabbitMQ connection lost | Critical |
 | 9 | `JobExecutionFailed` | Job execution failed | Error |
 | 10 | `UnknownException` | Unhandled exception occurred | Error |
+| 11 | `FailedOccurrenceReceived` | A failed occurrence came from the dead letter queue (retries exhausted) | - |
+| 12 | `ServiceDegraded` | A background service entered degraded mode or stopped after repeated failures | - |
+| 13 | `MemoryLeakDetected` | A possible memory leak in a background service | - |
+| 14 | `ApiKeyExpiring` | An API key is close to its expiry date | - |
+| 15 | `ApiKeyExpired` | An API key has expired | - |
+| 16 | `JobMisfired` | A job was dispatched later than its misfire grace window allows | - |
+| 17 | `AiBudgetReached` | An AI budget reached its limit for the period | - |
+| 18 | `WorkflowDeadlineMissed` | A workflow run did not finish within its workflow's deadline | - |
 
 ### Alert Routing
 
@@ -273,10 +281,6 @@ SMTP-based email alerts with HTML formatting. They can be delivered through Noti
 | `DefaultRecipients` | List of recipient email addresses |
 
 ### Internal Notification
-
-:::info Note
-The internal notification infrastructure exists but dashboard not integrated yet. For now, you can view notifications via api.
-:::
 
 Database-stored notifications visible in the Milvaion dashboard.
 
@@ -441,19 +445,13 @@ When a job is auto-disabled, you'll receive a card like this:
 ![Dashboard Overview](./src/emailalert.png)
 
 #### Internal
-:::info Coming Soon
-Coming soon to the dashboard...
-:::
+
+Shown in the notification panel of the dashboard.
 
 
 ## User Notification Preferences
 
-:::info Note
-The user notification preferences infrastructure exists but dashboard not integrated yet. For now, you can make this via api.  
-:::
-
-
-Users can configure which alert types they receive via the dashboard:
+Users can configure which alert types they receive in the dashboard, in **Users** (edit a user):
 
 | Setting | Description |
 |---------|-------------|
