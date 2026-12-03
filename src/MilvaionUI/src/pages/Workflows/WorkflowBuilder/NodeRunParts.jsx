@@ -1,6 +1,5 @@
 import Icon from '../../../components/Icon'
 import { formatDate } from '../../../utils/dateUtils'
-import { isWaitingForEvent } from '../workflowEvents'
 
 /**
  * Node kartlarının çalışma durumuyla ilgili ortak parçaları.
@@ -45,7 +44,7 @@ function formatDuration(ms) {
  * rozeti hiç göstermemek, adımı tanım ekranındaki gibi durumsuz gösterirdi.
  */
  
-export function RunStatusBadge({ run }) {
+export function RunStatusBadge({ run, waiting = false, approval = false }) {
   if (!run) {
     return (
       <span className="wfb-node-badge wfb-node-badge--idle">
@@ -54,11 +53,11 @@ export function RunStatusBadge({ run }) {
     )
   }
 
-  // A node that waits for an event is running for the engine, but nothing runs.
-  if (isWaitingForEvent(run)) {
+  // A node that waits for an event or an answer is running for the engine, but nothing runs.
+  if (waiting) {
     return (
       <span className="wfb-node-badge wfb-node-badge--waiting">
-        <Icon name="notifications_paused" size={11} /> Waiting
+        <Icon name={approval ? 'pending_actions' : 'notifications_paused'} size={11} /> {approval ? 'Awaiting approval' : 'Waiting'}
       </span>
     )
   }
@@ -82,7 +81,7 @@ export function RunMetaRow({ run }) {
   const hasRetries = run.retryCount > 0
   // A Delay or a WaitForEvent with a timeout goes on by itself at this time.
   const wakeAt = run.wakeAt && (run.status === 1 || run.status === 6) ? run.wakeAt : null
-  const port = run.eventName && run.port
+  const port = ['received', 'approved', 'rejected', 'timeout'].includes(run.port) ? run.port : null
 
   if (!duration && !hasRetries && !run.error && !wakeAt && !port) return null
 
@@ -101,8 +100,8 @@ export function RunMetaRow({ run }) {
       )}
 
       {port && (
-        <span className={`wfb-node-tag ${port === 'timeout' ? 'wfb-node-tag--warn' : ''}`} title={port === 'timeout' ? 'No event came in time' : 'The event came'}>
-          <Icon name={port === 'timeout' ? 'timer_off' : 'mark_email_read'} size={11} /> {port}
+        <span className={`wfb-node-tag ${port === 'timeout' ? 'wfb-node-tag--warn' : port === 'rejected' ? 'wfb-node-tag--error' : ''}`} title={`Took the ${port} port`}>
+          <Icon name={{ timeout: 'timer_off', received: 'mark_email_read', approved: 'thumb_up', rejected: 'thumb_down' }[port]} size={11} /> {port}
         </span>
       )}
 

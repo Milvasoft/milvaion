@@ -34,13 +34,13 @@ export function formatSpan(ms) {
  * When a waiting node goes on by itself. `wakeAt` is the end of its timeout; without one it waits
  * until the event comes or the run ends.
  */
-export function wakeDescription(stepRun, now = Date.now()) {
-  if (!stepRun?.wakeAt) return 'No timeout: it waits until the event comes or the run ends.'
+export function wakeDescription(stepRun, now = Date.now(), awaited = 'the event') {
+  if (!stepRun?.wakeAt) return `No timeout: it waits for ${awaited} until the run ends.`
 
   const left = new Date(stepRun.wakeAt).getTime() - now
 
   return left > 0
-    ? `Takes the timeout port in ${formatSpan(left)} without the event.`
+    ? `Takes the timeout port in ${formatSpan(left)} without ${awaited}.`
     : 'Its timeout has passed; it takes the timeout port at the next check.'
 }
 

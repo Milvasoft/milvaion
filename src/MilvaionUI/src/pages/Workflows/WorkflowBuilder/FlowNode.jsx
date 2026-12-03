@@ -6,7 +6,7 @@ import { nodeTypeOf } from './nodeCatalog'
 import { isSingleExpression } from './expressions'
 import { NODE_TYPE, isBranching, switchCases } from './workflowDoc'
 import { RunStatusBadge, RunMetaRow, BranchLabels } from './NodeRunParts'
-import { isWaitingForEvent } from '../workflowEvents'
+import { isWaitingNode } from '../approvals'
 
 /** The second line of the card: what the node does. */
 function bodyOf(step, jobName, incomingCount) {
@@ -43,6 +43,14 @@ function bodyOf(step, jobName, incomingCount) {
       return name ? { code: config.correlation ? `${name} · ${config.correlation}` : name } : { problem: 'No event' }
     }
 
+    case NODE_TYPE.approval: {
+      const title = typeof config.title === 'string' ? config.title.trim() : ''
+      const roles = Array.isArray(config.approverRoles) ? config.approverRoles : []
+      const who = roles.length > 0 ? roles.join(', ') : config.allowLinkDecision ? 'anyone with a link' : null
+
+      return title ? { text: who ? `${title} · ${who}` : title } : { problem: 'No title' }
+    }
+
     default:
       return jobName ? { text: jobName, strong: true } : { problem: 'No job selected' }
   }
@@ -70,6 +78,8 @@ function FlowNode({ id, data, selected }) {
 
   const type = nodeTypeOf(step.nodeType)
   const isTask = step.nodeType === NODE_TYPE.task
+  // Waiting for an event or an answer: running for the engine, but nothing runs.
+  const waiting = isWaitingNode(run, step.nodeType)
 
   // Builder tüm işleri zaten yüklediği için haritadan okuyor. Detay ve run ekranları
   // yalnızca ilgili adımların işlerini biliyor, orada isim adımın üzerinden geliyor.
@@ -82,7 +92,7 @@ function FlowNode({ id, data, selected }) {
     (body.problem || body.invalid) && !readOnly && 'wfb-node--invalid',
     readOnly && 'wfb-node--readonly',
     dimmed && 'wfb-node--dimmed',
-    run && (isWaitingForEvent(run) ? 'wfb-node--waiting' : `wfb-node--status-${run.status}`),
+    run && (waiting ? 'wfb-node--waiting' : `wfb-node--status-${run.status}`),
   ].filter(Boolean).join(' ')
 
   return (
@@ -109,7 +119,7 @@ function FlowNode({ id, data, selected }) {
 
         {/* The API reports no outcome for nodes without a job; a run must not call them idle. */}
         {readOnly
-          ? inRun && (run || isTask) && <RunStatusBadge run={run} />
+          ? inRun && (run || isTask) && <RunStatusBadge run={run} waiting={waiting} approval={step.nodeType === NODE_TYPE.approval} />
           : (
             <button
               className="wfb-node-delete nodrag"

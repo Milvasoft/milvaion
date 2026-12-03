@@ -52,6 +52,15 @@ describe('ports', () => {
     expect(defaultConfig(NODE_TYPE.waitForEvent)).toEqual({ eventName: '' })
   })
 
+  it('gives an Approval node approved, rejected and timeout ports', () => {
+    const approval = step('p', { nodeType: NODE_TYPE.approval, jobId: '', config: { title: 'Pay', approverRoles: ['finance'] } })
+
+    expect(drawnPorts(approval, []).map(p => p.id)).toEqual(['approved', 'rejected', 'timeout'])
+    expect(drawnPort(approval, null)).toBe('any')
+    expect(storedPort(approval, null)).toBe('approved')
+    expect(defaultConfig(NODE_TYPE.approval)).toEqual({ title: '', approverRoles: [] })
+  })
+
   it('knows the two inputs of a merge and no other', () => {
     expect(drawnTarget(step('m', { nodeType: NODE_TYPE.merge }), 'input-2')).toBe('input-2')
     expect(drawnTarget(step('m', { nodeType: NODE_TYPE.merge }), 'x')).toBeNull()
@@ -186,11 +195,14 @@ describe('save checks', () => {
   const errorOf = (steps, edges) => findSaveError(doc(steps, edges))?.message ?? null
   const delay = (config) => step('d', { nodeType: NODE_TYPE.delay, jobId: '', config })
   const wait = (config) => step('w', { nodeType: NODE_TYPE.waitForEvent, jobId: '', config })
+  const approval = (config) => step('p', { nodeType: NODE_TYPE.approval, jobId: '', config: { title: 'Pay', approverRoles: ['finance'], ...config } })
 
   it('accept a workflow of every node type', () => {
     const steps = [
       ok, condition('c'), switchStep('s', ['x']), step('m', { nodeType: NODE_TYPE.merge, jobId: '', config: null }), delay({ seconds: 5 }),
       wait({ eventName: 'order.paid', correlation: '{{ input.orderId }}', timeoutSeconds: 3600 }),
+      approval({ message: 'Invoice', form: { type: 'object' }, channels: ['Finance'], timeoutSeconds: 60 }),
+      { ...approval({ approverRoles: [], allowLinkDecision: true }), tempId: 'q', key: 'q' },
     ]
 
     expect(errorOf(steps, [edge('a', 'c'), edge('c', 's', 'true'), edge('c', 'm', 'false'), edge('s', 'm', 'x'), edge('m', 'd'), edge('d', 'w')])).toBeNull()
@@ -223,6 +235,13 @@ describe('save checks', () => {
     ['correlation number', [wait({ eventName: 'e', correlation: 5 })], /correlation/],
     ['zero timeout', [wait({ eventName: 'e', timeoutSeconds: 0 })], /timeout of 1/],
     ['timeout over a year', [wait({ eventName: 'e', timeoutSeconds: 366 * 24 * 3600 + 1 })], /timeout of 1/],
+    ['approval without a title', [approval({ title: ' ' })], /needs a title/],
+    ['approval nobody answers', [approval({ approverRoles: [] })], /approver roles, or answers through links/],
+    ['approval with a blank role', [approval({ approverRoles: [' '] })], /roles that are names/],
+    ['approval form not an object', [approval({ form: [] })], /JSON Schema object/],
+    ['approval message not text', [approval({ message: 5 })], /message that is a text/],
+    ['approval channels not names', [approval({ channels: 'Finance' })], /channels that are names/],
+    ['approval timeout', [approval({ timeoutSeconds: 0 })], /timeout of 1/],
     ['attempts', [step('a', { policy: { maxAttempts: 0 } })], /attempts/],
     ['wait', [step('a', { policy: { maxAttempts: 1, backoffSeconds: 700000 } })], /wait/],
     ['time limit', [step('a', { policy: { maxAttempts: 1, timeoutSeconds: 0 } })], /time limit/],

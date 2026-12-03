@@ -265,6 +265,12 @@ On the run page a waiting node is shown as **Waiting**, with when its timeout en
 - In Milvaion: `PATCH /api/v1/workflows/approvals` `{ workflowId?, runId? }` lists the approvals of the project that the signed-in user holds an approver role of: `{ approvalId, runId, workflowId, workflowName, stepKey, title, message, form, approverRoles, startedAt, expiresAt }`. `POST /api/v1/workflows/approvals/respond` `{ approvalId, approved, comment, form }` answers; the form is checked against the schema when it approves.
 - An approval is answered once. The node then takes `approved` or `rejected`, and `steps.<key>.result` is `{ approved, comment, form, respondedBy (user or link), userName, channel, address, respondedAt }`. Without an answer it takes `timeout`; an answer after that is refused.
 
+In the builder, **Approval** is under *Flow control*. Its panel has the title and message (with the field picker), the approver roles and the notification channels (picked from the lists, or typed), **Allow answers through links without signing in** with a warning of what that allows, the approval form (edited like the input schema, by field or as JSON) and an optional timeout. The panel says so when nobody could answer. The card shows the title and who answers, and has the ports `approved`, `rejected` and `timeout`; an edge without a port follows all three.
+
+**Approvals** in the menu lists the approvals that wait for the signed-in user, with their number beside it. Each shows the title and message as asked, the workflow and step, since when it waits and the time left, and the form to approve. Approve stays disabled until the required fields of the form are filled; rejecting needs no form. A comment is optional.
+
+On the run page a waiting approval is shown as **Awaiting approval**. Selecting it shows what it asks, the approver roles, the channels and when it times out; an approver answers it there with the same form as in the inbox. Others see why they cannot, and the title and message as written in the workflow, since only approvers get them filled in. An answered approval shows who answered (the user, or the link with its channel), when, the comment and the form.
+
 ---
 
 ## Expressions

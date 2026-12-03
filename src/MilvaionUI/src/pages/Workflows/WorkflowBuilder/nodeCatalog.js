@@ -63,8 +63,18 @@ export const nodeCatalog = [
     icon: 'notifications_active',
     label: 'Wait for event',
     description: 'Runs no job. Waits for an event sent to the API, then goes on through received, or through timeout.',
-    keywords: 'event webhook signal callback approval external wait message',
+    keywords: 'event webhook signal callback external wait message',
     defaultName: 'Wait for event',
+  },
+  {
+    value: 6,
+    category: 'Flow control',
+    className: 'approval',
+    icon: 'how_to_reg',
+    label: 'Approval',
+    description: 'Runs no job. Asks people to approve or reject, in Milvaion or through notification channels; goes on through approved, rejected or timeout.',
+    keywords: 'approve reject human review sign off manager form decision',
+    defaultName: 'Approval',
   },
 ]
 

@@ -59,6 +59,7 @@ const WorkflowBuilder = lazy(() => import('./pages/Workflows/WorkflowBuilder/Wor
 const WorkflowDetail = lazy(() => import('./pages/Workflows/WorkflowDetail'))
 const WorkflowDurationTrendReport = lazy(() => import('./pages/Reports/WorkflowDurationTrendReport'))
 const WorkflowList = lazy(() => import('./pages/Workflows/WorkflowList'))
+const ApprovalInbox = lazy(() => import('./pages/Approvals/ApprovalInbox'))
 const WorkflowRunDetail = lazy(() => import('./pages/Workflows/WorkflowRunDetail'))
 const WorkflowStepBottleneckReport = lazy(() => import('./pages/Reports/WorkflowStepBottleneckReport'))
 const WorkflowSuccessRateReport = lazy(() => import('./pages/Reports/WorkflowSuccessRateReport'))
@@ -134,6 +135,7 @@ function App() {
                       <Route path="/identity-providers" element={<IdentityProviderList />} />
                       <Route path="/notification-channels" element={<NotificationChannelList />} />
                       <Route path="/profile" element={<Profile />} />
+                      <Route path="/approvals" element={<ApprovalInbox />} />
                       <Route path="/workflows" element={<WorkflowList />} />
                       <Route path="/workflows/new" element={<Navigate to="/workflows/new/builder" replace />} />
                       <Route path="/workflows/new/builder" element={<WorkflowBuilder />} />

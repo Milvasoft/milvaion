@@ -171,6 +171,34 @@
   color: var(--accent-text);
 }
 
+/* Number of approvals that wait for the user */
+.nav-menu a {
+  position: relative;
+}
+
+.nav-count {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #14b8a6;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.nav-count--dot {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  min-width: 0;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+}
+
 /* Collapsible Nav Group */
 .nav-group {
   margin-bottom: 0.5rem;

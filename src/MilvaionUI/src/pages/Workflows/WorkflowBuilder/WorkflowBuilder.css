@@ -567,6 +567,7 @@
 .wfb-switch-node    { --wfb-node-accent: #f97316; }
 .wfb-delay-node     { --wfb-node-accent: #0ea5e9; }
 .wfb-event-node     { --wfb-node-accent: #8b5cf6; }
+.wfb-approval-node  { --wfb-node-accent: #14b8a6; }
 
 .wfb-node:hover {
   border-color: var(--wfb-node-accent);
@@ -2147,4 +2148,73 @@
   font-family: var(--font-mono, monospace);
   font-size: 0.8rem;
   resize: vertical;
+}
+
+/* ── Approval node settings ───────────────────────────────────────────────── */
+
+.wfb-hint--problem {
+  color: var(--error-color, #ef4444);
+  font-style: normal;
+}
+
+.wfb-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wfb-name-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 4px 2px 9px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.wfb-name-chip button {
+  display: inline-flex;
+  padding: 2px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.wfb-name-chip button:hover {
+  color: var(--text-primary);
+  background: var(--bg-tertiary, rgba(127, 127, 127, 0.15));
+}
+
+.wfb-name-add {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.wfb-name-add .wfb-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.wfb-warning {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border: 1px solid #f59e0b66;
+  border-radius: 8px;
+  background: #f59e0b14;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.wfb-warning .icon {
+  color: #f59e0b;
+  flex-shrink: 0;
 }
