@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
 import aiEvalService from '../../services/aiEvalService'
 import aiConnectionService from '../../services/aiConnectionService'
 import Icon from '../../components/Icon'
@@ -9,39 +10,45 @@ import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { formatDateTimeIntl, formatNumber, formatPercent } from '../../i18n/format'
+import { t as translate } from '../../i18n'
+import { formatCost } from '../AiUsage/aiUsageFormat'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { METRICS, JUDGE } from './metrics'
 import '../UserManagement/RoleList.css'
 import './AiEvals.css'
 
-// Values of AiEvalRunStatus on the API.
-const STATUSES = ['Queued', 'Running', 'Completed', 'Failed', 'Cancelled']
+// Values of AiEvalRunStatus on the API, as keys of their labels.
+const STATUSES = ['queued', 'running', 'completed', 'failed', 'cancelled']
 const isActive = (status) => status < 2
 
 const MAX_VARIANTS = 6
-const emptyVariant = (n) => ({ name: `Variant ${n}`, connectionId: '', model: '', systemPrompt: '', prompt: '{{input}}', maxTokens: 2048 })
+const emptyVariant = (n) => ({ name: translate('ai:evals.run.variantName', { number: n }), connectionId: '', model: '', systemPrompt: '', prompt: '{{input}}', maxTokens: 2048 })
 
-const percent = (rate) => (rate === null || rate === undefined ? '-' : `${Math.round(rate * 100)}%`)
-const formatCost = (cost) => (cost === null || cost === undefined ? 'Unknown' : Number(cost).toLocaleString(undefined, { maximumFractionDigits: 6 }))
+const percent = (rate) => formatPercent(rate, 0, '-')
+const oneDecimal = (value) => formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }, '-')
 
 // Answers are plain text: a model wrote them, so they are not treated as markup.
 function Answer({ result, metrics }) {
-  if (!result) return <span className="mv-table-muted">Not yet</span>
+  const { t } = useTranslation('ai')
+
+  if (!result) return <span className="mv-table-muted">{t('evals.answer.notYet')}</span>
   if (result.error) return <span className="ai-evals-failed">{result.error}</span>
 
   return (
     <details className="ai-evals-answer">
       <summary>
         <Icon name={result.passed ? 'check_circle' : 'cancel'} size={16} className={result.passed ? 'ai-evals-passed' : 'ai-evals-failed'} />
-        <span>{result.passed ? 'Passed' : 'Not passed'}</span>
+        <span>{result.passed ? t('evals.answer.passed') : t('evals.answer.notPassed')}</span>
       </summary>
       <pre>{result.output}</pre>
       <ul>
         {metrics.map((metric, i) => {
           const score = result.scores[i]
+          const scoreValues = { metric: METRICS[metric.type]?.label, rating: score?.rating, result: score?.passed ? t('evals.answer.scorePassed') : t('evals.answer.scoreNotPassed') }
           return (
             <li key={i} className={score?.passed ? 'ai-evals-passed' : 'ai-evals-failed'}>
-              {METRICS[metric.type]?.label}{score?.rating ? ` ${score.rating}/5` : ''}: {score?.passed ? 'passed' : 'not passed'}
+              {score?.rating ? t('evals.answer.scoreRated', scoreValues) : t('evals.answer.score', scoreValues)}
               {score?.detail && <span className="mv-table-muted">{score.detail}</span>}
             </li>
           )
@@ -54,15 +61,17 @@ function Answer({ result, metrics }) {
 Answer.propTypes = { result: PropTypes.object, metrics: PropTypes.array.isRequired }
 
 function Comparison({ run }) {
+  const { t } = useTranslation('ai')
+
   const rows = [
-    { label: 'Passed', value: v => `${v.passed} of ${run.cases.length}` },
+    { label: t('evals.compare.passed'), value: v => t('evals.ofTotal', { value: formatNumber(v.passed), total: formatNumber(run.cases.length) }) },
     ...run.metrics.flatMap((metric, i) => [
       { label: METRICS[metric.type]?.label, value: v => percent(v.metricPassRates[i]) },
-      ...(metric.type === JUDGE ? [{ label: 'Average rating', value: v => v.averageRatings[i]?.toFixed(1) ?? '-' }] : [])
+      ...(metric.type === JUDGE ? [{ label: t('evals.compare.averageRating'), value: v => oneDecimal(v.averageRatings[i]) }] : [])
     ]),
-    { label: 'Failed calls', value: v => v.errors },
-    { label: 'Cost without judges', value: v => `${formatCost(v.cost)}${v.unknownCostCalls > 0 && v.cost !== null ? ` (${v.unknownCostCalls} unknown)` : ''}` },
-    { label: 'Average duration', value: v => (v.averageDurationMs === null ? '-' : `${(v.averageDurationMs / 1000).toFixed(1)} s`) }
+    { label: t('evals.compare.failedCalls'), value: v => formatNumber(v.errors) },
+    { label: t('evals.compare.costWithoutJudges'), value: v => (v.unknownCostCalls > 0 && v.cost !== null ? t('evals.compare.costUnknown', { cost: formatCost(v.cost), unknown: formatNumber(v.unknownCostCalls) }) : formatCost(v.cost)) },
+    { label: t('evals.compare.averageDuration'), value: v => (v.averageDurationMs === null ? '-' : t('evals.compare.seconds', { value: oneDecimal(v.averageDurationMs / 1000) })) }
   ]
 
   return (
@@ -74,7 +83,7 @@ function Comparison({ run }) {
               <tr>
                 <th></th>
                 {run.variants.map((v, i) => (
-                  <th key={i}>{v.variant.name}<span className="mv-table-muted">{v.connectionName || 'Deleted connection'}{v.variant.model ? ` · ${v.variant.model}` : ''}</span></th>
+                  <th key={i}>{v.variant.name}<span className="mv-table-muted">{v.connectionName || t('evals.dataset.deletedConnection')}{v.variant.model ? ` · ${v.variant.model}` : ''}</span></th>
                 ))}
               </tr>
             </thead>
@@ -90,13 +99,13 @@ function Comparison({ run }) {
         </div>
       </div>
 
-      <h2>Answers</h2>
+      <h2>{t('evals.dataset.answers')}</h2>
       <div className="mv-table-card">
         <div className="mv-table-scroll">
           <table className="mv-table ai-evals-compare">
             <thead>
               <tr>
-                <th>Case</th>
+                <th>{t('evals.dataset.case')}</th>
                 {run.variants.map((v, i) => <th key={i}>{v.variant.name}</th>)}
               </tr>
             </thead>
@@ -104,7 +113,7 @@ function Comparison({ run }) {
               {run.cases.map((item, c) => (
                 <tr key={c}>
                   <td>
-                    <span className="mv-table-primary">{item.name || `Case ${c + 1}`}</span>
+                    <span className="mv-table-primary">{item.name || t('evals.form.caseNumber', { number: c + 1 })}</span>
                     <span className="mv-table-muted ai-evals-input">{item.input}</span>
                   </td>
                   {run.variants.map((_, i) => <td key={i}><Answer result={run.results.find(r => r.caseIndex === c && r.variantIndex === i)} metrics={run.metrics} /></td>)}
@@ -115,7 +124,7 @@ function Comparison({ run }) {
         </div>
       </div>
 
-      <h2>Prompts</h2>
+      <h2>{t('evals.dataset.prompts')}</h2>
       {run.variants.map((v, i) => (
         <details key={i} className="ai-evals-prompt">
           <summary>{v.variant.name}</summary>
@@ -130,6 +139,7 @@ function Comparison({ run }) {
 Comparison.propTypes = { run: PropTypes.object.isRequired }
 
 function AiEvalDataset() {
+  const { t } = useTranslation('ai')
   const { id } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
   const runId = searchParams.get('run')
@@ -154,11 +164,11 @@ function AiEvalDataset() {
       setRun(detail?.isSuccess === false ? null : detail?.data || null)
       setError(null)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load the runs'))
+      setError(getApiErrorMessage(err, t('evals.runErrors.load')))
     } finally {
       setLoading(false)
     }
-  }, [id, runId])
+  }, [id, runId, t])
 
   useEffect(() => {
     load()
@@ -179,7 +189,7 @@ function AiEvalDataset() {
   }, [active, load])
 
   const openForm = () => {
-    setForm({ name: `Run ${runs.length + 1}`, variants: run ? run.variants.map(v => ({ ...v.variant, model: v.variant.model || '', systemPrompt: v.variant.systemPrompt || '' })) : [emptyVariant(1), emptyVariant(2)] })
+    setForm({ name: t('evals.run.defaultName', { number: runs.length + 1 }), variants: run ? run.variants.map(v => ({ ...v.variant, model: v.variant.model || '', systemPrompt: v.variant.systemPrompt || '' })) : [emptyVariant(1), emptyVariant(2)] })
     setFormError('')
     setShowForm(true)
     aiConnectionService.getAll()
@@ -191,7 +201,7 @@ function AiEvalDataset() {
 
   const handleStart = async () => {
     if (form.variants.some(v => !v.connectionId)) {
-      setFormError('Choose an AI connection for every variant.')
+      setFormError(t('evals.run.chooseConnection'))
       return
     }
 
@@ -206,7 +216,7 @@ function AiEvalDataset() {
       })
 
       if (response?.isSuccess === false) {
-        setFormError(response.messages?.map(m => m.message).join(' ') || 'The run could not be started.')
+        setFormError(response.messages?.map(m => m.message).join(' ') || t('evals.run.startFailed'))
         return
       }
 
@@ -214,7 +224,7 @@ function AiEvalDataset() {
       setSearchParams({ run: response.data })
       load()
     } catch (err) {
-      setFormError(getApiErrorMessage(err, 'The run could not be started.'))
+      setFormError(getApiErrorMessage(err, t('evals.run.startFailed')))
     } finally {
       setStarting(false)
     }
@@ -231,11 +241,11 @@ function AiEvalDataset() {
   }
 
   const handleDelete = async (item) => {
-    const confirmed = await showConfirm(`The run "${item.name}" and its answers will be deleted. Recorded usage is kept.`, 'Delete Run', 'Delete', 'Cancel')
+    const confirmed = await showConfirm(t('evals.deleteRun.message', { name: item.name }), t('evals.deleteRun.title'), t('common:actions.delete'), t('common:actions.cancel'))
     if (!confirmed) return
 
     if (item.id === runId) setSearchParams({})
-    await change(() => aiEvalService.deleteRun(item.id), 'Failed to delete the run.')
+    await change(() => aiEvalService.deleteRun(item.id), t('evals.runErrors.delete'))
   }
 
   if (loading) return <SkeletonTable rows={6} columns={5} />
@@ -249,12 +259,12 @@ function AiEvalDataset() {
 
       <div className="page-header">
         <h1>
-          <Link to="/ai-evals" aria-label="Back to the datasets"><Icon name="arrow_back" size={24} /></Link>
-          <span>{dataset?.name || 'Dataset'}</span>
+          <Link to="/ai-evals" aria-label={t('evals.dataset.back')}><Icon name="arrow_back" size={24} /></Link>
+          <span>{dataset?.name || t('evals.dataset.fallbackName')}</span>
         </h1>
         <button className="create-btn" onClick={openForm} disabled={!dataset}>
           <Icon name="play_arrow" size={18} />
-          <span>New Run</span>
+          <span>{t('evals.dataset.newRun')}</span>
         </button>
       </div>
 
@@ -263,25 +273,25 @@ function AiEvalDataset() {
           <table className="mv-table">
             <thead>
               <tr>
-                <th>Run</th>
-                <th>Status</th>
-                <th>Answers</th>
-                <th>Started</th>
-                <th className="mv-table-actions">Actions</th>
+                <th>{t('evals.dataset.columns.run')}</th>
+                <th>{t('common:fields.status')}</th>
+                <th>{t('evals.dataset.columns.answers')}</th>
+                <th>{t('common:fields.startedAt')}</th>
+                <th className="mv-table-actions">{t('common:fields.actions')}</th>
               </tr>
             </thead>
             <tbody>
-              {runs.length === 0 && <tr><td colSpan={5}>No runs.</td></tr>}
+              {runs.length === 0 && <tr><td colSpan={5}>{t('evals.dataset.noRuns')}</td></tr>}
               {runs.map(item => (
                 <tr key={item.id} className={`mv-table-row is-clickable${item.id === runId ? ' ai-evals-selected' : ''}`} onClick={() => setSearchParams({ run: item.id })}>
                   <td><span className="mv-table-primary">{item.name}</span><span className="mv-table-muted">{item.createdBy}</span></td>
-                  <td>{STATUSES[item.status]}</td>
-                  <td className="ai-evals-number">{item.done} of {item.total}</td>
-                  <td>{new Date(item.createdAt).toLocaleString()}</td>
+                  <td>{STATUSES[item.status] ? t(`evals.status.${STATUSES[item.status]}`) : item.status}</td>
+                  <td className="ai-evals-number">{t('evals.ofTotal', { value: formatNumber(item.done), total: formatNumber(item.total) })}</td>
+                  <td>{formatDateTimeIntl(item.createdAt)}</td>
                   <td className="mv-table-actions">
                     <TableActions>
-                      {isActive(item.status) && <ActionButton intent="danger" icon="stop" title="Cancel" onClick={() => change(() => aiEvalService.cancelRun(item.id), 'Failed to cancel the run.')} />}
-                      <ActionButton intent="danger" icon="delete" title="Delete" onClick={() => handleDelete(item)} />
+                      {isActive(item.status) && <ActionButton intent="danger" icon="stop" title={t('common:actions.cancel')} onClick={() => change(() => aiEvalService.cancelRun(item.id), t('evals.runErrors.cancel'))} />}
+                      <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => handleDelete(item)} />
                     </TableActions>
                   </td>
                 </tr>
@@ -303,45 +313,45 @@ function AiEvalDataset() {
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowForm(false) }}>
           <div className="form-modal">
             <div className="form-modal-header">
-              <h2>New Run</h2>
-              <button className="modal-close-btn" onClick={() => setShowForm(false)} aria-label="Close"><Icon name="close" size={20} /></button>
+              <h2>{t('evals.dataset.newRun')}</h2>
+              <button className="modal-close-btn" onClick={() => setShowForm(false)} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
             </div>
 
             <div className="form-modal-body">
               {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="form-group">
-                <label htmlFor="runName">Name *</label>
+                <label htmlFor="runName">{t('common:fields.name')} *</label>
                 <input id="runName" className="form-input" value={form.name} onChange={(e) => setForm(prev => ({ ...prev, name: e.target.value }))} />
               </div>
 
               {form.variants.map((variant, i) => (
                 <div className="ai-evals-item" key={i}>
                   <div className="ai-evals-item-head">
-                    <input className="form-input" aria-label={`Name of variant ${i + 1}`} value={variant.name} onChange={(e) => setVariant(i, 'name', e.target.value)} />
-                    <ActionButton intent="danger" icon="delete" title={`Remove variant ${i + 1}`} onClick={() => setForm(prev => ({ ...prev, variants: prev.variants.filter((_, n) => n !== i) }))} />
+                    <input className="form-input" aria-label={t('evals.run.variantNameLabel', { number: i + 1 })} value={variant.name} onChange={(e) => setVariant(i, 'name', e.target.value)} />
+                    <ActionButton intent="danger" icon="delete" title={t('evals.run.removeVariant', { number: i + 1 })} onClick={() => setForm(prev => ({ ...prev, variants: prev.variants.filter((_, n) => n !== i) }))} />
                   </div>
                   <div className="ai-evals-pair">
-                    <label>AI connection *
+                    <label>{t('evals.form.aiConnection')} *
                       <Select className="form-input" value={variant.connectionId} onChange={(e) => setVariant(i, 'connectionId', e.target.value)}>
-                        <option value="">Choose</option>
+                        <option value="">{t('evals.form.choose')}</option>
                         {connections.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                       </Select>
                     </label>
-                    <label>Model<input className="form-input" placeholder="Default of the connection" value={variant.model} onChange={(e) => setVariant(i, 'model', e.target.value)} /></label>
-                    <label>Output tokens<input type="number" min="1" className="form-input" value={variant.maxTokens} onChange={(e) => setVariant(i, 'maxTokens', e.target.value)} /></label>
+                    <label>{t('evals.form.model')}<input className="form-input" placeholder={t('evals.form.modelPlaceholder')} value={variant.model} onChange={(e) => setVariant(i, 'model', e.target.value)} /></label>
+                    <label>{t('evals.run.outputTokens')}<input type="number" min="1" className="form-input" value={variant.maxTokens} onChange={(e) => setVariant(i, 'maxTokens', e.target.value)} /></label>
                   </div>
-                  <label>System prompt<textarea className="form-input" rows={2} value={variant.systemPrompt} onChange={(e) => setVariant(i, 'systemPrompt', e.target.value)} /></label>
-                  <label>Prompt * ({'{{input}}'} is the input of the case)<textarea className="form-input" rows={4} value={variant.prompt} onChange={(e) => setVariant(i, 'prompt', e.target.value)} /></label>
+                  <label>{t('evals.run.systemPrompt')}<textarea className="form-input" rows={2} value={variant.systemPrompt} onChange={(e) => setVariant(i, 'systemPrompt', e.target.value)} /></label>
+                  <label>{t('evals.run.prompt', { token: '{{input}}' })}<textarea className="form-input" rows={4} value={variant.prompt} onChange={(e) => setVariant(i, 'prompt', e.target.value)} /></label>
                 </div>
               ))}
-              {form.variants.length < MAX_VARIANTS && <button className="btn-cancel" onClick={() => setForm(prev => ({ ...prev, variants: [...prev.variants, emptyVariant(prev.variants.length + 1)] }))}>Add variant</button>}
+              {form.variants.length < MAX_VARIANTS && <button className="btn-cancel" onClick={() => setForm(prev => ({ ...prev, variants: [...prev.variants, emptyVariant(prev.variants.length + 1)] }))}>{t('evals.run.addVariant')}</button>}
             </div>
 
             <div className="form-modal-footer">
-              <span className="field-hint">{calls} calls. They count as usage and are subject to budgets.</span>
-              <button className="btn-cancel" onClick={() => setShowForm(false)}>Cancel</button>
-              <button className="btn-submit" onClick={handleStart} disabled={starting}>{starting ? 'Starting...' : 'Start'}</button>
+              <span className="field-hint">{t('evals.run.calls', { count: calls })}</span>
+              <button className="btn-cancel" onClick={() => setShowForm(false)}>{t('common:actions.cancel')}</button>
+              <button className="btn-submit" onClick={handleStart} disabled={starting}>{starting ? t('evals.run.starting') : t('evals.run.start')}</button>
             </div>
           </div>
         </div>

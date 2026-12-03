@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { formatDateTimeIntl, formatNumber } from '../../i18n/format'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { TableFooter } from '../../components/TableParts'
 import { PageHeader } from '../Settings/SettingsHubParts'
@@ -19,10 +21,11 @@ import ProjectMoveModal from './ProjectMoveModal'
 import '../UserManagement/RoleList.css'
 import './Projects.css'
 
+// Where the projects switch comes from, as keys of its explanation.
 const SOURCE_TEXT = {
-  0: 'Off until a super admin turns it on here.',
-  1: 'Turned on here by a super admin.',
-  2: 'Set by MilvaionConfig:Projects:Enabled in the configuration, which wins over this switch.',
+  0: 'source.off',
+  1: 'source.on',
+  2: 'source.config',
 }
 
 /**
@@ -30,6 +33,7 @@ const SOURCE_TEXT = {
  * may manage the members of the current project sees that project's members only.
  */
 function ProjectList() {
+  const { t } = useTranslation('projects')
   const projects = useProjects()
   const canList = userCan('ProjectManagement.List')
   const canCreate = userCan('ProjectManagement.Create')
@@ -58,11 +62,11 @@ function ProjectList() {
       const response = await projectService.getAll(true)
       setList(response?.data ?? [])
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load the projects'))
+      setError(getApiErrorMessage(err, t('errors.load')))
     } finally {
       setLoading(false)
     }
-  }, [canList])
+  }, [canList, t])
 
   useEffect(() => {
     load()
@@ -76,11 +80,11 @@ function ProjectList() {
     const turnOn = !projects.enabled
     const confirmed = await showConfirm(
       turnOn
-        ? 'Every request will run in a project. Users keep working in the Default project with their roles; other projects are entered through memberships.'
-        : 'Everyone will work in the Default project only. Other projects keep their data but nobody sees it until projects are turned on again, and their schedules keep running.',
-      turnOn ? 'Turn projects on' : 'Turn projects off',
-      turnOn ? 'Turn on' : 'Turn off',
-      'Cancel'
+        ? t('feature.turnOnMessage')
+        : t('feature.turnOffMessage'),
+      turnOn ? t('feature.turnOnTitle') : t('feature.turnOffTitle'),
+      turnOn ? t('feature.turnOn') : t('feature.turnOff'),
+      t('common:actions.cancel')
     )
 
     if (!confirmed) return
@@ -97,7 +101,7 @@ function ProjectList() {
 
       await afterChange()
     } catch (err) {
-      await showError(getApiErrorMessage(err, 'Failed to change the switch'))
+      await showError(getApiErrorMessage(err, t('errors.toggle')))
     } finally {
       setSwitching(false)
     }
@@ -107,11 +111,11 @@ function ProjectList() {
     const archive = !project.archivedAt
     const confirmed = await showConfirm(
       archive
-        ? `"${project.name}" becomes read-only and its schedules pause. Running work finishes. You can restore it later.`
-        : `"${project.name}" becomes writable again and its schedules resume; each job's missed run policy decides what happens to the runs it missed.`,
-      archive ? 'Archive project' : 'Restore project',
-      archive ? 'Archive' : 'Restore',
-      'Cancel'
+        ? t('archive.archiveMessage', { name: project.name })
+        : t('archive.restoreMessage', { name: project.name }),
+      archive ? t('archive.archiveTitle') : t('archive.restoreTitle'),
+      archive ? t('archive.archive') : t('archive.restore'),
+      t('common:actions.cancel')
     )
 
     if (!confirmed) return
@@ -125,9 +129,9 @@ function ProjectList() {
       }
 
       await afterChange()
-      await showSuccess(archive ? 'Project archived' : 'Project restored')
+      await showSuccess(archive ? t('toast.archived') : t('toast.restored'))
     } catch (err) {
-      await showError(getApiErrorMessage(err, 'Failed to change the project'))
+      await showError(getApiErrorMessage(err, t('errors.change')))
     }
   }
 
@@ -135,13 +139,13 @@ function ProjectList() {
     <div className={`projects-feature${projects.enabled ? ' is-on' : ''}`}>
       <Icon name={projects.enabled ? 'toggle_on' : 'toggle_off'} size={28} />
       <div className="projects-feature-text">
-        <strong>Projects are {projects.enabled ? 'on' : 'off'}</strong>
-        <span>{SOURCE_TEXT[projects.source] ?? ''}</span>
-        {!projects.enabled && list.length > 1 && <span>Projects other than Default keep their data while projects are off, hidden from everyone.</span>}
+        <strong>{projects.enabled ? t('feature.on') : t('feature.off')}</strong>
+        <span>{SOURCE_TEXT[projects.source] ? t(SOURCE_TEXT[projects.source]) : ''}</span>
+        {!projects.enabled && list.length > 1 && <span>{t('feature.hiddenNote')}</span>}
       </div>
       {projects.isSuperAdmin && projects.source !== 2 && (
         <button type="button" className="create-btn projects-feature-btn" onClick={toggleFeature} disabled={switching}>
-          {switching ? 'Saving…' : projects.enabled ? 'Turn off' : 'Turn on'}
+          {switching ? t('common:state.saving') : projects.enabled ? t('feature.turnOff') : t('feature.turnOn')}
         </button>
       )}
     </div>
@@ -153,14 +157,14 @@ function ProjectList() {
 
     return (
       <div className="page role-list projects-page">
-        <PageHeader icon="folder_shared" title="Projects" />
+        <PageHeader icon="folder_shared" title={t('title')} />
         {current && (
           <div className="projects-own">
             <div className="projects-own-head">
               <ProjectBadge project={current} />
               <div>
                 <strong>{current.name}</strong>
-                <span className="mv-table-muted">{current.slug}{current.role ? ` · you are ${current.role}` : ''}</span>
+                <span className="mv-table-muted">{current.slug}{current.role ? ` · ${t('youAre', { role: current.role })}` : ''}</span>
               </div>
             </div>
             <ProjectMembersModal inline project={{ id: current.id, name: current.name, slug: current.slug }} canEdit={userCan('ProjectMemberManagement.Update')} />
@@ -177,17 +181,17 @@ function ProjectList() {
     <div className="page role-list projects-page">
       <Modal {...modalProps} />
 
-      <PageHeader icon="folder_shared" title="Projects" count={list.length}>
+      <PageHeader icon="folder_shared" title={t('title')} count={list.length}>
         {canMove && list.length > 1 && (
           <button className="create-btn is-secondary" onClick={() => setMoving(true)}>
             <Icon name="drive_file_move" size={18} />
-            <span>Move jobs</span>
+            <span>{t('moveJobs')}</span>
           </button>
         )}
         {canCreate && (
           <button className="create-btn" onClick={() => setEditing({})}>
             <Icon name="add" size={18} />
-            <span>New project</span>
+            <span>{t('newProject')}</span>
           </button>
         )}
       </PageHeader>
@@ -199,12 +203,12 @@ function ProjectList() {
           <table className="mv-table projects-table">
             <thead>
               <tr>
-                <th>Project</th>
-                <th className="num">Members</th>
-                <th className="num">Jobs</th>
-                <th className="num">Workflows</th>
-                <th>Status</th>
-                <th className="mv-table-actions">Actions</th>
+                <th>{t('columns.project')}</th>
+                <th className="num">{t('columns.members')}</th>
+                <th className="num">{t('columns.jobs')}</th>
+                <th className="num">{t('columns.workflows')}</th>
+                <th>{t('common:fields.status')}</th>
+                <th className="mv-table-actions">{t('common:fields.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -219,23 +223,23 @@ function ProjectList() {
                       </div>
                     </div>
                   </td>
-                  <td className="num" data-label="Members">{project.isDefault ? <span title="Everyone with a role works in the Default project; members add a project role there">all + {project.memberCount}</span> : project.memberCount}</td>
-                  <td className="num" data-label="Jobs">{project.usage?.jobs ?? '—'}</td>
-                  <td className="num" data-label="Workflows">{project.usage?.workflows ?? '—'}</td>
+                  <td className="num" data-label={t('columns.members')}>{project.isDefault ? <span title={t('defaultMembersTitle')}>{t('defaultMembers', { members: formatNumber(project.memberCount) })}</span> : formatNumber(project.memberCount)}</td>
+                  <td className="num" data-label={t('columns.jobs')}>{formatNumber(project.usage?.jobs)}</td>
+                  <td className="num" data-label={t('columns.workflows')}>{formatNumber(project.usage?.workflows)}</td>
                   <td>
-                    {project.isDefault && <span className="projects-chip">Default</span>}
+                    {project.isDefault && <span className="projects-chip">{t('chips.default')}</span>}
                     {project.archivedAt
-                      ? <span className="projects-chip is-archived" title={new Date(project.archivedAt).toLocaleString()}>Archived</span>
-                      : !project.isDefault && <span className="projects-chip is-active">Active</span>}
+                      ? <span className="projects-chip is-archived" title={formatDateTimeIntl(project.archivedAt)}>{t('chips.archived')}</span>
+                      : !project.isDefault && <span className="projects-chip is-active">{t('common:values.active')}</span>}
                   </td>
                   <td className="mv-table-actions">
                     <TableActions>
-                      <ActionButton intent="primary" icon="group" title="Members" onClick={() => setMembersOf(project)} />
-                      {canUpdate && <ActionButton intent="edit" icon="edit" title="Edit" onClick={() => setEditing(project)} />}
+                      <ActionButton intent="primary" icon="group" title={t('membersAction')} onClick={() => setMembersOf(project)} />
+                      {canUpdate && <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => setEditing(project)} />}
                       {canArchive && !project.isDefault && (
-                        <ActionButton intent="edit" icon={project.archivedAt ? 'unarchive' : 'archive'} title={project.archivedAt ? 'Restore' : 'Archive'} onClick={() => toggleArchive(project)} />
+                        <ActionButton intent="edit" icon={project.archivedAt ? 'unarchive' : 'archive'} title={project.archivedAt ? t('archive.restore') : t('archive.archive')} onClick={() => toggleArchive(project)} />
                       )}
-                      {canDelete && !project.isDefault && <ActionButton intent="danger" icon="delete" title="Delete" onClick={() => setDeleting(project)} />}
+                      {canDelete && !project.isDefault && <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => setDeleting(project)} />}
                     </TableActions>
                   </td>
                 </tr>
@@ -243,7 +247,7 @@ function ProjectList() {
             </tbody>
           </table>
         </div>
-        <TableFooter totalCount={list.length} noun="projects" />
+        <TableFooter totalCount={list.length} noun={t('noun')} />
       </div>
 
       {editing && (
@@ -253,7 +257,7 @@ function ProjectList() {
           onSaved={async (created) => {
             setEditing(null)
             await afterChange()
-            await showSuccess(created ? 'Project created' : 'Project updated')
+            await showSuccess(created ? t('toast.created') : t('toast.updated'))
           }}
         />
       )}
@@ -269,7 +273,7 @@ function ProjectList() {
           onDeleted={async () => {
             setDeleting(null)
             await afterChange()
-            await showSuccess('Project deleted')
+            await showSuccess(t('toast.deleted'))
           }}
         />
       )}

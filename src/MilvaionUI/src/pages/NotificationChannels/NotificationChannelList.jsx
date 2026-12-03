@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation, Trans } from 'react-i18next'
 import notificationChannelService from '../../services/notificationChannelService'
 import Icon from '../../components/Icon'
 import Modal from '../../components/Modal'
@@ -20,19 +21,22 @@ const TELEGRAM = 3
 const NOTIFIKE = 6
 const WEBHOOK = 7
 
-// In the order they are offered. The value is the enum number, the key its name.
+// In the order they are offered. The value is the enum number, the key its name. A labelKey is
+// translated where the label is shown; the others are product names.
 const TYPES = [
-  { value: EMAIL, key: 'Email', label: 'E-mail (SMTP)' },
+  { value: EMAIL, key: 'Email', labelKey: 'types.email' },
   { value: 1, key: 'Slack', label: 'Slack' },
   { value: 2, key: 'Teams', label: 'Microsoft Teams' },
   { value: TELEGRAM, key: 'Telegram', label: 'Telegram' },
   { value: 4, key: 'GoogleChat', label: 'Google Chat' },
   { value: 5, key: 'Crewhall', label: 'Crewhall' },
   { value: WEBHOOK, key: 'Webhook', label: 'Webhook' },
-  { value: NOTIFIKE, key: 'Notifike', label: 'Notifike (e-mail)' },
+  { value: NOTIFIKE, key: 'Notifike', labelKey: 'types.notifike' },
 ]
 
 const typeOf = (channel) => TYPES.find(t => t.value === channel.type || t.key === channel.type) ?? TYPES[0]
+
+const typeLabel = (type, t) => (type.labelKey ? t(type.labelKey) : type.label)
 
 const emptySettings = () => ({
   webhookUrl: '', signingSecret: '', botToken: '', chatId: '', smtpHost: '', smtpPort: 587, useSsl: true, smtpUser: '', smtpPassword: '',
@@ -41,9 +45,8 @@ const emptySettings = () => ({
 
 const emptyForm = () => ({ type: EMAIL, name: '', enabled: true, projectId: null, settings: emptySettings() })
 
-const SECRET_HINT = 'Stored encrypted. It cannot be viewed after saving.'
-
 function NotificationChannelList() {
+  const { t } = useTranslation('notifications')
   const [channels, setChannels] = useState([])
   const [projects, setProjects] = useState([])
   const [canManageAll, setCanManageAll] = useState(false)
@@ -70,11 +73,11 @@ function NotificationChannelList() {
       setCanManageAll(data?.canManageAllProjects === true)
       setEncryptionReady(data?.encryptionConfigured === true)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load notification channels'))
+      setError(getApiErrorMessage(err, t('errors.load')))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     loadChannels()
@@ -105,10 +108,10 @@ function NotificationChannelList() {
     setShowFormModal(true)
   }
 
-  const projectName = (id) => projects.find(p => p.id === id)?.name ?? `Project ${id}`
+  const projectName = (id) => projects.find(p => p.id === id)?.name ?? t('projectFallback', { id })
 
   const handleTest = async (channel) => {
-    const confirmed = await showConfirm(`A test message will be sent to "${channel.name}".`, 'Send Test Message', 'Send', 'Cancel')
+    const confirmed = await showConfirm(t('test.message', { name: channel.name }), t('test.title'), t('test.send'), t('common:actions.cancel'))
     if (!confirmed) return
 
     setTestingId(channel.id)
@@ -116,9 +119,9 @@ function NotificationChannelList() {
       const response = await notificationChannelService.test(channel.id)
       const result = response?.data
       if (result?.success) await showSuccess(result.message, channel.name)
-      else await showError(result?.message || 'The test failed.', channel.name)
+      else await showError(result?.message || t('errors.test'), channel.name)
     } catch (err) {
-      await showError(getApiErrorMessage(err, 'The test failed.'), channel.name)
+      await showError(getApiErrorMessage(err, t('errors.test')), channel.name)
     } finally {
       setTestingId(null)
     }
@@ -126,19 +129,19 @@ function NotificationChannelList() {
 
   const handleDelete = async (channel) => {
     const confirmed = await showConfirm(
-      `"${channel.name}" will be deleted permanently. Alert rules that use it will skip it.`,
-      'Delete Channel',
-      'Delete',
-      'Cancel'
+      t('delete.message', { name: channel.name }),
+      t('delete.title'),
+      t('common:actions.delete'),
+      t('common:actions.cancel')
     )
     if (!confirmed) return
 
     try {
       await notificationChannelService.delete(channel.id)
       await loadChannels()
-      await showSuccess('Channel deleted')
+      await showSuccess(t('toast.deleted'))
     } catch (err) {
-      await showError(getApiErrorMessage(err, 'Failed to delete the channel.'))
+      await showError(getApiErrorMessage(err, t('errors.delete')))
     }
   }
 
@@ -162,9 +165,9 @@ function NotificationChannelList() {
 
       closeForm()
       await loadChannels()
-      await showSuccess(editing ? 'Channel updated' : 'Channel created')
+      await showSuccess(editing ? t('toast.updated') : t('toast.created'))
     } catch (err) {
-      setFormError(getApiErrorMessage(err, 'Failed to save the channel.'))
+      setFormError(getApiErrorMessage(err, t('errors.save')))
     } finally {
       setFormLoading(false)
     }
@@ -184,7 +187,7 @@ function NotificationChannelList() {
           className="form-input"
           value={formData.settings[key]}
           onChange={(e) => setSetting(key, e.target.value)}
-          placeholder={stored ? 'Leave empty to keep the current value' : options.placeholder}
+          placeholder={stored ? t('form.keepCurrent') : options.placeholder}
           autoComplete={options.secret ? 'new-password' : 'off'}
           spellCheck={false}
         />
@@ -199,46 +202,46 @@ function NotificationChannelList() {
         return (
           <>
             <div className="provider-fields">
-              {field('smtpHost', 'SMTP host *', { placeholder: 'smtp.example.com' })}
-              {field('smtpPort', 'Port *', { type: 'number' })}
-              {field('smtpUser', 'User', { hint: 'Empty uses the sender address.' })}
-              {field('smtpPassword', 'Password', { secret: true, hint: 'Stored encrypted. Enter it again when the host, port or SSL setting changes.' })}
-              {field('from', 'Sender address *', { placeholder: 'alerts@example.com' })}
-              {field('displayName', 'Sender name')}
+              {field('smtpHost', `${t('form.smtpHost')} *`, { placeholder: 'smtp.example.com' })}
+              {field('smtpPort', `${t('form.port')} *`, { type: 'number' })}
+              {field('smtpUser', t('form.user'), { hint: t('form.userHint') })}
+              {field('smtpPassword', t('common:fields.password'), { secret: true, hint: t('form.passwordHint') })}
+              {field('from', `${t('form.from')} *`, { placeholder: 'alerts@example.com' })}
+              {field('displayName', t('form.displayName'))}
             </div>
             <div className="form-group">
               <label className="provider-check">
                 <input type="checkbox" checked={formData.settings.useSsl} onChange={(e) => setSetting('useSsl', e.target.checked)} />
-                <span>Use SSL/TLS</span>
+                <span>{t('form.useSsl')}</span>
               </label>
             </div>
-            {field('recipients', 'Recipients *', { placeholder: 'ops@example.com, dev@example.com', hint: 'Comma-separated.' })}
+            {field('recipients', `${t('form.recipients')} *`, { placeholder: 'ops@example.com, dev@example.com', hint: t('form.recipientsHint') })}
           </>
         )
       case TELEGRAM:
         return (
           <>
-            {field('botToken', 'Bot token *', { secret: true, hint: SECRET_HINT })}
-            {field('chatId', 'Chat id *', { placeholder: '-1001234567890 or @channel', hint: 'Add the bot to the chat first.' })}
+            {field('botToken', `${t('form.botToken')} *`, { secret: true, hint: t('form.secretHint') })}
+            {field('chatId', `${t('form.chatId')} *`, { placeholder: t('form.chatIdPlaceholder'), hint: t('form.chatIdHint') })}
           </>
         )
       case NOTIFIKE:
         return (
           <>
-            {field('baseUrl', 'Address *', { placeholder: 'https://api.notifike.example.com' })}
-            {field('apiKey', 'API key *', { secret: true, hint: 'Stored encrypted. Enter it again when the address changes.' })}
-            {field('recipients', 'Recipients *', { placeholder: 'ops@example.com, dev@example.com', hint: 'Comma-separated.' })}
+            {field('baseUrl', `${t('form.address')} *`, { placeholder: 'https://api.notifike.example.com' })}
+            {field('apiKey', `${t('form.apiKey')} *`, { secret: true, hint: t('form.apiKeyHint') })}
+            {field('recipients', `${t('form.recipients')} *`, { placeholder: 'ops@example.com, dev@example.com', hint: t('form.recipientsHint') })}
           </>
         )
       case WEBHOOK:
         return (
           <>
-            {field('webhookUrl', 'Address *', { secret: true, hint: SECRET_HINT })}
-            {field('signingSecret', 'Signing secret', { secret: true, hint: 'Optional. Requests then carry an HMAC-SHA256 signature.' })}
+            {field('webhookUrl', `${t('form.address')} *`, { secret: true, hint: t('form.secretHint') })}
+            {field('signingSecret', t('form.signingSecret'), { secret: true, hint: t('form.signingSecretHint') })}
           </>
         )
       default:
-        return field('webhookUrl', 'Webhook address *', { secret: true, hint: 'It carries the key, so it is stored encrypted and cannot be viewed after saving.' })
+        return field('webhookUrl', `${t('form.webhookAddress')} *`, { secret: true, hint: t('form.webhookHint') })
     }
   }
 
@@ -249,10 +252,10 @@ function NotificationChannelList() {
     <div className="page role-list secret-list identity-provider-list">
       <Modal {...modalProps} />
 
-      <PageHeader icon="campaign" title="Notification Channels" count={channels.length}>
-        <button className="create-btn" onClick={openCreate} disabled={!encryptionReady} title={encryptionReady ? undefined : 'The server has no encryption key'}>
+      <PageHeader icon="campaign" title={t('title')} count={channels.length}>
+        <button className="create-btn" onClick={openCreate} disabled={!encryptionReady} title={encryptionReady ? undefined : t('noEncryptionKey')}>
           <Icon name="add" size={18} />
-          <span>Add Channel</span>
+          <span>{t('add')}</span>
         </button>
       </PageHeader>
 
@@ -260,8 +263,12 @@ function NotificationChannelList() {
         <div className="secret-banner is-warning">
           <Icon name="warning" size={20} />
           <span>
-            Channels cannot be saved on this server: it has no encryption key. Set <code>MilvaionConfig__Secrets__Database__EncryptionKey</code> to
-            base64 of 32 random bytes (for example <code>openssl rand -base64 32</code>) on the API and restart it.
+            <Trans
+              t={t}
+              i18nKey="encryptionWarning"
+              values={{ variable: 'MilvaionConfig__Secrets__Database__EncryptionKey', command: 'openssl rand -base64 32' }}
+              components={{ code: <code /> }}
+            />
           </span>
         </div>
       )}
@@ -269,8 +276,7 @@ function NotificationChannelList() {
       <div className="secret-banner">
         <Icon name="info" size={20} />
         <span>
-          A channel is a destination. It sends nothing on its own: <Link to="/settings/alert-rules">Alert rules</Link> choose which alert goes to which
-          channel, among these and the ones in the configuration file. Dashboard notifications are always on.
+          <Trans t={t} i18nKey="banner" components={{ navlink: <Link to="/settings/alert-rules" /> }} />
         </span>
       </div>
 
@@ -279,25 +285,25 @@ function NotificationChannelList() {
           <table className="mv-table">
             <thead>
               <tr>
-                <th>Channel</th>
-                <th>Type</th>
-                <th>Status</th>
-                <th className="mv-table-actions">Actions</th>
+                <th>{t('columns.channel')}</th>
+                <th>{t('common:fields.type')}</th>
+                <th>{t('common:fields.status')}</th>
+                <th className="mv-table-actions">{t('common:fields.actions')}</th>
               </tr>
             </thead>
             <tbody>
-              {channels.length === 0 && <TableEmpty colSpan={4} icon="campaign" message="No notification channels yet." />}
+              {channels.length === 0 && <TableEmpty colSpan={4} icon="campaign" message={t('empty')} />}
               {channels.map(channel => (
                 <tr key={channel.id} className="mv-table-row is-clickable" onClick={() => openEdit(channel)}>
                   <td>
                     <span className="mv-table-primary">{channel.name}</span>
                     {channel.projectId != null && <span className="mv-table-muted">{projectName(channel.projectId)}</span>}
                   </td>
-                  <td>{typeOf(channel).label}</td>
+                  <td>{typeLabel(typeOf(channel), t)}</td>
                   <td>
                     <div className="provider-badges">
-                      <span className={`ds-badge ${channel.enabled ? 'ds-badge-success' : 'ds-badge-neutral'}`}>{channel.enabled ? 'Enabled' : 'Disabled'}</span>
-                      {channel.settingsUnreadable && <span className="ds-badge ds-badge-error">Settings unreadable</span>}
+                      <span className={`ds-badge ${channel.enabled ? 'ds-badge-success' : 'ds-badge-neutral'}`}>{channel.enabled ? t('common:values.enabled') : t('common:values.disabled')}</span>
+                      {channel.settingsUnreadable && <span className="ds-badge ds-badge-error">{t('settingsUnreadable')}</span>}
                     </div>
                   </td>
                   <td className="mv-table-actions">
@@ -305,13 +311,13 @@ function NotificationChannelList() {
                       <ActionButton
                         intent="primary"
                         icon={testingId === channel.id ? 'sync' : 'send'}
-                        title="Send test message"
+                        title={t('sendTest')}
                         onClick={() => handleTest(channel)}
                         disabled={testingId !== null}
                         spinning={testingId === channel.id}
                       />
-                      <ActionButton intent="edit" icon="edit" title="Edit" onClick={() => openEdit(channel)} />
-                      <ActionButton intent="danger" icon="delete" title="Delete" onClick={() => handleDelete(channel)} />
+                      <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => openEdit(channel)} />
+                      <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => handleDelete(channel)} />
                     </TableActions>
                   </td>
                 </tr>
@@ -320,15 +326,15 @@ function NotificationChannelList() {
           </table>
         </div>
 
-        <TableFooter totalCount={channels.length} noun="channels" />
+        <TableFooter totalCount={channels.length} noun={t('noun')} />
       </div>
 
       {showFormModal && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeForm() }}>
           <div className="form-modal provider-form-modal">
             <div className="form-modal-header">
-              <h2>{editing ? 'Edit Channel' : 'Add Channel'}</h2>
-              <button className="modal-close-btn" onClick={closeForm} aria-label="Close">
+              <h2>{editing ? t('form.editTitle') : t('add')}</h2>
+              <button className="modal-close-btn" onClick={closeForm} aria-label={t('common:actions.close')}>
                 <Icon name="close" size={20} />
               </button>
             </div>
@@ -337,49 +343,49 @@ function NotificationChannelList() {
               {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="form-group">
-                <label htmlFor="channelType">Type</label>
+                <label htmlFor="channelType">{t('common:fields.type')}</label>
                 <Select
                   id="channelType"
                   value={formData.type}
                   disabled={!!editing}
                   onChange={(e) => setFormData(prev => ({ ...prev, type: Number(e.target.value), settings: emptySettings() }))}
                 >
-                  {TYPES.map(type => <option key={type.value} value={type.value}>{type.label}</option>)}
+                  {TYPES.map(type => <option key={type.value} value={type.value}>{typeLabel(type, t)}</option>)}
                 </Select>
               </div>
 
               <div className="form-group">
-                <label htmlFor="channelName">Name *</label>
+                <label htmlFor="channelName">{t('common:fields.name')} *</label>
                 <input
                   id="channelName"
                   type="text"
                   className="form-input"
                   value={formData.name}
                   onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder="e.g. Ops team"
+                  placeholder={t('form.namePlaceholder')}
                   autoComplete="off"
                 />
-                <span className="field-hint">Alert rules refer to it by name, so renaming it affects them.</span>
+                <span className="field-hint">{t('form.nameHint')}</span>
               </div>
 
               <div className="form-group">
-                <label htmlFor="channelProject">Project</label>
+                <label htmlFor="channelProject">{t('form.project')}</label>
                 <Select
                   id="channelProject"
                   value={formData.projectId ?? ''}
                   disabled={!!editing || !canManageAll}
                   onChange={(e) => setFormData(prev => ({ ...prev, projectId: e.target.value ? Number(e.target.value) : null }))}
                 >
-                  {(canManageAll || formData.projectId === null) && <option value="">All projects</option>}
+                  {(canManageAll || formData.projectId === null) && <option value="">{t('form.allProjects')}</option>}
                   {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
                 </Select>
-                <span className="field-hint">A channel of one project gets every enabled alert of that project and nothing else. Alert rules cannot pick it. Fixed after creation.</span>
+                <span className="field-hint">{t('form.projectHint')}</span>
               </div>
 
               <div className="form-group">
                 <label className="provider-check">
                   <input type="checkbox" checked={formData.enabled} onChange={(e) => setFormData(prev => ({ ...prev, enabled: e.target.checked }))} />
-                  <span>Enabled</span>
+                  <span>{t('common:values.enabled')}</span>
                 </label>
               </div>
 
@@ -387,9 +393,9 @@ function NotificationChannelList() {
             </div>
 
             <div className="form-modal-footer">
-              <button className="btn-cancel" onClick={closeForm}>Cancel</button>
+              <button className="btn-cancel" onClick={closeForm}>{t('common:actions.cancel')}</button>
               <button className="btn-submit" onClick={handleSubmit} disabled={formLoading || !encryptionReady}>
-                {formLoading ? 'Saving...' : (editing ? 'Update Channel' : 'Add Channel')}
+                {formLoading ? t('common:state.saving') : (editing ? t('update') : t('add'))}
               </button>
             </div>
           </div>

@@ -1,0 +1,71 @@
+{
+  "title": "Notification Channels",
+  "add": "Add Channel",
+  "update": "Update Channel",
+  "noEncryptionKey": "The server has no encryption key",
+  "encryptionWarning": "Channels cannot be saved on this server: it has no encryption key. Set <code>{{variable}}</code> to base64 of 32 random bytes (for example <code>{{command}}</code>) on the API and restart it.",
+  "banner": "A channel is a destination. It sends nothing on its own: <navlink>Alert rules</navlink> choose which alert goes to which channel, among these and the ones in the configuration file. Dashboard notifications are always on.",
+  "types": {
+    "email": "E-mail (SMTP)",
+    "notifike": "Notifike (e-mail)"
+  },
+  "columns": {
+    "channel": "Channel"
+  },
+  "empty": "No notification channels yet.",
+  "settingsUnreadable": "Settings unreadable",
+  "sendTest": "Send test message",
+  "noun": "channels",
+  "projectFallback": "Project {{id}}",
+  "form": {
+    "editTitle": "Edit Channel",
+    "namePlaceholder": "e.g. Ops team",
+    "nameHint": "Alert rules refer to it by name, so renaming it affects them.",
+    "project": "Project",
+    "allProjects": "All projects",
+    "projectHint": "A channel of one project gets every enabled alert of that project and nothing else. Alert rules cannot pick it. Fixed after creation.",
+    "keepCurrent": "Leave empty to keep the current value",
+    "secretHint": "Stored encrypted. It cannot be viewed after saving.",
+    "smtpHost": "SMTP host",
+    "port": "Port",
+    "user": "User",
+    "userHint": "Empty uses the sender address.",
+    "passwordHint": "Stored encrypted. Enter it again when the host, port or SSL setting changes.",
+    "from": "Sender address",
+    "displayName": "Sender name",
+    "useSsl": "Use SSL/TLS",
+    "recipients": "Recipients",
+    "recipientsHint": "Comma-separated.",
+    "botToken": "Bot token",
+    "chatId": "Chat id",
+    "chatIdPlaceholder": "-1001234567890 or @channel",
+    "chatIdHint": "Add the bot to the chat first.",
+    "address": "Address",
+    "apiKey": "API key",
+    "apiKeyHint": "Stored encrypted. Enter it again when the address changes.",
+    "signingSecret": "Signing secret",
+    "signingSecretHint": "Optional. Requests then carry an HMAC-SHA256 signature.",
+    "webhookAddress": "Webhook address",
+    "webhookHint": "It carries the key, so it is stored encrypted and cannot be viewed after saving."
+  },
+  "test": {
+    "title": "Send Test Message",
+    "message": "A test message will be sent to \"{{name}}\".",
+    "send": "Send"
+  },
+  "delete": {
+    "title": "Delete Channel",
+    "message": "\"{{name}}\" will be deleted permanently. Alert rules that use it will skip it."
+  },
+  "toast": {
+    "created": "Channel created",
+    "updated": "Channel updated",
+    "deleted": "Channel deleted"
+  },
+  "errors": {
+    "load": "Failed to load notification channels",
+    "test": "The test failed.",
+    "delete": "Failed to delete the channel.",
+    "save": "Failed to save the channel."
+  }
+}

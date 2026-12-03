@@ -1,0 +1,297 @@
+{
+  "connections": {
+    "title": "AI 接続",
+    "create": "接続を作成",
+    "update": "接続を更新",
+    "banner": "独自の AI プロバイダーを接続します。API キーはこのプロジェクトのシークレットに保存され、接続はそのシークレットの名前だけを持ちます。AI ジョブは、ジョブデータの <code>{{example}}</code> で接続を使います。",
+    "providers": {
+      "openAiCompatible": "OpenAI 互換"
+    },
+    "empty": {
+      "title": "AI 接続はまだありません",
+      "text": "プロバイダーのキーをシークレットページに保存してから、それを使う接続を作成してください。",
+      "action": "最初の接続を作成"
+    },
+    "search": "接続を検索…",
+    "noMatch": "検索に一致する接続はありません。",
+    "noun": "件の接続",
+    "columns": {
+      "connection": "接続",
+      "provider": "プロバイダー",
+      "defaultModel": "既定のモデル",
+      "secret": "シークレット"
+    },
+    "privateAllowed": "プライベートアドレスを許可",
+    "testTitle": "テスト（プロバイダーに短いプロンプトを 1 つ送信）",
+    "form": {
+      "createTitle": "AI 接続を作成",
+      "editTitle": "AI 接続を編集",
+      "namePlaceholder": "例: claude",
+      "nameHintEdit": "ジョブが参照しているため、名前は変更できません。",
+      "nameHintNew": "ジョブはこの名前で接続を使います。名前の大文字と小文字は区別されません。",
+      "provider": "プロバイダー",
+      "descriptionPlaceholder": "この接続の用途",
+      "secret": "API キーのシークレット",
+      "noKey": "キーなし",
+      "chooseSecret": "シークレットを選択",
+      "secretPlaceholder": "シークレットの名前",
+      "secretHint": "キーそのものではなく、このプロジェクトのシークレットの名前です。先にシークレットページでキーを追加してください。",
+      "baseUrl": "ベース URL",
+      "baseUrlPlaceholder": "空欄の場合はプロバイダー自身のアドレスを使用",
+      "baseUrlHint": "API キーはこのアドレスに送信されます。",
+      "allowPrivate": "プライベートアドレスを許可",
+      "allowPrivateHint": "Ollama など、ネットワーク内のサーバー向けです。リンクローカルアドレスは引き続きブロックされます。管理者以外がベース URL を変更すると、この設定はオフになります。",
+      "privateAllowedByAdmin": "管理者がこの接続にプライベートアドレスを許可しました。プロバイダーまたはベース URL を変更すると、この許可はオフになります。",
+      "needsPermission": "プロバイダー、ベース URL、シークレットを変更するには <code>{{permission}}</code> 権限が必要です。",
+      "defaultModel": "既定のモデル",
+      "defaultModelPlaceholder": "例: claude-opus-5-5",
+      "otherModels": "その他のモデル",
+      "otherModelsPlaceholder": "1 行に 1 つ",
+      "inputPrice": "入力 100 万トークンあたりの価格",
+      "outputPrice": "出力 100 万トークンあたりの価格",
+      "enabledHint": "無効な接続を使うジョブは、ワーカーに送信される前に失敗します。"
+    },
+    "validation": {
+      "name": "名前には英字、数字、「.」「-」「_」を使用でき、英字または数字で始める必要があります。",
+      "defaultModel": "既定のモデルは必須です。",
+      "secret": "API キーを保持するシークレットを選択してください。",
+      "baseUrl": "OpenAI 互換の接続にはベース URL が必須です。"
+    },
+    "delete": {
+      "title": "AI 接続を削除",
+      "message": "「{{name}}」は完全に削除されます。これを使うジョブは、ワーカー側の同名の設定にフォールバックするか、失敗します。キーを保持するシークレットは残ります。"
+    },
+    "toast": {
+      "testSucceeded": "{{model}} が {{duration}} ms で応答しました（入力 {{input}}、出力 {{output}} トークン）。",
+      "created": "AI 接続を作成しました",
+      "updated": "AI 接続を更新しました",
+      "deleted": "AI 接続を削除しました"
+    },
+    "errors": {
+      "load": "AI 接続を読み込めませんでした",
+      "test": "接続をテストできませんでした。",
+      "noAnswer": "プロバイダーが応答しませんでした。",
+      "delete": "AI 接続を削除できませんでした。",
+      "save": "AI 接続を保存できませんでした。"
+    }
+  },
+  "metrics": {
+    "contains": "含む",
+    "containsValue": "テキスト（空欄: ケースの期待テキスト）",
+    "regex": "正規表現",
+    "pattern": "パターン",
+    "length": "長さ",
+    "jsonSchema": "JSON スキーマ",
+    "schema": "スキーマ",
+    "judge": "ジャッジ",
+    "criteria": "評価基準"
+  },
+  "evals": {
+    "title": "AI 評価",
+    "createDataset": "データセットを作成",
+    "columns": {
+      "dataset": "データセット",
+      "cases": "ケース",
+      "metrics": "メトリクス",
+      "lastRun": "最終実行"
+    },
+    "empty": "データセットはありません。いくつかの入力と、良い回答が満たすべき条件で作成してください。",
+    "ofTotal": "{{value}} / {{total}}",
+    "form": {
+      "createTitle": "データセットを作成",
+      "editTitle": "データセットを編集",
+      "save": "データセットを保存",
+      "cases": "ケース",
+      "caseName": "ケース {{number}} の名前",
+      "caseNumber": "ケース {{number}}",
+      "removeCase": "ケース {{number}} を削除",
+      "input": "入力",
+      "expected": "期待値",
+      "addCase": "ケースを追加",
+      "metrics": "メトリクス",
+      "metricsHint": "すべてのメトリクスを満たした回答が合格です。",
+      "metric": "メトリクス {{number}}",
+      "removeMetric": "メトリクス {{number}} を削除",
+      "shortest": "最短",
+      "longest": "最長",
+      "ignoreCase": "大文字と小文字を区別しない",
+      "aiConnection": "AI 接続",
+      "choose": "選択",
+      "model": "モデル",
+      "modelPlaceholder": "接続の既定値",
+      "lowestRating": "合格とする最低評価",
+      "judgeHint": "ジャッジは回答を読むため、回答によって高評価に誘導されることがあります。制御できない入力に対して、唯一のメトリクスとして使わないでください。",
+      "addMetric": "メトリクスを追加"
+    },
+    "delete": {
+      "title": "データセットを削除",
+      "message": "データセット「{{name}}」とその実行が削除されます。記録済みの使用量は残ります。"
+    },
+    "toast": {
+      "created": "データセットを作成しました",
+      "updated": "データセットを更新しました",
+      "deleted": "データセットを削除しました"
+    },
+    "errors": {
+      "loadDatasets": "データセットを読み込めませんでした",
+      "loadDataset": "データセットを読み込めませんでした。",
+      "delete": "データセットを削除できませんでした。",
+      "save": "データセットを保存できませんでした。"
+    },
+    "status": {
+      "queued": "キュー待ち",
+      "running": "実行中",
+      "completed": "完了",
+      "failed": "失敗",
+      "cancelled": "キャンセル済み"
+    },
+    "dataset": {
+      "fallbackName": "データセット",
+      "back": "データセット一覧に戻る",
+      "newRun": "新しい実行",
+      "columns": {
+        "run": "実行",
+        "answers": "回答"
+      },
+      "noRuns": "実行はありません。",
+      "answers": "回答",
+      "case": "ケース",
+      "prompts": "プロンプト",
+      "deletedConnection": "削除された接続"
+    },
+    "answer": {
+      "notYet": "未実行",
+      "passed": "合格",
+      "notPassed": "不合格",
+      "scorePassed": "合格",
+      "scoreNotPassed": "不合格",
+      "score": "{{metric}}: {{result}}",
+      "scoreRated": "{{metric}} {{rating}}/5: {{result}}"
+    },
+    "compare": {
+      "passed": "合格",
+      "averageRating": "平均評価",
+      "failedCalls": "失敗した呼び出し",
+      "costWithoutJudges": "ジャッジを除くコスト",
+      "costUnknown": "{{cost}}（{{unknown}} 件不明）",
+      "averageDuration": "平均所要時間",
+      "seconds": "{{value}} 秒"
+    },
+    "run": {
+      "defaultName": "実行 {{number}}",
+      "variantName": "バリアント {{number}}",
+      "variantNameLabel": "バリアント {{number}} の名前",
+      "removeVariant": "バリアント {{number}} を削除",
+      "outputTokens": "出力トークン",
+      "systemPrompt": "システムプロンプト",
+      "prompt": "プロンプト *（{{token}} はケースの入力）",
+      "addVariant": "バリアントを追加",
+      "calls_other": "{{count}} 回の呼び出し。使用量として計上され、予算の対象になります。",
+      "starting": "開始中…",
+      "start": "開始",
+      "chooseConnection": "すべてのバリアントに AI 接続を選択してください。",
+      "startFailed": "実行を開始できませんでした。"
+    },
+    "deleteRun": {
+      "title": "実行を削除",
+      "message": "実行「{{name}}」とその回答が削除されます。記録済みの使用量は残ります。"
+    },
+    "runErrors": {
+      "load": "実行を読み込めませんでした",
+      "delete": "実行を削除できませんでした。",
+      "cancel": "実行をキャンセルできませんでした。"
+    }
+  },
+  "usage": {
+    "title": "AI 使用量",
+    "timeRange": "期間",
+    "ranges": {
+      "last24h": "過去 24 時間",
+      "last7d": "過去 7 日間",
+      "last30d": "過去 30 日間",
+      "last90d": "過去 90 日間"
+    },
+    "totals": {
+      "projectCost": "プロジェクトのコスト",
+      "calls": "呼び出し",
+      "unknownCostCalls": "コスト不明の呼び出し",
+      "inputTokens": "入力トークン",
+      "outputTokens": "出力トークン"
+    },
+    "budgetsLink": "支出の上限は <navlink>設定 → AI 予算</navlink> で設定します。",
+    "columns": {
+      "calls": "呼び出し",
+      "inputTokens": "入力トークン",
+      "outputTokens": "出力トークン",
+      "cost": "コスト"
+    },
+    "costUnknown": "{{calls}} 件中 {{unknown}} 件が不明",
+    "byConnection": "接続別",
+    "byWorkflow": "ワークフロー別",
+    "latestRuns": "最近のワークフロー実行",
+    "emptyConnections": "この期間の AI 呼び出しはありません。",
+    "emptyWorkflows": "この期間のワークフローからの AI 呼び出しはありません。",
+    "emptyRuns": "この期間のワークフロー実行からの AI 呼び出しはありません。",
+    "workerConfiguration": "ワーカーの設定",
+    "deletedWorkflow": "削除されたワークフロー",
+    "errors": {
+      "load": "AI 使用量を読み込めませんでした"
+    }
+  },
+  "budgets": {
+    "title": "AI 予算",
+    "create": "予算を作成",
+    "update": "予算を更新",
+    "columns": {
+      "budget": "予算",
+      "covers": "対象",
+      "spent": "支出",
+      "action": "アクション"
+    },
+    "periods": {
+      "daily": "日次",
+      "monthly": "月次"
+    },
+    "actions": {
+      "warn": "警告",
+      "stop": "停止"
+    },
+    "empty": "予算はありません。",
+    "disabled": "無効",
+    "wholeProject": "プロジェクト全体",
+    "spentOf": "{{spent}} / {{limit}}",
+    "callsUnknown": "{{calls}} 件の呼び出しが不明",
+    "form": {
+      "createTitle": "AI 予算を作成",
+      "editTitle": "AI 予算を編集",
+      "covers": "対象",
+      "limit": "上限",
+      "limitHint": "接続の価格と同じ通貨で指定します。",
+      "period": "期間",
+      "periodHint": "UTC 基準の暦期間です。",
+      "whenReached": "上限に達したとき",
+      "warnOption": "警告: アラートを送信",
+      "stopOption": "停止: アラートを送信し、新しい呼び出しを拒否",
+      "stopHint": "キュー待ちまたは実行中の呼び出しは続行されるため、上限を超えることがあります。価格が不明な呼び出しは拒否されます。",
+      "warnHint": "アラート後も呼び出しは続行されます。"
+    },
+    "validation": {
+      "name": "名前は必須です。",
+      "limit": "上限は 0 より大きくする必要があります。"
+    },
+    "delete": {
+      "title": "AI 予算を削除",
+      "message": "予算「{{name}}」が削除されます。記録済みの使用量は残ります。"
+    },
+    "toast": {
+      "created": "AI 予算を作成しました",
+      "updated": "AI 予算を更新しました",
+      "deleted": "AI 予算を削除しました"
+    },
+    "errors": {
+      "load": "AI 予算を読み込めませんでした",
+      "delete": "予算を削除できませんでした。",
+      "save": "予算を保存できませんでした。"
+    }
+  }
+}

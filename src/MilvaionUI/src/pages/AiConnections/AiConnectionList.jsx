@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useTranslation, Trans } from 'react-i18next'
 import aiConnectionService from '../../services/aiConnectionService'
 import secretService from '../../services/secretService'
 import Icon from '../../components/Icon'
@@ -7,6 +8,7 @@ import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { formatNumber } from '../../i18n/format'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { TableEmpty, TableToolbar, TableSearch, TableFooter } from '../../components/TableParts'
@@ -15,20 +17,21 @@ import '../UserManagement/RoleList.css'
 import '../Secrets/SecretList.css'
 import './AiConnectionList.css'
 import { PageHeader } from '../Settings/SettingsHubParts'
+import { t as translate } from '../../i18n'
 
 const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/
 
 const OPENAI_COMPATIBLE = 3
 
-// Values of AiConnectionProvider on the API.
-const PROVIDERS = [
+// Values of AiConnectionProvider on the API. Labels are read when shown, in the chosen language.
+const getProviders = () => [
   { value: 0, label: 'Anthropic' },
   { value: 1, label: 'OpenAI' },
   { value: 2, label: 'Gemini' },
-  { value: OPENAI_COMPATIBLE, label: 'OpenAI-compatible' }
+  { value: OPENAI_COMPATIBLE, label: translate('ai:connections.providers.openAiCompatible') }
 ]
 
-const providerLabel = (provider) => PROVIDERS.find(p => p.value === Number(provider))?.label || provider
+const providerLabel = (provider) => getProviders().find(p => p.value === Number(provider))?.label || provider
 
 const emptyForm = () => ({
   name: '', description: '', provider: 0, baseUrl: '', defaultModel: '', models: '', secretName: '',
@@ -38,6 +41,7 @@ const emptyForm = () => ({
 const toNumber = (text) => (text === '' || text === null ? null : Number(text))
 
 function AiConnectionList() {
+  const { t } = useTranslation('ai')
   const [connections, setConnections] = useState([])
   const [secretNames, setSecretNames] = useState(null)
   const [canChooseSecretTarget, setCanChooseSecretTarget] = useState(false)
@@ -78,12 +82,12 @@ function AiConnectionList() {
       const response = await aiConnectionService.getAll(debouncedSearchTerm ? { searchTerm: debouncedSearchTerm } : {})
       setConnections(response?.data?.data || response?.data || [])
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load AI connections'))
+      setError(getApiErrorMessage(err, t('connections.errors.load')))
     } finally {
       // Only the first load has nothing to show; later the page stays, so that the search box keeps its focus.
       setLoading(false)
     }
-  }, [debouncedSearchTerm])
+  }, [debouncedSearchTerm, t])
 
   useEffect(() => {
     loadConnections()
@@ -134,14 +138,19 @@ function AiConnectionList() {
       const result = response?.data
 
       if (response?.isSuccess === false) {
-        await showError(response.messages?.[0]?.message || 'The connection could not be tested.')
+        await showError(response.messages?.[0]?.message || t('connections.errors.test'))
       } else if (result?.succeeded) {
-        await showSuccess(`${result.model || connection.defaultModel} answered in ${result.durationMs} ms (${result.inputTokens ?? 0} input, ${result.outputTokens ?? 0} output tokens).`)
+        await showSuccess(t('connections.toast.testSucceeded', {
+          model: result.model || connection.defaultModel,
+          duration: formatNumber(result.durationMs),
+          input: formatNumber(result.inputTokens ?? 0),
+          output: formatNumber(result.outputTokens ?? 0)
+        }))
       } else {
-        await showError(result?.error || 'The provider did not answer.')
+        await showError(result?.error || t('connections.errors.noAnswer'))
       }
     } catch (err) {
-      await showError(getApiErrorMessage(err, 'The connection could not be tested.'))
+      await showError(getApiErrorMessage(err, t('connections.errors.test')))
     } finally {
       setTestingId(null)
     }
@@ -149,33 +158,33 @@ function AiConnectionList() {
 
   const handleDelete = async (connection) => {
     const confirmed = await showConfirm(
-      `"${connection.name}" will be deleted permanently. Jobs that use it fall back to the worker's own configuration of that name, or fail. The secret that holds its key is kept.`,
-      'Delete AI Connection',
-      'Delete',
-      'Cancel'
+      t('connections.delete.message', { name: connection.name }),
+      t('connections.delete.title'),
+      t('common:actions.delete'),
+      t('common:actions.cancel')
     )
     if (!confirmed) return
 
     try {
       const response = await aiConnectionService.delete(connection.id)
       if (response?.isSuccess === false) {
-        await showError(response.messages?.[0]?.message || 'Failed to delete the AI connection.')
+        await showError(response.messages?.[0]?.message || t('connections.errors.delete'))
         return
       }
       await loadConnections()
-      await showSuccess('AI connection deleted')
+      await showSuccess(t('connections.toast.deleted'))
     } catch (err) {
-      await showError(getApiErrorMessage(err, 'Failed to delete the AI connection.'))
+      await showError(getApiErrorMessage(err, t('connections.errors.delete')))
     }
   }
 
   const isCompatible = Number(formData.provider) === OPENAI_COMPATIBLE
 
   const validate = () => {
-    if (!editing && !NAME_PATTERN.test(formData.name.trim())) return "Name may contain letters, digits, '.', '-' and '_' and must start with a letter or digit."
-    if (!formData.defaultModel.trim()) return 'Default model is required.'
-    if (!isCompatible && !formData.secretName.trim()) return 'Choose the secret that holds the API key.'
-    if (isCompatible && !formData.baseUrl.trim()) return 'Base URL is required for an OpenAI-compatible connection.'
+    if (!editing && !NAME_PATTERN.test(formData.name.trim())) return t('connections.validation.name')
+    if (!formData.defaultModel.trim()) return t('connections.validation.defaultModel')
+    if (!isCompatible && !formData.secretName.trim()) return t('connections.validation.secret')
+    if (isCompatible && !formData.baseUrl.trim()) return t('connections.validation.baseUrl')
     return ''
   }
 
@@ -208,15 +217,15 @@ function AiConnectionList() {
         : await aiConnectionService.create({ name: formData.name.trim(), ...payload })
 
       if (response?.isSuccess === false) {
-        setFormError(response.messages?.map(m => m.message).join(' ') || 'Failed to save the AI connection.')
+        setFormError(response.messages?.map(m => m.message).join(' ') || t('connections.errors.save'))
         return
       }
 
       setShowFormModal(false)
       loadConnections()
-      await showSuccess(editing ? 'AI connection updated' : 'AI connection created')
+      await showSuccess(editing ? t('connections.toast.updated') : t('connections.toast.created'))
     } catch (err) {
-      setFormError(getApiErrorMessage(err, 'Failed to save the AI connection.'))
+      setFormError(getApiErrorMessage(err, t('connections.errors.save')))
     } finally {
       setFormLoading(false)
     }
@@ -234,11 +243,11 @@ function AiConnectionList() {
     <div className="page role-list secret-list ai-connection-list">
       <Modal {...modalProps} />
 
-      <PageHeader icon="smart_toy" title="AI Connections" count={connections.length}>
+      <PageHeader icon="smart_toy" title={t('connections.title')} count={connections.length}>
         {canChooseSecretTarget && (
           <button className="create-btn" onClick={openCreate}>
             <Icon name="add" size={18} />
-            <span>Create Connection</span>
+            <span>{t('connections.create')}</span>
           </button>
         )}
       </PageHeader>
@@ -246,8 +255,7 @@ function AiConnectionList() {
       <div className="secret-banner">
         <Icon name="info" size={20} />
         <span>
-          Connect your own AI providers. The API key is kept in a secret of this project; a connection only names that secret.
-          AI jobs use a connection with <code>{'"connection": "name"'}</code> in their job data.
+          <Trans t={t} i18nKey="connections.banner" values={{ example: '"connection": "name"' }} components={{ code: <code /> }} />
         </span>
       </div>
 
@@ -256,39 +264,39 @@ function AiConnectionList() {
           <div className="empty-icon">
             <Icon name="smart_toy" size={64} />
           </div>
-          <h3>No AI Connections Yet</h3>
-          <p>Store the provider&apos;s key on the Secrets page, then create a connection that uses it.</p>
-          {canChooseSecretTarget && <button className="empty-action-btn" onClick={openCreate}>Create Your First Connection</button>}
+          <h3>{t('connections.empty.title')}</h3>
+          <p>{t('connections.empty.text')}</p>
+          {canChooseSecretTarget && <button className="empty-action-btn" onClick={openCreate}>{t('connections.empty.action')}</button>}
         </div>
       ) : (
         <div className="mv-table-card">
           <TableToolbar>
-            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder="Search connections…" />
+            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('connections.search')} />
           </TableToolbar>
 
           <div className="mv-table-scroll">
             <table className="mv-table">
               <thead>
                 <tr>
-                  <th>Connection</th>
-                  <th>Provider</th>
-                  <th>Default model</th>
-                  <th>Secret</th>
-                  <th className="mv-table-actions">Actions</th>
+                  <th>{t('connections.columns.connection')}</th>
+                  <th>{t('connections.columns.provider')}</th>
+                  <th>{t('connections.columns.defaultModel')}</th>
+                  <th>{t('connections.columns.secret')}</th>
+                  <th className="mv-table-actions">{t('common:fields.actions')}</th>
                 </tr>
               </thead>
               <tbody>
-                {connections.length === 0 && <TableEmpty colSpan={5} icon="smart_toy" message={error || 'No connection matches the search.'} />}
+                {connections.length === 0 && <TableEmpty colSpan={5} icon="smart_toy" message={error || t('connections.noMatch')} />}
                 {connections.map(connection => (
                   <tr key={connection.id} className="mv-table-row is-clickable" onClick={() => openEdit(connection)}>
                     <td>
                       <span className="mv-table-primary">{connection.name}</span>
                       {connection.description && <span className="mv-table-muted">{connection.description}</span>}
-                      {!connection.isEnabled && <span className="mv-table-muted ai-connection-disabled">Disabled</span>}
+                      {!connection.isEnabled && <span className="mv-table-muted ai-connection-disabled">{t('common:values.disabled')}</span>}
                     </td>
                     <td>
                       {providerLabel(connection.provider)}
-                      {connection.baseUrl && <span className="mv-table-muted">{connection.baseUrl}{connection.allowPrivateAddress ? " · private address allowed" : ""}</span>}
+                      {connection.baseUrl && <span className="mv-table-muted">{connection.baseUrl}{connection.allowPrivateAddress ? ` · ${t('connections.privateAllowed')}` : ''}</span>}
                     </td>
                     <td>
                       {connection.defaultModel}
@@ -300,13 +308,13 @@ function AiConnectionList() {
                         <ActionButton
                           intent="primary"
                           icon={testingId === connection.id ? 'progress_activity' : 'network_check'}
-                          title="Test (sends one short prompt to the provider)"
+                          title={t('connections.testTitle')}
                           onClick={() => handleTest(connection)}
                           disabled={testingId !== null}
                           spinning={testingId === connection.id}
                         />
-                        <ActionButton intent="edit" icon="edit" title="Edit" onClick={() => openEdit(connection)} />
-                        <ActionButton intent="danger" icon="delete" title="Delete" onClick={() => handleDelete(connection)} />
+                        <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => openEdit(connection)} />
+                        <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => handleDelete(connection)} />
                       </TableActions>
                     </td>
                   </tr>
@@ -315,7 +323,7 @@ function AiConnectionList() {
             </table>
           </div>
 
-          <TableFooter totalCount={connections.length} noun="connections" />
+          <TableFooter totalCount={connections.length} noun={t('connections.noun')} />
         </div>
       )}
 
@@ -323,8 +331,8 @@ function AiConnectionList() {
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowFormModal(false) }}>
           <div className="form-modal ai-connection-form-modal">
             <div className="form-modal-header">
-              <h2>{editing ? 'Edit AI Connection' : 'Create AI Connection'}</h2>
-              <button className="modal-close-btn" onClick={() => setShowFormModal(false)}>
+              <h2>{editing ? t('connections.form.editTitle') : t('connections.form.createTitle')}</h2>
+              <button className="modal-close-btn" onClick={() => setShowFormModal(false)} aria-label={t('common:actions.close')}>
                 <Icon name="close" size={20} />
               </button>
             </div>
@@ -334,64 +342,64 @@ function AiConnectionList() {
 
               <div className="ai-connection-row">
                 <div className="form-group">
-                  <label htmlFor="aiName">Name {!editing && '*'}</label>
+                  <label htmlFor="aiName">{t('common:fields.name')} {!editing && '*'}</label>
                   <input
                     id="aiName"
                     type="text"
                     className="form-input"
                     value={formData.name}
                     onChange={(e) => setField('name', e.target.value)}
-                    placeholder="e.g. claude"
+                    placeholder={t('connections.form.namePlaceholder')}
                     disabled={!!editing}
                     autoComplete="off"
                     spellCheck={false}
                   />
-                  <span className="field-hint">{editing ? 'The name cannot change, since jobs refer to it.' : 'Jobs use it by this name. Names are not case-sensitive.'}</span>
+                  <span className="field-hint">{editing ? t('connections.form.nameHintEdit') : t('connections.form.nameHintNew')}</span>
                 </div>
 
                 {canChooseSecretTarget && (
                   <div className="form-group">
-                    <label htmlFor="aiProvider">Provider *</label>
+                    <label htmlFor="aiProvider">{t('connections.form.provider')} *</label>
                     <Select id="aiProvider" className="form-input" value={formData.provider} onChange={(e) => setField('provider', Number(e.target.value))}>
-                      {PROVIDERS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+                      {getProviders().map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
                     </Select>
                   </div>
                 )}
               </div>
 
               <div className="form-group">
-                <label htmlFor="aiDescription">Description</label>
-                <input id="aiDescription" type="text" className="form-input" value={formData.description} onChange={(e) => setField('description', e.target.value)} placeholder="What is this connection for?" />
+                <label htmlFor="aiDescription">{t('common:fields.description')}</label>
+                <input id="aiDescription" type="text" className="form-input" value={formData.description} onChange={(e) => setField('description', e.target.value)} placeholder={t('connections.form.descriptionPlaceholder')} />
               </div>
 
               {canChooseSecretTarget && (
                 <>
                   <div className="form-group">
-                    <label htmlFor="aiSecret">API key secret {!isCompatible && '*'}</label>
+                    <label htmlFor="aiSecret">{t('connections.form.secret')} {!isCompatible && '*'}</label>
                     {secretOptions ? (
                       <Select id="aiSecret" className="form-input" value={formData.secretName} onChange={(e) => setField('secretName', e.target.value)}>
-                        <option value="">{isCompatible ? 'No key' : 'Choose a secret'}</option>
+                        <option value="">{isCompatible ? t('connections.form.noKey') : t('connections.form.chooseSecret')}</option>
                         {secretOptions.map(name => <option key={name} value={name}>{name}</option>)}
                       </Select>
                     ) : (
-                      <input id="aiSecret" type="text" className="form-input" value={formData.secretName} onChange={(e) => setField('secretName', e.target.value)} placeholder="Name of the secret" autoComplete="off" spellCheck={false} />
+                      <input id="aiSecret" type="text" className="form-input" value={formData.secretName} onChange={(e) => setField('secretName', e.target.value)} placeholder={t('connections.form.secretPlaceholder')} autoComplete="off" spellCheck={false} />
                     )}
-                    <span className="field-hint">The name of a secret of this project, not the key itself. Add the key on the Secrets page first.</span>
+                    <span className="field-hint">{t('connections.form.secretHint')}</span>
                   </div>
 
                   <div className="form-group">
-                    <label htmlFor="aiBaseUrl">Base URL {isCompatible && '*'}</label>
-                    <input id="aiBaseUrl" type="text" className="form-input" value={formData.baseUrl} onChange={(e) => setField('baseUrl', e.target.value)} placeholder={isCompatible ? 'http://ollama:11434/v1' : "Empty uses the provider's own address"} autoComplete="off" spellCheck={false} />
-                    <span className="field-hint">The API key is sent to this address.</span>
+                    <label htmlFor="aiBaseUrl">{t('connections.form.baseUrl')} {isCompatible && '*'}</label>
+                    <input id="aiBaseUrl" type="text" className="form-input" value={formData.baseUrl} onChange={(e) => setField('baseUrl', e.target.value)} placeholder={isCompatible ? 'http://ollama:11434/v1' : t('connections.form.baseUrlPlaceholder')} autoComplete="off" spellCheck={false} />
+                    <span className="field-hint">{t('connections.form.baseUrlHint')}</span>
                   </div>
 
                   {canAllowPrivateAddress && (
                     <div className="form-group">
                       <label className="ai-connection-check">
                         <input type="checkbox" checked={formData.allowPrivateAddress} onChange={(e) => setField('allowPrivateAddress', e.target.checked)} />
-                        <span>Allow a private address</span>
+                        <span>{t('connections.form.allowPrivate')}</span>
                       </label>
-                      <span className="field-hint">For a server in your network, such as Ollama. Link-local addresses stay blocked. A change of the base URL by someone who is not an administrator turns this off.</span>
+                      <span className="field-hint">{t('connections.form.allowPrivateHint')}</span>
                     </div>
                   )}
                 </>
@@ -399,31 +407,31 @@ function AiConnectionList() {
 
               {!canAllowPrivateAddress && formData.allowPrivateAddress && (
                 <div className="form-group">
-                  <span className="field-hint">An administrator allowed this connection a private address. Changing its provider or base URL turns that off.</span>
+                  <span className="field-hint">{t('connections.form.privateAllowedByAdmin')}</span>
                 </div>
               )}
 
               {!canChooseSecretTarget && (
-                <span className="field-hint">Changing the provider, base URL or secret needs the <code>SecretManagement.Update</code> permission.</span>
+                <span className="field-hint"><Trans t={t} i18nKey="connections.form.needsPermission" values={{ permission: 'SecretManagement.Update' }} components={{ code: <code /> }} /></span>
               )}
 
               <div className="form-group">
-                <label htmlFor="aiDefaultModel">Default model *</label>
-                <input id="aiDefaultModel" type="text" className="form-input" value={formData.defaultModel} onChange={(e) => setField('defaultModel', e.target.value)} placeholder="e.g. claude-opus-5-5" autoComplete="off" spellCheck={false} />
+                <label htmlFor="aiDefaultModel">{t('connections.form.defaultModel')} *</label>
+                <input id="aiDefaultModel" type="text" className="form-input" value={formData.defaultModel} onChange={(e) => setField('defaultModel', e.target.value)} placeholder={t('connections.form.defaultModelPlaceholder')} autoComplete="off" spellCheck={false} />
               </div>
 
               <div className="form-group">
-                <label htmlFor="aiModels">Other models</label>
-                <textarea id="aiModels" className="form-input" rows={3} value={formData.models} onChange={(e) => setField('models', e.target.value)} placeholder="One per line" spellCheck={false} />
+                <label htmlFor="aiModels">{t('connections.form.otherModels')}</label>
+                <textarea id="aiModels" className="form-input" rows={3} value={formData.models} onChange={(e) => setField('models', e.target.value)} placeholder={t('connections.form.otherModelsPlaceholder')} spellCheck={false} />
               </div>
 
               <div className="ai-connection-row">
                 <div className="form-group">
-                  <label htmlFor="aiInputPrice">Input price per million tokens</label>
+                  <label htmlFor="aiInputPrice">{t('connections.form.inputPrice')}</label>
                   <input id="aiInputPrice" type="number" min="0" step="any" className="form-input" value={formData.inputPricePerMillion} onChange={(e) => setField('inputPricePerMillion', e.target.value)} />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="aiOutputPrice">Output price per million tokens</label>
+                  <label htmlFor="aiOutputPrice">{t('connections.form.outputPrice')}</label>
                   <input id="aiOutputPrice" type="number" min="0" step="any" className="form-input" value={formData.outputPricePerMillion} onChange={(e) => setField('outputPricePerMillion', e.target.value)} />
                 </div>
               </div>
@@ -431,18 +439,18 @@ function AiConnectionList() {
               <div className="form-group">
                 <label className="ai-connection-check">
                   <input type="checkbox" checked={formData.isEnabled} onChange={(e) => setField('isEnabled', e.target.checked)} />
-                  <span>Enabled</span>
+                  <span>{t('common:values.enabled')}</span>
                 </label>
-                <span className="field-hint">Jobs that use a disabled connection fail before they are sent to a worker.</span>
+                <span className="field-hint">{t('connections.form.enabledHint')}</span>
               </div>
 
               {editing?.auditInfo && <AuditInfoCard auditInfo={editing.auditInfo} inline />}
             </div>
 
             <div className="form-modal-footer">
-              <button className="btn-cancel" onClick={() => setShowFormModal(false)}>Cancel</button>
+              <button className="btn-cancel" onClick={() => setShowFormModal(false)}>{t('common:actions.cancel')}</button>
               <button className="btn-submit" onClick={handleSubmit} disabled={formLoading}>
-                {formLoading ? 'Saving...' : (editing ? 'Update Connection' : 'Create Connection')}
+                {formLoading ? t('common:state.saving') : (editing ? t('connections.update') : t('connections.create'))}
               </button>
             </div>
           </div>

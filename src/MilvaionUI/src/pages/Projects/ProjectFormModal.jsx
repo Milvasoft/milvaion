@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import PropTypes from 'prop-types'
+import { useTranslation, Trans } from 'react-i18next'
 import projectService from '../../services/projectService'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { ProjectBadge } from '../../components/ProjectSwitcher'
@@ -8,6 +9,7 @@ import { PROJECT_COLORS, SLUG_PATTERN, messageOf, slugFromName } from './project
 
 /** Creating a project, or changing the name, description and color of one. */
 function ProjectFormModal({ project, onClose, onSaved }) {
+  const { t } = useTranslation('projects')
   const isNew = !project
   const [form, setForm] = useState({
     name: project?.name ?? '',
@@ -22,8 +24,8 @@ function ProjectFormModal({ project, onClose, onSaved }) {
   const setName = (name) => setForm(prev => ({ ...prev, name, slug: isNew && !slugTouched ? slugFromName(name) : prev.slug }))
 
   const submit = async () => {
-    if (!form.name.trim()) return setError('Name is required.')
-    if (isNew && (!SLUG_PATTERN.test(form.slug) || form.slug.includes('--'))) return setError('The slug must be 2 to 40 lowercase letters, digits and dashes, and start and end with a letter or digit.')
+    if (!form.name.trim()) return setError(t('form.nameRequired'))
+    if (isNew && (!SLUG_PATTERN.test(form.slug) || form.slug.includes('--'))) return setError(t('form.slugInvalid'))
 
     setSaving(true)
     setError('')
@@ -39,7 +41,7 @@ function ProjectFormModal({ project, onClose, onSaved }) {
 
       await onSaved(isNew)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to save the project'))
+      setError(getApiErrorMessage(err, t('errors.save')))
     } finally {
       setSaving(false)
     }
@@ -47,24 +49,24 @@ function ProjectFormModal({ project, onClose, onSaved }) {
 
   return (
     <FormModal
-      title={isNew ? 'New project' : `Edit ${project.name}`}
+      title={isNew ? t('newProject') : t('form.editTitle', { name: project.name })}
       onClose={onClose}
       footer={(
         <>
-          <button className="btn-cancel" onClick={onClose}>Cancel</button>
-          <button className="btn-submit" onClick={submit} disabled={saving}>{saving ? 'Saving…' : isNew ? 'Create project' : 'Save'}</button>
+          <button className="btn-cancel" onClick={onClose}>{t('common:actions.cancel')}</button>
+          <button className="btn-submit" onClick={submit} disabled={saving}>{saving ? t('common:state.saving') : isNew ? t('form.create') : t('common:actions.save')}</button>
         </>
       )}
     >
       <FormError message={error} />
 
       <div className="form-group">
-        <label htmlFor="projectName">Name *</label>
-        <input id="projectName" className="form-input" value={form.name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Retail" autoFocus maxLength={100} />
+        <label htmlFor="projectName">{t('common:fields.name')} *</label>
+        <input id="projectName" className="form-input" value={form.name} onChange={(e) => setName(e.target.value)} placeholder={t('form.namePlaceholder')} autoFocus maxLength={100} />
       </div>
 
       <div className="form-group">
-        <label htmlFor="projectSlug">Slug {isNew && '*'}</label>
+        <label htmlFor="projectSlug">{t('form.slug')} {isNew && '*'}</label>
         <input
           id="projectSlug"
           className="form-input"
@@ -77,19 +79,19 @@ function ProjectFormModal({ project, onClose, onSaved }) {
         />
         <span className="field-hint">
           {isNew
-            ? <>Clients name the project with it, in the <code>X-Milvaion-Project</code> header. It cannot change later.</>
-            : 'The slug never changes: clients and keys refer to it.'}
+            ? <Trans t={t} i18nKey="form.slugHintNew" values={{ header: 'X-Milvaion-Project' }} components={{ code: <code /> }} />
+            : t('form.slugHintEdit')}
         </span>
       </div>
 
       <div className="form-group">
-        <label htmlFor="projectDescription">Description</label>
-        <input id="projectDescription" className="form-input" value={form.description} onChange={(e) => setForm(prev => ({ ...prev, description: e.target.value }))} placeholder="Who works here, and on what" maxLength={500} />
+        <label htmlFor="projectDescription">{t('common:fields.description')}</label>
+        <input id="projectDescription" className="form-input" value={form.description} onChange={(e) => setForm(prev => ({ ...prev, description: e.target.value }))} placeholder={t('form.descriptionPlaceholder')} maxLength={500} />
       </div>
 
       <div className="form-group">
-        <span className="form-label">Color</span>
-        <div className="projects-colors" role="radiogroup" aria-label="Color">
+        <span className="form-label">{t('form.color')}</span>
+        <div className="projects-colors" role="radiogroup" aria-label={t('form.color')}>
           {PROJECT_COLORS.map(color => (
             <button
               key={color}
@@ -104,7 +106,7 @@ function ProjectFormModal({ project, onClose, onSaved }) {
           ))}
           <span className="projects-color-preview">
             <ProjectBadge project={{ name: form.name || '?', color: form.color }} />
-            <span>{form.name || 'Project'}</span>
+            <span>{form.name || t('form.previewName')}</span>
           </span>
         </div>
       </div>

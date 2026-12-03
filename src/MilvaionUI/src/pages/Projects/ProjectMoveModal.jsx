@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
 import PropTypes from 'prop-types'
+import { useTranslation, Trans } from 'react-i18next'
 import Icon from '../../components/Icon'
 import Select from '../../components/Select'
 import api from '../../services/api'
 import projectService, { inProject } from '../../services/projectService'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { formatNumber } from '../../i18n/format'
 import { FormError, FormModal } from './projectUi'
 import { listOf, messageOf } from './projectFormat'
 
-const KIND_LABELS = ['Job', 'Workflow', 'Secret', 'AI connection', 'Connector connection', 'Connector', 'Calendar', 'Notification channel']
-const STATUS_LABELS = ['in the target', 'copied', 'missing', 'instance-wide']
+// Values of the API enums, as keys of their labels.
+const KINDS = ['job', 'workflow', 'secret', 'aiConnection', 'connectorConnection', 'connector', 'calendar', 'notificationChannel']
+const STATUSES = ['inTarget', 'copied', 'missing', 'instanceWide']
+// Class names of the statuses, kept apart from the labels so the styling does not depend on the language.
+const STATUS_CLASSES = ['inthetarget', 'copied', 'missing', 'instancewide']
 
 const listBody = { pageNumber: 1, rowCount: 1000, sorting: { sortBy: 'Id', type: 1 } }
 
@@ -18,6 +23,7 @@ const listBody = { pageNumber: 1, rowCount: 1000, sorting: { sortBy: 'Id', type:
  * moved resources need in the target, and what stops the move. Nothing changes until it is confirmed.
  */
 function ProjectMoveModal({ projects, onClose, onMoved }) {
+  const { t } = useTranslation('projects')
   const active = projects.filter(p => !p.archivedAt)
   const [sourceId, setSourceId] = useState(String(active[0]?.id ?? ''))
   const [targetId, setTargetId] = useState(String(active.find(p => p.id !== active[0]?.id)?.id ?? ''))
@@ -48,7 +54,7 @@ function ProjectMoveModal({ projects, onClose, onMoved }) {
     ]).then(([jobResponse, workflowResponse]) => {
       setJobs(listOf(jobResponse))
       setWorkflows(listOf(workflowResponse))
-    }).catch(err => setError(getApiErrorMessage(err, 'Failed to load the jobs of the source project')))
+    }).catch(err => setError(getApiErrorMessage(err, t('errors.loadJobs'))))
   }, [source?.slug]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => setPlan(null), [targetId, chosenJobs, chosenWorkflows, copy])
@@ -87,7 +93,7 @@ function ProjectMoveModal({ projects, onClose, onMoved }) {
       // A refused move answers with its plan, which lists the reasons.
       const data = err?.response?.data
       if (data?.data) setPlan(data.data)
-      setError(data?.data ? '' : getApiErrorMessage(err, 'The move was refused'))
+      setError(data?.data ? '' : getApiErrorMessage(err, t('errors.moveRefused')))
       return null
     } finally {
       setBusy(false)
@@ -104,10 +110,20 @@ function ProjectMoveModal({ projects, onClose, onMoved }) {
 
   if (done) {
     return (
-      <FormModal title="Moved" onClose={onMoved} footer={<button className="btn-submit" onClick={onMoved}>Done</button>}>
+      <FormModal title={t('move.movedTitle')} onClose={onMoved} footer={<button className="btn-submit" onClick={onMoved}>{t('common:actions.done')}</button>}>
         <p>
-          {done.jobs.length} job(s) and {done.workflows.length} workflow(s) are now in <strong>{target?.name}</strong>, with
-          {' '}{done.occurrences.toLocaleString()} execution(s) and {done.workflowRuns.toLocaleString()} run(s).
+          <Trans
+            t={t}
+            i18nKey="move.done"
+            values={{
+              jobs: formatNumber(done.jobs.length),
+              workflows: formatNumber(done.workflows.length),
+              executions: formatNumber(done.occurrences),
+              runs: formatNumber(done.workflowRuns),
+              target: target?.name
+            }}
+            components={{ b: <strong /> }}
+          />
         </p>
         {done.warnings.length > 0 && <ul className="projects-warnings">{done.warnings.map(w => <li key={w}>{w}</li>)}</ul>}
       </FormModal>
@@ -116,14 +132,14 @@ function ProjectMoveModal({ projects, onClose, onMoved }) {
 
   return (
     <FormModal
-      title="Move jobs and workflows"
+      title={t('move.title')}
       onClose={onClose}
       wide
       footer={(
         <>
-          <button className="btn-cancel" onClick={onClose}>Cancel</button>
-          <button className="btn-cancel" onClick={() => call(projectService.planMove)} disabled={busy || nothingChosen || !target}>Check</button>
-          <button className="btn-submit" onClick={move} disabled={busy || !plan?.canMove}>{busy ? 'Working…' : 'Move'}</button>
+          <button className="btn-cancel" onClick={onClose}>{t('common:actions.cancel')}</button>
+          <button className="btn-cancel" onClick={() => call(projectService.planMove)} disabled={busy || nothingChosen || !target}>{t('move.check')}</button>
+          <button className="btn-submit" onClick={move} disabled={busy || !plan?.canMove}>{busy ? t('move.working') : t('move.move')}</button>
         </>
       )}
     >
@@ -131,26 +147,26 @@ function ProjectMoveModal({ projects, onClose, onMoved }) {
 
       <div className="projects-move-route">
         <div className="form-group">
-          <label htmlFor="moveSource">From</label>
+          <label htmlFor="moveSource">{t('move.from')}</label>
           <Select id="moveSource" className="form-input" value={sourceId} onChange={(e) => setSourceId(e.target.value)}>
             {active.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
         </div>
         <Icon name="arrow_forward" size={20} />
         <div className="form-group">
-          <label htmlFor="moveTarget">To</label>
+          <label htmlFor="moveTarget">{t('move.to')}</label>
           <Select id="moveTarget" className="form-input" value={targetId} onChange={(e) => setTargetId(e.target.value)}>
             {active.filter(p => String(p.id) !== sourceId).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
         </div>
       </div>
 
-      <input className="form-input" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter jobs and workflows" aria-label="Filter jobs and workflows" />
+      <input className="form-input" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('move.filter')} aria-label={t('move.filter')} />
 
       <div className="projects-move-lists">
         <fieldset>
-          <legend>Workflows <span>({chosenWorkflows.size})</span></legend>
-          {shownWorkflows.length === 0 && <p className="field-hint">None</p>}
+          <legend>{t('move.workflows')} <span>({chosenWorkflows.size})</span></legend>
+          {shownWorkflows.length === 0 && <p className="field-hint">{t('common:state.none')}</p>}
           {shownWorkflows.map(w => (
             <label key={w.id} className="projects-check">
               <input type="checkbox" checked={chosenWorkflows.has(w.id)} onChange={() => toggle(setChosenWorkflows)(w.id)} />
@@ -159,8 +175,8 @@ function ProjectMoveModal({ projects, onClose, onMoved }) {
           ))}
         </fieldset>
         <fieldset>
-          <legend>Jobs <span>({chosenJobs.size})</span></legend>
-          {shownJobs.length === 0 && <p className="field-hint">None</p>}
+          <legend>{t('move.jobs')} <span>({chosenJobs.size})</span></legend>
+          {shownJobs.length === 0 && <p className="field-hint">{t('common:state.none')}</p>}
           {shownJobs.map(j => (
             <label key={j.id} className="projects-check">
               <input type="checkbox" checked={chosenJobs.has(j.id)} onChange={() => toggle(setChosenJobs)(j.id)} />
@@ -172,28 +188,47 @@ function ProjectMoveModal({ projects, onClose, onMoved }) {
 
       <label className="projects-check">
         <input type="checkbox" checked={copy} onChange={(e) => setCopy(e.target.checked)} />
-        <span>Copy the secrets, AI connections, connector connections and calendars the target lacks. The source keeps its own.</span>
+        <span>{t('move.copyMissing')}</span>
       </label>
 
       {plan && (
         <div className="projects-plan">
-          <h3>{plan.canMove ? 'Ready to move' : 'Cannot move yet'}</h3>
+          <h3>{plan.canMove ? t('move.ready') : t('move.notReady')}</h3>
           <p>
-            {plan.jobs.length} job(s), {plan.workflows.length} workflow(s), {plan.occurrences.toLocaleString()} execution(s) and
-            {' '}{plan.workflowRuns.toLocaleString()} run(s) move to <strong>{target?.name}</strong>.
+            <Trans
+              t={t}
+              i18nKey="move.plan"
+              values={{
+                jobs: formatNumber(plan.jobs.length),
+                workflows: formatNumber(plan.workflows.length),
+                executions: formatNumber(plan.occurrences),
+                runs: formatNumber(plan.workflowRuns),
+                target: target?.name
+              }}
+              components={{ b: <strong /> }}
+            />
           </p>
 
           {[...plan.workflows, ...plan.jobs].some(i => i.reason) && (
             <ul className="projects-plan-list">
-              {[...plan.workflows, ...plan.jobs].filter(i => i.reason).map(i => <li key={i.id}><strong>{i.name}</strong> also moves: {i.reason}</li>)}
+              {[...plan.workflows, ...plan.jobs].filter(i => i.reason).map(i => <li key={i.id}><Trans t={t} i18nKey="move.alsoMoves" values={{ name: i.name, reason: i.reason }} components={{ b: <strong /> }} /></li>)}
             </ul>
           )}
 
           {plan.dependencies.length > 0 && (
             <ul className="projects-plan-list">
               {plan.dependencies.map(d => (
-                <li key={`${d.kind}-${d.name}`} className={`is-${STATUS_LABELS[d.status]?.replace(/[^a-z]/g, '')}`}>
-                  {KIND_LABELS[d.kind]} <code>{d.name}</code>: {STATUS_LABELS[d.status]}
+                <li key={`${d.kind}-${d.name}`} className={`is-${STATUS_CLASSES[d.status]}`}>
+                  <Trans
+                    t={t}
+                    i18nKey="move.dependency"
+                    values={{
+                      kind: KINDS[d.kind] ? t(`move.kinds.${KINDS[d.kind]}`) : d.kind,
+                      name: d.name,
+                      status: STATUSES[d.status] ? t(`move.statuses.${STATUSES[d.status]}`) : d.status
+                    }}
+                    components={{ code: <code /> }}
+                  />
                 </li>
               ))}
             </ul>

@@ -1,0 +1,71 @@
+{
+  "title": "通知チャネル",
+  "add": "チャネルを追加",
+  "update": "チャネルを更新",
+  "noEncryptionKey": "サーバーに暗号化キーがありません",
+  "encryptionWarning": "このサーバーには暗号化キーがないため、チャネルを保存できません。API で <code>{{variable}}</code> に 32 バイトのランダム値の base64（例: <code>{{command}}</code>）を設定し、API を再起動してください。",
+  "banner": "チャネルは送信先であり、単独では何も送信しません。どのアラートをどのチャネル（ここにあるものと設定ファイルにあるもの）に送るかは <navlink>アラートルール</navlink> で選択します。ダッシュボード通知は常にオンです。",
+  "types": {
+    "email": "メール（SMTP）",
+    "notifike": "Notifike（メール）"
+  },
+  "columns": {
+    "channel": "チャネル"
+  },
+  "empty": "通知チャネルはまだありません。",
+  "settingsUnreadable": "設定を読み取れません",
+  "sendTest": "テストメッセージを送信",
+  "noun": "件のチャネル",
+  "projectFallback": "プロジェクト {{id}}",
+  "form": {
+    "editTitle": "チャネルを編集",
+    "namePlaceholder": "例: 運用チーム",
+    "nameHint": "アラートルールは名前でチャネルを参照するため、名前を変更するとルールに影響します。",
+    "project": "プロジェクト",
+    "allProjects": "すべてのプロジェクト",
+    "projectHint": "1 つのプロジェクトのチャネルは、そのプロジェクトの有効なアラートをすべて受け取り、それ以外は受け取りません。アラートルールからは選択できません。作成後は変更できません。",
+    "keepCurrent": "現在の値を維持する場合は空欄のままにしてください",
+    "secretHint": "暗号化して保存されます。保存後は表示できません。",
+    "smtpHost": "SMTP ホスト",
+    "port": "ポート",
+    "user": "ユーザー",
+    "userHint": "空欄の場合は送信元アドレスを使用します。",
+    "passwordHint": "暗号化して保存されます。ホスト、ポート、SSL の設定を変更したときは再入力してください。",
+    "from": "送信元アドレス",
+    "displayName": "送信者名",
+    "useSsl": "SSL/TLS を使用",
+    "recipients": "宛先",
+    "recipientsHint": "カンマ区切り。",
+    "botToken": "ボットトークン",
+    "chatId": "チャット ID",
+    "chatIdPlaceholder": "-1001234567890 または @channel",
+    "chatIdHint": "先にボットをチャットに追加してください。",
+    "address": "アドレス",
+    "apiKey": "API キー",
+    "apiKeyHint": "暗号化して保存されます。アドレスを変更したときは再入力してください。",
+    "signingSecret": "署名シークレット",
+    "signingSecretHint": "任意。設定すると、リクエストに HMAC-SHA256 署名が付きます。",
+    "webhookAddress": "Webhook アドレス",
+    "webhookHint": "キーを含むため暗号化して保存され、保存後は表示できません。"
+  },
+  "test": {
+    "title": "テストメッセージを送信",
+    "message": "「{{name}}」にテストメッセージを送信します。",
+    "send": "送信"
+  },
+  "delete": {
+    "title": "チャネルを削除",
+    "message": "「{{name}}」は完全に削除されます。これを使うアラートルールは、このチャネルをスキップします。"
+  },
+  "toast": {
+    "created": "チャネルを作成しました",
+    "updated": "チャネルを更新しました",
+    "deleted": "チャネルを削除しました"
+  },
+  "errors": {
+    "load": "通知チャネルを読み込めませんでした",
+    "test": "テストに失敗しました。",
+    "delete": "チャネルを削除できませんでした。",
+    "save": "チャネルを保存できませんでした。"
+  }
+}

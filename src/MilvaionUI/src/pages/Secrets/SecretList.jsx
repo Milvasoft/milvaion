@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useTranslation, Trans } from 'react-i18next'
 import secretService from '../../services/secretService'
 import Icon from '../../components/Icon'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { formatDateTimeIntl } from '../../i18n/format'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { TableToolbar, TableSearch, TableFooter } from '../../components/TableParts'
@@ -37,6 +39,7 @@ const copyText = async (text) => {
 }
 
 function SecretList() {
+  const { t } = useTranslation('secrets')
   const [secrets, setSecrets] = useState([])
   const [settings, setSettings] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -73,11 +76,11 @@ function SecretList() {
       const response = await secretService.getAll(debouncedSearchTerm ? { searchTerm: debouncedSearchTerm } : {})
       setSecrets(response?.data?.data || response?.data || [])
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load secrets'))
+      setError(getApiErrorMessage(err, t('errors.load')))
     } finally {
       if (showLoading) setLoading(false)
     }
-  }, [debouncedSearchTerm])
+  }, [debouncedSearchTerm, t])
 
   useEffect(() => {
     loadSecrets(true)
@@ -121,34 +124,34 @@ function SecretList() {
 
   const handleDelete = async (secret) => {
     const confirmed = await showConfirm(
-      `"${secret.name}" will be deleted permanently. Jobs that still use ${referenceFor(secret.name)} will fail when they run.`,
-      'Delete Secret',
-      'Delete',
-      'Cancel'
+      t('delete.message', { name: secret.name, reference: referenceFor(secret.name) }),
+      t('delete.title'),
+      t('common:actions.delete'),
+      t('common:actions.cancel')
     )
     if (!confirmed) return
 
     try {
       const response = await secretService.delete(secret.id)
       if (response?.isSuccess === false) {
-        await showError(response.messages?.[0]?.message || 'Failed to delete the secret.')
+        await showError(response.messages?.[0]?.message || t('errors.delete'))
         return
       }
       await loadSecrets(true)
-      await showSuccess('Secret deleted')
+      await showSuccess(t('toast.deleted'))
     } catch (err) {
-      await showError(getApiErrorMessage(err, 'Failed to delete the secret.'))
+      await showError(getApiErrorMessage(err, t('errors.delete')))
     }
   }
 
   const handleSubmit = async () => {
     if (!editing) {
       if (!NAME_PATTERN.test(formData.name.trim())) {
-        setFormError("Name may contain letters, digits, '.', '-' and '_' and must start with a letter or digit.")
+        setFormError(t('validation.name'))
         return
       }
       if (!formData.value) {
-        setFormError('Value is required.')
+        setFormError(t('validation.value'))
         return
       }
     }
@@ -162,15 +165,15 @@ function SecretList() {
         : await secretService.create({ name: formData.name.trim(), description: formData.description, value: formData.value })
 
       if (response?.isSuccess === false) {
-        setFormError(response.messages?.map(m => m.message).join(' ') || 'Failed to save the secret.')
+        setFormError(response.messages?.map(m => m.message).join(' ') || t('errors.save'))
         return
       }
 
       closeForm()
       loadSecrets(true)
-      await showSuccess(editing ? 'Secret updated' : 'Secret created')
+      await showSuccess(editing ? t('toast.updated') : t('toast.created'))
     } catch (err) {
-      setFormError(getApiErrorMessage(err, 'Failed to save the secret.'))
+      setFormError(getApiErrorMessage(err, t('errors.save')))
     } finally {
       setFormLoading(false)
     }
@@ -183,10 +186,10 @@ function SecretList() {
     <div className="page role-list secret-list">
       <Modal {...modalProps} />
 
-      <PageHeader icon="key" title="Secrets" count={secrets.length}>
-        <button className="create-btn" onClick={openCreate} disabled={!encryptionReady} title={encryptionReady ? undefined : 'The server has no encryption key'}>
+      <PageHeader icon="key" title={t('title')} count={secrets.length}>
+        <button className="create-btn" onClick={openCreate} disabled={!encryptionReady} title={encryptionReady ? undefined : t('noEncryptionKey')}>
           <Icon name="add" size={18} />
-          <span>Create Secret</span>
+          <span>{t('create')}</span>
         </button>
       </PageHeader>
 
@@ -194,8 +197,12 @@ function SecretList() {
         <div className="secret-banner is-warning">
           <Icon name="warning" size={20} />
           <span>
-            Secrets are not enabled on this server: it has no encryption key. Set <code>MilvaionConfig__Secrets__Database__EncryptionKey</code> to
-            base64 of 32 random bytes (for example <code>openssl rand -base64 32</code>) on the API and restart it.
+            <Trans
+              t={t}
+              i18nKey="encryptionWarning"
+              values={{ variable: 'MilvaionConfig__Secrets__Database__EncryptionKey', command: 'openssl rand -base64 32' }}
+              components={{ code: <code /> }}
+            />
           </span>
         </div>
       )}
@@ -203,8 +210,7 @@ function SecretList() {
       <div className="secret-banner">
         <Icon name="info" size={20} />
         <span>
-          Write <code>{'{{secret:name}}'}</code> inside a string in a job&apos;s data, for example an API key field. The value is stored encrypted,
-          is never shown again, and is put into the job only when it is sent to a worker. Secrets belong to the current project.
+          <Trans t={t} i18nKey="banner" values={{ example: '{{secret:name}}' }} components={{ code: <code /> }} />
         </span>
       </div>
 
@@ -213,26 +219,24 @@ function SecretList() {
           <div className="empty-icon">
             <Icon name="key" size={64} />
           </div>
-          <h3>No Secrets Yet</h3>
-          <p>
-            Keep API keys, passwords and tokens here instead of writing them into job data. Jobs reference them by name.
-          </p>
-          {encryptionReady && <button className="empty-action-btn" onClick={openCreate}>Create Your First Secret</button>}
+          <h3>{t('empty.title')}</h3>
+          <p>{t('empty.text')}</p>
+          {encryptionReady && <button className="empty-action-btn" onClick={openCreate}>{t('empty.action')}</button>}
         </div>
       ) : (
         <div className="mv-table-card">
           <TableToolbar>
-            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder="Search secrets…" />
+            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('search')} />
           </TableToolbar>
 
           <div className="mv-table-scroll">
             <table className="mv-table">
               <thead>
                 <tr>
-                  <th>Secret</th>
-                  <th>Reference</th>
-                  <th>Last changed</th>
-                  <th className="mv-table-actions">Actions</th>
+                  <th>{t('columns.secret')}</th>
+                  <th>{t('columns.reference')}</th>
+                  <th>{t('columns.lastChanged')}</th>
+                  <th className="mv-table-actions">{t('common:fields.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -248,19 +252,19 @@ function SecretList() {
                         {secret.description && <span className="mv-table-muted">{secret.description}</span>}
                       </td>
                       <td>
-                        <button type="button" className="secret-reference" onClick={(e) => handleCopy(e, reference)} title="Copy reference">
-                          {copied === reference ? 'Copied' : reference}
+                        <button type="button" className="secret-reference" onClick={(e) => handleCopy(e, reference)} title={t('copyReference')}>
+                          {copied === reference ? t('common:actions.copied') : reference}
                           <Icon name={copied === reference ? 'check' : 'content_copy'} size={14} />
                         </button>
                       </td>
                       <td>
-                        {changed ? new Date(changed).toLocaleString() : '—'}
+                        {formatDateTimeIntl(changed)}
                         {changedBy && <span className="mv-table-muted">{changedBy}</span>}
                       </td>
                       <td className="mv-table-actions">
                         <TableActions>
-                          <ActionButton intent="edit" icon="edit" title="Edit" onClick={() => openEdit(secret)} />
-                          <ActionButton intent="danger" icon="delete" title="Delete" onClick={() => handleDelete(secret)} />
+                          <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => openEdit(secret)} />
+                          <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => handleDelete(secret)} />
                         </TableActions>
                       </td>
                     </tr>
@@ -270,7 +274,7 @@ function SecretList() {
             </table>
           </div>
 
-          <TableFooter totalCount={secrets.length} noun="secrets" />
+          <TableFooter totalCount={secrets.length} noun={t('noun')} />
         </div>
       )}
 
@@ -278,8 +282,8 @@ function SecretList() {
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeForm() }}>
           <div className="form-modal secret-form-modal">
             <div className="form-modal-header">
-              <h2>{editing ? 'Edit Secret' : 'Create Secret'}</h2>
-              <button className="modal-close-btn" onClick={closeForm}>
+              <h2>{editing ? t('form.editTitle') : t('form.createTitle')}</h2>
+              <button className="modal-close-btn" onClick={closeForm} aria-label={t('common:actions.close')}>
                 <Icon name="close" size={20} />
               </button>
             </div>
@@ -288,39 +292,39 @@ function SecretList() {
               {formError && <div className="form-error"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="form-group">
-                <label htmlFor="secretName">Name {!editing && '*'}</label>
+                <label htmlFor="secretName">{t('common:fields.name')} {!editing && '*'}</label>
                 <input
                   id="secretName"
                   type="text"
                   className="form-input"
                   value={formData.name}
                   onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder="e.g. claude-api-key"
+                  placeholder={t('form.namePlaceholder')}
                   disabled={!!editing}
                   autoComplete="off"
                   spellCheck={false}
                 />
                 <span className="field-hint">
                   {editing
-                    ? 'The name cannot change, since jobs refer to it. Create a new secret to use another name.'
-                    : <>Jobs use it as <code>{referenceFor(formData.name.trim().toLowerCase() || 'name')}</code>. Names are not case-sensitive.</>}
+                    ? t('form.nameHintEdit')
+                    : <Trans t={t} i18nKey="form.nameHintNew" values={{ reference: referenceFor(formData.name.trim().toLowerCase() || t('form.nameExample')) }} components={{ code: <code /> }} />}
                 </span>
               </div>
 
               <div className="form-group">
-                <label htmlFor="secretDescription">Description</label>
+                <label htmlFor="secretDescription">{t('common:fields.description')}</label>
                 <input
                   id="secretDescription"
                   type="text"
                   className="form-input"
                   value={formData.description}
                   onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder="What is this secret for?"
+                  placeholder={t('form.descriptionPlaceholder')}
                 />
               </div>
 
               <div className="form-group">
-                <label htmlFor="secretValue">{editing ? 'New value' : 'Value *'}</label>
+                <label htmlFor="secretValue">{editing ? t('form.newValue') : `${t('common:fields.value')} *`}</label>
                 <div className="secret-value-row">
                   <input
                     id="secretValue"
@@ -328,27 +332,25 @@ function SecretList() {
                     className="form-input"
                     value={formData.value}
                     onChange={(e) => setFormData(prev => ({ ...prev, value: e.target.value }))}
-                    placeholder={editing ? 'Leave empty to keep the current value' : 'Paste the secret value'}
+                    placeholder={editing ? t('form.keepCurrent') : t('form.valuePlaceholder')}
                     autoComplete="new-password"
                     spellCheck={false}
                     disabled={!encryptionReady && !!editing}
                   />
-                  <button type="button" className="secret-reveal-btn" onClick={() => setShowValue(v => !v)} title={showValue ? 'Hide' : 'Show'} aria-label={showValue ? 'Hide value' : 'Show value'}>
+                  <button type="button" className="secret-reveal-btn" onClick={() => setShowValue(v => !v)} title={showValue ? t('form.hide') : t('form.show')} aria-label={showValue ? t('form.hideValue') : t('form.showValue')}>
                     <Icon name={showValue ? 'visibility_off' : 'visibility'} size={18} />
                   </button>
                 </div>
-                <span className="field-hint">
-                  Stored encrypted. It cannot be viewed after saving; to change it, type a new value.
-                </span>
+                <span className="field-hint">{t('form.valueHint')}</span>
               </div>
 
               {editing?.auditInfo && <AuditInfoCard auditInfo={editing.auditInfo} inline />}
             </div>
 
             <div className="form-modal-footer">
-              <button className="btn-cancel" onClick={closeForm}>Cancel</button>
+              <button className="btn-cancel" onClick={closeForm}>{t('common:actions.cancel')}</button>
               <button className="btn-submit" onClick={handleSubmit} disabled={formLoading}>
-                {formLoading ? 'Saving...' : (editing ? 'Update Secret' : 'Create Secret')}
+                {formLoading ? t('common:state.saving') : (editing ? t('update') : t('create'))}
               </button>
             </div>
           </div>

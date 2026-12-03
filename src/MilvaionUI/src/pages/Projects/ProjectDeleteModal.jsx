@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'react'
 import PropTypes from 'prop-types'
+import { useTranslation, Trans } from 'react-i18next'
 import Icon from '../../components/Icon'
 import projectService from '../../services/projectService'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { formatNumber } from '../../i18n/format'
 import { FormError, FormModal } from './projectUi'
 import { messageOf } from './projectFormat'
 
 const HISTORY_CAP = 100000
 
-const count = (value) => (value >= HISTORY_CAP ? `${HISTORY_CAP.toLocaleString()}+` : (value ?? 0).toLocaleString())
+const count = (value) => (value >= HISTORY_CAP ? `${formatNumber(HISTORY_CAP)}+` : formatNumber(value ?? 0))
 
 /**
  * Deleting a project. An empty one goes at once. One that holds data must be archived first,
  * and its slug typed: everything in it is deleted with it, which cannot be undone.
  */
 function ProjectDeleteModal({ project, onClose, onDeleted }) {
+  const { t } = useTranslation('projects')
   const [detail, setDetail] = useState(null)
   const [typed, setTyped] = useState('')
   const [deleting, setDeleting] = useState(false)
@@ -23,8 +26,8 @@ function ProjectDeleteModal({ project, onClose, onDeleted }) {
   useEffect(() => {
     projectService.get(project.id)
       .then(response => setDetail(response?.data ?? null))
-      .catch(err => setError(getApiErrorMessage(err, 'Failed to load the project')))
-  }, [project.id])
+      .catch(err => setError(getApiErrorMessage(err, t('errors.loadOne'))))
+  }, [project.id, t])
 
   const usage = detail?.usage
   const empty = usage?.isEmpty === true
@@ -45,7 +48,7 @@ function ProjectDeleteModal({ project, onClose, onDeleted }) {
 
       await onDeleted()
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to delete the project'))
+      setError(getApiErrorMessage(err, t('errors.delete')))
     } finally {
       setDeleting(false)
     }
@@ -53,43 +56,47 @@ function ProjectDeleteModal({ project, onClose, onDeleted }) {
 
   return (
     <FormModal
-      title={`Delete ${project.name}`}
+      title={t('delete.title', { name: project.name })}
       onClose={onClose}
       footer={(
         <>
-          <button className="btn-cancel" onClick={onClose}>Cancel</button>
+          <button className="btn-cancel" onClick={onClose}>{t('common:actions.cancel')}</button>
           <button className="btn-submit is-danger" onClick={remove} disabled={!canConfirm || deleting}>
-            {deleting ? 'Deleting…' : empty ? 'Delete project' : 'Delete project and its data'}
+            {deleting ? t('common:state.deleting') : empty ? t('delete.deleteProject') : t('delete.deleteWithData')}
           </button>
         </>
       )}
     >
       <FormError message={error} />
 
-      {!usage ? <p className="field-hint">Counting what the project holds…</p> : empty ? (
-        <p>This project holds nothing. Deleting it removes it and its memberships.</p>
+      {!usage ? <p className="field-hint">{t('delete.counting')}</p> : empty ? (
+        <p>{t('delete.emptyText')}</p>
       ) : (
         <>
           <div className="projects-danger">
             <Icon name="warning" size={20} />
-            <span>Everything in this project is deleted with it. This cannot be undone. To keep jobs or workflows, move them to another project first.</span>
+            <span>{t('delete.danger')}</span>
           </div>
 
           <ul className="projects-usage">
-            <li><strong>{count(usage.jobs)}</strong> jobs</li>
-            <li><strong>{count(usage.workflows)}</strong> workflows</li>
-            <li><strong>{count(usage.occurrences)}</strong> executions</li>
-            <li><strong>{count(usage.workflowRuns)}</strong> workflow runs</li>
-            <li><strong>{count(usage.secrets)}</strong> secrets</li>
-            <li><strong>{count(usage.apiKeys)}</strong> API keys</li>
-            <li><strong>{count(usage.other)}</strong> connections, calendars, budgets, reports and channels</li>
+            {[
+              ['jobs', usage.jobs],
+              ['workflows', usage.workflows],
+              ['executions', usage.occurrences],
+              ['workflowRuns', usage.workflowRuns],
+              ['secrets', usage.secrets],
+              ['apiKeys', usage.apiKeys],
+              ['other', usage.other],
+            ].map(([key, value]) => (
+              <li key={key}><Trans t={t} i18nKey={`delete.usage.${key}`} values={{ value: count(value) }} components={{ b: <strong /> }} /></li>
+            ))}
           </ul>
 
           {!archived ? (
-            <p className="field-hint">Archive the project first. An archived project is read-only and its schedules are paused, so you can check nothing still depends on it before deleting.</p>
+            <p className="field-hint">{t('delete.archiveFirst')}</p>
           ) : (
             <div className="form-group">
-              <label htmlFor="confirmSlug">Type <code>{project.slug}</code> to confirm</label>
+              <label htmlFor="confirmSlug"><Trans t={t} i18nKey="delete.typeToConfirm" values={{ slug: project.slug }} components={{ code: <code /> }} /></label>
               <input id="confirmSlug" className="form-input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} />
             </div>
           )}

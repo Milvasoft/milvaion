@@ -1,14 +1,17 @@
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
 
 /** The dialog frame the projects page uses, in the look of the other settings forms. */
 export function FormModal({ title, onClose, footer, wide = false, children }) {
+  const { t } = useTranslation()
+
   return (
     <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className={`form-modal projects-modal${wide ? ' is-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="form-modal-header">
           <h2>{title}</h2>
-          <button className="modal-close-btn" onClick={onClose} aria-label="Close">
+          <button className="modal-close-btn" onClick={onClose} aria-label={t('common:actions.close')}>
             <Icon name="close" size={20} />
           </button>
         </div>
