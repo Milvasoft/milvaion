@@ -344,6 +344,65 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         (await db.JobOccurrences.AnyAsync(o => o.Id == _beta.OccurrenceId)).Should().BeFalse("bob's own occurrence is deleted");
     }
 
+    [Fact]
+    public async Task MemberOfBeta_CannotActOnTheNewDataOfTheDefaultProject()
+    {
+        var db = GetDbContext();
+
+        // A member of beta who may manage connectors and manage and trigger workflows there, so a refusal below is about
+        // the project, not the permission.
+        foreach (var (id, permission) in new[] { (900, PermissionCatalog.WorkflowManagement.Update), (901, PermissionCatalog.WorkflowManagement.Trigger) })
+            db.Permissions.Add(new Permission { Id = id, Name = permission.Split('.')[1], NormalizedName = permission.Split('.')[1].MilvaNormalize(), Description = permission, PermissionGroup = permission.Split('.')[0], PermissionGroupDescription = permission });
+
+        await db.SaveChangesAsync();
+        await SeedConnectionManagerInBetaAsync("erin", nameof(PermissionCatalog.ConnectorManagement), 900, 901);
+
+        var bob = await LoginInProjectAsync("erin", _betaSlug);
+
+        Task<WorkflowTrigger> Trigger(int projectId) => GetDbContext().WorkflowTriggers.AsNoTracking().SingleAsync(t => t.ProjectId == projectId);
+        Task<ConnectorConnection> Connection(int projectId) => GetDbContext().ConnectorConnections.AsNoTracking().SingleAsync(c => c.ProjectId == projectId);
+
+        var (alphaTrigger, betaTrigger) = (await Trigger(_alpha.ProjectId), await Trigger(_beta.ProjectId));
+        var alphaConnection = await Connection(_alpha.ProjectId);
+        var alphaApproval = await db.WorkflowStepRuns.AsNoTracking().SingleAsync(s => s.ProjectId == _alpha.ProjectId && s.NodeType == WorkflowNodeType.Approval);
+
+        // A step of each project waits for the same event.
+        foreach (var data in new[] { _alpha, _beta })
+            db.WorkflowStepRuns.Add(new WorkflowStepRun { Id = Guid.CreateVersion7(), ProjectId = data.ProjectId, RunId = data.RunId, StepId = Guid.CreateVersion7(), StepKey = "wait", NodeType = WorkflowNodeType.WaitForEvent, Status = WorkflowStepStatus.Running, EventName = "order.paid", UpdatedAt = DateTime.UtcNow });
+
+        await db.SaveChangesAsync();
+
+        object TriggerUpdate(Guid id) => new { TriggerId = id, IsEnabled = new { Value = false, IsUpdated = true } };
+
+        // Controls: the same requests work in bob's own project, so a refusal below is about the project.
+        (await IsSuccessAsync(await bob.PutAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers", TriggerUpdate(betaTrigger.Id)))).Should().BeTrue();
+        (await bob.PostAsJsonAsync($"{_baseUrl}/workflows/events", new { EventName = "order.paid" })).Content.ReadAsStringAsync().Result.Should().Contain("\"data\":1");
+
+        var refused = new[]
+        {
+            await bob.PutAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers", TriggerUpdate(alphaTrigger.Id)),
+            await bob.PostAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers/rotate", new { TriggerId = alphaTrigger.Id }),
+            await bob.DeleteAsync($"{_baseUrl}/workflows/workflow/triggers?TriggerId={alphaTrigger.Id}"),
+            await bob.PostAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers", new { WorkflowId = _alpha.WorkflowId, Name = "intruder" }),
+            await bob.PostAsJsonAsync($"{_baseUrl}/workflows/approvals/respond", new { ApprovalId = alphaApproval.Id, Approved = true }),
+            await bob.PutAsJsonAsync($"{_baseUrl}/connectors/connection", new { Id = alphaConnection.Id, Description = "changed", BaseUrl = "https://evil.example.com" }),
+            await bob.DeleteAsync($"{_baseUrl}/connectors/connection?ConnectionId={alphaConnection.Id}"),
+            await bob.PostAsJsonAsync($"{_baseUrl}/connectors/connection/test", new { ConnectionId = alphaConnection.Id, Action = "go", Input = new { } }),
+            await bob.DeleteAsync($"{_baseUrl}/connectors/connector?Key={alphaConnection.ConnectorKey}"),
+        };
+
+        foreach (var response in refused)
+            (await IsSuccessAsync(response)).Should().BeFalse(response.RequestMessage!.RequestUri!.PathAndQuery);
+
+        (await Trigger(_alpha.ProjectId)).Should().BeEquivalentTo(alphaTrigger, o => o.Excluding(t => t.LastModificationDate));
+        (await GetDbContext().WorkflowTriggers.AnyAsync(t => t.Name == "intruder")).Should().BeFalse();
+        (await Connection(_alpha.ProjectId)).Should().BeEquivalentTo(alphaConnection);
+        (await GetDbContext().Connectors.AnyAsync(c => c.Key == alphaConnection.ConnectorKey)).Should().BeTrue();
+        (await GetDbContext().WorkflowStepRuns.SingleAsync(s => s.Id == alphaApproval.Id)).Status.Should().Be(WorkflowStepStatus.Running);
+        (await GetDbContext().WorkflowStepRuns.SingleAsync(s => s.ProjectId == _alpha.ProjectId && s.StepKey == "wait")).Status.Should().Be(WorkflowStepStatus.Running, "an event reaches the steps of its own project only");
+        (await GetDbContext().JobOccurrences.CountAsync(o => o.JobId == _alpha.JobId)).Should().Be(1);
+    }
+
     [Theory]
     [InlineData("bob", "beta")]
     [InlineData("alice", "default")]
@@ -1568,14 +1627,15 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
     /// <summary>
     /// A member of beta with the permissions of one group, the AI connection permissions by default, and nothing else.
     /// </summary>
-    private async Task SeedConnectionManagerInBetaAsync(string userName, string permissionGroup = nameof(PermissionCatalog.AiConnectionManagement))
+    private async Task SeedConnectionManagerInBetaAsync(string userName, string permissionGroup = nameof(PermissionCatalog.AiConnectionManagement), params int[] extraPermissionIds)
     {
         var db = GetDbContext();
 
         // Permission ids as seeded by SeedCallersAsync.
         var permissionIds = _readPermissions.Select((permission, index) => (permission, id: 300 + index))
                                             .Where(p => p.permission.StartsWith(permissionGroup))
-                                            .Select(p => p.id);
+                                            .Select(p => p.id)
+                                            .Concat(extraPermissionIds);
 
         var role = new Role
         {
