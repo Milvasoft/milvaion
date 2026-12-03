@@ -263,6 +263,8 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `list_notifications` | Alerts Milvaion itself raised | `InternalNotificationManagement.List` |
 | `list_permissions` | The permission catalog, for explaining what to grant | `PermissionManagement.List` |
 | `get_settings` | Branding, alert rules and the available notification channels | `SystemAdministration.Detail` |
+| `list_projects` | The [projects](41-projects.md) the caller can work in, with its role in each, and the current one | none |
+| `get_current_project` | The project this connection works in | none |
 
 ### Running and pausing
 
@@ -347,6 +349,10 @@ You do not choose which tools to expose — you choose what the key can do. Gran
 ### Workflows as Tools
 
 A workflow that is exposed as a tool appears in the tool list of its project as `workflow_<name>_<id>`, with the workflow's input schema as the tool's schema. Calling it starts a run with the arguments as the run's input, through the normal trigger: the input is checked against the schema, the caller needs the workflow trigger permission, and only workflows of the caller's project are listed or can be called. Inactive workflows are not offered. The tool is never read-only, so the [assistant](./36-ai-assistant.md) asks for a confirmation before it starts a run.
+
+### Projects
+
+Every tool answers for one [project](41-projects.md): the project of the API key, or the one a sign-in token names in the `X-Milvaion-Project` header (the Default project without it). The connection is stateless, so a tool cannot switch it to another project. To work in another project, connect with a key created there, or register a second server with another header. `list_projects` and `get_current_project` tell the assistant where it is.
 
 ## Security Model
 

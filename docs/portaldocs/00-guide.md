@@ -50,6 +50,7 @@ Welcome to the official Milvaion documentation. This documentation will help you
 | [Using Kafka](34-using-kafka.md) | Run Milvaion on Apache Kafka instead of RabbitMQ |
 | [Api Keys](24-api-keys.md) | Credentials for CI pipelines, scripts and MCP clients |
 | [MCP Server](25-mcp-server.md) | Connect Claude Code, Cursor or Copilot and ask about your jobs |
+| [Projects](41-projects.md) | Several teams in one installation: members, project roles, archiving, moving jobs and workflows |
 
 
 ## Quick Links

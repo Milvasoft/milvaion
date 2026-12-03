@@ -1,6 +1,6 @@
 # Projects (Multi-Tenancy) Design
 
-**Status:** Accepted (November 2026). The maintainer accepted the design, and the questions it left open are settled in [Decisions](#decisions). Phases 0 and 1 are implemented behind `MilvaionConfig:Projects:Enabled=false`. [Phase 1 as Built](#phase-1-as-built) lists where the code differs from this plan.
+**Status:** Accepted (November 2026). The maintainer accepted the design, and the questions it left open are settled in [Decisions](#decisions). Phases 0 and 1 are implemented, and in 2.0 the management part of phase 2 and moving from phase 4 (see [Phase 2 as Built](#phase-2-as-built)). [Phase 1 as Built](#phase-1-as-built) lists where the code differs from this plan. The user-facing description is [portaldocs/41-projects.md](../portaldocs/41-projects.md).
 
 This document describes how several teams can share one Milvaion installation while their jobs, workflows, workers, occurrences, alerts, reports and API keys stay apart. It is written against the code as of November 2026. File references point at the places that will change.
 
@@ -593,6 +593,21 @@ Things the plan did not mention:
 - **Secret references** (`{{secret:name}}`) resolve against instance-wide providers. Inside one project that is fine. Before a second project is created, secret names need a per-project allow-list (for example a name prefix per project, or a Vault path per project), or one project could resolve another project's secrets into its job data. This is added to phase 2.
 - **Background services** run in a system scope that sees every project. When they create rows they copy `ProjectId` from the parent row. Bulk inserts bypass `SaveChanges`, so those call sites set it explicitly, and a missing value fails loudly: the save rules reject it, and the foreign key rejects `0`. Background code that calls a request handler (a cron workflow trigger, the external job tracker) wraps the call in `IProjectContext.EnterProjectScope(projectId)`.
 - **A context created outside dependency injection** (migrations, test setup) has no project context. It sees every project, and rows it creates without a project join the Default project.
+
+## Phase 2 as Built
+
+Delivered in 2.0 (branch `v2-projects`):
+
+- Project API (`/projects`): list, detail with usage, create, update, archive, restore, delete, members, project role options, move plan and move, and the runtime switch. `ProjectManagement.*` (instance) and `ProjectMemberManagement.*` (project) permissions.
+- **Roles are not split.** Decision 1 is applied at request time as in phase 1: the project permissions of a user's instance roles apply in the Default project only. Splitting them would change what every 1.6 user can do the moment they upgrade. Project roles exist (`Role.Scope`), three are seeded, and the role form chooses the scope.
+- **The switch** is `AppSettingsDocument.Projects.Enabled`, read through `IProjectsFeature`; `MilvaionConfig:Projects:Enabled` wins when it is set. While projects are off the filter is bypassed only as long as no project other than Default exists.
+- OIDC and LDAP project mappings live in the provider's role mappings (`IdentityProviderRoleMapping.Projects`, `ProjectMappings` in configuration). `ProjectGroupPattern` was not built.
+- **Moving** (decision 6 is revisited): `ProjectMovePlanner` plans, `ProjectAdministration` executes in one transaction with `ExecuteUpdate`, outside the save rules, which still refuse any other change of `ProjectId`. Dangling references refuse the move.
+- **Archived projects** pause schedules: the dispatcher postpones their due jobs by a minute, cron workflows are skipped.
+- Dashboard: switcher, project header on every request, permissions per project from `GET /projects/mine`, hub connection per project, Projects section in Settings.
+- MCP: `list_projects`, `get_current_project`.
+
+Still open from phase 2: worker tokens and SDK `project` options, per-project notification rules, dispatcher fairness, project-qualified worker registry and stats keys, project-leading indexes on the large tables, `ProjectGroupPattern`, the All projects view.
 
 ## Alternatives Considered
 

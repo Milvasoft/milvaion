@@ -456,17 +456,17 @@ Milvaion can federate login to an external identity provider in addition to loca
 
 > Identity (name, email, group membership) is owned by the provider; the **permission set** of each mirrored role is assigned inside Milvaion. Full field reference for OIDC and LDAP is in the [Security guide](./12-security.md#external-identity-providers-sso).
 
-### Projects Configuration (Preview)
+### Projects Configuration
 
-Projects let several teams share one installation, with each team's jobs, workflows, occurrences and api keys kept
-apart. The groundwork is in place, but projects cannot be created or managed from the dashboard yet, so leave this
-switched off. Until then every installation has a single project, **Default**, which holds all data.
+Projects let several teams share one installation, each with its own jobs, workflows, executions, secrets and API keys. See [Projects](41-projects.md) for members, roles, archiving and moving work between projects.
+
+Projects are switched on and off at runtime by a super admin, in **Settings → Projects**. The configuration key below is optional; when it is set it wins over that switch, which then shows it read-only.
 
 ```json
 {
   "MilvaionConfig": {
     "Projects": {
-      "Enabled": false,
+      "Enabled": true,
       "RequireExplicitProject": false,
       "CacheSeconds": 30
     }
@@ -476,8 +476,8 @@ switched off. Until then every installation has a single project, **Default**, w
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `Projects:Enabled` | `false` | When `false`, every request runs in the Default project and permissions work exactly as before. When `true`, the API reads the project of each request from the `X-Milvaion-Project` header (or the project of the api key) and applies permissions per project. |
-| `Projects:RequireExplicitProject` | `false` | When `true` and projects are enabled, users must name the project in every request. When `false`, a request without the header runs in the Default project. |
+| `Projects:Enabled` | not set | Not set: the switch in Settings decides (off until turned on). `true` or `false`: wins over the switch. While projects are off every request runs in the Default project and permissions work as before projects. While they are on the API reads the project of each request from the `X-Milvaion-Project` header (or the project of the api key) and applies permissions per project. |
+| `Projects:RequireExplicitProject` | `false` | When `true` and projects are on, users must name the project in every request. When `false`, a request without the header runs in the Default project. |
 | `Projects:CacheSeconds` | `30` | How long project and membership lookups are cached in memory by each API instance. |
 
 ---

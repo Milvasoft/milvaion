@@ -19,6 +19,7 @@ Go to **Settings → API keys → Create Api Key**.
 
 | Field | Notes |
 |-------|-------|
+| **Project** | Shown when [projects](41-projects.md) are on. The key works in this project only, and a request that names another project with `X-Milvaion-Project` is refused. You can choose any project where you may create keys; you must hold the permissions you grant in that project. A key cannot move to another project later. The list shows the keys of the current project. |
 | **Name** | How you will recognise it later. Name it after the thing that will hold it: `CI pipeline`, `Claude Code - Bugra`. |
 | **Description** | Optional. Useful when somebody finds the key in six months and wonders what breaks if they revoke it. |
 | **Expires** | 30 days, 90 days, 1 year, or never. Fixed at creation — see [Rotating a Key](#rotating-a-key). |

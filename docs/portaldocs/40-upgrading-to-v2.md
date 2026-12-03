@@ -97,6 +97,8 @@ New keys you may want:
 | `MilvaionConfig:Ai:*`, `MilvaionConfig:Assistant:*`, `MilvaionConfig:Agents:*` | | Limits for AI connections, the assistant and Agent steps. Nothing calls an AI provider until you add a connection. |
 | `Worker:Transport:Type` = `Http`, `Worker:Http:*` | | A worker that connects to the API over HTTP with an API key that has `WorkerGateway.Connect`. |
 
+`MilvaionConfig:Projects:Enabled` is now optional. When you set it (many 1.6 installations set it to `true`), it still decides and wins over the new switch in **Settings → Projects**; leave it as it is and nothing changes. When it is not set, projects are off until a super admin turns them on there. See [Projects](41-projects.md).
+
 Changed meaning:
 
 - `MilvaionConfig:Alerting:Channels:InternalNotification:Enabled` and `SendOnlyInProduction` no longer switch off the dashboard's notifications. Every enabled alert is shown in the panel; the settings still apply to the other channels.
@@ -109,7 +111,8 @@ On the first start of 2.0 the API:
 
 1. applies the EF Core migrations from 1.6 to 2.0. They add tables and columns only: identity providers, notification channels, workflow step runs, triggers, approvals, events, payloads and drafts, AI connections, usage and evaluations, connectors, the worker gateway, and the PostgreSQL coordination and transport tables (created even when you keep Redis and RabbitMQ). Nothing is dropped;
 2. rewrites every workflow definition and stored version to definition version 2 (see below);
-3. adds the new permissions (`ConnectorManagement.*`, `NotificationChannelManagement.*`, `IdentityProviderManagement.List`, `WorkerGateway.Connect` and the AI permissions). Existing roles do not get them: grant them in **Roles** to the roles that should use the new features.
+3. adds the new permissions (`ConnectorManagement.*`, `NotificationChannelManagement.*`, `IdentityProviderManagement.List`, `WorkerGateway.Connect`, `ProjectManagement.*`, `ProjectMemberManagement.*` and the AI permissions). Existing roles do not get them: grant them in **Roles** to the roles that should use the new features;
+4. creates the project roles Project Owner, Project Editor and Project Viewer, unless roles of those names exist.
 
 Workflow runs that were running carry on: each gets its step runs on its first pass through the new engine.
 
@@ -154,6 +157,17 @@ Most of the 2.0 work is here; the [Workflows](20-workflows.md) page describes th
 **Agents.** A new agent service runs Agent nodes; it follows `MilvaionConfig:WorkflowEngine:Enabled`. Jobs an agent starts are occurrences like a manual trigger, with the model's arguments merged into the job's data, and are not steps of the run. Workflows have `exposeAsTool` (default `false`): whether AI clients may start them as a tool.
 
 **Run detail.** `stepRuns` also lists nodes without a job (Condition, Switch, Merge, Delay), with `port` and without `occurrenceId`. `steps` and `edges` of a run are those of the run's version.
+
+## Projects
+
+1.6 had projects in its data model, with the Default project holding everything. 2.0 adds the management: creating projects, members with project roles, archiving, deleting and moving jobs and workflows between projects, in **Settings → Projects**. See [Projects](41-projects.md). Data stays in the Default project and every user keeps what they could do there.
+
+- **The switch.** `MilvaionConfig:Projects:Enabled` wins when it is set. Without it, the switch in Settings decides, off by default.
+- **Roles have a scope.** Every existing role is an instance role and works as before. Project roles hold project permissions only and are given to the members of a project; they cannot be given to users directly.
+- **Rows of other projects stay hidden while projects are off.** Once other projects exist, turning projects off shows the Default project only.
+- **Archived projects pause their schedules.** Jobs and cron workflows of an archived project do not start until it is restored.
+- **SSO** role mappings can grant project memberships. A group mapped only to projects is not mirrored as a role. A mapping to local roles grants instance roles only.
+- **MCP** gains `list_projects` and `get_current_project`.
 
 ## Identity and Notifications
 
