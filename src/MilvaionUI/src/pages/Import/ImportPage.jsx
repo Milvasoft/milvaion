@@ -539,7 +539,7 @@ function ReportStep({ report, source }) {
         <div className="import-stat is-ok"><strong>{summary.created}</strong><span>created</span></div>
         <div className="import-stat"><strong>{summary.updated}</strong><span>updated</span></div>
         <div className="import-stat"><strong>{summary.unchanged + summary.leftAlone}</strong><span>unchanged</span></div>
-        <div className="import-stat is-warn"><strong>{summary.disabled}</strong><span>created disabled</span></div>
+        <div className="import-stat is-warn"><strong>{summary.disabled}</strong><span>off</span></div>
       </div>
 
       {report.triggerTokens.length > 0 && (
