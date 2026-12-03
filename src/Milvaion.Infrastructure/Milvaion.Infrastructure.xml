@@ -1104,6 +1104,12 @@
             Recorded outcomes of the nodes without a job.
             </summary>
         </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.SettleForEach(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun)">
+            <summary>
+            The outcome of a waiting ForEach whose items have all ended, which it takes now, so what follows it is planned in
+            this pass. Null for any other step run.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GetLostClaimsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Threading.CancellationToken)">
             <summary>
             Locks the claimed runs for the transaction and returns those whose claim this instance does not hold any more.

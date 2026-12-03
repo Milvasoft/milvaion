@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -164,6 +164,48 @@ public class WorkflowSubWorkflowTests(ServicesWebApplicationFactory factory, ITe
     }
 
     [Fact]
+    public async Task FailedChildRun_WithoutAnErrorEdge_ShouldFailTheRun_AndRecordTheStepAsFailed()
+    {
+        await InitializeAsync();
+
+        // The child fails at once: its own step names a workflow that does not exist.
+        var child = new Workflow
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = ProjectDefaults.DefaultProjectId,
+            Name = $"Failing_{Guid.CreateVersion7():N}",
+            IsActive = true,
+            TimeoutSeconds = 3600,
+            Definition = new WorkflowDefinition
+            {
+                SchemaVersion = WorkflowDefinition.CurrentSchemaVersion,
+                Steps = [new WorkflowStepDefinition { Id = Guid.CreateVersion7(), Key = "nested", StepName = "Nested", NodeType = WorkflowNodeType.SubWorkflow, Config = new JsonObject { ["workflowId"] = Guid.CreateVersion7().ToString() } }],
+                Edges = []
+            }
+        };
+
+        var db = GetDbContext();
+        db.Workflows.Add(child);
+        await db.SaveChangesAsync();
+
+        var (parent, sub, gate, _) = await SeedParentAsync(child.Id, errorEdge: false);
+        var runId = await TriggerAsync(parent, new JsonObject { ["orderId"] = "o-5" });
+
+        await using var engine = await StartEngineAsync();
+
+        var run = await WaitForRunAsync(runId, r => r.Status is not (WorkflowStatus.Pending or WorkflowStatus.Running));
+        run.Status.Should().Be(WorkflowStatus.Failed);
+
+        var failed = await WaitForStepRunAsync(runId, sub, s => s.Status == WorkflowStepStatus.Failed);
+        failed.Port.Should().Be("error");
+        failed.Error.Should().Contain("does not exist in this project");
+        failed.ChildRunId.Should().NotBeNull();
+        failed.StartedAt.Should().NotBeNull();
+        failed.EndedAt.Should().NotBeNull();
+        (await WaitForStepRunAsync(runId, gate, s => s.Status == WorkflowStepStatus.Skipped)).Should().NotBeNull();
+    }
+
+    [Fact]
     public async Task CancellingTheParent_ShouldCancelTheChildRun()
     {
         await InitializeAsync();
@@ -212,7 +254,7 @@ public class WorkflowSubWorkflowTests(ServicesWebApplicationFactory factory, ITe
         return workflow;
     }
 
-    private async Task<(Workflow Workflow, Guid Sub, Guid Gate, Guid Handled)> SeedParentAsync(Guid childId, JsonObject input = null)
+    private async Task<(Workflow Workflow, Guid Sub, Guid Gate, Guid Handled)> SeedParentAsync(Guid childId, JsonObject input = null, bool errorEdge = true)
     {
         var subId = Guid.CreateVersion7();
         var gateId = Guid.CreateVersion7();
@@ -237,7 +279,7 @@ public class WorkflowSubWorkflowTests(ServicesWebApplicationFactory factory, ITe
                 Edges =
                 [
                     new WorkflowEdgeDefinition { SourceStepId = subId, TargetStepId = gateId, SourcePort = "success" },
-                    new WorkflowEdgeDefinition { SourceStepId = subId, TargetStepId = handledId, SourcePort = "error" },
+                    .. errorEdge ? [new WorkflowEdgeDefinition { SourceStepId = subId, TargetStepId = handledId, SourcePort = "error" }] : new List<WorkflowEdgeDefinition>(),
                 ]
             }
         };

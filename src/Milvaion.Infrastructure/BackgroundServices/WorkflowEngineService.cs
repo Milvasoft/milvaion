@@ -900,16 +900,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             occurrencesToUpdate.Add(occ);
         }
 
-        var recorded = GetRecordedNodes(run);
-
-        // A ForEach whose items have all ended takes its outcome now, so what follows it is planned in this pass.
-        foreach (var head in run.StepRuns.Where(s => s.Iteration == 0 && s.NodeType == WorkflowNodeType.ForEach && s.Status == WorkflowStepStatus.Running))
-        {
-            if (WorkflowForEach.Read(head.Input) is { } request && WorkflowForEach.Settle(request, [.. run.StepRuns.Where(s => s.StepId == head.StepId && s.Iteration > 0)]) is { } settled)
-                recorded[head.StepId] = settled;
-        }
-
-        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, stepDefinitions, workflowEdges, GetTaskStates(run), now, run.Input, recorded);
+        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, stepDefinitions, workflowEdges, GetTaskStates(run), now, run.Input, GetRecordedNodes(run));
         var waitKeys = GetWaitKeys(run, stepDefinitions, workflowEdges, plan, now);
 
         // Failures nobody handles: steps without an edge from their error port, and nodes that could not be evaluated.
@@ -924,7 +915,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 : string.Join(' ', nodeErrors);
 
             FailRun(run, now, reason, runsToUpdate, occurrencesToUpdate, runningOccurrencesToCancel);
-            return RunPass.Done;
+
+            // The plan still describes the nodes: the one that failed is recorded as failed, with its error and result.
+            return new RunPass(plan, stepDefinitions, null, false);
         }
 
         // Find steps that are ready to execute
@@ -1650,7 +1643,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     {
         var launches = new List<(WorkflowRun Run, Guid StepId, (Guid WorkflowId, int? Version) Target, string Input, int Iteration)>();
 
-        foreach (var run in runs.Where(r => passes.GetValueOrDefault(r.Id)?.Plan != null))
+        foreach (var run in runs.Where(r => passes.GetValueOrDefault(r.Id)?.Plan != null && r.Status is WorkflowStatus.Pending or WorkflowStatus.Running))
         {
             var pass = passes[run.Id];
 
@@ -1851,7 +1844,18 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     /// Recorded outcomes of the nodes without a job.
     /// </summary>
     private static Dictionary<Guid, WorkflowNodeOutcome> GetRecordedNodes(WorkflowRun run)
-        => run.StepRuns.Where(r => r.Iteration == 0 && r.OccurrenceId == null).DistinctBy(r => r.StepId).ToDictionary(r => r.StepId, r => new WorkflowNodeOutcome(r.Status, r.Port, r.EndedAt, Error: r.Error, Result: r.Output));
+        => run.StepRuns.Where(r => r.Iteration == 0 && r.OccurrenceId == null)
+                       .DistinctBy(r => r.StepId)
+                       .ToDictionary(r => r.StepId, r => SettleForEach(run, r) ?? new WorkflowNodeOutcome(r.Status, r.Port, r.EndedAt, Error: r.Error, Result: r.Output));
+
+    /// <summary>
+    /// The outcome of a waiting ForEach whose items have all ended, which it takes now, so what follows it is planned in
+    /// this pass. Null for any other step run.
+    /// </summary>
+    private static WorkflowNodeOutcome SettleForEach(WorkflowRun run, WorkflowStepRun head)
+        => head is { Iteration: 0, NodeType: WorkflowNodeType.ForEach, Status: WorkflowStepStatus.Running } && WorkflowForEach.Read(head.Input) is { } request
+            ? WorkflowForEach.Settle(request, [.. run.StepRuns.Where(s => s.StepId == head.StepId && s.Iteration > 0)])
+            : null;
 
     /// <summary>
     /// Locks the claimed runs for the transaction and returns those whose claim this instance does not hold any more.
@@ -1994,7 +1998,10 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         if (step.NodeType != WorkflowNodeType.Task)
         {
-            var node = plan?.Nodes.GetValueOrDefault(step.Id) ?? (current == null ? new WorkflowNodeOutcome(WorkflowStepStatus.Pending) : new WorkflowNodeOutcome(current.Status, current.Port, current.EndedAt, Error: current.Error));
+            // Without a plan (the run ended in this pass) a ForEach whose items have all ended still takes its outcome.
+            var node = plan?.Nodes.GetValueOrDefault(step.Id)
+                       ?? (current == null ? null : SettleForEach(run, current))
+                       ?? (current == null ? new WorkflowNodeOutcome(WorkflowStepStatus.Pending) : new WorkflowNodeOutcome(current.Status, current.Port, current.EndedAt, Error: current.Error, Result: current.Output));
             var waiting = node.Status == WorkflowStepStatus.Running && plan?.Waiting.ContainsKey(step.Id) == true;
             var key = pass?.WaitKeys.GetValueOrDefault(step.Id);
 

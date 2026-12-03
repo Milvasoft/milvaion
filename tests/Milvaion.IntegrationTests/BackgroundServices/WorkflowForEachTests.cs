@@ -96,15 +96,52 @@ public class WorkflowForEachTests(ServicesWebApplicationFactory factory, ITestOu
         (await WaitForStepRunAsync(runId, each, s => s.Status == WorkflowStepStatus.Running)).Should().NotBeNull("one item still runs");
         (await SendAsync("x", 5)).Should().Be(1);
 
+        await AssertFailedAsync(runId, each);
+
+        (await WaitForStepRunAsync(runId, handled, s => s.Status == WorkflowStepStatus.Completed)).Should().NotBeNull();
+        (await WaitForRunAsync(runId, r => r.Status is not (WorkflowStatus.Pending or WorkflowStatus.Running))).Status.Should().NotBe(WorkflowStatus.Failed, "the error port handles it");
+    }
+
+    [Fact]
+    public async Task FailedItem_WithoutAnErrorEdge_ShouldFailTheRun_AndRecordTheNodeAsFailed()
+    {
+        await InitializeAsync();
+
+        var child = await SeedChildAsync();
+        var (parent, each, gate, _) = await SeedParentAsync(child.Id, concurrency: 5, errorEdge: false);
+        var orders = new JsonArray(new JsonObject { ["id"] = "y" }, new JsonObject { ["other"] = 1 });
+        var runId = await TriggerAsync(parent, new JsonObject { ["orders"] = orders });
+
+        await using var engine = await StartEngineAsync();
+
+        var first = (await WaitForChildrenAsync(runId, 1)).Single();
+        await WaitForChildWaitAsync(first.Id);
+        (await SendAsync("y", 5)).Should().Be(1);
+
+        var run = await WaitForRunAsync(runId, r => r.Status is not (WorkflowStatus.Pending or WorkflowStatus.Running));
+        run.Status.Should().Be(WorkflowStatus.Failed);
+        run.Error.Should().Contain("1 of 2 items failed");
+
+        await AssertFailedAsync(runId, each);
+        (await WaitForStepRunAsync(runId, gate, s => s.Status == WorkflowStepStatus.Skipped)).Port.Should().BeNull();
+    }
+
+    /// <summary>
+    /// The node itself (iteration 0): failed through its error port, with the error, the list and its times.
+    /// </summary>
+    private async Task AssertFailedAsync(Guid runId, Guid each)
+    {
         var failed = await WaitForStepRunAsync(runId, each, s => s.Status == WorkflowStepStatus.Failed);
+
+        failed.Iteration.Should().Be(0);
+        failed.Port.Should().Be("error");
         failed.Error.Should().StartWith("1 of 2 items failed. Item 2: The input does not fit");
+        failed.StartedAt.Should().NotBeNull();
+        failed.EndedAt.Should().NotBeNull().And.BeOnOrAfter(failed.StartedAt.Value);
 
         var results = JsonNode.Parse(failed.Output)!.AsArray();
         results[0]!["go"]!["amount"]!.GetValue<int>().Should().Be(5);
         results[1].Should().BeNull();
-
-        (await WaitForStepRunAsync(runId, handled, s => s.Status == WorkflowStepStatus.Completed)).Should().NotBeNull();
-        (await WaitForRunAsync(runId, r => r.Status is not (WorkflowStatus.Pending or WorkflowStatus.Running))).Status.Should().NotBe(WorkflowStatus.Failed, "the error port handles it");
     }
 
     [Fact]
@@ -167,7 +204,7 @@ public class WorkflowForEachTests(ServicesWebApplicationFactory factory, ITestOu
         return workflow;
     }
 
-    private async Task<(Workflow Workflow, Guid Each, Guid Gate, Guid Handled)> SeedParentAsync(Guid childId, int concurrency)
+    private async Task<(Workflow Workflow, Guid Each, Guid Gate, Guid Handled)> SeedParentAsync(Guid childId, int concurrency, bool errorEdge = true)
     {
         var eachId = Guid.CreateVersion7();
         var gateId = Guid.CreateVersion7();
@@ -197,7 +234,7 @@ public class WorkflowForEachTests(ServicesWebApplicationFactory factory, ITestOu
                 Edges =
                 [
                     new WorkflowEdgeDefinition { SourceStepId = eachId, TargetStepId = gateId, SourcePort = "done" },
-                    new WorkflowEdgeDefinition { SourceStepId = eachId, TargetStepId = handledId, SourcePort = "error" },
+                    .. errorEdge ? [new WorkflowEdgeDefinition { SourceStepId = eachId, TargetStepId = handledId, SourcePort = "error" }] : new List<WorkflowEdgeDefinition>(),
                 ]
             }
         };
