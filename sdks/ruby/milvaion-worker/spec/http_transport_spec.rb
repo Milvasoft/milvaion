@@ -10,7 +10,8 @@ require "stringio"
 class FakeGateway
   Request = Struct.new(:method, :path, :query, :headers, :body, keyword_init: true)
 
-  attr_accessor :lease_seconds, :renew_status
+  # renew_lost: message ids a renewal reports as lost (taken over by another instance) when it names them.
+  attr_accessor :lease_seconds, :renew_status, :renew_lost
 
   def initialize
     @server = TCPServer.new("127.0.0.1", 0)
@@ -24,6 +25,7 @@ class FakeGateway
     @next_id = 0
     @lease_seconds = 60
     @renew_status = 200
+    @renew_lost = []
     @threads = []
     @acceptor = Thread.new { accept_loop }
   end
@@ -160,7 +162,9 @@ class FakeGateway
     when "renew"
       return [409, { "message" => "The lease is not held." }] if renew_status == 409
 
-      [renew_status, { "renewed" => Array(body["leases"]).size }]
+      ids = Array(body["leases"]).map { |l| l["id"] }
+      lost = ids & renew_lost
+      [renew_status, { "renewed" => ids.size - lost.size, "lost" => lost }]
     when "settle"
       status = @mutex.synchronize { @settle_answers.shift } || 200
       return [status, { "message" => "The lease is not held. The job has been or will be delivered again." }] if status == 409
@@ -240,7 +244,7 @@ RSpec.describe Milvaion::HttpTransport do
 
     expect(settle.values_at("workerId", "settlement", "id")).to eq(["rb-http", Milvaion::Gateway::SETTLE_ACK, 1])
     expect(settle["leaseId"]).to match(/\A\h{8}-/)
-    expect(leased).to include("workerId" => "rb-http", "maxJobs" => 2, "waitSeconds" => 1, "excludedJobTypes" => [])
+    expect(leased).to include("workerId" => "rb-http", "instanceId" => "rb-http-abcd1234", "maxJobs" => 2, "waitSeconds" => 1, "excludedJobTypes" => [])
     expect(gateway.requests.first.path).to eq("register")
     expect(gateway.requests_to("register").first.body).to include("workerId" => "rb-http", "instanceId" => "rb-http-abcd1234", "jobTypes" => ["SdkHttpJob"])
     expect(gateway.requests_to("heartbeat")).not_to be_empty
@@ -403,6 +407,33 @@ RSpec.describe Milvaion::HttpTransport do
     expect(gateway.statuses(occurrence_id)).to eq([s::RUNNING, s::COMPLETED])
   end
 
+  it "stops a running job whose lease a renewal reports as lost, without settling it" do
+    gateway.lease_seconds = 1
+    gateway.renew_lost = [1]
+    seen = Queue.new
+    worker = http_worker(api_key)
+    worker.job("SlowJob") do |ctx|
+      begin
+        ctx.sleep(30)
+      ensure
+        seen << ctx.abort_reason
+      end
+      "not stopped"
+    end
+
+    occurrence_id = gateway.enqueue("SlowJob")
+    worker.start
+
+    expect(seen.pop).to eq(Milvaion::AbortReason::LEASE_LOST)
+    wait_until { worker.running_jobs.zero? && worker.instance_variable_get(:@http).running.zero? }
+    Kernel.sleep(0.2)
+
+    expect(gateway.requests_to("renew").first.body["leases"].map { |l| l["id"] }).to eq([1])
+    expect(gateway.settles).to be_empty
+    expect(gateway.statuses(occurrence_id)).to eq([s::RUNNING])
+    expect(worker.state).to eq(:running)
+  end
+
   it "requeues jobs that are still running when the worker stops" do
     worker = http_worker(api_key, shutdown_timeout: 0.2)
     worker.job("SlowJob") do |ctx|
@@ -463,6 +494,57 @@ RSpec.describe Milvaion::HttpTransport do
   ensure
     server&.close
     thread&.join(1)
+  end
+
+  describe "losing a lease" do
+    let(:registry) { Milvaion::CancellationRegistry.new }
+    let(:transport) do
+      options = Milvaion::WorkerOptions.new(worker_id: "rb-http", transport: "http", logger: test_logger,
+                                            http: { base_url: gateway.url, api_key: api_key })
+      described_class.new(options, -> {}, {}, registry)
+    end
+    let(:signal) { Milvaion::AbortSignal.new }
+    let(:lease) do
+      Milvaion::HttpTransport::Lease.new(id: 7, lease_id: "old-lease", occurrence_id: OCCURRENCE_ID, retry_count: 0, redelivered: false,
+                                         body: "", settled: false, lost: false)
+    end
+
+    before do
+      transport.instance_variable_get(:@held)[lease.id] = lease
+      registry.register(OCCURRENCE_ID, signal)
+    end
+
+    after { transport.close }
+
+    it "cancels the run of a job whose lease the renewal reports as lost" do
+      allow(transport.client).to receive(:renew).and_return(Milvaion::Gateway::RenewResult.new(0, [7]))
+
+      transport.send(:renew, [lease])
+
+      expect(transport.client).to have_received(:renew).with([{ "id" => 7, "leaseId" => "old-lease" }])
+      expect(signal.reason).to eq(Milvaion::AbortReason::LEASE_LOST)
+      expect(lease.settled).to be(true)
+    end
+
+    it "keeps running a job whose lease a redelivery replaced while the renewal was on its way" do
+      allow(transport.client).to receive(:renew) do |_leases|
+        # The job is delivered again meanwhile: the running attempt takes over the new lease.
+        transport.send(:begin_job, { "id" => 7, "leaseId" => "new-lease", "occurrenceId" => OCCURRENCE_ID, "body" => "" })
+        Milvaion::Gateway::RenewResult.new(0, [7])
+      end
+
+      transport.send(:renew, [lease])
+
+      expect(signal.aborted?).to be(false)
+      expect([lease.settled, lease.lease_id]).to eq([false, "new-lease"])
+    end
+
+    it "treats a renewal answer without lost as nothing lost" do
+      stub = Milvaion::Gateway::Client.new(Milvaion::Gateway::Settings.new(base_url: gateway.url, api_key: api_key), "rb-http", test_logger)
+      allow(stub).to receive(:post_json).and_return({ "renewed" => 1 })
+
+      expect(stub.renew([{ "id" => 7, "leaseId" => "old-lease" }]).to_a).to eq([1, []])
+    end
   end
 
   it "splits log batches into requests of at most 1000 entries" do

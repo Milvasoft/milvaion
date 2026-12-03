@@ -276,7 +276,8 @@ How it works over HTTP:
 
 - **Registration and heartbeats** are posted to `register` (on every start) and `heartbeat`. If heartbeats fail and then get through again, the worker registers again.
 - **Jobs** are leased with a long poll (`lease`) for as many jobs as the instance has free slots. Job types at their own `max_parallel_jobs` are left out of the request.
-- **Leases** are renewed every third of their lifetime while the jobs run. A `409` means the lease is gone: the worker stops renewing it and the API delivers the job again.
+- **Leases** are renewed every third of their lifetime while the jobs run. A `409` means the lease is gone: the worker stops renewing it and the API delivers the job again. A lease request carries the instance id, and when a renewal lists a job as `lost` (another instance has taken it over), the worker stops that run (`ctx.abort_reason` is `:lease_lost`) and sends neither a final status nor a settlement for it.
+- **A job delivered again while it still runs** here (its lease expired while the API could not be reached) does not start a second time: the running attempt takes over the new lease.
 - **Outcomes** are settled: ack on success, retry with the backoff delay (`base × 2^n`) on a failure with retries left, dead letter after the last retry or on a permanent error, requeue on shutdown. Retries wait in the API, so a failed job holds no slot of the worker.
 - **Status updates** are posted to `status`, one per request, and **logs** to `logs`, at most 1000 per request.
 - **Cancellations** are asked for with a long poll (`cancellations`); Redis is not used.

@@ -40,6 +40,16 @@ module Milvaion
       true
     end
 
+    # Aborts the run of an occurrence with another reason (see AbortReason). Returns false when the job is not running
+    # on this instance.
+    def abort_run(occurrence_id, reason, message)
+      abort = @mutex.synchronize { @running[occurrence_id.to_s.downcase] }
+      return false if abort.nil?
+
+      abort.trigger(reason, message)
+      true
+    end
+
     # Occurrence ids (lower case) of the jobs running on this instance.
     def running_ids
       @mutex.synchronize { @running.keys }
@@ -347,6 +357,7 @@ module Milvaion
       case abort.reason
       when AbortReason::TIMED_OUT then "timed out"
       when AbortReason::SHUTDOWN then "returned to the queue at shutdown"
+      when AbortReason::LEASE_LOST then "stopped after losing its lease"
       else "cancelled"
       end
     end
@@ -420,6 +431,15 @@ module Milvaion
         logger.warn("Job #{run.job['id']} (occurrence #{run.occurrence_id}) was interrupted by worker shutdown. Returning it to the queue.")
         run.flush_logs
         settle { delivery.nack.call(true) }
+        return
+      end
+
+      if outcome.abort == AbortReason::LEASE_LOST
+        # Another instance holds the job now and reports the occurrence; the API would refuse a status or a settle
+        # from this one.
+        logger.warn("Job #{run.job['id']} (occurrence #{run.occurrence_id}) stopped after losing its lease. No final status is sent.")
+        run.log("Warning", "Job execution was stopped: another worker instance took over its lease", { "Reason" => outcome.abort_message })
+        run.flush_logs
         return
       end
 

@@ -259,6 +259,21 @@ Message: quota exhausted")
     expect(h.pub.logs).to include(a_hash_including("message" => "Job execution was cancelled", "data" => { "Reason" => "Job was cancelled: Cancelled by user" }))
   end
 
+  it "stops a job whose lease was lost without a final status or settlement" do
+    h = Harness.new({ "TestJob" => lambda { |ctx|
+      loop { ctx.sleep(0.01) }
+    } })
+    d = FakeDelivery.new
+    thread = h.handle_async(d)
+
+    wait_until { h.cancellations.abort_run(OCCURRENCE_ID, Milvaion::AbortReason::LEASE_LOST, "Another worker instance took over the lease of the job.") }
+    thread.join(5)
+
+    expect(d.settled).to be_empty
+    expect(h.pub.statuses).to eq([s::RUNNING])
+    expect(h.pub.logs).to include(a_hash_including("message" => "Job execution was stopped: another worker instance took over its lease"))
+  end
+
   it "lets the handler see the abort" do
     seen = Queue.new
     h = Harness.new({ "TestJob" => lambda { |ctx|

@@ -32,6 +32,10 @@ module Milvaion
     # The gateway did not answer in time.
     class GatewayTimeout < ConnectionError; end
 
+    # Answer to a renewal. renewed: how many leases were still held. lost: message ids of the request whose lease is
+    # not held any more (another instance may have taken the job over); empty from API versions that do not send it.
+    RenewResult = Struct.new(:renewed, :lost)
+
     # Gateway settings with every default applied, validated. Built by WorkerOptions.
     class Settings
       KEYS = %i[base_url api_key request_timeout lease_wait].freeze
@@ -146,13 +150,15 @@ module Milvaion
       MAX_IDLE_CONNECTIONS = 8
       STALE_ERRORS = [EOFError, IOError, Errno::ECONNRESET, Errno::EPIPE, Errno::ECONNABORTED].freeze
 
-      attr_reader :settings, :worker_id
+      attr_reader :settings, :worker_id, :instance_id
       # Seconds before the n-th repeat of a failed request is n times this.
       attr_accessor :retry_delay
 
-      def initialize(settings, worker_id, logger)
+      # instance_id: sent with lease requests, so the API knows which instance holds a lease.
+      def initialize(settings, worker_id, logger, instance_id: nil)
         @settings = settings
         @worker_id = worker_id
+        @instance_id = instance_id
         @logger = logger
         @retry_delay = 1
         @uri = URI.parse(settings.base_url)
@@ -194,13 +200,15 @@ module Milvaion
       # Asks for up to max_jobs jobs, waiting up to lease_wait seconds for one.
       def lease(max_jobs, excluded_job_types)
         wait = settings.lease_wait
-        post_json("lease", { "workerId" => worker_id, "maxJobs" => max_jobs, "waitSeconds" => wait, "excludedJobTypes" => excluded_job_types }, wait)
+        post_json("lease", { "workerId" => worker_id, "instanceId" => instance_id, "maxJobs" => max_jobs, "waitSeconds" => wait,
+                             "excludedJobTypes" => excluded_job_types }, wait)
       end
 
-      # Returns how many of the leases ([{ "id", "leaseId" }]) were still held.
+      # Renews the leases ([{ "id", "leaseId" }]). Returns a RenewResult.
       def renew(leases)
         response = post_json("renew", { "workerId" => worker_id, "leases" => leases }, 0)
-        Gateway.property(response, "renewed").to_i
+        lost = Gateway.property(response, "lost")
+        RenewResult.new(Gateway.property(response, "renewed").to_i, lost.is_a?(Array) ? lost.map(&:to_i) : [])
       end
 
       # Settles a job. False when its lease is not held any more (409).
