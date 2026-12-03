@@ -2244,9 +2244,9 @@
             Route the hub is mapped to.
             </summary>
         </member>
-        <member name="F:Milvaion.Api.Hubs.JobsHub.OccurrenceReadersGroup">
+        <member name="M:Milvaion.Api.Hubs.JobsHub.OccurrenceReadersGroup(System.Int32)">
             <summary>
-            Connections allowed to see occurrence events. List views listen to this group.
+            Connections allowed to see the occurrence events of a project. List views listen to this group.
             </summary>
         </member>
         <member name="M:Milvaion.Api.Hubs.JobsHub.OnConnectedAsync">
@@ -4099,10 +4099,10 @@
             is left so a slow client cannot hold up the dispatcher or leave work running behind it.
             </summary>
         </member>
-        <member name="M:Milvaion.Api.Services.SignalRJobOccurrenceEventPublisher.PublishOccurrenceCreatedAsync(Milvaion.Application.Dtos.OccurrenceCreatedSignal,System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Api.Services.SignalRJobOccurrenceEventPublisher.PublishOccurrenceCreatedAsync(System.Int32,Milvaion.Application.Dtos.OccurrenceCreatedSignal,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
-        <member name="M:Milvaion.Api.Services.SignalRJobOccurrenceEventPublisher.PublishOccurrenceUpdatedAsync(Milvaion.Application.Dtos.OccurrenceUpdatedSignal,System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Api.Services.SignalRJobOccurrenceEventPublisher.PublishOccurrenceUpdatedAsync(System.Int32,Milvaion.Application.Dtos.OccurrenceUpdatedSignal,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="T:Milvaion.Api.Services.Webhooks.WebhookLimiter">
