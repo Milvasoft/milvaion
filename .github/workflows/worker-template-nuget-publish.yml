@@ -6,13 +6,10 @@ on:
     paths:
       - 'src/Workers/Milvasoft.Templates.Milvaion/**'
       - '**/Directory.Build.props'
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'src/Workers/Milvasoft.Templates.Milvaion/**'
-      - '**/Directory.Build.props'
   workflow_dispatch:
 
+# No pull_request trigger: a pull request would run its own code with an OIDC token that NuGet trusted
+# publishing accepts. CI builds the same projects for pull requests.
 permissions:
   contents: read
   id-token: write # NuGet trusted publishing

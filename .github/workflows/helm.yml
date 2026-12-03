@@ -37,10 +37,15 @@ jobs:
         with:
           version: ${{ env.HELM_VERSION }}
 
+      # Checked against the release's CHECKSUMS file before anything is extracted.
       - name: Install kubeconform
+        working-directory: ${{ runner.temp }}
         run: |
-          curl -sSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
-            | tar -xz -C /usr/local/bin kubeconform
+          base="https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}"
+          curl -sSLfO "$base/kubeconform-linux-amd64.tar.gz"
+          curl -sSLfO "$base/CHECKSUMS"
+          grep ' kubeconform-linux-amd64.tar.gz$' CHECKSUMS | sha256sum -c -
+          tar -xzf kubeconform-linux-amd64.tar.gz -C /usr/local/bin kubeconform
 
       # The default values point at no database on purpose, so lint runs once per CI values file.
       - name: helm lint

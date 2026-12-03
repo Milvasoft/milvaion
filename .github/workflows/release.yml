@@ -29,11 +29,18 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The input reaches the shell through an environment variable, never spliced into the script.
       - name: Get version
         id: get_version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          if [ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]; then
+            if [[ ! "$INPUT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+              echo "::error::The version must look like 1.2.3 or 1.2.3-rc.1"
+              exit 1
+            fi
+            echo "version=$INPUT_VERSION" >> "$GITHUB_OUTPUT"
           else
             # Extract version from tag (remove 'v' prefix)
             echo "version=${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT

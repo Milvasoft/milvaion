@@ -103,7 +103,7 @@ jobs:
       - name: Create manifest list and push
         run: |
           docker buildx imagetools create \
-            -t ${{ secrets.DOCKERHUB_USERNAME }}/milvaion-http-worker:latest \
+            ${{ github.ref == 'refs/heads/master' && format('-t {0}/milvaion-http-worker:latest', secrets.DOCKERHUB_USERNAME) || '' }} \
             -t ${{ secrets.DOCKERHUB_USERNAME }}/milvaion-http-worker:${{ needs.build.outputs.version }} \
             $(printf '${{ secrets.DOCKERHUB_USERNAME }}/milvaion-http-worker@sha256:%s ' $(ls /tmp/digests/))
 
