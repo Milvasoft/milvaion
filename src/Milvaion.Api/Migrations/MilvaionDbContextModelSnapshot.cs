@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261203104545_AddProjectColor";
+    public override string LastMigrationId => "20261203145320_AddImportedItems";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -994,6 +994,74 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("IdentityProviders");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.ImportedItem", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ContentHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<Guid>("EntityId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("EntityVersion")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("ImportedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<string>("Name")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)");
+
+                b.Property<string>("OriginalId")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Source")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("Status")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("EntityId");
+
+                b.HasIndex("ProjectId", "Source", "Kind", "OriginalId")
+                    .IsUnique();
+
+                b.ToTable("ImportedItems");
             });
 
         modelBuilder.Entity("Milvaion.Domain.InternalNotification", b =>
@@ -2880,6 +2948,15 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Milvaion.Domain.ExclusionCalendar", b =>
+            {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.ImportedItem", b =>
             {
                 b.HasOne("Milvaion.Domain.Project", null)
                     .WithMany()

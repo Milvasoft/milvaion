@@ -52,5 +52,6 @@ public static class TableNames
     public const string WorkflowTriggerReceipts = nameof(WorkflowTriggerReceipts);
     public const string Connectors = nameof(Connectors);
     public const string ConnectorConnections = nameof(ConnectorConnections);
+    public const string ImportedItems = nameof(ImportedItems);
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

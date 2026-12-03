@@ -410,6 +410,7 @@ public sealed class ProjectAdministration(MilvaionDbContext dbContext,
             await Set<WorkflowRun>().Where(r => workflowIds.Contains(r.WorkflowId)).ExecuteDeleteAsync(cancellationToken);
             await Set<WorkflowTrigger>().Where(t => t.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             await Set<AiBudget>().Where(b => b.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
+            await Set<ImportedItem>().Where(i => i.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             await Set<Workflow>().Where(w => w.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             await Set<ScheduledJob>().Where(j => j.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
 
