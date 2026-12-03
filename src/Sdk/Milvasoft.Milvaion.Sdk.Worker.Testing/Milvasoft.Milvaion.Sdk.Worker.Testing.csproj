@@ -9,6 +9,8 @@
 
 	<PropertyGroup>
 		<PackageVersion>11.3.0</PackageVersion>
+		<!-- The assembly carries the package version, which workers report as their SDK version. -->
+		<Version>$(PackageVersion)</Version>
 		<Authors>Milvasoft Corporation</Authors>
 		<Copyright>Milvasoft Yazılım Bilişim Araştırma Geliştirme Danışmanlık Sanayi ve Ticaret Ltd.Şti.</Copyright>
 		<RepositoryUrl>https://github.com/Milvasoft/milvaion-api</RepositoryUrl>

@@ -192,10 +192,48 @@ public class ProjectMovePlannerTests
     }
 
     [Fact]
-    public void Workers_AreNamedInAWarning()
+    public void GatewayWorkerOfAnotherProject_IsWarnedAbout_BrokerWorkerIsNot()
     {
-        var plan = ProjectMovePlanner.Plan(Request(jobs: [_jobC]), Snapshot());
+        var jobs = new List<ProjectMoveJob>
+        {
+            new(_jobA, "A", "{}", "Job", "http-worker-01", [], 0, 0),
+            new(_jobB, "B", "{}", "Job", "rabbit-worker", [], 0, 0),
+            new(_jobC, "C", "{}", "Job", "gone-worker", [], 0, 0),
+        };
 
-        plan.Warnings.Should().Contain(w => w.Contains("worker gateway") && w.Contains("Retail"));
+        var snapshot = Snapshot(jobs: jobs, workflows: []);
+        snapshot = new ProjectMoveSnapshot
+        {
+            SourceName = snapshot.SourceName,
+            TargetName = snapshot.TargetName,
+            SourceJobs = snapshot.SourceJobs,
+            GatewayProjects = new Dictionary<string, int> { ["http-worker-01"] = _source },
+            RegisteredWorkers = new HashSet<string> { "http-worker-01", "rabbit-worker" },
+        };
+
+        var plan = ProjectMovePlanner.Plan(Request(jobs: [_jobA, _jobB, _jobC]), snapshot);
+
+        plan.CanMove.Should().BeTrue("a missing worker does not stop a move, it is only warned about");
+        plan.Warnings.Should().ContainSingle(w => w.Contains("No worker in 'Retail' serves http-worker-01") && w.Contains("WorkerGateway.Connect") && w.Contains("'A'"));
+        plan.Warnings.Should().ContainSingle(w => w.Contains("rabbit-worker") && w.Contains("keep receiving"));
+        plan.Warnings.Should().ContainSingle(w => w.Contains("No worker is registered as gone-worker"));
+        plan.Warnings.Should().NotContain(w => w.Contains("serves rabbit-worker"));
+    }
+
+    [Fact]
+    public void GatewayWorkerOfTheTarget_IsNotWarnedAbout()
+    {
+        var jobs = new List<ProjectMoveJob> { new(_jobA, "A", "{}", "Job", "Retail-Worker", [], 0, 0) };
+
+        var plan = ProjectMovePlanner.Plan(Request(jobs: [_jobA]), new ProjectMoveSnapshot
+        {
+            SourceName = "Default",
+            TargetName = "Retail",
+            SourceJobs = jobs,
+            GatewayProjects = new Dictionary<string, int> { ["retail-worker"] = _target },
+            RegisteredWorkers = new HashSet<string> { "retail-worker" },
+        });
+
+        plan.Warnings.Should().BeEmpty();
     }
 }

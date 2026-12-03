@@ -111,7 +111,7 @@ On the first start of 2.0 the API:
 
 1. applies the EF Core migrations from 1.6 to 2.0. They add tables and columns only: identity providers, notification channels, workflow step runs, triggers, approvals, events, payloads and drafts, AI connections, usage and evaluations, connectors, the worker gateway, and the PostgreSQL coordination and transport tables (created even when you keep Redis and RabbitMQ). Nothing is dropped;
 2. rewrites every workflow definition and stored version to definition version 2 (see below);
-3. adds the new permissions (`ConnectorManagement.*`, `NotificationChannelManagement.*`, `IdentityProviderManagement.List`, `WorkerGateway.Connect`, `ProjectManagement.*`, `ProjectMemberManagement.*` and the AI permissions). Existing roles do not get them: grant them in **Roles** to the roles that should use the new features;
+3. adds the new permissions (`ConnectorManagement.*`, `NotificationChannelManagement.*`, `IdentityProviderManagement.List`, `WorkerGateway.Connect`, `ProjectManagement.*`, `ProjectMemberManagement.*`, `WorkerAdministration.List` and the AI permissions). Existing roles do not get them: grant them in **Roles** to the roles that should use the new features;
 4. creates the project roles Project Owner, Project Editor and Project Viewer, unless roles of those names exist.
 
 Workflow runs that were running carry on: each gets its step runs on its first pass through the new engine.
@@ -168,6 +168,7 @@ Most of the 2.0 work is here; the [Workflows](20-workflows.md) page describes th
 - **Archived projects pause their schedules.** Jobs and cron workflows of an archived project do not start until it is restored.
 - **SSO** role mappings can grant project memberships. A group mapped only to projects is not mirrored as a role. A mapping to local roles grants instance roles only.
 - **MCP** gains `list_projects` and `get_current_project`.
+- **Workers per project.** A project's Workers page lists broker workers and the gateway workers of its own keys; gateway workers of other projects no longer show in Default. `WorkerAdministration.List` gives an All projects view.
 
 ## Identity and Notifications
 

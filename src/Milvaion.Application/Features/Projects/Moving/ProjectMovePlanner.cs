@@ -79,6 +79,12 @@ public sealed class ProjectMoveSnapshot
 
     /// <summary>Names of the notification channels usable in the target: its own and the global ones.</summary>
     public IReadOnlySet<string> TargetChannels { get; init; } = new HashSet<string>();
+
+    /// <summary>The project of every worker that connects through the worker gateway, by worker id in lower case.</summary>
+    public IReadOnlyDictionary<string, int> GatewayProjects { get; init; } = new Dictionary<string, int>();
+
+    /// <summary>Ids of the workers that are registered, in lower case.</summary>
+    public IReadOnlySet<string> RegisteredWorkers { get; init; } = new HashSet<string>();
 }
 
 /// <summary>
@@ -176,15 +182,43 @@ public static class ProjectMovePlanner
         plan.Occurrences = movingJobs.Keys.Sum(id => jobs[id].Occurrences);
         plan.WorkflowRuns = movingWorkflows.Keys.Sum(id => workflows[id].Runs);
 
-        var workers = movingJobs.Keys.Select(id => jobs[id].WorkerId).Where(w => !string.IsNullOrWhiteSpace(w)).Distinct(_names).OrderBy(w => w, _names).ToList();
-
-        if (workers.Count > 0)
-            plan.Warnings.Add($"The moved jobs run on {string.Join(", ", workers)}. Workers on RabbitMQ or Kafka keep receiving them. A worker that connects through the worker gateway receives only the jobs of its API key's project: give it a key with WorkerGateway.Connect created in '{snapshot.TargetName}'.");
+        AddWorkerWarnings(request, snapshot, movingJobs.Keys.Select(id => jobs[id]).ToList(), plan);
 
         if (plan.Jobs.Count == 0 && plan.Workflows.Count == 0 && plan.Blockers.Count == 0)
             plan.Blockers.Add(new() { Kind = ProjectMoveResourceKind.Job, Name = null, Message = "Choose at least one job or workflow to move." });
 
         return plan;
+    }
+
+    /// <summary>
+    /// Warns about moved jobs that no worker of the target serves: a gateway worker takes the jobs of its key's project
+    /// only, so after the move they would wait in the queue.
+    /// </summary>
+    private static void AddWorkerWarnings(ProjectMoveRequest request, ProjectMoveSnapshot snapshot, List<ProjectMoveJob> jobs, ProjectMovePlanDto plan)
+    {
+        var byWorker = jobs.Where(j => !string.IsNullOrWhiteSpace(j.WorkerId))
+                           .GroupBy(j => j.WorkerId, _names)
+                           .OrderBy(g => g.Key, _names);
+
+        var broker = new List<string>();
+
+        foreach (var group in byWorker)
+        {
+            var workerId = group.Key;
+            var registered = snapshot.RegisteredWorkers.Contains(workerId.ToLowerInvariant());
+            var gatewayProject = WorkerProjects.ProjectOf(snapshot.GatewayProjects, workerId);
+            var names = string.Join(", ", group.Select(j => $"'{j.Name}'"));
+
+            if (gatewayProject is { } projectId && registered && projectId != request.TargetProjectId)
+                plan.Warnings.Add($"No worker in '{snapshot.TargetName}' serves {workerId}, which {names} run on: it connects through the worker gateway with a key of another project, and receives that project's jobs only. After the move these jobs wait in the queue until a worker serves them in '{snapshot.TargetName}': create an API key with WorkerGateway.Connect there and run a worker with it, under a new worker id.");
+            else if (!registered)
+                plan.Warnings.Add($"No worker is registered as {workerId}, which {names} run on.");
+            else if (gatewayProject is null)
+                broker.Add(workerId);
+        }
+
+        if (broker.Count > 0)
+            plan.Warnings.Add($"{string.Join(", ", broker)} take their jobs from the message broker and keep receiving the moved jobs in '{snapshot.TargetName}'.");
     }
 
     private static bool CheckProjects(ProjectMoveRequest request, ProjectMoveSnapshot snapshot, ProjectMovePlanDto plan)

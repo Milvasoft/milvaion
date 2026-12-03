@@ -14,7 +14,7 @@ namespace Milvaion.Infrastructure.Services.Postgres;
 /// PostgreSQL worker registry. An instance without a heartbeat expires; its worker's metadata is kept longer, so a heartbeat
 /// after an outage brings the worker back. Project visibility is the same as on Redis.
 /// </summary>
-public class PostgresWorkerStore(NpgsqlDataSource dataSource, PostgresOutageGuard outage, ILoggerFactory loggerFactory, IProjectContext projectContext = null) : IWorkerStore
+public class PostgresWorkerStore(NpgsqlDataSource dataSource, PostgresOutageGuard outage, ILoggerFactory loggerFactory, IProjectContext projectContext = null, IWorkerProjectDirectory workerProjects = null) : IWorkerStore
 {
     private static readonly TimeSpan _instanceTtl = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan _metadataTtl = TimeSpan.FromDays(7);
@@ -34,7 +34,6 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, PostgresOutageGuar
 
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<PostgresWorkerStore>();
 
-    private bool CanSeeWorkers => projectContext?.CanSeeDefaultProjectResources ?? true;
 
     /// <inheritdoc/>
     public Task<bool> RegisterWorkerAsync(WorkerDiscoveryRequest registration, CancellationToken cancellationToken = default) => outage.RunAsync<bool>(async () =>
@@ -127,11 +126,11 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, PostgresOutageGuar
 
     /// <inheritdoc/>
     public Task<CachedWorker> GetWorkerAsync(string workerId, CancellationToken cancellationToken = default) => outage.RunAsync<CachedWorker>(async () =>
-        CanSeeWorkers ? (await LoadWorkersAsync(workerId, cancellationToken)).FirstOrDefault() : null, default);
+        await Projects.WorkerVisibility.CanSeeAsync(workerId, projectContext, workerProjects, cancellationToken) ? (await LoadWorkersAsync(workerId, cancellationToken)).FirstOrDefault() : null, default);
 
     /// <inheritdoc/>
     public Task<List<CachedWorker>> GetAllWorkersAsync(CancellationToken cancellationToken = default) => outage.RunAsync<List<CachedWorker>>(async () =>
-        CanSeeWorkers ? await LoadWorkersAsync(null, cancellationToken) : [], []);
+        await Projects.WorkerVisibility.FilterAsync(await LoadWorkersAsync(null, cancellationToken), projectContext, workerProjects, cancellationToken), []);
 
     /// <inheritdoc/>
     public async Task<bool> IsWorkerActiveAsync(string workerId, CancellationToken cancellationToken = default)
@@ -197,7 +196,7 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, PostgresOutageGuar
     /// <inheritdoc/>
     public Task<bool> RemoveWorkerAsync(string workerId, CancellationToken cancellationToken = default) => outage.RunAsync<bool>(async () =>
     {
-        if (!CanSeeWorkers)
+        if (!await Projects.WorkerVisibility.CanRemoveAsync(workerId, projectContext, workerProjects, cancellationToken))
             return false;
 
         await dataSource.ExecuteAsync("""

@@ -87,6 +87,27 @@ public class WorkerDto
     public List<WorkerInstance> Instances { get; set; } = [];
 
     /// <summary>
+    /// How the worker gets its jobs: <c>Gateway</c> (over HTTP with an API key, for that key's project only) or
+    /// <c>Broker</c> (RabbitMQ or Kafka, for every project).
+    /// </summary>
+    public string ConnectsThrough { get; set; }
+
+    /// <summary>
+    /// The project a gateway worker serves. Null for a broker worker, which serves every project.
+    /// </summary>
+    public int? ProjectId { get; set; }
+
+    /// <summary>
+    /// Slug of <see cref="ProjectId"/>.
+    /// </summary>
+    public string ProjectSlug { get; set; }
+
+    /// <summary>
+    /// Name of <see cref="ProjectId"/>.
+    /// </summary>
+    public string ProjectName { get; set; }
+
+    /// <summary>
     /// Projection expression for mapping CachedWorker to WorkerDto.
     /// </summary>
     [JsonIgnore]

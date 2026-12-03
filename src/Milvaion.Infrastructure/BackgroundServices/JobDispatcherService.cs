@@ -372,6 +372,30 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
     /// so in a recurring-only installation it never runs at all. A one-time job is
     /// stamped once in its life, so this does not grow with traffic.
     /// </remarks>
+    /// <summary>
+    /// Why a job cannot be published when it is because no worker of its project serves its worker id: a gateway worker
+    /// receives the jobs of its API key's project only. Null otherwise.
+    /// </summary>
+    private async Task<string> DescribeUnservedWorkerAsync(ScheduledJob job, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(job.WorkerId) || _serviceProvider.GetService<IWorkerProjectDirectory>() is not { } workerProjects)
+            return null;
+
+        try
+        {
+            var gatewayProjects = await workerProjects.GetGatewayProjectsAsync(cancellationToken);
+
+            if (WorkerProjects.ProjectOf(gatewayProjects, job.WorkerId) is { } projectId && projectId != job.ProjectId)
+                return $"No worker in this project serves {job.WorkerId}: it connects through the worker gateway with an API key of another project and receives that project's jobs only. Create an API key with WorkerGateway.Connect in this project and run a worker with it under a new worker id.";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.Debug("Could not tell whether worker {WorkerId} serves project {ProjectId}: {Reason}", job.WorkerId, job.ProjectId, ex.Message);
+        }
+
+        return null;
+    }
+
     private async Task PostponeJobsOfArchivedProjectsAsync(List<Guid> dueJobIds, Dictionary<Guid, ScheduledJob> allJobs, CancellationToken cancellationToken)
     {
         var directory = _serviceProvider.GetService<IProjectDirectory>();
@@ -1534,7 +1558,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                     continue;
                 }
 
-                failureReason = $"Failed to dispatch after {_maxDispatchRetryAttempts} attempts";
+                failureReason = await DescribeUnservedWorkerAsync(job, cancellationToken) ?? $"Failed to dispatch after {_maxDispatchRetryAttempts} attempts";
             }
             catch (SecretResolutionException ex)
             {
