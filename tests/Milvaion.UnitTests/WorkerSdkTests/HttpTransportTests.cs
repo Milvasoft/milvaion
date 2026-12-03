@@ -114,6 +114,7 @@ public class HttpTransportTests
                                                  logger,
                                                  client);
 
+        await client.PublishAsync(WorkerConstant.Queues.WorkerRegistration, "{}"u8.ToArray(), CancellationToken.None);
         await consumer.StartAsync(CancellationToken.None);
 
         for (var i = 0; i < 100 && !until(gateway); i++)
@@ -122,6 +123,33 @@ public class HttpTransportTests
         await consumer.StopAsync(CancellationToken.None);
 
         return gateway;
+    }
+
+    [Fact]
+    public async Task Consumer_ShouldNotLease_BeforeTheWorkerIsRegistered()
+    {
+        var gateway = new FakeGateway();
+        var options = Options();
+
+        await using var provider = new ServiceCollection().AddLogging().AddSingleton<JobExecutor>().AddSingleton<WorkerJobTracker>().BuildServiceProvider();
+
+        var logger = NullLoggerFactory.Instance.CreateMilvaLogger<HttpTransportTests>();
+        using var client = new WorkerGatewayClient(options, logger, gateway);
+        using var consumer = new HttpJobConsumer(provider, Microsoft.Extensions.Options.Options.Create(options), Microsoft.Extensions.Options.Options.Create(new JobConsumerOptions()), logger, client);
+
+        await consumer.StartAsync(CancellationToken.None);
+        await Task.Delay(500);
+
+        gateway.Requests.Should().NotContain(r => r.Path.EndsWith("/lease"), "the gateway answers 403 to a worker that has not registered");
+
+        await client.PublishAsync(WorkerConstant.Queues.WorkerRegistration, "{}"u8.ToArray(), CancellationToken.None);
+
+        for (var i = 0; i < 50 && !gateway.Requests.Any(r => r.Path.EndsWith("/lease")); i++)
+            await Task.Delay(100);
+
+        await consumer.StopAsync(CancellationToken.None);
+
+        gateway.Requests.Select(r => r.Path).Should().ContainInOrder("/base/api/v1/worker-gateway/register", "/base/api/v1/worker-gateway/lease");
     }
 
     [Fact]
