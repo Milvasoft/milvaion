@@ -91,39 +91,36 @@ public abstract class ChaosStack : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        Postgres = new PostgreSqlBuilder("postgres:16-alpine")
-            .WithDatabase("MilvaionDb")
-            .WithUsername("postgres")
-            .WithPassword(_postgresPassword)
-            .WithPortBinding(PostgresPort, 5432)
-            .WithCleanUp(true)
-            .Build();
-
-        var starts = new List<Task> { Postgres.StartAsync() };
+        var starts = new List<Task>
+        {
+            StartWithRetryAsync(() => new PostgreSqlBuilder("postgres:16-alpine")
+                .WithDatabase("MilvaionDb")
+                .WithUsername("postgres")
+                .WithPassword(_postgresPassword)
+                .WithPortBinding(PostgresPort, 5432)
+                .WithCleanUp(true)
+                .Build(), c => Postgres = c)
+        };
 
         if (Topology == Topology.RabbitRedis)
         {
             // Append-only file, as in deploy/compose/all-in-one.yml: a restart keeps the schedule.
-            Redis = new RedisBuilder("redis:7-alpine")
+            starts.Add(StartWithRetryAsync(() => new RedisBuilder("redis:7-alpine")
                 .WithCommand("--appendonly", "yes")
                 .WithPortBinding(RedisPort, 6379)
                 .WithCleanUp(true)
-                .Build();
+                .Build(), c => Redis = c));
 
-            RabbitMq = new RabbitMqBuilder("rabbitmq:3-management-alpine")
+            starts.Add(StartWithRetryAsync(() => new RabbitMqBuilder("rabbitmq:3-management-alpine")
                 .WithUsername("guest")
                 .WithPassword("guest")
                 .WithHostname("chaos-rabbit")
                 .WithPortBinding(RabbitMqPort, 5672)
                 .WithCleanUp(true)
-                .Build();
-
-            starts.Add(Redis.StartAsync());
-            starts.Add(RabbitMq.StartAsync());
+                .Build(), c => RabbitMq = c));
         }
 
         await Task.WhenAll(starts);
-
         Database = new ChaosDatabase(PostgresConnectionString);
         Ledger = new LedgerReader(LedgerDirectory);
 
@@ -138,6 +135,31 @@ public abstract class ChaosStack : IAsyncLifetime
 
         if (Topology == Topology.PostgresOnly)
             GatewayApiKey = await Client.CreateApiKeyAsync("chaos-gateway", await Database.PermissionIdAsync("WorkerGateway", "Connect"));
+    }
+
+    /// <summary>
+    /// Starts a container with a deadline. A readiness check that never returns (seen on a loaded Docker Desktop) gets a
+    /// fresh container instead of blocking the run.
+    /// </summary>
+    private static async Task StartWithRetryAsync<T>(Func<T> build, Action<T> assign) where T : IContainer
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var container = build();
+
+            using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(4));
+
+            try
+            {
+                await container.StartAsync(deadline.Token);
+                assign(container);
+                return;
+            }
+            catch (Exception) when (attempt < 3)
+            {
+                await container.DisposeAsync();
+            }
+        }
     }
 
     #region API
@@ -353,7 +375,10 @@ public abstract class ChaosStack : IAsyncLifetime
     {
         await container.StopAsync();
         await Task.Delay(downtime);
-        await container.StartAsync();
+
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(4));
+
+        await container.StartAsync(deadline.Token);
     }
 
     /// <summary>
