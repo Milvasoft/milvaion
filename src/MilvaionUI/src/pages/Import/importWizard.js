@@ -2,80 +2,37 @@
  * The import wizard without React: the sources, the steps, which items are selected, and how a
  * plan and a report are summed up. Kept free of components so it can be tested on its own.
  */
+import { t } from '../../i18n'
+
+/** A source with its texts, read in the chosen language when they are used. */
+const source = (definition) => ({
+  ...definition,
+  get label() { return t(`import:sources.${definition.id}.label`) },
+  get what() { return t(`import:sources.${definition.id}.what`) },
+  get hint() { return t(`import:sources.${definition.id}.hint`) },
+})
 
 /** The tools Milvaion imports from, in the order the wizard offers them. */
 export const IMPORT_SOURCES = [
-  {
-    id: 'N8n',
-    label: 'n8n',
-    icon: 'account_tree',
-    accept: '.json',
-    what: 'Workflows',
-    hint: 'Workflow JSON: Download in the editor, or n8n export:workflow --all. One or many files.',
-  },
-  {
-    id: 'Kestra',
-    label: 'Kestra',
-    icon: 'schema',
-    accept: '.yml,.yaml,.json',
-    what: 'Workflows',
-    hint: 'Flow YAML, one flow per document. Several flows may share one file, separated by ---.',
-  },
-  {
-    id: 'Crontab',
-    label: 'crontab',
-    icon: 'schedule',
-    accept: '.txt,.cron,*',
-    what: 'Jobs',
-    hint: 'The output of crontab -l, or /etc/crontab and the files of /etc/cron.d.',
-  },
-  {
-    id: 'Kubernetes',
-    label: 'Kubernetes CronJob',
-    icon: 'deployed_code',
-    accept: '.yml,.yaml,.json',
-    what: 'Jobs',
-    hint: 'CronJob manifests, one or many documents, or kubectl get cronjobs -A -o json.',
-  },
-  {
-    id: 'Hangfire',
-    label: 'Hangfire',
-    icon: 'bolt',
-    accept: '.csv,.json',
-    what: 'Jobs',
-    hint: 'The rows of the Hash table whose key starts with recurring-job: (CSV or JSON), Redis hashes as JSON, or a JSON list of recurring jobs.',
-  },
-  {
-    id: 'Quartz',
-    label: 'Quartz.NET',
-    icon: 'timer',
-    accept: '.xml,.csv,.json',
-    what: 'Jobs',
-    hint: 'quartz_jobs.xml, or exports of the QRTZ_* tables named after the table (QRTZ_TRIGGERS.csv, …).',
-  },
-  {
-    id: 'Temporal',
-    label: 'Temporal',
-    icon: 'event_repeat',
-    accept: '.json,.jsonl',
-    what: 'Schedules only',
-    hint: 'temporal schedule list --output json, or temporal schedule describe --schedule-id … --output json. Workflow code is not imported.',
-  },
+  source({ id: 'N8n', icon: 'account_tree', accept: '.json' }),
+  source({ id: 'Kestra', icon: 'schema', accept: '.yml,.yaml,.json' }),
+  source({ id: 'Crontab', icon: 'schedule', accept: '.txt,.cron,*' }),
+  source({ id: 'Kubernetes', icon: 'deployed_code', accept: '.yml,.yaml,.json' }),
+  source({ id: 'Hangfire', icon: 'bolt', accept: '.csv,.json' }),
+  source({ id: 'Quartz', icon: 'timer', accept: '.xml,.csv,.json' }),
+  source({ id: 'Temporal', icon: 'event_repeat', accept: '.json,.jsonl' }),
 ]
 
-export const WIZARD_STEPS = [
-  { id: 'source', label: 'Source' },
-  { id: 'files', label: 'Files' },
-  { id: 'plan', label: 'Plan' },
-  { id: 'select', label: 'Choose' },
-  { id: 'report', label: 'Report' },
-]
+export const WIZARD_STEPS = ['source', 'files', 'plan', 'select', 'report'].map(id => ({
+  id,
+  get label() { return t(`import:steps.${id}`) },
+}))
 
 /** The same limits the API has. */
 export const MAX_FILES = 200
 export const MAX_TOTAL_BYTES = 5 * 1024 * 1024
 
-export const findSource = (id) => IMPORT_SOURCES.find(source => source.id === id) ?? null
+export const findSource = (id) => IMPORT_SOURCES.find(s => s.id === id) ?? null
 
 /** The index of a step. */
 export const stepIndex = (id) => WIZARD_STEPS.findIndex(step => step.id === id)
@@ -98,11 +55,11 @@ export function canContinue(state) {
 
 /** Why the files cannot be sent, or null. */
 export function filesProblem(files) {
-  if (files.length > MAX_FILES) return `An import takes at most ${MAX_FILES} files.`
+  if (files.length > MAX_FILES) return t('import:problems.tooManyFiles', { max: MAX_FILES })
 
   const bytes = files.reduce((sum, file) => sum + new TextEncoder().encode(file.content).length, 0)
 
-  if (bytes > MAX_TOTAL_BYTES) return `The files are larger than ${MAX_TOTAL_BYTES / 1024 / 1024} MB together.`
+  if (bytes > MAX_TOTAL_BYTES) return t('import:problems.tooLarge', { mb: MAX_TOTAL_BYTES / 1024 / 1024 })
 
   return null
 }
@@ -178,18 +135,22 @@ export function selectionSummary(plan, selection) {
   }
 }
 
-export const STATUS_LABELS = {
-  Converted: 'Converted',
-  NeedsAttention: 'Needs attention',
-  Unsupported: 'Unsupported',
+/** The label of a plan status, in the chosen language. */
+export const statusLabel = (status) => t(`import:status.${status}`, { defaultValue: status })
+
+/** The label of a plan action, in the chosen language. */
+export const actionLabel = (action) => t(`import:action.${action}`, { defaultValue: action })
+
+const RESULT_KEYS = {
+  Created: 'Created',
+  Updated: 'Updated',
+  Unchanged: 'Unchanged',
+  'Changed in Milvaion, left as it is': 'ChangedInMilvaion',
+  'Not created': 'NotCreated',
 }
 
-export const ACTION_LABELS = {
-  Create: 'Create',
-  Update: 'Update',
-  Skip: 'Unchanged',
-  None: 'Not created',
-}
+/** The label of what apply did with an item; the API reports it in English. */
+export const resultLabel = (result) => RESULT_KEYS[result] ? t(`import:results.${RESULT_KEYS[result]}`) : result
 
 /** A CSS modifier for a status. */
 export const statusTone = (status) => ({ Converted: 'ok', NeedsAttention: 'warn', Unsupported: 'bad' })[status] ?? 'muted'

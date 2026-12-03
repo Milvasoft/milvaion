@@ -9,6 +9,7 @@
     "notifications": "通知",
     "ai": "AI",
     "integrations": "連携",
+    "tools": "ツール",
     "access": "アクセス"
   },
   "sections": {
@@ -67,6 +68,10 @@
     "activityLogs": {
       "label": "アクティビティログ",
       "description": "誰が、何を、いつ変更したか。"
+    },
+    "import": {
+      "label": "インポート",
+      "description": "n8n、Kestra、crontab、Kubernetes の CronJob、Hangfire、Quartz.NET、Temporal のスケジュールからジョブとワークフローを移行します。"
     }
   },
   "alertRules": {

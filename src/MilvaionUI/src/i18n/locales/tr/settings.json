@@ -9,6 +9,7 @@
     "notifications": "Bildirimler",
     "ai": "AI",
     "integrations": "Entegrasyonlar",
+    "tools": "Araçlar",
     "access": "Erişim"
   },
   "sections": {
@@ -67,6 +68,10 @@
     "activityLogs": {
       "label": "Etkinlik kaydı",
       "description": "Kim neyi, ne zaman değiştirdi."
+    },
+    "import": {
+      "label": "İçe aktarma",
+      "description": "n8n, Kestra, crontab, Kubernetes CronJob'ları, Hangfire, Quartz.NET ve Temporal zamanlamalarından işleri ve iş akışlarını taşıyın."
     }
   },
   "alertRules": {

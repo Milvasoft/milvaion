@@ -9,6 +9,7 @@
     "notifications": "Notifications",
     "ai": "AI",
     "integrations": "Integrations",
+    "tools": "Tools",
     "access": "Access"
   },
   "sections": {
@@ -67,6 +68,10 @@
     "activityLogs": {
       "label": "Activity log",
       "description": "Who changed what, and when."
+    },
+    "import": {
+      "label": "Import",
+      "description": "Bring jobs and workflows over from n8n, Kestra, crontab, Kubernetes CronJobs, Hangfire, Quartz.NET and Temporal schedules."
     }
   },
   "alertRules": {
