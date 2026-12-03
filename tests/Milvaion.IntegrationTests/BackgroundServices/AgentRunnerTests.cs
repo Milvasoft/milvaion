@@ -437,8 +437,13 @@ public class AgentRunnerTests(ServicesWebApplicationFactory factory, ITestOutput
         db.AiUsages.Add(new AiUsage { Id = Guid.CreateVersion7(), ProjectId = _projectId, WorkflowId = _workflowId, CreatedAt = DateTime.UtcNow, Cost = 2 });
         await db.SaveChangesAsync();
 
-        (await RunAsync(Run(Config()), [])).Outcome.Should().Match<AgentOutcome>(o => o.Status == AgentOutcomeStatus.Failed && !o.IsTransient && o.Error.Contains("cap"));
-        seen.Should().BeEmpty();
+        var outcome = (await RunAsync(Run(Config()), [])).Outcome;
+        var spent = await GetDbContext().AiUsages.AsNoTracking().Where(u => u.ProjectId == _projectId).Select(u => new { u.CreatedAt, u.Cost, u.WorkflowId }).ToListAsync();
+        var budgets = await GetDbContext().AiBudgets.AsNoTracking().Where(b => b.ProjectId == _projectId).Select(b => new { b.Period, b.WorkflowId, b.IsEnabled }).ToListAsync();
+        var because = $"outcome {JsonSerializer.Serialize(outcome)}, now {DateTime.UtcNow:O}, usage {JsonSerializer.Serialize(spent)}, budgets {JsonSerializer.Serialize(budgets)}, seen {seen.Count}";
+
+        outcome.Should().Match<AgentOutcome>(o => o.Status == AgentOutcomeStatus.Failed && !o.IsTransient && o.Error.Contains("cap"), because);
+        seen.Should().BeEmpty(because);
     }
 
     [Fact]

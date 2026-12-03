@@ -18,5 +18,5 @@ public class GetAiConnectionSettingsQueryHandler(IHttpContextAccessor httpContex
 {
     /// <inheritdoc/>
     public Task<Response<AiConnectionSettingsDto>> Handle(GetAiConnectionSettingsQuery request, CancellationToken cancellationToken)
-        => Task.FromResult(Response<AiConnectionSettingsDto>.Success(new AiConnectionSettingsDto { CanChooseSecretTarget = httpContextAccessor.CanChooseSecretTarget() }));
+        => Task.FromResult(Response<AiConnectionSettingsDto>.Success(new AiConnectionSettingsDto { CanChooseSecretTarget = httpContextAccessor.CanChooseSecretTarget(), CanAllowPrivateAddress = httpContextAccessor.CanAllowPrivateAddress() }));
 }

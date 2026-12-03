@@ -80,4 +80,11 @@ public class AiConnection : AuditableEntity<Guid>, IProjectScoped
     /// A disabled connection is refused wherever it is used.
     /// </summary>
     public bool IsEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Whether the API may call this connection's base URL at a loopback or private address, such as an Ollama server in the
+    /// same network. Set by an administrator; cleared when someone else changes where the connection points. Link-local
+    /// addresses are never contacted.
+    /// </summary>
+    public bool AllowPrivateAddress { get; set; }
 }

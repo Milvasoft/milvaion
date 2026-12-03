@@ -123,6 +123,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
+                b.Property<bool>("AllowPrivateAddress")
+                    .HasColumnType("boolean");
+
                 b.Property<string>("BaseUrl")
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)");

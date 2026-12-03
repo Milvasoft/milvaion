@@ -12,7 +12,7 @@ namespace Milvaion.Ai;
 /// </summary>
 public class OpenAiProvider(IHttpClientFactory httpClientFactory) : IAiProvider
 {
-    private readonly ConcurrentDictionary<(string ApiKey, string BaseUrl, int Timeout), OpenAIClient> _clients = new();
+    private readonly ConcurrentDictionary<(string ApiKey, string BaseUrl, int Timeout, string Http), OpenAIClient> _clients = new();
 
     public AiProviderType Type => AiProviderType.OpenAI;
 
@@ -112,7 +112,7 @@ public class OpenAiProvider(IHttpClientFactory httpClientFactory) : IAiProvider
         if (string.IsNullOrWhiteSpace(request.Model))
             throw new AiProviderException("No model given: set Model in the job data or DefaultModel in the provider configuration.", false);
 
-        var openAiClient = _clients.GetOrAdd((request.ApiKey, request.Config.BaseUrl, request.Config.TimeoutSeconds), CreateClient);
+        var openAiClient = _clients.GetOrAdd((request.ApiKey, request.Config.BaseUrl, request.Config.TimeoutSeconds, AiServiceCollectionExtensions.HttpClientFor(request.Config)), CreateClient);
 
         List<ChatMessage> messages = [];
 
@@ -181,12 +181,12 @@ public class OpenAiProvider(IHttpClientFactory httpClientFactory) : IAiProvider
         var other => other.ToString()
     };
 
-    private OpenAIClient CreateClient((string ApiKey, string BaseUrl, int Timeout) key)
+    private OpenAIClient CreateClient((string ApiKey, string BaseUrl, int Timeout, string Http) key)
     {
         var options = new OpenAIClientOptions
         {
             NetworkTimeout = TimeSpan.FromSeconds(key.Timeout),
-            Transport = new System.ClientModel.Primitives.HttpClientPipelineTransport(httpClientFactory.CreateClient(AiServiceCollectionExtensions.HttpClientName))
+            Transport = new System.ClientModel.Primitives.HttpClientPipelineTransport(httpClientFactory.CreateClient(key.Http))
         };
 
         if (!string.IsNullOrWhiteSpace(key.BaseUrl))

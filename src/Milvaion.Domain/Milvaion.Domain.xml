@@ -137,6 +137,13 @@
             A disabled connection is refused wherever it is used.
             </summary>
         </member>
+        <member name="P:Milvaion.Domain.AiConnection.AllowPrivateAddress">
+            <summary>
+            Whether the API may call this connection's base URL at a loopback or private address, such as an Ollama server in the
+            same network. Set by an administrator; cleared when someone else changes where the connection points. Link-local
+            addresses are never contacted.
+            </summary>
+        </member>
         <member name="T:Milvaion.Domain.AiConversation">
             <summary>
             A conversation of one user with the assistant, in one project. Nobody else can read or continue it.

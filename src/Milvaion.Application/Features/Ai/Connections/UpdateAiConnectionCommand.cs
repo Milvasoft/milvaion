@@ -50,6 +50,10 @@ public record UpdateAiConnectionCommandHandler(IMilvaionRepositoryBase<AiConnect
         if (!await SecretRepository.HasSecretAsync(request.NormalizedSecretName, cancellationToken))
             return Response<Guid>.Error(request.Id, $"This project has no secret named '{request.NormalizedSecretName}'. Create it on the Secrets page first.");
 
+        // Before the fields change: it compares them with the stored ones.
+        if (request.ApplyPrivateAddress(connection, isNew: false, HttpContextAccessor.CanAllowPrivateAddress()) is { } refused)
+            return Response<Guid>.Error(request.Id, refused);
+
         request.ApplyTo(connection);
 
         await ConnectionRepository.UpdateAsync(connection, cancellationToken);
