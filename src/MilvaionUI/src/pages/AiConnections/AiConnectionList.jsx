@@ -402,7 +402,9 @@ function AiConnectionList() {
               )}
 
               {!canAllowPrivateAddress && formData.allowPrivateAddress && (
-                <span className="field-hint">An administrator allowed this connection a private address. Changing its provider or base URL turns that off.</span>
+                <div className="form-group">
+                  <span className="field-hint">An administrator allowed this connection a private address. Changing its provider or base URL turns that off.</span>
+                </div>
               )}
 
               {!canChooseSecretTarget && (
