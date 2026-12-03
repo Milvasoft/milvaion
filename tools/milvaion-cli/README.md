@@ -24,6 +24,7 @@ User guide: [Jobs as Code](../../docs/portaldocs/29-jobs-as-code.md).
 | `trigger JOB` | Run a job now. `--follow` streams its logs. |
 | `logs OCCURRENCE` | Show an occurrence's logs. `--job NAME` for the newest run, `-f` to follow. |
 | `schema` | List the fields of the YAML schema. |
+| `import SOURCE FILE\|DIR...` | Import jobs and workflows from `n8n`, `kestra`, `crontab`, `kubernetes`, `hangfire`, `quartz` or `temporal` exports. `--dry-run` prints the plan. `--key` imports only some items. `--http-worker`, `--command-worker`, `--sql-worker`, `--target-worker`, `--time-zone`, `--crontab-format` shape the plan. `--files-out FILE.zip` saves the generated job stubs and worker configuration. Re-importing the same files updates or skips, never duplicates. |
 
 ## The YAML Schema
 
