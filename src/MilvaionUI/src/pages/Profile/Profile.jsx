@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
+import LanguagePicker from '../../components/LanguagePicker'
 import accountService from '../../services/accountService'
 import authService from '../../services/authService'
 import Icon from '../../components/Icon'
@@ -12,15 +14,16 @@ import { SkeletonCard } from '../../components/Skeleton'
 // account is externally managed. Unknown/undefined is treated as Local.
 function providerMeta(p) {
   const map = {
-    0: 'Local', Local: 'Local',
-    1: 'SSO (OIDC)', Oidc: 'SSO (OIDC)',
-    2: 'LDAP / Active Directory', Ldap: 'LDAP / Active Directory'
+    0: 'local', Local: 'local',
+    1: 'oidc', Oidc: 'oidc',
+    2: 'ldap', Ldap: 'ldap'
   }
-  const label = map[p] ?? 'Local'
-  return { label, external: label !== 'Local' }
+  const kind = map[p] ?? 'local'
+  return { kind, external: kind !== 'local' }
 }
 
 function Profile() {
+  const { t } = useTranslation('profile')
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -41,11 +44,12 @@ function Profile() {
       const data = response?.data || response
       setProfile(data)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load profile'))
+      setError(getApiErrorMessage(err, t('loadFailed')))
       console.error(err)
     } finally {
       setLoading(false)
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- t only changes with the language, which remounts the page
   }, [currentUser?.id])
 
   useEffect(() => {
@@ -53,9 +57,9 @@ function Profile() {
   }, [loadProfile])
 
   const handlePasswordChange = async () => {
-    if (!passwordData.oldPassword.trim()) { setPasswordError('Current password is required'); return }
-    if (!passwordData.newPassword.trim()) { setPasswordError('New password is required'); return }
-    if (passwordData.newPassword !== passwordData.confirmPassword) { setPasswordError('Passwords do not match'); return }
+    if (!passwordData.oldPassword.trim()) { setPasswordError(t('password.currentRequired')); return }
+    if (!passwordData.newPassword.trim()) { setPasswordError(t('password.newRequired')); return }
+    if (passwordData.newPassword !== passwordData.confirmPassword) { setPasswordError(t('password.mismatch')); return }
 
     setPasswordLoading(true)
     setPasswordError('')
@@ -68,15 +72,15 @@ function Profile() {
       )
 
       if (response?.isSuccess === false) {
-        setPasswordError(response.messages?.[0]?.message || 'Failed to change password.')
+        setPasswordError(response.messages?.[0]?.message || t('password.failed'))
         setPasswordLoading(false)
         return
       }
 
       setPasswordData({ oldPassword: '', newPassword: '', confirmPassword: '' })
-      await showSuccess('Password changed successfully')
+      await showSuccess(t('password.changed'))
     } catch (err) {
-      setPasswordError(err.response?.data?.messages?.[0]?.message || 'Failed to change password.')
+      setPasswordError(err.response?.data?.messages?.[0]?.message || t('password.failed'))
       console.error(err)
     } finally {
       setPasswordLoading(false)
@@ -87,7 +91,7 @@ function Profile() {
     return (
       <div className="page profile-page">
         <div className="page-header">
-          <h1><Icon name="person" size={28} /> Profile</h1>
+          <h1><Icon name="person" size={28} /> {t('title')}</h1>
         </div>
         <SkeletonCard lines={4} />
         <div className="profile-grid" style={{ marginTop: '1.5rem' }}>
@@ -108,7 +112,8 @@ function Profile() {
   }
 
   const displayName = [profile?.name, profile?.surname].filter(Boolean).join(' ') || profile?.userName || '—'
-  const { label: providerLabel, external: isExternal } = providerMeta(profile?.provider)
+  const { kind: providerKind, external: isExternal } = providerMeta(profile?.provider)
+  const providerLabel = t(`providers.${providerKind}`)
 
   return (
     <div className="profile-page">
@@ -117,7 +122,7 @@ function Profile() {
       <div className="page-header">
         <h1>
           <Icon name="person" size={24} />
-          Profile
+          {t('title')}
         </h1>
       </div>
 
@@ -147,31 +152,43 @@ function Profile() {
         <div className="profile-card">
           <div className="card-header">
             <Icon name="badge" size={18} />
-            <h2>Account Information</h2>
+            <h2>{t('account')}</h2>
           </div>
           <div className="card-body">
             <div className="info-list">
               <div className="info-item">
-                <span className="info-label">Username</span>
+                <span className="info-label">{t('username')}</span>
                 <span className="info-value">{profile?.userName || '—'}</span>
               </div>
               <div className="info-item">
-                <span className="info-label">Email</span>
+                <span className="info-label">{t('email')}</span>
                 <span className="info-value">{profile?.email || '—'}</span>
               </div>
               <div className="info-item">
-                <span className="info-label">Name</span>
+                <span className="info-label">{t('name')}</span>
                 <span className="info-value">{profile?.name || '—'}</span>
               </div>
               <div className="info-item">
-                <span className="info-label">Surname</span>
+                <span className="info-label">{t('surname')}</span>
                 <span className="info-value">{profile?.surname || '—'}</span>
               </div>
               <div className="info-item">
-                <span className="info-label">Managed by</span>
+                <span className="info-label">{t('managedBy')}</span>
                 <span className="info-value">{providerLabel}</span>
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Language Card */}
+        <div className="profile-card">
+          <div className="card-header">
+            <Icon name="translate" size={18} />
+            <h2>{t('language')}</h2>
+          </div>
+          <div className="card-body">
+            <p className="profile-language-hint">{t('languageHint')}</p>
+            <LanguagePicker variant="list" />
           </div>
         </div>
 
@@ -179,13 +196,13 @@ function Profile() {
         <div className="profile-card">
           <div className="card-header">
             <Icon name="lock" size={18} />
-            <h2>Change Password</h2>
+            <h2>{t('password.title')}</h2>
           </div>
           {isExternal ? (
             <div className="card-body">
               <div className="form-error" style={{ background: 'transparent', color: 'var(--text-muted, #888)' }}>
                 <Icon name="info" size={16} />
-                <span>Your password is managed by your identity provider ({providerLabel}). Change it there.</span>
+                <span>{t('password.external', { provider: providerLabel })}</span>
               </div>
             </div>
           ) : (
@@ -198,41 +215,41 @@ function Profile() {
             )}
 
             <div className="form-group">
-              <label htmlFor="oldPassword">Current Password</label>
+              <label htmlFor="oldPassword">{t('password.current')}</label>
               <input
                 id="oldPassword"
                 type="password"
                 value={passwordData.oldPassword}
                 onChange={(e) => setPasswordData(prev => ({ ...prev, oldPassword: e.target.value }))}
-                placeholder="Enter current password"
+                placeholder={t('password.currentPlaceholder')}
                 className="form-input"
               />
             </div>
 
             <div className="form-group">
-              <label htmlFor="newPassword">New Password</label>
+              <label htmlFor="newPassword">{t('password.new')}</label>
               <input
                 id="newPassword"
                 type="password"
                 value={passwordData.newPassword}
                 onChange={(e) => setPasswordData(prev => ({ ...prev, newPassword: e.target.value }))}
-                placeholder="Enter new password"
+                placeholder={t('password.newPlaceholder')}
                 className="form-input"
               />
             </div>
 
             <div className="form-group">
-              <label htmlFor="confirmNewPassword">Confirm New Password</label>
+              <label htmlFor="confirmNewPassword">{t('password.confirm')}</label>
               <input
                 id="confirmNewPassword"
                 type="password"
                 value={passwordData.confirmPassword}
                 onChange={(e) => setPasswordData(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                placeholder="Re-enter new password"
+                placeholder={t('password.confirmPlaceholder')}
                 className={`form-input${passwordData.confirmPassword && passwordData.newPassword !== passwordData.confirmPassword ? ' input-error' : ''}`}
               />
               {passwordData.confirmPassword && passwordData.newPassword !== passwordData.confirmPassword && (
-                <span className="field-error">Passwords do not match</span>
+                <span className="field-error">{t('password.mismatch')}</span>
               )}
             </div>
 
@@ -242,7 +259,7 @@ function Profile() {
               disabled={passwordLoading}
             >
               <Icon name="lock_reset" size={18} />
-              {passwordLoading ? 'Changing...' : 'Change Password'}
+              {passwordLoading ? t('password.changing') : t('password.change')}
             </button>
           </div>
           )}

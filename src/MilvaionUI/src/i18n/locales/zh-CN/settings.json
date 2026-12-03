@@ -1,0 +1,130 @@
+{
+  "hub": {
+    "title": "设置",
+    "sectionsNav": "设置分区",
+    "sectionPicker": "设置分区"
+  },
+  "groups": {
+    "general": "常规",
+    "notifications": "通知",
+    "ai": "AI",
+    "integrations": "集成",
+    "access": "访问"
+  },
+  "sections": {
+    "branding": {
+      "label": "品牌",
+      "description": "浏览器标签页、侧边栏和登录页上显示的名称。"
+    },
+    "configuration": {
+      "label": "配置",
+      "description": "本服务器从配置文件读取的运行设置。只读。"
+    },
+    "notificationChannels": {
+      "label": "通知渠道",
+      "description": "告警可发送到的位置：电子邮件、Slack、Teams、webhook 等。告警规则从中选择。"
+    },
+    "alertRules": {
+      "label": "告警规则",
+      "description": "开启哪些告警，以及每条告警发送到哪些渠道。"
+    },
+    "aiConnections": {
+      "label": "AI 连接",
+      "description": "AI 任务和助手调用的 AI 提供商，每个提供商的密钥保存在机密中。"
+    },
+    "aiBudgets": {
+      "label": "AI 预算",
+      "description": "AI 调用的支出上限，可针对整个项目或单个工作流。"
+    },
+    "connectors": {
+      "label": "连接器",
+      "description": "其他服务的现成 HTTP 操作，以及任务调用它们所用的连接。"
+    },
+    "secrets": {
+      "label": "机密",
+      "description": "任务、连接和渠道按名称引用的加密值。"
+    },
+    "projects": {
+      "label": "项目",
+      "description": "共享此安装的团队，各自拥有自己的任务、工作流和密钥。管理成员、归档以及在项目间移动工作。"
+    },
+    "singleSignOn": {
+      "label": "单点登录",
+      "description": "可用于登录的 OIDC 和 LDAP 提供商，以及它们带来的角色。"
+    },
+    "users": {
+      "label": "用户",
+      "description": "可以登录的人员及其角色。"
+    },
+    "roles": {
+      "label": "角色",
+      "description": "授予用户的权限集合。"
+    },
+    "apiKeys": {
+      "label": "API 密钥",
+      "description": "供 CI 流水线、脚本和 MCP 客户端无需登录即可调用 Milvaion 的密钥。"
+    },
+    "activityLogs": {
+      "label": "活动日志",
+      "description": "谁在何时更改了什么。"
+    }
+  },
+  "alertRules": {
+    "loadFailed": "无法加载告警规则",
+    "saveFailed": "无法保存告警规则",
+    "saved": "已保存。更改会在运行时应用到所有实例。",
+    "readOnly": "您可以查看规则，但无法更改：这需要 SystemAdministration.Update 权限。",
+    "channels": {
+      "title": "渠道",
+      "subtitle": "告警可发送到的目标。",
+      "manage": "管理渠道",
+      "statusLabel": "渠道状态",
+      "onProductionOnly": "开启（仅生产环境）",
+      "notConfigured": "未配置",
+      "hint": "渠道来自“通知渠道”和配置文件。仪表板通知始终开启。选择了已关闭渠道的规则，在该渠道开启之前不会向其发送任何内容。"
+    },
+    "rules": {
+      "title": "规则",
+      "subtitle": "开启或关闭每条告警，并选择其发送渠道。",
+      "channelOff": "{{channel}} 未开启"
+    }
+  },
+  "alertTypes": {
+    "JobDispatcherMemoryUsageCritical": "任务调度器内存使用严重",
+    "DatabaseConnectionFailed": "数据库连接失败",
+    "ZombieOccurrenceDetected": "检测到僵尸执行",
+    "JobAutoDisabled": "任务已自动禁用",
+    "QueueDepthCritical": "队列深度严重",
+    "WorkerDisconnected": "工作节点已断开",
+    "RedisConnectionFailed": "Redis 连接失败",
+    "RabbitMQConnectionFailed": "RabbitMQ 连接失败",
+    "JobExecutionFailed": "任务执行失败",
+    "UnknownException": "未知异常",
+    "FailedOccurrenceReceived": "收到失败的执行",
+    "ServiceDegraded": "服务降级",
+    "MemoryLeakDetected": "检测到内存泄漏",
+    "ApiKeyExpiring": "API 密钥即将过期",
+    "ApiKeyExpired": "API 密钥已过期",
+    "JobMisfired": "任务错过执行",
+    "AiBudgetReached": "已达到 AI 预算",
+    "WorkflowDeadlineMissed": "工作流错过截止时间"
+  },
+  "branding": {
+    "loadFailed": "无法加载品牌设置",
+    "saveFailed": "无法保存品牌设置",
+    "saved": "已保存。在其他地方打开的面板重新加载后会显示新名称。",
+    "readOnly": "您可以查看品牌设置，但无法更改：这需要 SystemAdministration.Update 权限。",
+    "name": {
+      "title": "名称",
+      "subtitle": "留空则使用其中显示的默认值。"
+    },
+    "fields": {
+      "title": "标题",
+      "subtitle": "副标题"
+    },
+    "preview": {
+      "title": "预览",
+      "subtitle": "登录页上的显示效果。Logo 和网站图标是通过配置设置的文件，不在此处设置。"
+    }
+  }
+}

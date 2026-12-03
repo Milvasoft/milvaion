@@ -1,29 +1,33 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import PropTypes from 'prop-types'
+import { useTranslation, Trans } from 'react-i18next'
 import aiUsageService from '../../services/aiUsageService'
 import Icon from '../../components/Icon'
 import Select from '../../components/Select'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { formatCost, formatNumber } from './aiUsageFormat'
+import { formatDateTimeIntl } from '../../i18n/format'
 // Shared list-page styling (header, table, form modal) lives in RoleList.css, scoped under .role-list.
 import '../UserManagement/RoleList.css'
 import './AiUsage.css'
 
 const RANGES = [
-  { days: 1, label: 'Last 24 hours' },
-  { days: 7, label: 'Last 7 days' },
-  { days: 30, label: 'Last 30 days' },
-  { days: 90, label: 'Last 90 days' }
+  { days: 1, labelKey: 'usage.ranges.last24h' },
+  { days: 7, labelKey: 'usage.ranges.last7d' },
+  { days: 30, labelKey: 'usage.ranges.last30d' },
+  { days: 90, labelKey: 'usage.ranges.last90d' }
 ]
 
 
 function CostCell({ row }) {
+  const { t } = useTranslation('ai')
+
   return (
     <>
       {formatCost(row.cost)}
-      {row.unknownCostCalls > 0 && <span className="mv-table-muted">{formatNumber(row.unknownCostCalls)} of {formatNumber(row.calls)} calls unknown</span>}
+      {row.unknownCostCalls > 0 && <span className="mv-table-muted">{t('usage.costUnknown', { unknown: formatNumber(row.unknownCostCalls), calls: formatNumber(row.calls) })}</span>}
     </>
   )
 }
@@ -31,6 +35,8 @@ function CostCell({ row }) {
 CostCell.propTypes = { row: PropTypes.object.isRequired }
 
 function UsageTable({ title, rows, nameOf, keyOf, empty }) {
+  const { t } = useTranslation('ai')
+
   return (
     <section className="ai-usage-section">
       <h2>{title}</h2>
@@ -39,11 +45,11 @@ function UsageTable({ title, rows, nameOf, keyOf, empty }) {
           <table className="mv-table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Calls</th>
-                <th>Input tokens</th>
-                <th>Output tokens</th>
-                <th>Cost</th>
+                <th>{t('common:fields.name')}</th>
+                <th>{t('usage.columns.calls')}</th>
+                <th>{t('usage.columns.inputTokens')}</th>
+                <th>{t('usage.columns.outputTokens')}</th>
+                <th>{t('usage.columns.cost')}</th>
               </tr>
             </thead>
             <tbody>
@@ -74,6 +80,7 @@ UsageTable.propTypes = {
 }
 
 function AiUsage() {
+  const { t } = useTranslation('ai')
   const [days, setDays] = useState(30)
   const [summary, setSummary] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -89,11 +96,11 @@ function AiUsage() {
 
       setSummary(usage?.data || null)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load AI usage'))
+      setError(getApiErrorMessage(err, t('usage.errors.load')))
     } finally {
       setLoading(false)
     }
-  }, [days])
+  }, [days, t])
 
   useEffect(() => {
     load()
@@ -109,42 +116,42 @@ function AiUsage() {
       <div className="page-header">
         <h1>
           <Icon name="monitoring" size={28} />
-          <span>AI Usage</span>
+          <span>{t('usage.title')}</span>
         </h1>
-        <Select className="form-input ai-usage-range" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Time range">
-          {RANGES.map(range => <option key={range.days} value={range.days}>{range.label}</option>)}
+        <Select className="form-input ai-usage-range" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label={t('usage.timeRange')}>
+          {RANGES.map(range => <option key={range.days} value={range.days}>{t(range.labelKey)}</option>)}
         </Select>
       </div>
 
       <div className="ai-usage-totals">
-        <div className="ai-usage-total"><span>Project cost</span><b>{formatCost(project.cost)}</b></div>
-        <div className="ai-usage-total"><span>Calls</span><b>{formatNumber(project.calls)}</b></div>
-        <div className="ai-usage-total"><span>Calls with unknown cost</span><b>{formatNumber(project.unknownCostCalls)}</b></div>
-        <div className="ai-usage-total"><span>Input tokens</span><b>{formatNumber(project.inputTokens)}</b></div>
-        <div className="ai-usage-total"><span>Output tokens</span><b>{formatNumber(project.outputTokens)}</b></div>
+        <div className="ai-usage-total"><span>{t('usage.totals.projectCost')}</span><b>{formatCost(project.cost)}</b></div>
+        <div className="ai-usage-total"><span>{t('usage.totals.calls')}</span><b>{formatNumber(project.calls)}</b></div>
+        <div className="ai-usage-total"><span>{t('usage.totals.unknownCostCalls')}</span><b>{formatNumber(project.unknownCostCalls)}</b></div>
+        <div className="ai-usage-total"><span>{t('usage.totals.inputTokens')}</span><b>{formatNumber(project.inputTokens)}</b></div>
+        <div className="ai-usage-total"><span>{t('usage.totals.outputTokens')}</span><b>{formatNumber(project.outputTokens)}</b></div>
       </div>
 
       <p className="ai-usage-budgets-link">
         <Icon name="savings" size={18} />
-        <span>Spending limits are set under <Link to="/settings/ai-budgets">Settings → AI budgets</Link>.</span>
+        <span><Trans t={t} i18nKey="usage.budgetsLink" components={{ navlink: <Link to="/settings/ai-budgets" /> }} /></span>
       </p>
 
-      <UsageTable title="By connection" rows={summary?.connections || []} keyOf={row => `${row.id || 'config'}-${row.name}`} empty="No AI calls in this time."
+      <UsageTable title={t('usage.byConnection')} rows={summary?.connections || []} keyOf={row => `${row.id || 'config'}-${row.name}`} empty={t('usage.emptyConnections')}
         nameOf={row => (
           <>
-            <span className="mv-table-primary">{row.name || 'Unknown'}</span>
-            {!row.id && <span className="mv-table-muted">Worker configuration</span>}
+            <span className="mv-table-primary">{row.name || t('common:state.unknown')}</span>
+            {!row.id && <span className="mv-table-muted">{t('usage.workerConfiguration')}</span>}
           </>
         )} />
 
-      <UsageTable title="By workflow" rows={summary?.workflows || []} keyOf={row => row.id} empty="No AI calls from workflows in this time."
-        nameOf={row => (row.name ? <Link to={`/workflows/${row.id}`}>{row.name}</Link> : 'Deleted workflow')} />
+      <UsageTable title={t('usage.byWorkflow')} rows={summary?.workflows || []} keyOf={row => row.id} empty={t('usage.emptyWorkflows')}
+        nameOf={row => (row.name ? <Link to={`/workflows/${row.id}`}>{row.name}</Link> : t('usage.deletedWorkflow'))} />
 
-      <UsageTable title="Latest workflow runs" rows={summary?.runs || []} keyOf={row => row.runId} empty="No AI calls from workflow runs in this time."
+      <UsageTable title={t('usage.latestRuns')} rows={summary?.runs || []} keyOf={row => row.runId} empty={t('usage.emptyRuns')}
         nameOf={row => (
           <>
-            <Link to={`/workflows/${row.workflowId}/runs/${row.runId}`}>{row.workflowName || 'Deleted workflow'}</Link>
-            <span className="mv-table-muted">{new Date(row.lastCallAt).toLocaleString()}</span>
+            <Link to={`/workflows/${row.workflowId}/runs/${row.runId}`}>{row.workflowName || t('usage.deletedWorkflow')}</Link>
+            <span className="mv-table-muted">{formatDateTimeIntl(row.lastCallAt)}</span>
           </>
         )} />
 

@@ -460,6 +460,13 @@ public static partial class PermissionCatalog
         public const string Update = "ProjectMemberManagement.Update";
     }
 
+    [Description("Worker Administration")]
+    public static class WorkerAdministration
+    {
+        [Description("See the workers of every project at once, with the project each one serves.")]
+        public const string List = "WorkerAdministration.List";
+    }
+
     [Description("Import Management")]
     [PermissionScope(PermissionScopeKind.Project)]
     public static class ImportManagement

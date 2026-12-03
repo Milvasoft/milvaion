@@ -543,6 +543,18 @@
   <data name="Query" xml:space="preserve">
     <value>Sorgu</value>
   </data>
+  <data name="ExternalIdentityManaged" xml:space="preserve">
+    <value>Bu hesap harici bir kimlik sağlayıcı tarafından yönetiliyor. Parolayı orada değiştirin.</value>
+  </data>
+  <data name="ProjectMoveWorkerOfAnotherProject" xml:space="preserve">
+    <value>'{0}' projesinde {1} için hizmet veren worker yok ({2} bu worker üzerinde çalışıyor): bu worker, worker gateway üzerinden başka bir projenin anahtarıyla bağlanıyor ve yalnızca o projenin işlerini alıyor. Taşımadan sonra bu işler, '{0}' projesinde bir worker hizmet verene kadar kuyrukta bekler: orada WorkerGateway.Connect yetkisine sahip bir API anahtarı oluşturun ve bu anahtarla yeni bir worker ID'si altında bir worker çalıştırın.</value>
+  </data>
+  <data name="ProjectMoveWorkerNotRegistered" xml:space="preserve">
+    <value>{0} adıyla kayıtlı bir worker yok. Bu worker üzerinde çalışan işler: {1}.</value>
+  </data>
+  <data name="ProjectMoveWorkersOnBroker" xml:space="preserve">
+    <value>{0}: işlerini mesaj aracısından alır ve taşınan işleri '{1}' projesinde de almaya devam eder.</value>
+  </data>
   <data name="WrongPassword" xml:space="preserve">
     <value>Eski şifrenizi yanlış girdiniz!</value>
   </data>

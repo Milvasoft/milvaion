@@ -3,6 +3,8 @@
  * them. No React in here.
  */
 
+import { t } from '../../i18n'
+
 export const APPROVAL = 6
 export const WAIT_FOR_EVENT = 5
 
@@ -20,7 +22,7 @@ export function formFromText(text) {
   try {
     const value = JSON.parse(text)
 
-    return value && typeof value === 'object' && !Array.isArray(value) ? { value } : { error: 'It must be a JSON object.' }
+    return value && typeof value === 'object' && !Array.isArray(value) ? { value } : { error: t('workflows:approvals.formNotObject') }
   } catch (err) {
     return { error: err.message }
   }
@@ -48,6 +50,15 @@ export function addName(names, name) {
 export const isWaitingNode = (stepRun, nodeType) =>
   !!stepRun && stepRun.status === RUNNING && !stepRun.occurrenceId && (nodeType === APPROVAL || nodeType === WAIT_FOR_EVENT)
 
+/** Who answered through a link: the channel it was sent to and its address, when known. */
+function linkText(channel, address) {
+  const withAddress = !!address && address !== channel
+
+  if (channel) return withAddress ? t('workflows:approvals.byLinkFromAddress', { channel, address }) : t('workflows:approvals.byLinkFrom', { channel })
+
+  return withAddress ? t('workflows:approvals.byLinkAddress', { address }) : t('workflows:approvals.byLink')
+}
+
 /** The answer recorded as the result of an Approval node, or null. */
 export function approvalAnswer(stepRun) {
   if (!stepRun || stepRun.status === RUNNING) return null
@@ -67,9 +78,7 @@ export function approvalAnswer(stepRun) {
     approved: result.approved === true,
     comment: result.comment || null,
     form: result.form ?? null,
-    by: result.respondedBy === 'link'
-      ? `a link${result.channel ? ` from ${result.channel}` : ''}${result.address && result.address !== result.channel ? ` (${result.address})` : ''}`
-      : result.userName || 'a user',
+    by: result.respondedBy === 'link' ? linkText(result.channel, result.address) : result.userName || t('workflows:approvals.byUser'),
     at: result.respondedAt ?? stepRun.endTime ?? null,
   }
 }
@@ -86,10 +95,10 @@ export const approvalsByStepKey = (approvals) => new Map((approvals ?? []).map(a
 export function decisionRequest({ approval, approved, comment, formState }) {
   const text = (comment ?? '').trim()
 
-  if (text.length > 2000) return { error: 'The comment is at most 2000 characters.' }
+  if (text.length > 2000) return { error: t('workflows:approvals.commentTooLong') }
 
   if (approved && approval.form) {
-    if (!formState || formState.error) return { error: formState?.error ?? 'Fill in the form to approve.' }
+    if (!formState || formState.error) return { error: formState?.error ?? t('workflows:approvals.fillForm') }
 
     return { body: { approvalId: approval.approvalId, approved: true, comment: text || null, form: formState.value } }
   }

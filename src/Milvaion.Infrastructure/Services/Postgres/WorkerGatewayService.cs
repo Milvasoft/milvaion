@@ -59,7 +59,8 @@ public sealed partial class WorkerGatewayService(NpgsqlDataSource dataSource,
                                                  ILoggerFactory loggerFactory,
                                                  IOptions<RedisOptions> redisOptions = null,
                                                  IAiJobConnectionExpander connectionExpander = null,
-                                                 IConnectorJobExpander connectorExpander = null)
+                                                 IConnectorJobExpander connectorExpander = null,
+                                                 IWorkerProjectDirectory workerProjects = null)
 {
     private readonly JobMessageBodyBuilder _resolver = new(secretResolver, connectionExpander: connectionExpander, connectorExpander: connectorExpander);
 
@@ -115,6 +116,8 @@ public sealed partial class WorkerGatewayService(NpgsqlDataSource dataSource,
 
             return GatewayRegistration.TakenByAnotherProject;
         }
+
+        workerProjects?.Invalidate();
 
         await queue.DeclareAsync([PostgresMessageQueue.JobQueue(caller.ProjectId, workerId)], cancellationToken);
         await PublishAsync(WorkerConstant.Queues.WorkerRegistration, registration, cancellationToken);

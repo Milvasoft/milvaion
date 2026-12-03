@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
+import { t as translate } from '../../i18n'
 import apiKeyService from '../../services/apiKeyService'
 import permissionService from '../../services/permissionService'
 import Icon from '../../components/Icon'
@@ -22,25 +24,27 @@ import { PageHeader } from '../Settings/SettingsHubParts'
 import { useProjects } from '../../contexts/ProjectContext'
 import { inProject } from '../../services/projectService'
 
-const EXPIRY_OPTIONS = [
-  { label: '30 days', days: 30 },
-  { label: '90 days', days: 90 },
-  { label: '1 year', days: 365 },
-  { label: 'Never expires', days: null }
+// Built when the form renders, so the labels follow the chosen language.
+const getExpiryOptions = () => [
+  { label: translate('users:apiKeys.expiry.days', { count: 30 }), days: 30 },
+  { label: translate('users:apiKeys.expiry.days', { count: 90 }), days: 90 },
+  { label: translate('users:apiKeys.expiry.oneYear'), days: 365 },
+  { label: translate('users:apiKeys.expiry.never'), days: null }
 ]
 
 /* `tone` is the shared vocabulary from `table.css`: it colours the status label and the
    row's left edge together, so a dead key is visible before the column is read. */
 const getStatus = (apiKey) => {
-  if (apiKey.revokedAt) return { label: 'Revoked', tone: 'danger', icon: 'block' }
+  if (apiKey.revokedAt) return { label: translate('users:apiKeys.status.revoked'), tone: 'danger', icon: 'block' }
   if (apiKey.expiresAt && new Date(apiKey.expiresAt) <= new Date()) {
-    return { label: 'Expired', tone: 'warning', icon: 'schedule' }
+    return { label: translate('users:apiKeys.status.expired'), tone: 'warning', icon: 'schedule' }
   }
 
-  return { label: 'Active', tone: 'success', icon: 'check_circle' }
+  return { label: translate('common:values.active'), tone: 'success', icon: 'check_circle' }
 }
 
 function ApiKeyList() {
+  const { t } = useTranslation('users')
   const [apiKeys, setApiKeys] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -110,7 +114,7 @@ function ApiKeyList() {
       setApiKeys(data)
       setTotalCount(total)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load api keys'))
+      setError(getApiErrorMessage(err, translate('users:apiKeys.loadFailed')))
       console.error(err)
     } finally {
       if (showLoading) setLoading(false)
@@ -168,60 +172,60 @@ function ApiKeyList() {
       })
       setShowFormModal(true)
     } catch (err) {
-      await showError('Failed to load api key details')
+      await showError(t('apiKeys.loadDetailFailed'))
       console.error(err)
     }
   }
 
   const handleRevoke = async (apiKey) => {
     const confirmed = await showConfirm(
-      `"${apiKey.name}" will stop working immediately and anything using it will start failing. The record is kept for the audit trail.`,
-      'Revoke Api Key',
-      'Revoke',
-      'Cancel'
+      t('apiKeys.revoke.confirm', { name: apiKey.name }),
+      t('apiKeys.revoke.title'),
+      t('apiKeys.revoke.action'),
+      t('common:actions.cancel')
     )
     if (!confirmed) return
 
     try {
       const response = await apiKeyService.revoke(apiKey.id)
       if (response?.isSuccess === false) {
-        await showError(response.messages?.[0]?.message || 'Failed to revoke api key.')
+        await showError(response.messages?.[0]?.message || t('apiKeys.revoke.failed'))
         return
       }
       await loadApiKeys(true)
-      await showSuccess('Api key revoked')
+      await showSuccess(t('apiKeys.revoke.success'))
     } catch (err) {
-      await showError('Failed to revoke api key. Please try again.')
+      await showError(t('apiKeys.revoke.failedRetry'))
       console.error(err)
     }
   }
 
   const handleDelete = async (id) => {
     const confirmed = await showConfirm(
-      'Deleting removes the key and its audit trail. Revoke instead if you may need to explain later what this key was.',
-      'Delete Api Key',
-      'Delete',
-      'Cancel'
+      t('apiKeys.delete.confirm'),
+      t('apiKeys.delete.title'),
+      t('common:actions.delete'),
+      t('common:actions.cancel')
     )
     if (!confirmed) return
 
     try {
       const response = await apiKeyService.delete(id)
       if (response?.isSuccess === false) {
-        await showError(response.messages?.[0]?.message || 'Failed to delete api key.')
+        await showError(response.messages?.[0]?.message || t('apiKeys.delete.failed'))
         return
       }
       await loadApiKeys(true)
-      await showSuccess('Api key deleted successfully')
+      await showSuccess(t('apiKeys.delete.success'))
     } catch (err) {
-      await showError('Failed to delete api key. Please try again.')
+      await showError(t('apiKeys.delete.failedRetry'))
       console.error(err)
     }
   }
 
   const handleFormSubmit = async () => {
     if (!formData.name.trim()) {
-      setFormError('Api key name is required')
+      setFormError(t('apiKeys.form.errors.nameRequired'))
       return
     }
 
@@ -236,14 +240,14 @@ function ApiKeyList() {
           permissionIdList: formData.permissionIdList
         })
         if (response?.isSuccess === false) {
-          setFormError(response.messages?.[0]?.message || 'Failed to update api key.')
+          setFormError(response.messages?.[0]?.message || t('apiKeys.form.errors.updateFailed'))
           setFormLoading(false)
           return
         }
         setShowFormModal(false)
         setFormLoading(false)
         loadApiKeys(true)
-        await showSuccess('Api key updated successfully')
+        await showSuccess(t('apiKeys.form.updated'))
       } else {
         const expiresAt = formData.expiryDays
           ? new Date(Date.now() + formData.expiryDays * 24 * 60 * 60 * 1000).toISOString()
@@ -259,7 +263,7 @@ function ApiKeyList() {
         }, otherProject ? inProject(otherProject) : undefined)
 
         if (response?.isSuccess === false) {
-          setFormError(response.messages?.[0]?.message || 'Failed to create api key.')
+          setFormError(response.messages?.[0]?.message || t('apiKeys.form.errors.createFailed'))
           setFormLoading(false)
           return
         }
@@ -273,7 +277,7 @@ function ApiKeyList() {
         loadApiKeys(true)
       }
     } catch (err) {
-      setFormError(err.response?.data?.messages?.[0]?.message || 'An error occurred. Please try again.')
+      setFormError(err.response?.data?.messages?.[0]?.message || t('common:errors.generic'))
       setFormLoading(false)
       console.error(err)
     }
@@ -340,10 +344,10 @@ function ApiKeyList() {
     <div className="page role-list api-key-list">
       <Modal {...modalProps} />
 
-      <PageHeader icon="key" title="Api Keys" count={totalCount}>
+      <PageHeader icon="key" title={t('apiKeys.title')} count={totalCount}>
         <button className="create-btn" onClick={handleCreate}>
           <Icon name="add" size={18} />
-          <span>Create Api Key</span>
+          <span>{t('apiKeys.create')}</span>
         </button>
       </PageHeader>
 
@@ -352,31 +356,31 @@ function ApiKeyList() {
           <div className="empty-icon">
             <Icon name="key" size={64} />
           </div>
-          <h3>No Api Keys Found</h3>
+          <h3>{t('apiKeys.empty.title')}</h3>
           <p>
             {searchTerm
-              ? 'No api keys match your search.'
-              : 'Api keys let CI pipelines, scripts and MCP clients call Milvaion without an interactive login.'}
+              ? t('apiKeys.empty.noMatch')
+              : t('apiKeys.empty.getStarted')}
           </p>
           {!searchTerm && (
-            <button className="empty-action-btn" onClick={handleCreate}>Create Your First Api Key</button>
+            <button className="empty-action-btn" onClick={handleCreate}>{t('apiKeys.empty.createFirst')}</button>
           )}
         </div>
       ) : (
         <div className="mv-table-card">
           <TableToolbar>
-            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder="Search by api key name…" />
+            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('apiKeys.searchPlaceholder')} />
           </TableToolbar>
 
           <div className="mv-table-scroll">
             <table className="mv-table">
               <thead>
                 <tr>
-                  <th>Key</th>
-                  <th className="mv-col-tight">Status</th>
-                  <th className="mv-col-tight">Expires</th>
-                  <th className="mv-col-tight">Last used</th>
-                  <th className="mv-table-actions">Actions</th>
+                  <th>{t('apiKeys.columns.key')}</th>
+                  <th className="mv-col-tight">{t('common:fields.status')}</th>
+                  <th className="mv-col-tight">{t('apiKeys.columns.expires')}</th>
+                  <th className="mv-col-tight">{t('apiKeys.columns.lastUsed')}</th>
+                  <th className="mv-table-actions">{t('common:fields.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -401,18 +405,18 @@ function ApiKeyList() {
                       <td className="mv-col-tight">
                         {apiKey.expiresAt
                           ? <TimeCell value={apiKey.expiresAt} />
-                          : <span className="mv-table-dim">Never</span>}
+                          : <span className="mv-table-dim">{t('common:state.never')}</span>}
                       </td>
                       <td className="mv-col-tight">
-                        <TimeCell value={apiKey.lastUsedAt} placeholder="never used" />
+                        <TimeCell value={apiKey.lastUsedAt} placeholder={t('apiKeys.neverUsed')} />
                       </td>
                       <td className="mv-table-actions">
                         <TableActions>
-                          <ActionButton intent="edit" icon="edit" title="Edit" onClick={() => handleEdit(apiKey)} />
+                          <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => handleEdit(apiKey)} />
                           {!apiKey.revokedAt && (
-                            <ActionButton intent="danger" icon="block" title="Revoke" onClick={() => handleRevoke(apiKey)} />
+                            <ActionButton intent="danger" icon="block" title={t('apiKeys.revoke.action')} onClick={() => handleRevoke(apiKey)} />
                           )}
-                          <ActionButton intent="danger" icon="delete" title="Delete" onClick={() => handleDelete(apiKey.id)} />
+                          <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => handleDelete(apiKey.id)} />
                         </TableActions>
                       </td>
                     </tr>
@@ -422,7 +426,7 @@ function ApiKeyList() {
             </table>
           </div>
 
-          <TableFooter totalCount={totalCount} noun="api keys">
+          <TableFooter totalCount={totalCount} noun={t('apiKeys.noun', { count: totalCount })}>
             <Pagination
               page={currentPage}
               pageSize={pageSize}
@@ -439,8 +443,8 @@ function ApiKeyList() {
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowFormModal(false) }}>
           <div className="form-modal">
             <div className="form-modal-header">
-              <h2>{editingApiKey ? 'Edit Api Key' : 'Create Api Key'}</h2>
-              <button className="modal-close-btn" onClick={() => setShowFormModal(false)}>
+              <h2>{editingApiKey ? t('apiKeys.form.editTitle') : t('apiKeys.form.createTitle')}</h2>
+              <button className="modal-close-btn" onClick={() => setShowFormModal(false)} aria-label={t('common:actions.close')}>
                 <Icon name="close" size={20} />
               </button>
             </div>
@@ -450,7 +454,7 @@ function ApiKeyList() {
 
               {!editingApiKey && keyProjects.length > 0 && (
                 <div className="form-group">
-                  <label htmlFor="apiKeyProject">Project</label>
+                  <label htmlFor="apiKeyProject">{t('apiKeys.form.project')}</label>
                   <Select
                     id="apiKeyProject"
                     className="form-input"
@@ -461,44 +465,44 @@ function ApiKeyList() {
                     {keyProjects.map(p => <option key={p.slug} value={p.slug}>{p.name}</option>)}
                   </Select>
                   <span className="field-hint">
-                    The key works in this project only, with the permissions below, which you must hold there. A worker that connects through the worker gateway receives this project&apos;s jobs. It cannot be moved to another project later.
+                    {t('apiKeys.form.projectHint')}
                   </span>
                 </div>
               )}
               {editingApiKey && projectState.enabled && (
                 <div className="form-group">
-                  <span className="form-label">Project</span>
-                  <span className="field-hint">{projectState.current?.name}: a key stays in the project it was created in.</span>
+                  <span className="form-label">{t('apiKeys.form.project')}</span>
+                  <span className="field-hint">{t('apiKeys.form.projectFixed', { project: projectState.current?.name })}</span>
                 </div>
               )}
 
               <div className="form-group">
-                <label htmlFor="apiKeyName">Name *</label>
+                <label htmlFor="apiKeyName">{t('common:fields.name')} *</label>
                 <input
                   id="apiKeyName"
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder="e.g. CI pipeline, Claude Code - Bugra"
+                  placeholder={t('apiKeys.form.namePlaceholder')}
                   className="form-input"
                 />
               </div>
 
               <div className="form-group">
-                <label htmlFor="apiKeyDescription">Description</label>
+                <label htmlFor="apiKeyDescription">{t('common:fields.description')}</label>
                 <input
                   id="apiKeyDescription"
                   type="text"
                   value={formData.description}
                   onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder="What is this key used for?"
+                  placeholder={t('apiKeys.form.descriptionPlaceholder')}
                   className="form-input"
                 />
               </div>
 
               {!editingApiKey && (
                 <div className="form-group">
-                  <label htmlFor="apiKeyExpiry">Expires</label>
+                  <label htmlFor="apiKeyExpiry">{t('apiKeys.columns.expires')}</label>
                   <Select
                     id="apiKeyExpiry"
                     className="form-input"
@@ -508,27 +512,27 @@ function ApiKeyList() {
                       expiryDays: e.target.value === 'never' ? null : Number(e.target.value)
                     }))}
                   >
-                    {EXPIRY_OPTIONS.map(option => (
-                      <option key={option.label} value={option.days === null ? 'never' : option.days}>
+                    {getExpiryOptions().map(option => (
+                      <option key={option.days ?? 'never'} value={option.days === null ? 'never' : option.days}>
                         {option.label}
                       </option>
                     ))}
                   </Select>
-                  <span className="field-hint">Expiry is fixed at creation. To change it, create a new key and revoke this one.</span>
+                  <span className="field-hint">{t('apiKeys.form.expiryHint')}</span>
                 </div>
               )}
 
               <div className="form-group">
                 <label>
-                  Permissions
-                  <span className="selected-count">({formData.permissionIdList.length} selected)</span>
+                  {t('roles.form.permissions')}
+                  <span className="selected-count">{t('users.form.selectedCount', { count: formData.permissionIdList.length })}</span>
                 </label>
                 <span className="field-hint">
-                  Grant only what this key needs. For a read-only integration, pick the List and Detail permissions and nothing else.
+                  {t('apiKeys.form.permissionsHint')}
                 </span>
 
                 {permissionsLoading ? (
-                  <div className="permissions-loading">Loading permissions...</div>
+                  <div className="permissions-loading">{t('roles.form.loadingPermissions')}</div>
                 ) : (
                   <>
                     <div className="permission-search">
@@ -536,7 +540,7 @@ function ApiKeyList() {
                         type="text"
                         value={permissionSearch}
                         onChange={(e) => setPermissionSearch(e.target.value)}
-                        placeholder="Search permissions..."
+                        placeholder={t('roles.form.searchPermissions')}
                         className="form-input"
                       />
                     </div>
@@ -574,7 +578,7 @@ function ApiKeyList() {
                         )
                       })}
                       {filteredGroups.length === 0 && (
-                        <div className="no-permissions">No permissions found</div>
+                        <div className="no-permissions">{t('roles.form.noPermissions')}</div>
                       )}
                     </div>
                   </>
@@ -587,9 +591,9 @@ function ApiKeyList() {
             </div>
 
             <div className="form-modal-footer">
-              <button className="btn-cancel" onClick={() => setShowFormModal(false)}>Cancel</button>
+              <button className="btn-cancel" onClick={() => setShowFormModal(false)}>{t('common:actions.cancel')}</button>
               <button className="btn-submit" onClick={handleFormSubmit} disabled={formLoading}>
-                {formLoading ? 'Saving...' : (editingApiKey ? 'Update Api Key' : 'Create Api Key')}
+                {formLoading ? t('common:state.saving') : (editingApiKey ? t('apiKeys.form.update') : t('apiKeys.create'))}
               </button>
             </div>
           </div>
@@ -601,39 +605,36 @@ function ApiKeyList() {
         <div className="modal-overlay">
           <div className="form-modal key-reveal-modal">
             <div className="form-modal-header">
-              <h2>Copy your api key now</h2>
+              <h2>{t('apiKeys.reveal.title')}</h2>
             </div>
 
             <div className="form-modal-body">
               <div className="key-reveal-warning">
                 <Icon name="warning" size={18} />
-                <span>
-                  This is the only time the key is shown. It is not stored anywhere, so if you lose it you will have
-                  to create a new one.
-                </span>
+                <span>{t('apiKeys.reveal.warning')}</span>
               </div>
 
               <div className="form-group">
-                <label>{createdKey.name}{createdKey.project ? ` · project ${createdKey.project}` : ''}</label>
+                <label>{createdKey.project ? t('apiKeys.reveal.nameInProject', { name: createdKey.name, project: createdKey.project }) : createdKey.name}</label>
                 <div className="key-reveal-box">
                   <code>{createdKey.key}</code>
-                  <button className="key-copy-btn" onClick={handleCopyKey} title="Copy to clipboard">
+                  <button className="key-copy-btn" onClick={handleCopyKey} title={t('common:actions.copyToClipboard')}>
                     <Icon name={keyCopied ? 'check' : 'content_copy'} size={16} />
-                    <span>{keyCopied ? 'Copied' : 'Copy'}</span>
+                    <span>{keyCopied ? t('common:actions.copied') : t('common:actions.copy')}</span>
                   </button>
                 </div>
               </div>
 
               <div className="form-group">
-                <label>How to use it</label>
+                <label>{t('apiKeys.reveal.howTo')}</label>
                 <pre className="key-usage-snippet">{`X-ApiKey: ${createdKey.key.slice(0, 12)}...`}</pre>
-                <span className="field-hint">Send the key in the X-ApiKey request header.</span>
+                <span className="field-hint">{t('apiKeys.reveal.howToHint')}</span>
               </div>
             </div>
 
             <div className="form-modal-footer">
               <button className="btn-submit" onClick={() => { setCreatedKey(null); setKeyCopied(false) }}>
-                I have copied it
+                {t('apiKeys.reveal.done')}
               </button>
             </div>
           </div>

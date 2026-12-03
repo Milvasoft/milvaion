@@ -1,0 +1,39 @@
+{
+  "inbox": {
+    "title": "审批",
+    "intro": "本项目中工作流运行的审批步骤，您拥有其审批人角色。每个审批只回复一次，以最先回复者为准。",
+    "loadFailed": "无法加载审批。",
+    "answeredApproved": "已批准：{{title}}。<navlink>打开运行</navlink>",
+    "answeredRejected": "已拒绝：{{title}}。<navlink>打开运行</navlink>",
+    "empty": "没有等待您回复的审批。",
+    "workflow": "工作流",
+    "timeLeft": "剩余 {{span}}",
+    "timesOutNow": "即将超时",
+    "timesOutAt": "超时时间：{{date}}",
+    "waitingSince": "等待开始于",
+    "approverRoles": "审批人角色"
+  },
+  "decision": {
+    "form": "审批表单",
+    "comment": "备注",
+    "commentPlaceholder": "可选；将记入步骤结果",
+    "approve": "批准",
+    "approving": "正在批准…",
+    "reject": "拒绝",
+    "rejecting": "正在拒绝…",
+    "notRecorded": "未能记录您的回复。"
+  },
+  "link": {
+    "title": "审批",
+    "unusable": "此链接（已）无法使用。",
+    "approved": "已批准",
+    "rejected": "已拒绝",
+    "recorded": "您的回复已记录。可以关闭此页面。",
+    "signInPrompt": "请登录以查看并回复此审批。",
+    "signIn": "登录",
+    "answeringAs": "以 {{name}} 的身份回复。",
+    "answeringAsSignedIn": "以当前登录用户的身份回复。",
+    "expires": "过期时间：{{date}}。",
+    "requiresForm": "批准需要填写表单。请在 Milvaion 中批准；可在此处拒绝。"
+  }
+}

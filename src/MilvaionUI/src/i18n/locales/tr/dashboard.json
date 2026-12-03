@@ -1,0 +1,67 @@
+{
+  "title": "Pano",
+  "period": {
+    "title": "Son 7 gün",
+    "inline": "son 7 gün"
+  },
+  "outcomes": {
+    "completed": "Tamamlandı",
+    "failed": "Başarısız",
+    "timedOut": "Zaman aşımı",
+    "cancelled": "İptal edildi",
+    "running": "Çalışıyor",
+    "queued": "Kuyrukta",
+    "empty": "Bu dönemde çalıştırma yok.",
+    "ariaLabel": "Çalıştırma sonuçları",
+    "segmentTitle": "{{label}}: {{value}} ({{share}})",
+    "segmentAria": "{{label}}, {{value}}"
+  },
+  "health": {
+    "failing_one": "{{count}} kontrolden {{failing}} tanesi sağlıklı değil",
+    "failing_other": "{{count}} kontrolden {{failing}} tanesi sağlıklı değil",
+    "allPassing_one": "{{count}} sağlık kontrolü başarılı",
+    "allPassing_other": "{{count}} sağlık kontrolünün tümü başarılı",
+    "none": "Bildirilen sağlık kontrolü yok",
+    "allResponding": "Veritabanı, önbellek ve mesaj aracısı yanıt veriyor.",
+    "status": {
+      "Healthy": "Sağlıklı",
+      "Degraded": "Düşük performans",
+      "Unhealthy": "Sağlıksız",
+      "Unknown": "Bilinmiyor"
+    }
+  },
+  "rate": {
+    "label_one": "başarılı · {{total}} çalıştırma · {{period}}",
+    "label_other": "başarılı · {{total}} çalıştırma · {{period}}"
+  },
+  "tiles": {
+    "throughput": {
+      "label": "Verim",
+      "perSecond": "saniyede {{value}}",
+      "peak": "son bir saatte en yüksek {{value}}/dk",
+      "foot": "dakika başına çalıştırma"
+    },
+    "duration": {
+      "label": "Ortalama süre",
+      "foot": "çalıştırma başına"
+    },
+    "capacity": {
+      "label": "Worker kapasitesi",
+      "scope": "şu an",
+      "slots": "{{total}} yuvadan {{used}} dolu",
+      "workers": "{{workers}} worker, {{instances}} örnek"
+    },
+    "total": {
+      "label": "Toplam çalıştırma",
+      "scope": "tüm zamanlar",
+      "foot": "ilk çalıştırmadan bu yana"
+    }
+  },
+  "checks": {
+    "title": "Sağlık kontrolleri"
+  },
+  "units": {
+    "us": "{{value}} µs",
+    "minutesSeconds": "{{minutes}} {{seconds}}"
+  }
+}

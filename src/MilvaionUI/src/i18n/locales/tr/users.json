@@ -1,0 +1,235 @@
+{
+  "providers": {
+    "local": "Yerel",
+    "oidc": "SSO (OIDC)",
+    "ldap": "LDAP / Active Directory"
+  },
+  "users": {
+    "title": "Kullanıcılar",
+    "create": "Kullanıcı oluştur",
+    "loadFailed": "Kullanıcılar yüklenemedi",
+    "loadDetailFailed": "Kullanıcı ayrıntıları yüklenemedi",
+    "searchPlaceholder": "Kullanıcı adına göre ara…",
+    "noNameSet": "ad girilmemiş",
+    "noun_one": "kullanıcı",
+    "noun_other": "kullanıcı",
+    "columns": {
+      "user": "Kullanıcı"
+    },
+    "empty": {
+      "title": "Kullanıcı bulunamadı",
+      "noMatch": "Aramanızla eşleşen kullanıcı yok.",
+      "getStarted": "İlk kullanıcınızı oluşturarak başlayın.",
+      "createFirst": "İlk kullanıcıyı oluştur"
+    },
+    "delete": {
+      "title": "Kullanıcıyı sil",
+      "confirm": "Bu kullanıcıyı silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
+      "failed": "Kullanıcı silinemedi.",
+      "failedRetry": "Kullanıcı silinemedi. Lütfen tekrar deneyin.",
+      "success": "Kullanıcı silindi"
+    },
+    "form": {
+      "createTitle": "Kullanıcı oluştur",
+      "editTitle": "Kullanıcıyı düzenle",
+      "update": "Kullanıcıyı güncelle",
+      "created": "Kullanıcı oluşturuldu",
+      "updated": "Kullanıcı güncellendi",
+      "externalNotice": "Bu kullanıcıyı yöneten sağlayıcı: {{provider}}. Kimlik, parola ve roller orada belirlenir; burada yalnızca bildirim tercihleri ve kilit düzenlenebilir.",
+      "locked": "Kilitli: kilit açılana kadar giriş yapamaz",
+      "userName": "Kullanıcı adı",
+      "userNamePlaceholder": "örn. johndoe",
+      "emailPlaceholder": "örn. john@example.com",
+      "name": "Ad",
+      "namePlaceholder": "Ad",
+      "surname": "Soyad",
+      "surnamePlaceholder": "Soyad",
+      "newPassword": "Yeni parola",
+      "keepPassword": "Mevcut parolayı korumak için boş bırakın",
+      "passwordPlaceholder": "Parola girin",
+      "confirmPassword": "Parolayı onayla",
+      "confirmNewPassword": "Yeni parolayı onayla",
+      "confirmPasswordPlaceholder": "Parolayı tekrar girin",
+      "roles": "Roller",
+      "selectedCount_one": "({{count}} seçili)",
+      "selectedCount_other": "({{count}} seçili)",
+      "loadingRoles": "Roller yükleniyor...",
+      "noRoles": "Kullanılabilir rol yok",
+      "notifications": "Bildirimler",
+      "notificationsHint": "Bu kullanıcının aldığı uyarı türleri. “Tümü” seçilirse her tür kapsanır.",
+      "errors": {
+        "userNameRequired": "Kullanıcı adı zorunludur",
+        "passwordRequired": "Parola zorunludur",
+        "passwordMismatch": "Parolalar eşleşmiyor",
+        "updateFailed": "Kullanıcı güncellenemedi.",
+        "createFailed": "Kullanıcı oluşturulamadı."
+      }
+    }
+  },
+  "roles": {
+    "title": "Roller",
+    "create": "Rol oluştur",
+    "loadFailed": "Roller yüklenemedi",
+    "loadDetailFailed": "Rol ayrıntıları yüklenemedi",
+    "searchPlaceholder": "Rol adına göre ara…",
+    "noun_one": "rol",
+    "noun_other": "rol",
+    "columns": {
+      "role": "Rol",
+      "scope": "Kapsam"
+    },
+    "scopes": {
+      "instance": "Kurulum",
+      "project": "Proje"
+    },
+    "empty": {
+      "title": "Rol bulunamadı",
+      "noMatch": "Aramanızla eşleşen rol yok.",
+      "getStarted": "İlk rolünüzü oluşturarak başlayın.",
+      "createFirst": "İlk rolü oluştur"
+    },
+    "delete": {
+      "title": "Rolü sil",
+      "confirm": "Bu rolü silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
+      "failed": "Rol silinemedi.",
+      "failedRetry": "Rol silinemedi. Lütfen tekrar deneyin.",
+      "success": "Rol silindi"
+    },
+    "form": {
+      "createTitle": "Rol oluştur",
+      "editTitle": "Rolü düzenle",
+      "update": "Rolü güncelle",
+      "created": "Rol oluşturuldu",
+      "updated": "Rol güncellendi",
+      "externalNotice": "Bu rolü yöneten sağlayıcı: {{provider}}. Adı sağlayıcıdaki grubu yansıtır; burada yalnızca yetkileri düzenlenebilir.",
+      "name": "Rol adı",
+      "namePlaceholder": "örn. Editör, İzleyici",
+      "scopeInstance": "Kurulum: doğrudan kullanıcılara verilir",
+      "scopeProject": "Proje: bir projenin üyelerine verilir",
+      "scopeProjectHint": "Yalnızca proje yetkileri içerir ve bir üyeye verildiği projelerde geçerlidir.",
+      "scopeInstanceHint": "Kullanıcılar sayfasında kullanıcılara verilir. Proje yetkileri Default projesinde geçerlidir.",
+      "scopeLocked": "Kapsam değiştirilemez.",
+      "permissions": "Yetkiler",
+      "loadingPermissions": "Yetkiler yükleniyor...",
+      "searchPermissions": "Yetki ara...",
+      "noPermissions": "Yetki bulunamadı",
+      "errors": {
+        "nameRequired": "Rol adı zorunludur",
+        "updateFailed": "Rol güncellenemedi.",
+        "createFailed": "Rol oluşturulamadı."
+      }
+    }
+  },
+  "apiKeys": {
+    "title": "API anahtarları",
+    "create": "API anahtarı oluştur",
+    "loadFailed": "API anahtarları yüklenemedi",
+    "loadDetailFailed": "API anahtarı ayrıntıları yüklenemedi",
+    "searchPlaceholder": "API anahtarı adına göre ara…",
+    "neverUsed": "hiç kullanılmadı",
+    "noun_one": "API anahtarı",
+    "noun_other": "API anahtarı",
+    "columns": {
+      "key": "Anahtar",
+      "expires": "Bitiş",
+      "lastUsed": "Son kullanım"
+    },
+    "status": {
+      "revoked": "İptal edildi",
+      "expired": "Süresi doldu"
+    },
+    "expiry": {
+      "days_one": "{{count}} gün",
+      "days_other": "{{count}} gün",
+      "oneYear": "1 yıl",
+      "never": "Süresiz"
+    },
+    "empty": {
+      "title": "API anahtarı bulunamadı",
+      "noMatch": "Aramanızla eşleşen API anahtarı yok.",
+      "getStarted": "API anahtarları CI hatlarının, betiklerin ve MCP istemcilerinin Milvaion'ı etkileşimli giriş yapmadan çağırmasını sağlar.",
+      "createFirst": "İlk API anahtarını oluştur"
+    },
+    "revoke": {
+      "action": "İptal et",
+      "title": "API anahtarını iptal et",
+      "confirm": "\"{{name}}\" hemen çalışmayı bırakacak ve onu kullanan her şey hata vermeye başlayacak. Kayıt, denetim izi için saklanır.",
+      "failed": "API anahtarı iptal edilemedi.",
+      "failedRetry": "API anahtarı iptal edilemedi. Lütfen tekrar deneyin.",
+      "success": "API anahtarı iptal edildi"
+    },
+    "delete": {
+      "title": "API anahtarını sil",
+      "confirm": "Silmek anahtarı ve denetim izini kaldırır. Bu anahtarın ne olduğunu sonradan açıklamanız gerekebilecekse bunun yerine iptal edin.",
+      "failed": "API anahtarı silinemedi.",
+      "failedRetry": "API anahtarı silinemedi. Lütfen tekrar deneyin.",
+      "success": "API anahtarı silindi"
+    },
+    "form": {
+      "createTitle": "API anahtarı oluştur",
+      "editTitle": "API anahtarını düzenle",
+      "update": "API anahtarını güncelle",
+      "updated": "API anahtarı güncellendi",
+      "project": "Proje",
+      "projectHint": "Anahtar yalnızca bu projede, aşağıdaki yetkilerle çalışır; bu yetkilere o projede sahip olmanız gerekir. Worker gateway üzerinden bağlanan bir worker bu projenin işlerini alır. Anahtar daha sonra başka bir projeye taşınamaz.",
+      "projectFixed": "{{project}}: bir anahtar oluşturulduğu projede kalır.",
+      "namePlaceholder": "örn. CI hattı, Claude Code - Bugra",
+      "descriptionPlaceholder": "Bu anahtar ne için kullanılıyor?",
+      "expiryHint": "Bitiş tarihi oluştururken belirlenir. Değiştirmek için yeni bir anahtar oluşturup bunu iptal edin.",
+      "permissionsHint": "Yalnızca bu anahtarın ihtiyaç duyduğu yetkileri verin. Salt okunur bir entegrasyon için yalnızca List ve Detail yetkilerini seçin.",
+      "errors": {
+        "nameRequired": "API anahtarı adı zorunludur",
+        "updateFailed": "API anahtarı güncellenemedi.",
+        "createFailed": "API anahtarı oluşturulamadı."
+      }
+    },
+    "reveal": {
+      "title": "API anahtarınızı şimdi kopyalayın",
+      "warning": "Anahtar yalnızca bu kez gösterilir. Hiçbir yerde saklanmaz; kaybederseniz yeni bir anahtar oluşturmanız gerekir.",
+      "nameInProject": "{{name}} · proje: {{project}}",
+      "howTo": "Nasıl kullanılır",
+      "howToHint": "Anahtarı X-ApiKey istek başlığında gönderin.",
+      "done": "Kopyaladım"
+    }
+  },
+  "activity": {
+    "title": "Etkinlik kayıtları",
+    "loadFailed": "Etkinlik kayıtları yüklenemedi",
+    "noun_one": "etkinlik kaydı",
+    "noun_other": "etkinlik kaydı",
+    "unknown": "Etkinlik {{code}}",
+    "columns": {
+      "activity": "Etkinlik",
+      "when": "Zaman"
+    },
+    "empty": {
+      "title": "Etkinlik kaydı yok",
+      "noMatch": "Aramanızla eşleşen kayıt yok.",
+      "none": "Henüz kullanıcı etkinliği kaydedilmedi."
+    },
+    "types": {
+      "createUser": "Kullanıcı oluşturma",
+      "updateUser": "Kullanıcı güncelleme",
+      "deleteUser": "Kullanıcı silme",
+      "createRole": "Rol oluşturma",
+      "updateRole": "Rol güncelleme",
+      "deleteRole": "Rol silme",
+      "createNamespace": "Ad alanı oluşturma",
+      "updateNamespace": "Ad alanı güncelleme",
+      "deleteNamespace": "Ad alanı silme",
+      "createResourceGroup": "Kaynak grubu oluşturma",
+      "updateResourceGroup": "Kaynak grubu güncelleme",
+      "deleteResourceGroup": "Kaynak grubu silme",
+      "createContent": "İçerik oluşturma",
+      "updateContent": "İçerik güncelleme",
+      "deleteContent": "İçerik silme",
+      "updateLanguages": "Dil güncelleme",
+      "createScheduledJob": "Zamanlanmış iş oluşturma",
+      "updateScheduledJob": "Zamanlanmış iş güncelleme",
+      "deleteScheduledJob": "Zamanlanmış iş silme",
+      "updateFailedOccurrence": "Başarısız çalıştırma güncelleme",
+      "deleteFailedOccurrence": "Başarısız çalıştırma silme",
+      "deleteJobOccurrence": "İş çalıştırması silme"
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   ReactFlow,
   Background,
@@ -64,9 +65,10 @@ import Select from '../../../components/Select'
 const nodeTypes = { flow: FlowNode, note: NoteNode }
 const edgeTypes = { custom: CustomEdge }
 
+// Values of FailureStrategy, with the key of their label under settings.failureStrategies.
 const failureStrategies = [
-  { value: 0, label: 'Stop on First Failure' },
-  { value: 1, label: 'Continue on Failure' },
+  { value: 0, key: 'stop' },
+  { value: 1, key: 'continue' },
 ]
 
 const defaultEdgeOptions = {
@@ -152,6 +154,7 @@ function applySelection(current, changes) {
 
 // ─── Inner component (needs useReactFlow hook) ───────────────────────────────
 function WorkflowBuilderInner() {
+  const { t } = useTranslation('builder')
   const { id } = useParams()
   const navigate = useNavigate()
   const isEdit = !!id
@@ -187,10 +190,10 @@ function WorkflowBuilderInner() {
   const isDirty = useMemo(() => docKey(doc) !== savedKey, [doc, savedKey])
 
   useUnsavedChanges(isDirty && !loading, () => showConfirm(
-    'This workflow has changes that have not been saved. Leave without saving them?',
-    'Unsaved Changes',
-    'Leave',
-    'Stay'
+    t('leave.message'),
+    t('leave.title'),
+    t('leave.leave'),
+    t('leave.stay')
   ))
 
   // A short message over the canvas, for a refused connection.
@@ -313,8 +316,9 @@ function WorkflowBuilderInner() {
 
     const step = {
       tempId,
-      // Follows the name until the step is saved or is given a key.
-      key: makeKey(type.defaultName, new Set(steps.map(s => s.key))),
+      // Follows the name until the step is saved or is given a key. Made from the English name,
+      // so that a key stays readable whatever the language of the editor.
+      key: makeKey(type.keyBase, new Set(steps.map(s => s.key))),
       keyAuto: true,
       nodeType: type.value,
       jobId: '',
@@ -615,7 +619,7 @@ function WorkflowBuilderInner() {
         if (loaded.steps.length > 0)
           setTimeout(() => fitView({ padding: 0.2, duration: 400 }), 150)
       })
-      .catch(() => showError('Failed to load workflow'))
+      .catch(() => showError(t('toast.loadFailed')))
       .finally(() => setLoading(false))
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, isEdit])
@@ -645,7 +649,7 @@ function WorkflowBuilderInner() {
     } catch (err) {
       // Nothing was lost, but saving again without the new ids would create the steps twice.
       console.error(err)
-      await showError('The workflow was saved, but its new steps could not be read back. Reload the page before saving again.')
+      await showError(t('toast.readBackFailed'))
 
       return sent
     }
@@ -688,11 +692,11 @@ function WorkflowBuilderInner() {
 
       const res = await workflowService.create(toPayload(doc))
       setSavedKey(docKey(doc))
-      await showSuccess('Workflow created!')
+      await showSuccess(t('toast.created'))
       navigate(`/workflows/${res.data}/builder`)
       return true
     } catch (err) {
-      showError(err.isValidationError ? err.message : 'Failed to save workflow')
+      showError(err.isValidationError ? err.message : t('toast.saveFailed'))
       console.error(err)
       return false
     } finally {
@@ -730,18 +734,18 @@ function WorkflowBuilderInner() {
     try {
       diff = (await workflowService.diff(id, 'published', 'draft')).data
     } catch (err) {
-      showError(err.isValidationError ? err.message : 'The changes could not be read.')
+      showError(err.isValidationError ? err.message : t('toast.diffFailed'))
       return
     }
 
     const confirmed = await showConfirm(
       <>
-        <p>{isEmptyDiff(diff) ? 'The draft is the same as the published version; publishing makes no new version.' : `New runs will use this instead of version ${publishedVersion}:`}</p>
+        <p>{isEmptyDiff(diff) ? t('publish.same') : t('publish.newRuns', { version: publishedVersion })}</p>
         <WorkflowDiffView diff={diff} />
       </>,
-      'Publish the draft',
-      'Publish',
-      'Cancel'
+      t('publish.title'),
+      t('publish.confirm'),
+      t('common:actions.cancel')
     )
 
     if (!confirmed) return
@@ -750,9 +754,9 @@ function WorkflowBuilderInner() {
     try {
       const version = (await workflowService.publish(id)).data
       await reloadWorkflow()
-      await showSuccess(`Published as version ${version}.`)
+      await showSuccess(t('toast.published', { version }))
     } catch (err) {
-      showError(err.isValidationError ? err.message : 'Failed to publish the workflow')
+      showError(err.isValidationError ? err.message : t('toast.publishFailed'))
     } finally {
       setSaving(false)
     }
@@ -760,10 +764,10 @@ function WorkflowBuilderInner() {
 
   const handleDiscardDraft = async () => {
     const confirmed = await showConfirm(
-      `The draft is thrown away and the editor shows version ${publishedVersion} again. This cannot be undone.`,
-      'Discard the draft',
-      'Discard',
-      'Keep'
+      t('discard.message', { version: publishedVersion }),
+      t('discard.title'),
+      t('common:actions.discard'),
+      t('discard.keep')
     )
 
     if (!confirmed) return
@@ -772,7 +776,7 @@ function WorkflowBuilderInner() {
       await workflowService.discardDraft(id)
       await reloadWorkflow()
     } catch (err) {
-      showError(err.isValidationError ? err.message : 'Failed to discard the draft')
+      showError(err.isValidationError ? err.message : t('toast.discardFailed'))
     }
   }
 
@@ -840,7 +844,7 @@ function WorkflowBuilderInner() {
           key: makeKey(copiedStep.stepName, new Set(d.steps.map(x => x.key))),
           keyAuto: undefined,
           order: nextOrder(d.steps),
-          stepName: `${copiedStep.stepName} (Copy)`,
+          stepName: t('copyName', { name: copiedStep.stepName }),
           positionX: copiedStep.positionX + 60,
           positionY: copiedStep.positionY + 60,
         }],
@@ -890,7 +894,7 @@ function WorkflowBuilderInner() {
       {/* ── Toolbar ── */}
       <div className="wfb-toolbar">
         <div className="wfb-toolbar-left">
-          <Link to={isEdit ? `/workflows/${id}` : '/workflows'} className="wfb-back-btn" title="Back">
+          <Link to={isEdit ? `/workflows/${id}` : '/workflows'} className="wfb-back-btn" title={t('common:actions.back')}>
             <Icon name="arrow_back" size={22} />
           </Link>
           <label className="wfb-active-toggle">
@@ -900,7 +904,7 @@ function WorkflowBuilderInner() {
               onChange={e => setField('isActive', e.target.checked)}
             />
             <span className={`wfb-active-label ${form.isActive ? 'is-active' : 'is-inactive'}`}>
-              {form.isActive ? 'Active' : 'Inactive'}
+              {form.isActive ? t('common:values.active') : t('common:values.inactive')}
             </span>
           </label>
           |
@@ -908,64 +912,64 @@ function WorkflowBuilderInner() {
             className="wfb-name-input"
             value={form.name}
             onChange={e => setField('name', e.target.value, true)}
-            placeholder="Workflow name..."
+            placeholder={t('toolbar.namePlaceholder')}
           />
         </div>
 
         <div className="wfb-toolbar-right">
-          {isDirty && <span className="wfb-unsaved">Unsaved changes</span>}
+          {isDirty && <span className="wfb-unsaved">{t('toolbar.unsaved')}</span>}
           {isEdit && hasDraft && !isDirty && (
-            <span className="wfb-draft-chip" title={`Saved as a draft. New runs use version ${publishedVersion} until it is published.`}>Draft</span>
+            <span className="wfb-draft-chip" title={t('toolbar.draftTitle', { version: publishedVersion })}>{t('toolbar.draft')}</span>
           )}
-          <span className="wfb-step-count">{steps.length} step{steps.length !== 1 ? 's' : ''}</span>
-          <button className="wfb-toolbar-btn" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
+          <span className="wfb-step-count">{t('toolbar.steps', { count: steps.length })}</span>
+          <button className="wfb-toolbar-btn" onClick={undo} disabled={!canUndo} title={t('toolbar.undoShortcut')} aria-label={t('toolbar.undo')}>
             <Icon name="undo" size={17} />
           </button>
-          <button className="wfb-toolbar-btn" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
+          <button className="wfb-toolbar-btn" onClick={redo} disabled={!canRedo} title={t('toolbar.redoShortcut')} aria-label={t('toolbar.redo')}>
             <Icon name="redo" size={17} />
           </button>
           <button
             className="wfb-toolbar-btn"
             onClick={arrange}
             disabled={steps.length === 0}
-            title="Arrange the steps automatically"
+            title={t('toolbar.autoLayoutTitle')}
           >
-            <Icon name="auto_fix_high" size={17} /> Auto Layout
+            <Icon name="auto_fix_high" size={17} /> {t('toolbar.autoLayout')}
           </button>
           <button
             className={`wfb-toolbar-btn${showSettings ? ' wfb-toolbar-btn--pressed' : ''}`}
             onClick={() => setShowSettings(p => !p)}
           >
-            <Icon name="settings" size={17} /> Settings
+            <Icon name="settings" size={17} /> {t('toolbar.settings')}
           </button>
-          <button className="wfb-toolbar-btn" onClick={addNote} title="Add a note to the canvas">
-            <Icon name="sticky_note_2" size={17} /> Note
+          <button className="wfb-toolbar-btn" onClick={addNote} title={t('toolbar.noteTitle')}>
+            <Icon name="sticky_note_2" size={17} /> {t('toolbar.note')}
           </button>
           <button
             ref={addButtonRef}
             className="wfb-toolbar-btn wfb-toolbar-btn--add"
             onClick={togglePalette}
-            title="Add a step (Ctrl+K)"
+            title={t('toolbar.addStepShortcut')}
           >
-            <Icon name="add" size={17} /> Add Step
+            <Icon name="add" size={17} /> {t('toolbar.addStep')}
           </button>
           {isEdit && hasDraft && (
-            <button className="wfb-toolbar-btn" onClick={handleDiscardDraft} disabled={saving} title="Throw the draft away">
-              <Icon name="delete_sweep" size={17} /> Discard draft
+            <button className="wfb-toolbar-btn" onClick={handleDiscardDraft} disabled={saving} title={t('toolbar.discardDraftTitle')}>
+              <Icon name="delete_sweep" size={17} /> {t('toolbar.discardDraft')}
             </button>
           )}
           <button
             className={`wfb-toolbar-btn${isEdit ? '' : ' wfb-toolbar-btn--save'}`}
             onClick={handleSave}
             disabled={saving}
-            title={isEdit ? 'Save as a draft; new runs keep the published version (Ctrl+S)' : 'Save (Ctrl+S)'}
+            title={isEdit ? t('toolbar.saveDraftTitle') : t('toolbar.saveTitle')}
           >
             <Icon name={saving ? 'hourglass_empty' : 'save'} size={17} />
-            {saving ? 'Saving…' : isEdit ? 'Save draft' : 'Save'}
+            {saving ? t('common:state.saving') : isEdit ? t('toolbar.saveDraft') : t('common:actions.save')}
           </button>
           {isEdit && (
-            <button className="wfb-toolbar-btn wfb-toolbar-btn--save" onClick={handlePublish} disabled={saving || (!hasDraft && !isDirty)} title="Show the changes and publish them">
-              <Icon name="publish" size={17} /> Publish
+            <button className="wfb-toolbar-btn wfb-toolbar-btn--save" onClick={handlePublish} disabled={saving || (!hasDraft && !isDirty)} title={t('toolbar.publishTitle')}>
+              <Icon name="publish" size={17} /> {t('toolbar.publish')}
             </button>
           )}
         </div>
@@ -976,23 +980,23 @@ function WorkflowBuilderInner() {
         <div className="wfb-settings-bar">
           <div className="wfb-settings-row">
             <div className="wfb-setting-field">
-              <label>Description</label>
+              <label>{t('common:fields.description')}</label>
               <textarea
                 className="wfb-input wfb-description-input"
                 rows={2}
                 value={form.description}
                 onChange={e => setField('description', e.target.value, true)}
-                placeholder="Optional description..."
+                placeholder={t('settings.descriptionPlaceholder')}
               />
             </div>
 
             <div className="wfb-setting-field">
-              <label>Tags</label>
+              <label>{t('common:fields.tags')}</label>
               <div className="wfb-tags-row">
-                {form.tags.map(t => (
-                  <span key={t} className="wfb-tag">
-                    {t}
-                    <button onClick={() => setField('tags', form.tags.filter(x => x !== t))}>×</button>
+                {form.tags.map(tag => (
+                  <span key={tag} className="wfb-tag">
+                    {tag}
+                    <button onClick={() => setField('tags', form.tags.filter(x => x !== tag))} aria-label={t('fields.remove', { name: tag })}>×</button>
                   </span>
                 ))}
                 <input
@@ -1001,24 +1005,24 @@ function WorkflowBuilderInner() {
                   onChange={e => setTagInput(e.target.value)}
                   onKeyDown={handleAddTag}
                   onBlur={handleAddTag}
-                  placeholder="Add tag…"
+                  placeholder={t('settings.addTag')}
                 />
               </div>
             </div>
 
             <div className="wfb-setting-field wfb-setting-field--sm">
-              <label>Failure Strategy</label>
+              <label>{t('settings.failureStrategy')}</label>
               <Select
                 className="wfb-select"
                 value={form.failureStrategy}
                 onChange={e => setField('failureStrategy', Number(e.target.value))}
               >
-                {failureStrategies.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+                {failureStrategies.map(s => <option key={s.value} value={s.value}>{t(`settings.failureStrategies.${s.key}`)}</option>)}
               </Select>
             </div>
 
             <div className="wfb-setting-field wfb-setting-field--xs">
-              <label>Max Retries</label>
+              <label>{t('settings.maxRetries')}</label>
               <input
                 className="wfb-input"
                 type="number"
@@ -1029,7 +1033,7 @@ function WorkflowBuilderInner() {
             </div>
 
             <div className="wfb-setting-field wfb-setting-field--xs">
-              <label title="How many times a step may be rerun at the time its job asked for (retry-after). Not counted against Max Retries.">Max Retry-After</label>
+              <label title={t('settings.maxRetryAfterHint')}>{t('settings.maxRetryAfter')}</label>
               <input
                 className="wfb-input"
                 type="number"
@@ -1040,21 +1044,21 @@ function WorkflowBuilderInner() {
             </div>
 
             <div className="wfb-setting-field wfb-setting-field--xs">
-              <label>Timeout (s)</label>
+              <label>{t('settings.timeout')}</label>
               <input
                 className="wfb-input"
                 type="number"
                 min={0}
                 value={form.timeoutSeconds}
                 onChange={e => setField('timeoutSeconds', e.target.value, true)}
-                placeholder="None"
+                placeholder={t('common:state.none')}
               />
             </div>
           </div>
 
           <div className="wfb-settings-row">
             <div className="wfb-setting-field wfb-setting-field--full">
-              <label title="Leave empty for a workflow that is only triggered manually">Cron Schedule</label>
+              <label title={t('settings.cronHint')}>{t('settings.cron')}</label>
               <CronExpressionInput
                 value={form.cronExpression}
                 onChange={e => setField('cronExpression', e.target.value, true)}
@@ -1064,44 +1068,42 @@ function WorkflowBuilderInner() {
 
           <div className="wfb-settings-row wfb-settings-row--wrap">
             <div className="wfb-setting-field wfb-setting-field--sm">
-              <label htmlFor="wfbTimeZone" title="Time zone of the cron schedule">Time Zone</label>
+              <label htmlFor="wfbTimeZone" title={t('settings.timeZoneHint')}>{t('settings.timeZone')}</label>
               <TimeZonePicker id="wfbTimeZone" value={form.timeZoneId} onChange={e => setField('timeZoneId', e?.target ? e.target.value : e)} />
             </div>
             <div className="wfb-setting-field wfb-setting-field--sm">
-              <label title="What happens to a run that is due while as many runs as allowed are active">Overlap Policy</label>
-              <Select className="wfb-select" value={form.overlapPolicy} onChange={e => setField('overlapPolicy', Number(e.target.value))} aria-label="Overlap policy">
-                <option value={0}>Allow: runs overlap</option>
-                <option value={1}>Skip: the run does not start</option>
-                <option value={2}>Queue: the run waits</option>
+              <label title={t('settings.overlapHint')}>{t('settings.overlap')}</label>
+              <Select className="wfb-select" value={form.overlapPolicy} onChange={e => setField('overlapPolicy', Number(e.target.value))} aria-label={t('settings.overlap')}>
+                <option value={0}>{t('settings.overlapPolicies.allow')}</option>
+                <option value={1}>{t('settings.overlapPolicies.skip')}</option>
+                <option value={2}>{t('settings.overlapPolicies.queue')}</option>
               </Select>
             </div>
             <div className="wfb-setting-field wfb-setting-field--xs">
-              <label title="Runs that may be active at once, with Skip and Queue. Empty is 1.">Max Concurrent</label>
+              <label title={t('settings.maxConcurrentHint')}>{t('settings.maxConcurrent')}</label>
               <input className="wfb-input" type="number" min={1} value={form.maxConcurrentRuns} placeholder="1" disabled={Number(form.overlapPolicy) === 0}
-                onChange={e => setField('maxConcurrentRuns', e.target.value, true)} aria-label="Max concurrent runs" />
+                onChange={e => setField('maxConcurrentRuns', e.target.value, true)} aria-label={t('settings.maxConcurrentRuns')} />
             </div>
             <div className="wfb-setting-field wfb-setting-field--xs">
-              <label title="A run that has not finished this long after it was due raises an alert, once">Deadline (s)</label>
-              <input className="wfb-input" type="number" min={1} value={form.deadlineSeconds} placeholder="None"
-                onChange={e => setField('deadlineSeconds', e.target.value, true)} aria-label="Deadline in seconds" />
+              <label title={t('settings.deadlineHint')}>{t('settings.deadline')}</label>
+              <input className="wfb-input" type="number" min={1} value={form.deadlineSeconds} placeholder={t('common:state.none')}
+                onChange={e => setField('deadlineSeconds', e.target.value, true)} aria-label={t('settings.deadlineSeconds')} />
             </div>
             <div className="wfb-setting-field">
-              <label title="The input of runs the cron schedule starts, as JSON. Checked against the input schema.">Schedule Input</label>
+              <label title={t('settings.scheduleInputHint')}>{t('settings.scheduleInput')}</label>
               <textarea className="wfb-input wfb-schedule-input" rows={1} value={form.scheduleInputText} placeholder="{}" spellCheck={false}
-                onChange={e => setField('scheduleInputText', e.target.value, true)} aria-label="Input of scheduled runs" />
+                onChange={e => setField('scheduleInputText', e.target.value, true)} aria-label={t('settings.scheduleInputLabel')} />
             </div>
           </div>
 
           <div className="wfb-settings-row">
             <div className="wfb-setting-field wfb-setting-field--full">
               <label className="wfb-check">
-                <input type="checkbox" checked={form.exposeAsTool === true} onChange={e => setField('exposeAsTool', e.target.checked)} aria-label="Expose as tool" />
-                Expose as tool
+                <input type="checkbox" checked={form.exposeAsTool === true} onChange={e => setField('exposeAsTool', e.target.checked)} aria-label={t('settings.exposeAsTool')} />
+                {t('settings.exposeAsTool')}
               </label>
               <span className="wfb-hint">
-                AI clients (the MCP server and Agent steps) may start this workflow as a tool, with its description and input schema:
-                a model then chooses when it runs and with what input. Turn it on only for workflows a model may start. A setting of
-                the workflow, not of a version.
+                {t('settings.exposeAsToolHint')}
               </span>
             </div>
           </div>
@@ -1164,7 +1166,7 @@ function WorkflowBuilderInner() {
           {steps.length === 0 && (
             <Panel position="top-center" className="wfb-empty-hint">
               <Icon name="add_circle_outline" size={18} />
-              Click <strong>Add Step</strong> to build your workflow DAG
+              <Trans t={t} i18nKey="canvas.empty" components={{ b: <strong /> }} />
             </Panel>
           )}
         </ReactFlow>

@@ -1,0 +1,189 @@
+{
+  "loadFailed": "无法加载配置",
+  "sectionsNav": "分区",
+  "identity": {
+    "apiHost": "API 主机",
+    "apiHostHint": "运行 API 的机器或容器。在容器部署中，这是容器 ID。",
+    "cpuDetail": "进程 CPU 使用率",
+    "memory": "内存",
+    "memoryDetail": "已使用 {{used}} MB / 共 {{total}} MB · 进程 {{process}} MB",
+    "disk": "磁盘",
+    "diskDetail": "可用 {{free}} GB / 共 {{total}} GB"
+  },
+  "switches": {
+    "allOn": "此页面上的所有服务和集成均已开启。",
+    "offCount_other": "{{count}} 项已关闭：",
+    "separator": "、",
+    "jobDispatcher": "任务调度器",
+    "startupRecovery": "启动恢复",
+    "jobAutoDisable": "任务自动禁用",
+    "workerAutoDiscovery": "工作节点自动发现",
+    "zombieDetector": "僵尸检测器",
+    "logCollector": "日志收集器",
+    "statusTracker": "状态跟踪器",
+    "failedOccurrenceHandler": "失败执行处理器",
+    "externalJobTracker": "外部任务跟踪器",
+    "workflowEngine": "工作流引擎",
+    "seq": "Seq",
+    "openTelemetry": "OpenTelemetry"
+  },
+  "search": {
+    "placeholder": "搜索所有设置——试试“batch”“timeout”“queue”…",
+    "label": "搜索设置",
+    "clear": "清除搜索",
+    "hits_other": "{{count}} 项设置",
+    "noHits": "没有与“{{query}}”匹配的内容。"
+  },
+  "uptime": {
+    "daysHours": "{{days}} {{hours}}",
+    "hoursMinutes": "{{hours}} {{minutes}}"
+  },
+  "units": {
+    "s": "{{value}} 秒",
+    "ms": "{{value}} 毫秒",
+    "min": "{{value}} 分钟",
+    "failures": "{{value}} 次失败",
+    "lines": "{{value}} 行",
+    "messages": "{{value}} 条消息"
+  },
+  "values": {
+    "on": "开启",
+    "off": "关闭",
+    "yes": "是",
+    "no": "否",
+    "alertTypesEnabled": "已启用 {{enabled}} / 共 {{total}} 项",
+    "enabledTarget": "已启用 · {{target}}",
+    "none": "（无）",
+    "brokerDefault": "代理默认值"
+  },
+  "sections": {
+    "dispatch": {
+      "title": "调度",
+      "note": "调度器查找到期工作的频率，以及每次领取的数量。"
+    },
+    "autoDisable": {
+      "title": "自动禁用",
+      "noteReEnable": "在 {{window}} 分钟内连续失败 {{failures}} 次的任务会被自动关闭，并在 {{cooldown}} 分钟后重新开启。",
+      "noteStaysOff": "在 {{window}} 分钟内连续失败 {{failures}} 次的任务会被自动关闭，并保持关闭，直到有人在“任务”页面重新启用。"
+    },
+    "services": {
+      "title": "后台服务",
+      "note": "在 API 进程内运行的服务。任务从未被调度或日志到达延迟，通常是因为其中某项服务已关闭或轮询过慢。"
+    },
+    "alerting": {
+      "title": "告警",
+      "note": "仅显示渠道状态。Webhook URL 和 SMTP 凭据被有意不在此处显示。"
+    },
+    "observability": {
+      "title": "可观测性"
+    },
+    "database": {
+      "title": "数据库"
+    },
+    "redis": {
+      "note": "Redis 保存实时调度。当多个部署共享同一实例时，用键前缀区分它们。"
+    },
+    "runtime": {
+      "title": "运行时"
+    }
+  },
+  "groups": {
+    "workerAutoDiscovery": "工作节点自动发现",
+    "zombieOccurrenceDetector": "僵尸执行检测器",
+    "logCollector": "日志收集器",
+    "statusTracker": "状态跟踪器",
+    "failedOccurrenceHandler": "失败执行处理器",
+    "externalJobTracker": "外部任务跟踪器",
+    "workflowEngine": "工作流引擎",
+    "seq": "Seq",
+    "opentelemetry": "OpenTelemetry",
+    "connection": "连接",
+    "topology": "拓扑",
+    "depthThresholds": "深度阈值",
+    "queues": "队列",
+    "topics": "主题",
+    "lagThresholds": "延迟阈值",
+    "channels": "渠道"
+  },
+  "labels": {
+    "dispatcher": "调度器",
+    "pollingInterval": "轮询间隔",
+    "batchSize": "批大小",
+    "lockTTL": "锁 TTL",
+    "startupRecovery": "启动恢复",
+    "autoDisable": "自动禁用",
+    "failureThreshold": "失败阈值",
+    "failureWindow": "失败窗口",
+    "reEnableAfterCooldown": "冷却后重新启用",
+    "cooldown": "冷却时间",
+    "service": "服务",
+    "checkInterval": "检查间隔",
+    "zombieTimeout": "僵尸超时",
+    "batchInterval": "批处理间隔",
+    "executionLogLimit": "执行日志上限",
+    "registrationBatchSize": "注册批大小",
+    "occurrenceBatchSize": "执行批大小",
+    "appUrl": "应用 URL",
+    "defaultChannel": "默认渠道",
+    "productionOnly": "仅生产环境",
+    "alertTypes": "告警类型",
+    "export": "导出",
+    "uri": "URI",
+    "exportPath": "导出路径",
+    "environment": "环境",
+    "job": "任务",
+    "instance": "实例",
+    "provider": "提供商",
+    "database": "数据库",
+    "host": "主机",
+    "connection": "连接",
+    "keyPrefix": "键前缀",
+    "connectTimeout": "连接超时",
+    "syncTimeout": "同步超时",
+    "defaultLockTTL": "默认锁 TTL",
+    "port": "端口",
+    "virtualHost": "虚拟主机",
+    "connectionTimeout": "连接超时",
+    "heartbeat": "心跳",
+    "automaticRecovery": "自动恢复",
+    "networkRecoveryInterval": "网络恢复间隔",
+    "durable": "持久",
+    "autoDelete": "自动删除",
+    "exchange": "交换机",
+    "deadLetterExchange": "死信交换机",
+    "warningAt": "警告阈值",
+    "criticalAt": "严重阈值",
+    "scheduledJobs": "调度任务",
+    "workerLogs": "工作节点日志",
+    "workerHeartbeat": "工作节点心跳",
+    "workerRegistration": "工作节点注册",
+    "statusUpdates": "状态更新",
+    "failedOccurrences": "失败的执行",
+    "bootstrapServers": "引导服务器",
+    "securityProtocol": "安全协议",
+    "saslMechanism": "SASL 机制",
+    "topicPrefix": "主题前缀",
+    "autoCreateTopics": "自动创建主题",
+    "partitions": "分区",
+    "replicationFactor": "副本因子",
+    "apiConsumerGroup": "API 消费者组",
+    "workerJobTopics": "工作节点任务主题",
+    "topic": "主题",
+    "version": "版本",
+    "started": "启动时间",
+    "uptime": "运行时长",
+    "apiKeyVersion": "API 密钥版本"
+  },
+  "hints": {
+    "pollingInterval": "调度器两次检查到期任务之间的等待时间。",
+    "batchSize": "每轮认领的任务数。",
+    "lockTtl": "认领保持多久后，其他实例才可接手该任务。",
+    "zombieTimeout": "在此时长内没有心跳的执行将被视为已失效。",
+    "executionLogLimit": "每次执行保留的行数。较早的行会被丢弃。",
+    "appUrl": "用于在发出的告警中生成链接。",
+    "durable": "队列在代理重启后仍然保留。",
+    "autoDelete": "最后一个消费者断开连接时删除队列。",
+    "autoCreateTopics": "启动时创建缺失的主题。",
+    "partitions": "自动创建主题的分区数。决定最多有多少实例可以共享一个主题。"
+  }
+}

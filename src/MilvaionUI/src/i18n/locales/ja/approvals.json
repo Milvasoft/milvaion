@@ -1,0 +1,39 @@
+{
+  "inbox": {
+    "title": "承認",
+    "intro": "このプロジェクトのワークフロー実行のうち、あなたが承認者ロールを持つ承認ステップです。承認への回答は一度だけで、最初に回答した人の回答が採用されます。",
+    "loadFailed": "承認を読み込めませんでした。",
+    "answeredApproved": "承認しました：{{title}}。<navlink>実行を開く</navlink>",
+    "answeredRejected": "却下しました：{{title}}。<navlink>実行を開く</navlink>",
+    "empty": "回答待ちの承認はありません。",
+    "workflow": "ワークフロー",
+    "timeLeft": "残り {{span}}",
+    "timesOutNow": "まもなくタイムアウト",
+    "timesOutAt": "タイムアウト：{{date}}",
+    "waitingSince": "待機開始",
+    "approverRoles": "承認者ロール"
+  },
+  "decision": {
+    "form": "承認フォーム",
+    "comment": "コメント",
+    "commentPlaceholder": "任意。ステップの結果に含まれます",
+    "approve": "承認",
+    "approving": "承認中…",
+    "reject": "却下",
+    "rejecting": "却下中…",
+    "notRecorded": "回答を記録できませんでした。"
+  },
+  "link": {
+    "title": "承認",
+    "unusable": "このリンクは（もう）使用できません。",
+    "approved": "承認しました",
+    "rejected": "却下しました",
+    "recorded": "回答を記録しました。このページを閉じてかまいません。",
+    "signInPrompt": "この承認を確認して回答するには、ログインしてください。",
+    "signIn": "ログイン",
+    "answeringAs": "{{name}} として回答します。",
+    "answeringAsSignedIn": "ログイン中のユーザーとして回答します。",
+    "expires": "有効期限：{{date}}。",
+    "requiresForm": "承認にはフォームの入力が必要です。Milvaion で承認してください。却下はここで行えます。"
+  }
+}

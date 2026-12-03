@@ -1,0 +1,45 @@
+{
+  "title": "ログ",
+  "levels": {
+    "info": "情報",
+    "warning": "警告",
+    "error": "エラー"
+  },
+  "header": {
+    "updated": "{{time}}に更新",
+    "pause": "ライブ更新を一時停止",
+    "resume": "ライブ更新を再開",
+    "live": "ライブ",
+    "paused": "一時停止中"
+  },
+  "filters": {
+    "allJobs": "すべてのジョブ",
+    "level": "レベル",
+    "search": "メッセージを検索…",
+    "group": "実行ごとにグループ化",
+    "groupTitle": "行を実行ごとにグループ化",
+    "showData": "データを表示",
+    "showDataTitle": "構造化フィールドの値も読み込む"
+  },
+  "line": {
+    "noLevel": "ログ",
+    "dataHint": "フィールドの値を読み込むには「データを表示」をオンにしてください。"
+  },
+  "group": {
+    "unknownJob": "不明なジョブ",
+    "lines_other": "{{count}} 行"
+  },
+  "empty": {
+    "loadFailedTitle": "ログを読み込めませんでした",
+    "title": "ログ行はありません",
+    "filtered": "現在のフィルターに一致するログはありません。",
+    "text": "まだ何も記録されていません。ジョブが実行されると、新しい行がここに表示されます。"
+  },
+  "more": {
+    "loadOlder": "古いログを読み込む",
+    "end": "— ログの終わり —"
+  },
+  "errors": {
+    "load": "ログを読み込めませんでした"
+  }
+}

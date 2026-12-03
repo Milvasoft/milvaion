@@ -1,0 +1,158 @@
+{
+  "dashboard": {
+    "title": "报表",
+    "description": "指标与性能报表",
+    "noData": "暂无数据",
+    "notGenerated": "报表尚未生成"
+  },
+  "cleanup": {
+    "button": "清理",
+    "title": "清理旧报表",
+    "message": "删除早于指定天数的指标报表。",
+    "retentionDays": "保留天数",
+    "deleted_other": "已删除 {{count}} 份报表。",
+    "failed": "无法删除旧报表"
+  },
+  "types": {
+    "FailureRateTrend": { "name": "失败率趋势", "summary": "错误率随时间的变化" },
+    "PercentileDurations": { "name": "P50 / P95 / P99 耗时", "summary": "按百分位的耗时分布" },
+    "TopSlowJobs": { "name": "最慢任务", "summary": "按任务名称的平均耗时" },
+    "WorkerThroughput": { "name": "工作节点吞吐量", "summary": "每个工作节点处理的任务数" },
+    "WorkerUtilizationTrend": { "name": "工作节点利用率趋势", "summary": "容量与实际利用率对比" },
+    "CronScheduleVsActual": { "name": "cron 调度与实际对比", "summary": "计划执行时间与实际执行时间" },
+    "JobHealthScore": { "name": "任务健康评分", "summary": "每个任务的成功率" },
+    "WorkflowSuccessRate": { "name": "工作流成功率", "summary": "每个工作流的成功率和失败率" },
+    "WorkflowStepBottleneck": { "name": "工作流步骤瓶颈", "summary": "按工作流的步骤级性能分析" },
+    "WorkflowDurationTrend": { "name": "工作流耗时趋势", "summary": "工作流执行耗时随时间的变化" }
+  },
+  "period": {
+    "Daily": "每日",
+    "Weekly": "每周",
+    "Monthly": "每月",
+    "Custom": "自定义"
+  },
+  "detail": {
+    "fetchFailed": "无法获取报表",
+    "deleteFailed": "无法删除报表",
+    "deleteTitle": "删除报表",
+    "deleteConfirm": "确定要删除此指标报表吗？",
+    "emptyTitle": "暂无报表",
+    "emptyHint": "ReporterWorker 生成报表后将显示在这里"
+  },
+  "na": "无",
+  "stats": {
+    "totalJobsAnalyzed": "已分析任务数",
+    "timePoints": "时间点数",
+    "average": "平均 {{value}}"
+  },
+  "axis": {
+    "durationSeconds": "耗时（秒）"
+  },
+  "failureRate": {
+    "avgRate": "平均失败率",
+    "peakRate": "峰值失败率",
+    "threshold": "阈值",
+    "dataPoints": "数据点",
+    "axis": "失败率（%）",
+    "series": "失败率"
+  },
+  "topSlow": {
+    "slowestJob": "最慢任务",
+    "totalExecutions": "总执行次数",
+    "axis": "平均耗时（秒）",
+    "series": "平均耗时（秒）",
+    "tooltip": "平均耗时",
+    "tooltipLabel_other": "{{name}}（执行 {{count}} 次）"
+  },
+  "throughput": {
+    "totalWorkers": "工作节点总数",
+    "totalJobsProcessed": "已处理任务总数",
+    "axis": "任务数",
+    "tooltipLabel": "{{worker}} - 平均：{{duration}}",
+    "success": "成功",
+    "failed": "失败"
+  },
+  "utilization": {
+    "description": "容量与实际利用率对比（时间序列）",
+    "workersTracked": "跟踪的工作节点",
+    "axis": "利用率（%）",
+    "series": "利用率"
+  },
+  "cron": {
+    "description": "计划执行时间与实际执行时间的偏差",
+    "avgDeviation": "平均偏差",
+    "maxDeviation": "最大偏差",
+    "onTimeJobs": "准时任务（<10 秒）",
+    "columns": {
+      "jobName": "任务名称",
+      "scheduledTime": "计划时间",
+      "actualTime": "实际时间",
+      "deviation": "偏差"
+    },
+    "chart": {
+      "jobIndex": "任务序号",
+      "deviationShort": "偏差（秒）",
+      "deviationSeconds": "偏差（秒）",
+      "jobFallback": "任务 {{index}}"
+    }
+  },
+  "jobHealth": {
+    "description": "每个任务最近 N 次执行的成功率",
+    "labels": {
+      "excellent": "优秀",
+      "good": "良好",
+      "fair": "一般",
+      "poor": "较差"
+    },
+    "cards": {
+      "all": "任务总数",
+      "healthy": "健康任务（>95%）",
+      "warning": "警告任务（80-95%）",
+      "critical": "严重任务（<80%）"
+    },
+    "search": "搜索任务...",
+    "minSuccessRate": "最低成功率：<b>{{value}}</b>",
+    "noMatch": "没有符合筛选条件的任务",
+    "noMatchHint": "请调整搜索、滑块或卡片筛选",
+    "stats": {
+      "success": "成功：",
+      "failed": "失败：",
+      "total": "总计："
+    }
+  },
+  "workflowSuccess": {
+    "labels": {
+      "healthy": "健康",
+      "warning": "警告",
+      "critical": "严重"
+    },
+    "cards": {
+      "all": "工作流总数",
+      "healthy": "健康（>95%）",
+      "warning": "警告（80-95%）",
+      "critical": "严重（<80%）"
+    },
+    "search": "搜索工作流...",
+    "noMatch": "没有符合筛选条件的工作流",
+    "stats": {
+      "completed": "已完成：",
+      "partial": "部分完成：",
+      "failed": "失败：",
+      "avgDuration": "平均耗时："
+    }
+  },
+  "bottleneck": {
+    "noData": "暂无工作流步骤数据",
+    "workflow": "工作流：",
+    "bottleneckStep": "瓶颈步骤",
+    "totalSteps": "步骤总数",
+    "totalFailures": "失败总数",
+    "totalRetries": "重试总数",
+    "tooltipLabel": "{{name}}（运行 {{runs}} 次，失败 {{failures}} 次，重试 {{retries}} 次）",
+    "avgSeries": "平均耗时（秒）",
+    "maxSeries": "最大耗时（秒）"
+  },
+  "durationTrend": {
+    "workflowsTracked": "跟踪的工作流"
+  }
+}

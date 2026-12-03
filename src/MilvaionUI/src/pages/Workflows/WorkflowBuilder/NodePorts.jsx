@@ -1,4 +1,5 @@
 import { Handle, Position } from '@xyflow/react'
+import { useTranslation } from 'react-i18next'
 import AddNextButton from './AddNextButton'
 
 const tones = { true: 'true', success: 'true', received: 'true', approved: 'true', false: 'false', error: 'false', rejected: 'false' }
@@ -10,6 +11,7 @@ const tones = { true: 'true', success: 'true', received: 'true', approved: 'true
  * The rows are inside the card: labels outside it covered the neighbours when zoomed out.
  */
 function NodePorts({ stepId, ports, branching, readOnly, connected = [], onAddNext }) {
+  const { t } = useTranslation('builder')
   const main = branching ? null : ports[0]
   // The error port of every task would fill a read-only graph with rows that lead nowhere.
   const rows = ports.filter(p => p !== main && (!readOnly || branching || connected.includes(p.id)))
@@ -22,7 +24,7 @@ function NodePorts({ stepId, ports, branching, readOnly, connected = [], onAddNe
             <span
               key={port.id}
               className={`wfb-node-port wfb-node-port--${port.valid ? tones[port.id] ?? 'neutral' : 'missing'}`}
-              title={port.valid ? undefined : 'This port does not exist any more'}
+              title={port.valid ? undefined : t('ports.missing')}
             >
               {port.id}
             </span>

@@ -860,6 +860,11 @@
             credentials; otherwise identity and password are owned by the external provider (OIDC/LDAP).
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.AccountDtos.AccountDetailDto.PreferredLanguage">
+            <summary>
+            Culture the user chose for the panel, or null when none was chosen.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.AccountDtos.AccountDetailDto.Projection">
             <summary>
             Projection expression for mapping User entity to AccountDetailDto.
@@ -7253,6 +7258,27 @@
             Active worker instances (replicas).
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkerDtos.WorkerDto.ConnectsThrough">
+            <summary>
+            How the worker gets its jobs: <c>Gateway</c> (over HTTP with an API key, for that key's project only) or
+            <c>Broker</c> (RabbitMQ or Kafka, for every project).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkerDtos.WorkerDto.ProjectId">
+            <summary>
+            The project a gateway worker serves. Null for a broker worker, which serves every project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkerDtos.WorkerDto.ProjectSlug">
+            <summary>
+            Slug of <see cref="P:Milvaion.Application.Dtos.WorkerDtos.WorkerDto.ProjectId"/>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkerDtos.WorkerDto.ProjectName">
+            <summary>
+            Name of <see cref="P:Milvaion.Application.Dtos.WorkerDtos.WorkerDto.ProjectId"/>.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkerDtos.WorkerDto.Projection">
             <summary>
             Projection expression for mapping CachedWorker to WorkerDto.
@@ -8711,6 +8737,37 @@
         </member>
         <member name="M:Milvaion.Application.Features.Account.RefreshLogin.RefreshLoginCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <inheritdoc cref="T:Milvaion.Application.Features.Account.Logout.LogoutCommandValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommand">
+            <summary>
+            Saves the panel language of the signed-in user.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommand.Language">
+            <summary>
+            One of the supported cultures (en-US, tr-TR, ja-JP, zh-CN).
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommandHandler">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommand"/>. Only ever changes the caller's own account.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommand"/>. Only ever changes the caller's own account.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommandHandler.Handle(Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommandValidator">
+            <summary>
+            Accepts only the cultures Milvaion has translations for.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <inheritdoc cref="T:Milvaion.Application.Features.Account.UpdateLanguage.UpdateAccountLanguageCommandValidator"/>
         </member>
         <member name="T:Milvaion.Application.Features.ActivityLogs.GetActivityLogList.GetActivityLogListQuery">
             <summary>
@@ -13418,7 +13475,7 @@
             Handles the plan.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Projects.Moving.PlanProjectMoveQueryHandler.#ctor(Milvaion.Application.Interfaces.IProjectAdministration)">
+        <member name="M:Milvaion.Application.Features.Projects.Moving.PlanProjectMoveQueryHandler.#ctor(Milvaion.Application.Interfaces.IProjectAdministration,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <summary>
             Handles the plan.
             </summary>
@@ -13525,6 +13582,12 @@
         <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.TargetChannels">
             <summary>Names of the notification channels usable in the target: its own and the global ones.</summary>
         </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.GatewayProjects">
+            <summary>The project of every worker that connects through the worker gateway, by worker id in lower case.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot.RegisteredWorkers">
+            <summary>Ids of the workers that are registered, in lower case.</summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner">
             <summary>
             Works out what moving jobs and workflows to another project takes, and what stops it. Pure, so it can be tested
@@ -13541,9 +13604,21 @@
             </list>
             </remarks>
         </member>
-        <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner.Plan(Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest,Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot)">
+        <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner.Plan(Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest,Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <summary>
             The plan for <paramref name="request"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner.AddWorkerWarnings(Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest,Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot,System.Collections.Generic.List{Milvaion.Application.Features.Projects.Moving.ProjectMoveJob},Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
+            <summary>
+            Warns about moved jobs that no worker of the target serves: a gateway worker takes the jobs of its key's project
+            only, so after the move they would wait in the queue.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner._englishWorkerWarnings">
+            <summary>
+            The English texts of the worker warnings, used when there is no localizer (tests, tools). With one, the
+            warning is in the language of the request, from the SharedResource files.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner.References(Milvaion.Application.Features.Projects.Moving.ProjectMoveWorkflow)">
@@ -15963,6 +16038,59 @@
         <member name="M:Milvaion.Application.Features.Workers.DeleteWorker.DeleteWorkerCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <inheritdoc cref="T:Milvaion.Application.Features.Workers.DeleteWorker.DeleteWorkerCommandValidator"/>
         </member>
+        <member name="T:Milvaion.Application.Features.Workers.GetWorkerCoverage.GetWorkerCoverageQuery">
+            <summary>
+            Which workers the jobs of the request's project name, and which of them no worker of the project serves. A job on
+            such a worker is queued and never picked up.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workers.GetWorkerCoverage.WorkerCoverageDto">
+            <summary>
+            The workers the jobs of a project need.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workers.GetWorkerCoverage.WorkerCoverageDto.Served">
+            <summary>Worker ids that a worker of the project serves.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workers.GetWorkerCoverage.WorkerCoverageDto.Unserved">
+            <summary>Worker ids the project's jobs name that no worker of the project serves.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workers.GetWorkerCoverage.UnservedWorkerDto">
+            <summary>
+            A worker id the project's jobs name that nothing in the project serves.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workers.GetWorkerCoverage.UnservedWorkerDto.WorkerId">
+            <summary>Worker id.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workers.GetWorkerCoverage.UnservedWorkerDto.Reason">
+            <summary>
+            <c>GatewayOfAnotherProject</c>: it is registered through the worker gateway with a key of another project.
+            <c>NotRegistered</c>: no worker with this id is registered at all.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workers.GetWorkerCoverage.UnservedWorkerDto.ProjectSlug">
+            <summary>The project of the gateway key it is registered with, for <c>GatewayOfAnotherProject</c>.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workers.GetWorkerCoverage.UnservedWorkerDto.ProjectName">
+            <summary>Name of that project.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workers.GetWorkerCoverage.UnservedWorkerDto.Jobs">
+            <summary>Jobs of the project that use it.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workers.GetWorkerCoverage.GetWorkerCoverageQueryHandler">
+            <summary>
+            Handles the coverage.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workers.GetWorkerCoverage.GetWorkerCoverageQueryHandler.#ctor(Milvaion.Application.Interfaces.Coordination.IWorkerStore,Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.IWorkerProjectDirectory)">
+            <summary>
+            Handles the coverage.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workers.GetWorkerCoverage.GetWorkerCoverageQueryHandler.Handle(Milvaion.Application.Features.Workers.GetWorkerCoverage.GetWorkerCoverageQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Application.Features.Workers.GetWorkerDetail.GetWorkerDetailQuery">
             <summary>
             Data transfer object for scheduledjob details.
@@ -15980,7 +16108,7 @@
             </summary>
             <param name="redisWorkerService"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.Workers.GetWorkerDetail.GetWorkerDetailQueryHandler.#ctor(Milvaion.Application.Interfaces.Coordination.IWorkerStore)">
+        <member name="M:Milvaion.Application.Features.Workers.GetWorkerDetail.GetWorkerDetailQueryHandler.#ctor(Milvaion.Application.Interfaces.Coordination.IWorkerStore,Milvaion.Application.Interfaces.IWorkerProjectDirectory,Milvaion.Application.Interfaces.IMilvaionDbContextAccessor)">
             <summary>
             Handles the worker detail operation.
             Reads from Redis for real-time state.
@@ -16003,22 +16131,36 @@
             Data transfer object for scheduledjob list.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Features.Workers.GetWorkerList.GetWorkerListQuery.AllProjects">
+            <summary>
+            Every worker of every project, with the project each one serves. Needs a super admin or
+            <c>WorkerAdministration.List</c>; without it the workers of the request's project are listed.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Workers.GetWorkerList.GetWorkerListQueryHandler">
             <summary>
-            Handles the worker list operation.
-            Reads from Redis for real-time worker state.
+            Handles the worker list: the workers that can run the jobs of the request's project, or every worker with the
+            project it serves for an instance-wide caller.
             </summary>
-            <param name="redisWorkerService"></param>
         </member>
-        <member name="M:Milvaion.Application.Features.Workers.GetWorkerList.GetWorkerListQueryHandler.#ctor(Milvaion.Application.Interfaces.Coordination.IWorkerStore)">
+        <member name="M:Milvaion.Application.Features.Workers.GetWorkerList.GetWorkerListQueryHandler.#ctor(Milvaion.Application.Interfaces.Coordination.IWorkerStore,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.IWorkerProjectDirectory,Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
             <summary>
-            Handles the worker list operation.
-            Reads from Redis for real-time worker state.
+            Handles the worker list: the workers that can run the jobs of the request's project, or every worker with the
+            project it serves for an instance-wide caller.
             </summary>
-            <param name="redisWorkerService"></param>
         </member>
         <member name="M:Milvaion.Application.Features.Workers.GetWorkerList.GetWorkerListQueryHandler.Handle(Milvaion.Application.Features.Workers.GetWorkerList.GetWorkerListQuery,System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workers.GetWorkerList.WorkerProjectInfo">
+            <summary>
+            Fills in how a worker connects and the project it serves.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workers.GetWorkerList.WorkerProjectInfo.AddAsync(System.Collections.Generic.IReadOnlyCollection{Milvaion.Application.Dtos.WorkerDtos.WorkerDto},Milvaion.Application.Interfaces.IWorkerProjectDirectory,Milvaion.Application.Interfaces.IMilvaionDbContextAccessor,System.Threading.CancellationToken)">
+            <summary>
+            Sets <see cref="P:Milvaion.Application.Dtos.WorkerDtos.WorkerDto.ConnectsThrough"/> and the project fields of each worker.
+            </summary>
         </member>
         <member name="T:Milvaion.Application.Features.Workers.GetWorkerList.GetWorkerListQueryValidator">
             <summary>
@@ -22927,6 +23069,42 @@
             </summary>
             <returns></returns>
         </member>
+        <member name="T:Milvaion.Application.Interfaces.IWorkerProjectDirectory">
+            <summary>
+            Which project each worker serves.
+            </summary>
+            <remarks>
+            A worker that connects through the worker gateway serves the project of the API key it registered with, because the
+            gateway hands it the jobs of that project only. Every other worker (RabbitMQ, Kafka) takes its jobs from the broker,
+            which routes by worker and job name alone, so it serves every project.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IWorkerProjectDirectory.GetGatewayProjectsAsync(System.Threading.CancellationToken)">
+            <summary>
+            The project of every gateway worker, by worker id in lower case. Workers that are not in it serve every project.
+            Registrations whose keys are all revoked do not count.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.IWorkerProjectDirectory.Invalidate">
+            <summary>
+            Forgets the cached registrations, after a worker registered through the gateway or a key was revoked.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.WorkerProjects">
+            <summary>
+            Rules about which project a worker serves.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.WorkerProjects.ProjectOf(System.Collections.Generic.IReadOnlyDictionary{System.String,System.Int32},System.String)">
+            <summary>
+            The project a gateway worker serves, or null for a worker that serves every project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.WorkerProjects.Serves(System.Collections.Generic.IReadOnlyDictionary{System.String,System.Int32},System.String,System.Int32)">
+            <summary>
+            True when the worker can run jobs of <paramref name="projectId"/>.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Interfaces.Messaging.IJobPublisher">
             <summary>
             Dispatches jobs to workers over the configured transport (RabbitMQ, Kafka or PostgreSQL).
@@ -23618,6 +23796,57 @@
         <member name="T:Milvaion.Application.Utils.Constants.MessageKey">
             <summary>
             Represents a class that contains global constants for the application.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Utils.Constants.SupportedLanguages">
+            <summary>
+            The languages Milvaion answers in: the cultures of the SharedResource resx files and of the panel.
+            </summary>
+            <remarks>
+            The library seed (<see cref="T:Milvasoft.Core.MultiLanguage.Manager.LanguagesSeed"/>) lists fifteen languages, has Turkish as the default and Chinese under the
+            obsolete "zh-CHS" code. Milvaion keeps its order, so the ids of existing rows do not move, and corrects it: English is the
+            default, the four languages that have translations are the supported ones, and Chinese is "zh-CN".
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Constants.SupportedLanguages.DefaultCode">
+            <summary>
+            The default culture: requests without a supported Accept-Language, and background work, use it unless
+            MilvaionConfig:DefaultLanguage names another supported one.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Constants.SupportedLanguages.Codes">
+            <summary>
+            Supported culture codes, default first.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Constants.SupportedLanguages.LegacyChineseCode">
+            <summary>
+            The obsolete code of Simplified Chinese in the library seed.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Constants.SupportedLanguages.IsSupported(System.String)">
+            <summary>
+            Whether the culture code is one of <see cref="P:Milvaion.Application.Utils.Constants.SupportedLanguages.Codes"/> (case-insensitive).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Constants.SupportedLanguages.Normalize(System.String)">
+            <summary>
+            The supported code as written in <see cref="P:Milvaion.Application.Utils.Constants.SupportedLanguages.Codes"/>, or null.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Constants.SupportedLanguages.ResolveDefault(System.String)">
+            <summary>
+            The configured default when it is supported, otherwise <see cref="F:Milvaion.Application.Utils.Constants.SupportedLanguages.DefaultCode"/>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Constants.SupportedLanguages.Cultures">
+            <summary>
+            Supported cultures, for request localization.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Constants.SupportedLanguages.Seed(System.String)">
+            <summary>
+            Rows of the Languages table for a new installation, in the order of the library seed.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Utils.Enums.QueueHealthStatus">
@@ -25018,6 +25247,13 @@
             The prefix to hand to the browser: <see cref="P:Milvaion.Application.Utils.Models.Options.MilvaionConfig.PublicBasePath"/> when configured, otherwise
             <see cref="P:Milvaion.Application.Utils.Models.Options.MilvaionConfig.BasePath"/>. Null and empty are treated alike, so an unset value falls through rather than
             forcing the UI to the root.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.MilvaionConfig.DefaultLanguage">
+            <summary>
+            Culture the API answers in when a request names no supported language (no Accept-Language header, or one the
+            API does not speak), and the culture of background work such as alerts. One of en-US, tr-TR, ja-JP, zh-CN;
+            defaults to en-US.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.MilvaionConfig.ApiKey">

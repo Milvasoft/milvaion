@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types'
+import { Trans, useTranslation } from 'react-i18next'
 import JsonView from '../../components/JsonView'
 import { formatDate } from '../../utils/dateUtils'
 import ApprovalDecision from '../Approvals/ApprovalDecision'
@@ -7,9 +8,13 @@ import { wakeDescription } from './workflowEvents'
 import '../Approvals/Approvals.css'
 
 /** A setting as written, when it holds expressions: only approvers get it filled in. */
-const Written = ({ text }) => typeof text === 'string' && text.includes('{{')
-  ? <><code>{text}</code> <span className="wfr-approval-written">(as written in the workflow)</span></>
-  : text
+function Written({ text }) {
+  const { t } = useTranslation('workflows')
+
+  return typeof text === 'string' && text.includes('{{')
+    ? <><code>{text}</code> <span className="wfr-approval-written">{t('approvals.panel.asWritten')}</span></>
+    : text
+}
 
 const namesOf = (list) => Array.isArray(list) && list.length > 0 ? list.join(', ') : null
 
@@ -21,6 +26,7 @@ const namesOf = (list) => Array.isArray(list) && list.length > 0 ? list.join(', 
  * anyone else, who sees the settings of the step instead.
  */
 function RunApprovalPanel({ step, stepRun, approval, onAnswered }) {
+  const { t } = useTranslation('workflows')
   const config = step.config ?? {}
   const waiting = isWaitingNode(stepRun, APPROVAL)
   const answer = approvalAnswer(stepRun)
@@ -34,28 +40,29 @@ function RunApprovalPanel({ step, stepRun, approval, onAnswered }) {
   return (
     <div className="wfr-approval">
       <dl className="wfr-wait">
-        <dt>Asks</dt>
+        <dt>{t('approvals.panel.asks')}</dt>
         <dd>{asked ? asked.title : <Written text={config.title} />}</dd>
         {(asked ? asked.message : config.message) && (
           <>
-            <dt>Message</dt>
+            <dt>{t('common:fields.message')}</dt>
             <dd>{asked ? asked.message : <Written text={config.message} />}</dd>
           </>
         )}
-        <dt>Approvers</dt>
+        <dt>{t('approvals.panel.approvers')}</dt>
         <dd>
-          {roles ?? 'No role'}
-          {config.allowLinkDecision === true && ', and anyone with a link (no sign-in)'}
+          {config.allowLinkDecision === true
+            ? (roles ? t('approvals.panel.rolesAndLink', { roles }) : t('approvals.panel.noRoleAndLink'))
+            : roles ?? t('approvals.panel.noRole')}
         </dd>
         {channels && (
           <>
-            <dt>Channels</dt>
+            <dt>{t('approvals.panel.channels')}</dt>
             <dd>{channels}</dd>
           </>
         )}
         {sentTo.length > 0 && (
           <>
-            <dt>Sent to</dt>
+            <dt>{t('approvals.panel.sentTo')}</dt>
             <dd>
               <ul className="wfr-approval-sent">
                 {sentTo.map((d, i) => (
@@ -69,33 +76,36 @@ function RunApprovalPanel({ step, stepRun, approval, onAnswered }) {
         )}
         {channels && sentTo.length === 0 && stepRun.approval && (
           <>
-            <dt>Sent to</dt>
-            <dd>No channel has it (yet); it can be answered in Milvaion.</dd>
+            <dt>{t('approvals.panel.sentTo')}</dt>
+            <dd>{t('approvals.panel.notSent')}</dd>
           </>
         )}
         {stepRun.startTime && (
           <>
-            <dt>{waiting ? 'Waiting since' : 'Asked at'}</dt>
+            <dt>{waiting ? t('run.wait.waitingSince') : t('approvals.panel.askedAt')}</dt>
             <dd>{formatDate(stepRun.startTime)}</dd>
           </>
         )}
         {waiting && stepRun.wakeAt && (
           <>
-            <dt>Times out</dt>
+            <dt>{t('run.wait.timesOut')}</dt>
             <dd>{formatDate(stepRun.wakeAt)}</dd>
           </>
         )}
         {answer && !answer.timedOut && (
           <>
-            <dt>Answer</dt>
+            <dt>{t('approvals.panel.answer')}</dt>
             <dd>
-              <strong>{answer.approved ? 'Approved' : 'Rejected'}</strong>
-              {answer.by && ` by ${answer.by}`}
-              {answer.at && `, ${formatDate(answer.at)}`}
+              <Trans
+                t={t}
+                i18nKey={`approvals.panel.${answer.approved ? 'approved' : 'rejected'}${answer.by ? 'By' : ''}${answer.at ? 'At' : ''}`}
+                values={{ by: answer.by, date: answer.at ? formatDate(answer.at) : undefined }}
+                components={{ b: <strong /> }}
+              />
             </dd>
             {answer.comment && (
               <>
-                <dt>Comment</dt>
+                <dt>{t('approvals.panel.comment')}</dt>
                 <dd>{answer.comment}</dd>
               </>
             )}
@@ -103,11 +113,11 @@ function RunApprovalPanel({ step, stepRun, approval, onAnswered }) {
         )}
         {answer?.timedOut && (
           <>
-            <dt>Answer</dt>
-            <dd>None: it timed out{stepRun.endTime ? `, ${formatDate(stepRun.endTime)}` : ''}</dd>
+            <dt>{t('approvals.panel.answer')}</dt>
+            <dd>{stepRun.endTime ? t('approvals.panel.timedOutAt', { date: formatDate(stepRun.endTime) }) : t('approvals.panel.timedOut')}</dd>
           </>
         )}
-        {waiting && stepRun.wakeAt && <span className="wfr-wait-note">{wakeDescription(stepRun, Date.now(), 'an answer')}</span>}
+        {waiting && stepRun.wakeAt && <span className="wfr-wait-note">{wakeDescription(stepRun, Date.now(), 'answer')}</span>}
       </dl>
 
       {answer?.form && <JsonView data={answer.form} name="form" maxHeight={240} collapsible />}
@@ -117,8 +127,8 @@ function RunApprovalPanel({ step, stepRun, approval, onAnswered }) {
       {waiting && !approval && (
         <p className="wfr-approval-note">
           {roles
-            ? `Only users with an approver role (${roles}) answer it. You do not hold one in this project.`
-            : 'It is answered through the links sent to its channels.'}
+            ? t('approvals.panel.onlyRoles', { roles })
+            : t('approvals.panel.throughLinks')}
         </p>
       )}
     </div>

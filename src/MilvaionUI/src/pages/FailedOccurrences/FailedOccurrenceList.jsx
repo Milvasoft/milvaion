@@ -21,15 +21,40 @@ import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import './FailedOccurrenceList.css'
 import Select from '../../components/Select'
+import { useTranslation } from 'react-i18next'
+import { t as translate } from '../../i18n'
 
 /** The one thing this page is read for: what is still outstanding. */
-const RESOLVED_FILTERS = [
-  { value: null, label: 'All' },
-  { value: false, label: 'Unresolved' },
-  { value: true, label: 'Resolved' },
+const getResolvedFilters = () => [
+  { value: null, label: translate('common:values.all') },
+  { value: false, label: translate('executions:failed.unresolved') },
+  { value: true, label: translate('executions:failed.resolved') },
+]
+
+// The value is stored with the resolution as it is; only the label is translated.
+const RESOLUTION_ACTIONS = [
+  { value: 'Manually resolved', labelKey: 'failed.actions.manual' },
+  { value: 'Retried manually', labelKey: 'failed.actions.retried' },
+  { value: 'Fixed data and re-queued', labelKey: 'failed.actions.fixedData' },
+  { value: 'Ignored - invalid data', labelKey: 'failed.actions.ignoredInvalid' },
+  { value: 'Ignored - duplicate', labelKey: 'failed.actions.ignoredDuplicate' },
+  { value: 'Fixed configuration', labelKey: 'failed.actions.fixedConfig' },
+  { value: 'Other', labelKey: 'failed.actions.other' },
+]
+
+const FAILURE_TYPES = [
+  { value: '1', labelKey: 'failureTypes.maxRetries' },
+  { value: '2', labelKey: 'failureTypes.timeout' },
+  { value: '3', labelKey: 'failureTypes.workerCrash' },
+  { value: '4', labelKey: 'failureTypes.invalidData' },
+  { value: '5', labelKey: 'failureTypes.externalDependency' },
+  { value: '6', labelKey: 'failureTypes.unhandledException' },
+  { value: '7', labelKey: 'failureTypes.cancelled' },
+  { value: '8', labelKey: 'failureTypes.zombie' },
 ]
 
 function FailedOccurrenceList() {
+  const { t } = useTranslation('executions')
   const navigate = useNavigate()
   const [jobs, setJobs] = useState([])
   const [loading, setLoading] = useState(true)
@@ -112,7 +137,7 @@ function FailedOccurrenceList() {
       setTotalCount(total)
       setLastRefreshTime(new Date())
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load failed jobs'))
+      setError(getApiErrorMessage(err, translate('executions:failed.loadFailed')))
       console.error(err)
     } finally {
       setLoading(false)
@@ -158,15 +183,15 @@ function FailedOccurrenceList() {
     const jobIds = id ? [id] : selectedJobs
 
     if (jobIds.length === 0) {
-      await showError('Please select at least one failed job to delete.')
+      await showError(t('failed.selectToDelete'))
       return
     }
 
     const confirmed = await showConfirm(
-      `Are you sure you want to delete ${jobIds.length > 1 ? `${jobIds.length} failed job records` : 'this failed job record'}? This action cannot be undone.`,
-      'Delete Failed Job',
-      'Delete',
-      'Cancel'
+      t('failed.deleteConfirm', { count: jobIds.length }),
+      t('failed.deleteTitle'),
+      t('common:actions.delete'),
+      t('common:actions.cancel')
     )
 
     if (!confirmed) return
@@ -175,16 +200,16 @@ function FailedOccurrenceList() {
       const response = await failedOccurrenceService.delete(jobIds)
 
       if (response?.isSuccess === false) {
-        const message = response.messages?.[0]?.message || 'Failed to delete job record(s).'
+        const message = response.messages?.[0]?.message || t('failed.deleteFailed')
         await showError(message)
         return
       }
 
       setSelectedJobs([])
       await loadJobs()
-      await showSuccess(`${jobIds.length > 1 ? `${jobIds.length} failed jobs` : 'Failed job'} deleted successfully`)
+      await showSuccess(t('failed.deleted', { count: jobIds.length }))
     } catch (err) {
-      await showError('Failed to delete job record(s). Please try again.')
+      await showError(t('failed.deleteFailedRetry'))
       console.error(err)
     }
   }
@@ -193,7 +218,7 @@ function FailedOccurrenceList() {
     const jobIds = job ? [job.id] : selectedJobs
 
     if (jobIds.length === 0) {
-      await showError('Please select at least one failed job to resolve.')
+      await showError(t('failed.selectToResolve'))
       return
     }
 
@@ -204,29 +229,25 @@ function FailedOccurrenceList() {
     const modalContent = (
       <div className="resolve-form">
         <div className="form-group">
-          <label htmlFor="resolutionAction">Resolution Action *</label>
+          <label htmlFor="resolutionAction">{t('failed.resolve.action')} *</label>
           <Select
             id="resolutionAction"
             className="form-control"
             defaultValue="Manually resolved"
             onChange={(e) => { resolutionActionValue = e.target.value }}
           >
-            <option value="Manually resolved">Manually resolved</option>
-            <option value="Retried manually">Retried manually</option>
-            <option value="Fixed data and re-queued">Fixed data and re-queued</option>
-            <option value="Ignored - invalid data">Ignored - invalid data</option>
-            <option value="Ignored - duplicate">Ignored - duplicate</option>
-            <option value="Fixed configuration">Fixed configuration</option>
-            <option value="Other">Other</option>
+            {RESOLUTION_ACTIONS.map(action => (
+              <option key={action.value} value={action.value}>{t(action.labelKey)}</option>
+            ))}
           </Select>
         </div>
         <div className="form-group">
-          <label htmlFor="resolutionNote">Resolution Notes *</label>
+          <label htmlFor="resolutionNote">{t('failed.resolve.notes')} *</label>
           <textarea
             id="resolutionNote"
             className="form-control"
             rows="4"
-            placeholder="Describe what was done to resolve this issue..."
+            placeholder={t('failed.resolve.notesPlaceholder')}
             onChange={(e) => { resolutionNoteValue = e.target.value }}
             required
           />
@@ -234,7 +255,7 @@ function FailedOccurrenceList() {
         {jobIds.length > 1 && (
           <div className="bulk-info">
             <Icon name="info" size={16} />
-            <span>This will mark {jobIds.length} failed jobs as resolved with the same notes.</span>
+            <span>{t('failed.resolve.bulkInfo', { count: jobIds.length })}</span>
           </div>
         )}
       </div>
@@ -242,9 +263,9 @@ function FailedOccurrenceList() {
 
     const confirmed = await showModal(
       modalContent,
-      jobIds.length > 1 ? `Resolve ${jobIds.length} Failed Jobs` : 'Resolve Failed Job',
-      'Resolve',
-      'Cancel'
+      t('failed.resolve.title', { count: jobIds.length }),
+      t('failed.resolve.confirm'),
+      t('common:actions.cancel')
     )
 
     if (!confirmed) return
@@ -257,7 +278,7 @@ function FailedOccurrenceList() {
     const resolutionNote = resolutionNoteElement?.value || resolutionNoteValue
 
     if (!resolutionNote.trim()) {
-      await showError('Please provide resolution notes')
+      await showError(t('failed.resolve.notesRequired'))
       return
     }
 
@@ -265,9 +286,9 @@ function FailedOccurrenceList() {
       await failedOccurrenceService.markAsResolved(jobIds, resolutionNote, resolutionAction)
       setSelectedJobs([])
       await loadJobs()
-      await showSuccess(`${jobIds.length > 1 ? `${jobIds.length} failed jobs` : 'Failed job'} marked as resolved`)
+      await showSuccess(t('failed.resolve.done', { count: jobIds.length }))
     } catch (err) {
-      await showError('Failed to resolve job(s). Please try again.')
+      await showError(t('failed.resolve.failed'))
       console.error(err)
     }
   }
@@ -295,7 +316,7 @@ function FailedOccurrenceList() {
         <div className="header-content">
           <h1>
             <Icon name="error" size={28} />
-            <span>Failed Executions (DLQ)</span>
+            <span>{t('failed.title')}</span>
             <span>({totalCount})</span>
           </h1>
         </div>
@@ -306,38 +327,33 @@ function FailedOccurrenceList() {
           <TableSearch
             value={searchTerm}
             onChange={setSearchTerm}
-            placeholder="Search by job name or resolution note…"
+            placeholder={t('failed.searchPlaceholder')}
           />
 
           {/* Resolved vs unresolved is the whole point of a dead letter queue, so it gets
               the one-click control rather than a dropdown. */}
           <SegmentedFilter
-            options={RESOLVED_FILTERS}
+            options={getResolvedFilters()}
             value={filterResolved}
             onChange={setFilterResolved}
-            label="Filter by resolution"
+            label={t('failed.filterByResolution')}
           />
 
           <Select
             value={filterFailureType ?? ''}
             onChange={(e) => setFilterFailureType(e.target.value === '' ? null : parseInt(e.target.value))}
-            aria-label="Filter by failure type"
+            aria-label={t('failed.filterByType')}
           >
-            <option value="">All failure types</option>
-            <option value="1">Max Retries Exceeded</option>
-            <option value="2">Timeout</option>
-            <option value="3">Worker Crash</option>
-            <option value="4">Invalid Job Data</option>
-            <option value="5">External Dependency Failure</option>
-            <option value="6">Unhandled Exception</option>
-            <option value="7">Cancelled</option>
-            <option value="8">Zombie Detection</option>
+            <option value="">{t('failed.allTypes')}</option>
+            {FAILURE_TYPES.map(type => (
+              <option key={type.value} value={type.value}>{t(type.labelKey)}</option>
+            ))}
           </Select>
         </TableToolbar>
 
         <SelectionBar count={selectedJobs.length} onClear={() => setSelectedJobs([])}>
           <button type="button" className="mv-link" onClick={() => handleResolve(null)}>
-            Mark as resolved
+            {t('failed.markResolved')}
           </button>
           <BulkDeleteButton onClick={() => handleDelete(null)} />
         </SelectionBar>
@@ -351,15 +367,15 @@ function FailedOccurrenceList() {
                     type="checkbox"
                     checked={selectedJobs.length > 0 && selectedJobs.length === jobs.length}
                     onChange={handleSelectAll}
-                    aria-label="Select all"
+                    aria-label={t('common:actions.selectAll')}
                   />
                 </th>
-                <th>Job</th>
-                <th className="mv-col-tight">Status</th>
-                <th>Failure</th>
-                <th className="mv-col-tight">Failed</th>
-                <th className="mv-col-tight">Retries</th>
-                <th className="mv-table-actions">Actions</th>
+                <th>{t('fields.job')}</th>
+                <th className="mv-col-tight">{t('common:fields.status')}</th>
+                <th>{t('failed.columns.failure')}</th>
+                <th className="mv-col-tight">{t('failed.columns.failed')}</th>
+                <th className="mv-col-tight">{t('failed.columns.retries')}</th>
+                <th className="mv-table-actions">{t('common:fields.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -369,8 +385,8 @@ function FailedOccurrenceList() {
                   icon="check_circle"
                   message={
                     filterResolved !== null || filterFailureType !== null || debouncedSearchTerm
-                      ? 'No failed executions match the current filters.'
-                      : 'No failed executions. Everything is running.'
+                      ? t('failed.emptyFiltered')
+                      : t('failed.empty')
                   }
                 />
               )}
@@ -388,7 +404,7 @@ function FailedOccurrenceList() {
                       type="checkbox"
                       checked={selectedJobs.includes(job.id)}
                       onChange={() => handleSelectJob(job.id)}
-                      aria-label="Select failed execution"
+                      aria-label={t('failed.select')}
                     />
                   </td>
 
@@ -403,7 +419,7 @@ function FailedOccurrenceList() {
                   <td className="mv-col-tight">
                     <span className={'mv-status tone-' + (job.resolved ? 'success' : 'danger')}>
                       <Icon name={job.resolved ? 'check_circle' : 'pending'} size={14} />
-                      {job.resolved ? 'Resolved' : 'Unresolved'}
+                      {job.resolved ? t('failed.resolved') : t('failed.unresolved')}
                     </span>
                   </td>
 
@@ -422,21 +438,21 @@ function FailedOccurrenceList() {
                       <ActionButton
                         intent="primary"
                         icon="visibility"
-                        title="View details"
+                        title={t('common:actions.viewDetails')}
                         to={`/failed-executions/${job.id}`}
                       />
                       {!job.resolved && (
                         <ActionButton
                           intent="success"
                           icon="check"
-                          title="Mark as resolved"
+                          title={t('failed.markResolved')}
                           onClick={() => handleResolve(job)}
                         />
                       )}
                       <ActionButton
                         intent="danger"
                         icon="delete"
-                        title="Delete"
+                        title={t('common:actions.delete')}
                         onClick={() => handleDelete(job.id)}
                       />
                     </TableActions>
@@ -447,7 +463,7 @@ function FailedOccurrenceList() {
           </table>
         </div>
 
-        <TableFooter totalCount={totalCount} noun="failed executions">
+        <TableFooter totalCount={totalCount} noun={t('failed.noun')}>
           <Pagination
             page={currentPage}
             pageSize={pageSize}

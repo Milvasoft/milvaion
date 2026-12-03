@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
 import workflowService from '../../services/workflowService'
 import secretService from '../../services/secretService'
 import Icon from '../../components/Icon'
@@ -14,6 +15,7 @@ const emptyForm = () => ({ name: '', secretName: '', responseTimeoutSeconds: '',
 
 /** The token of a trigger, shown once. It cannot be read again; rotating makes a new one. */
 function TokenDialog({ token, onClose }) {
+  const { t } = useTranslation('workflows')
   const [copied, setCopied] = useState(null)
   const url = webhookUrl(token.path)
 
@@ -24,24 +26,24 @@ function TokenDialog({ token, onClose }) {
 
   return (
     <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="modal-content wft-token" role="dialog" aria-label="Webhook address">
+      <div className="modal-content wft-token" role="dialog" aria-label={t('triggers.addressTitle')}>
         <div className="modal-header">
-          <h2><Icon name="key" size={22} /> Webhook address</h2>
-          <button className="modal-close-btn" onClick={onClose} aria-label="Close"><Icon name="close" size={20} /></button>
+          <h2><Icon name="key" size={22} /> {t('triggers.addressTitle')}</h2>
+          <button className="modal-close-btn" onClick={onClose} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
         </div>
         <div className="modal-body">
-          <p className="wft-warning"><Icon name="warning" size={16} /> Copy it now: it is shown only this once. The address is the credential; whoever has it can start the workflow.</p>
+          <p className="wft-warning"><Icon name="warning" size={16} /> {t('triggers.warning')}</p>
           <div className="wft-copy">
             <code>{url}</code>
             <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => copy('url', url)}>
-              <Icon name={copied === 'url' ? 'check' : 'content_copy'} size={14} /> {copied === 'url' ? 'Copied' : 'Copy'}
+              <Icon name={copied === 'url' ? 'check' : 'content_copy'} size={14} /> {copied === 'url' ? t('common:actions.copied') : t('common:actions.copy')}
             </button>
           </div>
-          <p className="wft-hint">{token.signed ? 'Requests must be signed with the secret of the trigger:' : 'Call it like this:'}</p>
+          <p className="wft-hint">{token.signed ? t('triggers.signedHint') : t('triggers.callHint')}</p>
           <pre className="wft-example">{curlExample(url, token.signed)}</pre>
         </div>
         <div className="modal-footer">
-          <button className="wfd-btn wfd-btn-primary" onClick={onClose}>Done</button>
+          <button className="wfd-btn wfd-btn-primary" onClick={onClose}>{t('common:actions.done')}</button>
         </div>
       </div>
     </div>
@@ -52,6 +54,7 @@ TokenDialog.propTypes = { token: PropTypes.object.isRequired, onClose: PropTypes
 
 /** Webhook triggers of a workflow: POST /hooks/{token} starts a run with the body as its input. */
 function WorkflowTriggers({ workflowId, showConfirm, showError }) {
+  const { t } = useTranslation('workflows')
   const [triggers, setTriggers] = useState(null)
   const [error, setError] = useState(null)
   const [form, setForm] = useState(null)
@@ -66,9 +69,9 @@ function WorkflowTriggers({ workflowId, showConfirm, showError }) {
       setTriggers((await workflowService.getTriggers(workflowId))?.data ?? [])
       setError(null)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'The triggers could not be loaded.'))
+      setError(getApiErrorMessage(err, t('triggers.loadFailed')))
     }
-  }, [workflowId])
+  }, [workflowId, t])
 
   useEffect(() => { load() }, [load])
 
@@ -102,7 +105,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError }) {
       setForm(null)
       await load()
     } catch (err) {
-      setFormError(getApiErrorMessage(err, 'The trigger could not be saved.'))
+      setFormError(getApiErrorMessage(err, t('triggers.saveFailed')))
     } finally {
       setBusy(false)
     }
@@ -113,29 +116,29 @@ function WorkflowTriggers({ workflowId, showConfirm, showError }) {
       await workflowService.updateTrigger(trigger.id, { isEnabled })
       await load()
     } catch (err) {
-      showError(getApiErrorMessage(err, 'The trigger could not be changed.'))
+      showError(getApiErrorMessage(err, t('triggers.changeFailed')))
     }
   }
 
   const rotate = async (trigger) => {
-    if (!(await showConfirm(`"${trigger.name}" gets a new address. The old one stops working at once.`, 'New Webhook Address', 'Make a new one', 'Cancel'))) return
+    if (!(await showConfirm(t('triggers.rotateConfirm', { name: trigger.name }), t('triggers.rotateTitle'), t('triggers.rotateAction'), t('common:actions.cancel')))) return
 
     try {
       const rotated = (await workflowService.rotateTrigger(trigger.id))?.data
       setToken({ ...rotated, signed: !!trigger.secretName })
     } catch (err) {
-      showError(getApiErrorMessage(err, 'The address could not be renewed.'))
+      showError(getApiErrorMessage(err, t('triggers.rotateFailed')))
     }
   }
 
   const remove = async (trigger) => {
-    if (!(await showConfirm(`"${trigger.name}" is deleted, and its address stops working.`, 'Delete Trigger', 'Delete', 'Cancel'))) return
+    if (!(await showConfirm(t('triggers.deleteConfirm', { name: trigger.name }), t('triggers.deleteTitle'), t('common:actions.delete'), t('common:actions.cancel')))) return
 
     try {
       await workflowService.deleteTrigger(trigger.id)
       await load()
     } catch (err) {
-      showError(getApiErrorMessage(err, 'The trigger could not be deleted.'))
+      showError(getApiErrorMessage(err, t('triggers.deleteFailed')))
     }
   }
 
@@ -144,8 +147,8 @@ function WorkflowTriggers({ workflowId, showConfirm, showError }) {
   return (
     <div className="wft">
       <div className="wft-head">
-        <span className="wft-hint">A POST with a JSON body to the address of a trigger starts a run; the body is the input of the run.</span>
-        <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => open(null)}><Icon name="add" size={16} /> Add webhook</button>
+        <span className="wft-hint">{t('triggers.intro')}</span>
+        <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => open(null)}><Icon name="add" size={16} /> {t('triggers.add')}</button>
       </div>
 
       {error && <div className="error">{error}</div>}
@@ -155,12 +158,12 @@ function WorkflowTriggers({ workflowId, showConfirm, showError }) {
           <table className="mv-table">
             <thead>
               <tr>
-                <th>Trigger</th>
-                <th className="mv-col-tight">Signed</th>
-                <th className="mv-col-tight">Waits</th>
-                <th className="mv-col-tight">Limit</th>
-                <th>Last call</th>
-                <th className="mv-table-actions">Actions</th>
+                <th>{t('triggers.columns.trigger')}</th>
+                <th className="mv-col-tight">{t('triggers.columns.signed')}</th>
+                <th className="mv-col-tight">{t('triggers.columns.waits')}</th>
+                <th className="mv-col-tight">{t('triggers.columns.limit')}</th>
+                <th>{t('triggers.columns.lastCall')}</th>
+                <th className="mv-table-actions">{t('common:fields.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -168,18 +171,18 @@ function WorkflowTriggers({ workflowId, showConfirm, showError }) {
                 <tr key={trigger.id} className={'mv-table-row' + (trigger.isEnabled ? '' : ' tone-idle')}>
                   <td>
                     <span className="mv-table-primary">{trigger.name}</span>
-                    <span className="mv-table-muted">{trigger.isEnabled ? 'Enabled' : 'Disabled'}</span>
+                    <span className="mv-table-muted">{trigger.isEnabled ? t('common:values.enabled') : t('common:values.disabled')}</span>
                   </td>
-                  <td className="mv-col-tight">{trigger.secretName ? <span title={`Secret ${trigger.secretName}`}>Yes</span> : <span className="mv-table-dim">No</span>}</td>
-                  <td className="mv-col-tight">{trigger.responseTimeoutSeconds ? `${trigger.responseTimeoutSeconds}s` : <span className="mv-table-dim">No</span>}</td>
-                  <td className="mv-col-tight">{trigger.rateLimitPerMinute}/min</td>
-                  <td>{trigger.lastTriggeredAt ? formatDate(trigger.lastTriggeredAt) : <span className="mv-table-dim">Never</span>}</td>
+                  <td className="mv-col-tight">{trigger.secretName ? <span title={t('triggers.secretTitle', { name: trigger.secretName })}>{t('common:values.yes')}</span> : <span className="mv-table-dim">{t('common:values.no')}</span>}</td>
+                  <td className="mv-col-tight">{trigger.responseTimeoutSeconds ? t('common:time.units.sDecimal', { value: trigger.responseTimeoutSeconds }) : <span className="mv-table-dim">{t('common:values.no')}</span>}</td>
+                  <td className="mv-col-tight">{t('triggers.perMinute', { rate: trigger.rateLimitPerMinute })}</td>
+                  <td>{trigger.lastTriggeredAt ? formatDate(trigger.lastTriggeredAt) : <span className="mv-table-dim">{t('common:state.never')}</span>}</td>
                   <td className="mv-table-actions">
                     <TableActions>
-                      <ActionButton icon={trigger.isEnabled ? 'pause' : 'play_arrow'} title={trigger.isEnabled ? 'Disable' : 'Enable'} onClick={() => setEnabled(trigger, !trigger.isEnabled)} />
-                      <ActionButton icon="autorenew" title="New address" onClick={() => rotate(trigger)} />
-                      <ActionButton intent="edit" icon="edit" title="Edit" onClick={() => open(trigger)} />
-                      <ActionButton intent="danger" icon="delete" title="Delete" onClick={() => remove(trigger)} />
+                      <ActionButton icon={trigger.isEnabled ? 'pause' : 'play_arrow'} title={trigger.isEnabled ? t('common:actions.disable') : t('common:actions.enable')} onClick={() => setEnabled(trigger, !trigger.isEnabled)} />
+                      <ActionButton icon="autorenew" title={t('triggers.newAddress')} onClick={() => rotate(trigger)} />
+                      <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => open(trigger)} />
+                      <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => remove(trigger)} />
                     </TableActions>
                   </td>
                 </tr>
@@ -188,50 +191,50 @@ function WorkflowTriggers({ workflowId, showConfirm, showError }) {
           </table>
         </div>
       )}
-      {triggers?.length === 0 && <p className="wft-hint">No webhook triggers.</p>}
+      {triggers?.length === 0 && <p className="wft-hint">{t('triggers.empty')}</p>}
 
       {form && (
         <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget && !busy) setForm(null) }}>
-          <div className="modal-content wft-form" role="dialog" aria-label={editing ? 'Edit webhook trigger' : 'Add webhook trigger'}>
+          <div className="modal-content wft-form" role="dialog" aria-label={editing ? t('triggers.editTitle') : t('triggers.addTitle')}>
             <div className="modal-header">
-              <h2>{editing ? 'Edit Webhook Trigger' : 'Add Webhook Trigger'}</h2>
-              <button className="modal-close-btn" onClick={() => setForm(null)} aria-label="Close"><Icon name="close" size={20} /></button>
+              <h2>{editing ? t('triggers.editTitle') : t('triggers.addTitle')}</h2>
+              <button className="modal-close-btn" onClick={() => setForm(null)} aria-label={t('common:actions.close')}><Icon name="close" size={20} /></button>
             </div>
             <div className="modal-body">
               {formError && <div className="wft-error" role="alert"><Icon name="error" size={16} /> {formError}</div>}
-              <label className="wft-label" htmlFor="wftName">Name *</label>
+              <label className="wft-label" htmlFor="wftName">{t('triggers.name')}</label>
               <input id="wftName" className="form-input" value={form.name} onChange={e => set('name', e.target.value)} maxLength={100} autoComplete="off" />
 
-              <label className="wft-label" htmlFor="wftSecret">Signing secret</label>
+              <label className="wft-label" htmlFor="wftSecret">{t('triggers.secret')}</label>
               {secretNames ? (
                 <Select id="wftSecret" value={form.secretName} onChange={e => set('secretName', e.target.value)}>
-                  <option value="">None: anyone with the address may call it</option>
+                  <option value="">{t('triggers.secretNone')}</option>
                   {secretNames.map(name => <option key={name} value={name}>{name}</option>)}
                 </Select>
               ) : (
-                <input id="wftSecret" className="form-input" value={form.secretName} onChange={e => set('secretName', e.target.value)} placeholder="Name of a secret of this project" autoComplete="off" />
+                <input id="wftSecret" className="form-input" value={form.secretName} onChange={e => set('secretName', e.target.value)} placeholder={t('triggers.secretPlaceholder')} autoComplete="off" />
               )}
-              <span className="wft-hint">With a secret, each request carries an HMAC-SHA256 signature of its timestamp and body.</span>
+              <span className="wft-hint">{t('triggers.secretHint')}</span>
 
               <div className="wft-row">
                 <div>
-                  <label className="wft-label" htmlFor="wftWait">Wait for the run (s)</label>
-                  <input id="wftWait" className="form-input" type="number" min={1} max={60} value={form.responseTimeoutSeconds} onChange={e => set('responseTimeoutSeconds', e.target.value)} placeholder="Answer at once" />
+                  <label className="wft-label" htmlFor="wftWait">{t('triggers.wait')}</label>
+                  <input id="wftWait" className="form-input" type="number" min={1} max={60} value={form.responseTimeoutSeconds} onChange={e => set('responseTimeoutSeconds', e.target.value)} placeholder={t('triggers.waitPlaceholder')} />
                 </div>
                 <div>
-                  <label className="wft-label" htmlFor="wftRate">Requests a minute</label>
+                  <label className="wft-label" htmlFor="wftRate">{t('triggers.rate')}</label>
                   <input id="wftRate" className="form-input" type="number" min={1} max={10000} value={form.rateLimitPerMinute} onChange={e => set('rateLimitPerMinute', e.target.value)} />
                 </div>
               </div>
 
               {editing && (
-                <label className="wft-check"><input type="checkbox" checked={form.isEnabled} onChange={e => set('isEnabled', e.target.checked)} /> Enabled</label>
+                <label className="wft-check"><input type="checkbox" checked={form.isEnabled} onChange={e => set('isEnabled', e.target.checked)} /> {t('common:values.enabled')}</label>
               )}
-              {!editing && <span className="wft-hint">The address is shown once, after saving.</span>}
+              {!editing && <span className="wft-hint">{t('triggers.addressOnce')}</span>}
             </div>
             <div className="modal-footer">
-              <button className="wfd-btn" onClick={() => setForm(null)} disabled={busy}>Cancel</button>
-              <button className="wfd-btn wfd-btn-primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : editing ? 'Save' : 'Add'}</button>
+              <button className="wfd-btn" onClick={() => setForm(null)} disabled={busy}>{t('common:actions.cancel')}</button>
+              <button className="wfd-btn wfd-btn-primary" onClick={save} disabled={busy}>{busy ? t('common:state.saving') : editing ? t('common:actions.save') : t('common:actions.add')}</button>
             </div>
           </div>
         </div>

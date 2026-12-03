@@ -1,0 +1,1337 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Successful" xml:space="preserve">
+    <value>操作成功！</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>发生错误！</value>
+  </data>
+  <data name="User.ExistWithSameUsername" xml:space="preserve">
+    <value>已存在相同用户名的用户！</value>
+  </data>
+  <data name="Role.NotFound" xml:space="preserve">
+    <value>未找到角色！</value>
+  </data>
+  <data name="Global.Email" xml:space="preserve">
+    <value>电子邮箱</value>
+  </data>
+  <data name="Global.UserName" xml:space="preserve">
+    <value>用户名</value>
+  </data>
+  <data name="Global.Name" xml:space="preserve">
+    <value>名称</value>
+  </data>
+  <data name="UserDetailDto.RoleIdList" xml:space="preserve">
+    <value>角色</value>
+  </data>
+  <data name="Global.Surname" xml:space="preserve">
+    <value>姓氏</value>
+  </data>
+  <data name="Global.Id" xml:space="preserve">
+    <value>ID</value>
+  </data>
+  <data name="User.NotFound" xml:space="preserve">
+    <value>未找到用户！</value>
+  </data>
+  <data name="Unkown" xml:space="preserve">
+    <value>未知</value>
+  </data>
+  <data name="InvalidParameterException" xml:space="preserve">
+    <value>请检查您发送的参数！</value>
+  </data>
+  <data name="Forbidden" xml:space="preserve">
+    <value>您无权执行此操作！</value>
+  </data>
+  <data name="Unauthorized" xml:space="preserve">
+    <value>凭据无效！</value>
+  </data>
+  <data name="RoleDetailDto.Permissions" xml:space="preserve">
+    <value>权限</value>
+  </data>
+  <data name="RoleDetailDto.Users" xml:space="preserve">
+    <value>用户</value>
+  </data>
+  <data name="WrongPaginationParamsException" xml:space="preserve">
+    <value>请求的页码不在可用页范围内！</value>
+  </data>
+  <data name="WrongRequestedItemCountException" xml:space="preserve">
+    <value>请输入有效的每页显示记录数！</value>
+  </data>
+  <data name="SessionTimeout" xml:space="preserve">
+    <value>您的会话已超时，请重新登录！</value>
+  </data>
+  <data name="PostgreBasedException" xml:space="preserve">
+    <value>处理操作时发生错误。请检查您的操作后重试！</value>
+  </data>
+  <data name="UnhandledException" xml:space="preserve">
+    <value>发生意外错误，请稍后重试。如果问题仍未解决，请联系管理员。</value>
+  </data>
+  <data name="DefaultValueCannotModify" xml:space="preserve">
+    <value>不能更新或删除系统默认数据！</value>
+  </data>
+  <data name="CannotBeEmpty" xml:space="preserve">
+    <value>{0}不能为空！</value>
+  </data>
+  <data name="Global.DisplayName" xml:space="preserve">
+    <value>显示名称</value>
+  </data>
+  <data name="Global.Password" xml:space="preserve">
+    <value>密码</value>
+  </data>
+  <data name="Global.Role" xml:space="preserve">
+    <value>角色</value>
+  </data>
+  <data name="Global.User" xml:space="preserve">
+    <value>用户</value>
+  </data>
+  <data name="PleaseSendCorrect" xml:space="preserve">
+    <value>请发送正确的{0}信息。</value>
+  </data>
+  <data name="PossibleUIError" xml:space="preserve">
+    <value>发生错误！请重试。如果问题仍然存在，请联系管理员。</value>
+  </data>
+  <data name="Page.NotFound" xml:space="preserve">
+    <value>未找到页面！</value>
+  </data>
+  <data name="Global.Page" xml:space="preserve">
+    <value>页面</value>
+  </data>
+  <data name="Global.UserType" xml:space="preserve">
+    <value>用户类型</value>
+  </data>
+  <data name="ActivityLogListDto.Description" xml:space="preserve">
+    <value>活动</value>
+  </data>
+  <data name="ActivityLogListDto.ActivityDate" xml:space="preserve">
+    <value>日期</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>是</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>否</value>
+  </data>
+  <data name="Exists" xml:space="preserve">
+    <value>存在</value>
+  </data>
+  <data name="NotExists" xml:space="preserve">
+    <value>不存在</value>
+  </data>
+  <data name="UserType.AppUser" xml:space="preserve">
+    <value>应用用户</value>
+  </data>
+  <data name="UserType.Manager" xml:space="preserve">
+    <value>管理员</value>
+  </data>
+  <data name="UserActivity.CreateUser" xml:space="preserve">
+    <value>创建用户</value>
+  </data>
+  <data name="UserActivity.UpdateUser" xml:space="preserve">
+    <value>更新用户</value>
+  </data>
+  <data name="UserActivity.DeleteUser" xml:space="preserve">
+    <value>删除用户</value>
+  </data>
+  <data name="UserActivity.CreateRole" xml:space="preserve">
+    <value>创建角色</value>
+  </data>
+  <data name="UserActivity.DeleteRole" xml:space="preserve">
+    <value>删除角色</value>
+  </data>
+  <data name="UserActivity.UpdateRole" xml:space="preserve">
+    <value>更新角色</value>
+  </data>
+  <data name="ActivityLogListDto.Activity" xml:space="preserve">
+    <value>活动</value>
+  </data>
+  <data name="PostgreDuplicateDataException" xml:space="preserve">
+    <value>不能重复添加同一条记录！</value>
+  </data>
+  <data name="Hours" xml:space="preserve">
+    <value>{0} 小时</value>
+  </data>
+  <data name="Minutes" xml:space="preserve">
+    <value>{0} 分钟</value>
+  </data>
+  <data name="Seconds" xml:space="preserve">
+    <value>{0} 秒</value>
+  </data>
+  <data name="Locked" xml:space="preserve">
+    <value>由于多次登录失败，您的账户已被锁定。请在 {0} 后重试。</value>
+  </data>
+  <data name="LockWarning" xml:space="preserve">
+    <value>连续 {0} 次无效尝试后，会话将被锁定。</value>
+  </data>
+  <data name="IdentityDefaultError" xml:space="preserve">
+    <value>发生未知错误。</value>
+  </data>
+  <data name="IdentityDuplicateEmail" xml:space="preserve">
+    <value>已有其他用户使用此电子邮箱。</value>
+  </data>
+  <data name="IdentityDuplicateUsername" xml:space="preserve">
+    <value>已有其他用户使用此用户名。</value>
+  </data>
+  <data name="IdentityInvalidEmail" xml:space="preserve">
+    <value>电子邮箱无效。</value>
+  </data>
+  <data name="IdentityInvalidToken" xml:space="preserve">
+    <value>凭据无效。</value>
+  </data>
+  <data name="IdentityInvalidUsername" xml:space="preserve">
+    <value>用户名无效。</value>
+  </data>
+  <data name="IdentityPasswordMismatch" xml:space="preserve">
+    <value>密码错误。</value>
+  </data>
+  <data name="IdentityPasswordRequiresDigit" xml:space="preserve">
+    <value>密码必须至少包含一个数字。</value>
+  </data>
+  <data name="IdentityPasswordRequiresLower" xml:space="preserve">
+    <value>密码必须至少包含一个小写字母。</value>
+  </data>
+  <data name="IdentityPasswordRequiresNonAlphanumeric" xml:space="preserve">
+    <value>密码必须至少包含一个非字母数字字符。</value>
+  </data>
+  <data name="IdentityPasswordRequiresUniqueChars" xml:space="preserve">
+    <value>密码必须至少包含一个特殊字符。</value>
+  </data>
+  <data name="IdentityPasswordRequiresUpper" xml:space="preserve">
+    <value>密码必须至少包含一个大写字母。</value>
+  </data>
+  <data name="IdentityPasswordTooShort" xml:space="preserve">
+    <value>密码长度太短。</value>
+  </data>
+  <data name="IdentityUserLockoutNotEnabled" xml:space="preserve">
+    <value>此用户未启用锁定功能。</value>
+  </data>
+  <data name="PG.App" xml:space="preserve">
+    <value>应用级权限</value>
+  </data>
+  <data name="PG.UserManagement" xml:space="preserve">
+    <value>用户管理权限</value>
+  </data>
+  <data name="PG.RoleManagement" xml:space="preserve">
+    <value>角色管理权限</value>
+  </data>
+  <data name="PG.PermissionManagement" xml:space="preserve">
+    <value>权限管理权限</value>
+  </data>
+  <data name="PG.SuperAdmin" xml:space="preserve">
+    <value>提供对整个系统的访问权限。</value>
+  </data>
+  <data name="PG.List" xml:space="preserve">
+    <value>{0}列表权限。</value>
+  </data>
+  <data name="PG.Detail" xml:space="preserve">
+    <value>{0}详情查看权限。</value>
+  </data>
+  <data name="PG.Create" xml:space="preserve">
+    <value>{0}创建权限。</value>
+  </data>
+  <data name="PG.Update" xml:space="preserve">
+    <value>{0}更新权限。</value>
+  </data>
+  <data name="PG.Delete" xml:space="preserve">
+    <value>{0}删除权限。</value>
+  </data>
+  <data name="UserManagement" xml:space="preserve">
+    <value>用户</value>
+  </data>
+  <data name="RoleManagement" xml:space="preserve">
+    <value>角色</value>
+  </data>
+  <data name="PermissionManagement" xml:space="preserve">
+    <value>权限</value>
+  </data>
+  <data name="ActivityLogManagement" xml:space="preserve">
+    <value>活动日志</value>
+  </data>
+  <data name="UI.UserManagement" xml:space="preserve">
+    <value>用户</value>
+  </data>
+  <data name="UI.RoleManagement" xml:space="preserve">
+    <value>角色</value>
+  </data>
+  <data name="UI.ActivityLogManagement" xml:space="preserve">
+    <value>活动日志</value>
+  </data>
+  <data name="UI.Table.Refresh" xml:space="preserve">
+    <value>刷新</value>
+  </data>
+  <data name="UI.Table.Filter" xml:space="preserve">
+    <value>筛选</value>
+  </data>
+  <data name="UI.Table.Aggregation" xml:space="preserve">
+    <value>聚合</value>
+  </data>
+  <data name="UI.Table.Columns" xml:space="preserve">
+    <value>列</value>
+  </data>
+  <data name="UI.Table.Density" xml:space="preserve">
+    <value>密度</value>
+  </data>
+  <data name="UI.Table.Export" xml:space="preserve">
+    <value>导出</value>
+  </data>
+  <data name="UI.RoleManagement.Detail" xml:space="preserve">
+    <value>角色详情</value>
+  </data>
+  <data name="UI.RoleManagement.Create" xml:space="preserve">
+    <value>创建角色</value>
+  </data>
+  <data name="UI.UserManagement.Detail" xml:space="preserve">
+    <value>用户详情</value>
+  </data>
+  <data name="UI.UserManagement.Create" xml:space="preserve">
+    <value>创建用户</value>
+  </data>
+  <data name="UI.UserProfile" xml:space="preserve">
+    <value>用户资料</value>
+  </data>
+  <data name="UI.Span.LoginTitle" xml:space="preserve">
+    <value>登录您的账户</value>
+  </data>
+  <data name="UI.Button.Login" xml:space="preserve">
+    <value>登录</value>
+  </data>
+  <data name="UI.Input.Username" xml:space="preserve">
+    <value>用户名</value>
+  </data>
+  <data name="UI.Input.Password" xml:space="preserve">
+    <value>密码</value>
+  </data>
+  <data name="UI.Button.AddNew" xml:space="preserve">
+    <value>新增</value>
+  </data>
+  <data name="UI.Table.Size" xml:space="preserve">
+    <value>大小</value>
+  </data>
+  <data name="UI.Table.Actions" xml:space="preserve">
+    <value>操作</value>
+  </data>
+  <data name="UI.Button.Save" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="UI.Table.AddFilter" xml:space="preserve">
+    <value>添加筛选条件</value>
+  </data>
+  <data name="UI.Table.Reset" xml:space="preserve">
+    <value>重置</value>
+  </data>
+  <data name="UI.Table.Apply" xml:space="preserve">
+    <value>应用</value>
+  </data>
+  <data name="UI.Hint.SearchColumns" xml:space="preserve">
+    <value>搜索列</value>
+  </data>
+  <data name="UI.Table.ExportAsCsv" xml:space="preserve">
+    <value>导出为 CSV</value>
+  </data>
+  <data name="UI.Table.ExportAsPdf" xml:space="preserve">
+    <value>导出为 PDF</value>
+  </data>
+  <data name="UI.Table.Column" xml:space="preserve">
+    <value>列</value>
+  </data>
+  <data name="UI.Table.Operator" xml:space="preserve">
+    <value>运算符</value>
+  </data>
+  <data name="UI.Table.Value" xml:space="preserve">
+    <value>值</value>
+  </data>
+  <data name="UI.Table.Type" xml:space="preserve">
+    <value>类型</value>
+  </data>
+  <data name="UI.Hint.EnterRoleName" xml:space="preserve">
+    <value>请输入角色名称</value>
+  </data>
+  <data name="Global.Namespace" xml:space="preserve">
+    <value>命名空间</value>
+  </data>
+  <data name="Resource Group" xml:space="preserve">
+    <value>资源组</value>
+  </data>
+  <data name="Global.Content" xml:space="preserve">
+    <value>内容</value>
+  </data>
+  <data name="Global.Media" xml:space="preserve">
+    <value>媒体</value>
+  </data>
+  <data name="Global.Language" xml:space="preserve">
+    <value>语言</value>
+  </data>
+  <data name="NamespaceNotFound" xml:space="preserve">
+    <value>未找到命名空间！</value>
+  </data>
+  <data name="ResourceGroupNotFound" xml:space="preserve">
+    <value>未找到资源组！</value>
+  </data>
+  <data name="MediaNotFound" xml:space="preserve">
+    <value>未找到媒体！</value>
+  </data>
+  <data name="ContentNotFound" xml:space="preserve">
+    <value>未找到内容！</value>
+  </data>
+  <data name="SlugExplaniton" xml:space="preserve">
+    <value>不可更改的唯一名称。添加记录时根据“名称”字段生成。</value>
+  </data>
+  <data name="Global.Slug" xml:space="preserve">
+    <value>Slug</value>
+  </data>
+  <data name="Global.Key" xml:space="preserve">
+    <value>键</value>
+  </data>
+  <data name="Global.Value" xml:space="preserve">
+    <value>值</value>
+  </data>
+  <data name="Global.KeyAlias" xml:space="preserve">
+    <value>键别名</value>
+  </data>
+  <data name="ContentListDto.LanguageId" xml:space="preserve">
+    <value>语言</value>
+  </data>
+  <data name="Global.NamespaceSlug" xml:space="preserve">
+    <value>命名空间 Slug</value>
+  </data>
+  <data name="Global.ResourceGroupSlug" xml:space="preserve">
+    <value>资源组 Slug</value>
+  </data>
+  <data name="LanguageDto.Code" xml:space="preserve">
+    <value>ISO 代码</value>
+  </data>
+  <data name="LanguageDto.Supported" xml:space="preserve">
+    <value>已支持</value>
+  </data>
+  <data name="LanguageDto.IsDefault" xml:space="preserve">
+    <value>默认</value>
+  </data>
+  <data name="OnlyImageFilesAccepted" xml:space="preserve">
+    <value>仅接受 .jpeg 和 .png 格式的文件。</value>
+  </data>
+  <data name="UnsupportedMediaType" xml:space="preserve">
+    <value>上传文件时发生错误。请联系管理员！</value>
+  </data>
+  <data name="FileSizeMustLowerThan" xml:space="preserve">
+    <value>文件大小必须小于 1MB。</value>
+  </data>
+  <data name="FileShouldBeUploaded" xml:space="preserve">
+    <value>请上传文件！</value>
+  </data>
+  <data name="Global.Order" xml:space="preserve">
+    <value>顺序</value>
+  </data>
+  <data name="QueryType" xml:space="preserve">
+    <value>查询类型</value>
+  </data>
+  <data name="Query" xml:space="preserve">
+    <value>查询</value>
+  </data>
+  <data name="ExternalIdentityManaged" xml:space="preserve">
+    <value>此账户由外部身份提供商管理，请在该处修改密码。</value>
+  </data>
+  <data name="ProjectMoveWorkerOfAnotherProject" xml:space="preserve">
+    <value>'{0}' 中没有工作节点服务 {1}（{2} 在其上运行）：它通过工作节点网关使用其他项目的密钥连接，只接收该项目的任务。迁移后，这些任务会一直排队，直到 '{0}' 中有工作节点服务它们：请在该项目中创建具有 WorkerGateway.Connect 权限的 API 密钥，并用它以新的工作节点 ID 运行工作节点。</value>
+  </data>
+  <data name="ProjectMoveWorkerNotRegistered" xml:space="preserve">
+    <value>没有以 {0} 注册的工作节点（{1} 在其上运行）。</value>
+  </data>
+  <data name="ProjectMoveWorkersOnBroker" xml:space="preserve">
+    <value>{0} 从消息代理获取任务，迁移后会继续在 '{1}' 中接收这些任务。</value>
+  </data>
+  <data name="WrongPassword" xml:space="preserve">
+    <value>旧密码错误！</value>
+  </data>
+  <data name="UserName" xml:space="preserve">
+    <value>用户名</value>
+  </data>
+  <data name="NewPassword" xml:space="preserve">
+    <value>新密码</value>
+  </data>
+  <data name="OldPassword" xml:space="preserve">
+    <value>旧密码</value>
+  </data>
+  <data name="InvalidUrlAddress" xml:space="preserve">
+    <value>请提供有效的 URL！示例：https://www.milvasoft.com</value>
+  </data>
+  <data name="Translations" xml:space="preserve">
+    <value>翻译</value>
+  </data>
+  <data name="MaxLengthReached" xml:space="preserve">
+    <value>{0}不能超过 {1} 个字符！</value>
+  </data>
+  <data name="InvalidPhoneNumber" xml:space="preserve">
+    <value>电话号码无效！</value>
+  </data>
+  <data name="Global.NameSurname" xml:space="preserve">
+    <value>姓名</value>
+  </data>
+  <data name="NoDataToExport" xml:space="preserve">
+    <value>没有可导出的数据！</value>
+  </data>
+  <data name="ExportType.User" xml:space="preserve">
+    <value>用户</value>
+  </data>
+  <data name="Global.PhoneNumber" xml:space="preserve">
+    <value>电话号码</value>
+  </data>
+  <data name="PhoneNumber" xml:space="preserve">
+    <value>电话号码</value>
+  </data>
+  <data name="Global.Message" xml:space="preserve">
+    <value>消息</value>
+  </data>
+  <data name="ExpenseRevenueNotFound" xml:space="preserve">
+    <value>支出/收入不存在！</value>
+  </data>
+  <data name="ExpenseRevenue" xml:space="preserve">
+    <value>支出/收入</value>
+  </data>
+  <data name="ContactForm" xml:space="preserve">
+    <value>联系表单</value>
+  </data>
+  <data name="SiteSetting" xml:space="preserve">
+    <value>站点设置</value>
+  </data>
+  <data name="FileValidationFailed" xml:space="preserve">
+    <value>文件格式或大小无效。请仅上传允许的类型和大小的文件！
+
+仅允许上传以下文件类型：
+- 图片：.jpeg、.jpg、.png
+- 文档：.pdf
+
+最大文件大小：
+- 图片：10 MB
+- 文档：30 MB</value>
+  </data>
+  <data name="Global.PublicSiteOrder" xml:space="preserve">
+    <value>公开站点顺序</value>
+  </data>
+  <data name="Global.Published" xml:space="preserve">
+    <value>已发布</value>
+  </data>
+  <data name="Global.CreationDate" xml:space="preserve">
+    <value>创建日期</value>
+  </data>
+  <data name="ProductFilesNotFound" xml:space="preserve">
+    <value>未找到要删除的文件！</value>
+  </data>
+  <data name="Global.ResourceGroup" xml:space="preserve">
+    <value>资源组</value>
+  </data>
+  <data name="Global.Description" xml:space="preserve">
+    <value>描述</value>
+  </data>
+  <data name="Global.Product" xml:space="preserve">
+    <value>产品</value>
+  </data>
+  <data name="ProductNotFound" xml:space="preserve">
+    <value>产品不存在！</value>
+  </data>
+  <data name="Global.Category" xml:space="preserve">
+    <value>产品类别</value>
+  </data>
+  <data name="CategoryNotFound" xml:space="preserve">
+    <value>类别不存在！</value>
+  </data>
+  <data name="Global.AdditionalInformations" xml:space="preserve">
+    <value>附加信息</value>
+  </data>
+  <data name="Global.MetaTag" xml:space="preserve">
+    <value>Meta 标签</value>
+  </data>
+  <data name="SiteSettingNotFound" xml:space="preserve">
+    <value>站点设置不存在！</value>
+  </data>
+  <data name="ContactFormNotFound" xml:space="preserve">
+    <value>联系表单不存在！</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>密码</value>
+  </data>
+  <data name="UI.ProductManagement" xml:space="preserve">
+    <value>产品</value>
+  </data>
+  <data name="UI.CategoryManagement" xml:space="preserve">
+    <value>产品类别</value>
+  </data>
+  <data name="UI.ExpenseRevenueManagement" xml:space="preserve">
+    <value>支出与收入</value>
+  </data>
+  <data name="UI.ContentManagement" xml:space="preserve">
+    <value>内容</value>
+  </data>
+  <data name="Global.LanguageName" xml:space="preserve">
+    <value>语言</value>
+  </data>
+  <data name="Global.IsExpense" xml:space="preserve">
+    <value>支出</value>
+  </data>
+  <data name="Global.Amount" xml:space="preserve">
+    <value>金额</value>
+  </data>
+  <data name="Global.Featured" xml:space="preserve">
+    <value>精选</value>
+  </data>
+  <data name="UI.NamespaceManagement" xml:space="preserve">
+    <value>命名空间</value>
+  </data>
+  <data name="UI.ResourceGroupManagement" xml:space="preserve">
+    <value>资源组</value>
+  </data>
+  <data name="UI.ContactFormManagement" xml:space="preserve">
+    <value>联系表单</value>
+  </data>
+  <data name="Global.Seen" xml:space="preserve">
+    <value>已查看</value>
+  </data>
+  <data name="UI.LanguageManagement" xml:space="preserve">
+    <value>语言</value>
+  </data>
+  <data name="Global.Date" xml:space="preserve">
+    <value>日期</value>
+  </data>
+  <data name="PG.ContentManagement" xml:space="preserve">
+    <value>内容管理权限</value>
+  </data>
+  <data name="PG.NamespaceManagement" xml:space="preserve">
+    <value>命名空间管理权限</value>
+  </data>
+  <data name="PG.ResourceGroupManagement" xml:space="preserve">
+    <value>资源组管理权限</value>
+  </data>
+  <data name="PG.ActivityLogManagement" xml:space="preserve">
+    <value>活动日志管理权限</value>
+  </data>
+  <data name="PG.LanguageManagement" xml:space="preserve">
+    <value>语言管理权限</value>
+  </data>
+  <data name="PG.ContactFormManagement" xml:space="preserve">
+    <value>联系表单管理权限</value>
+  </data>
+  <data name="PG.ExpenseRevenueManagement" xml:space="preserve">
+    <value>支出与收入管理权限</value>
+  </data>
+  <data name="PG.ProductManagement" xml:space="preserve">
+    <value>产品管理权限</value>
+  </data>
+  <data name="PG.CategoryManagement" xml:space="preserve">
+    <value>类别管理权限</value>
+  </data>
+  <data name="PG.SiteSettingsManagement" xml:space="preserve">
+    <value>站点设置管理权限</value>
+  </data>
+  <data name="UserActivity.UpdateSiteSettings" xml:space="preserve">
+    <value>更新站点设置</value>
+  </data>
+  <data name="UserActivity.DeleteContactForm" xml:space="preserve">
+    <value>删除联系表单</value>
+  </data>
+  <data name="UserActivity.UpdateContactForm" xml:space="preserve">
+    <value>更新联系表单</value>
+  </data>
+  <data name="UserActivity.UpdateLanguages" xml:space="preserve">
+    <value>更新语言</value>
+  </data>
+  <data name="ContentManagement" xml:space="preserve">
+    <value>内容</value>
+  </data>
+  <data name="NamespaceManagement" xml:space="preserve">
+    <value>命名空间</value>
+  </data>
+  <data name="ResourceGroupManagement" xml:space="preserve">
+    <value>资源组</value>
+  </data>
+  <data name="LanguageManagement" xml:space="preserve">
+    <value>语言</value>
+  </data>
+  <data name="ContactFormManagement" xml:space="preserve">
+    <value>联系表单</value>
+  </data>
+  <data name="ExpenseRevenueManagement" xml:space="preserve">
+    <value>支出与收入</value>
+  </data>
+  <data name="ProductManagement" xml:space="preserve">
+    <value>产品</value>
+  </data>
+  <data name="CategoryManagement" xml:space="preserve">
+    <value>类别</value>
+  </data>
+  <data name="SiteSettingsManagement" xml:space="preserve">
+    <value>站点设置</value>
+  </data>
+  <data name="InternalNotificationNotFound" xml:space="preserve">
+    <value>通知不存在！</value>
+  </data>
+  <data name="Global.InternalNotification" xml:space="preserve">
+    <value>通知</value>
+  </data>
+  <data name="UserActivityCreateMessage" xml:space="preserve">
+    <value>创建{0}</value>
+  </data>
+  <data name="UserActivityUpdateMessage" xml:space="preserve">
+    <value>更新{0}</value>
+  </data>
+  <data name="UserActivityDeleteMessage" xml:space="preserve">
+    <value>删除{0}</value>
+  </data>
+  <data name="Global.Job" xml:space="preserve">
+  <value>任务</value>
+</data>
+  <data name="Global.JobType" xml:space="preserve">
+  <value>任务类型</value>
+</data>
+  <data name="CronOrExecuteAtRequired" xml:space="preserve">
+  <value>必须提供 CronExpression 或 ExecuteAt 之一</value>
+</data>
+  <data name="InvalidCronExpression" xml:space="preserve">
+  <value>cron 表达式格式无效，或没有未来的执行时间</value>
+</data>
+  <data name="ExecuteAtMustBeInFuture" xml:space="preserve">
+  <value>ExecuteAt 必须是将来的时间</value>
+</data>
+  <data name="InvalidJobData" xml:space="preserve">
+  <value>JobData 必须是有效的 JSON</value>
+</data>
+  <data name="Global.ScheduledJob" xml:space="preserve">
+    <value>任务</value>
+  </data>
+  <data name="Global.Worker" xml:space="preserve">
+    <value>工作节点</value>
+  </data>
+  <data name="Global.FailedOccurrence" xml:space="preserve">
+    <value>失败的执行</value>
+  </data>
+  <data name="Global.Occurrence" xml:space="preserve">
+    <value>执行</value>
+  </data>
+  <data name="JobNotFound" xml:space="preserve">
+    <value>未找到任务！</value>
+  </data>
+  <data name="JobType" xml:space="preserve">
+    <value>任务类型</value>
+  </data>
+  <data name="WorkerNotFound" xml:space="preserve">
+    <value>未找到工作节点！</value>
+  </data>
+  <data name="WorkerId" xml:space="preserve">
+    <value>工作节点</value>
+  </data>
+  <data name="OccurrenceId" xml:space="preserve">
+    <value>执行</value>
+  </data>
+  <data name="FailedOccurrenceNotFound" xml:space="preserve">
+    <value>未找到失败的执行！</value>
+  </data>
+  <data name="JobId" xml:space="preserve">
+    <value>任务</value>
+  </data>
+  <data name="ExternalJobCannotBeModified" xml:space="preserve">
+    <value>外部任务不能修改！</value>
+  </data>
+  <data name="ExternalJobCannotBeTriggered" xml:space="preserve">
+    <value>外部任务不能触发！</value>
+  </data>
+  <data name="ExternalJobCannotBeCancelled" xml:space="preserve">
+    <value>外部任务不能取消！</value>
+  </data>
+  <data name="AlertChannelType" xml:space="preserve">
+    <value>告警渠道</value>
+  </data>
+  <data name="AlertChannelType.GoogleChat" xml:space="preserve">
+    <value>Google Chat</value>
+  </data>
+  <data name="AlertChannelType.Slack" xml:space="preserve">
+    <value>Slack</value>
+  </data>
+  <data name="AlertChannelType.Teams" xml:space="preserve">
+    <value>Teams</value>
+  </data>
+  <data name="AlertChannelType.Email" xml:space="preserve">
+    <value>电子邮件</value>
+  </data>
+  <data name="AlertChannelType.InternalNotification" xml:space="preserve">
+    <value>站内通知</value>
+  </data>
+  <data name="AlertChannelType.Crewhall" xml:space="preserve">
+    <value>Crewhall</value>
+  </data>
+  <data name="QueueHealthStatus" xml:space="preserve">
+    <value>队列健康状态</value>
+  </data>
+  <data name="QueueHealthStatus.Healthy" xml:space="preserve">
+    <value>健康</value>
+  </data>
+  <data name="QueueHealthStatus.Warning" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="QueueHealthStatus.Critical" xml:space="preserve">
+    <value>严重</value>
+  </data>
+  <data name="QueueHealthStatus.Unavailable" xml:space="preserve">
+    <value>不可用</value>
+  </data>
+  <data name="SystemHealth" xml:space="preserve">
+    <value>系统健康状况</value>
+  </data>
+  <data name="SystemHealth.Healthy" xml:space="preserve">
+    <value>健康</value>
+  </data>
+  <data name="SystemHealth.Warning" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="SystemHealth.Critical" xml:space="preserve">
+    <value>严重</value>
+  </data>
+  <data name="SystemHealth.Degraded" xml:space="preserve">
+    <value>降级</value>
+  </data>
+  <data name="ExportType" xml:space="preserve">
+    <value>导出类型</value>
+  </data>
+  <data name="AlertSeverity" xml:space="preserve">
+    <value>告警级别</value>
+  </data>
+  <data name="AlertSeverity.Info" xml:space="preserve">
+    <value>信息</value>
+  </data>
+  <data name="AlertSeverity.Warning" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="AlertSeverity.Error" xml:space="preserve">
+    <value>错误</value>
+  </data>
+  <data name="AlertSeverity.Critical" xml:space="preserve">
+    <value>严重</value>
+  </data>
+  <data name="AlertType" xml:space="preserve">
+    <value>告警类型</value>
+  </data>
+  <data name="AlertType.All" xml:space="preserve">
+    <value>全部</value>
+  </data>
+  <data name="AlertType.JobDispatcherMemoryUsageCritical" xml:space="preserve">
+    <value>任务调度器内存使用严重</value>
+  </data>
+  <data name="AlertType.DatabaseConnectionFailed" xml:space="preserve">
+    <value>数据库连接失败</value>
+  </data>
+  <data name="AlertType.ZombieOccurrenceDetected" xml:space="preserve">
+    <value>检测到僵尸执行</value>
+  </data>
+  <data name="AlertType.JobAutoDisabled" xml:space="preserve">
+    <value>任务已自动停用</value>
+  </data>
+  <data name="AlertType.QueueDepthCritical" xml:space="preserve">
+    <value>队列深度严重</value>
+  </data>
+  <data name="AlertType.WorkerDisconnected" xml:space="preserve">
+    <value>工作节点已断开连接</value>
+  </data>
+  <data name="AlertType.RedisConnectionFailed" xml:space="preserve">
+    <value>Redis 连接失败</value>
+  </data>
+  <data name="AlertType.RabbitMQConnectionFailed" xml:space="preserve">
+    <value>RabbitMQ 连接失败</value>
+  </data>
+  <data name="AlertType.JobExecutionFailed" xml:space="preserve">
+    <value>任务执行失败</value>
+  </data>
+  <data name="AlertType.UnknownException" xml:space="preserve">
+    <value>未知异常</value>
+  </data>
+  <data name="AlertType.FailedOccurrenceReceived" xml:space="preserve">
+    <value>收到失败的执行</value>
+  </data>
+  <data name="AlertType.ServiceDegraded" xml:space="preserve">
+    <value>服务降级</value>
+  </data>
+  <data name="AlertType.MemoryLeakDetected" xml:space="preserve">
+    <value>检测到内存泄漏</value>
+  </data>
+  <data name="NotificationEntity" xml:space="preserve">
+    <value>通知实体</value>
+  </data>
+  <data name="NotificationEntity.None" xml:space="preserve">
+    <value>无</value>
+  </data>
+  <data name="UserType" xml:space="preserve">
+    <value>用户类型</value>
+  </data>
+  <data name="PG.InternalNotificationManagement" xml:space="preserve">
+    <value>站内通知管理权限</value>
+  </data>
+  <data name="PG.ScheduledJobManagement" xml:space="preserve">
+    <value>调度任务管理权限</value>
+  </data>
+  <data name="PG.WorkerManagement" xml:space="preserve">
+    <value>工作节点管理权限</value>
+  </data>
+  <data name="PG.SystemAdministration" xml:space="preserve">
+    <value>系统管理权限</value>
+  </data>
+  <data name="PG.FailedOccurrenceManagement" xml:space="preserve">
+    <value>失败执行管理权限</value>
+  </data>
+  <data name="Global.ActivityLog" xml:space="preserve">
+    <value>活动日志</value>
+  </data>
+  <data name="Global.Permission" xml:space="preserve">
+    <value>权限</value>
+  </data>
+  <data name="Global.RolePermissionRelation" xml:space="preserve">
+    <value>权限关联</value>
+  </data>
+  <data name="Global.UserRoleRelation" xml:space="preserve">
+    <value>角色关联</value>
+  </data>
+  <data name="Global.UserSession" xml:space="preserve">
+    <value>用户会话</value>
+  </data>
+  <data name="Global.UserSessionHistory" xml:space="preserve">
+    <value>会话历史</value>
+  </data>
+  <data name="Global.MigrationHistory" xml:space="preserve">
+    <value>迁移历史</value>
+  </data>
+  <data name="Global.EfMigrationHistory" xml:space="preserve">
+    <value>迁移历史</value>
+  </data>
+  <data name="Global.MenuGroup" xml:space="preserve">
+    <value>菜单组</value>
+  </data>
+  <data name="Global.MenuItem" xml:space="preserve">
+    <value>菜单项</value>
+  </data>
+  <data name="Global.PageAction" xml:space="preserve">
+    <value>页面操作</value>
+  </data>
+  <data name="ScheduledJobManagement" xml:space="preserve">
+    <value>任务</value>
+  </data>
+  <data name="WorkerManagement" xml:space="preserve">
+    <value>工作节点</value>
+  </data>
+  <data name="SystemAdministration" xml:space="preserve">
+    <value>管理操作</value>
+  </data>
+  <data name="FailedOccurrenceManagement" xml:space="preserve">
+    <value>失败的执行</value>
+  </data>
+  <data name="InternalNotificationManagement" xml:space="preserve">
+    <value>站内通知</value>
+  </data>
+  <data name="PG.Cancel" xml:space="preserve">
+    <value>取消任务</value>
+  </data>
+  <data name="PG.Trigger" xml:space="preserve">
+    <value>手动触发任务</value>
+  </data>
+  <data name="CancelJobOccurrence" xml:space="preserve">
+    <value>取消任务执行</value>
+  </data>
+  <data name="TriggerScheduledJob" xml:space="preserve">
+    <value>触发调度任务</value>
+  </data>
+  <data name="RescheduleWorkflowRun" xml:space="preserve">
+    <value>重新调度工作流运行</value>
+  </data>
+  <data name="CancelWorkflowRun" xml:space="preserve">
+    <value>取消工作流运行</value>
+  </data>
+  <data name="TriggerWorkflow" xml:space="preserve">
+    <value>触发工作流</value>
+  </data>
+  <data name="Global.Workflow" xml:space="preserve">
+    <value>工作流</value>
+  </data>
+  <data name="Global.WorkflowRun" xml:space="preserve">
+    <value>工作流运行</value>
+  </data>
+  <data name="Global.ApiKey" xml:space="preserve">
+    <value>API 密钥</value>
+  </data>
+  <data name="ApiKeyNotFound" xml:space="preserve">
+    <value>未找到 API 密钥！</value>
+  </data>
+  <data name="ApiKeyAlreadyRevoked" xml:space="preserve">
+    <value>API 密钥已被吊销！</value>
+  </data>
+  <data name="ApiKeySuperAdminNotAllowed" xml:space="preserve">
+    <value>API 密钥不能拥有 App.SuperAdmin 权限。请改为授予该密钥所需的具体权限。</value>
+  </data>
+  <data name="ApiKey" xml:space="preserve">
+    <value>API 密钥</value>
+  </data>
+  <data name="PG.WorkflowManagement" xml:space="preserve">
+    <value>工作流管理权限</value>
+  </data>
+  <data name="PG.ApiKeyManagement" xml:space="preserve">
+    <value>API 密钥管理权限</value>
+  </data>
+  <data name="Global.MilvaionApiKey" xml:space="preserve">
+    <value>API 密钥</value>
+  </data>
+  <data name="PG.ExclusionCalendarManagement" xml:space="preserve">
+    <value>排除日历管理权限</value>
+  </data>
+  <data name="Global.ExclusionCalendar" xml:space="preserve">
+    <value>排除日历</value>
+  </data>
+  <data name="Global.MilvaionApiKeyPermissionRelation" xml:space="preserve">
+    <value>API 密钥/权限关联</value>
+  </data>
+  <data name="ProjectNotFound" xml:space="preserve">
+    <value>请求中指定的项目不存在。</value>
+  </data>
+  <data name="ProjectNotMember" xml:space="preserve">
+    <value>您不是此项目的成员。</value>
+  </data>
+  <data name="ProjectApiKeyMismatch" xml:space="preserve">
+    <value>此 API 密钥属于其他项目。</value>
+  </data>
+  <data name="ProjectRequired" xml:space="preserve">
+    <value>请在 X-Milvaion-Project 请求头中指定请求所属的项目。</value>
+  </data>
+  <data name="ProjectArchived" xml:space="preserve">
+    <value>该项目已归档，处于只读状态。</value>
+  </data>
+  <data name="RoleScope" xml:space="preserve">
+    <value>角色范围</value>
+  </data>
+  <data name="RoleScope.Instance" xml:space="preserve">
+    <value>实例</value>
+  </data>
+  <data name="RoleScope.Project" xml:space="preserve">
+    <value>项目</value>
+  </data>
+  <data name="Global.Project" xml:space="preserve">
+    <value>项目</value>
+  </data>
+  <data name="Global.ProjectMembership" xml:space="preserve">
+    <value>项目成员</value>
+  </data>
+  <data name="PG.SecretManagement" xml:space="preserve">
+    <value>机密管理权限</value>
+  </data>
+  <data name="Global.ProjectSecret" xml:space="preserve">
+    <value>机密</value>
+  </data>
+  <data name="IdentityProviderNotFound" xml:space="preserve">
+    <value>未找到身份提供商。</value>
+  </data>
+  <data name="IdentityProviderNameTaken" xml:space="preserve">
+    <value>已存在同名的身份提供商。</value>
+  </data>
+  <data name="IdentityProviderInvalidName" xml:space="preserve">
+    <value>名称只能包含字母、数字、空格、'.'、'-' 和 '_'，必须以字母或数字开头，且不超过 100 个字符。</value>
+  </data>
+  <data name="IdentityProviderInvalidType" xml:space="preserve">
+    <value>提供商类型必须为 OIDC 或 LDAP。</value>
+  </data>
+  <data name="IdentityProviderSettingsRequired" xml:space="preserve">
+    <value>缺少提供商设置。</value>
+  </data>
+  <data name="IdentityProviderInvalidAuthority" xml:space="preserve">
+    <value>颁发机构地址和元数据地址必须是绝对 HTTPS 地址。仅在不要求 HTTPS 时才可使用 HTTP。</value>
+  </data>
+  <data name="IdentityProviderClientIdRequired" xml:space="preserve">
+    <value>客户端 ID 为必填项。</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapHost" xml:space="preserve">
+    <value>LDAP 主机必须是单个主机名或地址，不能包含协议或路径。</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapPort" xml:space="preserve">
+    <value>端口必须介于 1 到 65535 之间。</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapFormat" xml:space="preserve">
+    <value>用户 DN 格式和用户搜索筛选器必须在用户名位置包含 {0}。</value>
+  </data>
+  <data name="IdentityProviderInvalidRoleMapping" xml:space="preserve">
+    <value>每个角色映射都需要一个提供商角色（且只能使用一次），以及至少一个本地角色。</value>
+  </data>
+  <data name="IdentityProviderUnknownLocalRole" xml:space="preserve">
+    <value>不存在名为“{0}”的本地角色。</value>
+  </data>
+  <data name="IdentityProviderEncryptionKeyMissing" xml:space="preserve">
+    <value>无法保存身份提供商：服务器没有加密密钥（MilvaionConfig:Secrets:Database:EncryptionKey）。</value>
+  </data>
+  <data name="IdentityProviderBindPasswordRequired" xml:space="preserve">
+    <value>请重新输入绑定密码：已保存的密码不会发送到其他服务器。</value>
+  </data>
+  <data name="IdentityProviderIssuerInUse" xml:space="preserve">
+    <value>另一个已启用的提供商已接受此颁发者。</value>
+  </data>
+  <data name="IdentityProviderIssuerIsLocal" xml:space="preserve">
+    <value>此颁发者已被 Milvaion 自身的令牌使用。</value>
+  </data>
+  <data name="IdentityProviderLdapAlreadyEnabled" xml:space="preserve">
+    <value>已启用另一个 LDAP 提供商。请先停用它，或为此提供商使用相同的名称以替换已配置的提供商。</value>
+  </data>
+  <data name="PG.IdentityProviderManagement" xml:space="preserve">
+    <value>身份提供商权限</value>
+  </data>
+  <data name="Global.IdentityProvider" xml:space="preserve">
+    <value>身份提供商</value>
+  </data>
+  <data name="TestIdentityProvider" xml:space="preserve">
+    <value>身份提供商测试</value>
+  </data>
+  <data name="IdentityProviderTest.Success" xml:space="preserve">
+    <value>提供商工作正常。</value>
+  </data>
+  <data name="IdentityProviderTest.Unreachable" xml:space="preserve">
+    <value>提供商未返回可用的响应。请检查地址，并确认服务器能够访问该地址。</value>
+  </data>
+  <data name="IdentityProviderTest.InvalidMetadata" xml:space="preserve">
+    <value>该地址未提供有效的 OIDC 发现文档。</value>
+  </data>
+  <data name="IdentityProviderTest.IssuerMismatch" xml:space="preserve">
+    <value>提供商报告的颁发者不被当前设置接受。请使颁发机构地址与其完全一致，或将其添加到有效颁发者列表中。</value>
+  </data>
+  <data name="IdentityProviderTest.KeysUnavailable" xml:space="preserve">
+    <value>无法读取提供商的签名密钥。</value>
+  </data>
+  <data name="IdentityProviderTest.BindRefused" xml:space="preserve">
+    <value>目录服务拒绝了服务账户。</value>
+  </data>
+  <data name="IdentityProviderTest.SearchBaseUnavailable" xml:space="preserve">
+    <value>目录服务已响应，但无法读取搜索基准。</value>
+  </data>
+  <data name="IdentityProviderTest.ReachableOnly" xml:space="preserve">
+    <value>目录服务已响应。没有服务账户，无法进行进一步检查。</value>
+  </data>
+  <data name="IdentityProviderTest.SettingsUnreadable" xml:space="preserve">
+    <value>无法使用已配置的密钥解密已保存的设置。请重新保存该提供商。</value>
+  </data>
+  <data name="IdentityProviderAudienceRequired" xml:space="preserve">
+    <value>受众为必填项，通常为客户端 ID。</value>
+  </data>
+  <data name="NotificationChannelNotFound" xml:space="preserve">
+    <value>未找到通知渠道。</value>
+  </data>
+  <data name="NotificationChannelNameTaken" xml:space="preserve">
+    <value>已存在同名的通知渠道。</value>
+  </data>
+  <data name="NotificationChannelNameReserved" xml:space="preserve">
+    <value>此名称属于配置文件中的渠道，请选择其他名称。</value>
+  </data>
+  <data name="NotificationChannelInvalidName" xml:space="preserve">
+    <value>名称只能包含字母、数字、空格、'.'、'-' 和 '_'，必须以字母或数字开头，且不超过 100 个字符。</value>
+  </data>
+  <data name="NotificationChannelInvalidType" xml:space="preserve">
+    <value>未知的渠道类型。</value>
+  </data>
+  <data name="NotificationChannelSettingsRequired" xml:space="preserve">
+    <value>缺少渠道设置。</value>
+  </data>
+  <data name="NotificationChannelInvalidWebhook" xml:space="preserve">
+    <value>webhook 地址必须是绝对 HTTPS 地址。通用 webhook 也可以使用 HTTP。</value>
+  </data>
+  <data name="NotificationChannelInvalidTelegram" xml:space="preserve">
+    <value>需要有效的机器人令牌和聊天 ID（数字，或公开频道的 @名称）。</value>
+  </data>
+  <data name="NotificationChannelInvalidEmail" xml:space="preserve">
+    <value>需要 SMTP 主机、端口、发件人地址以及至少一个有效的收件人。</value>
+  </data>
+  <data name="NotificationChannelInvalidNotifike" xml:space="preserve">
+    <value>需要 HTTPS 基础地址、API 密钥以及至少一个有效的收件人。地址变更后请重新输入 API 密钥。</value>
+  </data>
+  <data name="NotificationChannelPasswordRequired" xml:space="preserve">
+    <value>请重新输入 SMTP 密码：已保存的密码不会发送到其他服务器。</value>
+  </data>
+  <data name="NotificationChannelProjectNotFound" xml:space="preserve">
+    <value>未找到项目。</value>
+  </data>
+  <data name="NotificationChannelEncryptionKeyMissing" xml:space="preserve">
+    <value>无法保存通知渠道：服务器没有加密密钥（MilvaionConfig:Secrets:Database:EncryptionKey）。</value>
+  </data>
+  <data name="PG.NotificationChannelManagement" xml:space="preserve">
+    <value>通知渠道权限</value>
+  </data>
+  <data name="Global.NotificationChannel" xml:space="preserve">
+    <value>通知渠道</value>
+  </data>
+  <data name="TestNotificationChannel" xml:space="preserve">
+    <value>通知渠道测试</value>
+  </data>
+  <data name="NotificationChannelTest.Sent" xml:space="preserve">
+    <value>测试消息已发送。</value>
+  </data>
+  <data name="NotificationChannelTest.Failed" xml:space="preserve">
+    <value>测试消息发送失败。请检查设置，并确认服务器能够访问该地址。</value>
+  </data>
+  <data name="NotificationChannelTest.SettingsUnreadable" xml:space="preserve">
+    <value>无法使用已配置的密钥解密已保存的设置。请重新保存该渠道。</value>
+  </data>
+  <data name="ApprovalLinkUnusable" xml:space="preserve">
+    <value>此链接无法使用（或已失效）。</value>
+  </data>
+  <data name="ApprovalLinkNotAllowed" xml:space="preserve">
+    <value>您没有可处理此审批的角色。</value>
+  </data>
+  <data name="ApprovalLinkSignInRequired" xml:space="preserve">
+    <value>请登录以处理此审批。</value>
+  </data>
+  <data name="NotificationChannelProjectNotAllowed" xml:space="preserve">
+    <value>您只能为当前项目添加渠道。全局渠道需要超级管理员添加。</value>
+  </data>
+  <data name="IdentityProviderInvalidIssuers" xml:space="preserve">
+    <value>每个有效颁发者都必须是绝对网址。</value>
+  </data>
+  <data name="PG.AiConnectionManagement" xml:space="preserve">
+    <value>AI 连接管理权限</value>
+  </data>
+  <data name="Global.AiConnection" xml:space="preserve">
+    <value>AI 连接</value>
+  </data>
+  <data name="PG.ConnectorManagement" xml:space="preserve">
+    <value>连接器权限</value>
+  </data>
+  <data name="Global.Connector" xml:space="preserve">
+    <value>连接器</value>
+  </data>
+  <data name="Global.ConnectorConnection" xml:space="preserve">
+    <value>连接器连接</value>
+  </data>
+  <data name="PG.AiBudgetManagement" xml:space="preserve">
+    <value>AI 用量与预算权限</value>
+  </data>
+  <data name="Global.AiBudget" xml:space="preserve">
+    <value>AI 预算</value>
+  </data>
+  <data name="PG.AiAssistantManagement" xml:space="preserve">
+    <value>AI 助手权限</value>
+  </data>
+  <data name="Global.AiUsage" xml:space="preserve">
+    <value>AI 用量</value>
+  </data>
+  <data name="PG.WorkerGateway" xml:space="preserve">
+    <value>工作节点网关权限</value>
+  </data>
+  <data name="PG.AiEvalManagement" xml:space="preserve">
+    <value>AI 评估权限</value>
+  </data>
+  <data name="InvalidCredentials" xml:space="preserve">
+    <value>用户名或密码错误。</value>
+  </data>
+  <data name="SetupTokenInvalid" xml:space="preserve">
+    <value>设置令牌错误或已被使用。</value>
+  </data>
+</root>

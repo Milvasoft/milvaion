@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { t as translate } from '../../i18n'
 import metricReportService from '../../services/metricReportService'
 import Icon from '../../components/Icon'
 import { formatDateTime } from '../../utils/dateUtils'
@@ -7,81 +9,63 @@ import '../../components/Modal.css'
 import './ReportDashboard.css'
 import { SkeletonGrid } from '../../components/Skeleton'
 
+/* Names and descriptions are in the reports namespace under types.<type>. */
 const METRIC_TYPES = [
   {
     type: 'FailureRateTrend',
-    name: 'Failure Rate Trend',
     icon: 'trending_down',
-    description: 'Error rate changes over time',
     color: '#ef4444'
   },
   {
     type: 'PercentileDurations',
-    name: 'P50 / P95 / P99 Durations',
     icon: 'show_chart',
-    description: 'Percentile-based duration distribution',
     color: '#3b82f6'
   },
   {
     type: 'TopSlowJobs',
-    name: 'Top Slow Jobs',
     icon: 'hourglass_empty',
-    description: 'Average duration by job name',
     color: '#f59e0b'
   },
   {
     type: 'WorkerThroughput',
-    name: 'Worker Throughput',
     icon: 'speed',
-    description: 'Job count processed by each worker',
     color: '#10b981'
   },
   {
     type: 'WorkerUtilizationTrend',
-    name: 'Worker Utilization Trend',
     icon: 'timeline',
-    description: 'Capacity vs actual utilization rate',
     color: '#06b6d4'
   },
   {
     type: 'CronScheduleVsActual',
-    name: 'Cron Schedule vs Actual',
     icon: 'schedule',
-    description: 'Scheduled vs actual execution times',
     color: '#ec4899'
   },
   {
     type: 'JobHealthScore',
-    name: 'Job Health Score',
     icon: 'favorite',
-    description: 'Success rate for each job',
     color: '#8b5cf6'
   },
   {
     type: 'WorkflowSuccessRate',
-    name: 'Workflow Success Rate',
     icon: 'account_tree',
-    description: 'Success and failure rates for each workflow',
     color: '#6366f1'
   },
   {
     type: 'WorkflowStepBottleneck',
-    name: 'Workflow Step Bottleneck',
     icon: 'troubleshoot',
-    description: 'Step-level performance analysis per workflow',
     color: '#0ea5e9'
   },
   {
     type: 'WorkflowDurationTrend',
-    name: 'Workflow Duration Trend',
     icon: 'timeline',
-    description: 'Workflow execution duration over time',
     color: '#14b8a6'
   }
 ]
 
 function ReportDashboard() {
   const navigate = useNavigate()
+  const { t } = useTranslation('reports')
   const [latestReports, setLatestReports] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -111,7 +95,7 @@ function ReportDashboard() {
 
       setLatestReports(reports)
     } catch (err) {
-      setError(err.message || 'Failed to fetch reports')
+      setError(err.message || translate('reports:detail.fetchFailed'))
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -141,7 +125,7 @@ function ReportDashboard() {
       setCleanupResult({ success: true, count: deletedCount })
       fetchLatestReports()
     } catch (err) {
-      setCleanupResult({ success: false, message: err.message || 'Failed to delete old reports' })
+      setCleanupResult({ success: false, message: err.message || t('cleanup.failed') })
     } finally {
       setCleanupLoading(false)
     }
@@ -151,7 +135,7 @@ function ReportDashboard() {
     return (
       <div className="page page-container">
         <div className="page-header">
-          <h1><Icon name="analytics" size={28} /> Reports</h1>
+          <h1><Icon name="analytics" size={28} /> {t('dashboard.title')}</h1>
         </div>
         <SkeletonGrid cards={9} lines={3} />
       </div>
@@ -162,8 +146,8 @@ function ReportDashboard() {
     <div className="page-container report-dashboard">
       <div className="page-header">
         <div>
-          <h1><Icon name="analytics" size={28} /> Reports</h1>
-          <p className="page-description">Metric and performance reports</p>
+          <h1><Icon name="analytics" size={28} /> {t('dashboard.title')}</h1>
+          <p className="page-description">{t('dashboard.description')}</p>
         </div>
         <div className="page-header-actions">
           <button
@@ -171,7 +155,7 @@ function ReportDashboard() {
             onClick={() => { setCleanupResult(null); setCleanupOpen(true) }}
           >
             <Icon name="delete_sweep" size={20} />
-            Cleanup
+            {t('cleanup.button')}
           </button>
           <button
             className="dtl-btn dtl-btn--secondary"
@@ -179,7 +163,7 @@ function ReportDashboard() {
             disabled={refreshing}
           >
             <Icon name={refreshing ? 'sync' : 'refresh'} size={20} className={refreshing ? 'spinning' : ''} />
-            Refresh
+            {t('common:actions.refresh')}
           </button>
         </div>
       </div>
@@ -208,8 +192,8 @@ function ReportDashboard() {
                   <Icon name={metric.icon} size={32} />
                 </div>
                 <div className="report-info">
-                  <h3>{metric.name}</h3>
-                  <p>{metric.description}</p>
+                  <h3>{t(`types.${metric.type}.name`)}</h3>
+                  <p>{t(`types.${metric.type}.summary`)}</p>
                 </div>
               </div>
 
@@ -229,7 +213,7 @@ function ReportDashboard() {
                   </div>
                   <div className="report-action">
                     <button className="btn btn-sm btn-primary">
-                      View Details
+                      {t('common:actions.viewDetails')}
                       <Icon name="arrow_forward" size={16} />
                     </button>
                   </div>
@@ -237,8 +221,8 @@ function ReportDashboard() {
               ) : (
                 <div className="report-card-empty">
                   <Icon name="inbox" size={48} />
-                  <p>No data available</p>
-                  <small>Report not yet generated</small>
+                  <p>{t('dashboard.noData')}</p>
+                  <small>{t('dashboard.notGenerated')}</small>
                 </div>
               )}
             </div>
@@ -253,17 +237,17 @@ function ReportDashboard() {
               <div className="modal-icon">
                 <Icon name="delete_sweep" size={32} />
               </div>
-              <h3 className="modal-title">Cleanup Old Reports</h3>
-              <button className="modal-close-btn" onClick={() => setCleanupOpen(false)}>
+              <h3 className="modal-title">{t('cleanup.title')}</h3>
+              <button className="modal-close-btn" onClick={() => setCleanupOpen(false)} aria-label={t('common:actions.close')}>
                 <Icon name="close" size={20} />
               </button>
             </div>
             <div className="modal-body">
               <p className="modal-message">
-                Delete metric reports older than the specified number of days.
+                {t('cleanup.message')}
               </p>
               <div className="cleanup-input-group">
-                <label htmlFor="retentionDays">Retention Days</label>
+                <label htmlFor="retentionDays">{t('cleanup.retentionDays')}</label>
                 <input
                   id="retentionDays"
                   type="number"
@@ -277,21 +261,21 @@ function ReportDashboard() {
                 <div className={`cleanup-result ${cleanupResult.success ? 'success' : 'error'}`}>
                   <Icon name={cleanupResult.success ? 'check_circle' : 'error'} size={16} />
                   {cleanupResult.success
-                    ? `${cleanupResult.count} report(s) deleted successfully.`
+                    ? t('cleanup.deleted', { count: cleanupResult.count })
                     : cleanupResult.message}
                 </div>
               )}
             </div>
             <div className="modal-footer">
               <button className="modal-btn modal-btn-cancel" onClick={() => setCleanupOpen(false)}>
-                Cancel
+                {t('common:actions.cancel')}
               </button>
               <button
                 className="modal-btn modal-btn-confirm modal-btn-warning"
                 onClick={handleCleanup}
                 disabled={cleanupLoading || retentionDays < 1}
               >
-                {cleanupLoading ? 'Deleting...' : 'Delete'}
+                {cleanupLoading ? t('common:state.deleting') : t('common:actions.delete')}
               </button>
             </div>
           </div>

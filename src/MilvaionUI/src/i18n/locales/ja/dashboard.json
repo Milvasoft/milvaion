@@ -1,0 +1,64 @@
+{
+  "title": "ダッシュボード",
+  "period": {
+    "title": "過去 7 日間",
+    "inline": "過去 7 日間"
+  },
+  "outcomes": {
+    "completed": "完了",
+    "failed": "失敗",
+    "timedOut": "タイムアウト",
+    "cancelled": "キャンセル済み",
+    "running": "実行中",
+    "queued": "キュー待ち",
+    "empty": "この期間の実行はありません。",
+    "ariaLabel": "実行結果",
+    "segmentTitle": "{{label}}: {{value}}（{{share}}）",
+    "segmentAria": "{{label}}、{{value}}"
+  },
+  "health": {
+    "failing_other": "{{count}} 件中 {{failing}} 件のチェックが正常ではありません",
+    "allPassing_other": "{{count}} 件のヘルスチェックがすべて正常です",
+    "none": "ヘルスチェックの報告はありません",
+    "allResponding": "データベース、キャッシュ、ブローカーはすべて応答しています。",
+    "status": {
+      "Healthy": "正常",
+      "Degraded": "低下",
+      "Unhealthy": "異常",
+      "Unknown": "不明"
+    }
+  },
+  "rate": {
+    "label_other": "成功（全 {{total}} 件の実行・{{period}}）"
+  },
+  "tiles": {
+    "throughput": {
+      "label": "スループット",
+      "perSecond": "毎秒 {{value}}",
+      "peak": "直近 1 時間のピーク {{value}}/分",
+      "foot": "1 分あたりの実行数"
+    },
+    "duration": {
+      "label": "平均所要時間",
+      "foot": "1 実行あたり"
+    },
+    "capacity": {
+      "label": "ワーカー容量",
+      "scope": "現在",
+      "slots": "{{total}} スロット中 {{used}} 使用",
+      "workers": "ワーカー {{workers}}、インスタンス {{instances}}"
+    },
+    "total": {
+      "label": "総実行数",
+      "scope": "全期間",
+      "foot": "最初の実行以降"
+    }
+  },
+  "checks": {
+    "title": "ヘルスチェック"
+  },
+  "units": {
+    "us": "{{value}}µs",
+    "minutesSeconds": "{{minutes}}{{seconds}}"
+  }
+}

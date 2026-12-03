@@ -1,40 +1,43 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import PropTypes from 'prop-types'
+import { Trans, useTranslation } from 'react-i18next'
 import assistantService from '../services/assistantService'
 import Icon from './Icon'
 import Select from './Select'
 import { getApiErrorMessage } from '../utils/errorUtils'
+import { formatDateTimeIntl } from '../i18n/format'
 import { diffLines, visible } from '../utils/assistantText'
 import './Assistant.css'
 
 // AiToolCallStatus on the API.
+// `name` is the CSS modifier; `key` names the label under toolStatus.
 const STATUS = {
-  0: { icon: 'schedule', label: 'queued' },
-  1: { icon: 'help', label: 'waits for you' },
-  2: { icon: 'progress_activity', label: 'running' },
-  3: { icon: 'check_circle', label: 'done' },
-  4: { icon: 'error', label: 'failed' },
-  5: { icon: 'block', label: 'refused' },
-  6: { icon: 'do_not_disturb_on', label: 'not run' }
+  0: { icon: 'schedule', name: 'queued', key: 'queued' },
+  1: { icon: 'help', name: 'waits-for-you', key: 'waitsForYou' },
+  2: { icon: 'progress_activity', name: 'running', key: 'running' },
+  3: { icon: 'check_circle', name: 'done', key: 'done' },
+  4: { icon: 'error', name: 'failed', key: 'failed' },
+  5: { icon: 'block', name: 'refused', key: 'refused' },
+  6: { icon: 'do_not_disturb_on', name: 'not-run', key: 'notRun' }
 }
 
 const AWAITING = 1
 
+// Reasons a turn ended that are worth a note, keyed by the reason the API sends.
 const DONE_NOTES = {
-  max_tokens: 'The answer was cut off at the token limit.',
-  turns: 'The assistant reached its limit of steps. Write to let it go on.'
+  max_tokens: 'doneNotes.maxTokens',
+  turns: 'doneNotes.turns'
 }
 
-const STARTS = [
-  { label: 'Draft a job', text: 'Create a job that ' },
-  { label: 'Draft a workflow', text: 'Create a workflow that ' },
-  { label: 'What failed today?', text: 'Which jobs failed today, and why?' }
-]
+// Prompts offered on an empty conversation; each key has a label and the text it puts in the box.
+const STARTS = ['draftJob', 'draftWorkflow', 'failedToday']
 
 const SIGN = { kept: ' ', removed: '-', added: '+' }
 
 function Changes({ changes }) {
-  if (changes.length === 0) return <p>This would change nothing.</p>
+  const { t } = useTranslation('assistant')
+
+  if (changes.length === 0) return <p>{t('confirm.noChanges')}</p>
 
   return changes.map(change => (
     <div key={change.field} className="as-change">
@@ -51,30 +54,31 @@ function Changes({ changes }) {
 Changes.propTypes = { changes: PropTypes.array.isRequired }
 
 function ToolCall({ call, onDecide, busy }) {
+  const { t } = useTranslation('assistant')
   const status = STATUS[call.status] || STATUS[0]
 
   if (call.status !== AWAITING) {
     return (
-      <div className={`as-tool is-${status.label.replace(/ /g, '-')}`}>
+      <div className={`as-tool is-${status.name}`}>
         <Icon name={status.icon} size={16} className={call.status === 2 ? 'mv-spin' : ''} />
-        <span><b>{visible(call.tool)}</b> {status.label}</span>
+        <span><Trans t={t} i18nKey={`toolStatus.${status.key}`} values={{ tool: visible(call.tool) }} components={{ b: <b /> }} /></span>
       </div>
     )
   }
 
   return (
-    <div className="as-confirm" role="group" aria-label={`Confirm ${call.tool}`}>
-      <div className="as-confirm-title"><Icon name="gpp_maybe" size={18} /><span>The assistant wants to run <b>{visible(call.tool)}</b></span></div>
+    <div className="as-confirm" role="group" aria-label={t('confirm.label', { tool: call.tool })}>
+      <div className="as-confirm-title"><Icon name="gpp_maybe" size={18} /><span><Trans t={t} i18nKey="confirm.title" values={{ tool: visible(call.tool) }} components={{ b: <b /> }} /></span></div>
       {call.changes && <Changes changes={call.changes} />}
       {call.changes ? (
-        <details open><summary>Exact arguments</summary><pre>{visible(call.arguments)}</pre></details>
+        <details open><summary>{t('confirm.arguments')}</summary><pre>{visible(call.arguments)}</pre></details>
       ) : (
         <pre>{visible(call.arguments)}</pre>
       )}
-      <p>Exactly this runs, once, with your permissions. The request may come from text in a job or a log, so check it.</p>
+      <p>{t('confirm.warning')}</p>
       <div className="as-confirm-actions">
-        <button type="button" className="as-btn" onClick={() => onDecide(call, false)} disabled={busy}>Refuse</button>
-        <button type="button" className="as-btn is-primary" onClick={() => onDecide(call, true)} disabled={busy}>Run it</button>
+        <button type="button" className="as-btn" onClick={() => onDecide(call, false)} disabled={busy}>{t('confirm.refuse')}</button>
+        <button type="button" className="as-btn is-primary" onClick={() => onDecide(call, true)} disabled={busy}>{t('confirm.run')}</button>
       </div>
     </div>
   )
@@ -87,6 +91,7 @@ ToolCall.propTypes = { call: PropTypes.object.isRequired, onDecide: PropTypes.fu
  * never treated as markup and cannot load anything.
  */
 function Assistant() {
+  const { t } = useTranslation('assistant')
   const [settings, setSettings] = useState(null)
   const [open, setOpen] = useState(false)
   const [closing, setClosing] = useState(false)
@@ -131,7 +136,7 @@ function Assistant() {
   const apply = useCallback((event) => {
     if (event.type === 'conversation') setConversationId(event.conversationId)
     else if (event.type === 'error') setError(event.text)
-    else if (event.type === 'done') setNote(DONE_NOTES[event.reason] || '')
+    else if (event.type === 'done') setNote(DONE_NOTES[event.reason] ? t(DONE_NOTES[event.reason]) : '')
     else if (event.type === 'text') {
       setMessages(list => {
         const last = list[list.length - 1]
@@ -151,7 +156,7 @@ function Assistant() {
           : [...list, { role: 1, text: '', toolCalls: [event.call] }]
       })
     }
-  }, [])
+  }, [t])
 
   const run = async (start) => {
     const controller = new AbortController()
@@ -168,8 +173,8 @@ function Assistant() {
       }
     } catch (err) {
       // Aborted by opening another conversation: that one was not stopped.
-      if (controller.signal.aborted) { if (abortRef.current === controller) setNote('Stopped.') }
-      else setError(err.message || 'The assistant failed.')
+      if (controller.signal.aborted) { if (abortRef.current === controller) setNote(t('stopped')) }
+      else setError(err.message || t('errors.failed'))
     } finally {
       if (abortRef.current === controller) setBusy(false)
     }
@@ -218,7 +223,7 @@ function Assistant() {
       setError('')
       setShowHistory(false)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'The conversation could not be opened.'))
+      setError(getApiErrorMessage(err, t('errors.openFailed')))
     }
   }
 
@@ -229,7 +234,7 @@ function Assistant() {
       loadConversations()
       setShowHistory(true)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'The conversation could not be deleted.'))
+      setError(getApiErrorMessage(err, t('errors.deleteFailed')))
     }
   }
 
@@ -249,33 +254,33 @@ function Assistant() {
 
   if (!open) {
     return (
-      <button type="button" className="as-open" onClick={() => { setOpen(true); loadSettings().catch(() => {}) }} title="Assistant" aria-label="Open the assistant">
+      <button type="button" className="as-open" onClick={() => { setOpen(true); loadSettings().catch(() => {}) }} title={t('title')} aria-label={t('open')}>
         <Icon name="smart_toy" size={24} />
       </button>
     )
   }
 
   return (
-    <aside className={`as-panel${closing ? ' is-closing' : ''}`} aria-label="Assistant" onAnimationEnd={closed}>
+    <aside className={`as-panel${closing ? ' is-closing' : ''}`} aria-label={t('title')} onAnimationEnd={closed}>
       <header className="as-head">
         <Icon name="smart_toy" size={20} />
-        <b>Assistant</b>
+        <b>{t('title')}</b>
         <div className="as-space" />
-        <button type="button" className="as-icon" onClick={startNew} title="New conversation" aria-label="New conversation"><Icon name="add_comment" size={18} /></button>
-        <button type="button" className="as-icon" onClick={() => { loadConversations(); setShowHistory(v => !v) }} title="Conversations" aria-label="Conversations" aria-pressed={showHistory}><Icon name="history" size={18} /></button>
-        <button type="button" className="as-icon" onClick={close} disabled={closing} title="Close" aria-label="Close"><Icon name="close" size={18} /></button>
+        <button type="button" className="as-icon" onClick={startNew} title={t('newConversation')} aria-label={t('newConversation')}><Icon name="add_comment" size={18} /></button>
+        <button type="button" className="as-icon" onClick={() => { loadConversations(); setShowHistory(v => !v) }} title={t('conversations')} aria-label={t('conversations')} aria-pressed={showHistory}><Icon name="history" size={18} /></button>
+        <button type="button" className="as-icon" onClick={close} disabled={closing} title={t('common:actions.close')} aria-label={t('common:actions.close')}><Icon name="close" size={18} /></button>
       </header>
 
       {showHistory ? (
         <div className="as-list">
-          {conversations.length === 0 && <p className="as-note">No conversations in this project.</p>}
+          {conversations.length === 0 && <p className="as-note">{t('noConversations')}</p>}
           {conversations.map(c => (
             <div key={c.id} className="as-history">
               <button type="button" className="as-history-open" onClick={() => openConversation(c.id)}>
                 <span>{c.title}</span>
-                <small>{new Date(c.updatedAt).toLocaleString()}</small>
+                <small>{formatDateTimeIntl(c.updatedAt)}</small>
               </button>
-              <button type="button" className="as-icon" onClick={() => deleteConversation(c.id)} title="Delete" aria-label={`Delete ${c.title}`}><Icon name="delete" size={18} /></button>
+              <button type="button" className="as-icon" onClick={() => deleteConversation(c.id)} title={t('common:actions.delete')} aria-label={t('deleteConversation', { title: c.title })}><Icon name="delete" size={18} /></button>
             </div>
           ))}
         </div>
@@ -283,13 +288,12 @@ function Assistant() {
         <div className="as-list" ref={listRef} aria-live="polite">
           {messages.length === 0 && (
             <p className="as-note">
-              Ask about jobs, executions, logs and workflows of this project. What you write and the data it looks up go to the AI connection you choose.
-              Anything that changes something is shown to you first.
+              {t('intro')}
             </p>
           )}
           {messages.length === 0 && (
             <div className="as-starts">
-              {STARTS.map(start => <button key={start.label} type="button" className="as-btn" onClick={() => setText(start.text)}>{start.label}</button>)}
+              {STARTS.map(start => <button key={start} type="button" className="as-btn" onClick={() => setText(t(`starts.${start}.text`))}>{t(`starts.${start}.label`)}</button>)}
             </div>
           )}
           {messages.map((message, index) => (
@@ -298,7 +302,7 @@ function Assistant() {
               {message.toolCalls.map(call => <ToolCall key={call.id} call={call} onDecide={decide} busy={busy} />)}
             </div>
           ))}
-          {busy && <p className="as-note"><Icon name="progress_activity" size={16} className="mv-spin" /> Working…</p>}
+          {busy && <p className="as-note"><Icon name="progress_activity" size={16} className="mv-spin" /> {t('working')}</p>}
           {note && <p className="as-note">{note}</p>}
           {error && <p className="as-error" role="alert">{error}</p>}
         </div>
@@ -306,10 +310,10 @@ function Assistant() {
 
       <footer className="as-foot">
         {settings.connections.length === 0 ? (
-          <p className="as-note">This project has no enabled AI connection.</p>
+          <p className="as-note">{t('noConnection')}</p>
         ) : (
           <>
-            <Select className="form-input" value={connectionId} onChange={(e) => setConnectionId(e.target.value)} aria-label="AI connection" disabled={busy}>
+            <Select className="form-input" value={connectionId} onChange={(e) => setConnectionId(e.target.value)} aria-label={t('connection')} disabled={busy}>
               {settings.connections.map(c => <option key={c.id} value={c.id}>{`${c.name} (${c.defaultModel})`}</option>)}
             </Select>
             <div className="as-compose">
@@ -317,14 +321,14 @@ function Assistant() {
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } }}
-                placeholder="Write a message"
-                aria-label="Message"
+                placeholder={t('placeholder')}
+                aria-label={t('message')}
                 rows={2}
                 maxLength={settings.maxMessageLength}
               />
               {busy
-                ? <button type="button" className="as-btn" onClick={() => abortRef.current?.abort()}><Icon name="stop" size={18} />Stop</button>
-                : <button type="button" className="as-btn is-primary" onClick={send} disabled={!text.trim()} aria-label="Send"><Icon name="send" size={18} /></button>}
+                ? <button type="button" className="as-btn" onClick={() => abortRef.current?.abort()}><Icon name="stop" size={18} />{t('common:actions.stop')}</button>
+                : <button type="button" className="as-btn is-primary" onClick={send} disabled={!text.trim()} aria-label={t('send')}><Icon name="send" size={18} /></button>}
             </div>
           </>
         )}

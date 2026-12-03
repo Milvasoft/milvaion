@@ -1,8 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import { t as translate } from '../../i18n'
 import Icon from '../../components/Icon'
 import configurationService from '../../services/configurationService'
 import { SkeletonCard } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { formatDateTimeIntl, formatNumber } from '../../i18n/format'
 import { buildSections, systemIdentity, offSwitches } from './configSpec'
 import './Configuration.css'
 
@@ -45,13 +48,15 @@ import './Configuration.css'
  * chips read as decoration and the one red one does not stand out enough - which is the
  * opposite of what this page is for.
  */
-function BoolValue({ value, on = 'Enabled', off = 'Disabled' }) {
+function BoolValue({ value, on, off }) {
+  const { t } = useTranslation('configuration')
+
   if (value == null) return <span className="mvc-empty">—</span>
 
   return (
     <span className={'mvc-bool ' + (value ? 'is-on' : 'is-off')}>
       <Icon name={value ? 'check_circle' : 'cancel'} size={14} />
-      {value ? on : off}
+      {value ? (on ?? t('common:values.enabled')) : (off ?? t('common:values.disabled'))}
     </span>
   )
 }
@@ -70,7 +75,7 @@ function RowValue({ row }) {
 
   return (
     <span className="mvc-plain">
-      {typeof value === 'number' ? value.toLocaleString() : value}
+      {typeof value === 'number' ? formatNumber(value) : value}
       {unit && <span className="mvc-unit">{unit}</span>}
     </span>
   )
@@ -87,7 +92,7 @@ function Meter({ label, percent, detail }) {
     <div className="mvc-meter" title={detail}>
       <div className="mvc-meter-head">
         <span>{label}</span>
-        <strong>{value.toFixed(0)}%</strong>
+        <strong>{formatNumber(value / 100, { style: 'percent', maximumFractionDigits: 0 })}</strong>
       </div>
       <span className="mvc-meter-bar">
         <span className={`tone-${tone}`} style={{ width: `${Math.max(1.5, Math.min(100, value))}%` }} />
@@ -99,6 +104,7 @@ function Meter({ label, percent, detail }) {
 /* ── Page ────────────────────────────────────────────────────────────────── */
 
 function Configuration() {
+  const { t, i18n } = useTranslation('configuration')
   const [config, setConfig] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -114,7 +120,7 @@ function Configuration() {
       setConfig(response?.data || response)
       setError(null)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load configuration'))
+      setError(getApiErrorMessage(err, translate('configuration:loadFailed')))
       console.error(err)
     } finally {
       setLoading(false)
@@ -123,9 +129,11 @@ function Configuration() {
 
   useEffect(() => { load() }, [load])
 
-  const sections = useMemo(() => (config ? buildSections(config) : []), [config])
-  const identity = useMemo(() => (config ? systemIdentity(config) : null), [config])
-  const off = useMemo(() => (config ? offSwitches(config) : []), [config])
+  // The specs hold translated texts, so they are rebuilt when the language changes.
+  const language = i18n.language
+  const sections = useMemo(() => (config ? buildSections(config) : []), [config, language]) // eslint-disable-line react-hooks/exhaustive-deps
+  const identity = useMemo(() => (config ? systemIdentity(config) : null), [config, language]) // eslint-disable-line react-hooks/exhaustive-deps
+  const off = useMemo(() => (config ? offSwitches(config) : []), [config, language]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /*
    * Search matches the label, the rendered value and the group heading, so "batch" finds
@@ -213,8 +221,8 @@ function Configuration() {
         <div className="mvc-error">
           <Icon name="error" size={20} />
           <div>
-            <strong>{error || 'Failed to load configuration'}</strong>
-            <button type="button" className="mvc-retry" onClick={load}>Try again</button>
+            <strong>{error || t('loadFailed')}</strong>
+            <button type="button" className="mvc-retry" onClick={load}>{t('common:actions.tryAgain')}</button>
           </div>
         </div>
       </div>
@@ -245,33 +253,31 @@ function Configuration() {
            */}
           <div className="mvc-identity-title">
             <span className={'mvc-env is-' + (identity.environment === 'Production' ? 'prod' : 'dev')}>
-              {identity.environment || 'Unknown'}
+              {identity.environment || t('common:state.unknown')}
             </span>
             <h1>Milvaion {identity.version || ''}</h1>
           </div>
 
           <dl className="mvc-facts">
             <div>
-              <dt>API host</dt>
+              <dt>{t('identity.apiHost')}</dt>
               <dd>
                 <code
                   className="mvc-code"
-                  title="Machine or container running the API. In a container deployment this is the container id."
+                  title={t('identity.apiHostHint')}
                 >
-                  {identity.hostName || 'unknown'}
+                  {identity.hostName || t('common:state.unknown')}
                 </code>
               </dd>
             </div>
             <div>
-              <dt>Uptime</dt>
+              <dt>{t('labels.uptime')}</dt>
               <dd>{identity.uptime}</dd>
             </div>
             <div>
-              <dt>Started</dt>
+              <dt>{t('labels.started')}</dt>
               <dd>
-                {identity.startupTime
-                  ? new Date(identity.startupTime).toLocaleString()
-                  : '—'}
+                {formatDateTimeIntl(identity.startupTime)}
               </dd>
             </div>
           </dl>
@@ -281,17 +287,17 @@ function Configuration() {
               <Meter
                 label="CPU"
                 percent={identity.resources.cpuUsagePercent}
-                detail="Process CPU usage"
+                detail={t('identity.cpuDetail')}
               />
               <Meter
-                label="Memory"
+                label={t('identity.memory')}
                 percent={identity.resources.memoryUsagePercent}
-                detail={`${identity.resources.usedMemoryMB} MB of ${identity.resources.totalMemoryMB} MB used · process ${identity.resources.processMemoryMB} MB`}
+                detail={t('identity.memoryDetail', { used: formatNumber(identity.resources.usedMemoryMB), total: formatNumber(identity.resources.totalMemoryMB), process: formatNumber(identity.resources.processMemoryMB) })}
               />
               <Meter
-                label="Disk"
+                label={t('identity.disk')}
                 percent={identity.resources.diskUsagePercent}
-                detail={`${identity.resources.availableDiskGB} GB free of ${identity.resources.totalDiskGB} GB`}
+                detail={t('identity.diskDetail', { free: formatNumber(identity.resources.availableDiskGB), total: formatNumber(identity.resources.totalDiskGB) })}
               />
             </div>
           )}
@@ -306,13 +312,13 @@ function Configuration() {
         <Icon name={off.length ? 'toggle_off' : 'toggle_on'} size={18} />
 
         {off.length === 0 ? (
-          <span>Every service and integration on this page is switched on.</span>
+          <span>{t('switches.allOn')}</span>
         ) : (
           <span>
-            <strong>{off.length} switched off:</strong>{' '}
+            <strong>{t('switches.offCount', { count: off.length })}</strong>{' '}
             {off.map((item, index) => (
               <span key={item}>
-                {index > 0 && ', '}
+                {index > 0 && t('switches.separator')}
                 <button type="button" className="mvc-off-chip" onClick={() => setQuery(item)}>
                   {item}
                 </button>
@@ -331,11 +337,11 @@ function Configuration() {
             type="text"
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder="Search every setting — try “batch”, “timeout”, “queue”…"
-            aria-label="Search settings"
+            placeholder={t('search.placeholder')}
+            aria-label={t('search.label')}
           />
           {query && (
-            <button type="button" onClick={() => setQuery('')} title="Clear search" aria-label="Clear search">
+            <button type="button" onClick={() => setQuery('')} title={t('search.clear')} aria-label={t('search.clear')}>
               <Icon name="close" size={15} />
             </button>
           )}
@@ -343,7 +349,7 @@ function Configuration() {
 
         {term && (
           <span className="mvc-hits">
-            {hitCount} {hitCount === 1 ? 'setting' : 'settings'}
+            {t('search.hits', { count: hitCount })}
           </span>
         )}
       </div>
@@ -352,7 +358,7 @@ function Configuration() {
         {/* The index is hidden while searching: results are already short, and a list of
             sections that no longer reflects what is on screen is worse than none. */}
         {!term && (
-          <nav className="mvc-index" aria-label="Sections">
+          <nav className="mvc-index" aria-label={t('sectionsNav')}>
             {sections.map(section => (
               <button
                 key={section.id}
@@ -371,7 +377,7 @@ function Configuration() {
           {visible.length === 0 && (
             <div className="mvc-nohits">
               <Icon name="search_off" size={30} />
-              <p>Nothing matches “{query}”.</p>
+              <p>{t('search.noHits', { query })}</p>
             </div>
           )}
 

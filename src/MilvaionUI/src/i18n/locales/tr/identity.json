@@ -1,0 +1,104 @@
+{
+  "title": "Tek oturum açma",
+  "add": "Sağlayıcı ekle",
+  "loadFailed": "Kimlik sağlayıcılar yüklenemedi",
+  "noEncryptionKey": "Sunucuda şifreleme anahtarı yok",
+  "encryptionBanner": "Bu sunucuda sağlayıcı kaydedilemez: şifreleme anahtarı yok. API'de <code>{{setting}}</code> ayarını 32 rastgele baytın base64 değerine ayarlayın (örneğin <code>{{command}}</code>) ve API'yi yeniden başlatın.",
+  "infoBanner": "Kimin giriş yapabileceğine sağlayıcı karar verir, bu yüzden yalnızca bir süper yönetici sağlayıcıyı değiştirebilir. Değişiklikler yeniden başlatma gerekmeden hemen uygulanır. Root kullanıcısı dahil yerel kullanıcıların parolayla girişi her zaman çalışır.",
+  "empty": "Kimlik sağlayıcı yok. Kullanıcılar parolalarıyla giriş yapar.",
+  "noun_one": "sağlayıcı",
+  "noun_other": "sağlayıcı",
+  "columns": {
+    "provider": "Sağlayıcı"
+  },
+  "types": {
+    "ldap": "LDAP / AD"
+  },
+  "badges": {
+    "configFile": "Yapılandırma dosyası",
+    "replaced": "Değiştirildi",
+    "unreadable": "Ayarlar okunamıyor"
+  },
+  "test": {
+    "failed": "Test başarısız oldu."
+  },
+  "delete": {
+    "title": "Sağlayıcıyı sil",
+    "confirm": "\"{{name}}\" kalıcı olarak silinecek. Kullanıcıları kalır, ancak artık bu sağlayıcı üzerinden giriş yapamazlar.",
+    "success": "Sağlayıcı silindi",
+    "failed": "Sağlayıcı silinemedi."
+  },
+  "form": {
+    "viewTitle": "Sağlayıcı",
+    "editTitle": "Sağlayıcıyı düzenle",
+    "update": "Sağlayıcıyı güncelle",
+    "created": "Sağlayıcı oluşturuldu",
+    "updated": "Sağlayıcı güncellendi",
+    "saveFailed": "Sağlayıcı kaydedilemedi.",
+    "readOnlyNotice": "Bu sağlayıcı yapılandırma dosyasından gelir. Burada değiştirmek için adı <code>{{name}}</code> olan bir sağlayıcı ekleyin; bu sağlayıcının yerini alır.",
+    "providerType": "Sağlayıcı türü",
+    "nameHint": "Giriş sayfasında gösterilir.",
+    "namePlaceholderOidc": "örn. Keycloak",
+    "namePlaceholderLdap": "örn. Active Directory",
+    "enableHint": "Devre dışı olarak kaydedin, testi çalıştırın, sonra etkinleştirin.",
+    "keepValue": "Mevcut değeri korumak için boş bırakın",
+    "oidc": {
+      "authority": "Authority",
+      "authorityHint": "Sağlayıcının bildirdiği şekliyle, birebir issuer adresi.",
+      "clientId": "Client id",
+      "audience": "Audience",
+      "audienceHint": "Genellikle client id. Başka uygulamalara verilen token'lar reddedilir.",
+      "audienceMissing": "Audience olmadan başka uygulamalara verilen token'lar da kabul edilir.",
+      "clientSecret": "Client secret",
+      "clientSecretPlaceholder": "Public client için gerekmez",
+      "clientSecretHint": "Şifreli saklanır. Kaydedildikten sonra görüntülenemez.",
+      "metadataAddress": "Metadata adresi",
+      "metadataAddressHint": "Sunucu sağlayıcıya tarayıcıdan farklı bir adresle eriştiğinde.",
+      "validIssuers": "Geçerli issuer'lar",
+      "validIssuersHint": "Ek issuer değerleri, virgülle ayrılmış.",
+      "nameClaim": "Ad claim'i",
+      "subjectClaim": "Subject claim'i",
+      "rolesClaim": "Roller claim'i",
+      "rolePrefix": "Rol öneki",
+      "rolePrefixHint": "Yalnızca bununla başlayan roller kullanılır.",
+      "requireHttps": "HTTPS zorunlu",
+      "endProviderSession": "Sağlayıcıda da çıkış yap",
+      "endProviderSessionOn": "Milvaion'dan çıkış yapmak sağlayıcıdaki oturumu da sonlandırır; sağlayıcı ardından giriş sayfasına döner.",
+      "endProviderSessionOff": "Kullanıcılar sağlayıcıda oturum açık kalır, bu yüzden sonraki girişte parola sorulmaz.",
+      "redirectUri": "Yönlendirme URI'si:",
+      "postLogoutRedirectUri": "Çıkış sonrası yönlendirme URI'si:"
+    },
+    "ldap": {
+      "host": "Sunucu",
+      "port": "Port",
+      "useSsl": "SSL kullan (LDAPS)",
+      "noSslWarning": "SSL olmadan parolalar ağda şifrelenmeden iletilir.",
+      "baseDn": "Arama tabanı",
+      "userDnFormat": "Kullanıcı DN biçimi",
+      "userDnFormatHint": "{0} kullanıcı adıdır.",
+      "bindDn": "Servis hesabı",
+      "bindPassword": "Servis hesabı parolası",
+      "bindPasswordHint": "Şifreli saklanır. Sunucu, port veya SSL ayarı değiştiğinde yeniden girin.",
+      "userSearchFilter": "Kullanıcı arama filtresi",
+      "groupMemberAttribute": "Grup özniteliği",
+      "groupPrefix": "Grup öneki",
+      "groupPrefixHint": "Yalnızca bununla başlayan gruplar kullanılır."
+    }
+  },
+  "mappings": {
+    "title": "Rol eşlemeleri",
+    "hint": "Bir sağlayıcı rolüne veya grubuna sahip olanlara yerel roller ya da proje rolüyle proje üyelikleri verir. Eşlemesi olmayan roller, siz yetki atayana kadar Roller sayfasında yetkisiz görünür. Eşlemeden gelen üyelikler her girişte yenilenir.",
+    "providerRole": "Sağlayıcı rolü",
+    "addLocalRole": "Yerel rol ekle…",
+    "project": "Proje",
+    "projectPlaceholder": "Proje…",
+    "everyProject": "Tüm projeler (*)",
+    "projectRole": "Proje rolü",
+    "projectRolePlaceholder": "Proje rolü…",
+    "addMembership": "Üyelik ekle",
+    "removeMembership": "Üyeliği kaldır: {{project}}",
+    "removeRole": "Kaldır: {{role}}",
+    "remove": "Eşlemeyi kaldır",
+    "add": "Eşleme ekle"
+  }
+}

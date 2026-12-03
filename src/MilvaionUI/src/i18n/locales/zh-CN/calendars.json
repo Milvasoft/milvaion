@@ -1,0 +1,59 @@
+{
+  "list": {
+    "title": "排除日历",
+    "create": "创建日历",
+    "emptyTitle": "暂无日历",
+    "emptyText": "日历列出任务不应运行的日期，例如法定节假日、维护窗口、周末。引用该日历的任务会跳过这些日期，并将执行记录为已跳过。",
+    "createFirst": "创建第一个日历",
+    "search": "搜索日历…",
+    "columns": {
+      "calendar": "日历",
+      "excludes": "排除内容"
+    },
+    "footerNoun": "个日历",
+    "weekdaySeparator": "、",
+    "dates_other": "{{count}} 个日期",
+    "ranges_other": "{{count}} 个日期范围"
+  },
+  "form": {
+    "createTitle": "创建日历",
+    "editTitle": "编辑日历",
+    "update": "更新日历",
+    "name": "名称 *",
+    "namePlaceholder": "例如：2027 年法定节假日",
+    "descriptionPlaceholder": "此日历的用途",
+    "weekdays": "星期",
+    "weekdaysHint": "每周的这些日子，使用此日历的任务不会运行。",
+    "dates": "日期",
+    "date": "日期",
+    "removeDate": "移除 {{date}}",
+    "dateRanges": "日期范围",
+    "rangeStart": "范围开始",
+    "rangeEnd": "范围结束",
+    "rangeLabel": "标签（可选）",
+    "removeRange": "移除范围",
+    "datesHint": "日期为日历日。每个任务会按自身时区内的执行日期进行比对。",
+    "usedBy": "使用此日历的任务",
+    "errors": {
+      "rangeIncomplete": "日期范围需要开始日期和结束日期。",
+      "rangeOrder": "日期范围的结束日期不能早于开始日期。",
+      "nameRequired": "日历名称为必填项。",
+      "empty": "请至少添加一个排除日期、日期范围或星期。"
+    }
+  },
+  "delete": {
+    "title": "删除日历",
+    "message": "将删除“{{name}}”。仍被任务使用的日历无法删除，请先从这些任务中移除。"
+  },
+  "toast": {
+    "created": "日历已创建",
+    "updated": "日历已更新",
+    "deleted": "日历已删除"
+  },
+  "errors": {
+    "loadList": "无法加载日历",
+    "load": "无法加载该日历",
+    "save": "无法保存日历。",
+    "delete": "无法删除日历。"
+  }
+}

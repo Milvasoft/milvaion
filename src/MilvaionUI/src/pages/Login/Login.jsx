@@ -1,5 +1,7 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import LanguagePicker from '../../components/LanguagePicker'
 import authService from '../../services/authService'
 import settingsService from '../../services/settingsService'
 import setupService from '../../services/setupService'
@@ -11,6 +13,7 @@ import './Login.css'
 
 function Login() {
   const navigate = useNavigate()
+  const { t } = useTranslation('login')
   const location = useLocation()
   const { title: brandingTitle, subtitle: brandingSubtitle } = useBranding()
   const [formData, setFormData] = useState({
@@ -57,7 +60,7 @@ function Login() {
       await startOidcSignIn(provider)
     } catch (err) {
       console.error('SSO error:', err)
-      setError(`${provider.name} could not be reached. Please try again.`)
+      setError(t('errors.ssoUnreachable', { provider: provider.name }))
     }
   }
 
@@ -75,12 +78,12 @@ function Login() {
 
     // Validation
     if (!formData.username.trim()) {
-      setError('Please enter your username')
+      setError(t('errors.usernameRequired'))
       return
     }
 
     if (!formData.password) {
-      setError('Please enter your password')
+      setError(t('errors.passwordRequired'))
       return
     }
 
@@ -93,10 +96,10 @@ function Login() {
         // Back to the page that sent the user here, so a deep link survives the login.
         navigate(afterSignInPath(location.state?.from ?? '/dashboard'), { replace: true })
       } else {
-        setError(result.message || 'Login failed. Please check your credentials.')
+        setError(result.message || t('errors.failed'))
       }
     } catch (err) {
-      setError('An unexpected error occurred. Please try again.')
+      setError(t('errors.unexpected'))
       console.error('Login error:', err)
     } finally {
       setLoading(false)
@@ -111,21 +114,21 @@ function Login() {
           {/* ── Brand Panel (left) ── */}
           <div className="login-brand-panel">
             <div className="login-brand-content">
-              <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Milvaion Logo" className="login-logo" />
+              <img src={`${import.meta.env.BASE_URL}logo.png`} alt={t('logoAlt')} className="login-logo" />
               <h1 className="login-brand-title">{brandingTitle}</h1>
               <p className="login-brand-subtitle">{brandingSubtitle}</p>
               <div className="login-brand-features">
                 <div className="login-brand-feature">
                   <Icon name="schedule" size={14} />
-                  <span>Smart job scheduling</span>
+                  <span>{t('features.scheduling')}</span>
                 </div>
                 <div className="login-brand-feature">
                   <Icon name="account_tree" size={14} />
-                  <span>Workflow automation</span>
+                  <span>{t('features.workflows')}</span>
                 </div>
                 <div className="login-brand-feature">
                   <Icon name="computer" size={14} />
-                  <span>Worker management</span>
+                  <span>{t('features.workers')}</span>
                 </div>
               </div>
             </div>
@@ -133,9 +136,12 @@ function Login() {
 
           {/* ── Form Panel (right) ── */}
           <div className="login-form-panel">
+            <div className="login-language">
+              <LanguagePicker />
+            </div>
             <div className="login-form-header">
-              <h2>Welcome back</h2>
-              <p>{directory ? `Sign in with your Milvaion or ${directory.name} account` : 'Sign in to continue'}</p>
+              <h2>{t('welcome')}</h2>
+              <p>{directory ? t('signInWithDirectory', { directory: directory.name }) : t('signInToContinue')}</p>
             </div>
 
             <form onSubmit={handleSubmit} className="login-form">
@@ -147,14 +153,14 @@ function Login() {
               )}
 
               <div className="form-group">
-                <label htmlFor="username">Username</label>
+                <label htmlFor="username">{t('username')}</label>
                 <input
                   type="text"
                   id="username"
                   name="username"
                   value={formData.username}
                   onChange={handleChange}
-                  placeholder="Enter your username"
+                  placeholder={t('usernamePlaceholder')}
                   disabled={loading}
                   autoComplete="username"
                   autoFocus
@@ -162,7 +168,7 @@ function Login() {
               </div>
 
               <div className="form-group">
-                <label htmlFor="password">Password</label>
+                <label htmlFor="password">{t('password')}</label>
                 <div className="password-input-wrapper">
                   <input
                     type={showPassword ? 'text' : 'password'}
@@ -170,7 +176,7 @@ function Login() {
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
-                    placeholder="Enter your password"
+                    placeholder={t('passwordPlaceholder')}
                     disabled={loading}
                     autoComplete="current-password"
                   />
@@ -179,6 +185,8 @@ function Login() {
                     className="password-toggle"
                     onClick={() => setShowPassword(!showPassword)}
                     tabIndex={-1}
+                    aria-label={showPassword ? t('hidePassword') : t('showPassword')}
+                    title={showPassword ? t('hidePassword') : t('showPassword')}
                   >
                     <Icon name={showPassword ? 'visibility_off' : 'visibility'} size={18} />
                   </button>
@@ -193,12 +201,12 @@ function Login() {
                 {loading ? (
                   <>
                     <Icon name="sync" size={18} className="spinning" />
-                    Signing in...
+                    {t('signingIn')}
                   </>
                 ) : (
                   <>
                     <Icon name="login" size={18} />
-                    Sign In
+                    {t('signIn')}
                   </>
                 )}
               </button>
@@ -206,18 +214,18 @@ function Login() {
 
             {oidcProviders.length > 0 && (
               <div className="login-sso">
-                <div className="login-divider"><span>or</span></div>
+                <div className="login-divider"><span>{t('or')}</span></div>
                 {oidcProviders.map(provider => (
                   <button key={provider.name} type="button" className="login-sso-button" onClick={() => handleSsoLogin(provider)}>
                     <Icon name="shield" size={18} />
-                    Sign in with {provider.name}
+                    {t('signInWith', { provider: provider.name })}
                   </button>
                 ))}
               </div>
             )}
 
             <div className="login-footer">
-              <p>Powered by Milvasoft</p>
+              <p>{t('poweredBy')}</p>
             </div>
           </div>
 

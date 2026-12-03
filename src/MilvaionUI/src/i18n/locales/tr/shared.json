@@ -1,0 +1,140 @@
+{
+  "occurrenceStatus": {
+    "queued": "Kuyrukta",
+    "running": "Çalışıyor",
+    "completed": "Tamamlandı",
+    "failed": "Başarısız",
+    "cancelled": "İptal edildi",
+    "timedOut": "Zaman aşımı",
+    "unknown": "Bilinmiyor",
+    "skipped": "Atlandı",
+    "waiting": "Bekliyor"
+  },
+  "failureTypes": {
+    "unknown": "Bilinmiyor",
+    "maxRetriesExceeded": "Yeniden deneme sınırı aşıldı",
+    "timeout": "Zaman aşımı",
+    "workerCrash": "Worker çöktü",
+    "invalidJobData": "Geçersiz iş verisi",
+    "externalDependencyFailure": "Dış bağımlılık hatası",
+    "unhandledException": "İşlenmeyen istisna",
+    "cancelled": "İptal edildi",
+    "zombieDetection": "Zombi tespiti"
+  },
+  "errors": {
+    "unexpected": "Beklenmeyen bir hata oluştu.",
+    "notAuthorized": "Bu işlemi yapmaya yetkiniz yok."
+  },
+  "runInput": {
+    "required": "Zorunlu.",
+    "number": "Bir sayı girilmelidir.",
+    "integer": "Bir tam sayı girilmelidir.",
+    "json": "Bu geçerli bir JSON değil."
+  },
+  "missedRunPolicies": {
+    "skip": {
+      "label": "Atla",
+      "description": "Kaçırılan çalıştırmalar yapılmaz; atlandı olarak tek bir çalıştırma kaydedilir ve iş bir sonraki zamanında devam eder."
+    },
+    "runOnce": {
+      "label": "Bir kez çalıştır",
+      "description": "Kaçırılan tüm çalıştırmaların yerine tek bir telafi çalıştırması yapılır."
+    },
+    "runAll": {
+      "label": "Tümünü çalıştır",
+      "description": "Kaçırılan her çalıştırma, üst sınıra kadar art arda yapılır."
+    }
+  },
+  "weekdays": {
+    "long": {
+      "0": "Pazar",
+      "1": "Pazartesi",
+      "2": "Salı",
+      "3": "Çarşamba",
+      "4": "Perşembe",
+      "5": "Cuma",
+      "6": "Cumartesi"
+    },
+    "short": {
+      "0": "Paz",
+      "1": "Pzt",
+      "2": "Sal",
+      "3": "Çar",
+      "4": "Per",
+      "5": "Cum",
+      "6": "Cmt"
+    }
+  },
+  "months": {
+    "1": "Ocak",
+    "2": "Şubat",
+    "3": "Mart",
+    "4": "Nisan",
+    "5": "Mayıs",
+    "6": "Haziran",
+    "7": "Temmuz",
+    "8": "Ağustos",
+    "9": "Eylül",
+    "10": "Ekim",
+    "11": "Kasım",
+    "12": "Aralık"
+  },
+  "cron": {
+    "frequencies": {
+      "seconds": "Saniye",
+      "minutes": "Dakika",
+      "hourly": "Saatlik",
+      "daily": "Günlük",
+      "weekly": "Haftalık",
+      "monthly": "Aylık",
+      "yearly": "Yıllık"
+    },
+    "nth": {
+      "first": "İlk",
+      "second": "İkinci",
+      "third": "Üçüncü",
+      "fourth": "Dördüncü",
+      "last": "Son"
+    },
+    "validation": {
+      "noWeekday": "Haftanın en az bir gününü seçin.",
+      "noWeekdayFiltered": "Haftanın en az bir gününü seçin ya da gün filtresini kapatın.",
+      "hourOrder": "Başlangıç saati, bitiş saatinden önce ya da ona eşit olmalıdır.",
+      "dayNeverExists": "{{month}} ayı hiçbir zaman {{day}} gün çekmez; bu iş hiç çalışmaz."
+    },
+    "warnings": {
+      "shortMonthsSkipped": "{{day}} günden kısa aylar atlanır. Her ayın sonunda çalıştırmak için \"son gün\" seçeneğini kullanın.",
+      "leapDay": "29 Şubat yalnızca artık yıllarda vardır; bu iş yaklaşık dört yılda bir çalışır.",
+      "fourthNotLast": "Bir ayda o günden beş tane olabilir; \"Dördüncü\" her zaman dördüncüyü seçer, sonuncuyu değil."
+    }
+  },
+  "modal": {
+    "ok": "Tamam",
+    "title": "Pencere",
+    "alert": "Uyarı",
+    "success": "Başarılı",
+    "error": "Hata",
+    "warning": "Uyarı"
+  },
+  "trigger": {
+    "succeeded": "İş tetiklendi",
+    "forceSucceeded": "Zorla tetikleme başarılı",
+    "occurrenceId": "Çalıştırma ID",
+    "goToOccurrence": "Çalıştırmaya git",
+    "customData": "Bu çalıştırmada özel iş verisi kullanıldı.",
+    "bypassed": "Eşzamanlılık politikası denetimleri atlandı.",
+    "failed": "İş tetiklenemedi",
+    "failedTitle": "❌ Tetikleme başarısız",
+    "policyTitle": "⚠️ Eşzamanlılık politikası ihlali",
+    "forceQuestion": "Bu işi ZORLA tetiklemek istiyor musunuz?",
+    "forceExplanation": "Eşzamanlılık politikası denetimleri atlanır ve iş hemen başlatılır.",
+    "force": "Zorla tetikle"
+  },
+  "auth": {
+    "loginFailed": "Giriş başarısız",
+    "loginNetworkError": "Giriş sırasında ağ hatası"
+  },
+  "branding": {
+    "defaultSubtitle": "İş Zamanlayıcı ve İş Akışı Motoru"
+  }
+}

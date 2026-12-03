@@ -1,8 +1,10 @@
 import { BaseEdge, EdgeLabelRenderer, getBezierPath } from '@xyflow/react'
+import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
 
  
 export default function CustomEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, style = {}, markerEnd, data, selected }) {
+  const { t } = useTranslation('builder')
   const [edgePath, labelX, labelY] = getBezierPath({
     sourceX,
     sourceY,
@@ -28,13 +30,13 @@ export default function CustomEdge({ id, sourceX, sourceY, targetX, targetY, sou
             pointerEvents: 'all',
           }}
           className={`wfb-edge-btn-wrapper ${selected ? 'wfb-edge-btn-wrapper--selected' : ''}`}
-          title="Delete connection"
+          title={t('connection.delete')}
         >
           {data?.label && <span className="wfb-edge-label">{data.label}</span>}
           <button
             className="wfb-edge-delete-btn"
             onClick={onEdgeClick}
-            aria-label="Delete connection"
+            aria-label={t('connection.delete')}
           >
             <Icon name="close" size={14} />
           </button>

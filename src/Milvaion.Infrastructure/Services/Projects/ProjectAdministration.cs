@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Milvaion.Application.Dtos.ProjectDtos;
 using Milvaion.Application.Features.Projects.Moving;
@@ -17,7 +17,10 @@ public sealed class ProjectAdministration(MilvaionDbContext dbContext,
                                           IProjectContext projectContext,
                                           Application.Interfaces.Secrets.ISecretCipher cipher,
                                           ISchedulerStore schedulerStore,
-                                          ILogger<ProjectAdministration> logger) : IProjectAdministration
+                                          ILogger<ProjectAdministration> logger,
+                                          IWorkerStore workerStore = null,
+                                          IWorkerProjectDirectory workerProjects = null,
+                                          Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer localizer = null) : IProjectAdministration
 {
     /// <summary>Executions and runs are counted up to this many; more shows as this number.</summary>
     public const int HistoryCountCap = 100_000;
@@ -157,8 +160,20 @@ public sealed class ProjectAdministration(MilvaionDbContext dbContext,
                                                            .Select(c => c.Name)
                                                            .ToListAsync(cancellationToken);
 
+        HashSet<string> registeredWorkers = [];
+
+        if (workerStore is not null)
+        {
+            using (projectContext.EnterSystemScope())
+                registeredWorkers = [.. (await workerStore.GetAllWorkersAsync(cancellationToken)).Select(w => w.WorkerId.ToLowerInvariant())];
+        }
+
+        var gatewayProjects = workerProjects is null ? new Dictionary<string, int>() : await workerProjects.GetGatewayProjectsAsync(cancellationToken);
+
         return new ProjectMoveSnapshot
         {
+            GatewayProjects = gatewayProjects,
+            RegisteredWorkers = registeredWorkers,
             SourceName = source.Name,
             TargetName = target.Name,
             SourceArchived = source.Archived,
@@ -197,7 +212,7 @@ public sealed class ProjectAdministration(MilvaionDbContext dbContext,
             // Planned again inside the transaction, so nothing that changed since the preview slips through.
             var snapshot = await LoadMoveSnapshotAsync(request.SourceProjectId, request.TargetProjectId, cancellationToken);
 
-            plan = ProjectMovePlanner.Plan(request, snapshot);
+            plan = ProjectMovePlanner.Plan(request, snapshot, localizer);
 
             if (!plan.CanMove)
             {

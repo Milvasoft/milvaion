@@ -12,6 +12,9 @@ public static class MessageKey
     public const string RoleNotFound = "Role.NotFound";
     public const string WrongPassword = "WrongPassword";
     public const string ExternalIdentityManaged = nameof(ExternalIdentityManaged);
+    public const string ProjectMoveWorkerOfAnotherProject = nameof(ProjectMoveWorkerOfAnotherProject);
+    public const string ProjectMoveWorkerNotRegistered = nameof(ProjectMoveWorkerNotRegistered);
+    public const string ProjectMoveWorkersOnBroker = nameof(ProjectMoveWorkersOnBroker);
     public const string PossibleUIError = "PossibleUIError";
     public const string User = "Global.User";
     public const string Role = "Global.Role";

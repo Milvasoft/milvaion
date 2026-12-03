@@ -1,0 +1,29 @@
+{
+  "features": {
+    "scheduling": "智能任务调度",
+    "workflows": "工作流自动化",
+    "workers": "工作节点管理"
+  },
+  "logoAlt": "Milvaion 标志",
+  "welcome": "欢迎回来",
+  "signInWithDirectory": "使用 Milvaion 或 {{directory}} 账户登录",
+  "signInToContinue": "登录以继续",
+  "username": "用户名",
+  "usernamePlaceholder": "请输入用户名",
+  "password": "密码",
+  "passwordPlaceholder": "请输入密码",
+  "showPassword": "显示密码",
+  "hidePassword": "隐藏密码",
+  "signingIn": "正在登录…",
+  "signIn": "登录",
+  "or": "或",
+  "signInWith": "使用 {{provider}} 登录",
+  "poweredBy": "由 Milvasoft 提供支持",
+  "errors": {
+    "ssoUnreachable": "无法连接到 {{provider}}，请重试。",
+    "usernameRequired": "请输入用户名",
+    "passwordRequired": "请输入密码",
+    "failed": "登录失败，请检查您的凭据。",
+    "unexpected": "发生意外错误，请重试。"
+  }
+}

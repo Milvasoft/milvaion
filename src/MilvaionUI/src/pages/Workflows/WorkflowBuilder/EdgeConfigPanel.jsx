@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
 import Select from '../../../components/Select'
 import { drawnPort, drawnPorts, storedPort } from './workflowDoc'
@@ -7,9 +8,11 @@ import { drawnPort, drawnPorts, storedPort } from './workflowDoc'
  * its label. Everything the canvas does by dragging can be done here without a mouse.
  */
 function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose }) {
+  const { t } = useTranslation('builder')
+
   if (!edge) return null
 
-  const nameOf = (step) => step.stepName || 'Unnamed step'
+  const nameOf = (step) => step.stepName || t('step.unnamed')
   const stepOf = (tempId) => steps.find(s => s.tempId === tempId)
   const source = stepOf(edge.source)
   const ports = drawnPorts(source, [edge.sourceHandle])
@@ -21,15 +24,15 @@ function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose }) {
   return (
     <div className="wfb-config-panel">
       <div className="wfb-config-header">
-        <h3><Icon name="trending_flat" size={18} /> Connection</h3>
-        <button className="wfb-config-close" onClick={onClose} title="Close">
+        <h3><Icon name="trending_flat" size={18} /> {t('connection.title')}</h3>
+        <button className="wfb-config-close" onClick={onClose} title={t('common:actions.close')}>
           <Icon name="chevron_right" size={20} />
         </button>
       </div>
 
       <div className="wfb-config-body">
         <div className="wfb-field">
-          <label>From</label>
+          <label>{t('connection.from')}</label>
           <Select className="wfb-select" value={edge.source} onChange={e => setSource(e.target.value)}>
             {steps.filter(s => s.tempId !== edge.target).map(s => (
               <option key={s.tempId} value={s.tempId}>{nameOf(s)}</option>
@@ -39,7 +42,7 @@ function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose }) {
 
         {ports.length > 1 && (
           <div className="wfb-field">
-            <label>Port</label>
+            <label>{t('connection.port')}</label>
             <Select
               className="wfb-select"
               value={drawnPort(source, edge.sourceHandle)}
@@ -47,7 +50,7 @@ function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose }) {
             >
               {ports.map(port => (
                 <option key={port.id} value={port.id}>
-                  {port.id === 'any' ? 'any outcome' : port.valid ? port.id : `${port.id} (does not exist)`}
+                  {port.id === 'any' ? t('connection.anyOutcome') : port.valid ? port.id : t('connection.missingPort', { port: port.id })}
                 </option>
               ))}
             </Select>
@@ -55,7 +58,7 @@ function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose }) {
         )}
 
         <div className="wfb-field">
-          <label>To</label>
+          <label>{t('connection.to')}</label>
           <Select className="wfb-select" value={edge.target} onChange={e => setTarget(e.target.value)}>
             {steps.filter(s => s.tempId !== edge.source).map(s => (
               <option key={s.tempId} value={s.tempId}>{nameOf(s)}</option>
@@ -64,17 +67,17 @@ function EdgeConfigPanel({ edge, steps, onChange, onDelete, onClose }) {
         </div>
 
         <div className="wfb-field">
-          <label>Label</label>
+          <label>{t('connection.label')}</label>
           <input
             className="wfb-input"
             value={edge.label}
             onChange={e => onChange({ ...edge, label: e.target.value })}
-            placeholder="Optional label"
+            placeholder={t('connection.labelPlaceholder')}
           />
         </div>
 
         <button type="button" className="wfb-connection-delete" onClick={() => onDelete(edge.id)}>
-          <Icon name="delete" size={15} /> Delete connection
+          <Icon name="delete" size={15} /> {t('connection.delete')}
         </button>
       </div>
     </div>

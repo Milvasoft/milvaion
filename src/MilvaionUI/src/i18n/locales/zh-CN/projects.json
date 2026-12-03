@@ -1,0 +1,151 @@
+{
+  "title": "项目",
+  "noun": "个项目",
+  "moveJobs": "移动任务",
+  "newProject": "新建项目",
+  "youAre": "您的角色：{{role}}",
+  "columns": {
+    "project": "项目",
+    "members": "成员",
+    "jobs": "任务",
+    "workflows": "工作流"
+  },
+  "defaultMembers": "所有人 + {{members}}",
+  "defaultMembersTitle": "拥有角色的所有人都在 Default 项目中工作；成员资格会在其中添加项目角色",
+  "chips": {
+    "default": "默认",
+    "archived": "已归档"
+  },
+  "membersAction": "成员",
+  "source": {
+    "off": "关闭，直到超级管理员在此开启。",
+    "on": "已由超级管理员在此开启。",
+    "config": "由配置中的 MilvaionConfig:Projects:Enabled 设置，其优先级高于此开关。"
+  },
+  "feature": {
+    "on": "项目已开启",
+    "off": "项目已关闭",
+    "hiddenNote": "项目关闭期间，Default 以外的项目保留其数据，但对所有人隐藏。",
+    "turnOn": "开启",
+    "turnOff": "关闭",
+    "turnOnTitle": "开启项目",
+    "turnOffTitle": "关闭项目",
+    "turnOnMessage": "每个请求都将在某个项目中运行。用户继续以其角色在 Default 项目中工作；其他项目通过成员资格进入。",
+    "turnOffMessage": "所有人将只在 Default 项目中工作。其他项目保留其数据，但在重新开启项目之前没有人能看到，且其调度会继续运行。"
+  },
+  "archive": {
+    "archive": "归档",
+    "restore": "恢复",
+    "archiveTitle": "归档项目",
+    "restoreTitle": "恢复项目",
+    "archiveMessage": "“{{name}}”将变为只读，其调度将暂停。正在运行的工作会完成。您可以稍后恢复它。",
+    "restoreMessage": "“{{name}}”将重新变为可写，其调度将恢复；错过的运行如何处理由每个任务的错过运行策略决定。"
+  },
+  "toast": {
+    "created": "项目已创建",
+    "updated": "项目已更新",
+    "deleted": "项目已删除",
+    "archived": "项目已归档",
+    "restored": "项目已恢复"
+  },
+  "errors": {
+    "load": "无法加载项目",
+    "toggle": "无法更改开关",
+    "change": "无法更改项目",
+    "save": "无法保存项目",
+    "loadOne": "无法加载该项目",
+    "delete": "无法删除项目",
+    "loadMembers": "无法加载成员",
+    "changeRefused": "更改被拒绝",
+    "moveRefused": "移动被拒绝",
+    "loadJobs": "无法加载源项目的任务",
+    "refused": "请求被拒绝。"
+  },
+  "form": {
+    "editTitle": "编辑 {{name}}",
+    "create": "创建项目",
+    "namePlaceholder": "例如 零售",
+    "slug": "标识符",
+    "slugHintNew": "客户端通过 <code>{{header}}</code> 请求头用它指定项目。之后不可更改。",
+    "slugHintEdit": "标识符永不更改：客户端和密钥都引用它。",
+    "descriptionPlaceholder": "谁在这里工作，做什么",
+    "color": "颜色",
+    "previewName": "项目",
+    "nameRequired": "名称为必填项。",
+    "slugInvalid": "标识符必须由 2 到 40 个小写字母、数字和连字符组成，并以字母或数字开头和结尾。"
+  },
+  "delete": {
+    "title": "删除 {{name}}",
+    "deleteProject": "删除项目",
+    "deleteWithData": "删除项目及其数据",
+    "counting": "正在统计项目内容…",
+    "emptyText": "此项目中没有任何内容。删除将移除该项目及其成员资格。",
+    "danger": "此项目中的所有内容都将随之删除。此操作无法撤销。如需保留任务或工作流，请先将它们移动到其他项目。",
+    "usage": {
+      "jobs": "<b>{{value}}</b> 个任务",
+      "workflows": "<b>{{value}}</b> 个工作流",
+      "executions": "<b>{{value}}</b> 次执行",
+      "workflowRuns": "<b>{{value}}</b> 次工作流运行",
+      "secrets": "<b>{{value}}</b> 个机密",
+      "apiKeys": "<b>{{value}}</b> 个 API 密钥",
+      "other": "<b>{{value}}</b> 个连接、日历、预算、报表和渠道"
+    },
+    "archiveFirst": "请先归档项目。归档后的项目为只读，其调度会暂停，这样您可以在删除前确认没有任何内容仍依赖它。",
+    "typeToConfirm": "输入 <code>{{slug}}</code> 以确认"
+  },
+  "members": {
+    "title": "{{name}} 的成员",
+    "chooseAnother": "选择其他用户",
+    "findPlaceholder": "按名称或电子邮件查找用户",
+    "findLabel": "查找用户",
+    "roleLabel": "项目角色",
+    "noRoles": "还没有作用域为项目的角色。请在角色中创建一个，并将作用域设为项目。",
+    "emptyDefault": "暂无成员。拥有角色的所有人都在 Default 项目中工作；成员资格会在此基础上添加项目角色。",
+    "emptyOther": "暂无成员。在您添加成员之前，只有超级管理员可以在这里工作。",
+    "columns": {
+      "user": "用户",
+      "role": "角色",
+      "source": "来源"
+    },
+    "roleOf": "{{name}} 的角色",
+    "remove": "移除 {{name}}",
+    "local": "本地",
+    "addedHere": "在此添加",
+    "fromSso": "来自单点登录；每次登录时替换"
+  },
+  "move": {
+    "title": "移动任务和工作流",
+    "movedTitle": "已移动",
+    "done": "{{jobs}} 个任务和 {{workflows}} 个工作流已移至 <b>{{target}}</b>，同时移动了 {{executions}} 次执行和 {{runs}} 次运行。",
+    "check": "检查",
+    "working": "处理中…",
+    "move": "移动",
+    "from": "从",
+    "to": "到",
+    "filter": "筛选任务和工作流",
+    "workflows": "工作流",
+    "jobs": "任务",
+    "copyMissing": "复制目标项目缺少的机密、AI 连接、连接器连接和日历。源项目保留自己的副本。",
+    "ready": "可以移动",
+    "notReady": "暂时无法移动",
+    "plan": "{{jobs}} 个任务、{{workflows}} 个工作流、{{executions}} 次执行和 {{runs}} 次运行将移至 <b>{{target}}</b>。",
+    "alsoMoves": "<b>{{name}}</b> 也会移动：{{reason}}",
+    "dependency": "{{kind}} <code>{{name}}</code>：{{status}}",
+    "kinds": {
+      "job": "任务",
+      "workflow": "工作流",
+      "secret": "机密",
+      "aiConnection": "AI 连接",
+      "connectorConnection": "连接器连接",
+      "connector": "连接器",
+      "calendar": "日历",
+      "notificationChannel": "通知渠道"
+    },
+    "statuses": {
+      "inTarget": "目标中已有",
+      "copied": "已复制",
+      "missing": "缺失",
+      "instanceWide": "实例级"
+    }
+  }
+}

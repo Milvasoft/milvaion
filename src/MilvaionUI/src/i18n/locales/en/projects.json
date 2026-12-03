@@ -1,0 +1,151 @@
+{
+  "title": "Projects",
+  "noun": "projects",
+  "moveJobs": "Move jobs",
+  "newProject": "New project",
+  "youAre": "you are {{role}}",
+  "columns": {
+    "project": "Project",
+    "members": "Members",
+    "jobs": "Jobs",
+    "workflows": "Workflows"
+  },
+  "defaultMembers": "all + {{members}}",
+  "defaultMembersTitle": "Everyone with a role works in the Default project; members add a project role there",
+  "chips": {
+    "default": "Default",
+    "archived": "Archived"
+  },
+  "membersAction": "Members",
+  "source": {
+    "off": "Off until a super admin turns it on here.",
+    "on": "Turned on here by a super admin.",
+    "config": "Set by MilvaionConfig:Projects:Enabled in the configuration, which wins over this switch."
+  },
+  "feature": {
+    "on": "Projects are on",
+    "off": "Projects are off",
+    "hiddenNote": "Projects other than Default keep their data while projects are off, hidden from everyone.",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "turnOnTitle": "Turn projects on",
+    "turnOffTitle": "Turn projects off",
+    "turnOnMessage": "Every request will run in a project. Users keep working in the Default project with their roles; other projects are entered through memberships.",
+    "turnOffMessage": "Everyone will work in the Default project only. Other projects keep their data but nobody sees it until projects are turned on again, and their schedules keep running."
+  },
+  "archive": {
+    "archive": "Archive",
+    "restore": "Restore",
+    "archiveTitle": "Archive project",
+    "restoreTitle": "Restore project",
+    "archiveMessage": "\"{{name}}\" becomes read-only and its schedules pause. Running work finishes. You can restore it later.",
+    "restoreMessage": "\"{{name}}\" becomes writable again and its schedules resume; each job's missed run policy decides what happens to the runs it missed."
+  },
+  "toast": {
+    "created": "Project created",
+    "updated": "Project updated",
+    "deleted": "Project deleted",
+    "archived": "Project archived",
+    "restored": "Project restored"
+  },
+  "errors": {
+    "load": "Failed to load the projects",
+    "toggle": "Failed to change the switch",
+    "change": "Failed to change the project",
+    "save": "Failed to save the project",
+    "loadOne": "Failed to load the project",
+    "delete": "Failed to delete the project",
+    "loadMembers": "Failed to load the members",
+    "changeRefused": "The change was refused",
+    "moveRefused": "The move was refused",
+    "loadJobs": "Failed to load the jobs of the source project",
+    "refused": "The request was refused."
+  },
+  "form": {
+    "editTitle": "Edit {{name}}",
+    "create": "Create project",
+    "namePlaceholder": "e.g. Retail",
+    "slug": "Slug",
+    "slugHintNew": "Clients name the project with it, in the <code>{{header}}</code> header. It cannot change later.",
+    "slugHintEdit": "The slug never changes: clients and keys refer to it.",
+    "descriptionPlaceholder": "Who works here, and on what",
+    "color": "Color",
+    "previewName": "Project",
+    "nameRequired": "Name is required.",
+    "slugInvalid": "The slug must be 2 to 40 lowercase letters, digits and dashes, and start and end with a letter or digit."
+  },
+  "delete": {
+    "title": "Delete {{name}}",
+    "deleteProject": "Delete project",
+    "deleteWithData": "Delete project and its data",
+    "counting": "Counting what the project holds…",
+    "emptyText": "This project holds nothing. Deleting it removes it and its memberships.",
+    "danger": "Everything in this project is deleted with it. This cannot be undone. To keep jobs or workflows, move them to another project first.",
+    "usage": {
+      "jobs": "<b>{{value}}</b> jobs",
+      "workflows": "<b>{{value}}</b> workflows",
+      "executions": "<b>{{value}}</b> executions",
+      "workflowRuns": "<b>{{value}}</b> workflow runs",
+      "secrets": "<b>{{value}}</b> secrets",
+      "apiKeys": "<b>{{value}}</b> API keys",
+      "other": "<b>{{value}}</b> connections, calendars, budgets, reports and channels"
+    },
+    "archiveFirst": "Archive the project first. An archived project is read-only and its schedules are paused, so you can check nothing still depends on it before deleting.",
+    "typeToConfirm": "Type <code>{{slug}}</code> to confirm"
+  },
+  "members": {
+    "title": "Members of {{name}}",
+    "chooseAnother": "Choose another user",
+    "findPlaceholder": "Find a user by name or e-mail",
+    "findLabel": "Find a user",
+    "roleLabel": "Project role",
+    "noRoles": "There is no role with the Project scope yet. Create one in Roles, with Scope set to Project.",
+    "emptyDefault": "No members yet. Everyone with a role works in the Default project; a membership adds a project role on top.",
+    "emptyOther": "No members yet. Only super admins can work here until you add someone.",
+    "columns": {
+      "user": "User",
+      "role": "Role",
+      "source": "Source"
+    },
+    "roleOf": "Role of {{name}}",
+    "remove": "Remove {{name}}",
+    "local": "Local",
+    "addedHere": "Added here",
+    "fromSso": "From single sign-on; replaced at every sign-in"
+  },
+  "move": {
+    "title": "Move jobs and workflows",
+    "movedTitle": "Moved",
+    "done": "{{jobs}} job(s) and {{workflows}} workflow(s) are now in <b>{{target}}</b>, with {{executions}} execution(s) and {{runs}} run(s).",
+    "check": "Check",
+    "working": "Working…",
+    "move": "Move",
+    "from": "From",
+    "to": "To",
+    "filter": "Filter jobs and workflows",
+    "workflows": "Workflows",
+    "jobs": "Jobs",
+    "copyMissing": "Copy the secrets, AI connections, connector connections and calendars the target lacks. The source keeps its own.",
+    "ready": "Ready to move",
+    "notReady": "Cannot move yet",
+    "plan": "{{jobs}} job(s), {{workflows}} workflow(s), {{executions}} execution(s) and {{runs}} run(s) move to <b>{{target}}</b>.",
+    "alsoMoves": "<b>{{name}}</b> also moves: {{reason}}",
+    "dependency": "{{kind}} <code>{{name}}</code>: {{status}}",
+    "kinds": {
+      "job": "Job",
+      "workflow": "Workflow",
+      "secret": "Secret",
+      "aiConnection": "AI connection",
+      "connectorConnection": "Connector connection",
+      "connector": "Connector",
+      "calendar": "Calendar",
+      "notificationChannel": "Notification channel"
+    },
+    "statuses": {
+      "inTarget": "in the target",
+      "copied": "copied",
+      "missing": "missing",
+      "instanceWide": "instance-wide"
+    }
+  }
+}

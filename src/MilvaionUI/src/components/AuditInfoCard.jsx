@@ -1,15 +1,18 @@
 import { useState, useRef, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { formatDate } from '../utils/dateUtils'
 import Icon from './Icon'
 import './AuditInfoCard.css'
 
 function AuditInfoContent({ auditInfo }) {
+  const { t } = useTranslation('components')
+
   return (
     <>
       <div className="audit-info-row">
         <span className="audit-info-label">
           <Icon name="person_add" size={16} />
-          Created By
+          {t('audit.createdBy')}
         </span>
         <span className="audit-info-value">
           {auditInfo.creatorUserName || '-'}
@@ -18,7 +21,7 @@ function AuditInfoContent({ auditInfo }) {
       <div className="audit-info-row">
         <span className="audit-info-label">
           <Icon name="calendar_today" size={16} />
-          Created At
+          {t('audit.createdAt')}
         </span>
         <span className="audit-info-value">
           {formatDate(auditInfo.creationDate)}
@@ -27,7 +30,7 @@ function AuditInfoContent({ auditInfo }) {
       <div className="audit-info-row">
         <span className="audit-info-label">
           <Icon name="edit" size={16} />
-          Last Modified By
+          {t('audit.lastModifiedBy')}
         </span>
         <span className="audit-info-value">
           {auditInfo.lastModifierUserName || '-'}
@@ -36,7 +39,7 @@ function AuditInfoContent({ auditInfo }) {
       <div className="audit-info-row">
         <span className="audit-info-label">
           <Icon name="update" size={16} />
-          Last Modified At
+          {t('audit.lastModifiedAt')}
         </span>
         <span className="audit-info-value">
           {formatDate(auditInfo.lastModificationDate)}
@@ -47,6 +50,7 @@ function AuditInfoContent({ auditInfo }) {
 }
 
 function AuditInfoCard({ auditInfo, inline = false }) {
+  const { t } = useTranslation('components')
   const [isOpen, setIsOpen] = useState(false)
   const cardRef = useRef(null)
 
@@ -75,7 +79,7 @@ function AuditInfoCard({ auditInfo, inline = false }) {
       <div className="audit-info-inline">
         <div className="audit-info-header">
           <Icon name="info" size={18} />
-          <span>Audit Information</span>
+          <span>{t('audit.title')}</span>
         </div>
         <div className="audit-info-body">
           <AuditInfoContent auditInfo={auditInfo} />
@@ -89,7 +93,7 @@ function AuditInfoCard({ auditInfo, inline = false }) {
       <button
         className="audit-info-btn"
         onClick={() => setIsOpen(!isOpen)}
-        title="Audit Information"
+        title={t('audit.title')}
       >
         <Icon name="info" size={20} />
       </button>
@@ -98,7 +102,7 @@ function AuditInfoCard({ auditInfo, inline = false }) {
         <div className="audit-info-popover">
           <div className="audit-info-header">
             <Icon name="info" size={18} />
-            <span>Audit Information</span>
+            <span>{t('audit.title')}</span>
           </div>
           <div className="audit-info-body">
             <AuditInfoContent auditInfo={auditInfo} />

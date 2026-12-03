@@ -1,0 +1,71 @@
+{
+  "title": "Bildirim kanalları",
+  "add": "Kanal ekle",
+  "update": "Kanalı güncelle",
+  "noEncryptionKey": "Sunucuda şifreleme anahtarı yok",
+  "encryptionWarning": "Bu sunucuda kanallar kaydedilemez: şifreleme anahtarı yok. API'de <code>{{variable}}</code> değerini 32 rastgele baytın base64 karşılığına ayarlayın (örneğin <code>{{command}}</code>) ve API'yi yeniden başlatın.",
+  "banner": "Kanal bir hedeftir ve kendi başına hiçbir şey göndermez: hangi uyarının hangi kanala gideceğini, bunlar ve yapılandırma dosyasındakiler arasından <navlink>Uyarı kuralları</navlink> seçer. Pano bildirimleri her zaman açıktır.",
+  "types": {
+    "email": "E-posta (SMTP)",
+    "notifike": "Notifike (e-posta)"
+  },
+  "columns": {
+    "channel": "Kanal"
+  },
+  "empty": "Henüz bildirim kanalı yok.",
+  "settingsUnreadable": "Ayarlar okunamıyor",
+  "sendTest": "Test mesajı gönder",
+  "noun": "kanal",
+  "projectFallback": "Proje {{id}}",
+  "form": {
+    "editTitle": "Kanalı düzenle",
+    "namePlaceholder": "örn. Operasyon ekibi",
+    "nameHint": "Uyarı kuralları kanala adıyla başvurur, bu yüzden adını değiştirmek onları etkiler.",
+    "project": "Proje",
+    "allProjects": "Tüm projeler",
+    "projectHint": "Tek bir projenin kanalı o projenin tüm etkin uyarılarını alır, başka hiçbir şeyi almaz. Uyarı kuralları onu seçemez. Oluşturulduktan sonra değiştirilemez.",
+    "keepCurrent": "Mevcut değeri korumak için boş bırakın",
+    "secretHint": "Şifrelenmiş olarak saklanır. Kaydettikten sonra görüntülenemez.",
+    "smtpHost": "SMTP sunucusu",
+    "port": "Port",
+    "user": "Kullanıcı",
+    "userHint": "Boş bırakılırsa gönderen adresi kullanılır.",
+    "passwordHint": "Şifrelenmiş olarak saklanır. Sunucu, port veya SSL ayarı değiştiğinde yeniden girin.",
+    "from": "Gönderen adresi",
+    "displayName": "Gönderen adı",
+    "useSsl": "SSL/TLS kullan",
+    "recipients": "Alıcılar",
+    "recipientsHint": "Virgülle ayrılmış.",
+    "botToken": "Bot token",
+    "chatId": "Sohbet ID",
+    "chatIdPlaceholder": "-1001234567890 veya @kanal",
+    "chatIdHint": "Önce botu sohbete ekleyin.",
+    "address": "Adres",
+    "apiKey": "API anahtarı",
+    "apiKeyHint": "Şifrelenmiş olarak saklanır. Adres değiştiğinde yeniden girin.",
+    "signingSecret": "İmzalama sırrı",
+    "signingSecretHint": "İsteğe bağlı. İstekler bu durumda HMAC-SHA256 imzası taşır.",
+    "webhookAddress": "Webhook adresi",
+    "webhookHint": "Anahtarı içerdiği için şifrelenmiş olarak saklanır ve kaydettikten sonra görüntülenemez."
+  },
+  "test": {
+    "title": "Test mesajı gönder",
+    "message": "\"{{name}}\" kanalına bir test mesajı gönderilecek.",
+    "send": "Gönder"
+  },
+  "delete": {
+    "title": "Kanalı sil",
+    "message": "\"{{name}}\" kalıcı olarak silinecek. Onu kullanan uyarı kuralları bu kanalı atlar."
+  },
+  "toast": {
+    "created": "Kanal oluşturuldu",
+    "updated": "Kanal güncellendi",
+    "deleted": "Kanal silindi"
+  },
+  "errors": {
+    "load": "Bildirim kanalları yüklenemedi",
+    "test": "Test başarısız oldu.",
+    "delete": "Kanal silinemedi.",
+    "save": "Kanal kaydedilemedi."
+  }
+}

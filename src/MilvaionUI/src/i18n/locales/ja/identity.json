@@ -1,0 +1,103 @@
+{
+  "title": "シングルサインオン",
+  "add": "プロバイダーを追加",
+  "loadFailed": "ID プロバイダーを読み込めませんでした",
+  "noEncryptionKey": "サーバーに暗号化キーがありません",
+  "encryptionBanner": "このサーバーではプロバイダーを保存できません。暗号化キーがありません。API で <code>{{setting}}</code> に 32 バイトのランダム値の base64（例: <code>{{command}}</code>）を設定し、再起動してください。",
+  "infoBanner": "プロバイダーは誰がログインできるかを決めるため、変更できるのはスーパー管理者だけです。変更は再起動なしで即座に適用されます。root ユーザーを含むローカルユーザーのパスワードログインは常に利用できます。",
+  "empty": "ID プロバイダーはありません。ユーザーはパスワードでログインします。",
+  "noun_other": "件のプロバイダー",
+  "columns": {
+    "provider": "プロバイダー"
+  },
+  "types": {
+    "ldap": "LDAP / AD"
+  },
+  "badges": {
+    "configFile": "構成ファイル",
+    "replaced": "置き換え済み",
+    "unreadable": "設定を読み取れません"
+  },
+  "test": {
+    "failed": "テストに失敗しました。"
+  },
+  "delete": {
+    "title": "プロバイダーを削除",
+    "confirm": "「{{name}}」を完全に削除します。ユーザーは残りますが、このプロバイダーではログインできなくなります。",
+    "success": "プロバイダーを削除しました",
+    "failed": "プロバイダーを削除できませんでした。"
+  },
+  "form": {
+    "viewTitle": "プロバイダー",
+    "editTitle": "プロバイダーを編集",
+    "update": "プロバイダーを更新",
+    "created": "プロバイダーを作成しました",
+    "updated": "プロバイダーを更新しました",
+    "saveFailed": "プロバイダーを保存できませんでした。",
+    "readOnlyNotice": "このプロバイダーは構成ファイルから読み込まれています。ここで変更するには、<code>{{name}}</code> という名前のプロバイダーを追加してください。追加したものがこのプロバイダーを置き換えます。",
+    "providerType": "プロバイダーの種類",
+    "nameHint": "ログインページに表示されます。",
+    "namePlaceholderOidc": "例: Keycloak",
+    "namePlaceholderLdap": "例: Active Directory",
+    "enableHint": "無効のまま保存してテストを実行し、その後に有効にしてください。",
+    "keepValue": "現在の値を維持する場合は空欄のまま",
+    "oidc": {
+      "authority": "Authority",
+      "authorityHint": "プロバイダーが報告するとおりの issuer アドレスです。",
+      "clientId": "クライアント ID",
+      "audience": "Audience",
+      "audienceHint": "通常はクライアント ID です。他のアプリケーションに発行されたトークンは拒否されます。",
+      "audienceMissing": "Audience がないと、他のアプリケーションに発行されたトークンも受け入れられます。",
+      "clientSecret": "クライアントシークレット",
+      "clientSecretPlaceholder": "パブリッククライアントでは不要",
+      "clientSecretHint": "暗号化して保存されます。保存後は表示できません。",
+      "metadataAddress": "メタデータアドレス",
+      "metadataAddressHint": "サーバーがブラウザーとは別のアドレスでプロバイダーにアクセスする場合に指定します。",
+      "validIssuers": "有効な issuer",
+      "validIssuersHint": "追加の issuer 値（カンマ区切り）。",
+      "nameClaim": "名前クレーム",
+      "subjectClaim": "サブジェクトクレーム",
+      "rolesClaim": "ロールクレーム",
+      "rolePrefix": "ロールプレフィックス",
+      "rolePrefixHint": "これで始まるロールだけが使われます。",
+      "requireHttps": "HTTPS を必須にする",
+      "endProviderSession": "プロバイダーからもログアウト",
+      "endProviderSessionOn": "Milvaion からログアウトするとプロバイダーのセッションも終了し、その後ログインページに戻ります。",
+      "endProviderSessionOff": "ユーザーはプロバイダーにログインしたままになるため、次回のログインではパスワードを求められません。",
+      "redirectUri": "リダイレクト URI:",
+      "postLogoutRedirectUri": "ログアウト後のリダイレクト URI:"
+    },
+    "ldap": {
+      "host": "ホスト",
+      "port": "ポート",
+      "useSsl": "SSL を使用 (LDAPS)",
+      "noSslWarning": "SSL がないと、パスワードは暗号化されずにネットワークを流れます。",
+      "baseDn": "検索ベース",
+      "userDnFormat": "ユーザー DN 形式",
+      "userDnFormatHint": "{0} はユーザー名です。",
+      "bindDn": "サービスアカウント",
+      "bindPassword": "サービスアカウントのパスワード",
+      "bindPasswordHint": "暗号化して保存されます。ホスト、ポート、SSL 設定を変更したときは再入力してください。",
+      "userSearchFilter": "ユーザー検索フィルター",
+      "groupMemberAttribute": "グループ属性",
+      "groupPrefix": "グループプレフィックス",
+      "groupPrefixHint": "これで始まるグループだけが使われます。"
+    }
+  },
+  "mappings": {
+    "title": "ロールマッピング",
+    "hint": "プロバイダーのロールまたはグループの保持者に、ローカルロール、またはプロジェクトロール付きのプロジェクトメンバーシップを付与します。マッピングのないロールは、権限を割り当てるまで権限なしで「ロール」ページに表示されます。マッピングによるメンバーシップはログインのたびに置き換えられます。",
+    "providerRole": "プロバイダーのロール",
+    "addLocalRole": "ローカルロールを追加…",
+    "project": "プロジェクト",
+    "projectPlaceholder": "プロジェクト…",
+    "everyProject": "すべてのプロジェクト (*)",
+    "projectRole": "プロジェクトロール",
+    "projectRolePlaceholder": "プロジェクトロール…",
+    "addMembership": "メンバーシップを追加",
+    "removeMembership": "{{project}} のメンバーシップを削除",
+    "removeRole": "{{role}} を削除",
+    "remove": "マッピングを削除",
+    "add": "マッピングを追加"
+  }
+}

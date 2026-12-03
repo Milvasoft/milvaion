@@ -1,0 +1,547 @@
+{
+  "listSeparator": "、",
+  "runStatus": {
+    "pending": "保留中",
+    "running": "実行中",
+    "completed": "完了",
+    "failed": "失敗",
+    "cancelled": "キャンセル済み",
+    "partial": "一部完了",
+    "unknown": "不明"
+  },
+  "stepStatus": {
+    "pending": "保留中",
+    "running": "実行中",
+    "completed": "完了",
+    "failed": "失敗",
+    "skipped": "スキップ",
+    "cancelled": "キャンセル済み",
+    "delayed": "遅延",
+    "awaitingApproval": "承認待ち",
+    "waiting": "待機中",
+    "awaitingDecision": "判断待ち"
+  },
+  "runCounts": {
+    "pending_other": "保留中 {{count}} 件",
+    "running_other": "実行中 {{count}} 件",
+    "completed_other": "完了 {{count}} 件",
+    "failed_other": "失敗 {{count}} 件",
+    "cancelled_other": "キャンセル済み {{count}} 件",
+    "partial_other": "一部完了 {{count}} 件",
+    "unknown_other": "不明 {{count}} 件"
+  },
+  "failureStrategy": {
+    "stopOnFirstFailure": "最初の失敗で停止",
+    "continueOnFailure": "失敗しても続行",
+    "retryThenStop": "再試行後に停止",
+    "retryThenContinue": "再試行後に続行"
+  },
+  "nextRun": {
+    "manual": "手動",
+    "paused": "一時停止中",
+    "invalidSchedule": "無効なスケジュール",
+    "notWithin_other": "{{count}} 日以内になし",
+    "dueNow": "まもなく"
+  },
+  "list": {
+    "title": "ワークフロー",
+    "titleWithCount": "ワークフロー（{{total}}）",
+    "viewCards": "カード",
+    "viewTable": "テーブル",
+    "create": "ワークフローを作成",
+    "loadFailed": "ワークフローを読み込めませんでした",
+    "emptyTitle": "ワークフローはまだありません",
+    "emptyText": "最初のワークフローを作成して、ジョブをつなげましょう。",
+    "noDescription": "説明なし",
+    "steps_other": "{{count}} ステップ",
+    "average": "平均",
+    "nextRun": "次回の実行",
+    "columns": {
+      "workflow": "ワークフロー",
+      "steps": "ステップ",
+      "schedule": "スケジュール",
+      "lastRuns": "直近の実行",
+      "onFailure": "失敗時"
+    },
+    "manual": "手動",
+    "empty": "ワークフローが見つかりません。",
+    "runWorkflow": "ワークフローを実行",
+    "viewWorkflow": "ワークフローを表示",
+    "deleteWorkflow": "ワークフローを削除",
+    "footerNoun": "件のワークフロー",
+    "loadingMore": "さらに読み込み中…",
+    "allLoaded": "全 {{total}} 件のワークフローを読み込みました。"
+  },
+  "delete": {
+    "confirm": "ワークフロー「{{name}}」を削除しますか？この操作は元に戻せません。",
+    "title": "ワークフローを削除",
+    "failed": "ワークフローを削除できませんでした。",
+    "failedRetry": "ワークフローを削除できませんでした。もう一度お試しください。",
+    "done": "ワークフローを削除しました"
+  },
+  "triggerResult": {
+    "scheduled": "ワークフローを {{date}} にスケジュールしました",
+    "triggered": "ワークフローをトリガーしました",
+    "runId": "実行 ID",
+    "goToRun": "実行へ移動"
+  },
+  "detail": {
+    "notFound": "ワークフローが見つかりません",
+    "back": "ワークフロー一覧に戻る",
+    "versionHistoryTitle": "バージョン履歴を表示",
+    "draft": "下書き",
+    "draftTitle": "未公開の下書きがあります。新しい実行には公開済みのバージョンが使われます。",
+    "runWorkflow": "ワークフローを実行",
+    "sections": {
+      "configuration": "構成",
+      "dag": "ワークフロー DAG",
+      "webhooks": "Webhook トリガー",
+      "steps": "ステップ（{{total}}）",
+      "recentRuns": "最近の実行"
+    },
+    "config": {
+      "description": "説明",
+      "failureStrategy": "失敗時の方針",
+      "maxStepRetries": "ステップの最大再試行回数",
+      "maxRetryAfter": "最大 Retry-After",
+      "timeout": "タイムアウト",
+      "noTimeout": "タイムアウトなし",
+      "steps": "ステップ",
+      "timeZone": "タイムゾーン",
+      "overlap": "重複",
+      "overlapTitle": "許可された数の実行がアクティブなときに、開始時刻を迎えた実行をどう扱うか",
+      "overlapAllow": "許可",
+      "overlapSkip": "アクティブ {{max}} 件超でスキップ",
+      "overlapQueue": "アクティブ {{max}} 件超でキューに入れる",
+      "deadline": "期限",
+      "scheduleInput": "スケジュール入力",
+      "schedule": "スケジュール",
+      "manualOnly": "手動トリガーのみ"
+    },
+    "stepsTable": {
+      "step": "ステップ",
+      "job": "ジョブ",
+      "runsAfter": "前のステップ",
+      "delay": "遅延",
+      "virtualNode": "仮想ノード",
+      "root": "ルート"
+    },
+    "runs": {
+      "loading": "実行を読み込み中...",
+      "empty": "まだ実行はありません。「ワークフローを実行」をクリックして最初の実行を開始してください。",
+      "run": "実行",
+      "openRun": "実行 {{id}} を開く",
+      "subRunTitle": "この実行は、別の実行のサブワークフローステップによって開始されました。その実行を開きます。",
+      "subRunOf": "{{id}}… のサブ実行",
+      "noReason": "理由の記録なし",
+      "scheduledTitle": "スケジュール済みの実行（未開始）",
+      "reschedule": "実行を再スケジュール",
+      "view": "実行を表示",
+      "pageInfo": "{{page}} / {{pages}} ページ（全 {{total}} 件の実行）"
+    },
+    "compare": {
+      "title": "バージョン {{from}} → バージョン {{to}}",
+      "failed": "バージョンを比較できませんでした。"
+    },
+    "restore": {
+      "confirm": "バージョン {{version}} のステップ、接続、入力スキーマ、メモが下書きにコピーされます。下書きが公開されるまで、新しい実行はバージョン {{current}} を使います。",
+      "confirmReplace": "バージョン {{version}} のステップ、接続、入力スキーマ、メモが下書きにコピーされ、現在の下書きは置き換えられます。下書きが公開されるまで、新しい実行はバージョン {{current}} を使います。",
+      "title": "下書きに復元",
+      "action": "復元",
+      "failed": "バージョンを復元できませんでした。"
+    },
+    "versions": {
+      "title": "バージョン履歴",
+      "empty": "以前のバージョンはありません。バージョン履歴は最初の更新後に記録されます。",
+      "compare": "比較",
+      "compareTitle": "公開済みバージョンとの違い",
+      "restoreTitle": "このバージョンを下書きにコピー",
+      "basicInfo": "基本情報",
+      "name": "名前：",
+      "description": "説明：",
+      "tags": "タグ：",
+      "failureStrategy": "失敗時の方針：",
+      "maxStepRetries": "ステップの最大再試行回数：",
+      "timeout": "タイムアウト：",
+      "schedule": "スケジュール：",
+      "lastScheduled": "最終スケジュール：",
+      "key": "キー：",
+      "delay": "遅延：{{value}} 秒",
+      "dataConfiguration": "構成",
+      "dataInput": "入力",
+      "dataPolicy": "ポリシー",
+      "dataLabel": "{{label}}：",
+      "noSteps": "ステップなし",
+      "metadata": "メタデータ",
+      "createdBy": "作成者：",
+      "lastModifiedBy": "最終更新者：",
+      "modifiedAt": "更新日時：",
+      "parseFailed": "バージョン {{number}} を解析できませんでした"
+    }
+  },
+  "run": {
+    "notFound": "ワークフローの実行が見つかりません",
+    "back": "ワークフローに戻る",
+    "defaultTitle": "ワークフローの実行",
+    "live": "ライブ",
+    "liveTitle": "ライブ更新を受信中",
+    "cancelRun": "実行をキャンセル",
+    "runAgain": "再実行",
+    "realtime": "リアルタイム更新が有効",
+    "unnamedStep": "名前のないステップ",
+    "cancel": {
+      "confirm": "このワークフローの実行をキャンセルしますか？実行中のステップはキャンセルされ、保留中のステップはスキップされます。",
+      "title": "ワークフローの実行をキャンセル",
+      "keepRunning": "実行を続ける",
+      "done": "ワークフローの実行をキャンセルしました",
+      "failed": "ワークフローの実行をキャンセルできませんでした",
+      "failedRetry": "ワークフローの実行をキャンセルできませんでした。もう一度お試しください。"
+    },
+    "info": {
+      "runId": "実行 ID",
+      "copyTitle": "{{id}}（クリックしてコピー）",
+      "triggeredBy": "トリガー元",
+      "notRecorded": "記録なし",
+      "scheduledFor": "予定日時",
+      "started": "開始",
+      "ended": "終了",
+      "version": "バージョン",
+      "rerunOf": "再実行元",
+      "input": "入力"
+    },
+    "tabs": {
+      "timeline": "タイムライン",
+      "logs": "ログ"
+    },
+    "inspector": {
+      "openChildRun": "その実行を開く",
+      "openChildRunTitle": "このステップが開始した実行",
+      "sendEventTitle": "このステップが待っているイベントを送信",
+      "runAgainFromHere": "ここから再実行",
+      "runAgainFromHereTitle": "このステップから再実行",
+      "keptResult": "保持された結果",
+      "keptResultTitle": "このステップは再実行されていません。結果は以前の実行のものです",
+      "occurrence": "実行",
+      "clearSelection": "選択を解除"
+    },
+    "toast": {
+      "agentApproved": "承認しました。呼び出しが実行されます。",
+      "agentRefused": "拒否しました。エージェントに通知され、この呼び出しなしで続行します。",
+      "approved": "承認しました。実行は approved ポートから続行します。",
+      "rejected": "却下しました。実行は rejected ポートから続行します。",
+      "eventReceived_other": "待機中の {{count}} 個のステップがイベントを受信しました。"
+    },
+    "logs": {
+      "selectStep": "ログを表示するステップを選択してください。",
+      "didNotRun": "このステップは実行されませんでした。",
+      "noJob": "このステップはジョブを実行しないため、ログはありません。",
+      "loading": "ログを読み込み中…",
+      "loadFailed": "ログを読み込めませんでした",
+      "empty": "このステップのログは記録されていません。"
+    },
+    "stepRuns": {
+      "title": "ステップの実行（{{total}}）",
+      "retries": "再試行",
+      "openExecutionFor": "{{name}} の実行を開く",
+      "event": "イベント {{name}}",
+      "itemsEnded": "{{total}} 件中 {{done}} 件が終了",
+      "itemsEndedFailed": "{{total}} 件中 {{done}} 件が終了、{{failed}} 件が失敗",
+      "startedRun": "開始した実行 {{id}}…",
+      "approval": "承認",
+      "openExecution": "実行を開く"
+    },
+    "wait": {
+      "event": "イベント",
+      "correlation": "相関キー",
+      "any": "任意",
+      "waitingSince": "待機開始",
+      "waitedFrom": "待機開始",
+      "timesOut": "タイムアウト",
+      "outcome": "結果",
+      "outcomeAt": "{{outcome}}、{{date}}",
+      "noPayload": "イベントにペイロードはありませんでした。"
+    }
+  },
+  "events": {
+    "span": {
+      "s": "{{s}} 秒",
+      "min": "{{min}} 分",
+      "h": "{{h}} 時間",
+      "hMin": "{{h}} 時間 {{min}} 分",
+      "d": "{{d}} 日",
+      "dH": "{{d}} 日 {{h}} 時間"
+    },
+    "noTimeoutEvent": "タイムアウトなし：実行が終わるまでイベントを待ちます。",
+    "noTimeoutAnswer": "タイムアウトなし：実行が終わるまで回答を待ちます。",
+    "takesTimeoutEvent": "イベントが届かなければ、{{span}}後にタイムアウトポートから進みます。",
+    "takesTimeoutAnswer": "回答がなければ、{{span}}後にタイムアウトポートから進みます。",
+    "timeoutPassed": "タイムアウトを過ぎました。次のチェックでタイムアウトポートから進みます。",
+    "received": "イベントを受信",
+    "timedOut": "タイムアウト",
+    "errors": {
+      "nameRequired": "イベント名を入力してください。",
+      "nameTooLong": "イベント名は 100 文字以内です。",
+      "correlationTooLong": "相関キーは 200 文字以内です。",
+      "payloadNotJson": "ペイロードが JSON ではありません：{{error}}"
+    }
+  },
+  "approvals": {
+    "formNotObject": "JSON オブジェクトである必要があります。",
+    "commentTooLong": "コメントは 2000 文字以内です。",
+    "fillForm": "承認するにはフォームに入力してください。",
+    "byLink": "リンク",
+    "byLinkFrom": "{{channel}} からのリンク",
+    "byLinkFromAddress": "{{channel}} からのリンク（{{address}}）",
+    "byLinkAddress": "リンク（{{address}}）",
+    "byUser": "ユーザー",
+    "panel": {
+      "asks": "依頼内容",
+      "asWritten": "（ワークフローに記述されたとおり）",
+      "approvers": "承認者",
+      "noRole": "ロールなし",
+      "rolesAndLink": "{{roles}}、およびリンクを持つすべての人（サインイン不要）",
+      "noRoleAndLink": "ロールなし。リンクを持つすべての人（サインイン不要）",
+      "channels": "チャネル",
+      "sentTo": "送信先",
+      "notSent": "まだどのチャネルにも届いていません。Milvaion で回答できます。",
+      "askedAt": "依頼日時",
+      "answer": "回答",
+      "approved": "<b>承認</b>",
+      "approvedBy": "<b>承認</b>（{{by}}）",
+      "approvedByAt": "<b>承認</b>（{{by}}、{{date}}）",
+      "approvedAt": "<b>承認</b>（{{date}}）",
+      "rejected": "<b>却下</b>",
+      "rejectedBy": "<b>却下</b>（{{by}}）",
+      "rejectedByAt": "<b>却下</b>（{{by}}、{{date}}）",
+      "rejectedAt": "<b>却下</b>（{{date}}）",
+      "comment": "コメント",
+      "timedOut": "なし：タイムアウトしました",
+      "timedOutAt": "なし：タイムアウトしました（{{date}}）",
+      "onlyRoles": "承認者ロール（{{roles}}）を持つユーザーのみが回答できます。このプロジェクトであなたはそのロールを持っていません。",
+      "throughLinks": "チャネルに送られたリンクから回答されます。"
+    }
+  },
+  "agents": {
+    "problems": {
+      "noConnection": "AI 接続が必要です。",
+      "noInstructions": "指示が必要です。",
+      "instructionsTooLong": "指示は {{max}} 文字以内にしてください。",
+      "instructionsExpressions": "指示に式は使えません。データは入力に入れてください。",
+      "limit": "{{field}} は {{min}}〜{{max}} にしてください。",
+      "toolName": "ツール {{number}} には、1〜64 文字の英数字、'_'、'-' からなる名前が必要です。",
+      "toolJob": "ツール「{{name}}」のジョブが必要です。",
+      "toolWorkflow": "ツール「{{name}}」のワークフローが必要です。",
+      "mcpUrl": "MCP サーバー「{{name}}」には、ユーザー名や式を含まない Web アドレスが必要です。",
+      "mcpTools": "MCP サーバー「{{name}}」で、エージェントが使えるツールを選んでください。",
+      "mcpToolName": "「{{name}}」は使えません。サーバー名と合わせて 64 文字以内の英数字、'_'、'-' にしてください。",
+      "unknownKind": "種類が不明なツールがあります（ツール {{number}}）。",
+      "tooManyTools": "ツールは最大 {{max}} 個までです。",
+      "duplicateName": "ツール名「{{name}}」が複数回使われています。",
+      "unknownDecision": "「{{name}}」の判断を求めていますが、そのツールはありません。"
+    },
+    "status": {
+      "AwaitingApproval": "判断待ち",
+      "Running": "実行中",
+      "Waiting": "ジョブまたは実行を待機中",
+      "Done": "完了",
+      "Failed": "失敗",
+      "Refused": "拒否"
+    },
+    "panel": {
+      "notStarted": "エージェントはまだ開始していません。",
+      "nothingYet": "まだ記録はありません。",
+      "tokens": "{{tokens}} トークン",
+      "modelTurns_other": "モデルのターン {{count}} 回",
+      "toolCalls_other": "ツール呼び出し {{count}} 回",
+      "waitingDecision_other": "{{count}} 件が判断待ち",
+      "started": "開始",
+      "startedWithTools_other": "{{count}} 個のツールで開始：{{tools}}",
+      "model": "モデル",
+      "tokensInOut": "入力 {{input}} · 出力 {{output}}",
+      "calls": "呼び出し",
+      "turnFailed": "このターンは失敗しました。",
+      "refusedBy": "{{name}} が拒否",
+      "approvedBy": "{{name}} が承認",
+      "arguments": "引数",
+      "result": "結果",
+      "approving": "承認中…",
+      "approveCall": "呼び出しを承認",
+      "refusing": "拒否中…",
+      "refuse": "拒否",
+      "refusedNote": "拒否した呼び出しはモデルに伝えられ、モデルはそれなしで続行します。",
+      "waitsForSomeone": "ワークフローをトリガーできるユーザーによる承認または拒否を待っています。",
+      "decisionFailed": "判断を記録できませんでした。"
+    }
+  },
+  "subWorkflows": {
+    "aWorkflow": "ワークフロー",
+    "labelVersion": "{{name}} · v{{version}}",
+    "labelPublished": "{{name}} · 公開版",
+    "items": {
+      "hint": "リストを返す 1 つの式（最大 1000 件）。",
+      "notList": "前回の実行では、これはリストではなく {{type}} を返します。ステップは失敗します。",
+      "empty": "前回の実行では、これは空のリストを返します。ステップはすぐに done から進みます。",
+      "gives_other": "前回の実行では、これは {{count}} 件を返します。最初の項目：{{first}}",
+      "givesTooMany": "前回の実行では、これは {{total}} 件を返し、ForEach が受け付ける 1000 件を超えています。最初の項目：{{first}}",
+      "cannotEvaluate": "式を評価できません。",
+      "evaluating": "前回の実行に対して評価中…",
+      "default": "ステップの開始時に評価されます。最大 1000 件のリストです。"
+    }
+  },
+  "subRun": {
+    "parent": {
+      "byStep": "<navlink>{{run}}</navlink> のステップ <b>{{step}}</b> によって開始されました",
+      "byAStep": "<navlink>{{run}}</navlink> のステップによって開始されました",
+      "runOf": "{{workflow}} の実行",
+      "runId": "実行 {{id}}…",
+      "depth": "{{depth}} 階層",
+      "cancelNote": "。その実行をキャンセルすると、この実行もキャンセルされます。"
+    },
+    "runs": "実行対象",
+    "theWorkflow": "ワークフロー",
+    "versionN": "バージョン {{version}}",
+    "versionPublished": "ステップ開始時に公開されていたバージョン",
+    "atATime": "同時に {{concurrency}} 件",
+    "run": "実行",
+    "notStarted": "未開始",
+    "noneStarted": "開始された実行はありません",
+    "outcomeError": "実行は成功しませんでした。ステップは error から進みました",
+    "outcomeSuccess": "実行は完了しました。ステップは success から進みました",
+    "items": "項目",
+    "listEmpty": "リストは空でした",
+    "progress": "{{total}} 件中 {{done}} 件が終了：完了 {{succeeded}} 件、失敗 {{failed}} 件",
+    "progressRunning": "実行中 {{running}} 件",
+    "progressPending": "待機中 {{pending}} 件",
+    "itemsEnded": "終了した項目",
+    "item": "項目",
+    "indexTitle": "式でのインデックス {{index}}",
+    "running": "実行中"
+  },
+  "timeline": {
+    "noneStarted": "まだ開始したステップはありません。",
+    "startedAt": "開始 {{date}}",
+    "retries_other": "{{count}} 回再試行。バーは最後の試行です"
+  },
+  "rerun": {
+    "title": "再実行",
+    "titleFrom": "{{step}} から再実行",
+    "textFrom": "新しい実行は {{step}} から始まります。完了またはスキップされたステップは、このステップや未完了のステップに依存していなければ結果を保持します。",
+    "text": "新しい実行は同じ入力とステップデータで始まります。",
+    "version": "バージョン",
+    "originalVersion": "バージョン {{version}}（この実行で使用）",
+    "publishedVersion": "公開済みバージョン",
+    "reason": "理由",
+    "reasonDefault": "再実行",
+    "reasonFrom": "{{step}} から再実行",
+    "failed": "実行を再開始できませんでした。",
+    "starting": "開始中…"
+  },
+  "reschedule": {
+    "title": "実行を再スケジュール",
+    "runAt": "実行日時",
+    "localTime": "ローカル時刻（{{zone}}）。",
+    "pastTime": "未来の日時を選択してください。",
+    "failed": "実行を再スケジュールできませんでした。",
+    "saving": "再スケジュール中…",
+    "action": "再スケジュール"
+  },
+  "sendEvent": {
+    "title": "イベントを送信",
+    "intro": "このプロジェクトでこのイベントと相関キーを待っているすべてのステップが、この実行に限らずどの実行でもイベントを受け取ります。誰も待っていないイベントは破棄されます。",
+    "eventName": "イベント名",
+    "anyCorrelation": "このステップは任意の相関キーを待っています",
+    "payload": "ペイロード（JSON）",
+    "payloadHint": "ステップの結果となり、後続のステップで読み取れます。空の場合は送信されません。",
+    "failed": "イベントを送信できませんでした。",
+    "sending": "送信中…",
+    "send": "送信"
+  },
+  "strip": {
+    "loading": "直近の実行を読み込み中",
+    "loadFailed": "実行を読み込めませんでした",
+    "none": "まだ実行はありません",
+    "label": "直近 {{total}} 件の実行：{{summary}}",
+    "runLabel": "実行：{{status}}",
+    "noAverage": "直近の実行に完了したものはありません",
+    "averageTitle": "直近 {{total}} 件の実行のうち完了した {{completed}} 件の平均"
+  },
+  "diff": {
+    "none": "なし",
+    "empty": "違いはありません。",
+    "settings": "設定",
+    "steps": "ステップ",
+    "connections": "接続",
+    "becomes": "変更後",
+    "change": {
+      "added": "追加",
+      "removed": "削除",
+      "changed": "変更"
+    },
+    "summary": {
+      "none": "違いなし",
+      "settingsChanged_other": "設定 {{count}} 件を変更",
+      "steps": {
+        "added_other": "ステップ {{count}} 件を追加",
+        "removed_other": "ステップ {{count}} 件を削除",
+        "changed_other": "ステップ {{count}} 件を変更",
+        "other_other": "ステップ {{count}} 件：{{change}}"
+      },
+      "connections": {
+        "added_other": "接続 {{count}} 件を追加",
+        "removed_other": "接続 {{count}} 件を削除",
+        "changed_other": "接続 {{count}} 件を変更",
+        "other_other": "接続 {{count}} 件：{{change}}"
+      }
+    }
+  },
+  "triggers": {
+    "addressTitle": "Webhook アドレス",
+    "warning": "今すぐコピーしてください。表示されるのはこの 1 回だけです。アドレス自体が認証情報であり、知っている人は誰でもワークフローを開始できます。",
+    "signedHint": "リクエストはトリガーのシークレットで署名する必要があります：",
+    "callHint": "次のように呼び出します：",
+    "loadFailed": "トリガーを読み込めませんでした。",
+    "saveFailed": "トリガーを保存できませんでした。",
+    "changeFailed": "トリガーを変更できませんでした。",
+    "rotateConfirm": "「{{name}}」に新しいアドレスが発行されます。古いアドレスはすぐに使えなくなります。",
+    "rotateTitle": "新しい Webhook アドレス",
+    "rotateAction": "新しいアドレスを発行",
+    "rotateFailed": "アドレスを更新できませんでした。",
+    "deleteConfirm": "「{{name}}」を削除すると、そのアドレスは使えなくなります。",
+    "deleteTitle": "トリガーを削除",
+    "deleteFailed": "トリガーを削除できませんでした。",
+    "intro": "トリガーのアドレスに JSON 本文付きの POST を送ると実行が開始され、本文が実行の入力になります。",
+    "add": "Webhook を追加",
+    "columns": {
+      "trigger": "トリガー",
+      "signed": "署名",
+      "waits": "待機",
+      "limit": "上限",
+      "lastCall": "最終呼び出し"
+    },
+    "secretTitle": "シークレット {{name}}",
+    "perMinute": "{{rate}}/分",
+    "newAddress": "新しいアドレス",
+    "empty": "Webhook トリガーはありません。",
+    "editTitle": "Webhook トリガーを編集",
+    "addTitle": "Webhook トリガーを追加",
+    "name": "名前 *",
+    "secret": "署名用シークレット",
+    "secretNone": "なし：アドレスを知っている人は誰でも呼び出せます",
+    "secretPlaceholder": "このプロジェクトのシークレット名",
+    "secretHint": "シークレットを使うと、各リクエストにタイムスタンプと本文の HMAC-SHA256 署名が付きます。",
+    "wait": "実行を待つ（秒）",
+    "waitPlaceholder": "すぐに応答",
+    "rate": "1 分あたりのリクエスト数",
+    "addressOnce": "アドレスは保存後に 1 回だけ表示されます。",
+    "errors": {
+      "nameRequired": "名前が必要です。",
+      "nameTooLong": "名前は 100 文字以内です。",
+      "wait": "応答の待機時間は 1〜60 秒、または待機なしにしてください。",
+      "rate": "レート制限は 1 分あたり 1〜10000 リクエストにしてください。"
+    }
+  },
+  "canvas": {
+    "items_other": "{{count}} 件",
+    "noSteps": "このワークフローにはまだステップがありません"
+  }
+}

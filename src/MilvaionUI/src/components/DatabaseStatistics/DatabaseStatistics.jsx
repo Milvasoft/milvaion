@@ -1,14 +1,33 @@
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import api from '../../services/api'
 import Icon from '../../components/Icon'
+import { formatDateTimeIntl, formatNumber } from '../../i18n/format'
 import './DatabaseStatistics.css'
 
+/* Health labels the API sends, lower-cased, to their key under monitoring:database.status. */
+const STATUS_KEYS = {
+  excellent: 'excellent',
+  good: 'good',
+  normal: 'normal',
+  warning: 'warning',
+  poor: 'poor',
+  critical: 'critical',
+  unused: 'unused',
+  'rarely used': 'rarelyUsed',
+}
+
+/** A value given in percent (12.5 = 12.5%), with exactly the given fraction digits. */
+const percent = (value, digits) =>
+  formatNumber(Number(value) / 100, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits })
+
 function DatabaseStatistics() {
+const { t } = useTranslation('monitoring')
 const [tableSizes, setTableSizes] = useState(null)
 const [indexEfficiency, setIndexEfficiency] = useState(null)
 const [cacheHitRatio, setCacheHitRatio] = useState(null)
 const [tableBloat, setTableBloat] = useState(null)
-const [totalDbSize, setTotalDbSize] = useState({ bytes: 0, formatted: 'N/A' })
+const [totalDbSize, setTotalDbSize] = useState({ bytes: 0, formatted: null })
 
 const [loading, setLoading] = useState({
   tables: true,
@@ -50,7 +69,7 @@ const loadTableSizes = async () => {
     }
   } catch (err) {
     console.error('Failed to load table sizes:', err)
-    setErrors(prev => ({ ...prev, tables: 'Failed to load table sizes' }))
+    setErrors(prev => ({ ...prev, tables: 'database.errors.tables' }))
   } finally {
     setLoading(prev => ({ ...prev, tables: false }))
   }
@@ -65,7 +84,7 @@ const loadIndexEfficiency = async () => {
     setIndexEfficiency(data)
   } catch (err) {
     console.error('Failed to load index efficiency:', err)
-    setErrors(prev => ({ ...prev, indexes: 'Failed to load index efficiency' }))
+    setErrors(prev => ({ ...prev, indexes: 'database.errors.indexes' }))
   } finally {
     setLoading(prev => ({ ...prev, indexes: false }))
   }
@@ -80,7 +99,7 @@ const loadCacheHitRatio = async () => {
     setCacheHitRatio(data)
   } catch (err) {
     console.error('Failed to load cache hit ratio:', err)
-    setErrors(prev => ({ ...prev, cache: 'Failed to load cache hit ratio' }))
+    setErrors(prev => ({ ...prev, cache: 'database.errors.cache' }))
   } finally {
     setLoading(prev => ({ ...prev, cache: false }))
   }
@@ -95,18 +114,18 @@ const loadTableBloat = async () => {
     setTableBloat(data)
   } catch (err) {
     console.error('Failed to load table bloat:', err)
-    setErrors(prev => ({ ...prev, bloat: 'Failed to load table bloat' }))
+    setErrors(prev => ({ ...prev, bloat: 'database.errors.bloat' }))
   } finally {
     setLoading(prev => ({ ...prev, bloat: false }))
   }
 }
 
   const formatBytes = (bytes) => {
-    if (!bytes) return '0 B'
+    if (!bytes) return t('database.bytes', { value: formatNumber(0), unit: 'B' })
     const suffixes = ['B', 'KB', 'MB', 'GB', 'TB']
     const k = 1024
     const i = Math.floor(Math.log(bytes) / Math.log(k))
-    return `${(bytes / Math.pow(k, i)).toFixed(2)} ${suffixes[i]}`
+    return t('database.bytes', { value: formatNumber(bytes / Math.pow(k, i), { minimumFractionDigits: 2, maximumFractionDigits: 2 }), unit: suffixes[i] })
   }
 
   const getHealthBadgeClass = (status) => {
@@ -123,13 +142,19 @@ const loadTableBloat = async () => {
     }
   }
 
+  /** A status the API sends (Excellent, Rarely Used ...), translated; an unknown value as it is. */
+  const statusLabel = (status) => {
+    const key = STATUS_KEYS[status?.toLowerCase()]
+    return key ? t(`database.status.${key}`) : status
+  }
+
   const isLoading = loading.tables || loading.indexes || loading.cache || loading.bloat
 
   if (isLoading) {
     return (
       <div className="stats-body">
                 <div className="card-content">
-          <div className="loading-spinner">Loading...</div>
+          <div className="loading-spinner">{t('common:state.loading')}</div>
         </div>
       </div>
     )
@@ -142,8 +167,8 @@ const loadTableBloat = async () => {
         <div className="stat-item-large">
           <Icon name="database" size={32} className="stat-icon-large" />
           <div>
-            <div className="stat-value-large">{totalDbSize.formatted}</div>
-            <div className="stat-label">Total Database Size</div>
+            <div className="stat-value-large">{totalDbSize.formatted ?? t('database.na')}</div>
+            <div className="stat-label">{t('database.totalSize')}</div>
           </div>
         </div>
       </div>
@@ -155,32 +180,32 @@ const loadTableBloat = async () => {
           <div className="db-section">
             <h4 className="section-title">
               <Icon name="speed" size={18} />
-              Cache Hit Ratio
+              {t('database.cache.title')}
             </h4>
-            <div className="loading-spinner">Loading cache statistics...</div>
+            <div className="loading-spinner">{t('database.cache.loading')}</div>
           </div>
         ) : errors.cache ? (
           <div className="db-section">
             <h4 className="section-title">
               <Icon name="speed" size={18} />
-              Cache Hit Ratio
+              {t('database.cache.title')}
             </h4>
-            <div className="error-message">{errors.cache}</div>
+            <div className="error-message">{t(errors.cache)}</div>
           </div>
         ) : cacheHitRatio && (
           <div className="db-section">
             <h4 className="section-title">
               <Icon name="speed" size={18} />
-              Cache Hit Ratio
+              {t('database.cache.title')}
               <span className={`badge ${getHealthBadgeClass(cacheHitRatio.status)}`}>
-                {cacheHitRatio.status}
+                {statusLabel(cacheHitRatio.status)}
               </span>
             </h4>
             <div className="cache-stats">
               <div className="cache-metric-row">
                 <div className="cache-metric">
-                  <div className="metric-label">Overall Cache Hit</div>
-                  <div className="metric-value">{cacheHitRatio.hitRatioPercentage.toFixed(2)}%</div>
+                  <div className="metric-label">{t('database.cache.overall')}</div>
+                  <div className="metric-value">{percent(cacheHitRatio.hitRatioPercentage, 2)}</div>
                   <div className="progress-bar">
                     <div
                       className="progress-fill progress-success"
@@ -189,8 +214,8 @@ const loadTableBloat = async () => {
                   </div>
                 </div>
                 <div className="cache-metric">
-                  <div className="metric-label">Index Cache Hit</div>
-                  <div className="metric-value">{cacheHitRatio.indexHitRatioPercentage.toFixed(2)}%</div>
+                  <div className="metric-label">{t('database.cache.index')}</div>
+                  <div className="metric-value">{percent(cacheHitRatio.indexHitRatioPercentage, 2)}</div>
                   <div className="progress-bar">
                     <div
                       className="progress-fill progress-info"
@@ -199,8 +224,8 @@ const loadTableBloat = async () => {
                   </div>
                 </div>
                 <div className="cache-metric">
-                  <div className="metric-label">Table Cache Hit</div>
-                  <div className="metric-value">{cacheHitRatio.tableHitRatioPercentage.toFixed(2)}%</div>
+                  <div className="metric-label">{t('database.cache.table')}</div>
+                  <div className="metric-value">{percent(cacheHitRatio.tableHitRatioPercentage, 2)}</div>
                   <div className="progress-bar">
                     <div
                       className="progress-fill progress-warning"
@@ -212,11 +237,11 @@ const loadTableBloat = async () => {
               <div className="cache-details">
                 <div className="detail-item">
                   <Icon name="check_circle" size={16} />
-                  <span>Cache Reads: {cacheHitRatio.cacheReads.toLocaleString()}</span>
+                  <span>{t('database.cache.cacheReads', { value: formatNumber(cacheHitRatio.cacheReads) })}</span>
                 </div>
                 <div className="detail-item">
                   <Icon name="storage" size={16} />
-                  <span>Disk Reads: {cacheHitRatio.diskReads.toLocaleString()}</span>
+                  <span>{t('database.cache.diskReads', { value: formatNumber(cacheHitRatio.diskReads) })}</span>
                 </div>
               </div>
               {cacheHitRatio.recommendation && (
@@ -234,26 +259,26 @@ const loadTableBloat = async () => {
           <div className="db-section">
             <h4 className="section-title">
               <Icon name="segment" size={18} />
-              Index Efficiency
+              {t('database.indexes.title')}
             </h4>
-            <div className="loading-spinner">Loading index statistics...</div>
+            <div className="loading-spinner">{t('database.indexes.loading')}</div>
           </div>
         ) : errors.indexes ? (
           <div className="db-section">
             <h4 className="section-title">
               <Icon name="segment" size={18} />
-              Index Efficiency
+              {t('database.indexes.title')}
             </h4>
-            <div className="error-message">{errors.indexes}</div>
+            <div className="error-message">{t(errors.indexes)}</div>
           </div>
         ) : indexEfficiency && indexEfficiency.indexes?.length > 0 && (
           <div className="db-section">
             <h4 className="section-title">
               <Icon name="segment" size={18} />
-              Index Efficiency
+              {t('database.indexes.title')}
               {indexEfficiency.totalWastedBytes > 0 && (
                 <span className="badge badge-warning">
-                  {indexEfficiency.totalWastedSpace} wasted
+                  {t('database.wasted', { value: indexEfficiency.totalWastedSpace })}
                 </span>
               )}
             </h4>
@@ -266,7 +291,7 @@ const loadTableBloat = async () => {
                       <span className="index-name-small">/{index.indexName}</span>
                     </span>
                     <span className={`badge ${getHealthBadgeClass(index.status)}`}>
-                      {index.status}
+                      {statusLabel(index.status)}
                     </span>
                   </div>
                   <div className="index-stats-row">
@@ -276,11 +301,11 @@ const loadTableBloat = async () => {
                     </div>
                     <div className="index-stat">
                       <Icon name="search" size={14} />
-                      <span>{index.scans.toLocaleString()} scans</span>
+                      <span>{t('database.indexes.scans', { count: index.scans, value: formatNumber(index.scans) })}</span>
                     </div>
                     <div className="index-stat">
                       <Icon name="analytics" size={14} />
-                      <span>{index.efficiencyScore.toFixed(0)}% efficient</span>
+                      <span>{t('database.indexes.efficient', { value: percent(index.efficiencyScore, 0) })}</span>
                     </div>
                   </div>
                 </div>
@@ -300,26 +325,26 @@ const loadTableBloat = async () => {
           <div className="db-section">
             <h4 className="section-title">
               <Icon name="warning" size={18} />
-              Table Bloat Detection
+              {t('database.bloat.title')}
             </h4>
-            <div className="loading-spinner">Loading bloat statistics...</div>
+            <div className="loading-spinner">{t('database.bloat.loading')}</div>
           </div>
         ) : errors.bloat ? (
           <div className="db-section">
             <h4 className="section-title">
               <Icon name="warning" size={18} />
-              Table Bloat Detection
+              {t('database.bloat.title')}
             </h4>
-            <div className="error-message">{errors.bloat}</div>
+            <div className="error-message">{t(errors.bloat)}</div>
           </div>
         ) : tableBloat && tableBloat.bloatedTables?.length > 0 && (
           <div className="db-section">
             <h4 className="section-title">
               <Icon name="warning" size={18} />
-              Table Bloat Detection
+              {t('database.bloat.title')}
               {tableBloat.totalWastedBytes > 0 && (
                 <span className="badge badge-error">
-                  {tableBloat.totalWastedSpace} wasted
+                  {t('database.wasted', { value: tableBloat.totalWastedSpace })}
                 </span>
               )}
             </h4>
@@ -329,34 +354,34 @@ const loadTableBloat = async () => {
                   <div className="bloat-header">
                     <span className="bloat-table-name">{table.tableName.split('.')[1] || table.tableName}</span>
                     <span className={`badge ${getHealthBadgeClass(table.status)}`}>
-                      {table.status}
+                      {statusLabel(table.status)}
                     </span>
                   </div>
                   <div className="bloat-stats-row">
                     <div className="bloat-stat">
-                      <span className="label">Bloat:</span>
-                      <span className="value">{table.bloatPercentage.toFixed(1)}%</span>
+                      <span className="label">{t('database.bloat.bloat')}</span>
+                      <span className="value">{percent(table.bloatPercentage, 1)}</span>
                     </div>
                     <div className="bloat-stat">
-                      <span className="label">Wasted:</span>
+                      <span className="label">{t('database.bloat.wasted')}</span>
                       <span className="value">{table.wastedSpace}</span>
                     </div>
                     <div className="bloat-stat">
-                      <span className="label">Dead Tuples:</span>
-                      <span className="value">{table.deadTuples.toLocaleString()}</span>
+                      <span className="label">{t('database.bloat.deadTuples')}</span>
+                      <span className="value">{formatNumber(table.deadTuples)}</span>
                     </div>
                   </div>
                   <div className="bloat-meta">
                     {table.lastVacuum && (
                       <span className="meta-item">
                         <Icon name="cleaning_services" size={14} />
-                        Last VACUUM: {new Date(table.lastVacuum).toLocaleString()}
+                        {t('database.bloat.lastVacuum', { value: formatDateTimeIntl(table.lastVacuum, { dateStyle: 'short', timeStyle: 'medium' }) })}
                       </span>
                     )}
                     {table.lastAnalyze && (
                       <span className="meta-item">
                         <Icon name="analytics" size={14} />
-                        Last ANALYZE: {new Date(table.lastAnalyze).toLocaleString()}
+                        {t('database.bloat.lastAnalyze', { value: formatDateTimeIntl(table.lastAnalyze, { dateStyle: 'short', timeStyle: 'medium' }) })}
                       </span>
                     )}
                   </div>
@@ -377,23 +402,23 @@ const loadTableBloat = async () => {
           <div className="db-section">
             <h4 className="section-title">
               <Icon name="table_chart" size={18} />
-              Top Tables by Size
+              {t('database.tables.title')}
             </h4>
-            <div className="loading-spinner">Loading table sizes...</div>
+            <div className="loading-spinner">{t('database.tables.loading')}</div>
           </div>
         ) : errors.tables ? (
           <div className="db-section">
             <h4 className="section-title">
               <Icon name="table_chart" size={18} />
-              Top Tables by Size
+              {t('database.tables.title')}
             </h4>
-            <div className="error-message">{errors.tables}</div>
+            <div className="error-message">{t(errors.tables)}</div>
           </div>
         ) : tableSizes && (
           <div className="db-section">
             <h4 className="section-title">
               <Icon name="table_chart" size={18} />
-              Top Tables by Size
+              {t('database.tables.title')}
             </h4>
             <div className="table-list">
               {tableSizes.slice(0, 5).map((table, index) => (
@@ -406,7 +431,7 @@ const loadTableBloat = async () => {
                     <div
                       className="progress-fill"
                       style={{ width: `${table.percentage}%` }}
-                      title={`${table.percentage.toFixed(1)}% of total`}
+                      title={t('database.tables.ofTotal', { value: percent(table.percentage, 1) })}
                     />
                   </div>
                 </div>

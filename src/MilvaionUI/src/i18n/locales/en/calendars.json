@@ -1,0 +1,61 @@
+{
+  "list": {
+    "title": "Exclusion Calendars",
+    "create": "Create Calendar",
+    "emptyTitle": "No Calendars Yet",
+    "emptyText": "A calendar lists days on which jobs should not run - public holidays, maintenance windows, weekends. Jobs that reference it skip those days and record the run as skipped.",
+    "createFirst": "Create Your First Calendar",
+    "search": "Search calendars…",
+    "columns": {
+      "calendar": "Calendar",
+      "excludes": "Excludes"
+    },
+    "footerNoun": "calendars",
+    "weekdaySeparator": ", ",
+    "dates_one": "{{count}} date",
+    "dates_other": "{{count}} dates",
+    "ranges_one": "{{count}} range",
+    "ranges_other": "{{count}} ranges"
+  },
+  "form": {
+    "createTitle": "Create Calendar",
+    "editTitle": "Edit Calendar",
+    "update": "Update Calendar",
+    "name": "Name *",
+    "namePlaceholder": "e.g. Public holidays 2027",
+    "descriptionPlaceholder": "What is this calendar for?",
+    "weekdays": "Weekdays",
+    "weekdaysHint": "Every week, on these days, jobs using this calendar do not run.",
+    "dates": "Dates",
+    "date": "Date",
+    "removeDate": "Remove {{date}}",
+    "dateRanges": "Date Ranges",
+    "rangeStart": "Range start",
+    "rangeEnd": "Range end",
+    "rangeLabel": "Label (optional)",
+    "removeRange": "Remove range",
+    "datesHint": "Dates are calendar days. Each job checks them against the local date of its run in its own time zone.",
+    "usedBy": "Used by",
+    "errors": {
+      "rangeIncomplete": "A range needs a start and an end date.",
+      "rangeOrder": "A range must end on or after its start date.",
+      "nameRequired": "Calendar name is required.",
+      "empty": "Add at least one excluded date, date range or weekday."
+    }
+  },
+  "delete": {
+    "title": "Delete Calendar",
+    "message": "\"{{name}}\" will be deleted. A calendar that a job still uses cannot be deleted - remove it from those jobs first."
+  },
+  "toast": {
+    "created": "Calendar created",
+    "updated": "Calendar updated",
+    "deleted": "Calendar deleted"
+  },
+  "errors": {
+    "loadList": "Failed to load calendars",
+    "load": "Failed to load the calendar",
+    "save": "Failed to save the calendar.",
+    "delete": "Failed to delete the calendar."
+  }
+}

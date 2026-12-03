@@ -489,7 +489,7 @@ public class DatabaseMigrator(IServiceProvider serviceProvider)
 
             await SeedUIRelatedDataAsync(cancellationToken);
 
-            var languages = LanguagesSeed.Seed.Select(l => new Language
+            var languages = SupportedLanguages.Seed().Select(l => new Language
             {
                 Code = l.Code,
                 Name = l.Name,

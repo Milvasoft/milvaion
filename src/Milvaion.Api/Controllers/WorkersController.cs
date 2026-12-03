@@ -28,9 +28,17 @@ public class WorkersController(IMediator mediator) : ControllerBase
     /// <param name="request"></param>
     /// <param name="cancellation"></param>
     /// <returns></returns>
-    [Auth(PermissionCatalog.WorkerManagement.List)]
+    [Auth(PermissionCatalog.WorkerManagement.List, PermissionCatalog.WorkerAdministration.List)]
     [HttpPatch]
     public Task<Response<List<WorkerDto>>> GetWorkersAsync(GetWorkerListQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// The worker ids the jobs of the current project name, and those no worker of the project serves.
+    /// </summary>
+    [Auth(PermissionCatalog.ScheduledJobManagement.List, PermissionCatalog.WorkerManagement.List)]
+    [HttpGet("coverage")]
+    public Task<Response<Application.Features.Workers.GetWorkerCoverage.WorkerCoverageDto>> GetCoverageAsync(CancellationToken cancellation)
+        => _mediator.Send(new Application.Features.Workers.GetWorkerCoverage.GetWorkerCoverageQuery(), cancellation);
 
     /// <summary>
     /// Get worker according to worker id.

@@ -1,0 +1,151 @@
+{
+  "title": "プロジェクト",
+  "noun": "件のプロジェクト",
+  "moveJobs": "ジョブを移動",
+  "newProject": "新しいプロジェクト",
+  "youAre": "あなたのロール: {{role}}",
+  "columns": {
+    "project": "プロジェクト",
+    "members": "メンバー",
+    "jobs": "ジョブ",
+    "workflows": "ワークフロー"
+  },
+  "defaultMembers": "全員 + {{members}}",
+  "defaultMembersTitle": "ロールを持つ全員が Default プロジェクトで作業します。メンバーシップはそこにプロジェクトロールを追加します",
+  "chips": {
+    "default": "既定",
+    "archived": "アーカイブ済み"
+  },
+  "membersAction": "メンバー",
+  "source": {
+    "off": "スーパー管理者がここでオンにするまでオフです。",
+    "on": "スーパー管理者がここでオンにしました。",
+    "config": "設定の MilvaionConfig:Projects:Enabled で指定されており、このスイッチより優先されます。"
+  },
+  "feature": {
+    "on": "プロジェクトはオンです",
+    "off": "プロジェクトはオフです",
+    "hiddenNote": "プロジェクトがオフの間、Default 以外のプロジェクトはデータを保持したまま、全員から非表示になります。",
+    "turnOn": "オンにする",
+    "turnOff": "オフにする",
+    "turnOnTitle": "プロジェクトをオンにする",
+    "turnOffTitle": "プロジェクトをオフにする",
+    "turnOnMessage": "すべてのリクエストがいずれかのプロジェクトで実行されます。ユーザーは自分のロールのまま Default プロジェクトで作業を続け、他のプロジェクトにはメンバーシップで参加します。",
+    "turnOffMessage": "全員が Default プロジェクトのみで作業します。他のプロジェクトはデータを保持しますが、プロジェクトを再びオンにするまで誰も参照できず、スケジュールは引き続き実行されます。"
+  },
+  "archive": {
+    "archive": "アーカイブ",
+    "restore": "復元",
+    "archiveTitle": "プロジェクトをアーカイブ",
+    "restoreTitle": "プロジェクトを復元",
+    "archiveMessage": "「{{name}}」は読み取り専用になり、スケジュールが一時停止します。実行中の処理は完了まで続きます。後で復元できます。",
+    "restoreMessage": "「{{name}}」は再び書き込み可能になり、スケジュールが再開します。逃した実行の扱いは、各ジョブの実行漏れポリシーで決まります。"
+  },
+  "toast": {
+    "created": "プロジェクトを作成しました",
+    "updated": "プロジェクトを更新しました",
+    "deleted": "プロジェクトを削除しました",
+    "archived": "プロジェクトをアーカイブしました",
+    "restored": "プロジェクトを復元しました"
+  },
+  "errors": {
+    "load": "プロジェクトを読み込めませんでした",
+    "toggle": "スイッチを変更できませんでした",
+    "change": "プロジェクトを変更できませんでした",
+    "save": "プロジェクトを保存できませんでした",
+    "loadOne": "プロジェクトを読み込めませんでした",
+    "delete": "プロジェクトを削除できませんでした",
+    "loadMembers": "メンバーを読み込めませんでした",
+    "changeRefused": "変更は拒否されました",
+    "moveRefused": "移動は拒否されました",
+    "loadJobs": "移動元プロジェクトのジョブを読み込めませんでした",
+    "refused": "リクエストは拒否されました。"
+  },
+  "form": {
+    "editTitle": "{{name}} を編集",
+    "create": "プロジェクトを作成",
+    "namePlaceholder": "例: 小売",
+    "slug": "スラッグ",
+    "slugHintNew": "クライアントは <code>{{header}}</code> ヘッダーでこの値を使ってプロジェクトを指定します。後から変更できません。",
+    "slugHintEdit": "スラッグは変更されません。クライアントとキーがこれを参照しています。",
+    "descriptionPlaceholder": "誰が何に取り組むプロジェクトか",
+    "color": "色",
+    "previewName": "プロジェクト",
+    "nameRequired": "名前は必須です。",
+    "slugInvalid": "スラッグは 2〜40 文字の英小文字、数字、ハイフンで構成し、英字または数字で始まり終わる必要があります。"
+  },
+  "delete": {
+    "title": "{{name}} を削除",
+    "deleteProject": "プロジェクトを削除",
+    "deleteWithData": "プロジェクトとデータを削除",
+    "counting": "プロジェクトの内容を集計しています…",
+    "emptyText": "このプロジェクトには何もありません。削除すると、プロジェクトとそのメンバーシップが削除されます。",
+    "danger": "このプロジェクト内のすべてが一緒に削除されます。この操作は元に戻せません。ジョブやワークフローを残すには、先に別のプロジェクトへ移動してください。",
+    "usage": {
+      "jobs": "ジョブ <b>{{value}}</b> 件",
+      "workflows": "ワークフロー <b>{{value}}</b> 件",
+      "executions": "実行 <b>{{value}}</b> 件",
+      "workflowRuns": "ワークフロー実行 <b>{{value}}</b> 件",
+      "secrets": "シークレット <b>{{value}}</b> 件",
+      "apiKeys": "API キー <b>{{value}}</b> 件",
+      "other": "接続、カレンダー、予算、レポート、チャネル <b>{{value}}</b> 件"
+    },
+    "archiveFirst": "先にプロジェクトをアーカイブしてください。アーカイブされたプロジェクトは読み取り専用になり、スケジュールが一時停止するため、削除前に依存しているものがないか確認できます。",
+    "typeToConfirm": "確認のため <code>{{slug}}</code> と入力してください"
+  },
+  "members": {
+    "title": "{{name}} のメンバー",
+    "chooseAnother": "別のユーザーを選択",
+    "findPlaceholder": "名前またはメールでユーザーを検索",
+    "findLabel": "ユーザーを検索",
+    "roleLabel": "プロジェクトロール",
+    "noRoles": "スコープがプロジェクトのロールはまだありません。ロールで、スコープをプロジェクトに設定したロールを作成してください。",
+    "emptyDefault": "メンバーはまだいません。ロールを持つ全員が Default プロジェクトで作業します。メンバーシップはその上にプロジェクトロールを追加します。",
+    "emptyOther": "メンバーはまだいません。誰かを追加するまで、ここで作業できるのはスーパー管理者だけです。",
+    "columns": {
+      "user": "ユーザー",
+      "role": "ロール",
+      "source": "ソース"
+    },
+    "roleOf": "{{name}} のロール",
+    "remove": "{{name}} を削除",
+    "local": "ローカル",
+    "addedHere": "ここで追加",
+    "fromSso": "シングルサインオンから。サインインのたびに置き換えられます"
+  },
+  "move": {
+    "title": "ジョブとワークフローを移動",
+    "movedTitle": "移動しました",
+    "done": "ジョブ {{jobs}} 件とワークフロー {{workflows}} 件が、実行 {{executions}} 件、ワークフロー実行 {{runs}} 件とともに <b>{{target}}</b> に移動しました。",
+    "check": "確認",
+    "working": "処理中…",
+    "move": "移動",
+    "from": "移動元",
+    "to": "移動先",
+    "filter": "ジョブとワークフローを絞り込み",
+    "workflows": "ワークフロー",
+    "jobs": "ジョブ",
+    "copyMissing": "移動先にないシークレット、AI 接続、コネクタ接続、カレンダーをコピーします。移動元は自分のものを保持します。",
+    "ready": "移動の準備ができました",
+    "notReady": "まだ移動できません",
+    "plan": "ジョブ {{jobs}} 件、ワークフロー {{workflows}} 件、実行 {{executions}} 件、ワークフロー実行 {{runs}} 件が <b>{{target}}</b> に移動します。",
+    "alsoMoves": "<b>{{name}}</b> も移動します: {{reason}}",
+    "dependency": "{{kind}} <code>{{name}}</code>: {{status}}",
+    "kinds": {
+      "job": "ジョブ",
+      "workflow": "ワークフロー",
+      "secret": "シークレット",
+      "aiConnection": "AI 接続",
+      "connectorConnection": "コネクタ接続",
+      "connector": "コネクタ",
+      "calendar": "カレンダー",
+      "notificationChannel": "通知チャネル"
+    },
+    "statuses": {
+      "inTarget": "移動先にあり",
+      "copied": "コピー済み",
+      "missing": "不足",
+      "instanceWide": "インスタンス全体"
+    }
+  }
+}

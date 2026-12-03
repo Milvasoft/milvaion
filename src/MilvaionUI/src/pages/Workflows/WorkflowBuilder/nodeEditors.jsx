@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
 import Select from '../../../components/Select'
 import DraftInput from './DraftInput'
@@ -7,6 +8,7 @@ import { formatSpan } from '../workflowEvents'
 
 /** The cases of a Switch, tried from top to bottom. */
 export function SwitchEditor({ step, onChange, context, steps, fieldsOf }) {
+  const { t } = useTranslation('builder')
   const cases = switchCases(step)
   const write = (next) => onChange({ ...step.config, cases: next })
 
@@ -27,32 +29,32 @@ export function SwitchEditor({ step, onChange, context, steps, fieldsOf }) {
   }
 
   const checkPort = (index) => (port) => {
-    if (!isValidKey(port)) return 'Use lowercase letters, digits and underscores, starting with a letter.'
-    if (port === 'default' || cases.some((c, i) => i !== index && c?.port === port)) return 'This port is taken.'
+    if (!isValidKey(port)) return t('switch.portInvalid')
+    if (port === 'default' || cases.some((c, i) => i !== index && c?.port === port)) return t('switch.portTaken')
 
     return null
   }
 
   return (
     <div className="wfb-field">
-      <label>Cases</label>
+      <label>{t('switch.cases')}</label>
 
       {cases.map((item, index) => (
         <div key={index} className="wfb-input-row">
           <div className="wfb-input-row-head">
             <DraftInput
               value={item?.port ?? ''}
-              aria-label={`Port of case ${index + 1}`}
+              aria-label={t('switch.portOf', { n: index + 1 })}
               check={checkPort(index)}
               onCommit={port => write(cases.map((c, i) => i === index ? { ...c, port } : c))}
             />
-            <button type="button" className="wfb-connection-remove" disabled={index === 0} onClick={() => move(index, -1)} title="Try earlier" aria-label="Try earlier">
+            <button type="button" className="wfb-connection-remove" disabled={index === 0} onClick={() => move(index, -1)} title={t('switch.earlier')} aria-label={t('switch.earlier')}>
               <Icon name="arrow_upward" size={14} />
             </button>
-            <button type="button" className="wfb-connection-remove" disabled={index === cases.length - 1} onClick={() => move(index, 1)} title="Try later" aria-label="Try later">
+            <button type="button" className="wfb-connection-remove" disabled={index === cases.length - 1} onClick={() => move(index, 1)} title={t('switch.later')} aria-label={t('switch.later')}>
               <Icon name="arrow_downward" size={14} />
             </button>
-            <button type="button" className="wfb-connection-remove" onClick={() => write(cases.filter((_, i) => i !== index))} title="Remove case" aria-label="Remove case">
+            <button type="button" className="wfb-connection-remove" onClick={() => write(cases.filter((_, i) => i !== index))} title={t('switch.remove')} aria-label={t('switch.remove')}>
               <Icon name="close" size={14} />
             </button>
           </div>
@@ -62,19 +64,19 @@ export function SwitchEditor({ step, onChange, context, steps, fieldsOf }) {
             context={context}
             steps={steps}
             fieldsOf={fieldsOf}
-            ariaLabel={`Expression of case ${index + 1}`}
+            ariaLabel={t('switch.expressionOf', { n: index + 1 })}
           />
         </div>
       ))}
 
       <div className="wfb-input-add">
         <button type="button" className="wfb-btn-xs" onClick={addCase}>
-          <Icon name="add" size={13} /> Case
+          <Icon name="add" size={13} /> {t('switch.add')}
         </button>
       </div>
 
       <span className="wfb-hint">
-        The first case that is true decides the port. When none is, the flow leaves at <strong>default</strong>.
+        <Trans t={t} i18nKey="switch.hint" components={{ port: <strong>default</strong> }} />
       </span>
     </div>
   )
@@ -82,6 +84,7 @@ export function SwitchEditor({ step, onChange, context, steps, fieldsOf }) {
 
 /** When a Merge goes on. */
 export function MergeEditor({ step, onChange, incoming }) {
+  const { t } = useTranslation('builder')
   const config = step.config ?? {}
   const mode = config.mode ?? 'all'
 
@@ -93,11 +96,11 @@ export function MergeEditor({ step, onChange, incoming }) {
 
   return (
     <div className="wfb-field">
-      <label>Go On After</label>
-      <Select className="wfb-select" value={mode} onChange={e => setMode(e.target.value)} aria-label="Merge mode">
-        <option value="all">All branches have ended</option>
-        <option value="any">Any branch has arrived</option>
-        <option value="count">A number of branches have arrived</option>
+      <label>{t('merge.goOnAfter')}</label>
+      <Select className="wfb-select" value={mode} onChange={e => setMode(e.target.value)} aria-label={t('merge.mode')}>
+        <option value="all">{t('merge.all')}</option>
+        <option value="any">{t('merge.any')}</option>
+        <option value="count">{t('merge.count')}</option>
       </Select>
 
       {mode === 'count' && (
@@ -108,13 +111,14 @@ export function MergeEditor({ step, onChange, incoming }) {
           max={Math.max(1, incoming)}
           value={config.count ?? ''}
           onChange={e => onChange({ ...config, count: e.target.value === '' ? null : Number(e.target.value) })}
-          aria-label="Number of branches"
+          aria-label={t('merge.number')}
         />
       )}
 
       <span className="wfb-hint">
-        {incoming === 0 ? 'Nothing connects into this merge yet.' : `${incoming} incoming connection${incoming === 1 ? '' : 's'}.`}
-        {mode === 'all' ? ' Goes on when at least one branch was taken.' : ' The other branches keep running.'}
+        {incoming === 0 ? t('merge.noIncoming') : t('merge.incoming', { count: incoming })}
+        {' '}
+        {mode === 'all' ? t('merge.allHint') : t('merge.othersRun')}
       </span>
     </div>
   )
@@ -122,6 +126,7 @@ export function MergeEditor({ step, onChange, incoming }) {
 
 /** How long a Delay waits. */
 export function DelayEditor({ step, onChange, context }) {
+  const { t } = useTranslation('builder')
   const config = step.config ?? {}
   const kind = config.until != null ? 'until' : 'seconds'
 
@@ -139,10 +144,10 @@ export function DelayEditor({ step, onChange, context }) {
 
   return (
     <div className="wfb-field">
-      <label>Wait</label>
-      <Select className="wfb-select" value={kind} onChange={e => setKind(e.target.value)} aria-label="Kind of wait">
-        <option value="seconds">For a number of seconds</option>
-        <option value="until">Until a date</option>
+      <label>{t('delay.wait')}</label>
+      <Select className="wfb-select" value={kind} onChange={e => setKind(e.target.value)} aria-label={t('delay.kind')}>
+        <option value="seconds">{t('delay.forSeconds')}</option>
+        <option value="until">{t('delay.untilDate')}</option>
       </Select>
 
       {kind === 'seconds' ? (
@@ -150,23 +155,23 @@ export function DelayEditor({ step, onChange, context }) {
           value={config.seconds == null ? '' : String(config.seconds)}
           onChange={setSeconds}
           context={context}
-          placeholder="60, or {{ steps.load.result.wait }}"
-          ariaLabel="Seconds"
+          placeholder={t('delay.secondsPlaceholder', { example: '{{ steps.load.result.wait }}' })}
+          ariaLabel={t('delay.seconds')}
         />
       ) : (
         <TemplateInput
           value={String(config.until)}
           onChange={until => onChange({ ...config, until })}
           context={context}
-          placeholder="2027-01-31T09:00:00Z, or {{ steps.load.result.publishAt }}"
-          ariaLabel="Date"
+          placeholder={t('delay.datePlaceholder', { date: '2027-01-31T09:00:00Z', example: '{{ steps.load.result.publishAt }}' })}
+          ariaLabel={t('delay.date')}
         />
       )}
 
       <span className="wfb-hint">
         {kind === 'seconds'
-          ? 'Counts from the end of the step before. A number or one expression.'
-          : 'An ISO 8601 date, in UTC unless it says otherwise, or an expression. A date that has passed does not wait.'}
+          ? t('delay.secondsHint')
+          : t('delay.dateHint')}
       </span>
     </div>
   )
@@ -174,6 +179,7 @@ export function DelayEditor({ step, onChange, context }) {
 
 /** The event a WaitForEvent node waits for, its correlation and its timeout. */
 export function WaitForEventEditor({ step, onChange, context }) {
+  const { t } = useTranslation('builder')
   const config = step.config ?? {}
   const set = (field, value) => {
     const next = { ...config, [field]: value }
@@ -189,7 +195,7 @@ export function WaitForEventEditor({ step, onChange, context }) {
   return (
     <>
       <div className="wfb-field">
-        <label htmlFor={`event-${step.tempId}`}>Event name</label>
+        <label htmlFor={`event-${step.tempId}`}>{t('event.name')}</label>
         <input
           id={`event-${step.tempId}`}
           className="wfb-input"
@@ -199,29 +205,28 @@ export function WaitForEventEditor({ step, onChange, context }) {
           onChange={e => set('eventName', e.target.value)}
         />
         <span className="wfb-hint">
-          The name an event is sent with, to <code>POST /api/v1/workflows/events</code>. Fixed text, no expressions.
+          <Trans t={t} i18nKey="event.nameHint" components={{ endpoint: <code>POST /api/v1/workflows/events</code> }} />
         </span>
       </div>
 
       <div className="wfb-field">
-        <label>Correlation</label>
+        <label>{t('event.correlation')}</label>
         <TemplateInput
           value={config.correlation ?? ''}
           onChange={value => set('correlation', value)}
           context={context}
           placeholder="{{ input.orderId }}"
-          ariaLabel="Correlation"
+          ariaLabel={t('event.correlation')}
         />
         <span className="wfb-hint">
-          Optional. Read once, when the node starts to wait; only an event with the same correlation reaches it.
-          Without one, any event of the name does.
+          {t('event.correlationHint')}
         </span>
       </div>
 
       <div className="wfb-field">
         <label className="wfb-check">
           <input type="checkbox" checked={timeout != null} onChange={e => set('timeoutSeconds', e.target.checked ? 86400 : null)} />
-          Time out
+          {t('timeout.toggle')}
         </label>
         {timeout != null && (
           <input
@@ -231,18 +236,18 @@ export function WaitForEventEditor({ step, onChange, context }) {
             max={MAX_EVENT_WAIT_SECONDS}
             value={timeout}
             onChange={e => set('timeoutSeconds', e.target.value === '' ? 0 : Number(e.target.value))}
-            aria-label="Timeout in seconds"
+            aria-label={t('timeout.seconds')}
           />
         )}
         <span className="wfb-hint">
           {timeout != null
-            ? `Seconds${timeout > 0 ? ` (${formatSpan(timeout * 1000)})` : ''}. Without the event by then, the flow goes out of the timeout port.`
-            : 'Without a timeout the node waits until the event comes or the run ends.'}
+            ? (timeout > 0 ? t('event.timeoutSpan', { span: formatSpan(timeout * 1000) }) : t('event.timeoutPlain'))
+            : t('event.noTimeout')}
         </span>
       </div>
 
       <span className="wfb-hint">
-        The event&apos;s payload is the node&apos;s result: <code>{`{{ steps.${step.key || 'key'}.result }}`}</code> in the steps after it.
+        <Trans t={t} i18nKey="event.result" components={{ expression: <code>{`{{ steps.${step.key || 'key'}.result }}`}</code> }} />
       </span>
     </>
   )
@@ -252,6 +257,7 @@ const newPolicy = { maxAttempts: 3, backoff: 'exponential', backoffSeconds: 10, 
 
 /** Retries and time limit of one Task step. */
 export function PolicyEditor({ policy, onChange }) {
+  const { t } = useTranslation('builder')
   const set = (field, value) => onChange({ ...policy, [field]: value })
 
   // An empty optional field is stored as null: no limit of its own.
@@ -266,27 +272,27 @@ export function PolicyEditor({ policy, onChange }) {
     <div className="wfb-field">
       <label className="wfb-check">
         <input type="checkbox" checked={!!policy} onChange={e => onChange(e.target.checked ? newPolicy : null)} />
-        Retry policy of this step
+        {t('policy.toggle')}
       </label>
 
       {policy && (
         <div className="wfb-policy">
-          <label>Attempts<input {...number('maxAttempts')} min={1} max={100} /></label>
+          <label>{t('policy.attempts')}<input {...number('maxAttempts')} min={1} max={100} /></label>
           <label>
-            Wait between
+            {t('policy.waitBetween')}
             <Select className="wfb-select" value={policy.backoff ?? 'fixed'} onChange={e => set('backoff', e.target.value)}>
-              <option value="fixed">The same every time</option>
-              <option value="exponential">Doubles every time</option>
+              <option value="fixed">{t('policy.fixed')}</option>
+              <option value="exponential">{t('policy.exponential')}</option>
             </Select>
           </label>
-          <label>First wait (s)<input {...number('backoffSeconds')} min={0} /></label>
-          <label>Longest wait (s)<input {...number('maxBackoffSeconds', true)} min={1} placeholder="7 days" /></label>
-          <label>Time limit (s)<input {...number('timeoutSeconds', true)} min={1} placeholder="The job's" /></label>
+          <label>{t('policy.firstWait')}<input {...number('backoffSeconds')} min={0} /></label>
+          <label>{t('policy.longestWait')}<input {...number('maxBackoffSeconds', true)} min={1} placeholder={t('policy.longestWaitPlaceholder')} /></label>
+          <label>{t('policy.timeLimit')}<input {...number('timeoutSeconds', true)} min={1} placeholder={t('policy.timeLimitPlaceholder')} /></label>
           <label>
-            Retry on
+            {t('policy.retryOn')}
             <Select className="wfb-select" value={policy.retryOn ?? 'any'} onChange={e => set('retryOn', e.target.value)}>
-              <option value="any">Every failure</option>
-              <option value="transient">Timeouts and lost workers</option>
+              <option value="any">{t('policy.any')}</option>
+              <option value="transient">{t('policy.transient')}</option>
             </Select>
           </label>
         </div>
@@ -294,8 +300,8 @@ export function PolicyEditor({ policy, onChange }) {
 
       <span className="wfb-hint">
         {policy
-          ? "The workflow's Max Retries does not apply to this step. A permanent job error is never retried."
-          : "Without one, the workflow's Max Retries applies."}
+          ? t('policy.hintOn')
+          : t('policy.hintOff')}
       </span>
     </div>
   )

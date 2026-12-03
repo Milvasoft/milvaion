@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+import { t as translate } from '../i18n'
 import './TriggerResult.css'
 
  
@@ -16,10 +18,12 @@ import './TriggerResult.css'
 
 /** The id, and any notes about how the run was started. */
 export function TriggerResult({ label, id, notes = [] }) {
+  const { t } = useTranslation('components')
+
   return (
     <div className="trigger-result">
       <span className="trigger-result-label">{label}</span>
-      <code className="trigger-result-id">{id || 'not returned'}</code>
+      <code className="trigger-result-id">{id || t('triggerResult.notReturned')}</code>
 
       {notes.filter(Boolean).map(note => (
         <p key={note.text} className={`trigger-result-note is-${note.tone || 'info'}`}>
@@ -46,7 +50,7 @@ export function triggerResultModal({ title, label, id, goToLabel, to, navigate, 
   return {
     title,
     message: <TriggerResult label={label} id={id} notes={notes} />,
-    confirmText: 'OK',
+    confirmText: translate('components:triggerResult.ok'),
     // Offered only when there is somewhere to go. A button that navigates to
     // `/occurrences/undefined` is worse than no button.
     extraAction: id && to

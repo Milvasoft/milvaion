@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
+import { t as translate } from '../i18n'
+import { formatNumber } from '../i18n/format'
 
 /**
  * The two read views of `JsonView` for documents too large to put in the page at once.
@@ -150,11 +153,12 @@ function flatten(root, isOpen) {
 
 const summarise = (row) => {
   const array = Array.isArray(row.value)
-  const noun = array ? (row.size === 1 ? 'item' : 'items') : (row.size === 1 ? 'key' : 'keys')
 
   if (row.size === 0) return array ? '[]' : '{}'
 
-  return array ? `[ ${row.size} ${noun} ]` : `{ ${row.size} ${noun} }`
+  return array
+    ? `[ ${translate('components:json.items', { count: row.size })} ]`
+    : `{ ${translate('components:json.keys', { count: row.size })} }`
 }
 
 /**
@@ -165,6 +169,7 @@ const summarise = (row) => {
  * @param {React.ComponentType} Highlight Draws a key with the search hit marked.
  */
 export function VirtualTree({ value, term, maxHeight, onCopy, Scalar, Highlight }) {
+  const { t } = useTranslation('components')
   const [toggled, setToggled] = useState(() => new Map())
 
   const hitBranches = useMemo(() => term ? findHits(value, term) : null, [value, term])
@@ -190,7 +195,7 @@ export function VirtualTree({ value, term, maxHeight, onCopy, Scalar, Highlight 
             className="mvj-twisty"
             onClick={() => toggle(row)}
             aria-expanded={row.open}
-            aria-label={row.open ? 'Collapse' : 'Expand'}
+            aria-label={row.open ? t('common:actions.collapse') : t('common:actions.expand')}
             disabled={!!term}
           >
             <Icon name={row.open ? 'expand_more' : 'chevron_right'} size={15} />
@@ -199,7 +204,7 @@ export function VirtualTree({ value, term, maxHeight, onCopy, Scalar, Highlight 
 
         {row.kind === 'chunk' && (
           <span className="mvj-summary">
-            {row.isArray ? `[${row.start} … ${row.end - 1}]` : `keys ${row.start + 1} – ${row.end}`}
+            {row.isArray ? `[${row.start} … ${row.end - 1}]` : t('json.keyRange', { start: row.start + 1, end: row.end })}
           </span>
         )}
 
@@ -217,7 +222,7 @@ export function VirtualTree({ value, term, maxHeight, onCopy, Scalar, Highlight 
         {row.kind === 'value' && (
           <span className="mvj-vvalue">
             <Scalar value={isLong(row.value) ? `${row.value.slice(0, MAX_STRING)}…` : row.value} term={term} />
-            {isLong(row.value) && <span className="mvj-summary"> {row.value.length.toLocaleString()} characters</span>}
+            {isLong(row.value) && <span className="mvj-summary"> {t('json.characters', { count: row.value.length, formatted: formatNumber(row.value.length) })}</span>}
           </span>
         )}
 
@@ -225,14 +230,14 @@ export function VirtualTree({ value, term, maxHeight, onCopy, Scalar, Highlight 
           <span className="mvj-actions">
             <button
               type="button"
-              title="Copy value"
-              aria-label="Copy value"
+              title={t('json.copyValue')}
+              aria-label={t('json.copyValue')}
               onClick={() => onCopy(row.kind === 'container' ? JSON.stringify(row.value, null, 2) : String(row.value))}
             >
               <Icon name="content_copy" size={13} />
             </button>
             {row.path && (
-              <button type="button" title={`Copy path: ${row.path}`} aria-label="Copy path" onClick={() => onCopy(row.path)}>
+              <button type="button" title={t('json.copyPathTitle', { path: row.path })} aria-label={t('json.copyPath')} onClick={() => onCopy(row.path)}>
                 <Icon name="alternate_email" size={13} />
               </button>
             )}
@@ -264,6 +269,7 @@ function toLines(text) {
 }
 
 export function VirtualText({ text, maxHeight }) {
+  const { t } = useTranslation('components')
   const [part, setPart] = useState(0)
   const lines = useMemo(() => toLines(text), [text])
 
@@ -275,9 +281,9 @@ export function VirtualText({ text, maxHeight }) {
     <>
       {parts > 1 && (
         <div className="mvj-parts">
-          <button type="button" className="mvj-tool" onClick={() => setPart(current - 1)} disabled={current === 0}>Previous</button>
-          <span>Part {current + 1} of {parts}</span>
-          <button type="button" className="mvj-tool" onClick={() => setPart(current + 1)} disabled={current === parts - 1}>Next</button>
+          <button type="button" className="mvj-tool" onClick={() => setPart(current - 1)} disabled={current === 0}>{t('common:actions.previous')}</button>
+          <span>{t('json.part', { part: current + 1, total: parts })}</span>
+          <button type="button" className="mvj-tool" onClick={() => setPart(current + 1)} disabled={current === parts - 1}>{t('common:actions.next')}</button>
         </div>
       )}
       <VirtualRows

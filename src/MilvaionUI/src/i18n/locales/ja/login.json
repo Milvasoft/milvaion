@@ -1,0 +1,29 @@
+{
+  "features": {
+    "scheduling": "スマートなジョブスケジューリング",
+    "workflows": "ワークフローの自動化",
+    "workers": "ワーカー管理"
+  },
+  "logoAlt": "Milvaion ロゴ",
+  "welcome": "おかえりなさい",
+  "signInWithDirectory": "Milvaion または {{directory}} のアカウントでログイン",
+  "signInToContinue": "ログインして続行",
+  "username": "ユーザー名",
+  "usernamePlaceholder": "ユーザー名を入力",
+  "password": "パスワード",
+  "passwordPlaceholder": "パスワードを入力",
+  "showPassword": "パスワードを表示",
+  "hidePassword": "パスワードを隠す",
+  "signingIn": "ログイン中…",
+  "signIn": "ログイン",
+  "or": "または",
+  "signInWith": "{{provider}} でログイン",
+  "poweredBy": "Powered by Milvasoft",
+  "errors": {
+    "ssoUnreachable": "{{provider}} に接続できませんでした。もう一度お試しください。",
+    "usernameRequired": "ユーザー名を入力してください",
+    "passwordRequired": "パスワードを入力してください",
+    "failed": "ログインに失敗しました。入力内容を確認してください。",
+    "unexpected": "予期しないエラーが発生しました。もう一度お試しください。"
+  }
+}

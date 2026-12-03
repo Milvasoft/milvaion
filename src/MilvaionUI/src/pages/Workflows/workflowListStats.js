@@ -2,6 +2,7 @@
 
 import { parseApiInstant } from '../../utils/dateUtils'
 import { isScheduledForLater } from './runSchedule'
+import { t } from '../../i18n'
 
 export const RECENT_RUNS = 20
 
@@ -9,16 +10,14 @@ export const RECENT_RUNS = 20
 export const UPCOMING_HOURS = 720
 export const UPCOMING_LIMIT = 500
 
-const RUN_STATUS = {
-  0: { label: 'Pending', tone: 'pending' },
-  1: { label: 'Running', tone: 'running' },
-  2: { label: 'Completed', tone: 'completed' },
-  3: { label: 'Failed', tone: 'failed' },
-  4: { label: 'Cancelled', tone: 'cancelled' },
-  5: { label: 'Partially completed', tone: 'partial' },
-}
+const RUN_TONES = { 0: 'pending', 1: 'running', 2: 'completed', 3: 'failed', 4: 'cancelled', 5: 'partial' }
 
-export const runStatus = (status) => RUN_STATUS[status] ?? { label: 'Unknown', tone: 'pending' }
+/** The status of a run in words, and the tone it is drawn in. */
+export function runStatus(status) {
+  const tone = RUN_TONES[status]
+
+  return tone ? { label: t(`workflows:runStatus.${tone}`), tone } : { label: t('workflows:runStatus.unknown'), tone: 'pending' }
+}
 
 /**
  * @param {object[]} runs Runs from the API, the newest first.
@@ -45,12 +44,12 @@ export function describeRuns(runs) {
   const counts = new Map()
 
   for (const run of runs) {
-    const { label } = runStatus(run.status)
+    const tone = RUN_TONES[run.status] ?? 'unknown'
 
-    counts.set(label, (counts.get(label) ?? 0) + 1)
+    counts.set(tone, (counts.get(tone) ?? 0) + 1)
   }
 
-  return [...counts].map(([label, count]) => `${count} ${label.toLowerCase()}`).join(', ')
+  return [...counts].map(([tone, count]) => t(`workflows:runCounts.${tone}`, { count })).join(t('workflows:listSeparator'))
 }
 
 /** Does the list carry the runs itself? A server from before 2.0 does not. */
@@ -66,8 +65,8 @@ export function summaryFromList(workflow) {
 /** When a workflow runs next, from what the list carries. */
 export function nextRunFromList(workflow) {
   if (workflow.nextRunAt) return { at: parseApiInstant(workflow.nextRunAt) }
-  if (!workflow.cronExpression) return { text: 'Manual' }
-  if (!workflow.isActive) return { text: 'Paused' }
+  if (!workflow.cronExpression) return { text: t('workflows:nextRun.manual') }
+  if (!workflow.isActive) return { text: t('workflows:nextRun.paused') }
 
   return { text: '–' }
 }
@@ -89,9 +88,9 @@ export function nextRun(workflow, scheduled, upcoming) {
   if (entry?.scheduledAt) times.push(parseApiInstant(entry.scheduledAt))
   if (times.length > 0) return { at: new Date(Math.min(...times)) }
 
-  if (!workflow.cronExpression) return { text: 'Manual' }
-  if (!workflow.isActive) return { text: 'Paused' }
-  if (entry) return { text: 'Invalid schedule' }
+  if (!workflow.cronExpression) return { text: t('workflows:nextRun.manual') }
+  if (!workflow.isActive) return { text: t('workflows:nextRun.paused') }
+  if (entry) return { text: t('workflows:nextRun.invalidSchedule') }
 
-  return { text: upcoming?.complete ? `Not within ${UPCOMING_HOURS / 24} days` : '–' }
+  return { text: upcoming?.complete ? t('workflows:nextRun.notWithin', { count: UPCOMING_HOURS / 24 }) : '–' }
 }

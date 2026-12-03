@@ -15,8 +15,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Milvaion.Api.Migrations;
 
 [DbContext(typeof(MilvaionDbContext))]
-[Migration("20261203145320_AddImportedItems")]
-partial class _20261203145320_AddImportedItems
+[Migration("20261203161721_AddImportedItems")]
+partial class _20261203161721_AddImportedItems
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1777,6 +1777,10 @@ partial class _20261203145320_AddImportedItems
 
                 b.Property<bool>("PhoneNumberConfirmed")
                     .HasColumnType("boolean");
+
+                b.Property<string>("PreferredLanguage")
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
 
                 b.Property<byte>("Provider")
                     .HasColumnType("smallint");

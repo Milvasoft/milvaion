@@ -1,0 +1,84 @@
+{
+  "title": "ワーカー",
+  "status": {
+    "active": "アクティブ",
+    "inactive": "非アクティブ",
+    "zombie": "ゾンビ"
+  },
+  "stats": {
+    "totalWorkers": "ワーカー総数",
+    "active": "アクティブ",
+    "totalInstances": "インスタンス総数",
+    "runningJobs": "実行中のジョブ"
+  },
+  "empty": {
+    "title": "登録済みのワーカーはありません",
+    "text": "ワーカーがシステムに接続すると、ここに表示されます"
+  },
+  "card": {
+    "builtWith": "{{sdk}} SDK でビルド",
+    "externalScheduler": "外部スケジューラー：{{name}}",
+    "external": "外部",
+    "externalSource": "外部スケジューラーのソース",
+    "lastHeartbeat": "最終ハートビート",
+    "instances": "インスタンス：",
+    "runningJobs": "実行中のジョブ：",
+    "memory": "メモリ：",
+    "cpu": "CPU：",
+    "version": "バージョン：",
+    "jobTypes": "ジョブの種類：",
+    "routingPatterns": "ルーティングパターン："
+  },
+  "details": {
+    "systemInfo": "システム情報",
+    "os": "OS：",
+    "runtime": "ランタイム：",
+    "sdk": "SDK：",
+    "cpuCores": "CPU コア数：",
+    "registered": "登録日時：",
+    "jobConfigurations": "ジョブ設定",
+    "instances_other": "インスタンス（{{count}}）",
+    "columns": {
+      "jobType": "ジョブの種類",
+      "consumerId": "コンシューマー ID",
+      "maxParallel": "最大並列数",
+      "timeout": "タイムアウト",
+      "instance": "インスタンス",
+      "jobs": "ジョブ",
+      "memory": "メモリ",
+      "cpu": "CPU",
+      "registered": "登録",
+      "lastHeartbeat": "最終ハートビート"
+    }
+  },
+  "errors": {
+    "load": "ワーカーを読み込めませんでした"
+  },
+  "scope": {
+    "label": "表示するワーカー",
+    "thisProject": "このプロジェクト",
+    "allProjects": "すべてのプロジェクト"
+  },
+  "connection": {
+    "gateway": "ゲートウェイ · {{project}}",
+    "gatewayTitle": "{{project}} の API キーでワーカーゲートウェイ経由で接続し、そのプロジェクトのジョブのみを受け取ります。",
+    "itsKey": "キーのプロジェクト",
+    "broker": "ブローカー · 全プロジェクト",
+    "brokerTitle": "RabbitMQ または Kafka からジョブを受け取るため、すべてのプロジェクトを担当します。"
+  },
+  "emptyProject": {
+    "title": "{{project}} を担当するワーカーがありません",
+    "thisProject": "このプロジェクト",
+    "text": "RabbitMQ または Kafka 上のワーカーはすべてのプロジェクトを担当します。ワーカーゲートウェイ経由で接続するワーカーは API キーのプロジェクトのみを担当するため、他のプロジェクトのワーカーはここに表示されず、このプロジェクトのジョブも実行しません。ワーカーが担当するまで、ジョブはキューで待機します。",
+    "stepKey": "<navlink>設定 → API キー</navlink> で、このプロジェクトに <code>WorkerGateway.Connect</code> 権限を持つ API キーを作成します。",
+    "stepKeyAsk": "このプロジェクトに <code>WorkerGateway.Connect</code> 権限を持つ API キーを作成します（API キーを作成できるユーザーに依頼してください）。",
+    "stepRun": "そのキーと新しいワーカー ID でワーカーを起動します。ワーカー ID は最初に登録したプロジェクトに属します。"
+  },
+  "coverage": {
+    "badge": "ワーカーなし",
+    "gatewayOfAnotherProject": "このプロジェクトには {{workerId}} を担当するワーカーがありません。このワーカーは {{where}} の API キーでワーカーゲートウェイ経由で接続しているため、そのプロジェクトのジョブのみを受け取ります。ワーカーが担当するまで、ここのジョブはキューで待機します。このプロジェクトで WorkerGateway.Connect 権限を持つ API キーを作成し、そのキーと新しいワーカー ID でワーカーを起動してください。",
+    "projectNamed": "プロジェクト {{name}}",
+    "anotherProject": "別のプロジェクト",
+    "notRegistered": "このプロジェクトには {{workerId}} を担当するワーカーがありません。この ID のワーカーは登録されていません。ワーカーが接続するまで、ジョブはキューで待機します。"
+  }
+}

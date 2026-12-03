@@ -1,6 +1,7 @@
 import { Children, Fragment, isValidElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
 import './Select.css'
 
@@ -39,6 +40,7 @@ function readOptions(children) {
  * does. The list opens in a layer on top of the page, so it is not clipped by scrolling tables or modals.
  */
 function Select({ id, name, value, onChange, disabled = false, className = '', style, title, placeholder, children, 'aria-label': ariaLabel, onClick }) {
+  const { t } = useTranslation('components')
   const options = useMemo(() => readOptions(children), [children])
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -197,13 +199,13 @@ function Select({ id, name, value, onChange, disabled = false, className = '', s
                 type="text"
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setHighlight(0) }}
-                placeholder="Search…"
-                aria-label="Search options"
+                placeholder={t('select.search')}
+                aria-label={t('select.searchOptions')}
               />
             </div>
           )}
           <ul ref={listRef} className="mv-select-list" role="listbox" tabIndex={-1} aria-activedescendant={undefined}>
-            {filtered.length === 0 && <li className="mv-select-empty">No match</li>}
+            {filtered.length === 0 && <li className="mv-select-empty">{t('select.noMatch')}</li>}
             {filtered.map((option, index) => (
               <li
                 key={`${option.value}-${index}`}

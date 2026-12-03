@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { t as translate } from '../../i18n'
 import Icon from '../../components/Icon'
 import { SkeletonCard } from '../../components/Skeleton'
 import settingsService from '../../services/settingsService'
@@ -15,6 +17,7 @@ const EMPTY = { title: '', subtitle: '' }
  * static files and set from configuration, so only the text is here.
  */
 function BrandingSettings() {
+  const { t } = useTranslation('settings')
   const { refresh: refreshBranding } = useBranding()
   const canEdit = userCan('SystemAdministration.Update')
 
@@ -35,7 +38,7 @@ function BrandingSettings() {
         setSaved(branding)
         setForm(branding)
       })
-      .catch(err => { if (!cancelled) setError(getApiErrorMessage(err, 'Failed to load the branding')) })
+      .catch(err => { if (!cancelled) setError(getApiErrorMessage(err, translate('settings:branding.loadFailed'))) })
       .finally(() => { if (!cancelled) setLoading(false) })
 
     return () => { cancelled = true }
@@ -69,9 +72,9 @@ function BrandingSettings() {
       await refreshBranding()
       setSaved(branding)
       setForm(branding)
-      setResult('Saved. Panels open elsewhere show the new name after a reload.')
+      setResult(t('branding.saved'))
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to save the branding'))
+      setError(getApiErrorMessage(err, t('branding.saveFailed')))
     } finally {
       setSaving(false)
     }
@@ -83,28 +86,28 @@ function BrandingSettings() {
     <form id="branding-form" className="settings-hub-cards" onSubmit={handleSubmit}>
       {canEdit && (
         <SettingsActions>
-          <button type="button" className="ds-btn-secondary" onClick={handleCancel} disabled={!dirty || busy}>Cancel</button>
+          <button type="button" className="ds-btn-secondary" onClick={handleCancel} disabled={!dirty || busy}>{t('common:actions.cancel')}</button>
           <button type="submit" form="branding-form" className="ds-btn-primary" disabled={!dirty || busy}>
-            {saving ? <><Icon name="progress_activity" size={18} className="settings-spin" /> Saving...</> : 'Save changes'}
+            {saving ? <><Icon name="progress_activity" size={18} className="settings-spin" /> {t('common:state.saving')}</> : t('common:actions.saveChanges')}
           </button>
         </SettingsActions>
       )}
 
       <section className="settings-hub-card">
         <div className="settings-hub-card-head">
-          <h3>Name</h3>
-          <p>Leave a field empty to use the default shown in it.</p>
+          <h3>{t('branding.name.title')}</h3>
+          <p>{t('branding.name.subtitle')}</p>
         </div>
 
         <div className="settings-hub-grid">
           <div className="settings-field">
-            <label htmlFor="brandingTitle">Title</label>
+            <label htmlFor="brandingTitle">{t('branding.fields.title')}</label>
             <input id="brandingTitle" type="text" value={form.title} maxLength={100} placeholder="Milvaion"
               onChange={(e) => setField('title', e.target.value)} disabled={busy || !canEdit} />
           </div>
 
           <div className="settings-field">
-            <label htmlFor="brandingSubtitle">Subtitle</label>
+            <label htmlFor="brandingSubtitle">{t('branding.fields.subtitle')}</label>
             <input id="brandingSubtitle" type="text" value={form.subtitle} maxLength={200} placeholder="Job Scheduler & Workflow Engine"
               onChange={(e) => setField('subtitle', e.target.value)} disabled={busy || !canEdit} />
           </div>
@@ -113,8 +116,8 @@ function BrandingSettings() {
 
       <section className="settings-hub-card">
         <div className="settings-hub-card-head">
-          <h3>Preview</h3>
-          <p>As the login page shows it. The logo and favicon are files set from configuration, not here.</p>
+          <h3>{t('branding.preview.title')}</h3>
+          <p>{t('branding.preview.subtitle')}</p>
         </div>
 
         <div className="branding-preview">
@@ -127,7 +130,7 @@ function BrandingSettings() {
       </section>
 
       {!canEdit && (
-        <p className="settings-hint">You can see the branding but not change it: that needs the SystemAdministration.Update permission.</p>
+        <p className="settings-hint">{t('branding.readOnly')}</p>
       )}
 
       {error && (

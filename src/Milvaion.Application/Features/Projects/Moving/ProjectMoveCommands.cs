@@ -1,3 +1,4 @@
+﻿using Milvasoft.Core.Abstractions.Localization;
 using Milvaion.Application.Dtos.ProjectDtos;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.CQRS.Query;
@@ -20,14 +21,14 @@ public record MoveProjectResourcesCommand : ProjectMoveRequest, ICommand<Project
 /// <summary>
 /// Handles the plan.
 /// </summary>
-public class PlanProjectMoveQueryHandler(IProjectAdministration administration) : IInterceptable, IQueryHandler<PlanProjectMoveQuery, ProjectMovePlanDto>
+public class PlanProjectMoveQueryHandler(IProjectAdministration administration, IMilvaLocalizer localizer = null) : IInterceptable, IQueryHandler<PlanProjectMoveQuery, ProjectMovePlanDto>
 {
     /// <inheritdoc/>
     public async Task<Response<ProjectMovePlanDto>> Handle(PlanProjectMoveQuery request, CancellationToken cancellationToken)
     {
         var snapshot = await administration.LoadMoveSnapshotAsync(request.SourceProjectId, request.TargetProjectId, cancellationToken);
 
-        return Response<ProjectMovePlanDto>.Success(ProjectMovePlanner.Plan(request, snapshot));
+        return Response<ProjectMovePlanDto>.Success(ProjectMovePlanner.Plan(request, snapshot, localizer));
     }
 }
 

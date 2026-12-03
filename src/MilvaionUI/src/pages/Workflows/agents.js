@@ -3,6 +3,8 @@
  * here.
  */
 
+import { t } from '../../i18n'
+
 export const AGENT = 9
 export const ALL_TOOLS = '*'
 
@@ -47,51 +49,51 @@ export function agentConfigProblems(config) {
   const problems = []
   const c = config ?? {}
 
-  if (typeof c.connection !== 'string' || !c.connection.trim()) problems.push('needs an AI connection.')
-  if (typeof c.instructions !== 'string' || !c.instructions.trim()) problems.push('needs instructions.')
-  else if (c.instructions.length > MAX_INSTRUCTIONS) problems.push(`needs instructions of at most ${MAX_INSTRUCTIONS} characters.`)
-  else if (c.instructions.includes('{{')) problems.push('cannot have expressions in its instructions: put the data into the input.')
+  if (typeof c.connection !== 'string' || !c.connection.trim()) problems.push(t('workflows:agents.problems.noConnection'))
+  if (typeof c.instructions !== 'string' || !c.instructions.trim()) problems.push(t('workflows:agents.problems.noInstructions'))
+  else if (c.instructions.length > MAX_INSTRUCTIONS) problems.push(t('workflows:agents.problems.instructionsTooLong', { max: MAX_INSTRUCTIONS }))
+  else if (c.instructions.includes('{{')) problems.push(t('workflows:agents.problems.instructionsExpressions'))
 
   for (const [field, range] of Object.entries(LIMITS)) {
-    if (c[field] != null && !isWhole(c[field], range)) problems.push(`needs ${field} from ${range[0]} to ${range[1]}.`)
+    if (c[field] != null && !isWhole(c[field], range)) problems.push(t('workflows:agents.problems.limit', { field, min: range[0], max: range[1] }))
   }
 
   const names = []
 
   for (const [i, tool] of (c.tools ?? []).entries()) {
-    const which = `tool ${i + 1}`
+    const number = i + 1
 
     if (!tool || !NAME.test(tool.name ?? '')) {
-      problems.push(`needs a name for ${which} of 1 to 64 letters, digits, '_' and '-'.`)
+      problems.push(t('workflows:agents.problems.toolName', { number }))
       continue
     }
 
     if (tool.kind === 'Job' || tool.kind === 'Workflow') {
-      if (!GUID.test(tool.id ?? '') || /^[0-]+$/.test(tool.id)) problems.push(`needs the ${tool.kind === 'Job' ? 'job' : 'workflow'} of the tool "${tool.name}".`)
+      if (!GUID.test(tool.id ?? '') || /^[0-]+$/.test(tool.id)) problems.push(t(tool.kind === 'Job' ? 'workflows:agents.problems.toolJob' : 'workflows:agents.problems.toolWorkflow', { name: tool.name }))
     } else if (tool.kind === 'Mcp') {
       let url = null
 
       try { url = new URL(tool.url) } catch { /* reported below */ }
 
       if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password || tool.url.includes('{{'))
-        problems.push(`needs a web address for the MCP server "${tool.name}", without a user name or expressions.`)
-      if (!(tool.mcpTools?.length > 0)) problems.push(`needs the tools of the MCP server "${tool.name}" the agent may use.`)
-      for (const name of toolNames(tool)) if (!NAME.test(name)) problems.push(`cannot use "${name}": with the server's name it must be at most 64 letters, digits, '_' and '-'.`)
+        problems.push(t('workflows:agents.problems.mcpUrl', { name: tool.name }))
+      if (!(tool.mcpTools?.length > 0)) problems.push(t('workflows:agents.problems.mcpTools', { name: tool.name }))
+      for (const name of toolNames(tool)) if (!NAME.test(name)) problems.push(t('workflows:agents.problems.mcpToolName', { name }))
     } else {
-      problems.push(`has a tool of an unknown kind (${which}).`)
+      problems.push(t('workflows:agents.problems.unknownKind', { number }))
     }
 
     names.push(...toolNames(tool))
   }
 
-  if (names.length > MAX_TOOLS) problems.push(`can have at most ${MAX_TOOLS} tools.`)
+  if (names.length > MAX_TOOLS) problems.push(t('workflows:agents.problems.tooManyTools', { max: MAX_TOOLS }))
 
   const twice = names.find((name, i) => names.indexOf(name) !== i)
 
-  if (twice) problems.push(`uses the tool name "${twice}" more than once.`)
+  if (twice) problems.push(t('workflows:agents.problems.duplicateName', { name: twice }))
 
   for (const name of c.approveTools ?? []) {
-    if (name !== ALL_TOOLS && !names.includes(name)) problems.push(`asks for a decision on "${name}", which is no tool of it.`)
+    if (name !== ALL_TOOLS && !names.includes(name)) problems.push(t('workflows:agents.problems.unknownDecision', { name }))
   }
 
   return problems

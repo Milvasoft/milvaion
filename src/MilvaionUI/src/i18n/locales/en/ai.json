@@ -1,0 +1,298 @@
+{
+  "connections": {
+    "title": "AI Connections",
+    "create": "Create Connection",
+    "update": "Update Connection",
+    "banner": "Connect your own AI providers. The API key is kept in a secret of this project; a connection only names that secret. AI jobs use a connection with <code>{{example}}</code> in their job data.",
+    "providers": {
+      "openAiCompatible": "OpenAI-compatible"
+    },
+    "empty": {
+      "title": "No AI Connections Yet",
+      "text": "Store the provider's key on the Secrets page, then create a connection that uses it.",
+      "action": "Create Your First Connection"
+    },
+    "search": "Search connections…",
+    "noMatch": "No connection matches the search.",
+    "noun": "connections",
+    "columns": {
+      "connection": "Connection",
+      "provider": "Provider",
+      "defaultModel": "Default model",
+      "secret": "Secret"
+    },
+    "privateAllowed": "private address allowed",
+    "testTitle": "Test (sends one short prompt to the provider)",
+    "form": {
+      "createTitle": "Create AI Connection",
+      "editTitle": "Edit AI Connection",
+      "namePlaceholder": "e.g. claude",
+      "nameHintEdit": "The name cannot change, since jobs refer to it.",
+      "nameHintNew": "Jobs use it by this name. Names are not case-sensitive.",
+      "provider": "Provider",
+      "descriptionPlaceholder": "What is this connection for?",
+      "secret": "API key secret",
+      "noKey": "No key",
+      "chooseSecret": "Choose a secret",
+      "secretPlaceholder": "Name of the secret",
+      "secretHint": "The name of a secret of this project, not the key itself. Add the key on the Secrets page first.",
+      "baseUrl": "Base URL",
+      "baseUrlPlaceholder": "Empty uses the provider's own address",
+      "baseUrlHint": "The API key is sent to this address.",
+      "allowPrivate": "Allow a private address",
+      "allowPrivateHint": "For a server in your network, such as Ollama. Link-local addresses stay blocked. A change of the base URL by someone who is not an administrator turns this off.",
+      "privateAllowedByAdmin": "An administrator allowed this connection a private address. Changing its provider or base URL turns that off.",
+      "needsPermission": "Changing the provider, base URL or secret needs the <code>{{permission}}</code> permission.",
+      "defaultModel": "Default model",
+      "defaultModelPlaceholder": "e.g. claude-opus-5-5",
+      "otherModels": "Other models",
+      "otherModelsPlaceholder": "One per line",
+      "inputPrice": "Input price per million tokens",
+      "outputPrice": "Output price per million tokens",
+      "enabledHint": "Jobs that use a disabled connection fail before they are sent to a worker."
+    },
+    "validation": {
+      "name": "Name may contain letters, digits, '.', '-' and '_' and must start with a letter or digit.",
+      "defaultModel": "Default model is required.",
+      "secret": "Choose the secret that holds the API key.",
+      "baseUrl": "Base URL is required for an OpenAI-compatible connection."
+    },
+    "delete": {
+      "title": "Delete AI Connection",
+      "message": "\"{{name}}\" will be deleted permanently. Jobs that use it fall back to the worker's own configuration of that name, or fail. The secret that holds its key is kept."
+    },
+    "toast": {
+      "testSucceeded": "{{model}} answered in {{duration}} ms ({{input}} input, {{output}} output tokens).",
+      "created": "AI connection created",
+      "updated": "AI connection updated",
+      "deleted": "AI connection deleted"
+    },
+    "errors": {
+      "load": "Failed to load AI connections",
+      "test": "The connection could not be tested.",
+      "noAnswer": "The provider did not answer.",
+      "delete": "Failed to delete the AI connection.",
+      "save": "Failed to save the AI connection."
+    }
+  },
+  "metrics": {
+    "contains": "Contains",
+    "containsValue": "Text (empty: the expected text of the case)",
+    "regex": "Regular expression",
+    "pattern": "Pattern",
+    "length": "Length",
+    "jsonSchema": "JSON schema",
+    "schema": "Schema",
+    "judge": "Judge",
+    "criteria": "Criteria"
+  },
+  "evals": {
+    "title": "AI Evaluations",
+    "createDataset": "Create Dataset",
+    "columns": {
+      "dataset": "Dataset",
+      "cases": "Cases",
+      "metrics": "Metrics",
+      "lastRun": "Last run"
+    },
+    "empty": "No datasets. Create one with a few inputs and what a good answer must fulfil.",
+    "ofTotal": "{{value}} of {{total}}",
+    "form": {
+      "createTitle": "Create Dataset",
+      "editTitle": "Edit Dataset",
+      "save": "Save Dataset",
+      "cases": "Cases",
+      "caseName": "Name of case {{number}}",
+      "caseNumber": "Case {{number}}",
+      "removeCase": "Remove case {{number}}",
+      "input": "Input",
+      "expected": "Expected",
+      "addCase": "Add case",
+      "metrics": "Metrics",
+      "metricsHint": "An answer passes when every metric passes.",
+      "metric": "Metric {{number}}",
+      "removeMetric": "Remove metric {{number}}",
+      "shortest": "Shortest",
+      "longest": "Longest",
+      "ignoreCase": "Ignore upper and lower case",
+      "aiConnection": "AI connection",
+      "choose": "Choose",
+      "model": "Model",
+      "modelPlaceholder": "Default of the connection",
+      "lowestRating": "Lowest rating that passes",
+      "judgeHint": "The judge reads the answer and can be talked into a good rating by it. Do not use it as the only metric for input you do not control.",
+      "addMetric": "Add metric"
+    },
+    "delete": {
+      "title": "Delete Dataset",
+      "message": "The dataset \"{{name}}\" and its runs will be deleted. Recorded usage is kept."
+    },
+    "toast": {
+      "created": "Dataset created",
+      "updated": "Dataset updated",
+      "deleted": "Dataset deleted"
+    },
+    "errors": {
+      "loadDatasets": "Failed to load the datasets",
+      "loadDataset": "Failed to load the dataset.",
+      "delete": "Failed to delete the dataset.",
+      "save": "Failed to save the dataset."
+    },
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "completed": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "dataset": {
+      "fallbackName": "Dataset",
+      "back": "Back to the datasets",
+      "newRun": "New Run",
+      "columns": {
+        "run": "Run",
+        "answers": "Answers"
+      },
+      "noRuns": "No runs.",
+      "answers": "Answers",
+      "case": "Case",
+      "prompts": "Prompts",
+      "deletedConnection": "Deleted connection"
+    },
+    "answer": {
+      "notYet": "Not yet",
+      "passed": "Passed",
+      "notPassed": "Not passed",
+      "scorePassed": "passed",
+      "scoreNotPassed": "not passed",
+      "score": "{{metric}}: {{result}}",
+      "scoreRated": "{{metric}} {{rating}}/5: {{result}}"
+    },
+    "compare": {
+      "passed": "Passed",
+      "averageRating": "Average rating",
+      "failedCalls": "Failed calls",
+      "costWithoutJudges": "Cost without judges",
+      "costUnknown": "{{cost}} ({{unknown}} unknown)",
+      "averageDuration": "Average duration",
+      "seconds": "{{value}} s"
+    },
+    "run": {
+      "defaultName": "Run {{number}}",
+      "variantName": "Variant {{number}}",
+      "variantNameLabel": "Name of variant {{number}}",
+      "removeVariant": "Remove variant {{number}}",
+      "outputTokens": "Output tokens",
+      "systemPrompt": "System prompt",
+      "prompt": "Prompt * ({{token}} is the input of the case)",
+      "addVariant": "Add variant",
+      "calls_one": "{{count}} call. It counts as usage and is subject to budgets.",
+      "calls_other": "{{count}} calls. They count as usage and are subject to budgets.",
+      "starting": "Starting…",
+      "start": "Start",
+      "chooseConnection": "Choose an AI connection for every variant.",
+      "startFailed": "The run could not be started."
+    },
+    "deleteRun": {
+      "title": "Delete Run",
+      "message": "The run \"{{name}}\" and its answers will be deleted. Recorded usage is kept."
+    },
+    "runErrors": {
+      "load": "Failed to load the runs",
+      "delete": "Failed to delete the run.",
+      "cancel": "Failed to cancel the run."
+    }
+  },
+  "usage": {
+    "title": "AI Usage",
+    "timeRange": "Time range",
+    "ranges": {
+      "last24h": "Last 24 hours",
+      "last7d": "Last 7 days",
+      "last30d": "Last 30 days",
+      "last90d": "Last 90 days"
+    },
+    "totals": {
+      "projectCost": "Project cost",
+      "calls": "Calls",
+      "unknownCostCalls": "Calls with unknown cost",
+      "inputTokens": "Input tokens",
+      "outputTokens": "Output tokens"
+    },
+    "budgetsLink": "Spending limits are set under <navlink>Settings → AI budgets</navlink>.",
+    "columns": {
+      "calls": "Calls",
+      "inputTokens": "Input tokens",
+      "outputTokens": "Output tokens",
+      "cost": "Cost"
+    },
+    "costUnknown": "{{unknown}} of {{calls}} calls unknown",
+    "byConnection": "By connection",
+    "byWorkflow": "By workflow",
+    "latestRuns": "Latest workflow runs",
+    "emptyConnections": "No AI calls in this time.",
+    "emptyWorkflows": "No AI calls from workflows in this time.",
+    "emptyRuns": "No AI calls from workflow runs in this time.",
+    "workerConfiguration": "Worker configuration",
+    "deletedWorkflow": "Deleted workflow",
+    "errors": {
+      "load": "Failed to load AI usage"
+    }
+  },
+  "budgets": {
+    "title": "AI Budgets",
+    "create": "Create Budget",
+    "update": "Update Budget",
+    "columns": {
+      "budget": "Budget",
+      "covers": "Covers",
+      "spent": "Spent",
+      "action": "Action"
+    },
+    "periods": {
+      "daily": "Daily",
+      "monthly": "Monthly"
+    },
+    "actions": {
+      "warn": "Warn",
+      "stop": "Stop"
+    },
+    "empty": "No budgets.",
+    "disabled": "disabled",
+    "wholeProject": "Whole project",
+    "spentOf": "{{spent}} of {{limit}}",
+    "callsUnknown": "{{calls}} calls unknown",
+    "form": {
+      "createTitle": "Create AI Budget",
+      "editTitle": "Edit AI Budget",
+      "covers": "Covers",
+      "limit": "Limit",
+      "limitHint": "In the currency the connection prices are in.",
+      "period": "Period",
+      "periodHint": "Calendar periods in UTC.",
+      "whenReached": "When the limit is reached",
+      "warnOption": "Warn: send an alert",
+      "stopOption": "Stop: send an alert and refuse new calls",
+      "stopHint": "Calls already queued or running go on, so the limit can be exceeded. Calls without known prices are refused.",
+      "warnHint": "Calls go on after the alert."
+    },
+    "validation": {
+      "name": "Name is required.",
+      "limit": "Limit must be greater than zero."
+    },
+    "delete": {
+      "title": "Delete AI Budget",
+      "message": "The budget \"{{name}}\" will be deleted. Recorded usage is kept."
+    },
+    "toast": {
+      "created": "AI budget created",
+      "updated": "AI budget updated",
+      "deleted": "AI budget deleted"
+    },
+    "errors": {
+      "load": "Failed to load AI budgets",
+      "delete": "Failed to delete the budget.",
+      "save": "Failed to save the budget."
+    }
+  }
+}

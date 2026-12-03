@@ -1,0 +1,158 @@
+{
+  "dashboard": {
+    "title": "レポート",
+    "description": "メトリクスとパフォーマンスのレポート",
+    "noData": "データがありません",
+    "notGenerated": "レポートはまだ生成されていません"
+  },
+  "cleanup": {
+    "button": "クリーンアップ",
+    "title": "古いレポートのクリーンアップ",
+    "message": "指定した日数より古いメトリクスレポートを削除します。",
+    "retentionDays": "保持日数",
+    "deleted_other": "{{count}} 件のレポートを削除しました。",
+    "failed": "古いレポートを削除できませんでした"
+  },
+  "types": {
+    "FailureRateTrend": { "name": "失敗率の推移", "summary": "時間経過によるエラー率の変化" },
+    "PercentileDurations": { "name": "P50 / P95 / P99 所要時間", "summary": "パーセンタイル別の所要時間分布" },
+    "TopSlowJobs": { "name": "低速ジョブ上位", "summary": "ジョブ名ごとの平均所要時間" },
+    "WorkerThroughput": { "name": "ワーカーのスループット", "summary": "各ワーカーが処理したジョブ数" },
+    "WorkerUtilizationTrend": { "name": "ワーカー使用率の推移", "summary": "容量に対する実際の使用率" },
+    "CronScheduleVsActual": { "name": "cron スケジュールと実績", "summary": "予定時刻と実際の実行時刻" },
+    "JobHealthScore": { "name": "ジョブのヘルススコア", "summary": "ジョブごとの成功率" },
+    "WorkflowSuccessRate": { "name": "ワークフローの成功率", "summary": "ワークフローごとの成功率と失敗率" },
+    "WorkflowStepBottleneck": { "name": "ワークフローのステップのボトルネック", "summary": "ワークフローごとのステップ単位のパフォーマンス分析" },
+    "WorkflowDurationTrend": { "name": "ワークフロー所要時間の推移", "summary": "時間経過によるワークフロー実行時間の変化" }
+  },
+  "period": {
+    "Daily": "日次",
+    "Weekly": "週次",
+    "Monthly": "月次",
+    "Custom": "カスタム"
+  },
+  "detail": {
+    "fetchFailed": "レポートを取得できませんでした",
+    "deleteFailed": "レポートを削除できませんでした",
+    "deleteTitle": "レポートを削除",
+    "deleteConfirm": "このメトリクスレポートを削除してもよろしいですか？",
+    "emptyTitle": "レポートがありません",
+    "emptyHint": "ReporterWorker がレポートを生成すると、ここに表示されます"
+  },
+  "na": "なし",
+  "stats": {
+    "totalJobsAnalyzed": "分析したジョブ数",
+    "timePoints": "時点数",
+    "average": "平均 {{value}}"
+  },
+  "axis": {
+    "durationSeconds": "所要時間（秒）"
+  },
+  "failureRate": {
+    "avgRate": "平均失敗率",
+    "peakRate": "最大失敗率",
+    "threshold": "しきい値",
+    "dataPoints": "データポイント",
+    "axis": "失敗率（%）",
+    "series": "失敗率"
+  },
+  "topSlow": {
+    "slowestJob": "最も遅いジョブ",
+    "totalExecutions": "総実行数",
+    "axis": "平均所要時間（秒）",
+    "series": "平均所要時間（秒）",
+    "tooltip": "平均所要時間",
+    "tooltipLabel_other": "{{name}}（{{count}} 回実行）"
+  },
+  "throughput": {
+    "totalWorkers": "ワーカー総数",
+    "totalJobsProcessed": "処理したジョブ総数",
+    "axis": "ジョブ数",
+    "tooltipLabel": "{{worker}} - 平均: {{duration}}",
+    "success": "成功",
+    "failed": "失敗"
+  },
+  "utilization": {
+    "description": "容量に対する実際の使用率（時系列）",
+    "workersTracked": "追跡中のワーカー",
+    "axis": "使用率（%）",
+    "series": "使用率"
+  },
+  "cron": {
+    "description": "予定時刻と実際の実行時刻のずれ",
+    "avgDeviation": "平均のずれ",
+    "maxDeviation": "最大のずれ",
+    "onTimeJobs": "定刻どおりのジョブ（10 秒未満）",
+    "columns": {
+      "jobName": "ジョブ名",
+      "scheduledTime": "予定時刻",
+      "actualTime": "実行時刻",
+      "deviation": "ずれ"
+    },
+    "chart": {
+      "jobIndex": "ジョブ番号",
+      "deviationShort": "ずれ（秒）",
+      "deviationSeconds": "ずれ（秒）",
+      "jobFallback": "ジョブ {{index}}"
+    }
+  },
+  "jobHealth": {
+    "description": "ジョブごとの直近 N 回の実行の成功率",
+    "labels": {
+      "excellent": "優良",
+      "good": "良好",
+      "fair": "普通",
+      "poor": "不良"
+    },
+    "cards": {
+      "all": "ジョブ総数",
+      "healthy": "正常なジョブ（95% 超）",
+      "warning": "警告のジョブ（80〜95%）",
+      "critical": "重大なジョブ（80% 未満）"
+    },
+    "search": "ジョブを検索...",
+    "minSuccessRate": "最低成功率: <b>{{value}}</b>",
+    "noMatch": "フィルターに一致するジョブはありません",
+    "noMatchHint": "検索、スライダー、カードのフィルターを調整してください",
+    "stats": {
+      "success": "成功:",
+      "failed": "失敗:",
+      "total": "合計:"
+    }
+  },
+  "workflowSuccess": {
+    "labels": {
+      "healthy": "正常",
+      "warning": "警告",
+      "critical": "重大"
+    },
+    "cards": {
+      "all": "ワークフロー総数",
+      "healthy": "正常（95% 超）",
+      "warning": "警告（80〜95%）",
+      "critical": "重大（80% 未満）"
+    },
+    "search": "ワークフローを検索...",
+    "noMatch": "フィルターに一致するワークフローはありません",
+    "stats": {
+      "completed": "完了:",
+      "partial": "一部完了:",
+      "failed": "失敗:",
+      "avgDuration": "平均所要時間:"
+    }
+  },
+  "bottleneck": {
+    "noData": "ワークフローのステップデータがありません",
+    "workflow": "ワークフロー:",
+    "bottleneckStep": "ボトルネックのステップ",
+    "totalSteps": "ステップ総数",
+    "totalFailures": "失敗総数",
+    "totalRetries": "再試行総数",
+    "tooltipLabel": "{{name}}（実行 {{runs}}、失敗 {{failures}}、再試行 {{retries}}）",
+    "avgSeries": "平均所要時間（秒）",
+    "maxSeries": "最大所要時間（秒）"
+  },
+  "durationTrend": {
+    "workflowsTracked": "追跡中のワークフロー"
+  }
+}

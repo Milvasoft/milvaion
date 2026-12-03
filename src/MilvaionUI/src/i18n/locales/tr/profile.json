@@ -1,0 +1,34 @@
+{
+  "title": "Profil",
+  "loadFailed": "Profil yüklenemedi",
+  "account": "Hesap bilgileri",
+  "username": "Kullanıcı adı",
+  "email": "E-posta",
+  "name": "Ad",
+  "surname": "Soyad",
+  "managedBy": "Yöneten",
+  "providers": {
+    "local": "Yerel",
+    "oidc": "SSO (OIDC)",
+    "ldap": "LDAP / Active Directory"
+  },
+  "language": "Dil",
+  "languageHint": "Panel ve API mesajları bu dilde gösterilir. Seçim profilinize kaydedilir.",
+  "password": {
+    "title": "Parolayı değiştir",
+    "external": "Parolanız kimlik sağlayıcınız tarafından yönetiliyor ({{provider}}). Parolayı orada değiştirin.",
+    "current": "Mevcut parola",
+    "currentPlaceholder": "Mevcut parolayı girin",
+    "new": "Yeni parola",
+    "newPlaceholder": "Yeni parolayı girin",
+    "confirm": "Yeni parolayı onayla",
+    "confirmPlaceholder": "Yeni parolayı tekrar girin",
+    "currentRequired": "Mevcut parola zorunludur",
+    "newRequired": "Yeni parola zorunludur",
+    "mismatch": "Parolalar eşleşmiyor",
+    "failed": "Parola değiştirilemedi.",
+    "changed": "Parola başarıyla değiştirildi",
+    "changing": "Değiştiriliyor…",
+    "change": "Parolayı değiştir"
+  }
+}

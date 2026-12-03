@@ -1,0 +1,151 @@
+{
+  "title": "Projeler",
+  "noun": "proje",
+  "moveJobs": "İşleri taşı",
+  "newProject": "Yeni proje",
+  "youAre": "rolünüz: {{role}}",
+  "columns": {
+    "project": "Proje",
+    "members": "Üyeler",
+    "jobs": "İşler",
+    "workflows": "İş akışları"
+  },
+  "defaultMembers": "herkes + {{members}}",
+  "defaultMembersTitle": "Rolü olan herkes Default projesinde çalışır; üyelikler orada bir proje rolü ekler",
+  "chips": {
+    "default": "Varsayılan",
+    "archived": "Arşivlendi"
+  },
+  "membersAction": "Üyeler",
+  "source": {
+    "off": "Bir süper yönetici burada açana kadar kapalı.",
+    "on": "Bir süper yönetici tarafından burada açıldı.",
+    "config": "Yapılandırmadaki MilvaionConfig:Projects:Enabled ile belirlenir ve bu anahtardan önceliklidir."
+  },
+  "feature": {
+    "on": "Projeler açık",
+    "off": "Projeler kapalı",
+    "hiddenNote": "Projeler kapalıyken Default dışındaki projeler verilerini korur ama herkesten gizlenir.",
+    "turnOn": "Aç",
+    "turnOff": "Kapat",
+    "turnOnTitle": "Projeleri aç",
+    "turnOffTitle": "Projeleri kapat",
+    "turnOnMessage": "Her istek bir projede çalışacak. Kullanıcılar rolleriyle Default projesinde çalışmaya devam eder; diğer projelere üyelikle girilir.",
+    "turnOffMessage": "Herkes yalnızca Default projesinde çalışacak. Diğer projeler verilerini korur ama projeler yeniden açılana kadar kimse onları göremez ve zamanlamaları çalışmaya devam eder."
+  },
+  "archive": {
+    "archive": "Arşivle",
+    "restore": "Geri yükle",
+    "archiveTitle": "Projeyi arşivle",
+    "restoreTitle": "Projeyi geri yükle",
+    "archiveMessage": "\"{{name}}\" salt okunur olur ve zamanlamaları duraklar. Çalışan işler tamamlanır. Daha sonra geri yükleyebilirsiniz.",
+    "restoreMessage": "\"{{name}}\" yeniden yazılabilir olur ve zamanlamaları devam eder; kaçırılan çalıştırmalara ne olacağına her işin kaçırılan çalıştırma politikası karar verir."
+  },
+  "toast": {
+    "created": "Proje oluşturuldu",
+    "updated": "Proje güncellendi",
+    "deleted": "Proje silindi",
+    "archived": "Proje arşivlendi",
+    "restored": "Proje geri yüklendi"
+  },
+  "errors": {
+    "load": "Projeler yüklenemedi",
+    "toggle": "Anahtar değiştirilemedi",
+    "change": "Proje değiştirilemedi",
+    "save": "Proje kaydedilemedi",
+    "loadOne": "Proje yüklenemedi",
+    "delete": "Proje silinemedi",
+    "loadMembers": "Üyeler yüklenemedi",
+    "changeRefused": "Değişiklik reddedildi",
+    "moveRefused": "Taşıma reddedildi",
+    "loadJobs": "Kaynak projenin işleri yüklenemedi",
+    "refused": "İstek reddedildi."
+  },
+  "form": {
+    "editTitle": "Düzenle: {{name}}",
+    "create": "Proje oluştur",
+    "namePlaceholder": "örn. Perakende",
+    "slug": "Kısa ad (slug)",
+    "slugHintNew": "İstemciler projeyi bununla, <code>{{header}}</code> başlığında belirtir. Daha sonra değiştirilemez.",
+    "slugHintEdit": "Kısa ad hiçbir zaman değişmez: istemciler ve anahtarlar ona başvurur.",
+    "descriptionPlaceholder": "Burada kim, ne üzerinde çalışıyor",
+    "color": "Renk",
+    "previewName": "Proje",
+    "nameRequired": "Ad zorunludur.",
+    "slugInvalid": "Kısa ad 2 ile 40 arasında küçük harf, rakam ve tireden oluşmalı, bir harf veya rakamla başlayıp bitmelidir."
+  },
+  "delete": {
+    "title": "Sil: {{name}}",
+    "deleteProject": "Projeyi sil",
+    "deleteWithData": "Projeyi ve verilerini sil",
+    "counting": "Projenin içeriği sayılıyor…",
+    "emptyText": "Bu projede hiçbir şey yok. Silmek, projeyi ve üyeliklerini kaldırır.",
+    "danger": "Bu projedeki her şey onunla birlikte silinir. Bu işlem geri alınamaz. İşleri veya iş akışlarını korumak için önce onları başka bir projeye taşıyın.",
+    "usage": {
+      "jobs": "<b>{{value}}</b> iş",
+      "workflows": "<b>{{value}}</b> iş akışı",
+      "executions": "<b>{{value}}</b> çalıştırma",
+      "workflowRuns": "<b>{{value}}</b> iş akışı çalıştırması",
+      "secrets": "<b>{{value}}</b> gizli değer",
+      "apiKeys": "<b>{{value}}</b> API anahtarı",
+      "other": "<b>{{value}}</b> bağlantı, takvim, bütçe, rapor ve kanal"
+    },
+    "archiveFirst": "Önce projeyi arşivleyin. Arşivlenmiş bir proje salt okunurdur ve zamanlamaları duraklatılır; böylece silmeden önce ona hiçbir şeyin bağlı olmadığını kontrol edebilirsiniz.",
+    "typeToConfirm": "Onaylamak için <code>{{slug}}</code> yazın"
+  },
+  "members": {
+    "title": "Üyeler: {{name}}",
+    "chooseAnother": "Başka bir kullanıcı seçin",
+    "findPlaceholder": "Ada veya e-postaya göre kullanıcı bulun",
+    "findLabel": "Kullanıcı bul",
+    "roleLabel": "Proje rolü",
+    "noRoles": "Henüz Proje kapsamlı bir rol yok. Roller bölümünde, Kapsam değeri Proje olan bir rol oluşturun.",
+    "emptyDefault": "Henüz üye yok. Rolü olan herkes Default projesinde çalışır; bir üyelik bunun üstüne bir proje rolü ekler.",
+    "emptyOther": "Henüz üye yok. Siz birini ekleyene kadar burada yalnızca süper yöneticiler çalışabilir.",
+    "columns": {
+      "user": "Kullanıcı",
+      "role": "Rol",
+      "source": "Kaynak"
+    },
+    "roleOf": "Rol: {{name}}",
+    "remove": "Kaldır: {{name}}",
+    "local": "Yerel",
+    "addedHere": "Burada eklendi",
+    "fromSso": "Çoklu oturum açmadan (SSO); her girişte yenilenir"
+  },
+  "move": {
+    "title": "İşleri ve iş akışlarını taşı",
+    "movedTitle": "Taşındı",
+    "done": "{{jobs}} iş ve {{workflows}} iş akışı, {{executions}} çalıştırma ve {{runs}} iş akışı çalıştırmasıyla birlikte artık <b>{{target}}</b> projesinde.",
+    "check": "Kontrol et",
+    "working": "Çalışıyor…",
+    "move": "Taşı",
+    "from": "Kaynak",
+    "to": "Hedef",
+    "filter": "İşleri ve iş akışlarını filtrele",
+    "workflows": "İş akışları",
+    "jobs": "İşler",
+    "copyMissing": "Hedefte olmayan gizli değerleri, AI bağlantılarını, bağlayıcı bağlantılarını ve takvimleri kopyala. Kaynak kendi kopyalarını korur.",
+    "ready": "Taşımaya hazır",
+    "notReady": "Henüz taşınamaz",
+    "plan": "{{jobs}} iş, {{workflows}} iş akışı, {{executions}} çalıştırma ve {{runs}} iş akışı çalıştırması <b>{{target}}</b> projesine taşınacak.",
+    "alsoMoves": "<b>{{name}}</b> da taşınır: {{reason}}",
+    "dependency": "{{kind}} <code>{{name}}</code>: {{status}}",
+    "kinds": {
+      "job": "İş",
+      "workflow": "İş akışı",
+      "secret": "Gizli değer",
+      "aiConnection": "AI bağlantısı",
+      "connectorConnection": "Bağlayıcı bağlantısı",
+      "connector": "Bağlayıcı",
+      "calendar": "Takvim",
+      "notificationChannel": "Bildirim kanalı"
+    },
+    "statuses": {
+      "inTarget": "hedefte var",
+      "copied": "kopyalandı",
+      "missing": "eksik",
+      "instanceWide": "tüm kurulumda"
+    }
+  }
+}

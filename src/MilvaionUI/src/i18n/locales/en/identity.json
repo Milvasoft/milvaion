@@ -1,0 +1,104 @@
+{
+  "title": "Single Sign-On",
+  "add": "Add Provider",
+  "loadFailed": "Failed to load identity providers",
+  "noEncryptionKey": "The server has no encryption key",
+  "encryptionBanner": "Providers cannot be saved on this server: it has no encryption key. Set <code>{{setting}}</code> to base64 of 32 random bytes (for example <code>{{command}}</code>) on the API and restart it.",
+  "infoBanner": "A provider decides who can sign in, so only a super admin can change one. Changes apply at once, without a restart. Password login for local users, including the root user, always works.",
+  "empty": "No identity providers. Users sign in with their password.",
+  "noun_one": "provider",
+  "noun_other": "providers",
+  "columns": {
+    "provider": "Provider"
+  },
+  "types": {
+    "ldap": "LDAP / AD"
+  },
+  "badges": {
+    "configFile": "Configuration file",
+    "replaced": "Replaced",
+    "unreadable": "Settings unreadable"
+  },
+  "test": {
+    "failed": "The test failed."
+  },
+  "delete": {
+    "title": "Delete Provider",
+    "confirm": "\"{{name}}\" will be deleted permanently. Its users stay, but can no longer sign in through it.",
+    "success": "Provider deleted",
+    "failed": "Failed to delete the provider."
+  },
+  "form": {
+    "viewTitle": "Provider",
+    "editTitle": "Edit Provider",
+    "update": "Update Provider",
+    "created": "Provider created",
+    "updated": "Provider updated",
+    "saveFailed": "Failed to save the provider.",
+    "readOnlyNotice": "This provider comes from the configuration file. To change it here, add a provider named <code>{{name}}</code>; it replaces this one.",
+    "providerType": "Provider type",
+    "nameHint": "Shown on the login page.",
+    "namePlaceholderOidc": "e.g. Keycloak",
+    "namePlaceholderLdap": "e.g. Active Directory",
+    "enableHint": "Save it disabled, run the test, then enable it.",
+    "keepValue": "Leave empty to keep the current value",
+    "oidc": {
+      "authority": "Authority",
+      "authorityHint": "Issuer address, exactly as the provider reports it.",
+      "clientId": "Client id",
+      "audience": "Audience",
+      "audienceHint": "Usually the client id. Tokens issued to other applications are refused.",
+      "audienceMissing": "Without an audience, tokens issued to other applications are accepted too.",
+      "clientSecret": "Client secret",
+      "clientSecretPlaceholder": "Not needed for a public client",
+      "clientSecretHint": "Stored encrypted. It cannot be viewed after saving.",
+      "metadataAddress": "Metadata address",
+      "metadataAddressHint": "When the server reaches the provider on another address than the browser.",
+      "validIssuers": "Valid issuers",
+      "validIssuersHint": "Extra issuer values, comma-separated.",
+      "nameClaim": "Name claim",
+      "subjectClaim": "Subject claim",
+      "rolesClaim": "Roles claim",
+      "rolePrefix": "Role prefix",
+      "rolePrefixHint": "Only roles starting with this are used.",
+      "requireHttps": "Require HTTPS",
+      "endProviderSession": "Sign out at the provider too",
+      "endProviderSessionOn": "Signing out of Milvaion also ends the session at the provider, which then returns to the login page.",
+      "endProviderSessionOff": "Users stay signed in at the provider, so their next sign-in asks for no password.",
+      "redirectUri": "Redirect URI:",
+      "postLogoutRedirectUri": "Post-logout redirect URI:"
+    },
+    "ldap": {
+      "host": "Host",
+      "port": "Port",
+      "useSsl": "Use SSL (LDAPS)",
+      "noSslWarning": "Passwords cross the network unencrypted without SSL.",
+      "baseDn": "Search base",
+      "userDnFormat": "User DN format",
+      "userDnFormatHint": "{0} is the user name.",
+      "bindDn": "Service account",
+      "bindPassword": "Service account password",
+      "bindPasswordHint": "Stored encrypted. Enter it again when the host, port or SSL setting changes.",
+      "userSearchFilter": "User search filter",
+      "groupMemberAttribute": "Group attribute",
+      "groupPrefix": "Group prefix",
+      "groupPrefixHint": "Only groups starting with this are used."
+    }
+  },
+  "mappings": {
+    "title": "Role mappings",
+    "hint": "Grants local roles, or project memberships with a project role, to the holders of a provider role or group. Roles without a mapping appear on the Roles page with no permissions until you assign some. Memberships from a mapping are replaced at every sign-in.",
+    "providerRole": "Provider role",
+    "addLocalRole": "Add local role…",
+    "project": "Project",
+    "projectPlaceholder": "Project…",
+    "everyProject": "Every project (*)",
+    "projectRole": "Project role",
+    "projectRolePlaceholder": "Project role…",
+    "addMembership": "Add membership",
+    "removeMembership": "Remove the membership in {{project}}",
+    "removeRole": "Remove {{role}}",
+    "remove": "Remove mapping",
+    "add": "Add mapping"
+  }
+}

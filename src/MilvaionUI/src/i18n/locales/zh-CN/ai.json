@@ -1,0 +1,297 @@
+{
+  "connections": {
+    "title": "AI 连接",
+    "create": "创建连接",
+    "update": "更新连接",
+    "banner": "连接您自己的 AI 提供商。API 密钥保存在本项目的机密中，连接只记录该机密的名称。AI 任务通过任务数据中的 <code>{{example}}</code> 使用连接。",
+    "providers": {
+      "openAiCompatible": "OpenAI 兼容"
+    },
+    "empty": {
+      "title": "暂无 AI 连接",
+      "text": "先在机密页面保存提供商的密钥，然后创建使用该密钥的连接。",
+      "action": "创建第一个连接"
+    },
+    "search": "搜索连接…",
+    "noMatch": "没有与搜索匹配的连接。",
+    "noun": "个连接",
+    "columns": {
+      "connection": "连接",
+      "provider": "提供商",
+      "defaultModel": "默认模型",
+      "secret": "机密"
+    },
+    "privateAllowed": "允许私有地址",
+    "testTitle": "测试（向提供商发送一条简短提示）",
+    "form": {
+      "createTitle": "创建 AI 连接",
+      "editTitle": "编辑 AI 连接",
+      "namePlaceholder": "例如 claude",
+      "nameHintEdit": "任务通过名称引用连接，因此名称不可更改。",
+      "nameHintNew": "任务通过此名称使用连接。名称不区分大小写。",
+      "provider": "提供商",
+      "descriptionPlaceholder": "此连接的用途",
+      "secret": "API 密钥机密",
+      "noKey": "无密钥",
+      "chooseSecret": "选择机密",
+      "secretPlaceholder": "机密名称",
+      "secretHint": "填写本项目中机密的名称，而不是密钥本身。请先在机密页面添加密钥。",
+      "baseUrl": "基础 URL",
+      "baseUrlPlaceholder": "留空则使用提供商自己的地址",
+      "baseUrlHint": "API 密钥将发送到此地址。",
+      "allowPrivate": "允许私有地址",
+      "allowPrivateHint": "用于您网络中的服务器，例如 Ollama。链路本地地址仍被阻止。非管理员更改基础 URL 时，此设置会被关闭。",
+      "privateAllowedByAdmin": "管理员已允许此连接使用私有地址。更改提供商或基础 URL 会关闭此许可。",
+      "needsPermission": "更改提供商、基础 URL 或机密需要 <code>{{permission}}</code> 权限。",
+      "defaultModel": "默认模型",
+      "defaultModelPlaceholder": "例如 claude-opus-5-5",
+      "otherModels": "其他模型",
+      "otherModelsPlaceholder": "每行一个",
+      "inputPrice": "每百万输入 token 价格",
+      "outputPrice": "每百万输出 token 价格",
+      "enabledHint": "使用已禁用连接的任务会在发送到工作节点之前失败。"
+    },
+    "validation": {
+      "name": "名称可包含字母、数字、“.”、“-”和“_”，且必须以字母或数字开头。",
+      "defaultModel": "默认模型为必填项。",
+      "secret": "请选择保存 API 密钥的机密。",
+      "baseUrl": "OpenAI 兼容连接必须填写基础 URL。"
+    },
+    "delete": {
+      "title": "删除 AI 连接",
+      "message": "“{{name}}”将被永久删除。使用它的任务会回退到工作节点上同名的配置，否则会失败。保存其密钥的机密将保留。"
+    },
+    "toast": {
+      "testSucceeded": "{{model}} 在 {{duration}} ms 内响应（输入 {{input}}，输出 {{output}} token）。",
+      "created": "AI 连接已创建",
+      "updated": "AI 连接已更新",
+      "deleted": "AI 连接已删除"
+    },
+    "errors": {
+      "load": "无法加载 AI 连接",
+      "test": "无法测试该连接。",
+      "noAnswer": "提供商没有响应。",
+      "delete": "无法删除 AI 连接。",
+      "save": "无法保存 AI 连接。"
+    }
+  },
+  "metrics": {
+    "contains": "包含",
+    "containsValue": "文本（留空：用例的预期文本）",
+    "regex": "正则表达式",
+    "pattern": "模式",
+    "length": "长度",
+    "jsonSchema": "JSON 架构",
+    "schema": "架构",
+    "judge": "评审",
+    "criteria": "评判标准"
+  },
+  "evals": {
+    "title": "AI 评估",
+    "createDataset": "创建数据集",
+    "columns": {
+      "dataset": "数据集",
+      "cases": "用例",
+      "metrics": "指标",
+      "lastRun": "上次运行"
+    },
+    "empty": "暂无数据集。请用几条输入以及好答案必须满足的条件创建一个。",
+    "ofTotal": "{{value}} / {{total}}",
+    "form": {
+      "createTitle": "创建数据集",
+      "editTitle": "编辑数据集",
+      "save": "保存数据集",
+      "cases": "用例",
+      "caseName": "用例 {{number}} 的名称",
+      "caseNumber": "用例 {{number}}",
+      "removeCase": "移除用例 {{number}}",
+      "input": "输入",
+      "expected": "预期",
+      "addCase": "添加用例",
+      "metrics": "指标",
+      "metricsHint": "所有指标都通过时，答案才算通过。",
+      "metric": "指标 {{number}}",
+      "removeMetric": "移除指标 {{number}}",
+      "shortest": "最短",
+      "longest": "最长",
+      "ignoreCase": "忽略大小写",
+      "aiConnection": "AI 连接",
+      "choose": "请选择",
+      "model": "模型",
+      "modelPlaceholder": "连接的默认值",
+      "lowestRating": "通过的最低评分",
+      "judgeHint": "评审会读取答案，答案可能诱导它给出高分。对于您无法控制的输入，不要将其作为唯一指标。",
+      "addMetric": "添加指标"
+    },
+    "delete": {
+      "title": "删除数据集",
+      "message": "数据集“{{name}}”及其运行将被删除。已记录的用量会保留。"
+    },
+    "toast": {
+      "created": "数据集已创建",
+      "updated": "数据集已更新",
+      "deleted": "数据集已删除"
+    },
+    "errors": {
+      "loadDatasets": "无法加载数据集",
+      "loadDataset": "无法加载该数据集。",
+      "delete": "无法删除该数据集。",
+      "save": "无法保存该数据集。"
+    },
+    "status": {
+      "queued": "排队中",
+      "running": "运行中",
+      "completed": "已完成",
+      "failed": "失败",
+      "cancelled": "已取消"
+    },
+    "dataset": {
+      "fallbackName": "数据集",
+      "back": "返回数据集",
+      "newRun": "新建运行",
+      "columns": {
+        "run": "运行",
+        "answers": "答案"
+      },
+      "noRuns": "暂无运行。",
+      "answers": "答案",
+      "case": "用例",
+      "prompts": "提示词",
+      "deletedConnection": "已删除的连接"
+    },
+    "answer": {
+      "notYet": "尚无",
+      "passed": "已通过",
+      "notPassed": "未通过",
+      "scorePassed": "已通过",
+      "scoreNotPassed": "未通过",
+      "score": "{{metric}}：{{result}}",
+      "scoreRated": "{{metric}} {{rating}}/5：{{result}}"
+    },
+    "compare": {
+      "passed": "通过",
+      "averageRating": "平均评分",
+      "failedCalls": "失败的调用",
+      "costWithoutJudges": "不含评审的成本",
+      "costUnknown": "{{cost}}（{{unknown}} 次未知）",
+      "averageDuration": "平均耗时",
+      "seconds": "{{value}} 秒"
+    },
+    "run": {
+      "defaultName": "运行 {{number}}",
+      "variantName": "变体 {{number}}",
+      "variantNameLabel": "变体 {{number}} 的名称",
+      "removeVariant": "移除变体 {{number}}",
+      "outputTokens": "输出 token",
+      "systemPrompt": "系统提示词",
+      "prompt": "提示词 *（{{token}} 为用例的输入）",
+      "addVariant": "添加变体",
+      "calls_other": "{{count}} 次调用。这些调用计入用量并受预算限制。",
+      "starting": "正在启动…",
+      "start": "开始",
+      "chooseConnection": "请为每个变体选择 AI 连接。",
+      "startFailed": "无法启动运行。"
+    },
+    "deleteRun": {
+      "title": "删除运行",
+      "message": "运行“{{name}}”及其答案将被删除。已记录的用量会保留。"
+    },
+    "runErrors": {
+      "load": "无法加载运行",
+      "delete": "无法删除该运行。",
+      "cancel": "无法取消该运行。"
+    }
+  },
+  "usage": {
+    "title": "AI 用量",
+    "timeRange": "时间范围",
+    "ranges": {
+      "last24h": "最近 24 小时",
+      "last7d": "最近 7 天",
+      "last30d": "最近 30 天",
+      "last90d": "最近 90 天"
+    },
+    "totals": {
+      "projectCost": "项目成本",
+      "calls": "调用",
+      "unknownCostCalls": "成本未知的调用",
+      "inputTokens": "输入 token",
+      "outputTokens": "输出 token"
+    },
+    "budgetsLink": "支出上限在 <navlink>设置 → AI 预算</navlink> 中设置。",
+    "columns": {
+      "calls": "调用",
+      "inputTokens": "输入 token",
+      "outputTokens": "输出 token",
+      "cost": "成本"
+    },
+    "costUnknown": "{{calls}} 次调用中 {{unknown}} 次未知",
+    "byConnection": "按连接",
+    "byWorkflow": "按工作流",
+    "latestRuns": "最近的工作流运行",
+    "emptyConnections": "此时间段内没有 AI 调用。",
+    "emptyWorkflows": "此时间段内没有来自工作流的 AI 调用。",
+    "emptyRuns": "此时间段内没有来自工作流运行的 AI 调用。",
+    "workerConfiguration": "工作节点配置",
+    "deletedWorkflow": "已删除的工作流",
+    "errors": {
+      "load": "无法加载 AI 用量"
+    }
+  },
+  "budgets": {
+    "title": "AI 预算",
+    "create": "创建预算",
+    "update": "更新预算",
+    "columns": {
+      "budget": "预算",
+      "covers": "范围",
+      "spent": "已支出",
+      "action": "操作"
+    },
+    "periods": {
+      "daily": "每日",
+      "monthly": "每月"
+    },
+    "actions": {
+      "warn": "警告",
+      "stop": "停止"
+    },
+    "empty": "暂无预算。",
+    "disabled": "已禁用",
+    "wholeProject": "整个项目",
+    "spentOf": "{{spent}} / {{limit}}",
+    "callsUnknown": "{{calls}} 次调用未知",
+    "form": {
+      "createTitle": "创建 AI 预算",
+      "editTitle": "编辑 AI 预算",
+      "covers": "范围",
+      "limit": "上限",
+      "limitHint": "使用连接价格所用的货币。",
+      "period": "周期",
+      "periodHint": "按 UTC 的日历周期。",
+      "whenReached": "达到上限时",
+      "warnOption": "警告：发送告警",
+      "stopOption": "停止：发送告警并拒绝新调用",
+      "stopHint": "已排队或正在运行的调用会继续，因此可能超出上限。价格未知的调用会被拒绝。",
+      "warnHint": "发送告警后调用继续。"
+    },
+    "validation": {
+      "name": "名称为必填项。",
+      "limit": "上限必须大于零。"
+    },
+    "delete": {
+      "title": "删除 AI 预算",
+      "message": "预算“{{name}}”将被删除。已记录的用量会保留。"
+    },
+    "toast": {
+      "created": "AI 预算已创建",
+      "updated": "AI 预算已更新",
+      "deleted": "AI 预算已删除"
+    },
+    "errors": {
+      "load": "无法加载 AI 预算",
+      "delete": "无法删除该预算。",
+      "save": "无法保存该预算。"
+    }
+  }
+}

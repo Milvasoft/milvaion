@@ -1,0 +1,140 @@
+{
+  "occurrenceStatus": {
+    "queued": "キュー待ち",
+    "running": "実行中",
+    "completed": "完了",
+    "failed": "失敗",
+    "cancelled": "キャンセル済み",
+    "timedOut": "タイムアウト",
+    "unknown": "不明",
+    "skipped": "スキップ",
+    "waiting": "待機中"
+  },
+  "failureTypes": {
+    "unknown": "不明",
+    "maxRetriesExceeded": "再試行上限超過",
+    "timeout": "タイムアウト",
+    "workerCrash": "ワーカーのクラッシュ",
+    "invalidJobData": "無効なジョブデータ",
+    "externalDependencyFailure": "外部依存の障害",
+    "unhandledException": "未処理の例外",
+    "cancelled": "キャンセル済み",
+    "zombieDetection": "ゾンビ検出"
+  },
+  "errors": {
+    "unexpected": "予期しないエラーが発生しました。",
+    "notAuthorized": "この操作を行う権限がありません。"
+  },
+  "runInput": {
+    "required": "必須です。",
+    "number": "数値を入力してください。",
+    "integer": "整数を入力してください。",
+    "json": "JSON ではありません。"
+  },
+  "missedRunPolicies": {
+    "skip": {
+      "label": "スキップ",
+      "description": "見逃した実行は行いません。スキップした実行を 1 件記録し、ジョブは次回の時刻から再開します。"
+    },
+    "runOnce": {
+      "label": "1 回実行",
+      "description": "見逃したすべての実行の代わりに、追いつきの実行を 1 回行います。"
+    },
+    "runAll": {
+      "label": "すべて実行",
+      "description": "見逃した実行を上限まで 1 件ずつ順に実行します。"
+    }
+  },
+  "weekdays": {
+    "long": {
+      "0": "日曜日",
+      "1": "月曜日",
+      "2": "火曜日",
+      "3": "水曜日",
+      "4": "木曜日",
+      "5": "金曜日",
+      "6": "土曜日"
+    },
+    "short": {
+      "0": "日",
+      "1": "月",
+      "2": "火",
+      "3": "水",
+      "4": "木",
+      "5": "金",
+      "6": "土"
+    }
+  },
+  "months": {
+    "1": "1月",
+    "2": "2月",
+    "3": "3月",
+    "4": "4月",
+    "5": "5月",
+    "6": "6月",
+    "7": "7月",
+    "8": "8月",
+    "9": "9月",
+    "10": "10月",
+    "11": "11月",
+    "12": "12月"
+  },
+  "cron": {
+    "frequencies": {
+      "seconds": "秒",
+      "minutes": "分",
+      "hourly": "毎時",
+      "daily": "毎日",
+      "weekly": "毎週",
+      "monthly": "毎月",
+      "yearly": "毎年"
+    },
+    "nth": {
+      "first": "第1",
+      "second": "第2",
+      "third": "第3",
+      "fourth": "第4",
+      "last": "最終"
+    },
+    "validation": {
+      "noWeekday": "曜日を少なくとも 1 つ選択してください。",
+      "noWeekdayFiltered": "曜日を少なくとも 1 つ選択するか、曜日フィルターをオフにしてください。",
+      "hourOrder": "開始時刻は終了時刻以前にしてください。",
+      "dayNeverExists": "{{month}}に {{day}} 日はないため、このジョブは実行されません。"
+    },
+    "warnings": {
+      "shortMonthsSkipped": "{{day}} 日に満たない月はスキップされます。毎月末に実行するには「最終日」を使用してください。",
+      "leapDay": "2月29日はうるう年にしかないため、約 4 年に 1 回の実行になります。",
+      "fourthNotLast": "月によっては該当する曜日が 5 回あります。「第4」は常に 4 回目を選び、最終回にはなりません。"
+    }
+  },
+  "modal": {
+    "ok": "OK",
+    "title": "ダイアログ",
+    "alert": "お知らせ",
+    "success": "成功",
+    "error": "エラー",
+    "warning": "警告"
+  },
+  "trigger": {
+    "succeeded": "ジョブをトリガーしました",
+    "forceSucceeded": "強制トリガーに成功しました",
+    "occurrenceId": "実行 ID",
+    "goToOccurrence": "実行を表示",
+    "customData": "この実行ではカスタムのジョブデータを使用しました。",
+    "bypassed": "同時実行ポリシーのチェックを省略しました。",
+    "failed": "ジョブをトリガーできませんでした",
+    "failedTitle": "❌ トリガー失敗",
+    "policyTitle": "⚠️ 同時実行ポリシー違反",
+    "forceQuestion": "このジョブを強制的にトリガーしますか？",
+    "forceExplanation": "同時実行ポリシーのチェックを省略し、ジョブをすぐに開始します。",
+    "force": "強制トリガー"
+  },
+  "auth": {
+    "loginFailed": "ログインに失敗しました",
+    "loginNetworkError": "ログイン中にネットワークエラーが発生しました"
+  },
+  "branding": {
+    "defaultSubtitle": "ジョブスケジューラー＆ワークフローエンジン"
+  }
+}

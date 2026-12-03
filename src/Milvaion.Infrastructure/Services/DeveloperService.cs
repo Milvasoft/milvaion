@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Milvaion.Application.Features.Roles.CreateRole;
@@ -70,7 +70,7 @@ public class DeveloperService(IServiceProvider serviceProvider) : IDeveloperServ
 
             await DatabaseMigrator.MigratePermissionsAsync(_permissionManager, default);
 
-            var languages = LanguagesSeed.Seed.Select(l => new Language
+            var languages = SupportedLanguages.Seed().Select(l => new Language
             {
                 Code = l.Code,
                 Name = l.Name,

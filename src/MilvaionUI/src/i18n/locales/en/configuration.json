@@ -1,0 +1,191 @@
+{
+  "loadFailed": "Failed to load configuration",
+  "sectionsNav": "Sections",
+  "identity": {
+    "apiHost": "API host",
+    "apiHostHint": "Machine or container running the API. In a container deployment this is the container id.",
+    "cpuDetail": "Process CPU usage",
+    "memory": "Memory",
+    "memoryDetail": "{{used}} MB of {{total}} MB used · process {{process}} MB",
+    "disk": "Disk",
+    "diskDetail": "{{free}} GB free of {{total}} GB"
+  },
+  "switches": {
+    "allOn": "Every service and integration on this page is switched on.",
+    "offCount_one": "{{count}} switched off:",
+    "offCount_other": "{{count}} switched off:",
+    "separator": ", ",
+    "jobDispatcher": "Job dispatcher",
+    "startupRecovery": "Startup recovery",
+    "jobAutoDisable": "Job auto-disable",
+    "workerAutoDiscovery": "Worker auto-discovery",
+    "zombieDetector": "Zombie detector",
+    "logCollector": "Log collector",
+    "statusTracker": "Status tracker",
+    "failedOccurrenceHandler": "Failed occurrence handler",
+    "externalJobTracker": "External job tracker",
+    "workflowEngine": "Workflow engine",
+    "seq": "Seq",
+    "openTelemetry": "OpenTelemetry"
+  },
+  "search": {
+    "placeholder": "Search every setting — try “batch”, “timeout”, “queue”…",
+    "label": "Search settings",
+    "clear": "Clear search",
+    "hits_one": "{{count}} setting",
+    "hits_other": "{{count}} settings",
+    "noHits": "Nothing matches “{{query}}”."
+  },
+  "uptime": {
+    "daysHours": "{{days}} {{hours}}",
+    "hoursMinutes": "{{hours}} {{minutes}}"
+  },
+  "units": {
+    "s": "{{value}}s",
+    "ms": "{{value}}ms",
+    "min": "{{value}} min",
+    "failures": "{{value}} failures",
+    "lines": "{{value}} lines",
+    "messages": "{{value}} messages"
+  },
+  "values": {
+    "on": "On",
+    "off": "Off",
+    "yes": "Yes",
+    "no": "No",
+    "alertTypesEnabled": "{{enabled}} of {{total}} enabled",
+    "enabledTarget": "Enabled · {{target}}",
+    "none": "(none)",
+    "brokerDefault": "Broker default"
+  },
+  "sections": {
+    "dispatch": {
+      "title": "Dispatching",
+      "note": "How often the dispatcher looks for due work, and how much it takes at a time."
+    },
+    "autoDisable": {
+      "title": "Auto-disable",
+      "noteReEnable": "A job that fails {{failures}} times in a row within {{window}} minutes is switched off automatically, and switched back on after {{cooldown}} minutes.",
+      "noteStaysOff": "A job that fails {{failures}} times in a row within {{window}} minutes is switched off automatically, and stays off until someone re-enables it from the Jobs page."
+    },
+    "services": {
+      "title": "Background services",
+      "note": "Services running inside the API process. A job that is never dispatched, or logs that arrive late, usually trace back to one of these being off or polling slowly."
+    },
+    "alerting": {
+      "title": "Alerting",
+      "note": "Channel status only. Webhook URLs and SMTP credentials are deliberately not exposed here."
+    },
+    "observability": {
+      "title": "Observability"
+    },
+    "database": {
+      "title": "Database"
+    },
+    "redis": {
+      "note": "Redis holds the live schedule. The key prefix is what separates one deployment from another when they share an instance."
+    },
+    "runtime": {
+      "title": "Runtime"
+    }
+  },
+  "groups": {
+    "workerAutoDiscovery": "Worker auto-discovery",
+    "zombieOccurrenceDetector": "Zombie occurrence detector",
+    "logCollector": "Log collector",
+    "statusTracker": "Status tracker",
+    "failedOccurrenceHandler": "Failed occurrence handler",
+    "externalJobTracker": "External job tracker",
+    "workflowEngine": "Workflow engine",
+    "seq": "Seq",
+    "opentelemetry": "OpenTelemetry",
+    "connection": "Connection",
+    "topology": "Topology",
+    "depthThresholds": "Depth thresholds",
+    "queues": "Queues",
+    "topics": "Topics",
+    "lagThresholds": "Lag thresholds",
+    "channels": "Channels"
+  },
+  "labels": {
+    "dispatcher": "Dispatcher",
+    "pollingInterval": "Polling interval",
+    "batchSize": "Batch size",
+    "lockTTL": "Lock TTL",
+    "startupRecovery": "Startup recovery",
+    "autoDisable": "Auto-disable",
+    "failureThreshold": "Failure threshold",
+    "failureWindow": "Failure window",
+    "reEnableAfterCooldown": "Re-enable after cooldown",
+    "cooldown": "Cooldown",
+    "service": "Service",
+    "checkInterval": "Check interval",
+    "zombieTimeout": "Zombie timeout",
+    "batchInterval": "Batch interval",
+    "executionLogLimit": "Execution log limit",
+    "registrationBatchSize": "Registration batch size",
+    "occurrenceBatchSize": "Occurrence batch size",
+    "appUrl": "App url",
+    "defaultChannel": "Default channel",
+    "productionOnly": "Production only",
+    "alertTypes": "Alert types",
+    "export": "Export",
+    "uri": "Uri",
+    "exportPath": "Export path",
+    "environment": "Environment",
+    "job": "Job",
+    "instance": "Instance",
+    "provider": "Provider",
+    "database": "Database",
+    "host": "Host",
+    "connection": "Connection",
+    "keyPrefix": "Key prefix",
+    "connectTimeout": "Connect timeout",
+    "syncTimeout": "Sync timeout",
+    "defaultLockTTL": "Default lock TTL",
+    "port": "Port",
+    "virtualHost": "Virtual host",
+    "connectionTimeout": "Connection timeout",
+    "heartbeat": "Heartbeat",
+    "automaticRecovery": "Automatic recovery",
+    "networkRecoveryInterval": "Network recovery interval",
+    "durable": "Durable",
+    "autoDelete": "Auto delete",
+    "exchange": "Exchange",
+    "deadLetterExchange": "Dead letter exchange",
+    "warningAt": "Warning at",
+    "criticalAt": "Critical at",
+    "scheduledJobs": "Scheduled jobs",
+    "workerLogs": "Worker logs",
+    "workerHeartbeat": "Worker heartbeat",
+    "workerRegistration": "Worker registration",
+    "statusUpdates": "Status updates",
+    "failedOccurrences": "Failed occurrences",
+    "bootstrapServers": "Bootstrap servers",
+    "securityProtocol": "Security protocol",
+    "saslMechanism": "SASL mechanism",
+    "topicPrefix": "Topic prefix",
+    "autoCreateTopics": "Auto-create topics",
+    "partitions": "Partitions",
+    "replicationFactor": "Replication factor",
+    "apiConsumerGroup": "API consumer group",
+    "workerJobTopics": "Worker job topics",
+    "topic": "Topic",
+    "version": "Version",
+    "started": "Started",
+    "uptime": "Uptime",
+    "apiKeyVersion": "API key version"
+  },
+  "hints": {
+    "pollingInterval": "How long the dispatcher waits between checks for due jobs.",
+    "batchSize": "Jobs claimed per pass.",
+    "lockTtl": "How long a claim is held before another instance may take the job.",
+    "zombieTimeout": "An execution with no heartbeat for this long is treated as dead.",
+    "executionLogLimit": "Lines kept per execution. Older lines are dropped.",
+    "appUrl": "Used to build links in outgoing alerts.",
+    "durable": "Queues survive a broker restart.",
+    "autoDelete": "Queues are removed when the last consumer disconnects.",
+    "autoCreateTopics": "Missing topics are created at startup.",
+    "partitions": "Partitions of auto-created topics. Caps how many instances can share a topic."
+  }
+}

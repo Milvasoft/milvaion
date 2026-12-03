@@ -1,0 +1,8 @@
+{
+  "title": "İş etiketleri",
+  "subtitle": "İlgili işleri görmek için bir etikete tıklayın",
+  "empty": "Etiket bulunamadı. İşlere etiket eklediğinizde burada görünür.",
+  "errors": {
+    "load": "Etiketler yüklenemedi"
+  }
+}

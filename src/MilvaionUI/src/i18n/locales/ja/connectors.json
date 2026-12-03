@@ -1,0 +1,99 @@
+{
+  "title": "コネクタ",
+  "createConnection": "接続を作成",
+  "loadFailed": "コネクタを読み込めませんでした",
+  "infoBanner": "コネクタのアクションは HTTP ワーカーで実行されます。接続は、リクエストの送信先と、このプロジェクトのどのシークレットを送るかを定めます。ジョブはジョブデータに <code>{{example}}</code> と書いて接続を使います。",
+  "connections": {
+    "title": "接続",
+    "noun_other": "件の接続",
+    "inSecret": "シークレット内",
+    "testAction": "アクションをテスト（HTTP ワーカー経由でリクエストを送信）",
+    "empty": {
+      "title": "接続はまだありません",
+      "text": "認証情報を「シークレット」ページに保存してから、下のいずれかのコネクタの接続を作成してください。"
+    },
+    "columns": {
+      "connection": "接続",
+      "connector": "コネクタ",
+      "address": "アドレス",
+      "secrets": "シークレット"
+    }
+  },
+  "catalog": {
+    "title": "カタログ",
+    "builtIn": "組み込み",
+    "actions_other": "{{count}} 件のアクション",
+    "key": "キー",
+    "versions": "バージョン {{versions}}",
+    "input": "入力",
+    "output": "出力"
+  },
+  "deleteConnection": {
+    "title": "接続を削除",
+    "confirm": "「{{name}}」を完全に削除します。これを使うジョブはワーカーに送られる前に失敗します。参照しているシークレットは残ります。",
+    "failed": "接続を削除できませんでした。"
+  },
+  "deleteConnector": {
+    "action": "コネクタを削除",
+    "title": "コネクタを削除",
+    "confirm": "「{{name}}」のすべてのバージョンを削除します。これを使うジョブは失敗します。",
+    "failed": "コネクタを削除できませんでした。"
+  },
+  "form": {
+    "editTitle": "接続を編集",
+    "update": "接続を更新",
+    "created": "接続を作成しました",
+    "updated": "接続を更新しました",
+    "namePlaceholder": "例: team-slack",
+    "nameLocked": "ジョブが名前で参照しているため、名前は変更できません。",
+    "nameHint": "ジョブはこの名前で使用します。",
+    "chooseConnector": "コネクタを選択",
+    "descriptionPlaceholder": "この接続の用途は？",
+    "baseUrl": "ベース URL",
+    "baseUrlHint": "接続のシークレットはこのアドレスに送信されます。リダイレクトは追跡しません。",
+    "authentication": "認証",
+    "chooseSecret": "シークレットを選択",
+    "secretNamePlaceholder": "シークレット名",
+    "secretHint": "値そのものではなく、このプロジェクトのシークレットの名前です。",
+    "needsSecretPermission": "アドレス、認証、設定、シークレットを変更するには <code>{{permission}}</code> 権限が必要です。",
+    "disabledHint": "無効な接続を使うジョブは、ワーカーに送られる前に失敗します。",
+    "errors": {
+      "namePattern": "名前には英字、数字、'.'、'-'、'_' を使用でき、英字または数字で始める必要があります。",
+      "chooseConnector": "コネクタを選択してください。",
+      "settingRequired": "{{field}} は必須です。",
+      "secretRequired": "{{field}} を保持するシークレットを選択してください。",
+      "saveFailed": "接続を保存できませんでした。"
+    }
+  },
+  "import": {
+    "title": "OpenAPI をインポート",
+    "importing": "インポート中...",
+    "success": "バージョン {{version}} としてインポートしました。",
+    "keyPlaceholder": "例: billing",
+    "keyHint": "既存のキーでインポートすると、新しいバージョンが追加されます。",
+    "namePlaceholder": "ドキュメントのタイトル",
+    "file": "OpenAPI 3 ドキュメント（JSON または YAML、最大 5 MB）",
+    "url": "またはそのアドレス",
+    "urlHint": "読み込むのは公開アドレスのみで、リダイレクトは追跡しません。参照はドキュメント内を指している必要があります。",
+    "errors": {
+      "tooLarge": "ドキュメントが 5 MB を超えています。",
+      "keyPattern": "キーには英小文字、数字、'.'、'-'、'_' を使用できます。",
+      "noSource": "ファイルを選択するか、ドキュメントのアドレスを入力してください。",
+      "failed": "ドキュメントをインポートできませんでした。"
+    }
+  },
+  "tester": {
+    "title": "{{name}} をテスト",
+    "action": "アクション",
+    "inputHint": "アクションの入力スキーマで検証されます。ここではシークレット参照は使えません。",
+    "inputSchema": "入力スキーマ",
+    "jobData": "この呼び出しのジョブデータ",
+    "openOccurrence": "実行を開く",
+    "note": "リクエストは HTTP ワーカーが、ジョブ「{{job}}」の実行として送信します。",
+    "running": "実行中...",
+    "errors": {
+      "notObject": "入力は JSON オブジェクトである必要があります。",
+      "runFailed": "アクションを実行できませんでした。"
+    }
+  }
+}

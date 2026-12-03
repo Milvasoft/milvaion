@@ -1,18 +1,19 @@
 import { useState, useCallback } from 'react'
+import { t } from '../i18n'
 
 export function useModal() {
-  const [modal, setModal] = useState({
+  const [modal, setModal] = useState(() => ({
     isOpen: false,
     title: '',
     message: '',
     type: 'info',
-    confirmText: 'OK',
-    cancelText: 'Cancel',
+    confirmText: t('shared:modal.ok'),
+    cancelText: t('common:actions.cancel'),
     showCancel: false,
     onConfirm: null,
     className: '',
     extraAction: null
-  })
+  }))
 
   const closeModal = useCallback(() => {
     setModal(prev => ({ ...prev, isOpen: false }))
@@ -26,9 +27,9 @@ export function useModal() {
       } else {
         config = {
           message: messageOrConfig,
-          title: title || 'Modal',
-          confirmText: confirmText || 'OK',
-          cancelText: cancelText || 'Cancel',
+          title: title || t('shared:modal.title'),
+          confirmText: confirmText || t('shared:modal.ok'),
+          cancelText: cancelText || t('common:actions.cancel'),
           showCancel: !!cancelText,
           type: 'custom'
         }
@@ -39,8 +40,8 @@ export function useModal() {
         title: config.title,
         message: config.message,
         type: config.type || 'custom',
-        confirmText: config.confirmText || 'OK',
-        cancelText: config.cancelText || 'Cancel',
+        confirmText: config.confirmText || t('shared:modal.ok'),
+        cancelText: config.cancelText || t('common:actions.cancel'),
         showCancel: config.showCancel !== undefined ? config.showCancel : !!config.cancelText,
         className: config.className || '',
         // A second action beside OK - see the prop's note in Modal.jsx.
@@ -58,29 +59,29 @@ export function useModal() {
     })
   }, [closeModal])
 
-  const showAlert = useCallback((message, title = 'Alert', type = 'info') => {
+  const showAlert = useCallback((message, title = t('shared:modal.alert'), type = 'info') => {
     return showModal({
       title,
       message,
       type,
-      confirmText: 'OK',
+      confirmText: t('shared:modal.ok'),
       showCancel: false
     })
   }, [showModal])
 
-  const showSuccess = useCallback((message, title = 'Success') => {
+  const showSuccess = useCallback((message, title = t('shared:modal.success')) => {
     return showAlert(message, title, 'success')
   }, [showAlert])
 
-  const showError = useCallback((message, title = 'Error') => {
+  const showError = useCallback((message, title = t('shared:modal.error')) => {
     return showAlert(message, title, 'error')
   }, [showAlert])
 
-  const showWarning = useCallback((message, title = 'Warning') => {
+  const showWarning = useCallback((message, title = t('shared:modal.warning')) => {
     return showAlert(message, title, 'warning')
   }, [showAlert])
 
-  const showConfirm = useCallback((message, title = 'Confirm', confirmText = 'Yes', cancelText = 'No') => {
+  const showConfirm = useCallback((message, title = t('common:actions.confirm'), confirmText = t('common:values.yes'), cancelText = t('common:values.no')) => {
     return new Promise((resolve) => {
       setModal({
         isOpen: true,

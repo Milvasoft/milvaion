@@ -1,0 +1,84 @@
+{
+  "title": "工作节点",
+  "status": {
+    "active": "活跃",
+    "inactive": "不活跃",
+    "zombie": "僵死"
+  },
+  "stats": {
+    "totalWorkers": "工作节点总数",
+    "active": "活跃",
+    "totalInstances": "实例总数",
+    "runningJobs": "运行中的任务"
+  },
+  "empty": {
+    "title": "没有已注册的工作节点",
+    "text": "工作节点连接到系统后将显示在这里"
+  },
+  "card": {
+    "builtWith": "使用 {{sdk}} SDK 构建",
+    "externalScheduler": "外部调度器：{{name}}",
+    "external": "外部",
+    "externalSource": "外部调度器来源",
+    "lastHeartbeat": "最近心跳",
+    "instances": "实例：",
+    "runningJobs": "运行中的任务：",
+    "memory": "内存：",
+    "cpu": "CPU：",
+    "version": "版本：",
+    "jobTypes": "任务类型：",
+    "routingPatterns": "路由模式："
+  },
+  "details": {
+    "systemInfo": "系统信息",
+    "os": "操作系统：",
+    "runtime": "运行时：",
+    "sdk": "SDK：",
+    "cpuCores": "CPU 核心数：",
+    "registered": "注册时间：",
+    "jobConfigurations": "任务配置",
+    "instances_other": "实例（{{count}}）",
+    "columns": {
+      "jobType": "任务类型",
+      "consumerId": "消费者 ID",
+      "maxParallel": "最大并行数",
+      "timeout": "超时",
+      "instance": "实例",
+      "jobs": "任务",
+      "memory": "内存",
+      "cpu": "CPU",
+      "registered": "注册时间",
+      "lastHeartbeat": "最近心跳"
+    }
+  },
+  "errors": {
+    "load": "无法加载工作节点"
+  },
+  "scope": {
+    "label": "显示哪些工作节点",
+    "thisProject": "当前项目",
+    "allProjects": "所有项目"
+  },
+  "connection": {
+    "gateway": "网关 · {{project}}",
+    "gatewayTitle": "通过工作节点网关使用 {{project}} 的 API 密钥连接，只接收该项目的任务。",
+    "itsKey": "密钥所属项目",
+    "broker": "消息代理 · 所有项目",
+    "brokerTitle": "从 RabbitMQ 或 Kafka 获取任务，因此服务所有项目。"
+  },
+  "emptyProject": {
+    "title": "没有工作节点服务 {{project}}",
+    "thisProject": "当前项目",
+    "text": "RabbitMQ 或 Kafka 上的工作节点服务所有项目。通过工作节点网关连接的工作节点只服务其 API 密钥所属的项目，因此其他项目的工作节点不会显示在这里，也不会运行本项目的任务。在有工作节点服务之前，任务会一直排队。",
+    "stepKey": "在<navlink>设置 → API 密钥</navlink>中，为本项目创建具有 <code>WorkerGateway.Connect</code> 权限的 API 密钥。",
+    "stepKeyAsk": "为本项目创建具有 <code>WorkerGateway.Connect</code> 权限的 API 密钥（请联系有权创建 API 密钥的人员）。",
+    "stepRun": "使用该密钥和新的工作节点 ID 运行工作节点：工作节点 ID 属于最先注册它的项目。"
+  },
+  "coverage": {
+    "badge": "无工作节点",
+    "gatewayOfAnotherProject": "本项目中没有工作节点服务 {{workerId}}。它通过工作节点网关使用 {{where}} 的 API 密钥连接，因此只接收该项目的任务。在有工作节点服务之前，这里的任务会一直排队：请在本项目中创建具有 WorkerGateway.Connect 权限的 API 密钥，并用它以新的工作节点 ID 运行工作节点。",
+    "projectNamed": "项目 {{name}}",
+    "anotherProject": "其他项目",
+    "notRegistered": "本项目中没有工作节点服务 {{workerId}}：没有以此 ID 注册的工作节点。在有工作节点连接之前，其任务会一直排队。"
+  }
+}

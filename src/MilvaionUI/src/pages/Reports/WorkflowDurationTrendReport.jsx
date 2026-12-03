@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import metricReportService from '../../services/metricReportService'
 import ReportEmptyData, { isReportEmpty } from '../../components/ReportEmptyData'
@@ -11,11 +12,13 @@ import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
 import Select from '../../components/Select'
 import AiSummary from '../../components/AiSummary'
+import { periodLabel, chartTime, num, secs } from './reportFormat'
 
 const LINE_COLORS = ['#6366f1', '#ef4444', '#10b981', '#f59e0b', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6']
 
 function WorkflowDurationTrendReport() {
   const navigate = useNavigate()
+  const { t } = useTranslation('reports')
   const [reports, setReports] = useState([])
   const [selectedReport, setSelectedReport] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -25,6 +28,7 @@ function WorkflowDurationTrendReport() {
 
   useEffect(() => {
     fetchReports()
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- loads once on mount, as before
   }, [])
 
   const fetchReports = async () => {
@@ -39,7 +43,7 @@ function WorkflowDurationTrendReport() {
         setSelectedReport(reportList[0])
       }
     } catch (err) {
-      setError(err.message || 'Failed to fetch reports')
+      setError(err.message || t('detail.fetchFailed'))
     } finally {
       setLoading(false)
     }
@@ -47,7 +51,7 @@ function WorkflowDurationTrendReport() {
 
   const handleDelete = async () => {
     if (!selectedReport) return
-    const confirmed = await showConfirm('Are you sure you want to delete this metric report?', 'Delete Report', 'Delete', 'Cancel')
+    const confirmed = await showConfirm(t('detail.deleteConfirm'), t('detail.deleteTitle'), t('common:actions.delete'), t('common:actions.cancel'))
     if (!confirmed) return
     try {
       setDeleting(true)
@@ -56,7 +60,7 @@ function WorkflowDurationTrendReport() {
       setReports(remaining)
       setSelectedReport(remaining.length > 0 ? remaining[0] : null)
     } catch (err) {
-      setError(err.message || 'Failed to delete report')
+      setError(err.message || t('detail.deleteFailed'))
     } finally {
       setDeleting(false)
     }
@@ -73,12 +77,7 @@ function WorkflowDurationTrendReport() {
 
     const chartData = data.DataPoints.map(dp => {
       const point = {
-        time: new Date(dp.Timestamp).toLocaleTimeString('tr-TR', {
-          hour: '2-digit',
-          minute: '2-digit',
-          day: '2-digit',
-          month: 'short'
-        }),
+        time: chartTime(dp.Timestamp),
       }
       workflowNames.forEach(name => {
         point[name] = dp.WorkflowAvgDurationMs[name]
@@ -92,12 +91,12 @@ function WorkflowDurationTrendReport() {
       <div className="chart-container">
         <div className="chart-stats">
           <div className="stat-card">
-            <div className="stat-label">Workflows Tracked</div>
-            <div className="stat-value" style={{ color: '#6366f1' }}>{workflowNames.length}</div>
+            <div className="stat-label">{t('durationTrend.workflowsTracked')}</div>
+            <div className="stat-value" style={{ color: '#6366f1' }}>{num(workflowNames.length)}</div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Time Points</div>
-            <div className="stat-value" style={{ color: '#3b82f6' }}>{chartData.length}</div>
+            <div className="stat-label">{t('stats.timePoints')}</div>
+            <div className="stat-value" style={{ color: '#3b82f6' }}>{num(chartData.length)}</div>
           </div>
         </div>
 
@@ -114,7 +113,8 @@ function WorkflowDurationTrendReport() {
             />
             <YAxis
               stroke="var(--text-secondary)"
-              label={{ value: 'Duration (seconds)', angle: -90, position: 'insideLeft' }}
+              label={{ value: t('axis.durationSeconds'), angle: -90, position: 'insideLeft' }}
+              tickFormatter={num}
             />
             <Tooltip
               contentStyle={{
@@ -122,7 +122,7 @@ function WorkflowDurationTrendReport() {
                 border: '1px solid var(--border-color)',
                 borderRadius: '8px'
               }}
-              formatter={(value) => value !== null ? [`${value}s`] : ['N/A']}
+              formatter={(value) => value !== null ? [secs(value)] : [t('na')]}
             />
             <Legend />
             {workflowNames.map((name, i) => (
@@ -147,7 +147,7 @@ function WorkflowDurationTrendReport() {
     return (
       <div className="page-container">
         <div className="page-header">
-          <h1><Icon name="timeline" size={28} /> Workflow Duration Trend</h1>
+          <h1><Icon name="timeline" size={28} /> {t('types.WorkflowDurationTrend.name')}</h1>
         </div>
         <SkeletonChart bars={14} height={300} />
       </div>
@@ -161,9 +161,9 @@ function WorkflowDurationTrendReport() {
           <button className="btn-back" onClick={() => navigate('/reports')}>
             <Icon name="arrow_back" size={20} />
           </button>
-          <h1><Icon name="timeline" size={28} /> Workflow Duration Trend</h1>
-          <p className="page-description">Workflow execution duration over time</p>
-          {selectedReport?.period && <span className="report-period-badge">{selectedReport.period}</span>}
+          <h1><Icon name="timeline" size={28} /> {t('types.WorkflowDurationTrend.name')}</h1>
+          <p className="page-description">{t('types.WorkflowDurationTrend.summary')}</p>
+          {selectedReport?.period && <span className="report-period-badge">{periodLabel(selectedReport.period)}</span>}
         </div>
         <div className="page-header-actions">
           {reports.length > 1 && (
@@ -177,7 +177,7 @@ function WorkflowDurationTrendReport() {
             >
               {reports.map((report) => (
                 <option key={report.id} value={report.id}>
-                  {report.period ? report.period + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
+                  {report.period ? periodLabel(report.period) + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
                 </option>
               ))}
             </Select>
@@ -189,11 +189,11 @@ function WorkflowDurationTrendReport() {
               disabled={deleting}
             >
               <Icon name="delete" size={20} />
-              {deleting ? 'Deleting...' : 'Delete'}
+              {deleting ? t('common:state.deleting') : t('common:actions.delete')}
             </button>
           )}
           <button className="btn btn-secondary" onClick={fetchReports} disabled={loading}>
-            <Icon name="refresh" size={20} /> Refresh
+            <Icon name="refresh" size={20} /> {t('common:actions.refresh')}
           </button>
         </div>
       </div>
@@ -205,8 +205,8 @@ function WorkflowDurationTrendReport() {
       {reports.length === 0 ? (
         <div className="empty-state">
           <Icon name="inbox" size={64} />
-          <h3>No reports available</h3>
-          <p>Reports will appear here once generated by ReporterWorker</p>
+          <h3>{t('detail.emptyTitle')}</h3>
+          <p>{t('detail.emptyHint')}</p>
         </div>
       ) : renderContent()}
 

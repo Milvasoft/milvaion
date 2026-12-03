@@ -13,8 +13,12 @@ import { getApiErrorMessage } from '../../utils/errorUtils'
 import FailureAnalysis from './FailureAnalysis'
 import './OccurrenceDetail.css'
 import './OccurrenceView.css'
+import { useTranslation, Trans } from 'react-i18next'
+import { t as translate } from '../../i18n'
+import { formatDateTimeIntl, formatNumber, formatTimeIntl } from '../../i18n/format'
 
 function OccurrenceDetail() {
+const { t } = useTranslation('executions')
 const { id } = useParams()
 const navigate = useNavigate()
 const [occurrence, setOccurrence] = useState(null)
@@ -78,7 +82,7 @@ const { modalProps, showModal } = useModal()
 
       // Guard against null/undefined data
       if (!occurrenceData) {
-        setError('Occurrence not found')
+        setError(translate('executions:detail.notFound'))
         setOccurrence(null)
         return
       }
@@ -107,7 +111,7 @@ const { modalProps, showModal } = useModal()
         setSignalRConnected(false)
       }
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load occurrence details'))
+      setError(getApiErrorMessage(err, translate('executions:detail.loadFailed')))
       setOccurrence(null)
       console.error(err)
     } finally {
@@ -335,18 +339,18 @@ const { modalProps, showModal } = useModal()
 
     if (occurrence.status === 0) {
       showModal({
-        title: '⚠️ Cannot Cancel',
-        message: 'Cannot cancel queued occurrence. Please wait for execution to start.',
-        confirmText: 'OK'
+        title: t('cancel.cannotTitle'),
+        message: t('cancel.queued'),
+        confirmText: t('detail.ok')
       })
       return
     }
 
     if (occurrence.status !== 1) {
       showModal({
-        title: '⚠️ Cannot Cancel',
-        message: 'Only running occurrences can be cancelled.',
-        confirmText: 'OK'
+        title: t('cancel.cannotTitle'),
+        message: t('cancel.onlyRunning'),
+        confirmText: t('detail.ok')
       })
       return
     }
@@ -363,9 +367,9 @@ const { modalProps, showModal } = useModal()
       setShowCancelModal(false)
       setCancelReason('')
       showModal({
-        title: '✅ Cancellation Requested',
-        message: 'Cancellation request sent successfully. The worker will stop the execution.',
-        confirmText: 'OK',
+        title: t('cancel.requestedTitle'),
+        message: t('cancel.requested'),
+        confirmText: t('detail.ok'),
         onConfirm: () => {
           initialLoadDoneRef.current = false
           loadOccurrenceDetails()
@@ -373,11 +377,11 @@ const { modalProps, showModal } = useModal()
       })
     } catch (err) {
       console.error('Cancel error:', err)
-      const errorMessage = err.response?.data?.message || 'Failed to cancel occurrence'
+      const errorMessage = err.response?.data?.message || t('cancel.failed')
       showModal({
-        title: '❌ Cancellation Failed',
+        title: t('cancel.failedTitle'),
         message: errorMessage,
-        confirmText: 'OK'
+        confirmText: t('detail.ok')
       })
     } finally {
       setDeleting(false)
@@ -392,32 +396,31 @@ const { modalProps, showModal } = useModal()
   const handleDelete = async () => {
     if (deleting) return
 
-    const statusNames = ['Queued', 'Running', 'Completed', 'Failed', 'Cancelled', 'Timed Out', 'Unknown']
-    const currentStatus = statusNames[occurrence.status] || 'Unknown'
+    const currentStatus = statusInfo(occurrence.status).label
 
     if (occurrence.status === 0) {
       showModal({
-        title: '⚠️ Cannot Delete',
-        message: 'Cannot delete queued occurrence. Please cancel it first or wait for execution.',
-        confirmText: 'OK'
+        title: t('delete.cannotTitle'),
+        message: t('delete.queued'),
+        confirmText: t('detail.ok')
       })
       return
     }
 
     if (occurrence.status === 1) {
       showModal({
-        title: '⚠️ Cannot Delete',
-        message: 'Cannot delete running occurrence. Please cancel it first.',
-        confirmText: 'OK'
+        title: t('delete.cannotTitle'),
+        message: t('delete.running'),
+        confirmText: t('detail.ok')
       })
       return
     }
 
     showModal({
-      title: '⚠️ Delete Occurrence',
-      message: `Are you sure you want to delete this ${currentStatus} occurrence?\n\nThis action cannot be undone.`,
-      confirmText: 'Yes, Delete',
-      cancelText: 'No',
+      title: t('delete.title'),
+      message: t('delete.confirm', { status: currentStatus }),
+      confirmText: t('delete.yes'),
+      cancelText: t('common:values.no'),
       showCancel: true,
       onConfirm: async () => {
         setDeleting(true)
@@ -425,19 +428,19 @@ const { modalProps, showModal } = useModal()
           const response = await occurrenceService.delete(id)
 
           if (response?.isSuccess === false) {
-            const errorMessage = response.messages?.[0]?.message || 'Failed to delete occurrence'
+            const errorMessage = response.messages?.[0]?.message || t('delete.failed')
             showModal({
-              title: '❌ Delete Failed',
+              title: t('delete.failedTitle'),
               message: errorMessage,
-              confirmText: 'OK'
+              confirmText: t('detail.ok')
             })
             return
           }
 
           showModal({
-            title: '✅ Occurrence Deleted',
-            message: 'Occurrence deleted successfully',
-            confirmText: 'OK',
+            title: t('delete.successTitle'),
+            message: t('delete.success'),
+            confirmText: t('detail.ok'),
             onConfirm: () => {
               if (occurrence.jobId) {
                 navigate(`/jobs/${occurrence.jobId}`)
@@ -448,11 +451,11 @@ const { modalProps, showModal } = useModal()
           })
         } catch (err) {
           console.error('Delete error:', err)
-          const errorMessage = err.response?.data?.message || 'Failed to delete occurrence'
+          const errorMessage = err.response?.data?.message || t('delete.failed')
           showModal({
-            title: '❌ Delete Failed',
+            title: t('delete.failedTitle'),
             message: errorMessage,
-            confirmText: 'OK'
+            confirmText: t('detail.ok')
           })
         } finally {
           setDeleting(false)
@@ -593,10 +596,10 @@ const { modalProps, showModal } = useModal()
     if (!occurrence?.jobId || rerunning) return
 
     showModal({
-      title: 'Run Again',
-      message: `"${occurrence.jobDisplayName || occurrence.jobName}" will be triggered now with its saved job data.`,
-      confirmText: 'Run now',
-      cancelText: 'Cancel',
+      title: t('runAgain.title'),
+      message: t('runAgain.message', { name: occurrence.jobDisplayName || occurrence.jobName }),
+      confirmText: t('runAgain.confirm'),
+      cancelText: t('common:actions.cancel'),
       showCancel: true,
       onConfirm: async () => {
         setRerunning(true)
@@ -604,12 +607,12 @@ const { modalProps, showModal } = useModal()
           const response = await jobService.trigger(occurrence.jobId, 'Run again from execution page')
           const newId = typeof response?.data === 'string' ? response.data : response?.data?.occurrenceId
           if (response?.isSuccess === false || !newId) {
-            showModal({ title: 'Could not run', message: response?.messages?.[0]?.message || 'The job could not be triggered.', confirmText: 'OK' })
+            showModal({ title: t('runAgain.failedTitle'), message: response?.messages?.[0]?.message || t('runAgain.failed'), confirmText: t('detail.ok') })
             return
           }
           navigate(`/occurrences/${newId}`)
         } catch (err) {
-          showModal({ title: 'Could not run', message: getApiErrorMessage(err, 'The job could not be triggered.'), confirmText: 'OK' })
+          showModal({ title: t('runAgain.failedTitle'), message: getApiErrorMessage(err, t('runAgain.failed')), confirmText: t('detail.ok') })
         } finally {
           setRerunning(false)
         }
@@ -631,9 +634,9 @@ const { modalProps, showModal } = useModal()
 
   if (loading) return <SkeletonDetail />
   if (error) return <div className="error">{error}</div>
-  if (!occurrence || !view) return <div className="error">Occurrence not found</div>
+  if (!occurrence || !view) return <div className="error">{t('detail.notFound')}</div>
 
-  const status = STATUS[occurrence.status] || { icon: 'help', label: `Status ${occurrence.status}`, tone: 'idle' }
+  const status = statusInfo(occurrence.status)
   const running = occurrence.status === 1
   const queued = occurrence.status === 0
   const final = view.final
@@ -647,18 +650,20 @@ const { modalProps, showModal } = useModal()
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone?.split('/').pop()?.replace(/_/g, ' ')
 
   const subtitle = queued
-    ? 'Waiting for a worker'
+    ? t('detail.waitingForWorker')
     : running
-      ? `Running on ${occurrence.workerId || 'a worker'}`
+      ? (occurrence.workerId ? t('detail.runningOn', { worker: occurrence.workerId }) : t('detail.runningOnAny'))
       : view.endedMs
-        ? `Finished ${formatRelativeTime(new Date(view.endedMs))} · ${view.attempts === 1 ? 'first attempt' : `attempt ${view.attempts}`}`
+        ? (view.attempts === 1
+          ? t('detail.finishedFirstAttempt', { time: formatRelativeTime(new Date(view.endedMs)) })
+          : t('detail.finishedAttempt', { time: formatRelativeTime(new Date(view.endedMs)), attempt: view.attempts }))
         : status.label
 
   const tabs = [
-    { key: 'result', icon: 'output', label: 'Result', available: !!occurrence.result },
-    { key: 'exception', icon: 'bug_report', label: 'Exception', available: !!occurrence.exception }
+    { key: 'result', icon: 'output', label: t('detail.tabs.result'), available: !!occurrence.result },
+    { key: 'exception', icon: 'bug_report', label: t('detail.tabs.exception'), available: !!occurrence.exception }
   ]
-  const shownTab = activeTab && tabs.find(t => t.key === activeTab && t.available)
+  const shownTab = activeTab && tabs.find(tab => tab.key === activeTab && tab.available)
     ? activeTab
     : (occurrence.exception && !occurrence.result ? 'exception' : occurrence.result ? 'result' : occurrence.exception ? 'exception' : 'result')
 
@@ -673,26 +678,26 @@ const { modalProps, showModal } = useModal()
         <Modal
           isOpen={true}
           onClose={handleCancelModalClose}
-          title="Cancel Execution"
+          title={t('cancel.modalTitle')}
           message={
             <div className="cancel-modal-content">
-              <p>Are you sure you want to cancel this execution?</p>
-              <p className="cancel-warning">This sends a cancellation request to the worker.</p>
+              <p>{t('cancel.confirm')}</p>
+              <p className="cancel-warning">{t('cancel.warning')}</p>
               <div className="form-group" style={{ marginTop: '1rem' }}>
-                <label htmlFor="cancelReason">Cancellation Reason (optional)</label>
+                <label htmlFor="cancelReason">{t('cancel.reason')}</label>
                 <textarea
                   id="cancelReason"
                   value={cancelReason}
                   onChange={(e) => setCancelReason(e.target.value)}
-                  placeholder="Enter reason for cancellation..."
+                  placeholder={t('cancel.reasonPlaceholder')}
                   rows={3}
                   style={{ width: '100%', marginTop: '0.5rem' }}
                 />
               </div>
             </div>
           }
-          confirmText={deleting ? 'Cancelling...' : 'Yes, Cancel'}
-          cancelText="No, Keep Running"
+          confirmText={deleting ? t('cancel.cancelling') : t('cancel.yes')}
+          cancelText={t('cancel.keepRunning')}
           showCancel={true}
           onConfirm={handleCancelConfirm}
           onCancel={handleCancelModalClose}
@@ -700,8 +705,8 @@ const { modalProps, showModal } = useModal()
         />
       )}
 
-      <nav className="ox-crumbs" aria-label="Breadcrumb">
-        <Link to="/executions">Executions</Link>
+      <nav className="ox-crumbs" aria-label={t('detail.breadcrumb')}>
+        <Link to="/executions">{t('detail.crumb')}</Link>
         <Icon name="chevron_right" size={15} />
         {occurrence.jobId ? <Link to={`/jobs/${occurrence.jobId}`}>{occurrence.jobDisplayName || occurrence.jobName}</Link> : <span>{occurrence.jobName}</span>}
         <Icon name="chevron_right" size={15} />
@@ -709,39 +714,39 @@ const { modalProps, showModal } = useModal()
       </nav>
 
       <header className="ox-head">
-        <Link to={occurrence.jobId ? `/jobs/${occurrence.jobId}` : '/executions'} className="ox-back" title="Back to job">
+        <Link to={occurrence.jobId ? `/jobs/${occurrence.jobId}` : '/executions'} className="ox-back" title={t('detail.backToJob')}>
           <Icon name="arrow_back" size={20} />
         </Link>
         <h1 className="ox-title">
           <Icon name="play_circle" size={24} filled />
-          <span>{occurrence.jobDisplayName || occurrence.jobName || 'Execution'}</span>
+          <span>{occurrence.jobDisplayName || occurrence.jobName || t('detail.fallbackTitle')}</span>
         </h1>
         <span className="ox-chip ox-mono">{occurrence.jobName}{occurrence.workerId ? ` · ${occurrence.workerId}` : ''}</span>
         <div className="ox-spacer" />
 
-        <span className={`ox-live is-${liveState}`} title={lastRefreshTime ? `Updated ${lastRefreshTime.toLocaleTimeString()}` : undefined}>
+        <span className={`ox-live is-${liveState}`} title={lastRefreshTime ? t('detail.updatedAt', { time: formatTimeIntl(lastRefreshTime) }) : undefined}>
           <span className="ox-live-dot" />
-          {liveState === 'live' ? 'Live' : liveState === 'ended' ? 'Finished' : 'Reconnecting…'}
+          {liveState === 'live' ? t('detail.live') : liveState === 'ended' ? t('detail.ended') : t('detail.reconnecting')}
         </span>
 
         {(queued || running) && (
           <button type="button" className="ox-btn ox-btn--warn" onClick={handleCancel} disabled={deleting || !!occurrence.externalJobId}
-            title={occurrence.externalJobId ? 'External job occurrences cannot be cancelled from Milvaion' : 'Cancel execution'}>
-            <Icon name="cancel" size={18} />{deleting ? 'Cancelling…' : 'Cancel'}
+            title={occurrence.externalJobId ? t('cancel.externalTitle') : t('cancel.buttonTitle')}>
+            <Icon name="cancel" size={18} />{deleting ? t('cancel.cancelling') : t('common:actions.cancel')}
           </button>
         )}
         {final && occurrence.jobId && !occurrence.externalJobId && (
           <button type="button" className="ox-btn" onClick={handleRunAgain} disabled={rerunning}>
-            <Icon name="replay" size={18} />{rerunning ? 'Starting…' : 'Run again'}
+            <Icon name="replay" size={18} />{rerunning ? t('runAgain.starting') : t('runAgain.button')}
           </button>
         )}
         {occurrence.jobId && (
           <Link to={`/jobs/${occurrence.jobId}`} className="ox-btn">
-            <Icon name="open_in_new" size={18} />Open job
+            <Icon name="open_in_new" size={18} />{t('detail.openJob')}
           </Link>
         )}
         {final && (
-          <button type="button" className="ox-btn ox-btn--danger ox-btn--icon" onClick={handleDelete} disabled={deleting} title="Delete execution" aria-label="Delete execution">
+          <button type="button" className="ox-btn ox-btn--danger ox-btn--icon" onClick={handleDelete} disabled={deleting} title={t('delete.buttonTitle')} aria-label={t('delete.buttonTitle')}>
             <Icon name="delete" size={18} />
           </button>
         )}
@@ -759,27 +764,27 @@ const { modalProps, showModal } = useModal()
 
           <div className="ox-kpis">
             <div className="ox-kpi">
-              <div className="ox-kpi-label">Duration</div>
+              <div className="ox-kpi-label">{t('common:fields.duration')}</div>
               <div className={`ox-kpi-value tone-text-${status.tone}`}>{durationMs != null ? formatDurationMs(durationMs) : '—'}</div>
-              <div className="ox-kpi-hint">{averageMs ? `avg ${formatDurationMs(averageMs)} over ${finishedRuns.length} runs` : running ? 'counting' : ' '}</div>
+              <div className="ox-kpi-hint">{averageMs ? t('kpi.average', { duration: formatDurationMs(averageMs), count: finishedRuns.length }) : running ? t('kpi.counting') : ' '}</div>
             </div>
             <div className="ox-kpi">
-              <div className="ox-kpi-label">Waited in queue</div>
+              <div className="ox-kpi-label">{t('kpi.waited')}</div>
               <div className="ox-kpi-value">{queueWaitMs != null ? formatDurationMs(queueWaitMs) : '—'}</div>
-              <div className="ox-kpi-hint">{queued ? 'still waiting' : queueWaitMs != null && queueWaitMs < 2000 ? 'picked up at once' : ' '}</div>
+              <div className="ox-kpi-hint">{queued ? t('kpi.stillWaiting') : queueWaitMs != null && queueWaitMs < 2000 ? t('kpi.pickedUp') : ' '}</div>
             </div>
             <div className="ox-kpi">
-              <div className="ox-kpi-label">Attempt</div>
+              <div className="ox-kpi-label">{t('kpi.attempt')}</div>
               <div className="ox-kpi-value">{view.attempts}</div>
-              <div className="ox-kpi-hint">{view.attempts > 1 ? `${view.attempts - 1} ${view.attempts === 2 ? 'retry' : 'retries'}` : 'no retries'}</div>
+              <div className="ox-kpi-hint">{view.attempts > 1 ? t('kpi.retries', { count: view.attempts - 1 }) : t('kpi.noRetries')}</div>
             </div>
             <div className="ox-kpi">
-              <div className="ox-kpi-label">Started</div>
+              <div className="ox-kpi-label">{t('common:fields.startedAt')}</div>
               <div className="ox-kpi-value ox-kpi-value--time">{view.startedMs ? formatClock(view.startedMs) : '—'}</div>
               <div className="ox-kpi-hint">{view.startedMs ? `${formatDay(view.startedMs)}${zone ? ` · ${zone}` : ''}` : ' '}</div>
             </div>
             <div className="ox-kpi">
-              <div className="ox-kpi-label">Finished</div>
+              <div className="ox-kpi-label">{t('kpi.finished')}</div>
               <div className="ox-kpi-value ox-kpi-value--time">{view.endedMs ? formatClock(view.endedMs) : '—'}</div>
               <div className="ox-kpi-hint">{view.endedMs ? `${formatDay(view.endedMs)}${zone ? ` · ${zone}` : ''}` : ' '}</div>
             </div>
@@ -789,7 +794,7 @@ const { modalProps, showModal } = useModal()
         {/* The status history, as a timeline. It updates live and is the only place the history is shown. */}
         <ol className="ox-life" style={{ '--steps': view.steps.length }}>
           {view.steps.map((step, index) => {
-            const info = STATUS[step.status] || { icon: 'help', label: `Status ${step.status}`, tone: 'idle' }
+            const info = statusInfo(step.status)
             const next = view.steps[index + 1]
             const last = index === view.steps.length - 1
             const pending = step.at == null
@@ -807,7 +812,7 @@ const { modalProps, showModal } = useModal()
                 <div className="ox-step-dot"><Icon name={info.icon} size={15} filled={last && final} /></div>
                 <div className="ox-step-name">{info.label}</div>
                 <div className="ox-step-time">
-                  {step.at ? formatClock(step.at, true) : 'now'}
+                  {step.at ? formatClock(step.at, true) : t('detail.now')}
                   {step.status === 1 && occurrence.workerId ? ` · ${occurrence.workerId}` : ''}
                 </div>
               </li>
@@ -841,16 +846,16 @@ const { modalProps, showModal } = useModal()
                 <>
                   {view.result && view.text && (
                     <div className="ox-seg">
-                      <button type="button" className={resultMode === 'text' ? 'is-active' : ''} onClick={() => setResultMode('text')}><Icon name="text_fields" size={15} />Text</button>
+                      <button type="button" className={resultMode === 'text' ? 'is-active' : ''} onClick={() => setResultMode('text')}><Icon name="text_fields" size={15} />{t('detail.text')}</button>
                       <button type="button" className={resultMode === 'json' ? 'is-active' : ''} onClick={() => setResultMode('json')}><Icon name="data_object" size={15} />JSON</button>
                     </div>
                   )}
-                  <button type="button" className="ox-tool" onClick={downloadResult} title="Download result"><Icon name="download" size={16} /></button>
+                  <button type="button" className="ox-tool" onClick={downloadResult} title={t('detail.downloadResult')}><Icon name="download" size={16} /></button>
                 </>
               )}
               {shownTab === 'exception' && occurrence.exception && (
                 <button type="button" className="ox-tool" onClick={() => copy('exception', occurrence.exception)}>
-                  <Icon name={copiedKey === 'exception' ? 'check' : 'content_copy'} size={15} />{copiedKey === 'exception' ? 'Copied' : 'Copy'}
+                  <Icon name={copiedKey === 'exception' ? 'check' : 'content_copy'} size={15} />{copiedKey === 'exception' ? t('common:actions.copied') : t('common:actions.copy')}
                 </button>
               )}
             </div>
@@ -862,9 +867,9 @@ const { modalProps, showModal } = useModal()
                     <>
                       <div className="ox-chips">
                         <span className="ox-pill is-accent"><Icon name="smart_toy" size={14} /><b>{view.ai.model}</b>{view.ai.provider ? ` · ${view.ai.provider}` : ''}</span>
-                        {view.ai.configName && <span className="ox-pill">config <b>{view.ai.configName}</b></span>}
-                        {view.ai.stopReason && <span className={`ox-pill${view.ai.stopReason === 'max_tokens' ? ' is-warn' : ''}`}>stop <b>{view.ai.stopReason}</b></span>}
-                        {view.ai.durationMs != null && <span className="ox-pill">call <b>{formatDurationMs(view.ai.durationMs)}</b></span>}
+                        {view.ai.configName && <span className="ox-pill"><Trans t={t} i18nKey="ai.config" values={{ name: view.ai.configName }} components={{ b: <b /> }} /></span>}
+                        {view.ai.stopReason && <span className={`ox-pill${view.ai.stopReason === 'max_tokens' ? ' is-warn' : ''}`}><Trans t={t} i18nKey="ai.stop" values={{ reason: view.ai.stopReason }} components={{ b: <b /> }} /></span>}
+                        {view.ai.durationMs != null && <span className="ox-pill"><Trans t={t} i18nKey="ai.call" values={{ duration: formatDurationMs(view.ai.durationMs) }} components={{ b: <b /> }} /></span>}
                       </div>
                       {(view.ai.inputTokens != null || view.ai.outputTokens != null) && (
                         <div className="ox-tokens">
@@ -873,15 +878,15 @@ const { modalProps, showModal } = useModal()
                             <span style={{ flexGrow: Math.max(1, view.ai.outputTokens || 0) }} />
                           </div>
                           <div className="ox-tokleg">
-                            <span>{(view.ai.inputTokens ?? 0).toLocaleString()} input tokens</span>
-                            <span>{(view.ai.outputTokens ?? 0).toLocaleString()} output tokens</span>
+                            <span>{t('ai.inputTokens', { value: formatNumber(view.ai.inputTokens ?? 0) })}</span>
+                            <span>{t('ai.outputTokens', { value: formatNumber(view.ai.outputTokens ?? 0) })}</span>
                           </div>
                         </div>
                       )}
                       {view.ai.stopReason === 'max_tokens' && (
                         <div className="ox-warnbox">
                           <Icon name="warning" size={18} filled />
-                          <div><b>The answer was cut off at the token limit.</b> Raise <code>maxTokens</code> in the job data if it looks incomplete.</div>
+                          <div><Trans t={t} i18nKey="ai.cutOff" components={{ b: <b />, code: <code /> }} /></div>
                         </div>
                       )}
                     </>
@@ -898,7 +903,7 @@ const { modalProps, showModal } = useModal()
               ) : (
                 <div className="ox-empty">
                   <Icon name={final ? 'inbox' : 'hourglass_top'} size={28} />
-                  <span>{final ? 'This run returned no result.' : 'The result appears here when the run finishes.'}</span>
+                  <span>{final ? t('detail.noResult') : t('detail.resultPending')}</span>
                 </div>
               )
             )}
@@ -914,46 +919,46 @@ const { modalProps, showModal } = useModal()
 
           <section className="ox-card">
             <div className="ox-card-head">
-              <div className="ox-card-title"><Icon name="receipt_long" size={19} />Logs <span className="ox-count">{logs.length}</span></div>
+              <div className="ox-card-title"><Icon name="receipt_long" size={19} />{t('logs.title')} <span className="ox-count">{logs.length}</span></div>
               <div className="ox-spacer" />
-              <button type="button" className={`ox-tool${relativeTime ? ' is-on' : ''}`} onClick={() => setRelativeTime(v => !v)} title="Show time since the run was created">
-                <Icon name="schedule" size={15} />Relative time
+              <button type="button" className={`ox-tool${relativeTime ? ' is-on' : ''}`} onClick={() => setRelativeTime(v => !v)} title={t('logs.relativeTitle')}>
+                <Icon name="schedule" size={15} />{t('logs.relative')}
               </button>
-              <button type="button" className={`ox-tool${autoScroll ? ' is-on' : ''}`} onClick={() => setAutoScroll(v => !v)} title="Keep the newest entry in view">
-                <Icon name="vertical_align_bottom" size={15} />Follow
+              <button type="button" className={`ox-tool${autoScroll ? ' is-on' : ''}`} onClick={() => setAutoScroll(v => !v)} title={t('logs.followTitle')}>
+                <Icon name="vertical_align_bottom" size={15} />{t('logs.follow')}
               </button>
             </div>
 
             {logs.length > 0 && (
               <div className="ox-log-tools">
                 <button type="button" className={`ox-lvl${logLevelFilter === 'all' ? ' is-on' : ''}`} onClick={() => setLogLevelFilter('all')}>
-                  All {logs.length}
+                  {t('logs.all', { total: logs.length })}
                 </button>
                 {['error', 'warning', 'information', 'debug'].map(level => {
                   const count = logCounts[level] ?? 0
                   if (count === 0) return null
                   return (
                     <button key={level} type="button" className={`ox-lvl lvl-${level}${logLevelFilter === level ? ' is-on' : ''}`} onClick={() => setLogLevelFilter(level)}>
-                      {level === 'information' ? 'Info' : level.charAt(0).toUpperCase() + level.slice(1)} {count}
+                      {t(`logs.levels.${level}`, { total: count })}
                     </button>
                   )
                 })}
                 <div className="ox-search">
                   <Icon name="search" size={16} />
-                  <input type="text" value={logSearch} onChange={e => setLogSearch(e.target.value)} placeholder="Filter messages" aria-label="Filter log messages" />
+                  <input type="text" value={logSearch} onChange={e => setLogSearch(e.target.value)} placeholder={t('logs.filterPlaceholder')} aria-label={t('logs.filterLabel')} />
                   {logSearch && (
-                    <button type="button" onClick={() => setLogSearch('')} aria-label="Clear filter"><Icon name="close" size={14} /></button>
+                    <button type="button" onClick={() => setLogSearch('')} aria-label={t('logs.clearFilter')}><Icon name="close" size={14} /></button>
                   )}
                 </div>
               </div>
             )}
 
             {logs.length === 0 ? (
-              <div className="ox-empty"><Icon name="receipt_long" size={28} /><span>{final ? 'This run wrote no logs.' : 'Logs stream in here while the job runs.'}</span></div>
+              <div className="ox-empty"><Icon name="receipt_long" size={28} /><span>{final ? t('logs.none') : t('logs.pending')}</span></div>
             ) : visibleLogs.length === 0 ? (
               <p className="ox-empty">
-                No entries match this filter.{' '}
-                <button type="button" className="ox-linkbtn" onClick={() => { setLogLevelFilter('all'); setLogSearch('') }}>Clear it</button>
+                {t('logs.noMatch')}{' '}
+                <button type="button" className="ox-linkbtn" onClick={() => { setLogLevelFilter('all'); setLogSearch('') }}>{t('logs.clearIt')}</button>
               </p>
             ) : (
               <div className="ox-logs" onScroll={handleScroll} ref={logsContainerRef}>
@@ -974,7 +979,7 @@ const { modalProps, showModal } = useModal()
                         <Icon name={LOG_ICON[success ? 'success' : key] || 'info'} size={17} filled={key !== 'information' || success} />
                       </div>
                       <div className="ox-log-body">
-                        <div className="ox-log-msg">{log.message || 'No message'}</div>
+                        <div className="ox-log-msg">{log.message || t('logs.noMessage')}</div>
                         {log.data && (typeof log.data === 'object' || typeof log.data === 'string') && (
                           <JsonView data={log.data} name="log data" maxHeight={260} collapsible />
                         )}
@@ -987,59 +992,59 @@ const { modalProps, showModal } = useModal()
 
             <div className="ox-log-foot">
               {final
-                ? <><Icon name="done_all" size={15} className="tone-text-success" />Run finished · {logs.length} {logs.length === 1 ? 'entry' : 'entries'}</>
+                ? <><Icon name="done_all" size={15} className="tone-text-success" />{t('logs.finished', { count: logs.length })}</>
                 : signalRConnected
-                  ? <><span className="ox-live-dot" />Streaming new entries</>
-                  : <><Icon name="sync_problem" size={15} />Waiting for the live connection</>}
+                  ? <><span className="ox-live-dot" />{t('logs.streaming')}</>
+                  : <><Icon name="sync_problem" size={15} />{t('logs.waitingConnection')}</>}
             </div>
           </section>
         </div>
 
         <aside className="ox-col">
           <section className="ox-card">
-            <div className="ox-card-head"><div className="ox-card-title"><Icon name="info" size={19} />Details</div></div>
+            <div className="ox-card-head"><div className="ox-card-title"><Icon name="info" size={19} />{t('common:fields.details')}</div></div>
             <dl className="ox-dl">
               <div className="ox-row">
-                <dt><Icon name="settings_suggest" size={16} />Job</dt>
+                <dt><Icon name="settings_suggest" size={16} />{t('fields.job')}</dt>
                 <dd>{occurrence.jobId ? <Link to={`/jobs/${occurrence.jobId}`}>{occurrence.jobDisplayName || occurrence.jobName} <Icon name="arrow_forward" size={13} /></Link> : '—'}</dd>
               </div>
               <div className="ox-row">
-                <dt><Icon name="memory" size={16} />Worker</dt>
+                <dt><Icon name="memory" size={16} />{t('fields.worker')}</dt>
                 <dd>{occurrence.workerId || '—'}</dd>
               </div>
               <div className="ox-row">
-                <dt><Icon name="history_edu" size={16} />Job version</dt>
+                <dt><Icon name="history_edu" size={16} />{t('fields.jobVersion')}</dt>
                 <dd><span className="ox-ver">v{occurrence.jobVersion || 1}</span></dd>
               </div>
               <div className="ox-row">
-                <dt><Icon name="fingerprint" size={16} />Execution ID</dt>
+                <dt><Icon name="fingerprint" size={16} />{t('fields.executionId')}</dt>
                 <dd className="ox-mono">
                   <span title={occurrence.id}>{shortId(occurrence.id)}</span>
-                  <button type="button" className="ox-copy" onClick={() => copy('id', occurrence.id)} title="Copy execution id"><Icon name={copiedKey === 'id' ? 'check' : 'content_copy'} size={15} /></button>
+                  <button type="button" className="ox-copy" onClick={() => copy('id', occurrence.id)} title={t('fields.copyExecutionId')}><Icon name={copiedKey === 'id' ? 'check' : 'content_copy'} size={15} /></button>
                 </dd>
               </div>
               {occurrence.correlationId && (
                 <div className="ox-row">
-                  <dt><Icon name="link" size={16} />Correlation ID</dt>
+                  <dt><Icon name="link" size={16} />{t('fields.correlationId')}</dt>
                   <dd className="ox-mono">
-                    <span title={occurrence.correlationId}>{occurrence.correlationId === occurrence.id ? 'same as execution' : shortId(occurrence.correlationId)}</span>
-                    <button type="button" className="ox-copy" onClick={() => copy('corr', occurrence.correlationId)} title="Copy correlation id"><Icon name={copiedKey === 'corr' ? 'check' : 'content_copy'} size={15} /></button>
+                    <span title={occurrence.correlationId}>{occurrence.correlationId === occurrence.id ? t('fields.sameAsExecution') : shortId(occurrence.correlationId)}</span>
+                    <button type="button" className="ox-copy" onClick={() => copy('corr', occurrence.correlationId)} title={t('fields.copyCorrelationId')}><Icon name={copiedKey === 'corr' ? 'check' : 'content_copy'} size={15} /></button>
                   </dd>
                 </div>
               )}
               {occurrence.externalJobId && (
                 <div className="ox-row">
-                  <dt><Icon name="cloud_sync" size={16} />External ID</dt>
+                  <dt><Icon name="cloud_sync" size={16} />{t('fields.externalId')}</dt>
                   <dd className="ox-mono">{occurrence.externalJobId}</dd>
                 </div>
               )}
               <div className="ox-row">
-                <dt><Icon name="add_circle" size={16} />Created</dt>
+                <dt><Icon name="add_circle" size={16} />{t('common:fields.created')}</dt>
                 <dd>{view.createdMs ? `${formatDay(view.createdMs)} ${formatClock(view.createdMs)}` : '—'}</dd>
               </div>
               {occurrence.lastHeartbeat && !final && (
                 <div className="ox-row">
-                  <dt><Icon name="monitor_heart" size={16} />Last heartbeat</dt>
+                  <dt><Icon name="monitor_heart" size={16} />{t('fields.lastHeartbeat')}</dt>
                   <dd>{formatRelativeTime(parseApiInstant(occurrence.lastHeartbeat))}</dd>
                 </div>
               )}
@@ -1048,16 +1053,16 @@ const { modalProps, showModal } = useModal()
 
           {recentRuns.length > 0 && (
             <section className="ox-card">
-              <div className="ox-card-head"><div className="ox-card-title"><Icon name="timeline" size={19} />Recent runs of this job</div></div>
+              <div className="ox-card-head"><div className="ox-card-title"><Icon name="timeline" size={19} />{t('detail.recentRuns')}</div></div>
               <div className="ox-runs">
                 {recentRuns.slice(0, 6).map(run => {
-                  const info = STATUS[run.status] || { tone: 'idle', label: '' }
+                  const info = STATUS[run.status] ? statusInfo(run.status) : { tone: 'idle', label: '' }
                   const created = parseApiInstant(run.createdAt)
                   const isThis = run.id === occurrence.id
                   return (
                     <Link key={run.id} to={`/occurrences/${run.id}`} className={`ox-run${isThis ? ' is-current' : ''}`}>
                       <span className={`ox-run-dot tone-bg-${info.tone}`} title={info.label} />
-                      <span className="ox-run-when">{created ? `${formatDay(created.getTime())} ${formatClock(created.getTime())}` : '—'}{isThis ? ' · this run' : ''}</span>
+                      <span className="ox-run-when">{created ? `${formatDay(created.getTime())} ${formatClock(created.getTime())}` : '—'}{isThis ? ` · ${t('detail.thisRun')}` : ''}</span>
                       <span className="ox-run-dur">{run.durationMs != null ? formatDurationMs(run.durationMs) : info.label}</span>
                       <Icon name="chevron_right" size={16} />
                     </Link>
@@ -1073,14 +1078,22 @@ const { modalProps, showModal } = useModal()
 }
 
 const STATUS = {
-  0: { icon: 'schedule', label: 'Queued', tone: 'queued' },
-  1: { icon: 'sync', label: 'Running', tone: 'running' },
-  2: { icon: 'check_circle', label: 'Completed', tone: 'success' },
-  3: { icon: 'cancel', label: 'Failed', tone: 'danger' },
-  4: { icon: 'block', label: 'Cancelled', tone: 'idle' },
-  5: { icon: 'timer_off', label: 'Timed Out', tone: 'warning' },
-  6: { icon: 'help', label: 'Unknown', tone: 'idle' },
-  7: { icon: 'skip_next', label: 'Skipped', tone: 'idle' }
+  0: { icon: 'schedule', labelKey: 'executions:status.queued', tone: 'queued' },
+  1: { icon: 'sync', labelKey: 'executions:status.running', tone: 'running' },
+  2: { icon: 'check_circle', labelKey: 'executions:status.completed', tone: 'success' },
+  3: { icon: 'cancel', labelKey: 'executions:status.failed', tone: 'danger' },
+  4: { icon: 'block', labelKey: 'executions:status.cancelled', tone: 'idle' },
+  5: { icon: 'timer_off', labelKey: 'executions:status.timedOut', tone: 'warning' },
+  6: { icon: 'help', labelKey: 'executions:status.unknown', tone: 'idle' },
+  7: { icon: 'skip_next', labelKey: 'executions:status.skipped', tone: 'idle' }
+}
+
+/** The status with its label in the current language; an unknown code gets a generic label. */
+function statusInfo(code) {
+  const info = STATUS[code]
+  return info
+    ? { ...info, label: translate(info.labelKey) }
+    : { icon: 'help', label: translate('executions:status.code', { code }), tone: 'idle' }
 }
 
 const LOG_ICON = { error: 'error', warning: 'warning', information: 'info', debug: 'bug_report', success: 'check_circle' }
@@ -1097,9 +1110,9 @@ function formatDay(ms) {
   const d = new Date(ms)
   const today = new Date()
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
-  if (d.toDateString() === today.toDateString()) return 'Today'
-  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday'
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
+  if (d.toDateString() === today.toDateString()) return translate('executions:detail.today')
+  if (d.toDateString() === yesterday.toDateString()) return translate('executions:detail.yesterday')
+  return formatDateTimeIntl(d, { month: 'short', day: 'numeric', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
 }
 
 function shortId(value) {

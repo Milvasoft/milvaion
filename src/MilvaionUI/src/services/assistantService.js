@@ -1,12 +1,13 @@
 import api from './api'
 import authService from './authService'
+import { apiLanguage, t } from '../i18n'
 
 // Reads a server-sent event stream. axios cannot stream in the browser, so this uses fetch with the same base and token.
 async function* stream(path, body, signal) {
   const post = () => fetch(`${api.defaults.baseURL}${path}`, {
     method: 'POST',
     signal,
-    headers: { 'Content-Type': 'application/json', 'Accept-Language': 'en-US', Authorization: `Bearer ${authService.getAccessToken()}` },
+    headers: { 'Content-Type': 'application/json', 'Accept-Language': apiLanguage(), Authorization: `Bearer ${authService.getAccessToken()}` },
     body: JSON.stringify(body)
   })
 
@@ -15,7 +16,7 @@ async function* stream(path, body, signal) {
   // 419: the token has expired. Refresh it once, as the axios client does.
   if (response.status === 419 && await authService.refreshToken()) response = await post()
 
-  if (!response.ok || !response.body) throw new Error(response.status === 403 ? 'You may not use the assistant.' : `The request failed (${response.status}).`)
+  if (!response.ok || !response.body) throw new Error(response.status === 403 ? t('assistant:errors.notAllowed') : t('common:errors.requestFailedStatus', { status: response.status }))
 
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ''

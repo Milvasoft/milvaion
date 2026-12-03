@@ -1,0 +1,229 @@
+{
+  "providers": {
+    "local": "本地",
+    "oidc": "SSO (OIDC)",
+    "ldap": "LDAP / Active Directory"
+  },
+  "users": {
+    "title": "用户",
+    "create": "创建用户",
+    "loadFailed": "无法加载用户",
+    "loadDetailFailed": "无法加载用户详情",
+    "searchPlaceholder": "按用户名搜索…",
+    "noNameSet": "未设置姓名",
+    "noun_other": "个用户",
+    "columns": {
+      "user": "用户"
+    },
+    "empty": {
+      "title": "未找到用户",
+      "noMatch": "没有与搜索匹配的用户。",
+      "getStarted": "创建第一个用户以开始使用。",
+      "createFirst": "创建第一个用户"
+    },
+    "delete": {
+      "title": "删除用户",
+      "confirm": "确定要删除此用户吗？此操作无法撤销。",
+      "failed": "无法删除用户。",
+      "failedRetry": "无法删除用户，请重试。",
+      "success": "用户已删除"
+    },
+    "form": {
+      "createTitle": "创建用户",
+      "editTitle": "编辑用户",
+      "update": "更新用户",
+      "created": "用户已创建",
+      "updated": "用户已更新",
+      "externalNotice": "此用户由 {{provider}} 管理。身份、密码和角色在那里设置；此处只能编辑通知偏好和锁定状态。",
+      "locked": "已锁定：解锁前无法登录",
+      "userName": "用户名",
+      "userNamePlaceholder": "例如 johndoe",
+      "emailPlaceholder": "例如 john@example.com",
+      "name": "名",
+      "namePlaceholder": "名",
+      "surname": "姓",
+      "surnamePlaceholder": "姓",
+      "newPassword": "新密码",
+      "keepPassword": "留空则保持当前密码",
+      "passwordPlaceholder": "输入密码",
+      "confirmPassword": "确认密码",
+      "confirmNewPassword": "确认新密码",
+      "confirmPasswordPlaceholder": "再次输入密码",
+      "roles": "角色",
+      "selectedCount_other": "（已选 {{count}} 个）",
+      "loadingRoles": "正在加载角色...",
+      "noRoles": "没有可用的角色",
+      "notifications": "通知",
+      "notificationsHint": "此用户接收的告警类型。选择“全部”即涵盖所有类型。",
+      "errors": {
+        "userNameRequired": "用户名为必填项",
+        "passwordRequired": "密码为必填项",
+        "passwordMismatch": "两次输入的密码不一致",
+        "updateFailed": "无法更新用户。",
+        "createFailed": "无法创建用户。"
+      }
+    }
+  },
+  "roles": {
+    "title": "角色",
+    "create": "创建角色",
+    "loadFailed": "无法加载角色",
+    "loadDetailFailed": "无法加载角色详情",
+    "searchPlaceholder": "按角色名称搜索…",
+    "noun_other": "个角色",
+    "columns": {
+      "role": "角色",
+      "scope": "范围"
+    },
+    "scopes": {
+      "instance": "实例",
+      "project": "项目"
+    },
+    "empty": {
+      "title": "未找到角色",
+      "noMatch": "没有与搜索匹配的角色。",
+      "getStarted": "创建第一个角色以开始使用。",
+      "createFirst": "创建第一个角色"
+    },
+    "delete": {
+      "title": "删除角色",
+      "confirm": "确定要删除此角色吗？此操作无法撤销。",
+      "failed": "无法删除角色。",
+      "failedRetry": "无法删除角色，请重试。",
+      "success": "角色已删除"
+    },
+    "form": {
+      "createTitle": "创建角色",
+      "editTitle": "编辑角色",
+      "update": "更新角色",
+      "created": "角色已创建",
+      "updated": "角色已更新",
+      "externalNotice": "此角色由 {{provider}} 管理。其名称与提供商中的组保持一致；此处只能编辑其权限。",
+      "name": "角色名称",
+      "namePlaceholder": "例如 Editor、Viewer",
+      "scopeInstance": "实例：直接授予用户",
+      "scopeProject": "项目：授予项目成员",
+      "scopeProjectHint": "仅包含项目权限，在其授予成员的项目中生效。",
+      "scopeInstanceHint": "在“用户”中授予用户。其项目权限在 Default 项目中生效。",
+      "scopeLocked": "范围无法更改。",
+      "permissions": "权限",
+      "loadingPermissions": "正在加载权限...",
+      "searchPermissions": "搜索权限...",
+      "noPermissions": "未找到权限",
+      "errors": {
+        "nameRequired": "角色名称为必填项",
+        "updateFailed": "无法更新角色。",
+        "createFailed": "无法创建角色。"
+      }
+    }
+  },
+  "apiKeys": {
+    "title": "API 密钥",
+    "create": "创建 API 密钥",
+    "loadFailed": "无法加载 API 密钥",
+    "loadDetailFailed": "无法加载 API 密钥详情",
+    "searchPlaceholder": "按 API 密钥名称搜索…",
+    "neverUsed": "从未使用",
+    "noun_other": "个 API 密钥",
+    "columns": {
+      "key": "密钥",
+      "expires": "过期时间",
+      "lastUsed": "上次使用"
+    },
+    "status": {
+      "revoked": "已吊销",
+      "expired": "已过期"
+    },
+    "expiry": {
+      "days_other": "{{count}} 天",
+      "oneYear": "1 年",
+      "never": "永不过期"
+    },
+    "empty": {
+      "title": "未找到 API 密钥",
+      "noMatch": "没有与搜索匹配的 API 密钥。",
+      "getStarted": "API 密钥让 CI 流水线、脚本和 MCP 客户端无需交互式登录即可调用 Milvaion。",
+      "createFirst": "创建第一个 API 密钥"
+    },
+    "revoke": {
+      "action": "吊销",
+      "title": "吊销 API 密钥",
+      "confirm": "“{{name}}”将立即停止工作，所有使用它的地方都会开始失败。记录会保留用于审计追踪。",
+      "failed": "无法吊销 API 密钥。",
+      "failedRetry": "无法吊销 API 密钥，请重试。",
+      "success": "API 密钥已吊销"
+    },
+    "delete": {
+      "title": "删除 API 密钥",
+      "confirm": "删除会移除该密钥及其审计记录。如果以后可能需要说明此密钥的用途，请改为吊销。",
+      "failed": "无法删除 API 密钥。",
+      "failedRetry": "无法删除 API 密钥，请重试。",
+      "success": "API 密钥已删除"
+    },
+    "form": {
+      "createTitle": "创建 API 密钥",
+      "editTitle": "编辑 API 密钥",
+      "update": "更新 API 密钥",
+      "updated": "API 密钥已更新",
+      "project": "项目",
+      "projectHint": "该密钥仅在此项目中使用下方权限工作，您必须在该项目中拥有这些权限。通过工作节点网关连接的工作节点会接收此项目的任务。之后无法移动到其他项目。",
+      "projectFixed": "{{project}}：密钥始终属于创建它的项目。",
+      "namePlaceholder": "例如 CI 流水线、Claude Code - Bugra",
+      "descriptionPlaceholder": "此密钥用于什么？",
+      "expiryHint": "过期时间在创建时确定。如需更改，请创建新密钥并吊销此密钥。",
+      "permissionsHint": "只授予此密钥所需的权限。对于只读集成，只选择 List 和 Detail 权限即可。",
+      "errors": {
+        "nameRequired": "API 密钥名称为必填项",
+        "updateFailed": "无法更新 API 密钥。",
+        "createFailed": "无法创建 API 密钥。"
+      }
+    },
+    "reveal": {
+      "title": "立即复制您的 API 密钥",
+      "warning": "密钥仅显示这一次。它不会被保存在任何地方，丢失后需要创建新的密钥。",
+      "nameInProject": "{{name}} · 项目 {{project}}",
+      "howTo": "使用方法",
+      "howToHint": "在 X-ApiKey 请求头中发送密钥。",
+      "done": "我已复制"
+    }
+  },
+  "activity": {
+    "title": "活动日志",
+    "loadFailed": "无法加载活动日志",
+    "noun_other": "条活动记录",
+    "unknown": "活动 {{code}}",
+    "columns": {
+      "activity": "活动",
+      "when": "时间"
+    },
+    "empty": {
+      "title": "没有活动日志",
+      "noMatch": "没有与搜索匹配的日志。",
+      "none": "尚未记录任何用户活动。"
+    },
+    "types": {
+      "createUser": "创建用户",
+      "updateUser": "更新用户",
+      "deleteUser": "删除用户",
+      "createRole": "创建角色",
+      "updateRole": "更新角色",
+      "deleteRole": "删除角色",
+      "createNamespace": "创建命名空间",
+      "updateNamespace": "更新命名空间",
+      "deleteNamespace": "删除命名空间",
+      "createResourceGroup": "创建资源组",
+      "updateResourceGroup": "更新资源组",
+      "deleteResourceGroup": "删除资源组",
+      "createContent": "创建内容",
+      "updateContent": "更新内容",
+      "deleteContent": "删除内容",
+      "updateLanguages": "更新语言",
+      "createScheduledJob": "创建调度任务",
+      "updateScheduledJob": "更新调度任务",
+      "deleteScheduledJob": "删除调度任务",
+      "updateFailedOccurrence": "更新失败的执行",
+      "deleteFailedOccurrence": "删除失败的执行",
+      "deleteJobOccurrence": "删除任务执行"
+    }
+  }
+}

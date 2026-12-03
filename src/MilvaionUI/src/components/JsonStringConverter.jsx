@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
 import './JsonStringConverter.css'
 
@@ -7,6 +8,7 @@ import './JsonStringConverter.css'
  * Useful for embedding content with special characters (quotes, SQL, etc.) inside JSON fields.
  */
 function JsonStringConverter() {
+  const { t } = useTranslation('components')
   const [input, setInput] = useState('')
   const [output, setOutput] = useState('')
   const [copied, setCopied] = useState(false)
@@ -53,7 +55,7 @@ function JsonStringConverter() {
         onClick={() => setExpanded(!expanded)}
       >
         <Icon name="data_object" size={18} />
-        Text → JSON String
+        {t('jsonString.title')}
         <Icon
           name={expanded ? 'expand_less' : 'expand_more'}
           size={18}
@@ -64,11 +66,11 @@ function JsonStringConverter() {
       {expanded && (
         <div className="converter-content">
           <p className="converter-description">
-            Convert any text (SQL, JSON, etc.) to a properly escaped JSON string value.
+            {t('jsonString.description')}
           </p>
 
           <div className="converter-input-group">
-            <label>Input (Any Text)</label>
+            <label>{t('jsonString.input')}</label>
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -84,7 +86,7 @@ function JsonStringConverter() {
               onClick={handleConvert}
             >
               <Icon name="transform" size={14} />
-              Convert
+              {t('jsonString.convert')}
             </button>
             <button
               type="button"
@@ -92,22 +94,22 @@ function JsonStringConverter() {
               onClick={handleClear}
             >
               <Icon name="clear" size={14} />
-              Clear
+              {t('common:actions.clear')}
             </button>
           </div>
 
           {output && (
             <div className="converter-output-group">
               <label>
-                Output (Escaped String)
+                {t('jsonString.output')}
                 <button
                   type="button"
                   className="copy-btn"
                   onClick={handleCopy}
-                  title="Copy to clipboard"
+                  title={t('common:actions.copyToClipboard')}
                 >
                   <Icon name={copied ? 'check' : 'content_copy'} size={14} />
-                  {copied ? 'Copied!' : 'Copy'}
+                  {copied ? t('jsonString.copied') : t('common:actions.copy')}
                 </button>
               </label>
               <textarea

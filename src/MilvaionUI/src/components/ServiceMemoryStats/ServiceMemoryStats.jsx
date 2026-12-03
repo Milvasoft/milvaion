@@ -1,9 +1,15 @@
 import { useState, useEffect, useCallback } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import api from '../../services/api'
 import Icon from '../Icon'
+import { formatNumber, formatTimeIntl } from '../../i18n/format'
 import './ServiceMemoryStats.css'
 
+/** A number with exactly two fraction digits, in the chosen language. */
+const twoDigits = (value) => formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
 function ServiceMemoryStats() {
+  const { t } = useTranslation('monitoring')
   const [memoryStats, setMemoryStats] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -16,7 +22,7 @@ function ServiceMemoryStats() {
       setMemoryStats(data)
     } catch (err) {
       console.error('Failed to load memory stats:', err)
-      setError('Failed to load memory statistics')
+      setError('memory.loadFailed')
     } finally {
       setLoading(false)
     }
@@ -31,7 +37,7 @@ function ServiceMemoryStats() {
   }, [loadMemoryStats])
 
   const formatUptime = (startTime) => {
-    if (!startTime) return 'N/A'
+    if (!startTime) return t('memory.na')
     const start = new Date(startTime)
     const now = new Date()
     const diff = now - start
@@ -41,9 +47,9 @@ function ServiceMemoryStats() {
 
     if (hours > 24) {
       const days = Math.floor(hours / 24)
-      return `${days}d ${hours % 24}h`
+      return t('memory.uptime', { first: t('common:time.units.d', { count: days }), second: t('common:time.units.h', { count: hours % 24 }) })
     }
-    return `${hours}h ${minutes}m`
+    return t('memory.uptime', { first: t('common:time.units.h', { count: hours }), second: t('common:time.units.m', { count: minutes }) })
   }
 
   const getMemoryBarClass = (currentMB, initialMB) => {
@@ -55,9 +61,9 @@ function ServiceMemoryStats() {
 
   // Formats a value given in megabytes, switching to GB once it reaches 1024 MB.
   const formatMemoryMB = (mb) => {
-    if (mb == null || isNaN(mb)) return '0 MB'
-    if (mb >= 1024) return `${(mb / 1024).toFixed(2)} GB`
-    return `${mb.toFixed(2)} MB`
+    if (mb == null || isNaN(mb)) return t('memory.megabytes', { value: formatNumber(0) })
+    if (mb >= 1024) return t('memory.gigabytes', { value: twoDigits(mb / 1024) })
+    return t('memory.megabytes', { value: twoDigits(mb) })
   }
 
   if (loading) {
@@ -66,7 +72,7 @@ function ServiceMemoryStats() {
                 <div className="card-content">
           <div className="memory-stats-loading">
             <div className="spinner"></div>
-            <span>Loading memory statistics...</span>
+            <span>{t('memory.loading')}</span>
           </div>
         </div>
       </div>
@@ -79,10 +85,10 @@ function ServiceMemoryStats() {
                 <div className="card-content">
           <div className="memory-stats-empty">
             <Icon name="error_outline" size={48} className="empty-icon" />
-            <p>{error || 'No memory statistics available'}</p>
+            <p>{error ? t(error) : t('memory.empty')}</p>
             <button className="refresh-btn-small" onClick={loadMemoryStats}>
               <Icon name="refresh" size={16} />
-              Retry
+              {t('common:actions.retry')}
             </button>
           </div>
         </div>
@@ -105,43 +111,43 @@ function ServiceMemoryStats() {
             <span className="memory-stat-value primary">
               {formatMemoryMB(memoryStats.totalManagedMemoryMB)}
             </span>
-            <span className="memory-stat-label">Managed Memory</span>
+            <span className="memory-stat-label">{t('memory.managed')}</span>
           </div>
           <div className="memory-stat-box">
             <span className="memory-stat-value info">
               {formatMemoryMB(memoryStats.totalProcessMemoryMB)}
             </span>
-            <span className="memory-stat-label">Process Memory</span>
+            <span className="memory-stat-label">{t('memory.process')}</span>
           </div>
           <div className="memory-stat-box">
             <span className="memory-stat-value success">
-              {memoryStats.runningServicesCount || 0}
+              {formatNumber(memoryStats.runningServicesCount || 0)}
             </span>
-            <span className="memory-stat-label">Running Services</span>
+            <span className="memory-stat-label">{t('memory.runningServices')}</span>
           </div>
           <div className={`memory-stat-box ${hasLeaks ? 'error' : ''}`}>
             <span className={`memory-stat-value ${hasLeaks ? 'error' : 'success'}`}>
-              {memoryStats.servicesWithPotentialLeaks || 0}
+              {formatNumber(memoryStats.servicesWithPotentialLeaks || 0)}
             </span>
-            <span className="memory-stat-label">Potential Leaks</span>
+            <span className="memory-stat-label">{t('memory.potentialLeaks')}</span>
           </div>
         </div>
 
         {/* GC Overview */}
         <div className="gc-stats">
-          <div className="gc-stats-title">Garbage Collection Statistics</div>
+          <div className="gc-stats-title">{t('memory.gcTitle')}</div>
           <div className="gc-stats-row">
             <div className="gc-stat">
-              <div className="gc-stat-value">{memoryStats.gen0Collections || 0}</div>
-              <div className="gc-stat-label">Gen 0</div>
+              <div className="gc-stat-value">{formatNumber(memoryStats.gen0Collections || 0)}</div>
+              <div className="gc-stat-label">{t('memory.gen', { value: 0 })}</div>
             </div>
             <div className="gc-stat">
-              <div className="gc-stat-value">{memoryStats.gen1Collections || 0}</div>
-              <div className="gc-stat-label">Gen 1</div>
+              <div className="gc-stat-value">{formatNumber(memoryStats.gen1Collections || 0)}</div>
+              <div className="gc-stat-label">{t('memory.gen', { value: 1 })}</div>
             </div>
             <div className="gc-stat">
-              <div className="gc-stat-value">{memoryStats.gen2Collections || 0}</div>
-              <div className="gc-stat-label">Gen 2</div>
+              <div className="gc-stat-value">{formatNumber(memoryStats.gen2Collections || 0)}</div>
+              <div className="gc-stat-label">{t('memory.gen', { value: 2 })}</div>
             </div>
           </div>
         </div>
@@ -149,7 +155,7 @@ function ServiceMemoryStats() {
         {/* Service-by-Service Stats */}
         {serviceStats.length > 0 && (
           <>
-            <h4 className="section-title">Service Details</h4>
+            <h4 className="section-title">{t('memory.serviceDetails')}</h4>
             <div className="service-cards-grid">
               {serviceStats.map((service) => (
                 <div
@@ -163,25 +169,25 @@ function ServiceMemoryStats() {
                     </div>
                     <div className="service-status">
                       <span className={`status-dot ${service.isRunning ? 'running' : 'stopped'}`}></span>
-                      <span className="status-text">{service.isRunning ? 'Running' : 'Stopped'}</span>
+                      <span className="status-text">{service.isRunning ? t('memory.running') : t('memory.stopped')}</span>
                     </div>
                   </div>
                   <div className="service-card-body">
                     <div className="service-stats-grid">
                       <div className="service-stat-item">
-                        <span className="stat-label">Allocated</span>
+                        <span className="stat-label">{t('memory.allocated')}</span>
                         <span className="stat-value">{formatMemoryMB(service.allocatedMB)}</span>
                       </div>
                       <div className="service-stat-item">
-                        <span className="stat-label">Alloc Rate</span>
-                        <span className="stat-value">{service.allocationRatePerSecondMB?.toFixed(2)} MB/s</span>
+                        <span className="stat-label">{t('memory.allocRate')}</span>
+                        <span className="stat-value">{t('memory.megabytesPerSecond', { value: service.allocationRatePerSecondMB == null ? '' : twoDigits(service.allocationRatePerSecondMB) })}</span>
                       </div>
                       <div className="service-stat-item">
-                        <span className="stat-label">Recent Alloc</span>
+                        <span className="stat-label">{t('memory.recentAlloc')}</span>
                         <span className="stat-value">{formatMemoryMB(service.recentAllocatedMB)}</span>
                       </div>
                       <div className="service-stat-item">
-                        <span className="stat-label">Uptime</span>
+                        <span className="stat-label">{t('memory.uptimeLabel')}</span>
                         <span className="stat-value">{formatUptime(service.startTime)}</span>
                       </div>
                     </div>
@@ -189,8 +195,8 @@ function ServiceMemoryStats() {
                     {/* Memory Bar */}
                     <div className="memory-bar-container">
                       <div className="memory-bar-label">
-                        <span>Share of allocations</span>
-                        <span>{totalAllocatedBytes > 0 ? (((service.allocatedBytes || 0) / totalAllocatedBytes) * 100).toFixed(1) : '0.0'}%</span>
+                        <span>{t('memory.share')}</span>
+                        <span>{formatNumber(totalAllocatedBytes > 0 ? (service.allocatedBytes || 0) / totalAllocatedBytes : 0, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
                       </div>
                       <div className="memory-bar">
                         <div
@@ -204,7 +210,7 @@ function ServiceMemoryStats() {
                     {service.potentialMemoryLeak && (
                       <div className="leak-warning">
                         <Icon name="warning" size={16} />
-                        <span>Potential memory leak detected!</span>
+                        <span>{t('memory.leakDetected')}</span>
                       </div>
                     )}
                   </div>
@@ -217,7 +223,7 @@ function ServiceMemoryStats() {
         {serviceStats.length === 0 && (
           <div className="memory-stats-empty">
             <Icon name="info_outline" size={32} className="empty-icon" />
-            <p>No background services are currently registered</p>
+            <p>{t('memory.noServices')}</p>
           </div>
         )}
 
@@ -225,50 +231,24 @@ function ServiceMemoryStats() {
         <div className="memory-legend">
           <div className="memory-legend-title">
             <Icon name="help_outline" size={16} />
-            <span>What do these values mean?</span>
+            <span>{t('memory.legend.title')}</span>
           </div>
           <ul className="memory-legend-list">
-            <li>
-              <strong>Managed Memory</strong> — Total managed heap currently held by the whole
-              application (all services share one GC heap; this is process-wide, not per service).
-            </li>
-            <li>
-              <strong>Process Memory</strong> — Total physical memory (working set) of the API
-              process, including native memory. Also process-wide.
-            </li>
-            <li>
-              <strong>Allocated</strong> — Cumulative memory this service has allocated since it
-              started. It is a lifetime counter, so it only ever goes up, it is <em>not</em> the
-              memory currently held. A high number here is normal.
-            </li>
-            <li>
-              <strong>Alloc Rate</strong> — Current allocation throughput (MB per second) measured
-              over the last check interval. Because most allocations are short-lived and reclaimed
-              by the GC, this can legitimately exceed the process memory.
-            </li>
-            <li>
-              <strong>Recent Alloc</strong> — Memory allocated by this service during the most
-              recent check interval. Useful for spotting sudden activity spikes.
-            </li>
-            <li>
-              <strong>Share of allocations</strong> — This service&apos;s portion of the total
-              allocations across all services, indicating which service produces the most GC pressure.
-            </li>
-            <li>
-              <strong>GC Gen 0/1/2</strong> — Number of garbage collections per generation
-              (process-wide). Frequent Gen 2 collections can indicate high memory pressure.
-            </li>
+            {['managed', 'process', 'allocated', 'allocRate', 'recentAlloc', 'share', 'gc'].map(item => (
+              <li key={item}>
+                <Trans t={t} i18nKey={`memory.legend.${item}`} components={{ b: <strong />, em: <em /> }} />
+              </li>
+            ))}
           </ul>
           <p className="memory-legend-note">
-            A real memory leak shows up as steadily rising <strong>Process Memory</strong> and a
-            non-zero <strong>Potential Leaks</strong> count — not as a large cumulative Allocated value.
+            <Trans t={t} i18nKey="memory.legend.note" components={{ b: <strong /> }} />
           </p>
         </div>
 
         {/* Timestamp */}
         <div className="memory-stats-timestamp">
           <Icon name="schedule" size={14} />
-          <span>Last updated: {new Date(memoryStats.timestamp).toLocaleTimeString()}</span>
+          <span>{t('memory.lastUpdated', { value: formatTimeIntl(memoryStats.timestamp) })}</span>
         </div>
       </div>
     </div>

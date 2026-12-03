@@ -60,6 +60,7 @@ public class AccountDtoTests
             Name = u.Name,
             Surname = u.Surname,
             Provider = u.Provider,
+            PreferredLanguage = u.PreferredLanguage,
             Roles = u.RoleRelations.Select(rr => new NameIntNavigationDto { Id = rr.Role.Id, Name = rr.Role.Name }).ToList()
         };
 

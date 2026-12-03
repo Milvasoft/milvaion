@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
+import { t as translate } from '../../i18n'
 import activityLogService from '../../services/activityLogService'
 import Icon from '../../components/Icon'
 import { SkeletonTable } from '../../components/Skeleton'
@@ -8,29 +10,30 @@ import { TableToolbar, TableSearch, TableFooter, TimeCell } from '../../componen
 import './ActivityLogList.css'
 import { PageHeader } from '../Settings/SettingsHubParts'
 
-const activityLabels = {
-  0: 'Create User',
-  1: 'Update User',
-  2: 'Delete User',
-  3: 'Create Role',
-  4: 'Update Role',
-  5: 'Delete Role',
-  6: 'Create Namespace',
-  7: 'Update Namespace',
-  8: 'Delete Namespace',
-  9: 'Create Resource Group',
-  10: 'Update Resource Group',
-  11: 'Delete Resource Group',
-  12: 'Create Content',
-  13: 'Update Content',
-  14: 'Delete Content',
-  15: 'Update Languages',
-  16: 'Create Scheduled Job',
-  17: 'Update Scheduled Job',
-  18: 'Delete Scheduled Job',
-  19: 'Update Failed Occurrence',
-  20: 'Delete Failed Occurrence',
-  21: 'Delete Job Occurrence',
+// The keys of the activity types under users:activity.types; the verb prefix also picks the colour.
+const activityKeys = {
+  0: 'createUser',
+  1: 'updateUser',
+  2: 'deleteUser',
+  3: 'createRole',
+  4: 'updateRole',
+  5: 'deleteRole',
+  6: 'createNamespace',
+  7: 'updateNamespace',
+  8: 'deleteNamespace',
+  9: 'createResourceGroup',
+  10: 'updateResourceGroup',
+  11: 'deleteResourceGroup',
+  12: 'createContent',
+  13: 'updateContent',
+  14: 'deleteContent',
+  15: 'updateLanguages',
+  16: 'createScheduledJob',
+  17: 'updateScheduledJob',
+  18: 'deleteScheduledJob',
+  19: 'updateFailedOccurrence',
+  20: 'deleteFailedOccurrence',
+  21: 'deleteJobOccurrence',
 }
 
 const activityIcons = {
@@ -44,14 +47,15 @@ const activityIcons = {
 }
 
 const getActivityColor = (activity) => {
-  const label = activityLabels[activity] || ''
-  if (label.startsWith('Create')) return 'activity-create'
-  if (label.startsWith('Update')) return 'activity-update'
-  if (label.startsWith('Delete')) return 'activity-delete'
+  const key = activityKeys[activity] || ''
+  if (key.startsWith('create')) return 'activity-create'
+  if (key.startsWith('update')) return 'activity-update'
+  if (key.startsWith('delete')) return 'activity-delete'
   return ''
 }
 
 function ActivityLogList() {
+  const { t } = useTranslation('users')
   const [logs, setLogs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -98,7 +102,7 @@ function ActivityLogList() {
       setLogs(data)
       setTotalCount(total)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load activity logs'))
+      setError(getApiErrorMessage(err, translate('users:activity.loadFailed')))
       console.error(err)
     } finally {
       if (showLoading) setLoading(false)
@@ -122,29 +126,29 @@ function ActivityLogList() {
 
   return (
     <div className="page activity-log-list">
-      <PageHeader icon="history" title="Activity Logs" count={totalCount} />
+      <PageHeader icon="history" title={t('activity.title')} count={totalCount} />
 
       {logs.length === 0 ? (
         <div className="empty-state-card">
           <div className="empty-icon">
             <Icon name="history" size={64} />
           </div>
-          <h3>No Activity Logs</h3>
-          <p>{searchTerm ? 'No logs match your search.' : 'No user activity has been recorded yet.'}</p>
+          <h3>{t('activity.empty.title')}</h3>
+          <p>{searchTerm ? t('activity.empty.noMatch') : t('activity.empty.none')}</p>
         </div>
       ) : (
         <div className="mv-table-card">
           <TableToolbar>
-            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder="Search by username…" />
+            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('users.searchPlaceholder')} />
           </TableToolbar>
 
           <div className="mv-table-scroll">
             <table className="mv-table">
               <thead>
                 <tr>
-                  <th>User</th>
-                  <th>Activity</th>
-                  <th className="mv-col-tight">When</th>
+                  <th>{t('users.columns.user')}</th>
+                  <th>{t('activity.columns.activity')}</th>
+                  <th className="mv-col-tight">{t('activity.columns.when')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -157,7 +161,7 @@ function ActivityLogList() {
                     <td>
                       <span className={`activity-badge ${getActivityColor(log.activity)}`}>
                         <Icon name={activityIcons[log.activity] || 'info'} size={14} />
-                        <span>{log.activityDescription || activityLabels[log.activity] || `Activity ${log.activity}`}</span>
+                        <span>{log.activityDescription || (activityKeys[log.activity] ? t(`activity.types.${activityKeys[log.activity]}`) : t('activity.unknown', { code: log.activity }))}</span>
                       </span>
                     </td>
                     <td className="mv-col-tight">
@@ -169,7 +173,7 @@ function ActivityLogList() {
             </table>
           </div>
 
-          <TableFooter totalCount={totalCount} noun="activity records">
+          <TableFooter totalCount={totalCount} noun={t('activity.noun', { count: totalCount })}>
             <Pagination
               page={currentPage}
               pageSize={pageSize}
