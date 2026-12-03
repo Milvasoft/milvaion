@@ -115,15 +115,8 @@ public class SecretReferenceDispatchTests(ServicesWebApplicationFactory factory,
                                                       _serviceProvider.GetRequiredService<ILoggerFactory>(),
                                                       _serviceProvider.GetRequiredService<BackgroundServiceMetrics>());
 
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await handler.StartAsync(cts.Token);
-                    await Task.Delay(Timeout.Infinite, cts.Token);
-                }
-                catch (OperationCanceledException) { }
-            }, cts.Token);
+            // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+            await handler.StartAsync(cts.Token);
 
             await Task.Delay(1000, cts.Token);
 

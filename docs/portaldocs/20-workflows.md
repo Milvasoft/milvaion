@@ -38,6 +38,7 @@ Every step in a workflow is one of these node types:
 | **WaitForEvent** | Waits for an event sent to the API, or until its timeout. Does not run a job. |
 | **Approval** | Waits for people to approve or reject, or until its timeout. Does not run a job. |
 | **SubWorkflow** | Runs another workflow of the project and waits for that run. Does not run a job itself. |
+| **ForEach** | Runs another workflow of the project once for every item of a list, some at a time, and waits for all of them. |
 
 > **Condition**, **Switch**, **Merge** and **Delay** are *virtual nodes* — they control flow without dispatching any job.
 
@@ -61,6 +62,7 @@ Condition ──── true  ────► Step B
 | WaitForEvent | `received`, `timeout` |
 | Approval | `approved`, `rejected`, `timeout` |
 | SubWorkflow | `success`, `error` |
+| ForEach | `done`, `error` |
 
 An edge without a port follows `success` on a Task or a SubWorkflow, and any outcome of the other nodes. A port that does not exist is rejected on save.
 
@@ -296,6 +298,22 @@ The step's **Input** (with expressions, like a Task's) is the input of the run i
 In the builder, **Sub-workflow** is under *Actions*. Its panel picks the workflow (from the workflows of the project, without the one being edited) and the version: the one published when the step starts, or a fixed one. The input is edited like a Task's, and offers the fields of that version's input schema; the panel names its required fields. The card shows the workflow and the version.
 
 On the run page, a Sub-workflow step links to the run it started (**Open its run**, and in the step list). A run started by one says so above its details, with a link to the step and the run that started it. In the runs of a workflow, such a run is marked **Sub-run of** with a link to that run. `/workflow-runs/<runId>` opens any run by its id.
+
+---
+
+## ForEach Nodes
+
+```json
+{ "workflowId": "0193a0b0-0000-7000-8000-000000000001", "items": "{{ steps.load.result.orders }}", "concurrency": 5 }
+```
+
+The step's **Input** is the input of the run of each item, and reads the item as `item` and its position (from 0) as `index`: `{ "orderId": "{{ item.id }}" }`. Without an Input, an item that is an object is the input itself, and any other item is given as `{ "item": … }`.
+
+- `items` is one expression that gives a list, evaluated when the node starts; at most 1000 items. `concurrency` (1–50, default 5) is how many runs of items may be active at once; the next item starts when one ends. `workflowId` and `version` are as on a SubWorkflow, and there is no `timeoutSeconds`.
+- Every item is a step run of the node with its number (from 1) as its iteration, and the run detail lists them under the step: `iterations: [{ iteration, status, childRunId, error, startedAt, endedAt }]`. The runs of items have `parentRunId`, `parentStepId` and `parentIteration`.
+- When every item has ended, `steps.<key>.result` is the list of the results of their runs (as on a SubWorkflow: the results of their last steps, by key), in the order of the items, with `null` for an item whose run failed. All succeeded: the node takes `done`. One failed: the node fails with `n of m items failed. Item k: <error>`, takes `error`, and has the same result.
+- An item whose run cannot start (its input does not fit the workflow's schema, the workflow is not active, …) fails alone; the other items still run. A list without items gives `done` at once with `[]`.
+- When the run of the node ends, the runs of its items that are still active are cancelled.
 
 ---
 

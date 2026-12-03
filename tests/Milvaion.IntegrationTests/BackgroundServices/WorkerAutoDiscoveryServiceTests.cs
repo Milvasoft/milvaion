@@ -44,15 +44,8 @@ public class WorkerAutoDiscoveryServiceTests(ServicesWebApplicationFactory facto
 
         // Act - Start the discovery service first
         var discoveryService = CreateWorkerAutoDiscoveryService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await discoveryService.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await discoveryService.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -104,15 +97,8 @@ public class WorkerAutoDiscoveryServiceTests(ServicesWebApplicationFactory facto
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
         var discoveryService = CreateWorkerAutoDiscoveryService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await discoveryService.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await discoveryService.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -177,15 +163,8 @@ public class WorkerAutoDiscoveryServiceTests(ServicesWebApplicationFactory facto
 
         // Start the discovery service
         var discoveryService = CreateWorkerAutoDiscoveryService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await discoveryService.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await discoveryService.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -224,15 +203,8 @@ public class WorkerAutoDiscoveryServiceTests(ServicesWebApplicationFactory facto
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
         var discoveryService = CreateWorkerAutoDiscoveryService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await discoveryService.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await discoveryService.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -309,15 +281,8 @@ public class WorkerAutoDiscoveryServiceTests(ServicesWebApplicationFactory facto
         }, cts.Token);
 
         var discoveryService = CreateWorkerAutoDiscoveryService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await discoveryService.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await discoveryService.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -379,15 +344,8 @@ public class WorkerAutoDiscoveryServiceTests(ServicesWebApplicationFactory facto
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
         var discoveryService = CreateWorkerAutoDiscoveryService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await discoveryService.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await discoveryService.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 
@@ -464,15 +422,8 @@ public class WorkerAutoDiscoveryServiceTests(ServicesWebApplicationFactory facto
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
         var discoveryService = CreateWorkerAutoDiscoveryService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await discoveryService.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await discoveryService.StartAsync(cts.Token);
 
         await Task.Delay(3000, cts.Token);
 

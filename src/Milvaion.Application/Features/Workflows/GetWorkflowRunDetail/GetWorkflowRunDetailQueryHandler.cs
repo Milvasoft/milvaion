@@ -95,6 +95,11 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
         }
 
         var stepRuns = stepRunRepository == null ? [] : (await stepRunRepository.GetAllAsync(s => s.RunId == run.Id && s.Iteration == 0 && s.OccurrenceId == null, cancellationToken: cancellationToken)).ToList();
+        var iterations = stepRunRepository == null || !stepRuns.Exists(s => s.NodeType == WorkflowNodeType.ForEach)
+            ? []
+            : (await stepRunRepository.GetAllAsync(s => s.RunId == run.Id && s.Iteration > 0,
+                                                   projection: s => new WorkflowStepRun { StepId = s.StepId, Iteration = s.Iteration, Status = s.Status, ChildRunId = s.ChildRunId, Error = s.Error, StartedAt = s.StartedAt, EndedAt = s.EndedAt },
+                                                   cancellationToken: cancellationToken)).ToList();
 
         foreach (var (stepId, node) in WorkflowRunNodes.Get(run, definition, stepOccurrences ?? [], stepRuns))
         {
@@ -116,6 +121,7 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
                 Correlation = recorded?.Correlation,
                 WakeAt = recorded?.WakeAt,
                 ChildRunId = recorded?.ChildRunId,
+                Iterations = [.. iterations.Where(i => i.StepId == stepId).OrderBy(i => i.Iteration).Select(i => new WorkflowStepIterationDto { Iteration = i.Iteration, Status = i.Status, ChildRunId = i.ChildRunId, Error = i.Error, StartedAt = i.StartedAt, EndedAt = i.EndedAt })],
                 Approval = step.NodeType == WorkflowNodeType.Approval && WorkflowApprovals.Read(recorded?.Input) is { } asked
                     ? new WorkflowStepApprovalDto
                     {

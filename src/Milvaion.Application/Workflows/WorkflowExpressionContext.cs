@@ -26,6 +26,15 @@ public sealed class WorkflowExpressionContext(Guid runId, DateTime? startedAt, F
     private readonly DateTime? _startedAt = startedAt;
     private readonly Func<string, WorkflowStepData> _steps = steps;
     private readonly string _input = input;
+    private string _item;
+    private int? _index;
+
+    /// <summary>
+    /// The same context with an item of a ForEach: expressions read it as <c>item</c>, and its position (from 0) as <c>index</c>.
+    /// </summary>
+    /// <param name="item">The item as JSON.</param>
+    /// <param name="index">Its position in the list, from 0.</param>
+    public WorkflowExpressionContext WithItem(string item, int index) => new(_runId, _startedAt, _steps, _input) { _item = item, _index = index };
 
     /// <summary>
     /// The context for a template, with the steps it refers to.
@@ -42,6 +51,13 @@ public sealed class WorkflowExpressionContext(Guid runId, DateTime? startedAt, F
             {
                 writer.WritePropertyName("input");
                 writer.WriteRawValue(_input);
+            }
+
+            if (_index is int index)
+            {
+                writer.WritePropertyName("item");
+                writer.WriteRawValue(_item ?? "null");
+                writer.WriteNumber("index", index);
             }
 
             writer.WriteStartObject("run");

@@ -41,15 +41,8 @@ public class WorkerListenerPublisherTests(WorkerSdkContainerFixture fixture, ITe
         // Act - Start service first
         var options = CreateWorkerOptions(uniqueWorkerId);
         var service = CreateWorkerListenerPublisher(options: options);
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         // Wait for registration
         var found = await WaitForConditionAsync(
@@ -97,15 +90,8 @@ public class WorkerListenerPublisherTests(WorkerSdkContainerFixture fixture, ITe
         // Act
         var options = CreateWorkerOptions(uniqueWorkerId);
         var service = CreateWorkerListenerPublisher(jobConfigs, options);
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         // Wait for registration
         var found = await WaitForConditionAsync(
@@ -152,15 +138,8 @@ public class WorkerListenerPublisherTests(WorkerSdkContainerFixture fixture, ITe
         // Act
         var options = CreateWorkerOptions(uniqueWorkerId);
         var service = CreateWorkerListenerPublisher(jobConfigs, options);
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         // Wait for registration
         var found = await WaitForConditionAsync(
@@ -204,15 +183,8 @@ public class WorkerListenerPublisherTests(WorkerSdkContainerFixture fixture, ITe
 
         // Act
         var service = CreateWorkerListenerPublisher(options: options);
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         // Wait for at least one heartbeat
         var found = await WaitForConditionAsync(
@@ -253,15 +225,8 @@ public class WorkerListenerPublisherTests(WorkerSdkContainerFixture fixture, ITe
 
         // Act
         var service = CreateWorkerListenerPublisher(options: options);
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         // Wait for at least one heartbeat
         var found = await WaitForConditionAsync(
@@ -302,15 +267,8 @@ public class WorkerListenerPublisherTests(WorkerSdkContainerFixture fixture, ITe
         // Act
         var options = CreateWorkerOptions(uniqueWorkerId);
         var service = CreateWorkerListenerPublisher(options: options);
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         // Wait for registration
         var found = await WaitForConditionAsync(
@@ -350,15 +308,8 @@ public class WorkerListenerPublisherTests(WorkerSdkContainerFixture fixture, ITe
         // Act
         var options = CreateWorkerOptions(uniqueWorkerId);
         var service = CreateWorkerListenerPublisher(options: options);
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         // Wait for registration
         var found = await WaitForConditionAsync(
@@ -411,15 +362,8 @@ public class WorkerListenerPublisherTests(WorkerSdkContainerFixture fixture, ITe
         // Act
         var options = CreateWorkerOptions(uniqueWorkerId);
         var service = CreateWorkerListenerPublisher(emptyConfigs, options);
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(cts.Token);
 
         var found = await WaitForConditionAsync(
             () => Task.FromResult(receivedRegistration != null),

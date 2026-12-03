@@ -115,6 +115,10 @@ public static class WorkflowDefinitionRules
                 ValidateApproval(step.Config);
                 break;
 
+            case WorkflowNodeType.ForEach:
+                WorkflowForEach.Validate(step.Config);
+                break;
+
             case WorkflowNodeType.SubWorkflow:
                 ReadWorkflowReference(step.Config);
 

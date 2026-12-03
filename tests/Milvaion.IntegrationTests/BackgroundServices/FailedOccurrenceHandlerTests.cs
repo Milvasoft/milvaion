@@ -49,15 +49,8 @@ public class FailedOccurrenceHandlerTests(ServicesWebApplicationFactory factory,
 
         // Act - Start the handler first
         var handler = CreateFailedOccurrenceHandler();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await handler.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await handler.StartAsync(cts.Token);
 
         // Give handler time to start
         await Task.Delay(1000, cts.Token);
@@ -118,15 +111,8 @@ public class FailedOccurrenceHandlerTests(ServicesWebApplicationFactory factory,
 
         // Act - Start the handler first
         var handler = CreateFailedOccurrenceHandler();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await handler.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await handler.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -179,15 +165,8 @@ public class FailedOccurrenceHandlerTests(ServicesWebApplicationFactory factory,
 
         // Act - Start the handler first
         var handler = CreateFailedOccurrenceHandler();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await handler.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await handler.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -240,15 +219,8 @@ public class FailedOccurrenceHandlerTests(ServicesWebApplicationFactory factory,
 
         // Act - Start the handler first
         var handler = CreateFailedOccurrenceHandler();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await handler.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await handler.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -299,15 +271,8 @@ public class FailedOccurrenceHandlerTests(ServicesWebApplicationFactory factory,
 
         // Act - Start the handler first
         var handler = CreateFailedOccurrenceHandler();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await handler.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await handler.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -360,15 +325,8 @@ public class FailedOccurrenceHandlerTests(ServicesWebApplicationFactory factory,
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
         var handler = CreateFailedOccurrenceHandler();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await handler.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await handler.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -414,15 +372,8 @@ public class FailedOccurrenceHandlerTests(ServicesWebApplicationFactory factory,
 
         // Act
         var handler = CreateFailedOccurrenceHandler();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await handler.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await handler.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -474,15 +425,8 @@ public class FailedOccurrenceHandlerTests(ServicesWebApplicationFactory factory,
 
         // Act
         var handler = CreateFailedOccurrenceHandler();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await handler.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await handler.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -546,15 +490,8 @@ public class FailedOccurrenceHandlerTests(ServicesWebApplicationFactory factory,
 
         // Act
         var handler = CreateFailedOccurrenceHandler();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await handler.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await handler.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -619,15 +556,8 @@ public class FailedOccurrenceHandlerTests(ServicesWebApplicationFactory factory,
 
         // Act
         var handler = CreateFailedOccurrenceHandler();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await handler.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await handler.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 
@@ -681,15 +611,8 @@ public class FailedOccurrenceHandlerTests(ServicesWebApplicationFactory factory,
 
         // Act
         var handler = CreateFailedOccurrenceHandler();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await handler.StartAsync(cts.Token);
-                await Task.Delay(Timeout.Infinite, cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await handler.StartAsync(cts.Token);
 
         await Task.Delay(1000, cts.Token);
 

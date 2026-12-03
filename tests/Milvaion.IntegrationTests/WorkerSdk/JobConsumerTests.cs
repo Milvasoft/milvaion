@@ -425,14 +425,8 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
         // Start consumer
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await consumer.StartAsync(cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await consumer.StartAsync(cts.Token);
 
         await Task.Delay(2000, cts.Token);
 
@@ -519,14 +513,8 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await consumer.StartAsync(cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await consumer.StartAsync(cts.Token);
 
         await Task.Delay(2000, cts.Token);
 
@@ -578,14 +566,8 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await consumer.StartAsync(cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await consumer.StartAsync(cts.Token);
 
         await Task.Delay(2000, cts.Token);
 
@@ -680,14 +662,8 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await consumer.StartAsync(cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await consumer.StartAsync(cts.Token);
 
         await Task.Delay(2000, cts.Token);
 
@@ -730,14 +706,8 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await consumer.StartAsync(cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await consumer.StartAsync(cts.Token);
 
         await Task.Delay(2000, cts.Token);
 
@@ -795,14 +765,8 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await consumer.StartAsync(cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await consumer.StartAsync(cts.Token);
 
         await Task.Delay(2000, cts.Token);
 
@@ -924,14 +888,8 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await consumer.StartAsync(cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await consumer.StartAsync(cts.Token);
 
         await Task.Delay(2000, cts.Token);
 
@@ -986,14 +944,8 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await consumer.StartAsync(cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await consumer.StartAsync(cts.Token);
 
         await Task.Delay(2000, cts.Token);
 
@@ -1062,14 +1014,8 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await consumer.StartAsync(cts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, cts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await consumer.StartAsync(cts.Token);
 
         await Task.Delay(2000, cts.Token);
 

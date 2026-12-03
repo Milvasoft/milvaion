@@ -84,15 +84,8 @@ public class CancellationListenerServiceTests(WorkerSdkContainerFixture fixture,
 
         // Start the listener service
         var service = CreateCancellationListenerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(serviceCts.Token);
-                await Task.Delay(Timeout.Infinite, serviceCts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, serviceCts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(serviceCts.Token);
 
         // Wait for service to start and subscribe
         await Task.Delay(2000, serviceCts.Token);
@@ -130,15 +123,8 @@ public class CancellationListenerServiceTests(WorkerSdkContainerFixture fixture,
 
         // Start the listener service
         var service = CreateCancellationListenerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(serviceCts.Token);
-                await Task.Delay(Timeout.Infinite, serviceCts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, serviceCts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(serviceCts.Token);
 
         await Task.Delay(2000, serviceCts.Token);
 
@@ -171,15 +157,8 @@ public class CancellationListenerServiceTests(WorkerSdkContainerFixture fixture,
         using var serviceCts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
         var service = CreateCancellationListenerService();
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await service.StartAsync(serviceCts.Token);
-                await Task.Delay(Timeout.Infinite, serviceCts.Token);
-            }
-            catch (OperationCanceledException) { }
-        }, serviceCts.Token);
+        // Started here, not in a task: a stop that came before the start would leave the service running into the next test.
+        await service.StartAsync(serviceCts.Token);
 
         await Task.Delay(2000, serviceCts.Token);
 

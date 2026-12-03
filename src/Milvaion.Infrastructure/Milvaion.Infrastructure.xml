@@ -1028,6 +1028,9 @@
         <member name="P:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.WaitKey.ChildRunId">
             <summary>The run a SubWorkflow step started.</summary>
         </member>
+        <member name="P:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.WaitKey.Immediate">
+            <summary>The outcome of a node that is done as soon as it starts: a ForEach without items.</summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GetWaitKeys(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition},Milvaion.Application.Workflows.WorkflowRunPlan,System.DateTime)">
             <summary>
             What the nodes that start to wait in this pass wait for. The correlation is evaluated once, when the wait starts.
@@ -1038,10 +1041,36 @@
             Deepest nesting of runs started by steps.
             </summary>
         </member>
+        <member name="T:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ChildLaunches">
+            <summary>
+            What the SubWorkflow and ForEach steps start in a pass.
+            </summary>
+            <param name="Runs">The runs they start.</param>
+            <param name="Iterations">The step runs of the ForEach items they start, or that could not start.</param>
+            <param name="WakeNow">Runs to look at again at once: an item of theirs could not start.</param>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ChildLaunches.#ctor(System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun},System.Collections.Generic.HashSet{System.Guid})">
+            <summary>
+            What the SubWorkflow and ForEach steps start in a pass.
+            </summary>
+            <param name="Runs">The runs they start.</param>
+            <param name="Iterations">The step runs of the ForEach items they start, or that could not start.</param>
+            <param name="WakeNow">Runs to look at again at once: an item of theirs could not start.</param>
+        </member>
+        <member name="P:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ChildLaunches.Runs">
+            <summary>The runs they start.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ChildLaunches.Iterations">
+            <summary>The step runs of the ForEach items they start, or that could not start.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ChildLaunches.WakeNow">
+            <summary>Runs to look at again at once: an item of theirs could not start.</summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CreateChildRunsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},System.DateTime,System.Threading.CancellationToken)">
             <summary>
-            Creates, in memory, the runs that the SubWorkflow steps starting to wait in this pass start. A step whose run cannot
-            be started gets the reason as its error, and fails.
+            Creates, in memory, the runs that SubWorkflow steps starting to wait in this pass start, and the runs of the next
+            items of waiting ForEach steps. A SubWorkflow whose run cannot be started fails with the reason; a ForEach item
+            whose run cannot be started fails alone.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CompleteParentStepsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},System.DateTime,System.Threading.CancellationToken)">
