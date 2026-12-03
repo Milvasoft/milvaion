@@ -1,0 +1,363 @@
+{
+  "source": "Quartz",
+  "items": [
+    {
+      "key": "job:finance.monthEndClose/finance.lastWeekday",
+      "kind": "Job",
+      "originalId": "finance.monthEndClose/finance.lastWeekday",
+      "name": "finance.monthEndClose",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "Acme.Finance.Jobs.MonthEndCloseJob · 0 0 18 LW * ?",
+      "notes": [
+        {
+          "level": "Info",
+          "message": "The job allowed concurrent runs (no [DisallowConcurrentExecution]); Milvaion queues a run while another is active."
+        },
+        {
+          "level": "Attention",
+          "message": "Needs a worker: port Acme.Finance.Jobs.MonthEndCloseJob into the job MonthEndCloseJob (stubs/MonthEndCloseJob.cs) on the worker 'quartz-worker', then enable the job."
+        },
+        {
+          "level": "Attention",
+          "message": "Create the secret 'quartz-finance.monthendclose-smtppassword' (the job data of finance.monthEndClose.smtpPassword) in the project, then enable it."
+        }
+      ],
+      "job": {
+        "ref": "finance.monthEndClose/finance.lastWeekday",
+        "originalId": "finance.monthEndClose/finance.lastWeekday",
+        "displayName": "finance.monthEndClose",
+        "description": "Imported from the Quartz job finance.monthEndClose (Acme.Finance.Jobs.MonthEndCloseJob). Closes the books on the last weekday of the month",
+        "tags": [
+          "imported:quartz"
+        ],
+        "workerId": "quartz-worker",
+        "jobName": "MonthEndCloseJob",
+        "jobData": {
+          "ledger": "main",
+          "smtpPassword": "{{secret:quartz-finance.monthendclose-smtppassword}}"
+        },
+        "cron": "0 0 18 LW * *",
+        "timeZoneId": "Europe/Berlin",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Queue",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:hr.payrollReminder/hr.thirdFriday",
+      "kind": "Job",
+      "originalId": "hr.payrollReminder/hr.thirdFriday",
+      "name": "hr.payrollReminder (hr.thirdFriday)",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "Acme.Hr.Jobs.PayrollReminderJob · 0 30 9 ? * 6#3",
+      "notes": [
+        {
+          "level": "Info",
+          "message": "The job allowed concurrent runs (no [DisallowConcurrentExecution]); Milvaion queues a run while another is active."
+        },
+        {
+          "level": "Attention",
+          "message": "Needs a worker: port Acme.Hr.Jobs.PayrollReminderJob into the job PayrollReminderJob (stubs/PayrollReminderJob.cs) on the worker 'quartz-worker', then enable the job."
+        }
+      ],
+      "job": {
+        "ref": "hr.payrollReminder/hr.thirdFriday",
+        "originalId": "hr.payrollReminder/hr.thirdFriday",
+        "displayName": "hr.payrollReminder (hr.thirdFriday)",
+        "description": "Imported from the Quartz job hr.payrollReminder (Acme.Hr.Jobs.PayrollReminderJob).",
+        "tags": [
+          "imported:quartz"
+        ],
+        "workerId": "quartz-worker",
+        "jobName": "PayrollReminderJob",
+        "jobData": {},
+        "cron": "0 30 9 * * 5#3",
+        "timeZoneId": "UTC",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Queue",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:hr.payrollReminder/hr.weekdaysUntil2027",
+      "kind": "Job",
+      "originalId": "hr.payrollReminder/hr.weekdaysUntil2027",
+      "name": "hr.payrollReminder (hr.weekdaysUntil2027)",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "Acme.Hr.Jobs.PayrollReminderJob · 0 0 8 ? * MON-FRI 2026-2027",
+      "notes": [
+        {
+          "level": "Info",
+          "message": "The job allowed concurrent runs (no [DisallowConcurrentExecution]); Milvaion queues a run while another is active."
+        },
+        {
+          "level": "Attention",
+          "message": "The schedule is limited to the year(s) '2026-2027'. Milvaion cron has no year field, so the job is created disabled; switch it off after the last run or delete it."
+        },
+        {
+          "level": "Attention",
+          "message": "Needs a worker: port Acme.Hr.Jobs.PayrollReminderJob into the job PayrollReminderJob (stubs/PayrollReminderJob.cs) on the worker 'quartz-worker', then enable the job."
+        }
+      ],
+      "job": {
+        "ref": "hr.payrollReminder/hr.weekdaysUntil2027",
+        "originalId": "hr.payrollReminder/hr.weekdaysUntil2027",
+        "displayName": "hr.payrollReminder (hr.weekdaysUntil2027)",
+        "description": "Imported from the Quartz job hr.payrollReminder (Acme.Hr.Jobs.PayrollReminderJob).",
+        "tags": [
+          "imported:quartz"
+        ],
+        "workerId": "quartz-worker",
+        "jobName": "PayrollReminderJob",
+        "jobData": {},
+        "cron": "0 0 8 * * MON-FRI",
+        "timeZoneId": "Europe/Istanbul",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Queue",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:DEFAULT.heartbeat/DEFAULT.every10s",
+      "kind": "Job",
+      "originalId": "DEFAULT.heartbeat/DEFAULT.every10s",
+      "name": "DEFAULT.heartbeat",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "Acme.Ops.HeartbeatJob · 0/10 * * * * *",
+      "notes": [
+        {
+          "level": "Info",
+          "message": "The job allowed concurrent runs (no [DisallowConcurrentExecution]); Milvaion queues a run while another is active."
+        },
+        {
+          "level": "Info",
+          "message": "Runs every 10 seconds on the clock, not counted from the trigger's start time."
+        },
+        {
+          "level": "Attention",
+          "message": "Needs a worker: port Acme.Ops.HeartbeatJob into the job HeartbeatJob (stubs/HeartbeatJob.cs) on the worker 'quartz-worker', then enable the job."
+        }
+      ],
+      "job": {
+        "ref": "DEFAULT.heartbeat/DEFAULT.every10s",
+        "originalId": "DEFAULT.heartbeat/DEFAULT.every10s",
+        "displayName": "DEFAULT.heartbeat",
+        "description": "Imported from the Quartz job DEFAULT.heartbeat (Acme.Ops.HeartbeatJob).",
+        "tags": [
+          "imported:quartz"
+        ],
+        "workerId": "quartz-worker",
+        "jobName": "HeartbeatJob",
+        "jobData": {},
+        "cron": "0/10 * * * * *",
+        "timeZoneId": "UTC",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Queue",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:DEFAULT.warmup/DEFAULT.fiveTimes",
+      "kind": "Job",
+      "originalId": "DEFAULT.warmup/DEFAULT.fiveTimes",
+      "name": "DEFAULT.warmup",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "Acme.Ops.WarmupJob · 0 0/1 * * * *",
+      "notes": [
+        {
+          "level": "Info",
+          "message": "The job allowed concurrent runs (no [DisallowConcurrentExecution]); Milvaion queues a run while another is active."
+        },
+        {
+          "level": "Attention",
+          "message": "An interval of 90 seconds cannot be written as a cron; the job runs every 60 seconds instead. Change the schedule if that is not close enough."
+        },
+        {
+          "level": "Attention",
+          "message": "The trigger repeated 5 times and stopped. Milvaion repeats until the job is disabled."
+        },
+        {
+          "level": "Attention",
+          "message": "Needs a worker: port Acme.Ops.WarmupJob into the job WarmupJob (stubs/WarmupJob.cs) on the worker 'quartz-worker', then enable the job."
+        }
+      ],
+      "job": {
+        "ref": "DEFAULT.warmup/DEFAULT.fiveTimes",
+        "originalId": "DEFAULT.warmup/DEFAULT.fiveTimes",
+        "displayName": "DEFAULT.warmup",
+        "description": "Imported from the Quartz job DEFAULT.warmup (Acme.Ops.WarmupJob).",
+        "tags": [
+          "imported:quartz"
+        ],
+        "workerId": "quartz-worker",
+        "jobName": "WarmupJob",
+        "jobData": {},
+        "cron": "0 0/1 * * * *",
+        "timeZoneId": "UTC",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Queue",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:finance.quarterly/finance.everyQuarter",
+      "kind": "Job",
+      "originalId": "finance.quarterly/finance.everyQuarter",
+      "name": "finance.quarterly",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "Acme.Finance.Jobs.QuarterlyReportJob · 0 0 7 1 1/3 *",
+      "notes": [
+        {
+          "level": "Info",
+          "message": "The job allowed concurrent runs (no [DisallowConcurrentExecution]); Milvaion queues a run while another is active."
+        },
+        {
+          "level": "Attention",
+          "message": "Needs a worker: port Acme.Finance.Jobs.QuarterlyReportJob into the job QuarterlyReportJob (stubs/QuarterlyReportJob.cs) on the worker 'quartz-worker', then enable the job."
+        }
+      ],
+      "job": {
+        "ref": "finance.quarterly/finance.everyQuarter",
+        "originalId": "finance.quarterly/finance.everyQuarter",
+        "displayName": "finance.quarterly",
+        "description": "Imported from the Quartz job finance.quarterly (Acme.Finance.Jobs.QuarterlyReportJob).",
+        "tags": [
+          "imported:quartz"
+        ],
+        "workerId": "quartz-worker",
+        "jobName": "QuarterlyReportJob",
+        "jobData": {},
+        "cron": "0 0 7 1 1/3 *",
+        "timeZoneId": "UTC",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Queue",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:DEFAULT.manualOnly",
+      "kind": "Job",
+      "originalId": "DEFAULT.manualOnly",
+      "name": "DEFAULT.manualOnly",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "Acme.Ops.ManualJob · no trigger",
+      "notes": [
+        {
+          "level": "Info",
+          "message": "The job allowed concurrent runs (no [DisallowConcurrentExecution]); Milvaion queues a run while another is active."
+        },
+        {
+          "level": "Info",
+          "message": "The job had no trigger; it is created without a schedule and runs when it is triggered."
+        },
+        {
+          "level": "Attention",
+          "message": "Needs a worker: port Acme.Ops.ManualJob into the job ManualJob (stubs/ManualJob.cs) on the worker 'quartz-worker', then enable the job."
+        }
+      ],
+      "job": {
+        "ref": "DEFAULT.manualOnly",
+        "originalId": "DEFAULT.manualOnly",
+        "displayName": "DEFAULT.manualOnly",
+        "description": "Imported from the Quartz job DEFAULT.manualOnly (Acme.Ops.ManualJob).",
+        "tags": [
+          "imported:quartz"
+        ],
+        "workerId": "quartz-worker",
+        "jobName": "ManualJob",
+        "jobData": {},
+        "timeZoneId": "UTC",
+        "stepOnly": true,
+        "isActive": false,
+        "concurrencyPolicy": "Queue",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    }
+  ],
+  "secrets": [
+    {
+      "name": "quartz-finance.monthendclose-smtppassword",
+      "foundIn": "the job data of finance.monthEndClose.smtpPassword",
+      "items": [
+        "job:finance.monthEndClose/finance.lastWeekday"
+      ],
+      "exists": false
+    }
+  ],
+  "notes": [
+    {
+      "level": "Info",
+      "message": "Quartz jobs are .NET classes; their code cannot be imported. The jobs are created disabled on the worker 'quartz-worker', and a C# stub per job type is in the download."
+    }
+  ],
+  "files": [
+    {
+      "path": "stubs/HeartbeatJob.cs",
+      "description": "Job class for Acme.Ops.HeartbeatJob"
+    },
+    {
+      "path": "stubs/ManualJob.cs",
+      "description": "Job class for Acme.Ops.ManualJob"
+    },
+    {
+      "path": "stubs/MonthEndCloseJob.cs",
+      "description": "Job class for Acme.Finance.Jobs.MonthEndCloseJob"
+    },
+    {
+      "path": "stubs/PayrollReminderJob.cs",
+      "description": "Job class for Acme.Hr.Jobs.PayrollReminderJob"
+    },
+    {
+      "path": "stubs/QuarterlyReportJob.cs",
+      "description": "Job class for Acme.Finance.Jobs.QuarterlyReportJob"
+    },
+    {
+      "path": "stubs/WarmupJob.cs",
+      "description": "Job class for Acme.Ops.WarmupJob"
+    },
+    {
+      "path": "stubs/README.md",
+      "description": "How to run the stubs"
+    }
+  ],
+  "workers": {
+    "http": "http-worker-01",
+    "command": "command-worker-01",
+    "sql": "sql-worker-01",
+    "target": "quartz-worker"
+  },
+  "summary": {
+    "converted": 0,
+    "needsAttention": 7,
+    "unsupported": 0,
+    "updates": 0,
+    "unchanged": 0
+  }
+}

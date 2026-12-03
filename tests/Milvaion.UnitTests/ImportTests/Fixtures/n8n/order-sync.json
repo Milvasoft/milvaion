@@ -1,0 +1,342 @@
+{
+  "name": "Order sync",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 6,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a01",
+      "name": "Every morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "orders-hook",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a02",
+      "name": "Order webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 520],
+      "webhookId": "0f6d0a02-6f0c-4c3a-9a51-7a1e1d2b2b1f",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "12",
+          "name": "Hook secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://shop.example.com/api/orders?status=open&api_key=example-not-a-real-key-123",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "since",
+              "value": "={{ $now }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Api-Key",
+              "value": "example-header-key-456"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a03",
+      "name": "Fetch orders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "7",
+          "name": "Shop API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.total }}",
+              "rightValue": 100,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "open",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a04",
+      "name": "Big order?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C012AB3CD",
+          "mode": "id"
+        },
+        "text": "=Big order {{ $json.id }} for {{ $('Fetch orders').item.json.customer.name }}",
+        "otherOptions": {}
+      },
+      "id": "6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a05",
+      "name": "Tell sales",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [720, 200],
+      "credentials": {
+        "slackApi": {
+          "id": "3",
+          "name": "Slack bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "Wk2nNotify01",
+          "mode": "list",
+          "cachedResultName": "Notify small order"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "orderId": "={{ $json.id }}",
+            "total": "={{ $json.total }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a06",
+      "name": "Notify small order",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [720, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(i => ({ json: { ...i.json, vat: i.json.total * 0.2 } }));"
+      },
+      "id": "6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a07",
+      "name": "Add VAT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, 200]
+    },
+    {
+      "parameters": {
+        "batchSize": 10,
+        "options": {}
+      },
+      "id": "6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a08",
+      "name": "Each line",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [1200, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://erp.example.com/api/lines/{{ $json.sku }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"sku\": \"{{ $json.sku }}\",\n  \"quantity\": \"{{ $json.qty }}\"\n}",
+        "options": {}
+      },
+      "id": "6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a09",
+      "name": "Book line",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1440, 300]
+    },
+    {
+      "parameters": {
+        "amount": 5,
+        "unit": "minutes"
+      },
+      "id": "6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a10",
+      "name": "Cool down",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1440, 100],
+      "webhookId": "a10c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a10"
+    },
+    {
+      "parameters": {},
+      "id": "6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a11",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [1680, 300]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Summarise order {{ $('Fetch orders').item.json.id }} for the sales team.",
+        "options": {
+          "systemMessage": "You write short, friendly summaries of orders."
+        }
+      },
+      "id": "6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a12",
+      "name": "Summarise",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [1920, 300]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "id": "6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a13",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [1900, 520],
+      "credentials": {
+        "openAiApi": {
+          "id": "9",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Order sync\nRuns every morning and on new orders.",
+        "height": 180,
+        "width": 300
+      },
+      "id": "6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a14",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-40, 40]
+    }
+  ],
+  "connections": {
+    "Every morning": {
+      "main": [[{ "node": "Fetch orders", "type": "main", "index": 0 }]]
+    },
+    "Order webhook": {
+      "main": [[{ "node": "Fetch orders", "type": "main", "index": 0 }]]
+    },
+    "Fetch orders": {
+      "main": [[{ "node": "Big order?", "type": "main", "index": 0 }]]
+    },
+    "Big order?": {
+      "main": [
+        [{ "node": "Tell sales", "type": "main", "index": 0 }],
+        [{ "node": "Notify small order", "type": "main", "index": 0 }]
+      ]
+    },
+    "Tell sales": {
+      "main": [[{ "node": "Add VAT", "type": "main", "index": 0 }]]
+    },
+    "Add VAT": {
+      "main": [[{ "node": "Each line", "type": "main", "index": 0 }]]
+    },
+    "Each line": {
+      "main": [
+        [{ "node": "Cool down", "type": "main", "index": 0 }],
+        [{ "node": "Book line", "type": "main", "index": 0 }]
+      ]
+    },
+    "Book line": {
+      "main": [[{ "node": "Each line", "type": "main", "index": 0 }]]
+    },
+    "Cool down": {
+      "main": [[{ "node": "Merge", "type": "main", "index": 0 }]]
+    },
+    "Notify small order": {
+      "main": [[{ "node": "Merge", "type": "main", "index": 1 }]]
+    },
+    "Merge": {
+      "main": [[{ "node": "Summarise", "type": "main", "index": 0 }]]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [[{ "node": "Summarise", "type": "ai_languageModel", "index": 0 }]]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Istanbul"
+  },
+  "versionId": "1d8f0e8c-2b8e-4c4e-8c55-7d1a3d1b0a01",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "id": "Wk1nOrderSync",
+  "tags": [
+    {
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z",
+      "id": "1",
+      "name": "sales"
+    }
+  ]
+}

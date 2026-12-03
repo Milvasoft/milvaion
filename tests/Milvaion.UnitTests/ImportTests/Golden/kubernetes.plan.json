@@ -1,0 +1,212 @@
+{
+  "source": "Kubernetes",
+  "items": [
+    {
+      "key": "job:billing/invoice-export",
+      "kind": "Job",
+      "originalId": "billing/invoice-export",
+      "name": "invoice-export",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "Command · 0 3 * * * (Europe/Berlin)",
+      "notes": [
+        {
+          "level": "Info",
+          "message": "startingDeadlineSeconds (300) is not imported: a run missed while Milvaion was down runs once when it is back."
+        },
+        {
+          "level": "Info",
+          "message": "backoffLimit (2) is not imported; the worker's retry settings apply."
+        },
+        {
+          "level": "Attention",
+          "message": "The Command worker runs only the commands in its configuration. Add 'kubernetes-billing-invoice-export' from commands.json to it, then enable the job."
+        },
+        {
+          "level": "Attention",
+          "message": "The command ran in the image 'registry.example.com/billing/exporter:1.4.2'. The Command worker runs it on its own machine: build the worker's image with what the command needs."
+        },
+        {
+          "level": "Attention",
+          "message": "Create the secret 'kubernetes-billing-db-password' (the Kubernetes secret billing-db, key password (DATABASE_PASSWORD)) in the project, then enable it."
+        },
+        {
+          "level": "Attention",
+          "message": "Create the secret 'kubernetes-billing-invoice-export-api_token' (the environment variable API_TOKEN) in the project, then enable it."
+        }
+      ],
+      "job": {
+        "ref": "billing/invoice-export",
+        "originalId": "billing/invoice-export",
+        "displayName": "invoice-export",
+        "description": "Imported from the Kubernetes CronJob billing/invoice-export.",
+        "tags": [
+          "imported:kubernetes",
+          "namespace:billing"
+        ],
+        "workerId": "command-worker-01",
+        "jobName": "CommandExecutionJob",
+        "jobData": {
+          "command": "kubernetes-billing-invoice-export",
+          "parameters": {
+            "database_password": "{{secret:kubernetes-billing-db-password}}",
+            "api_token": "{{secret:kubernetes-billing-invoice-export-api_token}}"
+          }
+        },
+        "cron": "0 0 3 * * *",
+        "timeZoneId": "Europe/Berlin",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Skip",
+        "executionTimeoutSeconds": 1800,
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:web/cache-warmer",
+      "kind": "Job",
+      "originalId": "web/cache-warmer",
+      "name": "cache-warmer",
+      "status": "Converted",
+      "action": "Create",
+      "summary": "HTTP · */15 * * * *",
+      "notes": [
+        {
+          "level": "Info",
+          "message": "The CronJob had no time zone, so it ran in the controller's zone, usually UTC. The job runs in UTC."
+        },
+        {
+          "level": "Info",
+          "message": "concurrencyPolicy Allow let runs overlap. Milvaion queues a run while another is active."
+        },
+        {
+          "level": "Info",
+          "message": "The CronJob was suspended, so the job is created disabled."
+        },
+        {
+          "level": "Info",
+          "message": "The container only called an address, so it runs on the HTTP worker."
+        }
+      ],
+      "job": {
+        "ref": "web/cache-warmer",
+        "originalId": "web/cache-warmer",
+        "displayName": "cache-warmer",
+        "description": "Imported from the Kubernetes CronJob web/cache-warmer.",
+        "tags": [
+          "imported:kubernetes",
+          "namespace:web"
+        ],
+        "workerId": "http-worker-01",
+        "jobName": "HttpRequestSenderJob",
+        "jobData": {
+          "url": "https://www.example.com/internal/cache/warm",
+          "method": "POST"
+        },
+        "cron": "0 */15 * * * *",
+        "timeZoneId": "UTC",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Queue",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:analytics/report-builder",
+      "kind": "Job",
+      "originalId": "analytics/report-builder",
+      "name": "report-builder",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "Command · CRON_TZ=America/New_York 30 6 * * 1-5 (America/New_York)",
+      "notes": [
+        {
+          "level": "Attention",
+          "message": "concurrencyPolicy Replace stopped the running job for the new one. Milvaion skips the new run instead; cancel long runs with a timeout."
+        },
+        {
+          "level": "Attention",
+          "message": "Environment variables came from the ConfigMap report-settings (envFrom). Add them to the command's environment; put secret values into project secrets."
+        },
+        {
+          "level": "Attention",
+          "message": "The Command worker runs only the commands in its configuration. Add 'kubernetes-analytics-report-builder' from commands.json to it, then enable the job."
+        },
+        {
+          "level": "Attention",
+          "message": "The command ran in the image 'registry.example.com/analytics/reports:2.0.0'. The Command worker runs it on its own machine: build the worker's image with what the command needs."
+        }
+      ],
+      "job": {
+        "ref": "analytics/report-builder",
+        "originalId": "analytics/report-builder",
+        "displayName": "report-builder",
+        "description": "Imported from the Kubernetes CronJob analytics/report-builder.",
+        "tags": [
+          "imported:kubernetes",
+          "namespace:analytics"
+        ],
+        "workerId": "command-worker-01",
+        "jobName": "CommandExecutionJob",
+        "jobData": {
+          "command": "kubernetes-analytics-report-builder"
+        },
+        "cron": "0 30 6 * * 1-5",
+        "timeZoneId": "America/New_York",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Skip",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    }
+  ],
+  "secrets": [
+    {
+      "name": "kubernetes-billing-db-password",
+      "foundIn": "the Kubernetes secret billing-db, key password (DATABASE_PASSWORD)",
+      "items": [
+        "job:billing/invoice-export"
+      ],
+      "exists": false
+    },
+    {
+      "name": "kubernetes-billing-invoice-export-api_token",
+      "foundIn": "the environment variable API_TOKEN",
+      "items": [
+        "job:billing/invoice-export"
+      ],
+      "exists": false
+    }
+  ],
+  "notes": [
+    {
+      "level": "Info",
+      "message": "Left out, as they are not CronJobs: 1 ConfigMap."
+    }
+  ],
+  "files": [
+    {
+      "path": "commands.json",
+      "description": "Commands to add to the Command worker 'command-worker-01' (appsettings.json, CommandWorker:Commands)"
+    }
+  ],
+  "workers": {
+    "http": "http-worker-01",
+    "command": "command-worker-01",
+    "sql": "sql-worker-01",
+    "target": "kubernetes-worker"
+  },
+  "summary": {
+    "converted": 1,
+    "needsAttention": 2,
+    "unsupported": 0,
+    "updates": 0,
+    "unchanged": 0
+  }
+}

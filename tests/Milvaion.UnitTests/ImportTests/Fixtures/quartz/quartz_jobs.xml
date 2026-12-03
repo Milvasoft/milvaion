@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<job-scheduling-data xmlns="http://quartznet.sourceforge.net/JobSchedulingData"
+                     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                     version="2.0">
+  <processing-directives>
+    <overwrite-existing-data>true</overwrite-existing-data>
+  </processing-directives>
+
+  <schedule>
+    <job>
+      <name>monthEndClose</name>
+      <group>finance</group>
+      <description>Closes the books on the last weekday of the month</description>
+      <job-type>Acme.Finance.Jobs.MonthEndCloseJob, Acme.Finance</job-type>
+      <durable>true</durable>
+      <recover>false</recover>
+      <job-data-map>
+        <entry>
+          <key>ledger</key>
+          <value>main</value>
+        </entry>
+        <entry>
+          <key>smtpPassword</key>
+          <value>example-smtp-password</value>
+        </entry>
+      </job-data-map>
+    </job>
+
+    <trigger>
+      <cron>
+        <name>lastWeekday</name>
+        <group>finance</group>
+        <job-name>monthEndClose</job-name>
+        <job-group>finance</job-group>
+        <misfire-instruction>SmartPolicy</misfire-instruction>
+        <cron-expression>0 0 18 LW * ?</cron-expression>
+        <time-zone>W. Europe Standard Time</time-zone>
+      </cron>
+    </trigger>
+
+    <job>
+      <name>payrollReminder</name>
+      <group>hr</group>
+      <job-type>Acme.Hr.Jobs.PayrollReminderJob, Acme.Hr</job-type>
+      <durable>true</durable>
+      <recover>false</recover>
+    </job>
+
+    <trigger>
+      <cron>
+        <name>thirdFriday</name>
+        <group>hr</group>
+        <job-name>payrollReminder</job-name>
+        <job-group>hr</job-group>
+        <cron-expression>0 30 9 ? * 6#3</cron-expression>
+      </cron>
+    </trigger>
+
+    <trigger>
+      <cron>
+        <name>weekdaysUntil2027</name>
+        <group>hr</group>
+        <job-name>payrollReminder</job-name>
+        <job-group>hr</job-group>
+        <cron-expression>0 0 8 ? * MON-FRI 2026-2027</cron-expression>
+        <time-zone>Europe/Istanbul</time-zone>
+      </cron>
+    </trigger>
+
+    <job>
+      <name>heartbeat</name>
+      <group>DEFAULT</group>
+      <job-type>Acme.Ops.HeartbeatJob, Acme.Ops</job-type>
+      <durable>true</durable>
+      <recover>false</recover>
+    </job>
+
+    <trigger>
+      <simple>
+        <name>every10s</name>
+        <group>DEFAULT</group>
+        <job-name>heartbeat</job-name>
+        <job-group>DEFAULT</job-group>
+        <misfire-instruction>SmartPolicy</misfire-instruction>
+        <repeat-count>-1</repeat-count>
+        <repeat-interval>10000</repeat-interval>
+      </simple>
+    </trigger>
+
+    <job>
+      <name>warmup</name>
+      <group>DEFAULT</group>
+      <job-type>Acme.Ops.WarmupJob, Acme.Ops</job-type>
+      <durable>true</durable>
+      <recover>false</recover>
+    </job>
+
+    <trigger>
+      <simple>
+        <name>fiveTimes</name>
+        <group>DEFAULT</group>
+        <job-name>warmup</job-name>
+        <job-group>DEFAULT</job-group>
+        <repeat-count>5</repeat-count>
+        <repeat-interval>90000</repeat-interval>
+      </simple>
+    </trigger>
+
+    <job>
+      <name>quarterly</name>
+      <group>finance</group>
+      <job-type>Acme.Finance.Jobs.QuarterlyReportJob, Acme.Finance</job-type>
+      <durable>true</durable>
+      <recover>false</recover>
+    </job>
+
+    <trigger>
+      <calendar-interval>
+        <name>everyQuarter</name>
+        <group>finance</group>
+        <job-name>quarterly</job-name>
+        <job-group>finance</job-group>
+        <start-time>2026-01-01T07:00:00Z</start-time>
+        <repeat-interval>3</repeat-interval>
+        <repeat-interval-unit>MONTH</repeat-interval-unit>
+      </calendar-interval>
+    </trigger>
+
+    <job>
+      <name>manualOnly</name>
+      <group>DEFAULT</group>
+      <job-type>Acme.Ops.ManualJob, Acme.Ops</job-type>
+      <durable>true</durable>
+      <recover>false</recover>
+    </job>
+  </schedule>
+</job-scheduling-data>

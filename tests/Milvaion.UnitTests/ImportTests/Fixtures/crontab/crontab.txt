@@ -1,0 +1,35 @@
+# Edit this file to introduce tasks to be run by cron.
+#
+# m h  dom mon dow   command
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+MAILTO=ops@example.com
+CRON_TZ=Europe/Istanbul
+BACKUP_PASSWORD=example-backup-password
+
+# Nightly database backup
+30 2 * * * /opt/scripts/backup.sh --target s3 >> /var/log/backup.log 2>&1
+
+# Ping the health endpoint every five minutes
+*/5 * * * * curl -fsS --max-time 10 https://status.example.com/ping > /dev/null 2>&1
+
+# Weekly report with basic auth
+0 7 * * 1 curl -s -X POST -u reporter:example-report-pass https://reports.example.com/api/weekly
+
+# Warm the cache after deploys
+@daily wget -q -O - https://www.example.com/cache/warm
+
+# Clean temp files on the first and on Mondays
+0 4 1 * 1 find /tmp -type f -mtime +7 -delete
+
+# Rotate logs once a month
+@monthly /usr/sbin/logrotate /etc/logrotate.conf --state /var/lib/logrotate/status
+
+# Start the queue listener after a reboot
+@reboot /opt/app/bin/queue-listen
+
+# Send a summary with a token
+15 18 * * 1-5 /opt/app/bin/summary --token=example-summary-token --channel ops
+
+# Broken line
+61 * * * * echo "minute out of range"

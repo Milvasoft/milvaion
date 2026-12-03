@@ -1,0 +1,398 @@
+{
+  "source": "Crontab",
+  "items": [
+    {
+      "key": "job:crontab.txt:11",
+      "kind": "Job",
+      "originalId": "crontab.txt:11",
+      "name": "crontab.txt: /opt/scripts/backup.sh --target s3 >> /var/log/backup.log 2>&1",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "Command · 30 2 * * * (Europe/Istanbul)",
+      "notes": [
+        {
+          "level": "Attention",
+          "message": "The Command worker runs only the commands in its configuration. Add 'crontab-crontab-txt-11' from commands.json to it, then enable the job."
+        },
+        {
+          "level": "Attention",
+          "message": "Create the secret 'crontab-crontab.txt-backup_password' (the environment variable BACKUP_PASSWORD of crontab.txt) in the project, then enable it."
+        }
+      ],
+      "job": {
+        "ref": "crontab.txt:11",
+        "originalId": "crontab.txt:11",
+        "displayName": "crontab.txt: /opt/scripts/backup.sh --target s3 >> /var/log/backup.log 2>&1",
+        "description": "Imported from crontab.txt, line 11.",
+        "tags": [
+          "imported:crontab"
+        ],
+        "workerId": "command-worker-01",
+        "jobName": "CommandExecutionJob",
+        "jobData": {
+          "command": "crontab-crontab-txt-11",
+          "parameters": {
+            "backup_password": "{{secret:crontab-crontab.txt-backup_password}}"
+          }
+        },
+        "cron": "0 30 2 * * *",
+        "timeZoneId": "Europe/Istanbul",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Skip",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:crontab.txt:14",
+      "kind": "Job",
+      "originalId": "crontab.txt:14",
+      "name": "crontab.txt: curl -fsS --max-time 10 https://status.example.com/ping > /dev/null 2>&1",
+      "status": "Converted",
+      "action": "Create",
+      "summary": "HTTP · */5 * * * * (Europe/Istanbul)",
+      "notes": [
+        {
+          "level": "Info",
+          "message": "The command only called an address, so it runs on the HTTP worker."
+        }
+      ],
+      "job": {
+        "ref": "crontab.txt:14",
+        "originalId": "crontab.txt:14",
+        "displayName": "crontab.txt: curl -fsS --max-time 10 https://status.example.com/ping > /dev/null 2>&1",
+        "description": "Imported from crontab.txt, line 14.",
+        "tags": [
+          "imported:crontab"
+        ],
+        "workerId": "http-worker-01",
+        "jobName": "HttpRequestSenderJob",
+        "jobData": {
+          "url": "https://status.example.com/ping",
+          "method": "GET",
+          "timeoutSeconds": 10
+        },
+        "cron": "0 */5 * * * *",
+        "timeZoneId": "Europe/Istanbul",
+        "stepOnly": false,
+        "isActive": true,
+        "concurrencyPolicy": "Skip",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:crontab.txt:17",
+      "kind": "Job",
+      "originalId": "crontab.txt:17",
+      "name": "crontab.txt: curl -s -X POST -u reporter:*** https://reports.example.com/api/weekly",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "HTTP · 0 7 * * 1 (Europe/Istanbul)",
+      "notes": [
+        {
+          "level": "Info",
+          "message": "The command only called an address, so it runs on the HTTP worker."
+        },
+        {
+          "level": "Attention",
+          "message": "Create the secret 'crontab-crontab.txt-17-password' (the -u password) in the project, then enable it."
+        }
+      ],
+      "job": {
+        "ref": "crontab.txt:17",
+        "originalId": "crontab.txt:17",
+        "displayName": "crontab.txt: curl -s -X POST -u reporter:*** https://reports.example.com/api/weekly",
+        "description": "Imported from crontab.txt, line 17.",
+        "tags": [
+          "imported:crontab"
+        ],
+        "workerId": "http-worker-01",
+        "jobName": "HttpRequestSenderJob",
+        "jobData": {
+          "url": "https://reports.example.com/api/weekly",
+          "method": "POST",
+          "authentication": {
+            "type": "Basic",
+            "credential": "reporter",
+            "secret": "{{secret:crontab-crontab.txt-17-password}}"
+          }
+        },
+        "cron": "0 0 7 * * 1",
+        "timeZoneId": "Europe/Istanbul",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Skip",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:crontab.txt:20",
+      "kind": "Job",
+      "originalId": "crontab.txt:20",
+      "name": "crontab.txt: wget -q -O - https://www.example.com/cache/warm",
+      "status": "Converted",
+      "action": "Create",
+      "summary": "HTTP · @daily (Europe/Istanbul)",
+      "notes": [
+        {
+          "level": "Info",
+          "message": "The command only called an address, so it runs on the HTTP worker."
+        }
+      ],
+      "job": {
+        "ref": "crontab.txt:20",
+        "originalId": "crontab.txt:20",
+        "displayName": "crontab.txt: wget -q -O - https://www.example.com/cache/warm",
+        "description": "Imported from crontab.txt, line 20.",
+        "tags": [
+          "imported:crontab"
+        ],
+        "workerId": "http-worker-01",
+        "jobName": "HttpRequestSenderJob",
+        "jobData": {
+          "url": "https://www.example.com/cache/warm",
+          "method": "GET"
+        },
+        "cron": "0 0 0 * * *",
+        "timeZoneId": "Europe/Istanbul",
+        "stepOnly": false,
+        "isActive": true,
+        "concurrencyPolicy": "Skip",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:crontab.txt:23",
+      "kind": "Job",
+      "originalId": "crontab.txt:23",
+      "name": "crontab.txt: find /tmp -type f -mtime +7 -delete",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "Command · 0 4 1 * 1 (Europe/Istanbul)",
+      "notes": [
+        {
+          "level": "Attention",
+          "message": "'0 4 1 * 1' gives a day of the month and a day of the week. Cron runs on days that match either; Milvaion runs only on days that match both. Split it into two jobs, one per field, if both are meant."
+        },
+        {
+          "level": "Attention",
+          "message": "The Command worker runs only the commands in its configuration. Add 'crontab-crontab-txt-23' from commands.json to it, then enable the job."
+        },
+        {
+          "level": "Attention",
+          "message": "Create the secret 'crontab-crontab.txt-backup_password' (the environment variable BACKUP_PASSWORD of crontab.txt) in the project, then enable it."
+        }
+      ],
+      "job": {
+        "ref": "crontab.txt:23",
+        "originalId": "crontab.txt:23",
+        "displayName": "crontab.txt: find /tmp -type f -mtime +7 -delete",
+        "description": "Imported from crontab.txt, line 23.",
+        "tags": [
+          "imported:crontab"
+        ],
+        "workerId": "command-worker-01",
+        "jobName": "CommandExecutionJob",
+        "jobData": {
+          "command": "crontab-crontab-txt-23",
+          "parameters": {
+            "backup_password": "{{secret:crontab-crontab.txt-backup_password}}"
+          }
+        },
+        "cron": "0 0 4 1 * 1",
+        "timeZoneId": "Europe/Istanbul",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Skip",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:crontab.txt:26",
+      "kind": "Job",
+      "originalId": "crontab.txt:26",
+      "name": "crontab.txt: /usr/sbin/logrotate /etc/logrotate.conf --state /var/lib/logrotate/status",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "Command · @monthly (Europe/Istanbul)",
+      "notes": [
+        {
+          "level": "Attention",
+          "message": "The Command worker runs only the commands in its configuration. Add 'crontab-crontab-txt-26' from commands.json to it, then enable the job."
+        },
+        {
+          "level": "Attention",
+          "message": "Create the secret 'crontab-crontab.txt-backup_password' (the environment variable BACKUP_PASSWORD of crontab.txt) in the project, then enable it."
+        }
+      ],
+      "job": {
+        "ref": "crontab.txt:26",
+        "originalId": "crontab.txt:26",
+        "displayName": "crontab.txt: /usr/sbin/logrotate /etc/logrotate.conf --state /var/lib/logrotate/status",
+        "description": "Imported from crontab.txt, line 26.",
+        "tags": [
+          "imported:crontab"
+        ],
+        "workerId": "command-worker-01",
+        "jobName": "CommandExecutionJob",
+        "jobData": {
+          "command": "crontab-crontab-txt-26",
+          "parameters": {
+            "backup_password": "{{secret:crontab-crontab.txt-backup_password}}"
+          }
+        },
+        "cron": "0 0 0 1 * *",
+        "timeZoneId": "Europe/Istanbul",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Skip",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:crontab.txt:29",
+      "kind": "Job",
+      "originalId": "crontab.txt:29",
+      "name": "crontab.txt: /opt/app/bin/queue-listen",
+      "status": "Unsupported",
+      "action": "None",
+      "notes": [
+        {
+          "level": "Unsupported",
+          "message": "@reboot runs when the machine starts. Milvaion schedules by time only; run the command from the machine's start-up instead."
+        }
+      ],
+      "dependsOn": []
+    },
+    {
+      "key": "job:crontab.txt:32",
+      "kind": "Job",
+      "originalId": "crontab.txt:32",
+      "name": "crontab.txt: /opt/app/bin/summary --token=*** --channel ops",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "Command · 15 18 * * 1-5 (Europe/Istanbul)",
+      "notes": [
+        {
+          "level": "Attention",
+          "message": "The Command worker runs only the commands in its configuration. Add 'crontab-crontab-txt-32' from commands.json to it, then enable the job."
+        },
+        {
+          "level": "Attention",
+          "message": "Create the secret 'crontab-crontab.txt-32-token' (the command (--token)) in the project, then enable it."
+        },
+        {
+          "level": "Attention",
+          "message": "Create the secret 'crontab-crontab.txt-backup_password' (the environment variable BACKUP_PASSWORD of crontab.txt) in the project, then enable it."
+        }
+      ],
+      "job": {
+        "ref": "crontab.txt:32",
+        "originalId": "crontab.txt:32",
+        "displayName": "crontab.txt: /opt/app/bin/summary --token=*** --channel ops",
+        "description": "Imported from crontab.txt, line 32.",
+        "tags": [
+          "imported:crontab"
+        ],
+        "workerId": "command-worker-01",
+        "jobName": "CommandExecutionJob",
+        "jobData": {
+          "command": "crontab-crontab-txt-32",
+          "parameters": {
+            "token": "{{secret:crontab-crontab.txt-32-token}}",
+            "backup_password": "{{secret:crontab-crontab.txt-backup_password}}"
+          }
+        },
+        "cron": "0 15 18 * * 1-5",
+        "timeZoneId": "Europe/Istanbul",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Skip",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:crontab.txt:35",
+      "kind": "Job",
+      "originalId": "crontab.txt:35",
+      "name": "crontab.txt: echo \"minute out of range\"",
+      "status": "Unsupported",
+      "action": "None",
+      "notes": [
+        {
+          "level": "Unsupported",
+          "message": "'0 61 * * * *' is not a cron Milvaion can run."
+        }
+      ],
+      "dependsOn": []
+    }
+  ],
+  "secrets": [
+    {
+      "name": "crontab-crontab.txt-17-password",
+      "foundIn": "the -u password",
+      "items": [
+        "job:crontab.txt:17"
+      ],
+      "exists": false
+    },
+    {
+      "name": "crontab-crontab.txt-32-token",
+      "foundIn": "the command (--token)",
+      "items": [
+        "job:crontab.txt:32"
+      ],
+      "exists": false
+    },
+    {
+      "name": "crontab-crontab.txt-backup_password",
+      "foundIn": "the environment variable BACKUP_PASSWORD of crontab.txt",
+      "items": [
+        "job:crontab.txt:11",
+        "job:crontab.txt:23",
+        "job:crontab.txt:26",
+        "job:crontab.txt:32"
+      ],
+      "exists": false
+    }
+  ],
+  "notes": [
+    {
+      "level": "Info",
+      "message": "crontab.txt sent output by mail (MAILTO). Milvaion keeps the output in the occurrence log; set up alerts for failures instead."
+    }
+  ],
+  "files": [
+    {
+      "path": "commands.json",
+      "description": "Commands to add to the Command worker 'command-worker-01' (appsettings.json, CommandWorker:Commands)"
+    }
+  ],
+  "workers": {
+    "http": "http-worker-01",
+    "command": "command-worker-01",
+    "sql": "sql-worker-01",
+    "target": "crontab-worker"
+  },
+  "summary": {
+    "converted": 2,
+    "needsAttention": 5,
+    "unsupported": 2,
+    "updates": 0,
+    "unchanged": 0
+  }
+}
