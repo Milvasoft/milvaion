@@ -87,6 +87,80 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
         updatedOccurrence.StartTime.Should().NotBeNull();
     }
 
+    // MLV-INF-01: a status message has to fit the occurrence it names
+    [Fact]
+    public async Task ProcessStatusUpdate_FromAnotherWorkerOrForAnotherJob_ShouldBeIgnored()
+    {
+        await InitializeAsync();
+
+        var job = await SeedScheduledJobAsync("OwnedStatusJob");
+        var otherJob = await SeedScheduledJobAsync("OtherStatusJob");
+        var ownerWorkerId = $"owner-worker-{Guid.CreateVersion7():N}";
+        var occurrence = await SeedJobOccurrenceAsync(jobId: job.Id, jobName: job.JobNameInWorker, status: JobOccurrenceStatus.Running, workerId: ownerWorkerId);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+
+        var tracker = CreateStatusTrackerService();
+        await tracker.StartAsync(cts.Token);
+
+        await Task.Delay(1000, cts.Token);
+
+        // A forged failure from a worker the occurrence was not dispatched to
+        await PublishStatusUpdateAsync(new JobStatusUpdateMessage
+        {
+            OccurrenceId = occurrence.Id,
+            JobId = job.Id,
+            WorkerId = "attacker-worker",
+            Status = JobOccurrenceStatus.Failed,
+            EndTime = DateTime.UtcNow,
+            Exception = "forged"
+        }, cts.Token);
+
+        // A forged result that names another job
+        await PublishStatusUpdateAsync(new JobStatusUpdateMessage
+        {
+            OccurrenceId = occurrence.Id,
+            JobId = otherJob.Id,
+            WorkerId = ownerWorkerId,
+            Status = JobOccurrenceStatus.Completed,
+            EndTime = DateTime.UtcNow,
+            Result = "forged"
+        }, cts.Token);
+
+        // Given time to be applied, neither may change the occurrence
+        await Task.Delay(TimeSpan.FromSeconds(4), cts.Token);
+
+        var untouched = await GetOccurrenceAsync(occurrence.Id, cts.Token);
+        untouched.Status.Should().Be(JobOccurrenceStatus.Running);
+        untouched.Result.Should().BeNull();
+        untouched.Exception.Should().BeNull();
+
+        // The real completion still goes through
+        await PublishStatusUpdateAsync(new JobStatusUpdateMessage
+        {
+            OccurrenceId = occurrence.Id,
+            JobId = job.Id,
+            WorkerId = ownerWorkerId,
+            Status = JobOccurrenceStatus.Completed,
+            EndTime = DateTime.UtcNow,
+            Result = "real"
+        }, cts.Token);
+
+        var completed = await WaitForConditionAsync(async () => (await GetOccurrenceAsync(occurrence.Id, cts.Token))?.Status == JobOccurrenceStatus.Completed,
+                                                    timeout: TimeSpan.FromSeconds(15),
+                                                    pollInterval: TimeSpan.FromMilliseconds(500),
+                                                    cancellationToken: cts.Token);
+
+        await tracker.StopAsync(cts.Token);
+
+        completed.Should().BeTrue();
+
+        var updated = await GetOccurrenceAsync(occurrence.Id, cts.Token);
+        updated.Result.Should().Be("real");
+        updated.Exception.Should().NotBe("forged");
+        updated.WorkerId.Should().Be(ownerWorkerId);
+    }
+
     [Fact]
     public async Task ProcessStatusUpdate_ShouldTrackStatusChangeHistory()
     {
