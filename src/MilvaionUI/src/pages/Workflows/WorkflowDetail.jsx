@@ -601,9 +601,11 @@ function WorkflowDetail() {
                               <div className="version-section">
                                 <h4><Icon name="info" size={16} /> Basic Information</h4>
                                 <div className="version-details">
-                                  <div className="version-row">
-                                    <strong>Name:</strong> <span>{version.name}</span>
-                                  </div>
+                                  {version.name && (
+                                    <div className="version-row">
+                                      <strong>Name:</strong> <span>{version.name}</span>
+                                    </div>
+                                  )}
                                   {version.description && (
                                     <div className="version-row">
                                       <strong>Description:</strong> <span>{version.description}</span>

@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Milvaion.Application.Dtos.WorkflowDtos;
 using Milvaion.Application.Features.Workflows.CancelWorkflow;
@@ -1341,6 +1341,150 @@ public class WorkflowsControllerTests(CustomWebApplicationFactory factory, ITest
 
         (await client.DeleteAsync($"/api/v1/workflows/workflow/draft?WorkflowId={created.Data}")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await DetailAsync()).GetProperty("draft").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    [Theory]
+    [InlineData("Name", false)]
+    [InlineData("CronExpression", false)]
+    [InlineData("TimeZoneId", false)]
+    [InlineData("OverlapPolicy", false)]
+    [InlineData("MaxConcurrentRuns", false)]
+    [InlineData("DeadlineSeconds", false)]
+    [InlineData("ScheduleInput", false)]
+    [InlineData("FailureStrategy", true)]
+    [InlineData("MaxStepRetries", true)]
+    [InlineData("MaxRetryAfter", true)]
+    [InlineData("TimeoutSeconds", true)]
+    public async Task UpdateWorkflow_ShouldCreateAVersion_OnlyForSettingsThatChangeWhatRunsDo(string field, bool versioned)
+    {
+        await InitializeAsync();
+        var client = await GetClient();
+        var workflow = await SeedWorkflowAsync($"Settings {field}");
+
+        var command = new UpdateWorkflowCommand { WorkflowId = workflow.Id };
+
+        switch (field)
+        {
+            case "Name": command.Name = Updated("Renamed"); break;
+            case "CronExpression": command.CronExpression = Updated("0 0 * * * *"); break;
+            case "TimeZoneId": command.TimeZoneId = Updated("Europe/Istanbul"); break;
+            case "OverlapPolicy": command.OverlapPolicy = Updated(WorkflowOverlapPolicy.Skip); break;
+            case "MaxConcurrentRuns": command.OverlapPolicy = Updated(WorkflowOverlapPolicy.Skip); command.MaxConcurrentRuns = Updated<int?>(2); break;
+            case "DeadlineSeconds": command.DeadlineSeconds = Updated<int?>(600); break;
+            case "ScheduleInput": command.ScheduleInput = Updated(JsonNode.Parse("""{"region":"eu"}""")); break;
+            case "FailureStrategy": command.FailureStrategy = Updated(WorkflowFailureStrategy.ContinueOnFailure); break;
+            case "MaxStepRetries": command.MaxStepRetries = Updated(5); break;
+            case "MaxRetryAfter": command.MaxRetryAfter = Updated(120); break;
+            case "TimeoutSeconds": command.TimeoutSeconds = Updated<int?>(60); break;
+        }
+
+        var response = await (await client.PutAsJsonAsync("/api/v1/workflows/workflow", command)).Content.ReadFromJsonAsync<Response<Guid>>();
+        response!.IsSuccess.Should().BeTrue(string.Join(' ', response.Messages?.Select(m => m.Message) ?? []));
+
+        var saved = await GetDbContext().Workflows.AsNoTracking().FirstAsync(w => w.Id == workflow.Id);
+
+        // The value is applied either way.
+        var applied = field switch
+        {
+            "Name" => saved.Name == "Renamed",
+            "CronExpression" => saved.CronExpression == "0 0 * * * *",
+            "TimeZoneId" => saved.TimeZoneId == "Europe/Istanbul",
+            "OverlapPolicy" => saved.OverlapPolicy == WorkflowOverlapPolicy.Skip,
+            "MaxConcurrentRuns" => saved.MaxConcurrentRuns == 2,
+            "DeadlineSeconds" => saved.DeadlineSeconds == 600,
+            "ScheduleInput" => saved.ScheduleInput != null && saved.ScheduleInput.Contains("eu"),
+            "FailureStrategy" => saved.FailureStrategy == WorkflowFailureStrategy.ContinueOnFailure,
+            "MaxStepRetries" => saved.MaxStepRetries == 5,
+            "MaxRetryAfter" => saved.MaxRetryAfter == 120,
+            _ => saved.TimeoutSeconds == 60,
+        };
+
+        applied.Should().BeTrue();
+        saved.Version.Should().Be(versioned ? 2 : 1);
+        (saved.Versions ?? []).Should().HaveCount(versioned ? 1 : 0);
+    }
+
+    [Fact]
+    public async Task Versions_ShouldNotHoldTheNameAndSchedule_AndRestoreShouldIgnoreThemInOlderVersions()
+    {
+        await InitializeAsync();
+        var client = await GetClient();
+        var workflow = await SeedWorkflowAsync("Current Name");
+        var db = GetDbContext();
+        var stored = await db.Workflows.FirstAsync(w => w.Id == workflow.Id);
+
+        stored.CronExpression = "0 0 * * * *";
+        stored.TimeZoneId = "Europe/Istanbul";
+        stored.OverlapPolicy = WorkflowOverlapPolicy.Skip;
+        stored.MaxConcurrentRuns = 1;
+        stored.DeadlineSeconds = 300;
+        stored.Version = 2;
+
+        // A version written before these settings left versions: it holds other values for all of them.
+        stored.Versions = [new WorkflowSnapshot
+        {
+            Id = workflow.Id,
+            Version = 1,
+            Name = "Old Name",
+            FailureStrategy = stored.FailureStrategy,
+            MaxStepRetries = stored.MaxStepRetries,
+            MaxRetryAfter = stored.MaxRetryAfter,
+            TimeoutSeconds = stored.TimeoutSeconds,
+            CronExpression = "0 30 6 * * *",
+            TimeZoneId = "America/New_York",
+            OverlapPolicy = WorkflowOverlapPolicy.Allow,
+            MaxConcurrentRuns = 9,
+            DeadlineSeconds = 9,
+            SchemaVersion = WorkflowDefinition.CurrentSchemaVersion,
+            Steps = stored.Definition.Steps.ConvertAll(s => new WorkflowStepSnapshot { Id = s.Id, WorkflowId = workflow.Id, Key = s.Key, StepName = s.StepName, NodeType = s.NodeType, JobId = s.JobId, Order = s.Order }),
+            Edges = [],
+        }];
+
+        db.Workflows.Update(stored);
+        await db.SaveChangesAsync();
+
+        async Task<JsonElement> DataAsync(string url) => JsonDocument.Parse(await client.GetStringAsync(url)).RootElement.GetProperty("data");
+        async Task<bool> PostAsync(string action, object body) => JsonDocument.Parse(await (await client.PostAsJsonAsync($"/api/v1/workflows/workflow/{action}", body)).Content.ReadAsStringAsync()).RootElement.GetProperty("isSuccess").GetBoolean();
+
+        // Comparing with the old version shows no settings: they are not part of a version.
+        var raw = await client.GetStringAsync($"/api/v1/workflows/workflow/diff?WorkflowId={workflow.Id}&From=1&To=published");
+        var diff = JsonDocument.Parse(raw).RootElement.GetProperty("data");
+        diff.ValueKind.Should().Be(JsonValueKind.Object, raw);
+        diff.GetProperty("settings").EnumerateArray().Select(f => f.GetProperty("field").GetString()).Should().BeEmpty();
+
+        // A definition change makes a version, which does not store the name and schedule.
+        var update = await (await client.PutAsJsonAsync("/api/v1/workflows/workflow", new UpdateWorkflowCommand
+        {
+            WorkflowId = workflow.Id,
+            Notes = Updated(JsonNode.Parse("""[{"text":"new note","x":0,"y":0}]""").AsArray()),
+        })).Content.ReadFromJsonAsync<Response<Guid>>();
+        update!.IsSuccess.Should().BeTrue();
+
+        var afterUpdate = await GetDbContext().Workflows.AsNoTracking().FirstAsync(w => w.Id == workflow.Id);
+        afterUpdate.Versions.Select(v => v.Version).Should().BeEquivalentTo([1, 2], $"the workflow is at version {afterUpdate.Version}");
+        var newVersion = afterUpdate.Versions.Single(v => v.Version == 2);
+        newVersion.Name.Should().BeNull();
+        newVersion.CronExpression.Should().BeNull();
+        newVersion.TimeZoneId.Should().BeNull();
+        newVersion.MaxConcurrentRuns.Should().BeNull();
+        newVersion.DeadlineSeconds.Should().BeNull();
+        newVersion.FailureStrategy.Should().Be(afterUpdate.FailureStrategy, "the failure strategy is still versioned");
+
+        // Restoring and publishing the old version brings back its steps, not its name and schedule.
+        (await PostAsync("restore", new { workflowId = workflow.Id, version = 1 })).Should().BeTrue();
+        (await PostAsync("publish", new { workflowId = workflow.Id })).Should().BeTrue();
+
+        var restored = await GetDbContext().Workflows.AsNoTracking().FirstAsync(w => w.Id == workflow.Id);
+        (restored.Definition.Notes ?? []).Should().BeEmpty("the definition of version 1 is back");
+        restored.Name.Should().Be("Current Name");
+        restored.CronExpression.Should().Be("0 0 * * * *");
+        restored.TimeZoneId.Should().Be("Europe/Istanbul");
+        restored.OverlapPolicy.Should().Be(WorkflowOverlapPolicy.Skip);
+        restored.MaxConcurrentRuns.Should().Be(1);
+        restored.DeadlineSeconds.Should().Be(300);
+
+        // The old version is still stored as it was.
+        restored.Versions.Single(v => v.Version == 1).Name.Should().Be("Old Name");
     }
 
     [Fact]

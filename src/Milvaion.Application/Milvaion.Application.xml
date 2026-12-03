@@ -14975,7 +14975,9 @@
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.WorkflowVersioning.CreateSnapshot(Milvasoft.Milvaion.Sdk.Domain.Workflow)">
             <summary>
-            The workflow as it is now, to be stored as a version. Call before changing it.
+            The workflow as it is now, to be stored as a version. Call before changing it. The name and the settings that
+            decide when runs start (schedule, time zone, overlap policy, concurrent run limit, deadline) are not part of a
+            version: they are left out, and ignored where older versions still hold them.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.WorkflowVersioning.AddVersion(Milvasoft.Milvaion.Sdk.Domain.Workflow,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowSnapshot,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob})">
@@ -15005,6 +15007,11 @@
             </summary>
             <param name="workflow">Workflow.</param>
             <param name="version">A version number, <c>published</c> or <c>draft</c>.</param>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.WorkflowVersioning.WithoutSettings(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowSnapshot)">
+            <summary>
+            A copy of a stored version without the settings that older versions still hold, so they are neither compared nor restored.
+            </summary>
         </member>
         <member name="T:Milvaion.Application.Interfaces.Ai.IAgentRunner">
             <summary>
