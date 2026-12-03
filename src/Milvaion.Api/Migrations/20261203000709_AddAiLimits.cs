@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Milvaion.Api.Migrations;
 
 /// <inheritdoc />
-public partial class _20261202233911_AddAiLimits : Migration
+public partial class _20261203000709_AddAiLimits : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

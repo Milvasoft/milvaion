@@ -3517,16 +3517,16 @@
         <member name="M:Milvaion.Api.Migrations._20261202231100_AddAiEvals.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
-        <member name="T:Milvaion.Api.Migrations._20261202233911_AddAiLimits">
+        <member name="T:Milvaion.Api.Migrations._20261203000709_AddAiLimits">
             <inheritdoc />
         </member>
-        <member name="M:Milvaion.Api.Migrations._20261202233911_AddAiLimits.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+        <member name="M:Milvaion.Api.Migrations._20261203000709_AddAiLimits.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
-        <member name="M:Milvaion.Api.Migrations._20261202233911_AddAiLimits.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+        <member name="M:Milvaion.Api.Migrations._20261203000709_AddAiLimits.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
-        <member name="M:Milvaion.Api.Migrations._20261202233911_AddAiLimits.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+        <member name="M:Milvaion.Api.Migrations._20261203000709_AddAiLimits.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">
