@@ -19,6 +19,7 @@ import TableActions, { ActionButton } from '../../components/TableActions'
 import { TableFooter } from '../../components/TableParts'
 import { triggerResultModal } from '../../components/TriggerResult'
 import ViewToggle from '../../components/ViewToggle'
+import ImportButton from '../../components/ImportButton'
 
 const FAILURE_STRATEGIES = { 0: 'stopOnFirstFailure', 1: 'continueOnFailure', 2: 'retryThenStop', 3: 'retryThenContinue' }
 
@@ -211,6 +212,7 @@ function WorkflowList() {
               { value: 'table', icon: 'table_rows', label: t('list.viewTable') },
             ]}
           />
+          <ImportButton />
           <Link to="/workflows/new/builder" className="create-workflow-btn">
             <Icon name="add" size={18} />
             {t('list.create')}

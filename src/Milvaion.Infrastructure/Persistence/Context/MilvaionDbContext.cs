@@ -75,6 +75,7 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
     public DbSet<ProjectMembership> ProjectMemberships { get; set; }
     public DbSet<IdentityProvider> IdentityProviders { get; set; }
     public DbSet<NotificationChannel> NotificationChannels { get; set; }
+    public DbSet<ImportedItem> ImportedItems { get; set; }
 
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
 
@@ -202,6 +203,7 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
         modelBuilder.Entity<WorkflowTrigger>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<Connector>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ConnectorConnection>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ImportedItem>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<MilvaionApiKey>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         // Unique per project, so that a taken name tells nothing about another project. Two global channels cannot share one.
         modelBuilder.Entity<NotificationChannel>().HasIndex(e => new { e.ProjectId, e.NormalizedName }).IsUnique().AreNullsDistinct(false);

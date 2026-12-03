@@ -91,6 +91,7 @@ The URL and api key can also come from MILVAION_URL and MILVAION_API_KEY.`,
 		newTriggerCommand(a),
 		newLogsCommand(a),
 		newSchemaCommand(a),
+		newImportCommand(a),
 	)
 	return root
 }

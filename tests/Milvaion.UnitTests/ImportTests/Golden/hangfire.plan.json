@@ -1,0 +1,198 @@
+{
+  "source": "Hangfire",
+  "items": [
+    {
+      "key": "job:daily-invoices",
+      "kind": "Job",
+      "originalId": "daily-invoices",
+      "name": "daily-invoices",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "Shop.Billing.InvoiceJob.SendDailyInvoices · 0 6 * * * (Europe/Istanbul)",
+      "notes": [
+        {
+          "level": "Info",
+          "message": "Hangfire does not store parameter names; the arguments are in the job data as Arg1, Arg2, …. Rename them in the stub and the job data."
+        },
+        {
+          "level": "Attention",
+          "message": "Needs a worker: port Shop.Billing.InvoiceJob.SendDailyInvoices into the job InvoiceJobSendDailyInvoicesJob (stubs/InvoiceJobSendDailyInvoicesJob.cs) on the worker 'hangfire-worker', then enable the job."
+        }
+      ],
+      "job": {
+        "ref": "daily-invoices",
+        "originalId": "daily-invoices",
+        "displayName": "daily-invoices",
+        "description": "Imported from the Hangfire recurring job 'daily-invoices': Shop.Billing.InvoiceJob.SendDailyInvoices.",
+        "tags": [
+          "imported:hangfire"
+        ],
+        "workerId": "hangfire-worker",
+        "jobName": "InvoiceJobSendDailyInvoicesJob",
+        "jobData": {
+          "Arg1": "eu",
+          "Arg2": 7
+        },
+        "cron": "0 0 6 * * *",
+        "timeZoneId": "Europe/Istanbul",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Skip",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:cleanup",
+      "kind": "Job",
+      "originalId": "cleanup",
+      "name": "cleanup",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "Shop.Maintenance.CleanupJob.Run · */30 * * * *",
+      "notes": [
+        {
+          "level": "Info",
+          "message": "The job ran on the Hangfire queue 'maintenance'; it is kept as a tag. Give the worker its own id if the queue separated workloads."
+        },
+        {
+          "level": "Attention",
+          "message": "Needs a worker: port Shop.Maintenance.CleanupJob.Run into the job CleanupJob (stubs/CleanupJob.cs) on the worker 'hangfire-worker', then enable the job."
+        }
+      ],
+      "job": {
+        "ref": "cleanup",
+        "originalId": "cleanup",
+        "displayName": "cleanup",
+        "description": "Imported from the Hangfire recurring job 'cleanup': Shop.Maintenance.CleanupJob.Run.",
+        "tags": [
+          "imported:hangfire",
+          "queue:maintenance"
+        ],
+        "workerId": "hangfire-worker",
+        "jobName": "CleanupJob",
+        "jobData": {},
+        "cron": "0 */30 * * * *",
+        "timeZoneId": "UTC",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Skip",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:partner-sync",
+      "kind": "Job",
+      "originalId": "partner-sync",
+      "name": "partner-sync",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "Shop.Partners.PartnerSync.SyncAsync · 0 0 */2 * * * (Europe/Berlin)",
+      "notes": [
+        {
+          "level": "Info",
+          "message": "Hangfire does not store parameter names; the arguments are in the job data as Arg1, Arg2, …. Rename them in the stub and the job data."
+        },
+        {
+          "level": "Attention",
+          "message": "Needs a worker: port Shop.Partners.PartnerSync.SyncAsync into the job PartnerSyncSyncAsyncJob (stubs/PartnerSyncSyncAsyncJob.cs) on the worker 'hangfire-worker', then enable the job."
+        },
+        {
+          "level": "Attention",
+          "message": "Create the secret 'hangfire-partner-sync-arg1-password' (the arguments of 'partner-sync'.Arg1 (password)) in the project, then enable it."
+        }
+      ],
+      "job": {
+        "ref": "partner-sync",
+        "originalId": "partner-sync",
+        "displayName": "partner-sync",
+        "description": "Imported from the Hangfire recurring job 'partner-sync': Shop.Partners.PartnerSync.SyncAsync.",
+        "tags": [
+          "imported:hangfire"
+        ],
+        "workerId": "hangfire-worker",
+        "jobName": "PartnerSyncSyncAsyncJob",
+        "jobData": {
+          "Arg1": "Server=partners.internal;Database=sync;User Id=sync;Password={{secret:hangfire-partner-sync-arg1-password}};",
+          "Arg2": {
+            "Full": true,
+            "BatchSize": 500
+          }
+        },
+        "cron": "0 0 */2 * * *",
+        "timeZoneId": "Europe/Berlin",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Skip",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:legacy-report",
+      "kind": "Job",
+      "originalId": "legacy-report",
+      "name": "legacy-report",
+      "status": "Unsupported",
+      "action": "None",
+      "notes": [
+        {
+          "level": "Unsupported",
+          "message": "'0 0 1 1 * 2030' is not a cron Milvaion can run."
+        }
+      ],
+      "dependsOn": []
+    }
+  ],
+  "secrets": [
+    {
+      "name": "hangfire-partner-sync-arg1-password",
+      "foundIn": "the arguments of 'partner-sync'.Arg1 (password)",
+      "items": [
+        "job:partner-sync"
+      ],
+      "exists": false
+    }
+  ],
+  "notes": [
+    {
+      "level": "Info",
+      "message": "Hangfire jobs are .NET methods; their code cannot be imported. The jobs are created disabled on the worker 'hangfire-worker', and a C# stub per job type is in the download."
+    }
+  ],
+  "files": [
+    {
+      "path": "stubs/CleanupJob.cs",
+      "description": "Job class for Shop.Maintenance.CleanupJob"
+    },
+    {
+      "path": "stubs/InvoiceJobSendDailyInvoicesJob.cs",
+      "description": "Job class for Shop.Billing.InvoiceJob"
+    },
+    {
+      "path": "stubs/PartnerSyncSyncAsyncJob.cs",
+      "description": "Job class for Shop.Partners.PartnerSync"
+    },
+    {
+      "path": "stubs/README.md",
+      "description": "How to run the stubs"
+    }
+  ],
+  "workers": {
+    "http": "http-worker-01",
+    "command": "command-worker-01",
+    "sql": "sql-worker-01",
+    "target": "hangfire-worker"
+  },
+  "summary": {
+    "converted": 0,
+    "needsAttention": 3,
+    "unsupported": 1,
+    "updates": 0,
+    "unchanged": 0
+  }
+}

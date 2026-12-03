@@ -1,0 +1,753 @@
+{
+  "source": "Kestra",
+  "items": [
+    {
+      "key": "workflow:company.sales.nightly-sync",
+      "kind": "Workflow",
+      "originalId": "company.sales.nightly-sync",
+      "name": "company.sales.nightly-sync",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "14 steps, cron 0 15 2 * * *, 1 webhook trigger(s)",
+      "notes": [
+        {
+          "level": "Attention",
+          "message": "The webhook 'from_shop' becomes the webhook trigger 'from-shop' with a new address, shown once after the import. Its Kestra key is not copied. Callers send POST with a JSON body, which is the run input."
+        },
+        {
+          "level": "Attention",
+          "message": "The trigger 'after_upstream' started this flow when other flows ended. Milvaion has no such trigger; run this workflow as a Sub-workflow step at the end of those workflows."
+        },
+        {
+          "level": "Attention",
+          "message": "The flow's error tasks are not imported. Add 'error' edges from the steps whose failure they handled, or an alert rule."
+        },
+        {
+          "level": "Attention",
+          "message": "Create the secret 'kestra-company.sales.nightly-sync-notify_eu-webhook-url' (the webhook address of 'notify_eu') in the project, then enable it."
+        },
+        {
+          "level": "Attention",
+          "message": "Create the secret 'kestra-orders_api_token' (the Kestra secret 'ORDERS_API_TOKEN') in the project, then enable it."
+        }
+      ],
+      "workflow": {
+        "originalId": "company.sales.nightly-sync",
+        "name": "company.sales.nightly-sync",
+        "description": "Pulls yesterday's orders, stores them and tells the team.",
+        "tags": [
+          "imported:kestra",
+          "namespace:company.sales",
+          "team:sales",
+          "env:prod"
+        ],
+        "cron": "0 15 2 * * *",
+        "timeZoneId": "Europe/Istanbul",
+        "scheduleInput": {
+          "day": "yesterday",
+          "region": "eu"
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "day": {
+              "type": "string",
+              "description": "Which day to sync",
+              "default": "yesterday"
+            },
+            "dryRun": {
+              "type": "boolean",
+              "default": false
+            },
+            "region": {
+              "type": "string",
+              "enum": [
+                "eu",
+                "us"
+              ]
+            }
+          },
+          "required": [
+            "region"
+          ]
+        },
+        "isActive": false,
+        "overlapPolicy": "Allow",
+        "steps": [
+          {
+            "key": "fetch_orders",
+            "name": "fetch_orders",
+            "nodeType": "Task",
+            "jobRef": "company.sales.nightly-sync/fetch_orders",
+            "input": {
+              "url": "https://api.example.com/v2/orders?day={{ input.day }}"
+            },
+            "policy": {
+              "maxAttempts": 3,
+              "backoff": "fixed",
+              "backoffSeconds": 30,
+              "timeoutSeconds": 120,
+              "retryOn": "any"
+            },
+            "x": 0,
+            "y": 0,
+            "sourceType": "io.kestra.plugin.core.http.Request",
+            "status": "Converted",
+            "notes": []
+          },
+          {
+            "key": "store",
+            "name": "store",
+            "nodeType": "Task",
+            "jobRef": "company.sales.nightly-sync/store",
+            "x": 0,
+            "y": 150,
+            "sourceType": "io.kestra.plugin.jdbc.postgresql.Query",
+            "status": "NeedsAttention",
+            "notes": [
+              {
+                "level": "Attention",
+                "message": "Add the connection 'company-sales-db-internal-sales' to the SQL worker's configuration (sql-connections.json in the download) with its password."
+              }
+            ]
+          },
+          {
+            "key": "has_orders",
+            "name": "has_orders",
+            "nodeType": "Condition",
+            "config": {
+              "expression": "{{ steps.fetch_orders.result.count > 0 }}"
+            },
+            "x": 0,
+            "y": 300,
+            "sourceType": "io.kestra.plugin.core.flow.If",
+            "status": "Converted",
+            "notes": []
+          },
+          {
+            "key": "rebuild_report",
+            "name": "rebuild_report",
+            "nodeType": "Task",
+            "jobRef": "company.sales.nightly-sync/rebuild_report",
+            "x": 0,
+            "y": 450,
+            "sourceType": "io.kestra.plugin.scripts.shell.Commands",
+            "status": "NeedsAttention",
+            "notes": [
+              {
+                "level": "Attention",
+                "message": "Add the command 'kestra-company-sales-nightly-sync-rebuild-report' to the Command worker's configuration (commands.json in the download)."
+              },
+              {
+                "level": "Attention",
+                "message": "The task ran in a container. The Command worker runs it on its own machine: build its image with what the task needs."
+              }
+            ]
+          },
+          {
+            "key": "warm_cache",
+            "name": "warm_cache",
+            "nodeType": "Task",
+            "jobRef": "company.sales.nightly-sync/warm_cache",
+            "x": 300,
+            "y": 450,
+            "sourceType": "io.kestra.plugin.core.http.Request",
+            "status": "Converted",
+            "notes": []
+          },
+          {
+            "key": "parallel_work",
+            "name": "parallel_work (join)",
+            "nodeType": "Merge",
+            "config": {
+              "mode": "all"
+            },
+            "x": 0,
+            "y": 600,
+            "sourceType": "io.kestra.plugin.core.flow.Parallel",
+            "status": "Converted",
+            "notes": []
+          },
+          {
+            "key": "each_region",
+            "name": "each_region",
+            "nodeType": "ForEach",
+            "config": {
+              "workflowRef": "company.sales.nightly-sync/each_region",
+              "items": "{{ fromJson('[\"eu\",\"us\",\"apac\"]') }}",
+              "concurrency": 2
+            },
+            "input": {
+              "value": "{{ item }}"
+            },
+            "x": 0,
+            "y": 750,
+            "sourceType": "io.kestra.plugin.core.flow.ForEach",
+            "status": "Converted",
+            "notes": [
+              {
+                "level": "Info",
+                "message": "The loop body is the workflow 'company.sales.nightly-sync / each_region'; taskrun.value is input.value there."
+              }
+            ]
+          },
+          {
+            "key": "nothing",
+            "name": "nothing",
+            "nodeType": "Delay",
+            "config": {
+              "seconds": 0
+            },
+            "x": 600,
+            "y": 450,
+            "sourceType": "io.kestra.plugin.core.log.Log",
+            "status": "Converted",
+            "notes": [
+              {
+                "level": "Info",
+                "message": "Log messages are not imported; the step does nothing."
+              }
+            ]
+          },
+          {
+            "key": "by_region",
+            "name": "by_region",
+            "nodeType": "Switch",
+            "config": {
+              "cases": [
+                {
+                  "port": "eu",
+                  "expression": "{{ toString(input.region) == 'eu' }}"
+                },
+                {
+                  "port": "us",
+                  "expression": "{{ toString(input.region) == 'us' }}"
+                }
+              ]
+            },
+            "x": 0,
+            "y": 900,
+            "sourceType": "io.kestra.plugin.core.flow.Switch",
+            "status": "Converted",
+            "notes": []
+          },
+          {
+            "key": "notify_eu",
+            "name": "notify_eu",
+            "nodeType": "Task",
+            "jobRef": "company.sales.nightly-sync/notify_eu",
+            "x": 0,
+            "y": 1050,
+            "sourceType": "io.kestra.plugin.notifications.slack.SlackIncomingWebhook",
+            "status": "Converted",
+            "notes": []
+          },
+          {
+            "key": "run_us_flow",
+            "name": "run_us_flow",
+            "nodeType": "SubWorkflow",
+            "config": {
+              "workflowRef": "company.sales.us-followup"
+            },
+            "input": {
+              "day": "{{ input.day }}"
+            },
+            "x": 300,
+            "y": 1050,
+            "sourceType": "io.kestra.plugin.core.flow.Subflow",
+            "status": "Converted",
+            "notes": []
+          },
+          {
+            "key": "odd_region",
+            "name": "odd_region",
+            "nodeType": "Delay",
+            "config": {
+              "seconds": 0
+            },
+            "x": 600,
+            "y": 1050,
+            "sourceType": "io.kestra.plugin.core.log.Log",
+            "status": "Converted",
+            "notes": [
+              {
+                "level": "Info",
+                "message": "Log messages are not imported; the step does nothing."
+              }
+            ]
+          },
+          {
+            "key": "transform",
+            "name": "transform",
+            "nodeType": "Task",
+            "jobRef": "company.sales.nightly-sync/transform",
+            "x": 0,
+            "y": 1200,
+            "sourceType": "io.kestra.plugin.scripts.python.Script",
+            "status": "NeedsAttention",
+            "notes": [
+              {
+                "level": "Attention",
+                "message": "Add the command 'kestra-company-sales-nightly-sync-transform' to the Command worker's configuration (commands.json in the download)."
+              }
+            ]
+          },
+          {
+            "key": "upload",
+            "name": "TODO: upload",
+            "nodeType": "Delay",
+            "config": {
+              "seconds": 0
+            },
+            "x": 0,
+            "y": 1350,
+            "sourceType": "io.kestra.plugin.gcp.gcs.Upload",
+            "status": "NeedsAttention",
+            "notes": [
+              {
+                "level": "Attention",
+                "message": "The task type 'io.kestra.plugin.gcp.gcs.Upload' has no Milvaion equivalent. Do the work in a job of a worker, or with an HTTP step."
+              }
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "from": "fetch_orders",
+            "to": "store"
+          },
+          {
+            "from": "store",
+            "to": "has_orders"
+          },
+          {
+            "from": "has_orders",
+            "to": "rebuild_report",
+            "port": "true"
+          },
+          {
+            "from": "has_orders",
+            "to": "warm_cache",
+            "port": "true"
+          },
+          {
+            "from": "rebuild_report",
+            "to": "parallel_work"
+          },
+          {
+            "from": "warm_cache",
+            "to": "parallel_work"
+          },
+          {
+            "from": "parallel_work",
+            "to": "each_region"
+          },
+          {
+            "from": "has_orders",
+            "to": "nothing",
+            "port": "false"
+          },
+          {
+            "from": "each_region",
+            "to": "by_region"
+          },
+          {
+            "from": "nothing",
+            "to": "by_region"
+          },
+          {
+            "from": "by_region",
+            "to": "notify_eu",
+            "port": "eu"
+          },
+          {
+            "from": "by_region",
+            "to": "run_us_flow",
+            "port": "us"
+          },
+          {
+            "from": "by_region",
+            "to": "odd_region",
+            "port": "default"
+          },
+          {
+            "from": "notify_eu",
+            "to": "transform"
+          },
+          {
+            "from": "run_us_flow",
+            "to": "transform"
+          },
+          {
+            "from": "odd_region",
+            "to": "transform"
+          },
+          {
+            "from": "transform",
+            "to": "upload"
+          }
+        ],
+        "triggers": [
+          {
+            "name": "from-shop"
+          }
+        ],
+        "jobs": [
+          {
+            "ref": "company.sales.nightly-sync/fetch_orders",
+            "originalId": "company.sales.nightly-sync/fetch_orders",
+            "displayName": "company.sales.nightly-sync / fetch_orders",
+            "description": "HTTP step of the imported Kestra flow 'company.sales.nightly-sync'.",
+            "tags": [
+              "imported:kestra"
+            ],
+            "workerId": "http-worker-01",
+            "jobName": "HttpRequestSenderJob",
+            "jobData": {
+              "method": "GET",
+              "resultFormat": "Body",
+              "headers": {
+                "Authorization": "Bearer {{secret:kestra-orders_api_token}}",
+                "Accept": "application/json"
+              }
+            },
+            "timeZoneId": "UTC",
+            "stepOnly": true,
+            "isActive": true,
+            "concurrencyPolicy": "Skip",
+            "missedRunPolicy": "RunOnce"
+          },
+          {
+            "ref": "company.sales.nightly-sync/store",
+            "originalId": "company.sales.nightly-sync/store",
+            "displayName": "company.sales.nightly-sync / store",
+            "description": "SQL step of the imported Kestra flow 'company.sales.nightly-sync'.",
+            "tags": [
+              "imported:kestra"
+            ],
+            "workerId": "sql-worker-01",
+            "jobName": "SqlExecutionJob",
+            "jobData": {
+              "connectionName": "company-sales-db-internal-sales",
+              "query": "INSERT INTO import_runs (day) VALUES ('yesterday')",
+              "queryType": "NonQuery"
+            },
+            "timeZoneId": "UTC",
+            "stepOnly": true,
+            "isActive": true,
+            "concurrencyPolicy": "Skip",
+            "missedRunPolicy": "RunOnce"
+          },
+          {
+            "ref": "company.sales.nightly-sync/rebuild_report",
+            "originalId": "company.sales.nightly-sync/rebuild_report",
+            "displayName": "company.sales.nightly-sync / rebuild_report",
+            "description": "Command step of the imported Kestra flow 'company.sales.nightly-sync'.",
+            "tags": [
+              "imported:kestra"
+            ],
+            "workerId": "command-worker-01",
+            "jobName": "CommandExecutionJob",
+            "jobData": {
+              "command": "kestra-company-sales-nightly-sync-rebuild-report"
+            },
+            "timeZoneId": "UTC",
+            "stepOnly": true,
+            "isActive": true,
+            "concurrencyPolicy": "Skip",
+            "missedRunPolicy": "RunOnce"
+          },
+          {
+            "ref": "company.sales.nightly-sync/warm_cache",
+            "originalId": "company.sales.nightly-sync/warm_cache",
+            "displayName": "company.sales.nightly-sync / warm_cache",
+            "description": "HTTP step of the imported Kestra flow 'company.sales.nightly-sync'.",
+            "tags": [
+              "imported:kestra"
+            ],
+            "workerId": "http-worker-01",
+            "jobName": "HttpRequestSenderJob",
+            "jobData": {
+              "url": "https://cache.example.com/warm",
+              "method": "POST",
+              "resultFormat": "Body",
+              "body": {
+                "type": "Json",
+                "content": {
+                  "scope": "orders"
+                },
+                "contentTypeOverride": null
+              }
+            },
+            "timeZoneId": "UTC",
+            "stepOnly": true,
+            "isActive": true,
+            "concurrencyPolicy": "Skip",
+            "missedRunPolicy": "RunOnce"
+          },
+          {
+            "ref": "company.sales.nightly-sync/notify_eu",
+            "originalId": "company.sales.nightly-sync/notify_eu",
+            "displayName": "company.sales.nightly-sync / notify_eu",
+            "description": "Webhook step of the imported Kestra flow 'company.sales.nightly-sync'.",
+            "tags": [
+              "imported:kestra"
+            ],
+            "workerId": "http-worker-01",
+            "jobName": "HttpRequestSenderJob",
+            "jobData": {
+              "url": "{{secret:kestra-company.sales.nightly-sync-notify_eu-webhook-url}}",
+              "method": "POST",
+              "body": {
+                "type": "Json",
+                "content": {
+                  "text": "EU orders synced"
+                }
+              }
+            },
+            "timeZoneId": "UTC",
+            "stepOnly": true,
+            "isActive": true,
+            "concurrencyPolicy": "Skip",
+            "missedRunPolicy": "RunOnce"
+          },
+          {
+            "ref": "company.sales.nightly-sync/transform",
+            "originalId": "company.sales.nightly-sync/transform",
+            "displayName": "company.sales.nightly-sync / transform",
+            "description": "Command step of the imported Kestra flow 'company.sales.nightly-sync'.",
+            "tags": [
+              "imported:kestra"
+            ],
+            "workerId": "command-worker-01",
+            "jobName": "CommandExecutionJob",
+            "jobData": {
+              "command": "kestra-company-sales-nightly-sync-transform"
+            },
+            "timeZoneId": "UTC",
+            "stepOnly": true,
+            "isActive": true,
+            "concurrencyPolicy": "Skip",
+            "missedRunPolicy": "RunOnce"
+          }
+        ],
+        "children": [
+          {
+            "originalId": "company.sales.nightly-sync/each_region",
+            "name": "company.sales.nightly-sync / each_region",
+            "description": "One value of the loop 'each_region' of the imported Kestra flow 'company.sales.nightly-sync'. Run by its ForEach step.",
+            "tags": [
+              "imported:kestra"
+            ],
+            "timeZoneId": "Europe/Istanbul",
+            "isActive": true,
+            "overlapPolicy": "Allow",
+            "steps": [
+              {
+                "key": "region_report",
+                "name": "region_report",
+                "nodeType": "Task",
+                "jobRef": "company.sales.nightly-sync/region_report",
+                "input": {
+                  "url": "https://reports.example.com/build/{{ input.value }}"
+                },
+                "x": 0,
+                "y": 0,
+                "sourceType": "io.kestra.plugin.core.http.Request",
+                "status": "Converted",
+                "notes": []
+              }
+            ],
+            "edges": [],
+            "triggers": [],
+            "jobs": [
+              {
+                "ref": "company.sales.nightly-sync/region_report",
+                "originalId": "company.sales.nightly-sync/region_report",
+                "displayName": "company.sales.nightly-sync / region_report",
+                "description": "HTTP step of the imported Kestra flow 'company.sales.nightly-sync'.",
+                "tags": [
+                  "imported:kestra"
+                ],
+                "workerId": "http-worker-01",
+                "jobName": "HttpRequestSenderJob",
+                "jobData": {
+                  "method": "POST",
+                  "resultFormat": "Body"
+                },
+                "timeZoneId": "UTC",
+                "stepOnly": true,
+                "isActive": true,
+                "concurrencyPolicy": "Skip",
+                "missedRunPolicy": "RunOnce"
+              }
+            ],
+            "children": []
+          }
+        ]
+      },
+      "contentHash": "<hash>",
+      "dependsOn": [
+        "workflow:company.sales.us-followup"
+      ]
+    },
+    {
+      "key": "workflow:company.sales.us-followup",
+      "kind": "Workflow",
+      "originalId": "company.sales.us-followup",
+      "name": "company.sales.us-followup",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "3 steps",
+      "notes": [],
+      "workflow": {
+        "originalId": "company.sales.us-followup",
+        "name": "company.sales.us-followup",
+        "description": "Imported from the Kestra flow company.sales.us-followup.",
+        "tags": [
+          "imported:kestra",
+          "namespace:company.sales"
+        ],
+        "timeZoneId": "UTC",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "day": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "day"
+          ]
+        },
+        "isActive": false,
+        "overlapPolicy": "Allow",
+        "steps": [
+          {
+            "key": "follow_up",
+            "name": "follow_up",
+            "nodeType": "Task",
+            "jobRef": "company.sales.us-followup/follow_up",
+            "input": {
+              "url": "https://us.example.com/follow-up?day={{ input.day }}"
+            },
+            "x": 0,
+            "y": 0,
+            "sourceType": "io.kestra.plugin.core.http.Request",
+            "status": "Converted",
+            "notes": []
+          },
+          {
+            "key": "wait_a_bit",
+            "name": "wait_a_bit",
+            "nodeType": "Delay",
+            "config": {
+              "seconds": 600
+            },
+            "x": 0,
+            "y": 150,
+            "sourceType": "io.kestra.plugin.core.flow.Sleep",
+            "status": "Converted",
+            "notes": []
+          },
+          {
+            "key": "approve",
+            "name": "approve",
+            "nodeType": "WaitForEvent",
+            "config": {
+              "eventName": "kestra.us-followup.approve.resume"
+            },
+            "x": 0,
+            "y": 300,
+            "sourceType": "io.kestra.plugin.core.flow.Pause",
+            "status": "NeedsAttention",
+            "notes": [
+              {
+                "level": "Attention",
+                "message": "The flow paused until someone resumed it. It waits for the event 'kestra.us-followup.approve.resume' now; send it with POST /api/v1/workflows/events, or replace the step with an Approval."
+              }
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "from": "follow_up",
+            "to": "wait_a_bit"
+          },
+          {
+            "from": "wait_a_bit",
+            "to": "approve"
+          }
+        ],
+        "triggers": [],
+        "jobs": [
+          {
+            "ref": "company.sales.us-followup/follow_up",
+            "originalId": "company.sales.us-followup/follow_up",
+            "displayName": "company.sales.us-followup / follow_up",
+            "description": "HTTP step of the imported Kestra flow 'company.sales.us-followup'.",
+            "tags": [
+              "imported:kestra"
+            ],
+            "workerId": "http-worker-01",
+            "jobName": "HttpRequestSenderJob",
+            "jobData": {
+              "method": "POST",
+              "resultFormat": "Body"
+            },
+            "timeZoneId": "UTC",
+            "stepOnly": true,
+            "isActive": true,
+            "concurrencyPolicy": "Skip",
+            "missedRunPolicy": "RunOnce"
+          }
+        ],
+        "children": []
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    }
+  ],
+  "secrets": [
+    {
+      "name": "kestra-company.sales.nightly-sync-notify_eu-webhook-url",
+      "foundIn": "the webhook address of 'notify_eu'",
+      "items": [
+        "workflow:company.sales.nightly-sync"
+      ],
+      "exists": false
+    },
+    {
+      "name": "kestra-orders_api_token",
+      "foundIn": "the Kestra secret 'ORDERS_API_TOKEN'",
+      "items": [
+        "workflow:company.sales.nightly-sync"
+      ],
+      "exists": false
+    }
+  ],
+  "notes": [],
+  "files": [
+    {
+      "path": "commands.json",
+      "description": "Commands to add to the Command worker 'command-worker-01' (appsettings.json, CommandWorker:Commands)"
+    },
+    {
+      "path": "sql-connections.json",
+      "description": "Connections to add to the SQL worker (appsettings.json, SqlExecutorConfig:Connections). Put the passwords in; the import never copies them."
+    }
+  ],
+  "workers": {
+    "http": "http-worker-01",
+    "command": "command-worker-01",
+    "sql": "sql-worker-01",
+    "target": "kestra-worker"
+  },
+  "summary": {
+    "converted": 0,
+    "needsAttention": 2,
+    "unsupported": 0,
+    "updates": 0,
+    "unchanged": 0
+  }
+}

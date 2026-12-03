@@ -467,6 +467,20 @@ public static partial class PermissionCatalog
         public const string List = "WorkerAdministration.List";
     }
 
+    [Description("Import Management")]
+    [PermissionScope(PermissionScopeKind.Project)]
+    public static class ImportManagement
+    {
+        [Description("See what earlier imports from other schedulers created in the project.")]
+        public const string List = "ImportManagement.List";
+
+        [Description("Read exports of other schedulers and workflow tools and see the plan of an import. Changes nothing.")]
+        public const string Plan = "ImportManagement.Plan";
+
+        [Description("Create the jobs and workflows of an import. Needs the permissions to create jobs and workflows as well.")]
+        public const string Apply = "ImportManagement.Apply";
+    }
+
     /// <summary>
     /// Gets all permissions in the system as grouped by permission group.
     /// </summary>

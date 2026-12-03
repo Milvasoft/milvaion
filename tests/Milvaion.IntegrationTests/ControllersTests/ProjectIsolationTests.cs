@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -103,6 +103,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         PermissionCatalog.ConnectorManagement.Create,
         PermissionCatalog.ConnectorManagement.Update,
         PermissionCatalog.ConnectorManagement.Delete,
+        PermissionCatalog.ImportManagement.List,
     ];
 
     private sealed record ProjectData(int ProjectId, Guid JobId, Guid OccurrenceId, Guid FailedOccurrenceId, Guid WorkflowId, Guid RunId, Guid CalendarId, Guid ReportId, int ApiKeyId, Guid EvalDatasetId = default, Guid EvalRunId = default)
@@ -188,6 +189,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         yield return ("GET", "aievals/runs");
         yield return ("PATCH", "workflows/approvals");
         yield return ("GET", "aiassistant/conversations");
+        yield return ("GET", "imports/items");
 
         foreach (var data in new[] { own, other })
         {
@@ -236,7 +238,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
     /// </summary>
     private static void ShouldShowTheNewTables(string combined, string marker)
     {
-        foreach (var part in new[] { "connector", "conn", "approval", "conversation", "dataset", "evalrun", "trigger" })
+        foreach (var part in new[] { "connector", "conn", "approval", "conversation", "dataset", "evalrun", "trigger", "import" })
             combined.Should().Contain($"{marker}-{part}", $"the endpoints of {part} must show the own project's data");
     }
 
@@ -2031,7 +2033,9 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
             UpdatedAt = now
         };
 
-        db.AddRange(job, occurrence, log, failed, workflow, run, report, calendar, secret, aiConnection, aiBudget, aiUsage, aiEvalDataset, aiEvalRun, apiKey, activity, connector, connection, trigger, approval);
+        var imported = new ImportedItem { Id = Guid.CreateVersion7(), ProjectId = projectId, Source = "crontab", Kind = "Job", OriginalId = $"{marker}-import", EntityId = job.Id, Name = $"{marker}-import", ContentHash = "0", Status = "Converted", ImportedAt = now };
+
+        db.AddRange(job, occurrence, log, failed, workflow, run, report, calendar, secret, aiConnection, aiBudget, aiUsage, aiEvalDataset, aiEvalRun, apiKey, activity, connector, connection, trigger, approval, imported);
 
         await db.SaveChangesAsync();
 

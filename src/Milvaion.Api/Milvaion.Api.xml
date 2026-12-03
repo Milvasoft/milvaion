@@ -1449,6 +1449,43 @@
             Deletes a provider.
             </summary>
         </member>
+        <member name="T:Milvaion.Api.Controllers.ImportsController">
+            <summary>
+            Imports jobs and workflows from other schedulers and workflow tools: n8n, Kestra, crontab, Kubernetes CronJob,
+            Hangfire, Quartz.NET and Temporal schedules. Imported files are read, never run, and credentials in them become
+            secret references.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ImportsController.#ctor(MediatR.IMediator)">
+            <summary>
+            Imports jobs and workflows from other schedulers and workflow tools: n8n, Kestra, crontab, Kubernetes CronJob,
+            Hangfire, Quartz.NET and Temporal schedules. Imported files are read, never run, and credentials in them become
+            secret references.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ImportsController.PlanAsync(Milvaion.Application.Features.Imports.PlanImportCommand,System.Threading.CancellationToken)">
+            <summary>
+            The plan of an import: every item as converted, needs attention or unsupported, with what to finish, and the
+            secrets to create. Changes nothing.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ImportsController.ApplyAsync(Milvaion.Application.Features.Imports.ApplyImportCommand,System.Threading.CancellationToken)">
+            <summary>
+            Plans the import again and creates the selected items in the current project, in one transaction. Items an
+            earlier import created are updated or left as they are. Also needs the permissions to create jobs and workflows.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ImportsController.FilesAsync(Milvaion.Application.Features.Imports.GetImportFilesCommand,System.Threading.CancellationToken)">
+            <summary>
+            The files the import generates, as a zip in base64: C# job stubs for Hangfire, Quartz.NET and Temporal jobs, and
+            the Command and SQL worker configuration the imported jobs need.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.ImportsController.ItemsAsync(Milvaion.Application.Features.Imports.GetImportedItemsQuery,System.Threading.CancellationToken)">
+            <summary>
+            What earlier imports created in the current project.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.JobsController">
             <summary>
             ScheduledJob endpoints.
@@ -2650,6 +2687,34 @@
             <param name="pageSize">Lines per page.</param>
             <param name="cancellationToken"></param>
             <returns>Matching log lines, newest first.</returns>
+        </member>
+        <member name="T:Milvaion.Api.Mcp.MilvaionImportTools">
+            <summary>
+            MCP tools that import jobs and workflows from other schedulers and workflow tools.
+            </summary>
+            <remarks>
+            They send the same MediatR requests as the REST API. The files are read, never run; credentials in them become
+            secret references and are never returned.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionImportTools.#ctor(MediatR.IMediator,Milvaion.Api.Mcp.McpPermissionGuard)">
+            <summary>
+            MCP tools that import jobs and workflows from other schedulers and workflow tools.
+            </summary>
+            <remarks>
+            They send the same MediatR requests as the REST API. The files are read, never run; credentials in them become
+            secret references and are never returned.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionImportTools.PlanImportAsync(System.String,System.Collections.Generic.List{Milvaion.Application.Importing.ImportFile},System.String,System.String,System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Plans an import.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionImportTools.ApplyImportAsync(System.String,System.Collections.Generic.List{Milvaion.Application.Importing.ImportFile},System.Collections.Generic.List{System.String},System.String,System.String,System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Applies an import.
+            </summary>
         </member>
         <member name="T:Milvaion.Api.Mcp.MilvaionInsightTools">
             <summary>
@@ -3954,6 +4019,18 @@
             <inheritdoc />
         </member>
         <member name="M:Milvaion.Api.Migrations._20261203134913_AddUserPreferredLanguage.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261203161721_AddImportedItems">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203161721_AddImportedItems.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203161721_AddImportedItems.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203161721_AddImportedItems.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

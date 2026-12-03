@@ -110,6 +110,16 @@ export const SETTINGS_GROUPS = [
     ],
   }),
   group({
+    id: 'tools',
+    sections: [
+      {
+        id: 'import',
+        icon: 'upload_file',
+        permission: ['ImportManagement.Plan', 'ImportManagement.List'],
+      },
+    ],
+  }),
+  group({
     id: 'access',
     sections: [
       {

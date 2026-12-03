@@ -19,6 +19,7 @@ export const PROJECT_PERMISSION_GROUPS = new Set([
   'WorkerGateway',
   'AiEvalManagement',
   'ProjectMemberManagement',
+  'ImportManagement',
 ])
 
 export const ROLE_SCOPES = { instance: 0, project: 1 }

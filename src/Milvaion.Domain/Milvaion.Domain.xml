@@ -1281,6 +1281,63 @@
             Local roles granted to the holders of a provider role or group.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.ImportedItem">
+            <summary>
+            A job or workflow created by an import, with where it came from. Importing the same source again finds the item here
+            and updates or skips it instead of creating a second one.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ImportedItem.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ImportedItem.Source">
+            <summary>
+            The tool the item came from: n8n, kestra, crontab, kubernetes, hangfire, quartz or temporal.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ImportedItem.Kind">
+            <summary>
+            Job or Workflow.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ImportedItem.OriginalId">
+            <summary>
+            Id of the item in the source tool, for example the n8n workflow id and node id, or the Hangfire recurring job id.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ImportedItem.EntityId">
+            <summary>
+            Id of the created job or workflow.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ImportedItem.Name">
+            <summary>
+            Name of the item when it was imported.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ImportedItem.ContentHash">
+            <summary>
+            SHA-256 of what the import created. An import of the same content again changes nothing.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ImportedItem.Status">
+            <summary>
+            Plan status of the item when it was last imported: Converted or NeedsAttention.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ImportedItem.EntityVersion">
+            <summary>
+            Version of the job or workflow the import left. When it is no longer the same, someone changed the item in
+            Milvaion, and a later import leaves it alone.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.ImportedItem.ImportedAt">
+            <summary>
+            When it was last created or updated by an import.
+            </summary>
+        </member>
         <member name="T:Milvaion.Domain.InternalNotification">
             <summary>
             Internal generic notification entity. Unseen notifications are deleted in 60 days, seen notifications in 30 days.

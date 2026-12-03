@@ -1334,4 +1334,91 @@
   <data name="SetupTokenInvalid" xml:space="preserve">
     <value>セットアップトークンが正しくないか、既に使用されています。</value>
   </data>
+  <data name="Import.NoFiles" xml:space="preserve">
+    <value>ファイルを少なくとも 1 つアップロードするか貼り付けてください。</value>
+  </data>
+  <data name="Import.TooManyFiles" xml:space="preserve">
+    <value>1 回のインポートで扱えるファイルは最大 {0} 個です。</value>
+  </data>
+  <data name="Import.TooLarge" xml:space="preserve">
+    <value>ファイルの合計が {0} MB を超えています。</value>
+  </data>
+  <data name="Import.TooManyItems" xml:space="preserve">
+    <value>1 回のインポートで計画できる項目は最大 {0} 件です。ソースを小さなファイルに分けてください。</value>
+  </data>
+  <data name="Import.InvalidJson" xml:space="preserve">
+    <value>'{0}' は有効な JSON ではありません（{1} 行目）。</value>
+  </data>
+  <data name="Import.InvalidYaml" xml:space="preserve">
+    <value>'{0}' は有効な YAML ではありません（{1} 行目）。</value>
+  </data>
+  <data name="Import.InvalidXml" xml:space="preserve">
+    <value>'{0}' は有効な XML ではないか、DTD を含んでいます（{1} 行目）。</value>
+  </data>
+  <data name="Import.TooDeep" xml:space="preserve">
+    <value>'{0}' の入れ子が {1} 階層を超えています。</value>
+  </data>
+  <data name="Import.YamlAliases" xml:space="preserve">
+    <value>'{0}' は YAML のアンカー、エイリアス、またはマージキーを使っています。これらを使わずに記述してください。</value>
+  </data>
+  <data name="Import.YamlTags" xml:space="preserve">
+    <value>'{0}' は YAML タグを使っています。タグは受け付けません。</value>
+  </data>
+  <data name="Import.YamlKey" xml:space="preserve">
+    <value>'{0}' にプレーンテキストではないキーがあります。</value>
+  </data>
+  <data name="Import.YamlUnreadable" xml:space="preserve">
+    <value>'{0}' に読み取れない YAML の部分があります。</value>
+  </data>
+  <data name="Import.UnknownSource" xml:space="preserve">
+    <value>'{0}' は Milvaion がインポートできるソースではありません。</value>
+  </data>
+  <data name="Import.NothingFound" xml:space="preserve">
+    <value>ファイルにインポートするものが見つかりませんでした。</value>
+  </data>
+  <data name="Import.NotN8n" xml:space="preserve">
+    <value>'{0}' は n8n のワークフローのエクスポートではありません（'nodes' がありません）。</value>
+  </data>
+  <data name="Import.NoN8nWorkflow" xml:space="preserve">
+    <value>ファイルに n8n のワークフローが見つかりませんでした。</value>
+  </data>
+  <data name="Import.TooManyNodes" xml:space="preserve">
+    <value>ワークフロー '{0}' のノードまたはタスクが {1} 個を超えています。</value>
+  </data>
+  <data name="Import.NotKestra" xml:space="preserve">
+    <value>'{0}' は Kestra のフローではありません（フローには id と tasks があります）。</value>
+  </data>
+  <data name="Import.NoKestraFlow" xml:space="preserve">
+    <value>ファイルに Kestra のフローが見つかりませんでした。</value>
+  </data>
+  <data name="Import.NoHangfireJob" xml:space="preserve">
+    <value>Hangfire の定期ジョブが見つかりませんでした。Hash テーブルのうちキーが 'recurring-job:' で始まる行、または定期ジョブの JSON リストをエクスポートしてください。</value>
+  </data>
+  <data name="Import.NotQuartzTable" xml:space="preserve">
+    <value>'{0}' は QRTZ テーブルのエクスポートではありません。ファイル名をテーブル名にしてください（例: QRTZ_TRIGGERS.csv）。</value>
+  </data>
+  <data name="Import.NoQuartzJob" xml:space="preserve">
+    <value>Quartz のジョブが見つかりませんでした。quartz_jobs.xml、または QRTZ_JOB_DETAILS と QRTZ_TRIGGERS のテーブルを QRTZ_CRON_TRIGGERS、QRTZ_SIMPLE_TRIGGERS と一緒にアップロードしてください。</value>
+  </data>
+  <data name="Import.NoTemporalSchedule" xml:space="preserve">
+    <value>Temporal のスケジュールが見つかりませんでした。'temporal schedule list --output json' または 'temporal schedule describe --output json' の出力を使ってください。</value>
+  </data>
+  <data name="Import.MissingDependency" xml:space="preserve">
+    <value>'{0}' は、選択されておらず以前にインポートもされていないワークフロー '{1}' を実行します。それも選択してください。</value>
+  </data>
+  <data name="Import.UnknownItems" xml:space="preserve">
+    <value>計画に項目 {0} がありません。インポートを計画し直してください。</value>
+  </data>
+  <data name="Import.MissingPermissions" xml:space="preserve">
+    <value>このインポートを適用するには、次の権限も必要です: {0}。</value>
+  </data>
+  <data name="Import.NoGeneratedFiles" xml:space="preserve">
+    <value>このインポートで生成されるファイルはありません。</value>
+  </data>
+  <data name="PG.ImportManagement" xml:space="preserve">
+    <value>インポートの権限</value>
+  </data>
+  <data name="Global.ImportedItem" xml:space="preserve">
+    <value>インポートされた項目</value>
+  </data>
 </root>

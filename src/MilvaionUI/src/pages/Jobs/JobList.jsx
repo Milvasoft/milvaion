@@ -18,6 +18,7 @@ import { useTriggerJob } from '../../hooks/useTriggerJob'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import './JobList.css'
 import Select from '../../components/Select'
+import ImportButton from '../../components/ImportButton'
 import { useTranslation, Trans } from 'react-i18next'
 import { t as translate } from '../../i18n'
 import { useWorkerCoverage } from '../../hooks/useWorkerCoverage'
@@ -622,6 +623,7 @@ function JobList() {
               </button>
             )}
           </div>
+          <ImportButton />
           <Link to="/jobs/new" className="create-job-btn">
             <Icon name="add" size={20} />
             <span>{t('list.create')}</span>

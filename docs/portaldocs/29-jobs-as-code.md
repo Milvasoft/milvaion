@@ -416,6 +416,34 @@ What has to exist in prod before the first apply:
 
 A workflow that somebody changed in prod by hand stops the promotion with a conflict instead of being overwritten, and the next apply after `--force` (or after the change is in the files) goes through.
 
+## Importing from Other Schedulers
+
+`milvaion import` moves jobs and workflows from other tools into the key's project (see [Importing](44-importing.md) for what each source maps to):
+
+```bash
+milvaion import n8n ./n8n-exports --dry-run          # the plan; nothing changes
+milvaion import n8n ./n8n-exports                    # create everything that can be imported
+milvaion import crontab crontab.txt --time-zone Europe/Istanbul
+milvaion import kubernetes ./manifests --key job:billing/invoice-export
+milvaion import hangfire hash.csv --target-worker billing-port --files-out stubs.zip
+kubectl get cronjobs -A -o json | milvaion import k8s -
+```
+
+| Flag | Meaning |
+|------|---------|
+| `--dry-run` | Print the plan: every item as converted, needs attention or unsupported, what to finish, the secrets to create and the generated files. |
+| `--key KEY` | Import only these items (repeatable). The workflows they run come along. |
+| `--http-worker`, `--command-worker`, `--sql-worker` | Workers for HTTP, command and SQL jobs. Default: the registered ones. |
+| `--target-worker` | Worker for ported Hangfire, Quartz.NET and Temporal jobs. |
+| `--time-zone` | Time zone of schedules that name none. |
+| `--crontab-format` | `user` or `system`; detected by default. |
+| `--files-out FILE.zip` | Save the generated files: C# job stubs, `commands.json`, `sql-connections.json`. |
+| `-o json\|yaml` | Print the plan or report as JSON or YAML. |
+
+`<file|dir>` may be repeated; directories are read recursively, hidden files are skipped, `-` reads standard input. The key needs `ImportManagement.Plan` for `--dry-run` and `--files-out`, and `ImportManagement.Apply` plus `ScheduledJobManagement.Create` and `WorkflowManagement.Create` (and `.Update`, and `WorkflowManagement.Trigger` for webhook triggers) to import.
+
+Importing the same files again does not duplicate anything: unchanged items are skipped, changed ones updated in place, and items changed in the dashboard since are left alone. Imported items are not managed by `apply`; export them (`milvaion export`) to bring them under version control.
+
 ## The Terraform Provider
 
 ### Configure the Provider

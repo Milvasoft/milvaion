@@ -1,0 +1,85 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: invoice-export
+  namespace: billing
+spec:
+  schedule: "0 3 * * *"
+  timeZone: "Europe/Berlin"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: export
+              image: registry.example.com/billing/exporter:1.4.2
+              command: ["/bin/sh", "-c"]
+              args:
+                - /app/export --since yesterday --bucket invoices
+              env:
+                - name: EXPORT_FORMAT
+                  value: csv
+                - name: DATABASE_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: billing-db
+                      key: password
+                - name: API_TOKEN
+                  value: example-inline-token
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cache-warmer
+  namespace: web
+spec:
+  schedule: "*/15 * * * *"
+  suspend: true
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: curl
+              image: curlimages/curl:8.10.1
+              command: ["curl"]
+              args: ["-fsS", "-X", "POST", "https://www.example.com/internal/cache/warm"]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: report-builder
+  namespace: analytics
+spec:
+  schedule: "CRON_TZ=America/New_York 30 6 * * 1-5"
+  concurrencyPolicy: Replace
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: builder
+              image: registry.example.com/analytics/reports:2.0.0
+              command: ["python", "-m", "reports.build"]
+              args: ["--all"]
+              workingDir: /srv/reports
+              envFrom:
+                - configMapRef:
+                    name: report-settings
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: report-settings
+  namespace: analytics
+data:
+  LEVEL: info

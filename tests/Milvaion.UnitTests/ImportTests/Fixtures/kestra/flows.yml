@@ -1,0 +1,148 @@
+id: nightly-sync
+namespace: company.sales
+description: Pulls yesterday's orders, stores them and tells the team.
+
+labels:
+  team: sales
+  env: prod
+
+variables:
+  apiBase: https://api.example.com/v2
+
+inputs:
+  - id: day
+    type: STRING
+    defaults: yesterday
+    description: Which day to sync
+  - id: dryRun
+    type: BOOLEAN
+    defaults: false
+  - id: region
+    type: SELECT
+    values: [eu, us]
+    required: true
+
+tasks:
+  - id: fetch_orders
+    type: io.kestra.plugin.core.http.Request
+    uri: "{{ vars.apiBase }}/orders?day={{ inputs.day }}"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ secret('ORDERS_API_TOKEN') }}"
+      Accept: application/json
+    retry:
+      type: constant
+      interval: PT30S
+      maxAttempts: 3
+    timeout: PT2M
+
+  - id: store
+    type: io.kestra.plugin.jdbc.postgresql.Query
+    url: jdbc:postgresql://db.internal:5432/sales
+    username: sync
+    password: example-db-password
+    sql: INSERT INTO import_runs (day) VALUES ('yesterday')
+    fetchType: NONE
+
+  - id: has_orders
+    type: io.kestra.plugin.core.flow.If
+    condition: "{{ outputs.fetch_orders.body.count > 0 }}"
+    then:
+      - id: parallel_work
+        type: io.kestra.plugin.core.flow.Parallel
+        tasks:
+          - id: rebuild_report
+            type: io.kestra.plugin.scripts.shell.Commands
+            containerImage: ubuntu:24.04
+            commands:
+              - ./bin/report --day yesterday
+              - echo done
+          - id: warm_cache
+            type: io.kestra.plugin.core.http.Request
+            uri: https://cache.example.com/warm
+            method: POST
+            contentType: application/json
+            body: '{"scope": "orders"}'
+      - id: each_region
+        type: io.kestra.plugin.core.flow.ForEach
+        values: ["eu", "us", "apac"]
+        concurrencyLimit: 2
+        tasks:
+          - id: region_report
+            type: io.kestra.plugin.core.http.Request
+            uri: "https://reports.example.com/build/{{ taskrun.value }}"
+            method: POST
+    else:
+      - id: nothing
+        type: io.kestra.plugin.core.log.Log
+        message: No orders for {{ inputs.day }}
+
+  - id: by_region
+    type: io.kestra.plugin.core.flow.Switch
+    value: "{{ inputs.region }}"
+    cases:
+      eu:
+        - id: notify_eu
+          type: io.kestra.plugin.notifications.slack.SlackIncomingWebhook
+          url: https://hooks.slack.com/services/T000/B000/XXXXXXXXXXXXXXXX
+          payload: '{"text": "EU orders synced"}'
+      us:
+        - id: run_us_flow
+          type: io.kestra.plugin.core.flow.Subflow
+          namespace: company.sales
+          flowId: us-followup
+          inputs:
+            day: "{{ inputs.day }}"
+    defaults:
+      - id: odd_region
+        type: io.kestra.plugin.core.log.Log
+        message: Unknown region
+
+  - id: transform
+    type: io.kestra.plugin.scripts.python.Script
+    script: |
+      print("transforming")
+
+  - id: upload
+    type: io.kestra.plugin.gcp.gcs.Upload
+    from: "{{ outputs.store.uri }}"
+    to: gs://bucket/orders.ion
+
+triggers:
+  - id: every_night
+    type: io.kestra.plugin.core.trigger.Schedule
+    cron: "15 2 * * *"
+    timezone: Europe/Istanbul
+    inputs:
+      day: yesterday
+      region: eu
+  - id: from_shop
+    type: io.kestra.plugin.core.trigger.Webhook
+    key: example-webhook-key-not-real
+  - id: after_upstream
+    type: io.kestra.plugin.core.trigger.Flow
+    conditions:
+      - type: io.kestra.plugin.core.condition.ExecutionFlow
+        namespace: company.shop
+        flowId: close-day
+
+errors:
+  - id: alert
+    type: io.kestra.plugin.core.log.Log
+    message: failed
+---
+id: us-followup
+namespace: company.sales
+inputs:
+  - id: day
+    type: STRING
+tasks:
+  - id: follow_up
+    type: io.kestra.plugin.core.http.Request
+    uri: "https://us.example.com/follow-up?day={{ inputs.day }}"
+    method: POST
+  - id: wait_a_bit
+    type: io.kestra.plugin.core.flow.Sleep
+    duration: PT10M
+  - id: approve
+    type: io.kestra.plugin.core.flow.Pause

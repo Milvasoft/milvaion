@@ -3154,6 +3154,38 @@
             is not JSON.
             </summary>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.Importing.ImportStore">
+            <summary>
+            Default <see cref="T:Milvaion.Application.Interfaces.IImportStore"/>: reads the current project through the project filter of the context, and writes
+            every selected item in one transaction.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Importing.ImportStore.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.Coordination.IWorkerStore,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Microsoft.AspNetCore.Http.IHttpContextAccessor,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Importing.ImportStore})">
+            <summary>
+            Default <see cref="T:Milvaion.Application.Interfaces.IImportStore"/>: reads the current project through the project filter of the context, and writes
+            every selected item in one transaction.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Importing.ImportStore.LoadEnvironmentAsync(Milvaion.Application.Importing.ImportSource,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Importing.ImportStore.ListAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Importing.ImportStore.ApplyAsync(Milvaion.Application.Importing.ImportPlan,System.Collections.Generic.IReadOnlyCollection{System.String},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Importing.ImportStore.Order(Milvaion.Application.Importing.ImportPlan,System.Collections.Generic.IReadOnlyCollection{System.String})">
+            <summary>
+            The selected items and the items they depend on: jobs first, then workflows after the workflows they run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Importing.ImportStore.ScheduleAsync(Milvaion.Infrastructure.Services.Importing.ImportStore.ApplyRun,System.Threading.CancellationToken)">
+            <summary>
+            Puts the applied jobs on the schedule, or takes them off it. The database is already committed: a failure here is
+            logged, and startup recovery schedules the jobs later.
+            </summary>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.InvalidatedCache`1">
             <summary>
             Keeps a value that is read from the database in memory. A change is announced to the other instances over

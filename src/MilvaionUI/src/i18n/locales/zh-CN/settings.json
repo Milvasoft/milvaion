@@ -9,6 +9,7 @@
     "notifications": "通知",
     "ai": "AI",
     "integrations": "集成",
+    "tools": "工具",
     "access": "访问"
   },
   "sections": {
@@ -67,6 +68,10 @@
     "activityLogs": {
       "label": "活动日志",
       "description": "谁在何时更改了什么。"
+    },
+    "import": {
+      "label": "导入",
+      "description": "从 n8n、Kestra、crontab、Kubernetes CronJob、Hangfire、Quartz.NET 和 Temporal 计划迁移作业和工作流。"
     }
   },
   "alertRules": {

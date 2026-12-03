@@ -294,6 +294,10 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `update_workflow` | Changes a workflow; steps and edges replace the graph as a unit | `WorkflowManagement.Update` |
 | `update_branding` | Application title and subtitle | `SystemAdministration.Update` |
 | `configure_notification` | Turns an alert type on or off and sets its channels | `SystemAdministration.Update` |
+| `plan_import` | Reads exports of n8n, Kestra, crontab, Kubernetes CronJobs, Hangfire, Quartz.NET or Temporal (`source`, `files: [{ name, content }]`, optional workers and time zone) and returns the plan: every item as converted, needs attention or unsupported, and the secrets to create. Changes nothing; marked read-only | `ImportManagement.Plan` |
+| `apply_import` | Plans again and creates the chosen items (`keys`, all when empty) in the key's project, in one transaction; re-importing updates or skips instead of duplicating. Answers with what was created and the new webhook addresses (shown once) | `ImportManagement.Apply`, plus job and workflow create (and update) |
+
+Credentials in imported files become `{{secret:…}}` references; the tools never return their values. See [Importing](44-importing.md).
 
 ### Deleting
 

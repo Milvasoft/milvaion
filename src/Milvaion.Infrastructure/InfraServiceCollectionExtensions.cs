@@ -429,6 +429,7 @@ public static class InfraServiceCollectionExtensions
         services.AddScoped<Application.Features.NotificationChannels.NotificationChannelAccess>();
         services.AddScoped<Application.Features.Projects.ProjectCaller>();
         services.AddScoped<IProjectAdministration, ProjectAdministration>();
+        services.AddScoped<IImportStore, Services.Importing.ImportStore>();
         services.AddSingleton<NotificationChannelFactory>();
         services.AddSingleton<NotificationChannelRegistry>();
         services.AddSingleton<INotificationChannelRegistry>(sp => sp.GetRequiredService<NotificationChannelRegistry>());

@@ -324,9 +324,9 @@ Use one API key per project and per environment, and one `--managed-tag` per rep
 
 ### Importers
 
-There is no importer in the released versions yet: Hangfire recurring jobs, Quartz.NET triggers and crontab entries are rewritten as Milvaion YAML by hand, with the job code moved into a worker. Importers that read Hangfire, Quartz.NET, crontab, Kubernetes CronJob, n8n, Kestra and Temporal exports and propose a plan are being built and are not part of 2.1.
+From 2.2, Milvaion imports Hangfire recurring jobs, Quartz.NET triggers, crontab entries, Kubernetes CronJobs, n8n and Kestra workflows and Temporal schedules: it reads their exports, shows a plan of what converts, what needs attention and what cannot be imported, and creates the jobs and workflows in a project, with credentials turned into secret references. Hangfire, Quartz.NET and Temporal jobs come with C# stubs; their code still moves into a worker by hand. See [Importing from Other Schedulers](44-importing.md). On 2.1 and earlier, write the Milvaion YAML by hand.
 
-Two things help today:
+Two more things help:
 
 - Jobs that already report through the external scheduler integration are in Milvaion with their names and cron expressions. `milvaion export --include-external` writes them as YAML, a starting point for the new definitions (remove `external` and `externalJobId`, set `worker` and `jobName`).
 - The shadow phase's history gives you the real durations to set `executionTimeoutSeconds` and `zombieTimeoutMinutes`.

@@ -1,0 +1,251 @@
+{
+  "source": "Temporal",
+  "items": [
+    {
+      "key": "job:billing-sync",
+      "kind": "Job",
+      "originalId": "billing-sync",
+      "name": "billing-sync",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "BillingSyncWorkflow @ billing · every 30 minutes",
+      "notes": [
+        {
+          "level": "Info",
+          "message": "The schedule was paused, so the job is created disabled."
+        },
+        {
+          "level": "Info",
+          "message": "SCHEDULE_OVERLAP_POLICY_BUFFER_ONE buffered runs while one was active; Milvaion queues them."
+        },
+        {
+          "level": "Info",
+          "message": "The schedule paused after a failure. Turn on auto-disable on the job for the same."
+        },
+        {
+          "level": "Info",
+          "message": "The schedule had a jitter of 30s; Milvaion runs on time."
+        },
+        {
+          "level": "Attention",
+          "message": "Needs a worker: the workflow BillingSyncWorkflow cannot be imported. Implement BillingSyncWorkflowJob (stubs/BillingSyncWorkflowJob.cs) on the worker 'billing', or call Temporal from it, then enable the job."
+        },
+        {
+          "level": "Attention",
+          "message": "Create the secret 'temporal-billing-sync-input-apikey' (the input of the schedule 'billing-sync'.input.apiKey) in the project, then enable it."
+        }
+      ],
+      "job": {
+        "ref": "billing-sync",
+        "originalId": "billing-sync",
+        "displayName": "billing-sync",
+        "description": "Imported from the Temporal schedule 'billing-sync' (every 30 minutes): starts BillingSyncWorkflow on the task queue 'billing'. Paused for the migration",
+        "tags": [
+          "imported:temporal",
+          "task-queue:billing"
+        ],
+        "workerId": "billing",
+        "jobName": "BillingSyncWorkflowJob",
+        "jobData": {
+          "workflowType": "BillingSyncWorkflow",
+          "taskQueue": "billing",
+          "workflowId": "billing-sync",
+          "input": {
+            "account": "acme",
+            "apiKey": "{{secret:temporal-billing-sync-input-apikey}}",
+            "full": false
+          }
+        },
+        "cron": "0 5/30 * * * *",
+        "timeZoneId": "UTC",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Queue",
+        "executionTimeoutSeconds": 900,
+        "missedRunPolicy": "Skip"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:daily-report",
+      "kind": "Job",
+      "originalId": "daily-report",
+      "name": "daily-report",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "DailyReportWorkflow · calendar",
+      "notes": [
+        {
+          "level": "Attention",
+          "message": "The list output has no task queue or input. Export the schedule with 'temporal schedule describe' for them."
+        },
+        {
+          "level": "Attention",
+          "message": "Needs a worker: the workflow DailyReportWorkflow cannot be imported. Implement DailyReportWorkflowJob (stubs/DailyReportWorkflowJob.cs) on the worker 'temporal-worker', or call Temporal from it, then enable the job."
+        }
+      ],
+      "job": {
+        "ref": "daily-report",
+        "originalId": "daily-report",
+        "displayName": "daily-report",
+        "description": "Imported from the Temporal schedule 'daily-report' (calendar): starts DailyReportWorkflow.",
+        "tags": [
+          "imported:temporal"
+        ],
+        "workerId": "temporal-worker",
+        "jobName": "DailyReportWorkflowJob",
+        "jobData": {
+          "workflowType": "DailyReportWorkflow",
+          "taskQueue": null,
+          "workflowId": null
+        },
+        "cron": "0 30 9 * * 1-5",
+        "timeZoneId": "Europe/London",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Skip",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:month-close/1",
+      "kind": "Job",
+      "originalId": "month-close/1",
+      "name": "month-close (1)",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "MonthCloseWorkflow · CRON_TZ=Asia/Tokyo 0 22 1 * *",
+      "notes": [
+        {
+          "level": "Attention",
+          "message": "The list output has no task queue or input. Export the schedule with 'temporal schedule describe' for them."
+        },
+        {
+          "level": "Attention",
+          "message": "Needs a worker: the workflow MonthCloseWorkflow cannot be imported. Implement MonthCloseWorkflowJob (stubs/MonthCloseWorkflowJob.cs) on the worker 'temporal-worker', or call Temporal from it, then enable the job."
+        }
+      ],
+      "job": {
+        "ref": "month-close/1",
+        "originalId": "month-close/1",
+        "displayName": "month-close (1)",
+        "description": "Imported from the Temporal schedule 'month-close' (CRON_TZ=Asia/Tokyo 0 22 1 * *): starts MonthCloseWorkflow. two specs",
+        "tags": [
+          "imported:temporal"
+        ],
+        "workerId": "temporal-worker",
+        "jobName": "MonthCloseWorkflowJob",
+        "jobData": {
+          "workflowType": "MonthCloseWorkflow",
+          "taskQueue": null,
+          "workflowId": null
+        },
+        "cron": "0 0 22 1 * *",
+        "timeZoneId": "Asia/Tokyo",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Skip",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "job:month-close/2",
+      "kind": "Job",
+      "originalId": "month-close/2",
+      "name": "month-close (2)",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "MonthCloseWorkflow · 0 22 15 * MON",
+      "notes": [
+        {
+          "level": "Attention",
+          "message": "'0 22 15 * MON' gives a day of the month and a day of the week. Cron runs on days that match either; Milvaion runs only on days that match both. Split it into two jobs, one per field, if both are meant."
+        },
+        {
+          "level": "Attention",
+          "message": "The list output has no task queue or input. Export the schedule with 'temporal schedule describe' for them."
+        },
+        {
+          "level": "Attention",
+          "message": "Needs a worker: the workflow MonthCloseWorkflow cannot be imported. Implement MonthCloseWorkflowJob (stubs/MonthCloseWorkflowJob.cs) on the worker 'temporal-worker', or call Temporal from it, then enable the job."
+        }
+      ],
+      "job": {
+        "ref": "month-close/2",
+        "originalId": "month-close/2",
+        "displayName": "month-close (2)",
+        "description": "Imported from the Temporal schedule 'month-close' (0 22 15 * MON): starts MonthCloseWorkflow. two specs",
+        "tags": [
+          "imported:temporal"
+        ],
+        "workerId": "temporal-worker",
+        "jobName": "MonthCloseWorkflowJob",
+        "jobData": {
+          "workflowType": "MonthCloseWorkflow",
+          "taskQueue": null,
+          "workflowId": null
+        },
+        "cron": "0 0 22 15 * MON",
+        "timeZoneId": "UTC",
+        "stepOnly": false,
+        "isActive": false,
+        "concurrencyPolicy": "Skip",
+        "missedRunPolicy": "RunOnce"
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    }
+  ],
+  "secrets": [
+    {
+      "name": "temporal-billing-sync-input-apikey",
+      "foundIn": "the input of the schedule 'billing-sync'.input.apiKey",
+      "items": [
+        "job:billing-sync"
+      ],
+      "exists": false
+    }
+  ],
+  "notes": [
+    {
+      "level": "Unsupported",
+      "message": "Only Temporal schedules are imported. The workflows they start are code that runs on Temporal workers; it cannot be imported. Each job is created disabled with the workflow type and task queue, and needs a Milvaion worker that does that work."
+    }
+  ],
+  "files": [
+    {
+      "path": "stubs/BillingSyncWorkflowJob.cs",
+      "description": "Job class for BillingSyncWorkflow"
+    },
+    {
+      "path": "stubs/DailyReportWorkflowJob.cs",
+      "description": "Job class for DailyReportWorkflow"
+    },
+    {
+      "path": "stubs/MonthCloseWorkflowJob.cs",
+      "description": "Job class for MonthCloseWorkflow"
+    },
+    {
+      "path": "stubs/README.md",
+      "description": "How to run the stubs"
+    }
+  ],
+  "workers": {
+    "http": "http-worker-01",
+    "command": "command-worker-01",
+    "sql": "sql-worker-01",
+    "target": "temporal-worker"
+  },
+  "summary": {
+    "converted": 0,
+    "needsAttention": 4,
+    "unsupported": 0,
+    "updates": 0,
+    "unchanged": 0
+  }
+}

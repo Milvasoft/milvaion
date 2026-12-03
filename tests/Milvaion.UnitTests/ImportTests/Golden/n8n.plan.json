@@ -1,0 +1,631 @@
+{
+  "source": "N8n",
+  "items": [
+    {
+      "key": "workflow:Wk2nNotify01",
+      "kind": "Workflow",
+      "originalId": "Wk2nNotify01",
+      "name": "Notify small order",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "4 steps",
+      "notes": [
+        {
+          "level": "Info",
+          "message": "The workflow was not active in n8n, so it is created disabled."
+        }
+      ],
+      "workflow": {
+        "originalId": "Wk2nNotify01",
+        "name": "Notify small order",
+        "description": "Imported from n8n workflow Wk2nNotify01.",
+        "tags": [
+          "imported:n8n"
+        ],
+        "timeZoneId": "UTC",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "orderId": {
+              "type": "string"
+            },
+            "total": {
+              "type": "number"
+            }
+          }
+        },
+        "isActive": false,
+        "overlapPolicy": "Allow",
+        "steps": [
+          {
+            "key": "size",
+            "name": "Size",
+            "nodeType": "Switch",
+            "config": {
+              "cases": [
+                {
+                  "port": "tiny",
+                  "expression": "{{ input.total < 10 }}"
+                },
+                {
+                  "port": "case_2",
+                  "expression": "{{ input.total < 50 }}"
+                }
+              ]
+            },
+            "x": 220,
+            "y": 0,
+            "sourceType": "n8n-nodes-base.switch",
+            "status": "Converted",
+            "notes": []
+          },
+          {
+            "key": "post_tiny",
+            "name": "Post tiny",
+            "nodeType": "Task",
+            "jobRef": "Wk2nNotify01/post_tiny",
+            "input": {
+              "body": {
+                "content": {
+                  "order": "{{ input.orderId }}"
+                }
+              }
+            },
+            "x": 440,
+            "y": -120,
+            "sourceType": "n8n-nodes-base.httpRequest",
+            "status": "Converted",
+            "notes": []
+          },
+          {
+            "key": "nothing_to_do",
+            "name": "Nothing to do",
+            "nodeType": "Delay",
+            "config": {
+              "seconds": 0
+            },
+            "x": 440,
+            "y": 0,
+            "sourceType": "n8n-nodes-base.noOp",
+            "status": "Converted",
+            "notes": []
+          },
+          {
+            "key": "ask_review",
+            "name": "Ask review",
+            "nodeType": "Task",
+            "jobRef": "Wk2nNotify01/ask_review",
+            "x": 440,
+            "y": 120,
+            "sourceType": "n8n-nodes-base.httpRequest",
+            "status": "NeedsAttention",
+            "notes": [
+              {
+                "level": "Attention",
+                "message": "'$json.label.toUpperCase()' calls JavaScript methods. Rewrite it with Milvaion's functions (length, lower, upper, trim, replace, split, join, contains, …)."
+              },
+              {
+                "level": "Attention",
+                "message": "The JSON body has expressions outside of quoted strings; it is sent as text. Rewrite it as JSON with expressions in string values."
+              }
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "from": "size",
+            "to": "post_tiny",
+            "port": "tiny"
+          },
+          {
+            "from": "size",
+            "to": "nothing_to_do",
+            "port": "case_2"
+          },
+          {
+            "from": "size",
+            "to": "ask_review",
+            "port": "default"
+          }
+        ],
+        "triggers": [],
+        "jobs": [
+          {
+            "ref": "Wk2nNotify01/post_tiny",
+            "originalId": "Wk2nNotify01/a1b2c3d4-0000-4000-8000-000000000003",
+            "displayName": "Notify small order / Post tiny",
+            "description": "HTTP step of the imported n8n workflow 'Notify small order'.",
+            "tags": [
+              "imported:n8n"
+            ],
+            "workerId": "http-worker-01",
+            "jobName": "HttpRequestSenderJob",
+            "jobData": {
+              "url": "https://hooks.example.com/small-orders",
+              "method": "POST",
+              "resultFormat": "Body",
+              "body": {
+                "type": "Json",
+                "content": {
+                  "note": "tiny order"
+                }
+              }
+            },
+            "timeZoneId": "UTC",
+            "stepOnly": true,
+            "isActive": true,
+            "concurrencyPolicy": "Skip",
+            "missedRunPolicy": "RunOnce"
+          },
+          {
+            "ref": "Wk2nNotify01/ask_review",
+            "originalId": "Wk2nNotify01/a1b2c3d4-0000-4000-8000-000000000005",
+            "displayName": "Notify small order / Ask review",
+            "description": "HTTP step of the imported n8n workflow 'Notify small order'.",
+            "tags": [
+              "imported:n8n"
+            ],
+            "workerId": "http-worker-01",
+            "jobName": "HttpRequestSenderJob",
+            "jobData": {
+              "url": "https://hooks.example.com/review",
+              "method": "POST",
+              "resultFormat": "Body",
+              "body": {
+                "type": "Text",
+                "content": "TODO n8n expression: { \"order\": ( $json.orderId ), \"label\": ( $json.label.toUpperCase() ) }",
+                "contentTypeOverride": "application/json"
+              }
+            },
+            "timeZoneId": "UTC",
+            "stepOnly": true,
+            "isActive": true,
+            "concurrencyPolicy": "Skip",
+            "missedRunPolicy": "RunOnce"
+          }
+        ],
+        "children": []
+      },
+      "contentHash": "<hash>",
+      "dependsOn": []
+    },
+    {
+      "key": "workflow:Wk1nOrderSync",
+      "kind": "Workflow",
+      "originalId": "Wk1nOrderSync",
+      "name": "Order sync",
+      "status": "NeedsAttention",
+      "action": "Create",
+      "summary": "9 steps, cron 0 30 6 * * *, 1 webhook trigger(s)",
+      "notes": [
+        {
+          "level": "Attention",
+          "message": "The webhook 'Order webhook' becomes the webhook trigger 'orders-hook' with a new address, shown once after the import. Point the callers at it; they send POST with a JSON body."
+        },
+        {
+          "level": "Info",
+          "message": "The n8n webhook checked headerAuth. A Milvaion trigger is called with its secret token and can also check an HMAC signature."
+        },
+        {
+          "level": "Attention",
+          "message": "Create the secret 'n8n-order-sync-fetch-orders-api_key' (the URL of 'Fetch orders' (query parameter api_key)) in the project, then enable it."
+        },
+        {
+          "level": "Attention",
+          "message": "Create the secret 'n8n-order-sync-fetch-orders-x-api-key' (the X-Api-Key header of 'Fetch orders') in the project, then enable it."
+        },
+        {
+          "level": "Attention",
+          "message": "Create the secret 'n8n-shop-api' (the n8n credential 'Shop API' of 'Fetch orders') in the project, then enable it."
+        }
+      ],
+      "workflow": {
+        "originalId": "Wk1nOrderSync",
+        "name": "Order sync",
+        "description": "Imported from n8n workflow Wk1nOrderSync.",
+        "tags": [
+          "imported:n8n",
+          "sales"
+        ],
+        "cron": "0 30 6 * * *",
+        "timeZoneId": "Europe/Istanbul",
+        "isActive": false,
+        "overlapPolicy": "Allow",
+        "notes": [
+          {
+            "text": "## Order sync\nRuns every morning and on new orders.",
+            "x": -40,
+            "y": 40,
+            "width": 300,
+            "height": 180
+          }
+        ],
+        "steps": [
+          {
+            "key": "fetch_orders",
+            "name": "Fetch orders",
+            "nodeType": "Task",
+            "jobRef": "Wk1nOrderSync/fetch_orders",
+            "input": {
+              "queryParameters": {
+                "since": "{{ now() }}"
+              }
+            },
+            "policy": {
+              "maxAttempts": 3,
+              "backoff": "fixed",
+              "backoffSeconds": 2,
+              "retryOn": "any"
+            },
+            "x": 240,
+            "y": 300,
+            "sourceType": "n8n-nodes-base.httpRequest",
+            "status": "NeedsAttention",
+            "notes": [
+              {
+                "level": "Attention",
+                "message": "The n8n credential 'Shop API' sent a header whose name the export does not include. The step sends it as Authorization; rename the header if the service expects another one."
+              }
+            ]
+          },
+          {
+            "key": "big_order",
+            "name": "Big order?",
+            "nodeType": "Condition",
+            "config": {
+              "expression": "{{ (steps.fetch_orders.result.total > 100) && (steps.fetch_orders.result.status == 'open') }}"
+            },
+            "x": 480,
+            "y": 300,
+            "sourceType": "n8n-nodes-base.if",
+            "status": "Converted",
+            "notes": []
+          },
+          {
+            "key": "tell_sales",
+            "name": "Tell sales",
+            "nodeType": "Task",
+            "jobRef": "Wk1nOrderSync/tell_sales",
+            "input": {
+              "input": {
+                "text": "Big order {{ steps.fetch_orders.result.id }} for {{ steps.fetch_orders.result.customer.name }}"
+              }
+            },
+            "x": 720,
+            "y": 200,
+            "sourceType": "n8n-nodes-base.slack",
+            "status": "Converted",
+            "notes": []
+          },
+          {
+            "key": "notify_small_order",
+            "name": "Notify small order",
+            "nodeType": "SubWorkflow",
+            "config": {
+              "workflowRef": "Wk2nNotify01"
+            },
+            "input": {
+              "orderId": "{{ steps.fetch_orders.result.id }}",
+              "total": "{{ steps.fetch_orders.result.total }}"
+            },
+            "x": 720,
+            "y": 400,
+            "sourceType": "n8n-nodes-base.executeWorkflow",
+            "status": "Converted",
+            "notes": []
+          },
+          {
+            "key": "add_vat",
+            "name": "TODO: Add VAT",
+            "nodeType": "Delay",
+            "config": {
+              "seconds": 0
+            },
+            "x": 960,
+            "y": 200,
+            "sourceType": "n8n-nodes-base.code",
+            "status": "NeedsAttention",
+            "notes": [
+              {
+                "level": "Attention",
+                "message": "Code nodes run JavaScript or Python, which an import does not run or convert. Move the logic into a job of a worker, or into expressions of the next steps."
+              }
+            ]
+          },
+          {
+            "key": "each_line",
+            "name": "Each line",
+            "nodeType": "ForEach",
+            "config": {
+              "workflowRef": "Wk1nOrderSync/6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a08",
+              "items": "{{ steps.add_vat.result }}",
+              "concurrency": 1
+            },
+            "x": 1200,
+            "y": 200,
+            "sourceType": "n8n-nodes-base.splitInBatches",
+            "status": "NeedsAttention",
+            "notes": [
+              {
+                "level": "Info",
+                "message": "The loop body is the workflow 'Order sync / Each line', run once per item, one at a time."
+              },
+              {
+                "level": "Info",
+                "message": "n8n handed the body 10 items at a time; Milvaion runs it for every item."
+              },
+              {
+                "level": "Attention",
+                "message": "Check that the items expression {{ steps.add_vat.result }} gives the list to loop over: n8n looped over the items the node received, Milvaion over a list in a step result."
+              }
+            ]
+          },
+          {
+            "key": "cool_down",
+            "name": "Cool down",
+            "nodeType": "Delay",
+            "config": {
+              "seconds": 300
+            },
+            "x": 1440,
+            "y": 100,
+            "sourceType": "n8n-nodes-base.wait",
+            "status": "Converted",
+            "notes": []
+          },
+          {
+            "key": "merge",
+            "name": "Merge",
+            "nodeType": "Merge",
+            "config": {
+              "mode": "all"
+            },
+            "x": 1680,
+            "y": 300,
+            "sourceType": "n8n-nodes-base.merge",
+            "status": "Converted",
+            "notes": [
+              {
+                "level": "Info",
+                "message": "Waits for every branch. n8n's Merge also combined the items of its inputs; read each branch's result from its own step."
+              }
+            ]
+          },
+          {
+            "key": "summarise",
+            "name": "Summarise",
+            "nodeType": "Agent",
+            "config": {
+              "connection": "main-openai",
+              "model": "gpt-4o-mini",
+              "instructions": "You write short, friendly summaries of orders.",
+              "tools": [],
+              "maxTurns": 10
+            },
+            "input": {
+              "prompt": "Summarise order {{ steps.fetch_orders.result.id }} for the sales team."
+            },
+            "x": 1920,
+            "y": 300,
+            "sourceType": "@n8n/n8n-nodes-langchain.agent",
+            "status": "Converted",
+            "notes": []
+          }
+        ],
+        "edges": [
+          {
+            "from": "fetch_orders",
+            "to": "big_order"
+          },
+          {
+            "from": "big_order",
+            "to": "tell_sales",
+            "port": "true"
+          },
+          {
+            "from": "big_order",
+            "to": "notify_small_order",
+            "port": "false"
+          },
+          {
+            "from": "tell_sales",
+            "to": "add_vat"
+          },
+          {
+            "from": "add_vat",
+            "to": "each_line"
+          },
+          {
+            "from": "each_line",
+            "to": "cool_down",
+            "port": "done"
+          },
+          {
+            "from": "cool_down",
+            "to": "merge"
+          },
+          {
+            "from": "notify_small_order",
+            "to": "merge"
+          },
+          {
+            "from": "merge",
+            "to": "summarise"
+          }
+        ],
+        "triggers": [
+          {
+            "name": "orders-hook"
+          }
+        ],
+        "jobs": [
+          {
+            "ref": "Wk1nOrderSync/fetch_orders",
+            "originalId": "Wk1nOrderSync/6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a03",
+            "displayName": "Order sync / Fetch orders",
+            "description": "HTTP step of the imported n8n workflow 'Order sync'.",
+            "tags": [
+              "imported:n8n"
+            ],
+            "workerId": "http-worker-01",
+            "jobName": "HttpRequestSenderJob",
+            "jobData": {
+              "url": "https://shop.example.com/api/orders?status=open&api_key={{secret:n8n-order-sync-fetch-orders-api_key}}",
+              "method": "GET",
+              "resultFormat": "Body",
+              "headers": {
+                "Accept": "application/json",
+                "X-Api-Key": "{{secret:n8n-order-sync-fetch-orders-x-api-key}}",
+                "Authorization": "{{secret:n8n-shop-api}}"
+              },
+              "timeoutSeconds": 15
+            },
+            "timeZoneId": "UTC",
+            "stepOnly": true,
+            "isActive": true,
+            "concurrencyPolicy": "Skip",
+            "missedRunPolicy": "RunOnce"
+          },
+          {
+            "ref": "Wk1nOrderSync/tell_sales",
+            "originalId": "Wk1nOrderSync/6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a05",
+            "displayName": "Order sync / Tell sales",
+            "description": "slack connector step of the imported n8n workflow 'Order sync'.",
+            "tags": [
+              "imported:n8n"
+            ],
+            "workerId": "http-worker-01",
+            "jobName": "HttpRequestSenderJob",
+            "jobData": {
+              "connector": {
+                "connection": "team-slack",
+                "action": "sendMessage"
+              },
+              "input": {
+                "channel": "C012AB3CD"
+              }
+            },
+            "timeZoneId": "UTC",
+            "stepOnly": true,
+            "isActive": true,
+            "concurrencyPolicy": "Skip",
+            "missedRunPolicy": "RunOnce"
+          }
+        ],
+        "children": [
+          {
+            "originalId": "Wk1nOrderSync/6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a08",
+            "name": "Order sync / Each line",
+            "description": "One item of the loop 'Each line' of the imported n8n workflow 'Order sync'. Run by its ForEach step.",
+            "tags": [
+              "imported:n8n"
+            ],
+            "timeZoneId": "Europe/Istanbul",
+            "isActive": true,
+            "overlapPolicy": "Allow",
+            "steps": [
+              {
+                "key": "book_line",
+                "name": "Book line",
+                "nodeType": "Task",
+                "jobRef": "Wk1nOrderSync/book_line",
+                "input": {
+                  "url": "https://erp.example.com/api/lines/{{ input.sku }}",
+                  "body": {
+                    "content": {
+                      "sku": "{{ input.sku }}",
+                      "quantity": "{{ input.qty }}"
+                    }
+                  }
+                },
+                "x": 1440,
+                "y": 300,
+                "sourceType": "n8n-nodes-base.httpRequest",
+                "status": "Converted",
+                "notes": []
+              }
+            ],
+            "edges": [],
+            "triggers": [],
+            "jobs": [
+              {
+                "ref": "Wk1nOrderSync/book_line",
+                "originalId": "Wk1nOrderSync/6f0c7a1e-1d2b-4c3a-9a51-2b1f0f6d0a09",
+                "displayName": "Order sync / Book line",
+                "description": "HTTP step of the imported n8n workflow 'Order sync'.",
+                "tags": [
+                  "imported:n8n"
+                ],
+                "workerId": "http-worker-01",
+                "jobName": "HttpRequestSenderJob",
+                "jobData": {
+                  "method": "POST",
+                  "resultFormat": "Body",
+                  "body": {
+                    "type": "Json"
+                  }
+                },
+                "timeZoneId": "UTC",
+                "stepOnly": true,
+                "isActive": true,
+                "concurrencyPolicy": "Skip",
+                "missedRunPolicy": "RunOnce"
+              }
+            ],
+            "children": []
+          }
+        ]
+      },
+      "contentHash": "<hash>",
+      "dependsOn": [
+        "workflow:Wk2nNotify01"
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "name": "n8n-order-sync-fetch-orders-api_key",
+      "foundIn": "the URL of 'Fetch orders' (query parameter api_key)",
+      "items": [
+        "workflow:Wk1nOrderSync"
+      ],
+      "exists": false
+    },
+    {
+      "name": "n8n-order-sync-fetch-orders-x-api-key",
+      "foundIn": "the X-Api-Key header of 'Fetch orders'",
+      "items": [
+        "workflow:Wk1nOrderSync"
+      ],
+      "exists": false
+    },
+    {
+      "name": "n8n-shop-api",
+      "foundIn": "the n8n credential 'Shop API' of 'Fetch orders'",
+      "items": [
+        "workflow:Wk1nOrderSync"
+      ],
+      "exists": false
+    }
+  ],
+  "notes": [
+    {
+      "level": "Info",
+      "message": "n8n runs a node once for every item it receives; a Milvaion step runs once per run. Where a node worked on a list of items, use a ForEach step or read the list in one request."
+    }
+  ],
+  "files": [],
+  "workers": {
+    "http": "http-worker-01",
+    "command": "command-worker-01",
+    "sql": "sql-worker-01",
+    "target": "n8n-worker"
+  },
+  "summary": {
+    "converted": 0,
+    "needsAttention": 2,
+    "unsupported": 0,
+    "updates": 0,
+    "unchanged": 0
+  }
+}

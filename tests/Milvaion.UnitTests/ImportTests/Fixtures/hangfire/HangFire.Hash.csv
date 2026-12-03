@@ -1,0 +1,23 @@
+Key,Field,Value,ExpireAt
+recurring-job:daily-invoices,Queue,default,NULL
+recurring-job:daily-invoices,Cron,0 6 * * *,NULL
+recurring-job:daily-invoices,TimeZoneId,Turkey Standard Time,NULL
+recurring-job:daily-invoices,Job,"{""Type"":""Shop.Billing.InvoiceJob, Shop.Billing"",""Method"":""SendDailyInvoices"",""ParameterTypes"":""[\""System.String\"",\""System.Int32\""]"",""Arguments"":""[\""\\\""eu\\\""\"",\""7\""]""}",NULL
+recurring-job:daily-invoices,CreatedAt,2026-03-01T08:00:00.0000000Z,NULL
+recurring-job:daily-invoices,NextExecution,2026-12-04T03:00:00.0000000Z,NULL
+recurring-job:daily-invoices,LastJobId,184022,NULL
+recurring-job:daily-invoices,V,2,NULL
+recurring-job:cleanup,Queue,maintenance,NULL
+recurring-job:cleanup,Cron,*/30 * * * *,NULL
+recurring-job:cleanup,TimeZoneId,UTC,NULL
+recurring-job:cleanup,Job,"{""Type"":""Shop.Maintenance.CleanupJob, Shop.Maintenance"",""Method"":""Run"",""ParameterTypes"":""[\""Hangfire.IJobCancellationToken, Hangfire.Core\""]"",""Arguments"":""[null]""}",NULL
+recurring-job:cleanup,CreatedAt,2026-03-01T08:00:00.0000000Z,NULL
+recurring-job:cleanup,V,2,NULL
+recurring-job:partner-sync,Queue,default,NULL
+recurring-job:partner-sync,Cron,0 0 */2 * * *,NULL
+recurring-job:partner-sync,TimeZoneId,Europe/Berlin,NULL
+recurring-job:partner-sync,Job,"{""Type"":""Shop.Partners.PartnerSync, Shop.Partners"",""Method"":""SyncAsync"",""ParameterTypes"":""[\""System.String\"",\""Shop.Partners.SyncOptions, Shop.Partners\""]"",""Arguments"":""[\""\\\""Server=partners.internal;Database=sync;User Id=sync;Password=example-partner-pass;\\\""\"",\""{\\\""Full\\\"":true,\\\""BatchSize\\\"":500}\""]""}",NULL
+recurring-job:partner-sync,V,2,NULL
+recurring-job:legacy-report,Cron,0 0 1 1 * 2030,NULL
+recurring-job:legacy-report,Job,"{""Type"":""Shop.Reports.LegacyReport, Shop.Reports"",""Method"":""Execute"",""ParameterTypes"":""[]"",""Arguments"":""[]""}",NULL
+recurring-job:legacy-report,V,2,NULL

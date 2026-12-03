@@ -67,4 +67,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="ImportTests\Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="ImportTests\Golden\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
