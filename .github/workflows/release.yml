@@ -73,6 +73,9 @@ jobs:
             echo "EOF" >> $GITHUB_OUTPUT
           fi
 
+      - name: Prepare the release assets folder
+        run: mkdir -p release-assets
+
       - name: Generate the SBOM
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
