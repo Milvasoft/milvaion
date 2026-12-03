@@ -1,0 +1,127 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import Icon from '../../components/Icon'
+import workflowService from '../../services/workflowService'
+import { formatDate } from '../../utils/dateUtils'
+import { getApiErrorMessage } from '../../utils/errorUtils'
+import { formatSpan } from '../Workflows/workflowEvents'
+import ApprovalDecision from './ApprovalDecision'
+import { notifyApprovalsChanged } from './approvalCount'
+import './Approvals.css'
+
+const REFRESH_MS = 30000
+
+/** Time left before an approval times out, in words. */
+const timeLeft = (expiresAt) => {
+  const ms = new Date(expiresAt).getTime() - Date.now()
+
+  return ms > 0 ? `${formatSpan(ms)} left` : 'times out now'
+}
+
+/**
+ * The approvals of the project that wait for the signed-in user: those it holds an approver role
+ * of. Each is answered here, or on the page of its run.
+ */
+export default function ApprovalInbox() {
+  const [approvals, setApprovals] = useState(null)
+  const [error, setError] = useState('')
+  const [answered, setAnswered] = useState([])
+
+  const load = useCallback(async () => {
+    try {
+      const response = await workflowService.getApprovals()
+
+      setApprovals(response?.data ?? [])
+      setError('')
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'The approvals could not be loaded.'))
+    }
+  }, [])
+
+  useEffect(() => {
+    load()
+
+    const timer = setInterval(load, REFRESH_MS)
+
+    return () => clearInterval(timer)
+  }, [load])
+
+  const onAnswered = (approval, approved) => {
+    setApprovals(list => list.filter(a => a.approvalId !== approval.approvalId))
+    setAnswered(list => [{ ...approval, approved }, ...list].slice(0, 5))
+    notifyApprovalsChanged()
+  }
+
+  return (
+    <div className="page apv-page">
+      <div className="page-header">
+        <h1>
+          <Icon name="how_to_reg" size={28} />
+          <span>Approvals</span>
+          {approvals && <span>({approvals.length})</span>}
+        </h1>
+        <button className="create-btn" onClick={load}>
+          <Icon name="refresh" size={18} />
+          <span>Refresh</span>
+        </button>
+      </div>
+
+      <div className="secret-banner">
+        <Icon name="info" size={20} />
+        <span>Approval steps of workflow runs in this project that you hold an approver role of. An approval is answered once, by whoever is first.</span>
+      </div>
+
+      {error && <div className="secret-banner is-warning"><Icon name="warning" size={20} /><span>{error}</span></div>}
+
+      {answered.map(a => (
+        <div key={a.approvalId} className="apv-answered" role="status">
+          <Icon name={a.approved ? 'check_circle' : 'cancel'} size={18} />
+          <span>
+            {a.approved ? 'Approved' : 'Rejected'}: {a.title}.{' '}
+            <Link to={`/workflows/${a.workflowId}/runs/${a.runId}`}>Open the run</Link>
+          </span>
+        </div>
+      ))}
+
+      {approvals === null && !error && <p className="apv-empty">Loading…</p>}
+
+      {approvals?.length === 0 && (
+        <div className="apv-empty">
+          <Icon name="task_alt" size={32} />
+          <p>Nothing waits for your answer.</p>
+        </div>
+      )}
+
+      <div className="apv-list">
+        {approvals?.map(approval => (
+          <article key={approval.approvalId} className="apv-card">
+            <header className="apv-card-head">
+              <div className="apv-card-title">
+                <h2>{approval.title}</h2>
+                <Link to={`/workflows/${approval.workflowId}/runs/${approval.runId}`} className="apv-card-run">
+                  <Icon name="account_tree" size={14} /> {approval.workflowName || 'Workflow'} · {approval.stepKey}
+                </Link>
+              </div>
+              {approval.expiresAt && (
+                <span className="apv-expires" title={`Times out ${formatDate(approval.expiresAt)}`}>
+                  <Icon name="alarm" size={14} /> {timeLeft(approval.expiresAt)}
+                </span>
+              )}
+            </header>
+
+            {approval.message && <p className="apv-message">{approval.message}</p>}
+
+            <dl className="apv-meta">
+              <dt>Waiting since</dt>
+              <dd>{approval.startedAt ? formatDate(approval.startedAt) : '—'}</dd>
+              <dt>Approver roles</dt>
+              <dd>{approval.approverRoles?.length ? approval.approverRoles.join(', ') : '—'}</dd>
+            </dl>
+
+            <ApprovalDecision approval={approval} onAnswered={approved => onAnswered(approval, approved)} />
+          </article>
+        ))}
+      </div>
+    </div>
+  )
+}

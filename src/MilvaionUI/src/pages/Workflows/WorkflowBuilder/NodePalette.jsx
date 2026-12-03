@@ -26,10 +26,20 @@ function NodePalette({ anchor, onPick, onClose }) {
   const matches = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
 
-    return nodeCatalog.filter(type => {
+    const found = nodeCatalog.filter(type => {
       const text = `${type.label} ${type.category} ${type.description} ${type.keywords}`.toLowerCase()
 
       return words.every(word => text.includes(word))
+    })
+
+    // A node whose name matches comes before one that only mentions the words, within its category.
+    const named = (type) => words.length > 0 && words.every(word => type.label.toLowerCase().includes(word))
+    const categories = [...new Set(found.map(t => t.category))]
+
+    return categories.flatMap(category => {
+      const inCategory = found.filter(t => t.category === category)
+
+      return [...inCategory.filter(named), ...inCategory.filter(t => !named(t))]
     })
   }, [query])
 

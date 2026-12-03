@@ -8,7 +8,7 @@ import { isSingleExpression, renameStepInJson, renameStepInValue } from './expre
 import { notesFromApi, notesToApi } from './notes'
 import { parseSchema } from './inputSchema'
 
-export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4, waitForEvent: 5 }
+export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4, waitForEvent: 5, approval: 6 }
 
 /* ── Ports ───────────────────────────────────────────────────────────────── */
 
@@ -22,13 +22,13 @@ export function portsOf(step) {
     case NODE_TYPE.merge:
     case NODE_TYPE.delay: return ['out']
     case NODE_TYPE.waitForEvent: return ['received', 'timeout']
+    case NODE_TYPE.approval: return ['approved', 'rejected', 'timeout']
     default: return ['success', 'error']
   }
 }
 
 /** Branching nodes: an edge without a port follows any of their outcomes. */
-export const isBranching = (step) =>
-  step?.nodeType === NODE_TYPE.condition || step?.nodeType === NODE_TYPE.switch || step?.nodeType === NODE_TYPE.waitForEvent
+export const isBranching = (step) => [NODE_TYPE.condition, NODE_TYPE.switch, NODE_TYPE.waitForEvent, NODE_TYPE.approval].includes(step?.nodeType)
 
 const ANY = 'any'
 
@@ -118,6 +118,7 @@ export function defaultConfig(nodeType) {
     case NODE_TYPE.merge: return { mode: 'all' }
     case NODE_TYPE.delay: return { seconds: 60 }
     case NODE_TYPE.waitForEvent: return { eventName: '' }
+    case NODE_TYPE.approval: return { title: '', approverRoles: [] }
     default: return null
   }
 }
@@ -525,6 +526,20 @@ function configError(step, incoming) {
       if (name.includes('{{')) return 'needs an event name without expressions.'
       if (config.correlation != null && typeof config.correlation !== 'string') return 'needs a correlation that is a text or an expression.'
       if (typeof config.correlation === 'string' && config.correlation.length > 200) return 'needs a correlation of at most 200 characters.'
+      if (config.timeoutSeconds != null && !isWhole(config.timeoutSeconds, 1, MAX_EVENT_WAIT_SECONDS)) return `needs a timeout of 1 to ${MAX_EVENT_WAIT_SECONDS} seconds.`
+
+      return null
+    }
+
+    case NODE_TYPE.approval: {
+      const isNames = (list) => list == null || (Array.isArray(list) && list.every(n => typeof n === 'string' && n.trim() && n.trim().length <= 100))
+
+      if (typeof config.title !== 'string' || !config.title.trim()) return 'needs a title for the approvers.'
+      if (config.message != null && typeof config.message !== 'string') return 'needs a message that is a text.'
+      if (config.form != null && (typeof config.form !== 'object' || Array.isArray(config.form))) return 'needs a form that is a JSON Schema object.'
+      if (!isNames(config.approverRoles)) return 'needs approver roles that are names.'
+      if (!isNames(config.channels)) return 'needs channels that are names.'
+      if (!(config.approverRoles?.length > 0) && config.allowLinkDecision !== true) return 'needs approver roles, or answers through links.'
       if (config.timeoutSeconds != null && !isWhole(config.timeoutSeconds, 1, MAX_EVENT_WAIT_SECONDS)) return `needs a timeout of 1 to ${MAX_EVENT_WAIT_SECONDS} seconds.`
 
       return null
