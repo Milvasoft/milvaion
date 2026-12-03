@@ -8,6 +8,7 @@ using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Abstractions.Localization;
 using System.Globalization;
 using System.Security.Claims;
+using Milvasoft.Interception.Interceptors.Logging;
 
 namespace Milvaion.Application.Features.ApprovalLinks;
 
@@ -17,6 +18,7 @@ namespace Milvaion.Application.Features.ApprovalLinks;
 public record ViewApprovalLinkCommand : ICommand<ApprovalLinkView>
 {
     /// <summary>The token of the link.</summary>
+    [LogMasked]
     public string Token { get; set; }
 
     /// <inheritdoc/>
@@ -29,6 +31,7 @@ public record ViewApprovalLinkCommand : ICommand<ApprovalLinkView>
 public record OpenApprovalLinkCommand : ICommand<ApprovalLinkView>
 {
     /// <summary>The token of the link.</summary>
+    [LogMasked]
     public string Token { get; set; }
 
     /// <inheritdoc/>
@@ -53,6 +56,7 @@ public interface IApprovalLinkAnswer
 public record RespondToApprovalLinkCommand : ICommand<bool>, IApprovalLinkAnswer
 {
     /// <summary>The token of the link.</summary>
+    [LogMasked]
     public string Token { get; set; }
 
     /// <inheritdoc/>
@@ -71,6 +75,7 @@ public record RespondToApprovalLinkCommand : ICommand<bool>, IApprovalLinkAnswer
 public record RespondAsApprovalLinkCommand : ICommand<bool>, IApprovalLinkAnswer
 {
     /// <summary>The token of the link.</summary>
+    [LogMasked]
     public string Token { get; set; }
 
     /// <inheritdoc/>

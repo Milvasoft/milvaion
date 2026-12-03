@@ -1,5 +1,6 @@
 ﻿using Milvaion.Application.Dtos.AccountDtos;
 using Milvasoft.Components.CQRS.Command;
+using Milvasoft.Interception.Interceptors.Logging;
 
 namespace Milvaion.Application.Features.Account.RefreshLogin;
 
@@ -21,5 +22,6 @@ public record RefreshLoginCommand : ICommand<LoginResponseDto>
     /// <summary>
     /// Refresh token received during login.
     /// </summary>
+    [LogMasked]
     public string RefreshToken { get; set; }
 }

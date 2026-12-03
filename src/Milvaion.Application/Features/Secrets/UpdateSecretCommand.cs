@@ -3,6 +3,7 @@ using Milvaion.Application.Interfaces.Secrets;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
+using Milvasoft.Interception.Interceptors.Logging;
 
 namespace Milvaion.Application.Features.Secrets;
 
@@ -18,6 +19,7 @@ public record UpdateSecretCommand : ICommand<Guid>
     public string Description { get; set; }
 
     /// <summary>New value. Empty keeps the current value.</summary>
+    [LogMasked]
     public string Value { get; set; }
 
     /// <inheritdoc/>

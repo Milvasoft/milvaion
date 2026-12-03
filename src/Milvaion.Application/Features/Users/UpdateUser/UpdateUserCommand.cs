@@ -1,5 +1,6 @@
 ﻿using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Types.Structs;
+using Milvasoft.Interception.Interceptors.Logging;
 
 namespace Milvaion.Application.Features.Users.UpdateUser;
 
@@ -28,6 +29,7 @@ public class UpdateUserCommand : MilvaionBaseDto<int>, ICommand<int>
     /// <summary>
     /// If a new password is to be assigned to the user, this field should be sent.
     /// </summary>
+    [LogMasked]
     public UpdateProperty<string> NewPassword { get; set; }
 
     /// <summary>

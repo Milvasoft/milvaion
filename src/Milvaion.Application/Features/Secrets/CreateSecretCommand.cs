@@ -3,6 +3,7 @@ using Milvaion.Application.Interfaces.Secrets;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
+using Milvasoft.Interception.Interceptors.Logging;
 
 namespace Milvaion.Application.Features.Secrets;
 
@@ -18,6 +19,7 @@ public record CreateSecretCommand : ICommand<Guid>
     public string Description { get; set; }
 
     /// <summary>The secret value. Stored encrypted and never returned.</summary>
+    [LogMasked]
     public string Value { get; set; }
 
     /// <inheritdoc/>

@@ -1,4 +1,5 @@
 ﻿using Milvasoft.Attributes.Annotations;
+using Milvasoft.Interception.Interceptors.Logging;
 
 namespace Milvaion.Application.Dtos.ApiKeyDtos;
 
@@ -25,6 +26,7 @@ public class CreatedApiKeyDto
     /// <summary>
     /// The generated key. Shown once, never again.
     /// </summary>
+    [LogMasked]
     public string Key { get; set; }
 
     /// <summary>

@@ -2,6 +2,7 @@
 using Milvaion.Application.Dtos.UIDtos.PageDtos;
 using Milvasoft.Attributes.Annotations;
 using Milvasoft.Identity.Concrete;
+using Milvasoft.Interception.Interceptors.Logging;
 
 namespace Milvaion.Application.Dtos.AccountDtos;
 
@@ -15,6 +16,7 @@ public class LoginResponseDto : MilvaionBaseDto<int>
     /// <summary>
     /// Token information of the user.
     /// </summary>
+    [LogMasked]
     public MilvaToken Token { get; set; }
 
     /// <summary>

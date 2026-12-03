@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using Milvasoft.Interception.Interceptors.Logging;
 
 namespace Milvaion.Application.Connectors;
 
@@ -91,6 +92,7 @@ public sealed class ConnectorAuth
     public string Credential { get; set; }
 
     /// <summary>Password of basic authentication.</summary>
+    [LogMasked]
     public string Secret { get; set; }
 
     /// <summary>Header, query parameter or cookie of an API key.</summary>
@@ -106,6 +108,7 @@ public sealed class ConnectorAuth
     public string ClientId { get; set; }
 
     /// <summary>OAuth 2 client secret.</summary>
+    [LogMasked]
     public string ClientSecret { get; set; }
 
     /// <summary>OAuth 2 scopes.</summary>

@@ -1,4 +1,5 @@
 ﻿using Milvasoft.Components.CQRS.Command;
+using Milvasoft.Interception.Interceptors.Logging;
 
 namespace Milvaion.Application.Features.Users.CreateUser;
 
@@ -30,6 +31,7 @@ public record CreateUserCommand : ICommand<int>
     /// <summary>
     /// Password of the user.
     /// </summary>
+    [LogMasked]
     public string Password { get; set; }
 
     /// <summary>
