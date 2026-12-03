@@ -1,0 +1,35 @@
+/* The read-only channels of the configuration file, below the panel channels. */
+.configured-channels {
+  margin-top: 1.75rem;
+}
+
+.configured-channels-head {
+  margin-bottom: 0.75rem;
+}
+
+.configured-channels-head h3 {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.configured-channels-head p {
+  margin: 0.25rem 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.configured-channel-badge {
+  margin-left: 0.5rem;
+  cursor: help;
+  white-space: nowrap;
+}
+
+.configured-channel-rules {
+  font-size: var(--text-sm);
+}
+
+.configured-channels a.ds-badge {
+  text-decoration: none;
+}

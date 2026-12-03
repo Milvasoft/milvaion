@@ -15,6 +15,8 @@ import '../UserManagement/RoleList.css'
 import '../Secrets/SecretList.css'
 import '../IdentityProviders/IdentityProviderList.css'
 import { PageHeader } from '../Settings/SettingsHubParts'
+import ConfiguredChannelsTable from './ConfiguredChannelsTable'
+import { configuredChannelRows, emptyMessage } from './configuredChannels'
 
 const EMAIL = 0
 const TELEGRAM = 3
@@ -49,6 +51,7 @@ function NotificationChannelList() {
   const { t } = useTranslation('notifications')
   const [channels, setChannels] = useState([])
   const [projects, setProjects] = useState([])
+  const [configured, setConfigured] = useState([])
   const [canManageAll, setCanManageAll] = useState(false)
   const [encryptionReady, setEncryptionReady] = useState(true)
   const [loading, setLoading] = useState(true)
@@ -70,6 +73,7 @@ function NotificationChannelList() {
       const data = response?.data || response
       setChannels(data?.channels || [])
       setProjects(data?.projects || [])
+      setConfigured(configuredChannelRows(data))
       setCanManageAll(data?.canManageAllProjects === true)
       setEncryptionReady(data?.encryptionConfigured === true)
     } catch (err) {
@@ -245,6 +249,8 @@ function NotificationChannelList() {
     }
   }
 
+  const empty = emptyMessage(configured)
+
   if (loading) return <SkeletonTable rows={4} columns={4} />
   if (error) return <div className="error">{error}</div>
 
@@ -292,7 +298,7 @@ function NotificationChannelList() {
               </tr>
             </thead>
             <tbody>
-              {channels.length === 0 && <TableEmpty colSpan={4} icon="campaign" message={t('empty')} />}
+              {channels.length === 0 && <TableEmpty colSpan={4} icon="campaign" message={t(empty.key, { count: empty.count })} />}
               {channels.map(channel => (
                 <tr key={channel.id} className="mv-table-row is-clickable" onClick={() => openEdit(channel)}>
                   <td>
@@ -328,6 +334,8 @@ function NotificationChannelList() {
 
         <TableFooter totalCount={channels.length} noun={t('noun')} />
       </div>
+
+      <ConfiguredChannelsTable rows={configured} />
 
       {showFormModal && (
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeForm() }}>
