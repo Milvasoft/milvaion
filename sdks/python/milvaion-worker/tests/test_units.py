@@ -85,6 +85,58 @@ async def test_log_buffer_keeps_order_after_failed_send() -> None:
     assert sent == ["1", "2", "3"]
 
 
+async def test_log_buffer_flush_returns_when_another_flush_sent_its_logs() -> None:
+    """A flushes and its send is held; B and C buffer a log each and flush. When A's send ends, one of them sends both logs; D buffers a log meanwhile. When that send ends, the other flush must return without sending D's log: its own went out already."""
+    import asyncio
+
+    started: list[list[str]] = []
+    releases: list[asyncio.Event] = []
+
+    async def send(batch):
+        gate = asyncio.Event()
+        started.append([entry["log"]["message"] for entry in batch["logs"]])
+        releases.append(gate)
+        await gate.wait()
+
+    buffer = LogBuffer(send, logging.getLogger("t"), batch_size=1000, flush_interval=3600)
+
+    async def tick() -> None:
+        await asyncio.sleep(0.02)
+
+    buffer.add("o", "i", {"message": "a"})
+    await asyncio.sleep(0)  # add() hands its work to the loop
+    a = asyncio.ensure_future(buffer.flush())
+    await tick()
+    assert started == [["a"]]
+
+    buffer.add("o", "i", {"message": "b"})
+    buffer.add("o", "i", {"message": "c"})
+    await asyncio.sleep(0)
+    b = asyncio.ensure_future(buffer.flush())
+    c = asyncio.ensure_future(buffer.flush())
+    await tick()
+
+    releases.pop(0).set()
+    await tick()
+    assert a.done(), "the first flush returned"
+    assert started[1] == ["b", "c"]
+
+    buffer.add("o", "i", {"message": "d"})
+    releases.pop(0).set()
+    await tick()
+
+    assert len(started) == 2, f"a flush whose logs were sent sent {started[2:]} as well"
+    assert b.done() and c.done()
+
+    d = asyncio.ensure_future(buffer.flush())
+    await tick()
+    releases.pop(0).set()
+    await d
+    buffer.close()
+
+    assert started[2] == ["d"]
+
+
 async def test_log_buffer_drops_oldest_beyond_limit() -> None:
     sent: list[str] = []
 

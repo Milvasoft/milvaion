@@ -21,6 +21,10 @@ module Milvaion
       @buffer = []
       @unsent = nil
       @dropped = 0
+      # Logs buffered so far, and logs sent or dropped so far. The buffer is first in, first out, so a flush is done once
+      # the second has caught up with what the first was when it was asked for.
+      @buffered = 0
+      @handled = 0
       @closed = false
       @thread = nil
     end
@@ -39,10 +43,12 @@ module Milvaion
         if @buffer.size >= max_buffered
           @buffer.shift
           @dropped += 1
+          @handled += 1
           @logger.warn("Log buffer is full; dropped #{@dropped} oldest log(s) so far.") if @dropped % 1000 == 1
         end
 
         @buffer << { "occurrenceId" => occurrence_id, "workerId" => instance_id, "log" => log, "messageTimestamp" => Milvaion.utc_now }
+        @buffered += 1
         @changed.broadcast
       end
     end
@@ -51,13 +57,16 @@ module Milvaion
       @mutex.synchronize { @buffer.size + (@unsent&.size || 0) }
     end
 
-    # Sends everything buffered so far. Raises if a batch cannot be sent; it stays buffered.
+    # Sends everything buffered so far. Raises if a batch cannot be sent; it stays buffered. A caller whose logs went out
+    # with an earlier flush sends nothing itself: jobs waiting for one request each limited the throughput of a worker.
     def flush
+      target = @mutex.synchronize { @buffered }
+
       @flush_mutex.synchronize do
         per_round = batch_size * 2
-        rounds = ((pending + per_round - 1) / per_round) + 1
 
-        rounds.times do
+        # Bounded by what was buffered when the flush was asked for, so producers that keep logging cannot keep this looping.
+        while @mutex.synchronize { @handled < target }
           batch = @mutex.synchronize do
             if @unsent.nil?
               taken = @buffer.shift(per_round)
@@ -70,7 +79,11 @@ module Milvaion
           return if batch.nil?
 
           @sender.call({ "logs" => batch, "batchTimestamp" => Milvaion.utc_now, "count" => batch.size })
-          @mutex.synchronize { @unsent = nil }
+
+          @mutex.synchronize do
+            @unsent = nil
+            @handled += batch.size
+          end
         end
       end
     end

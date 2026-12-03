@@ -22,6 +22,11 @@ type logBuffer struct {
 	dropped int
 	closed  bool
 
+	// Logs buffered so far, and logs sent or dropped so far. The buffer is first in, first out, so a flush is done once
+	// the second has caught up with what the first was when it was asked for.
+	buffered int64
+	handled  int64
+
 	flushMu sync.Mutex
 	unsent  []workerLogMessage
 }
@@ -36,6 +41,7 @@ func (b *logBuffer) add(occurrenceID, instanceID string, log occurrenceLog) {
 	if len(b.buffer) >= b.maxBuffered {
 		b.buffer = b.buffer[1:]
 		b.dropped++
+		b.handled++
 
 		if b.dropped%1000 == 1 {
 			b.logger.Warn("log buffer is full; dropping the oldest logs", "dropped", b.dropped)
@@ -43,6 +49,7 @@ func (b *logBuffer) add(occurrenceID, instanceID string, log occurrenceLog) {
 	}
 
 	b.buffer = append(b.buffer, workerLogMessage{OccurrenceID: occurrenceID, WorkerID: instanceID, Log: log, MessageTimestamp: now()})
+	b.buffered++
 	full := len(b.buffer) >= b.batchSize
 
 	if !full && b.timer == nil && !b.closed {
@@ -77,23 +84,33 @@ func (b *logBuffer) onTimer() {
 	}
 }
 
-// flush sends everything buffered so far. On error the unsent batch stays buffered.
+// flush sends everything buffered so far. On error the unsent batch stays buffered. A caller whose logs went out with
+// an earlier flush sends nothing itself: jobs waiting for one request each limited the throughput of a worker.
 func (b *logBuffer) flush(ctx context.Context) error {
+	b.mu.Lock()
+	target := b.buffered
+	b.mu.Unlock()
+
 	b.flushMu.Lock()
 	defer b.flushMu.Unlock()
 
-	b.mu.Lock()
-	// Bounded by what is buffered now, so producers that keep logging cannot keep this looping.
 	perRound := b.batchSize * 2
-	rounds := (len(b.buffer)+len(b.unsent)+perRound-1)/perRound + 1
-	b.mu.Unlock()
 
-	for ; rounds > 0; rounds-- {
+	// Bounded by what was buffered when the flush was asked for, so producers that keep logging cannot keep this looping.
+	for {
+		b.mu.Lock()
+		done := b.handled >= target
+		b.mu.Unlock()
+
+		if done {
+			return nil
+		}
+
 		batch := b.unsent
 
 		if batch == nil {
 			b.mu.Lock()
-			n := min(len(b.buffer), b.batchSize*2)
+			n := min(len(b.buffer), perRound)
 			batch = append([]workerLogMessage(nil), b.buffer[:n]...)
 			b.buffer = b.buffer[n:]
 			b.mu.Unlock()
@@ -110,9 +127,11 @@ func (b *logBuffer) flush(ctx context.Context) error {
 		}
 
 		b.unsent = nil
-	}
 
-	return nil
+		b.mu.Lock()
+		b.handled += int64(len(batch))
+		b.mu.Unlock()
+	}
 }
 
 func (b *logBuffer) close() {

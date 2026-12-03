@@ -86,6 +86,50 @@ class UnitsTest {
         assertEquals(List.of("1", "2", "3"), sent);
     }
 
+    /** A flushes and its send is held; B and C buffer a log each and flush. When A's send ends, one of them sends both logs; D buffers a log meanwhile. When that send ends, the other flush must return without sending D's log: its own went out already. */
+    @Test
+    void logBufferFlushReturnsWhenAnotherFlushSentItsLogs() throws Exception {
+        java.util.concurrent.BlockingQueue<List<String>> started = new java.util.concurrent.LinkedBlockingQueue<>();
+        java.util.concurrent.Semaphore release = new java.util.concurrent.Semaphore(0);
+        LogBuffer buffer = new LogBuffer(batch -> {
+            List<String> messages = new ArrayList<>();
+            batch.get("logs").forEach(entry -> messages.add(entry.get("log").get("message").asText()));
+            started.add(messages);
+            release.acquire();
+        }, 1000, 3_600_000, 10_000);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newCachedThreadPool();
+
+        try {
+            buffer.add("o", "i", log("a"));
+            java.util.concurrent.Future<?> a = pool.submit(() -> { buffer.flush(); return null; });
+            assertEquals(List.of("a"), started.poll(5, java.util.concurrent.TimeUnit.SECONDS));
+
+            buffer.add("o", "i", log("b"));
+            buffer.add("o", "i", log("c"));
+            java.util.concurrent.Future<?> b = pool.submit(() -> { buffer.flush(); return null; });
+            java.util.concurrent.Future<?> c = pool.submit(() -> { buffer.flush(); return null; });
+            Thread.sleep(100);
+
+            release.release();
+            a.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            assertEquals(List.of("b", "c"), started.poll(5, java.util.concurrent.TimeUnit.SECONDS));
+
+            buffer.add("o", "i", log("d"));
+            release.release();
+            b.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            c.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            assertNull(started.poll(), "a flush whose logs were sent sent more as well");
+
+            release.release();
+            pool.submit(() -> { buffer.flush(); return null; }).get(5, java.util.concurrent.TimeUnit.SECONDS);
+            assertEquals(List.of("d"), started.poll(5, java.util.concurrent.TimeUnit.SECONDS));
+        } finally {
+            release.release(10);
+            pool.shutdownNow();
+            buffer.close();
+        }
+    }
+
     @Test
     void logBufferDropsOldestBeyondLimit() throws Exception {
         List<String> sent = new ArrayList<>();

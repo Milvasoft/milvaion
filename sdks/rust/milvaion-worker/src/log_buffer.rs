@@ -23,6 +23,10 @@ pub(crate) struct LogBuffer {
 struct State {
     buffer: VecDeque<WorkerLogMessage>,
     dropped: usize,
+    // Logs buffered so far, and logs sent or dropped so far. The buffer is first in, first out, so a flush is done once
+    // the second has caught up with what the first was when it was asked for.
+    buffered: u64,
+    handled: u64,
 }
 
 impl LogBuffer {
@@ -44,6 +48,7 @@ impl LogBuffer {
         if state.buffer.len() >= self.max_buffered {
             state.buffer.pop_front();
             state.dropped += 1;
+            state.handled += 1;
 
             if state.dropped % 1000 == 1 {
                 tracing::warn!(dropped = state.dropped, "log buffer is full; dropping the oldest logs");
@@ -56,6 +61,7 @@ impl LogBuffer {
             log,
             message_timestamp: now(),
         });
+        state.buffered += 1;
 
         if state.buffer.len() >= self.batch_size {
             self.full.notify_one();
@@ -66,17 +72,15 @@ impl LogBuffer {
         self.state.lock().unwrap().buffer.len()
     }
 
-    /// Sends everything buffered so far. On error the unsent batch stays buffered.
+    /// Sends everything buffered so far. On error the unsent batch stays buffered. A caller whose logs went out with an
+    /// earlier flush sends nothing itself: jobs waiting for one request each limited the throughput of a worker.
     pub async fn flush(&self) -> Result<(), String> {
+        let target = self.state.lock().unwrap().buffered;
         let mut unsent = self.unsent.lock().await;
         let per_round = self.batch_size * 2;
 
-        // Bounded by what is buffered now, so producers that keep logging cannot keep this looping.
-        let mut rounds = (self.len() + unsent.len()).div_ceil(per_round) + 1;
-
-        while rounds > 0 {
-            rounds -= 1;
-
+        // Bounded by what was buffered when the flush was asked for, so producers that keep logging cannot keep this looping.
+        while self.state.lock().unwrap().handled < target {
             if unsent.is_empty() {
                 let mut state = self.state.lock().unwrap();
                 let n = state.buffer.len().min(per_round);
@@ -97,6 +101,7 @@ impl LogBuffer {
                 .publish("", QUEUE_WORKER_LOGS, body, PublishOptions { persistent: true, key, ..Default::default() })
                 .await?;
 
+            self.state.lock().unwrap().handled += unsent.len() as u64;
             unsent.clear();
         }
 
