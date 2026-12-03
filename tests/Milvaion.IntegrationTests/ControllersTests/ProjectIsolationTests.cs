@@ -105,7 +105,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         PermissionCatalog.ConnectorManagement.Delete,
     ];
 
-    private sealed record ProjectData(int ProjectId, Guid JobId, Guid OccurrenceId, Guid FailedOccurrenceId, Guid WorkflowId, Guid RunId, Guid CalendarId, Guid ReportId, int ApiKeyId)
+    private sealed record ProjectData(int ProjectId, Guid JobId, Guid OccurrenceId, Guid FailedOccurrenceId, Guid WorkflowId, Guid RunId, Guid CalendarId, Guid ReportId, int ApiKeyId, Guid EvalDatasetId = default, Guid EvalRunId = default)
     {
         public IEnumerable<string> Ids => [JobId.ToString(), OccurrenceId.ToString(), FailedOccurrenceId.ToString(), WorkflowId.ToString(), RunId.ToString(), CalendarId.ToString(), ReportId.ToString()];
     }
@@ -135,6 +135,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         _beta = await SeedProjectDataAsync(db, beta.Id, _betaMarker);
 
         await SeedCallersAsync(db, beta.Id);
+        await SeedConversationsAsync(db, beta.Id);
 
         _alphaChannel = await SeedChannelAsync(db, ProjectDefaults.DefaultProjectId, _alphaMarker);
         _betaChannel = await SeedChannelAsync(db, beta.Id, _betaMarker);
@@ -182,6 +183,11 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         yield return ("GET", "dashboard");
         yield return ("PATCH", "workers");
         yield return ("GET", "notificationchannels");
+        yield return ("GET", "connectors");
+        yield return ("PATCH", "connectors/connections");
+        yield return ("GET", "aievals/runs");
+        yield return ("PATCH", "workflows/approvals");
+        yield return ("GET", "aiassistant/conversations");
 
         foreach (var data in new[] { own, other })
         {
@@ -198,6 +204,8 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
             yield return ("GET", $"exclusioncalendars/calendar?CalendarId={data.CalendarId}");
             yield return ("GET", $"metricreports?Id={data.ReportId}");
             yield return ("GET", $"apikeys/apiKey?ApiKeyId={data.ApiKeyId}");
+            yield return ("GET", $"aievals/datasets/dataset?DatasetId={data.EvalDatasetId}");
+            yield return ("GET", $"aievals/runs/run?RunId={data.EvalRunId}");
         }
     }
 
@@ -209,6 +217,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         var combined = await AssertNoForeignMarkerAsync(bob, ReadRequests(_beta, _alpha), _alphaMarker);
 
         combined.Should().Contain(_betaMarker, "bob must see beta's data, or the check above proves nothing");
+        ShouldShowTheNewTables(combined, _betaMarker);
     }
 
     [Fact]
@@ -219,6 +228,16 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         var combined = await AssertNoForeignMarkerAsync(alice, ReadRequests(_alpha, _beta), _betaMarker);
 
         combined.Should().Contain(_alphaMarker);
+        ShouldShowTheNewTables(combined, _alphaMarker);
+    }
+
+    /// <summary>
+    /// Each of these is read by one of the endpoints above; without them in the answers the check proves nothing for them.
+    /// </summary>
+    private static void ShouldShowTheNewTables(string combined, string marker)
+    {
+        foreach (var part in new[] { "connector", "conn", "approval", "conversation", "dataset", "evalrun", "trigger" })
+            combined.Should().Contain($"{marker}-{part}", $"the endpoints of {part} must show the own project's data");
     }
 
     [Fact]
@@ -737,7 +756,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         (await IsSuccessAsync(await bob.PostAsJsonAsync($"{_baseUrl}/connectors/connection", Body("c", baseUrl: "https://me@evil.com")))).Should().BeFalse();
         (await IsSuccessAsync(await alice.PostAsJsonAsync($"{_baseUrl}/connectors/connection", Body("ops")))).Should().BeFalse("the secret belongs to beta");
 
-        var row = await GetDbContext().ConnectorConnections.SingleAsync();
+        var row = await GetDbContext().ConnectorConnections.SingleAsync(c => c.Name == "ops");
         row.ProjectId.Should().Be(_beta.ProjectId);
         row.Name.Should().Be("ops");
         row.Secrets.Should().Equal(new Dictionary<string, string> { ["token"] = "slack-token" });
@@ -774,15 +793,15 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         // A connection keeps the address it was created with, whatever a later version says.
         var created = await bob.PostAsJsonAsync($"{_baseUrl}/connectors/connection", new { Name = "orders", ConnectorKey = "orders", Auth = "none", IsEnabled = true });
         (await IsSuccessAsync(created)).Should().BeTrue(await created.Content.ReadAsStringAsync());
-        (await GetDbContext().ConnectorConnections.SingleAsync()).BaseUrl.Should().Be("https://orders.example.com");
+        (await GetDbContext().ConnectorConnections.SingleAsync(c => c.Name == "orders")).BaseUrl.Should().Be("https://orders.example.com");
 
         (await IsSuccessAsync(await bob.DeleteAsync($"{_baseUrl}/connectors/connector?Key=orders"))).Should().BeFalse("a connection uses it");
         (await IsSuccessAsync(await bob.DeleteAsync($"{_baseUrl}/connectors/connector?Key=slack"))).Should().BeFalse();
-        (await IsSuccessAsync(await bob.DeleteAsync($"{_baseUrl}/connectors/connection?ConnectionId={(await GetDbContext().ConnectorConnections.SingleAsync()).Id}"))).Should().BeTrue();
+        (await IsSuccessAsync(await bob.DeleteAsync($"{_baseUrl}/connectors/connection?ConnectionId={(await GetDbContext().ConnectorConnections.SingleAsync(c => c.Name == "orders")).Id}"))).Should().BeTrue();
         (await IsSuccessAsync(await bob.DeleteAsync($"{_baseUrl}/connectors/connector?Key=orders"))).Should().BeTrue();
 
-        (await GetDbContext().Connectors.CountAsync(c => c.ProjectId == _beta.ProjectId)).Should().Be(0);
-        (await GetDbContext().Connectors.CountAsync(c => c.ProjectId == ProjectDefaults.DefaultProjectId)).Should().Be(1);
+        (await GetDbContext().Connectors.CountAsync(c => c.ProjectId == _beta.ProjectId && c.Key == "orders")).Should().Be(0);
+        (await GetDbContext().Connectors.CountAsync(c => c.ProjectId == ProjectDefaults.DefaultProjectId && c.Key == "orders")).Should().Be(1);
     }
 
     [Theory]
@@ -802,7 +821,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         answer.Should().Contain("\"isSuccess\":false");
         _hooks.LogEntries.Should().NotContain(e => e.RequestMessage.Path == "/openapi.json");
-        (await GetDbContext().Connectors.AnyAsync()).Should().BeFalse();
+        (await GetDbContext().Connectors.AnyAsync(c => c.Key == "internal")).Should().BeFalse();
     }
 
     [Fact]
@@ -816,7 +835,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         var created = await bob.PostAsJsonAsync($"{_baseUrl}/connectors/connection", new { Name = "hook", ConnectorKey = "webhook", Auth = "apiKey", BaseUrl = "https://mine.example.com", Secrets = new Dictionary<string, string> { ["key"] = "first" }, IsEnabled = true });
         (await IsSuccessAsync(created)).Should().BeTrue(await created.Content.ReadAsStringAsync());
 
-        var id = (await GetDbContext().ConnectorConnections.SingleAsync()).Id;
+        var id = (await GetDbContext().ConnectorConnections.SingleAsync(c => c.Name == "hook")).Id;
 
         await SeedConnectionManagerInBetaAsync("carol", nameof(PermissionCatalog.ConnectorManagement));
         var carol = await LoginInProjectAsync("carol", _betaSlug);
@@ -842,7 +861,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         (await IsSuccessAsync(await carol.PutAsJsonAsync($"{_baseUrl}/connectors/connection", Update(description: "for ops")))).Should().BeTrue();
 
-        var row = await GetDbContext().ConnectorConnections.SingleAsync();
+        var row = await GetDbContext().ConnectorConnections.SingleAsync(c => c.Name == "hook");
         row.BaseUrl.Should().Be("https://mine.example.com");
         row.Secrets["key"].Should().Be("first");
         row.Description.Should().Be("for ops");
@@ -1089,7 +1108,7 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
             (await IsSuccessAsync(await client.GetAsync($"{_baseUrl}/aiassistant/conversations"))).Should().BeFalse();
             (await (await client.PostAsJsonAsync($"{_baseUrl}/aiassistant/messages", new { ConnectionId = connectionId, Text = "hi" })).Content.ReadAsStringAsync()).Should().NotContain("\"type\":\"text\"");
-            (await GetDbContext().AiConversations.CountAsync(c => c.ProjectId == _beta.ProjectId)).Should().Be(1, "bob's only");
+            (await GetDbContext().AiConversations.CountAsync(c => c.ProjectId == _beta.ProjectId && !c.Title.EndsWith("-conversation"))).Should().Be(1, "bob's only");
         }
         finally
         {
@@ -1705,6 +1724,22 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         }
     }
 
+    /// <summary>
+    /// Conversations of both callers in both projects: a conversation of the same user must not follow them into another project.
+    /// </summary>
+    private async Task SeedConversationsAsync(MilvaionDbContext db, int betaId)
+    {
+        var users = await db.Users.Where(u => u.UserName == "bob" || u.UserName == "alice").Select(u => u.Id).ToListAsync();
+
+        foreach (var userId in users)
+        {
+            foreach (var (projectId, marker) in new[] { (ProjectDefaults.DefaultProjectId, _alphaMarker), (betaId, _betaMarker) })
+                db.AiConversations.Add(new AiConversation { Id = Guid.CreateVersion7(), ProjectId = projectId, UserId = userId, Title = $"{marker}-conversation", CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow });
+        }
+
+        await db.SaveChangesAsync();
+    }
+
     private static async Task<ProjectData> SeedProjectDataAsync(MilvaionDbContext db, int projectId, string marker)
     {
         var now = DateTime.UtcNow;
@@ -1831,11 +1866,40 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
 
         var activity = new ActivityLog { ProjectId = projectId, UserName = $"{marker}-user", Activity = UserActivity.CreateUser, ActivityDate = DateTimeOffset.UtcNow };
 
-        db.AddRange(job, occurrence, log, failed, workflow, run, report, calendar, secret, aiConnection, aiBudget, aiUsage, aiEvalDataset, aiEvalRun, apiKey, activity);
+        var connector = new Connector
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = projectId,
+            Key = $"{marker.ToLowerInvariant()}-api",
+            Version = 1,
+            Name = $"{marker}-connector",
+            Definition = $$$"""{"description":"{{{marker}}}-connector","actions":[{"name":"go","inputSchema":{"type":"object"},"request":{"method":"GET","path":"/{{{marker}}}"}}]}"""
+        };
+
+        var connection = new ConnectorConnection { Id = Guid.CreateVersion7(), ProjectId = projectId, Name = $"{marker.ToLowerInvariant()}-conn", Description = $"{marker}-conn", ConnectorKey = connector.Key, BaseUrl = $"https://{marker.ToLowerInvariant()}.example.com" };
+
+        var trigger = new WorkflowTrigger { Id = Guid.CreateVersion7(), ProjectId = projectId, WorkflowId = workflow.Id, Name = $"{marker}-trigger", TokenHash = $"{marker}-{Guid.NewGuid():N}" };
+
+        // Waits for an answer from the roles of both callers, so each inbox has something to show.
+        var approval = new WorkflowStepRun
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = projectId,
+            RunId = run.Id,
+            StepId = workflow.Definition.Steps[0].Id,
+            StepKey = "approve",
+            NodeType = WorkflowNodeType.Approval,
+            Status = WorkflowStepStatus.Running,
+            Input = $$"""{"title":"{{marker}}-approval","approverRoles":["Beta Reader","AliceRole"]}""",
+            StartedAt = now,
+            UpdatedAt = now
+        };
+
+        db.AddRange(job, occurrence, log, failed, workflow, run, report, calendar, secret, aiConnection, aiBudget, aiUsage, aiEvalDataset, aiEvalRun, apiKey, activity, connector, connection, trigger, approval);
 
         await db.SaveChangesAsync();
 
-        return new ProjectData(projectId, job.Id, occurrence.Id, failed.Id, workflow.Id, run.Id, calendar.Id, report.Id, apiKey.Id);
+        return new ProjectData(projectId, job.Id, occurrence.Id, failed.Id, workflow.Id, run.Id, calendar.Id, report.Id, apiKey.Id, aiEvalDataset.Id, aiEvalRun.Id);
     }
 
     /// <summary>
