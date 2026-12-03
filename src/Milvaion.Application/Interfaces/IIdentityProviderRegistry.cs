@@ -99,7 +99,7 @@ public sealed class IdentityProviderSnapshot
                 Name = ConfigurationOidcName,
                 Enabled = oidc.Enabled,
                 Oidc = oidc,
-                RoleMappings = RoleMappingResolver.ToList(oidc.RoleMappings),
+                RoleMappings = RoleMappingResolver.ToList(oidc.RoleMappings, oidc.ProjectMappings),
                 Overridden = names.Contains(ConfigurationOidcName)
             });
         }
@@ -112,7 +112,7 @@ public sealed class IdentityProviderSnapshot
                 Name = ConfigurationLdapName,
                 Enabled = ldap.Enabled,
                 Ldap = ldap,
-                RoleMappings = RoleMappingResolver.ToList(ldap.RoleMappings),
+                RoleMappings = RoleMappingResolver.ToList(ldap.RoleMappings, ldap.ProjectMappings),
                 Overridden = names.Contains(ConfigurationLdapName)
             });
         }

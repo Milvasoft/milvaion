@@ -81,7 +81,8 @@ public record CompleteSetupCommandHandler(ISetupService SetupService,
                 Title = string.IsNullOrEmpty(title) ? current.Branding?.Title : title,
                 Subtitle = string.IsNullOrEmpty(subtitle) ? current.Branding?.Subtitle : subtitle
             },
-            Notifications = current.Notifications
+            Notifications = current.Notifications,
+            Projects = current.Projects
         }, cancellationToken);
 
         return Response<bool>.Success(true);

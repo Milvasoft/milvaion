@@ -47,7 +47,7 @@ public class AssistantToolsTests
             "get_configuration", "get_database_statistics", "get_exclusion_calendar", "get_failure", "get_job", "get_job_statistics", "get_latest_report", "get_occurrence", "get_overview",
             "get_queue_info", "get_queue_stats", "get_report", "get_resource_usage", "get_settings", "get_system_health", "get_worker", "get_workflow", "get_workflow_run", "list_activity_logs",
             "list_exclusion_calendars", "list_failures", "list_jobs", "list_notifications", "list_occurrences", "list_permissions", "list_reports", "list_tags", "list_workers", "list_workflow_runs",
-            "list_workflows", "search_logs", "summarize_logs"
+            "list_workflows", "search_logs", "summarize_logs", "list_projects", "get_current_project"
         ]);
 
     [Fact]

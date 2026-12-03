@@ -91,6 +91,18 @@ public class OidcOptions
     public Dictionary<string, string> RoleMappings { get; set; } = [];
 
     /// <summary>
+    /// Grants from a provider role to project memberships, comma-separated <c>project-slug:Project Role</c> entries, for
+    /// example <c>payments-devs = payments:Project Editor</c>. <c>*</c> as the slug means every project. Memberships made
+    /// this way are replaced at every sign-in.
+    /// </summary>
+    public Dictionary<string, string> ProjectMappings { get; set; } = [];
+
+    /// <summary>
+    /// The project memberships the asserted roles grant through <see cref="ProjectMappings"/>.
+    /// </summary>
+    public List<ProjectGrant> ResolveProjects(IEnumerable<string> assertedRoles) => RoleMappingResolver.ResolveProjects(RolePrefix, ProjectMappings, assertedRoles);
+
+    /// <summary>
     /// The issuer values in <see cref="ValidIssuers"/>.
     /// </summary>
     public string[] GetValidIssuers() => (ValidIssuers ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -105,7 +117,7 @@ public class OidcOptions
     /// Splits the roles a provider asserted into roles to mirror and local roles granted by <see cref="RoleMappings"/>.
     /// </summary>
     public (List<string> MirroredRoles, List<string> LocalRoles) ResolveRoles(IEnumerable<string> assertedRoles)
-        => RoleMappingResolver.Resolve(RolePrefix, RoleMappings, assertedRoles);
+        => RoleMappingResolver.Resolve(RolePrefix, RoleMappings, assertedRoles, ProjectMappings);
 }
 
 /// <summary>
@@ -153,10 +165,20 @@ public class LdapOptions
     public Dictionary<string, string> RoleMappings { get; set; } = [];
 
     /// <summary>
+    /// Grants from a directory group to project memberships, as in <see cref="OidcOptions.ProjectMappings"/>.
+    /// </summary>
+    public Dictionary<string, string> ProjectMappings { get; set; } = [];
+
+    /// <summary>
     /// Splits the user's groups into roles to mirror and local roles granted by <see cref="RoleMappings"/>.
     /// </summary>
     public (List<string> MirroredRoles, List<string> LocalRoles) ResolveRoles(IEnumerable<string> groups)
-        => RoleMappingResolver.Resolve(RolePrefix, RoleMappings, groups);
+        => RoleMappingResolver.Resolve(RolePrefix, RoleMappings, groups, ProjectMappings);
+
+    /// <summary>
+    /// The project memberships the user's groups grant through <see cref="ProjectMappings"/>.
+    /// </summary>
+    public List<ProjectGrant> ResolveProjects(IEnumerable<string> groups) => RoleMappingResolver.ResolveProjects(RolePrefix, ProjectMappings, groups);
 }
 
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

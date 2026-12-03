@@ -16,4 +16,9 @@ public record CreateRoleCommand : ICommand<int>
     /// Role's permission id list.
     /// </summary>
     public List<int> PermissionIdList { get; set; }
+
+    /// <summary>
+    /// Instance (given to users) or Project (given through project memberships, project permissions only).
+    /// </summary>
+    public RoleScope Scope { get; set; } = RoleScope.Instance;
 }

@@ -39,6 +39,12 @@ public class Project : AuditableEntity<int>
     public string Description { get; set; }
 
     /// <summary>
+    /// Color of the project's badge in the dashboard, as <c>#rrggbb</c>. Optional.
+    /// </summary>
+    [MaxLength(7)]
+    public string Color { get; set; }
+
+    /// <summary>
     /// True only for the Default project, which cannot be deleted or archived.
     /// </summary>
     public bool IsDefault { get; set; }

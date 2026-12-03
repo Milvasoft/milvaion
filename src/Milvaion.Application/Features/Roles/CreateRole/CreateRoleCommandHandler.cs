@@ -13,7 +13,7 @@ namespace Milvaion.Application.Features.Roles.CreateRole;
 /// <param name="PrivilegeGuard"></param>
 [Log]
 [UserActivityTrack(UserActivity.CreateRole)]
-public record CreateRoleCommandHandler(IMilvaionRepositoryBase<Role> RoleRepository, IPrivilegeGuard PrivilegeGuard) : IInterceptable, ICommandHandler<CreateRoleCommand, int>
+public record CreateRoleCommandHandler(IMilvaionRepositoryBase<Role> RoleRepository, IPrivilegeGuard PrivilegeGuard, IMilvaionRepositoryBase<Permission> PermissionRepository = null) : IInterceptable, ICommandHandler<CreateRoleCommand, int>
 {
     private readonly IMilvaionRepositoryBase<Role> _roleRepository = RoleRepository;
     private readonly IPrivilegeGuard _privilegeGuard = PrivilegeGuard;
@@ -26,7 +26,12 @@ public record CreateRoleCommandHandler(IMilvaionRepositoryBase<Role> RoleReposit
 
         await _privilegeGuard.EnsureCanGrantPermissionsAsync(request.PermissionIdList, cancellationToken);
 
+        if (PermissionRepository is not null && await Roles.RoleScopeRules.CheckPermissionsAsync(PermissionRepository, request.Scope, request.PermissionIdList, cancellationToken) is { } scopeError)
+            return Response<int>.Error(default, scopeError);
+
         var role = request.Adapt<Role>();
+
+        role.Scope = request.Scope;
 
         role.RolePermissionRelations = request.PermissionIdList?.Distinct().Select(permissionId => new RolePermissionRelation { PermissionId = permissionId }).ToList();
 

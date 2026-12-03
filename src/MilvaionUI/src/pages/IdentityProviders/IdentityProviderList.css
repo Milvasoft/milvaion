@@ -96,3 +96,31 @@
     flex-wrap: wrap;
   }
 }
+
+/* Project memberships a mapping grants */
+.role-mapping-projects {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.35rem 0;
+}
+
+.role-mapping-project-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.role-mapping-project-add > * {
+  flex: 1 1 140px;
+}
+
+.role-mapping-project-add .link-btn {
+  flex: 0 0 auto;
+}
+
+.role-chip.is-project {
+  border-color: var(--accent-color);
+  color: var(--accent-text);
+}

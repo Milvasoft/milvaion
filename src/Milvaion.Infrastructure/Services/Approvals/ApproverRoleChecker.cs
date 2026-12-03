@@ -1,5 +1,5 @@
+using Milvaion.Application.Interfaces;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Milvaion.Application.Interfaces.Approvals;
 using Milvaion.Infrastructure.Persistence.Context;
 
@@ -10,7 +10,7 @@ namespace Milvaion.Infrastructure.Services.Approvals;
 /// Reads the stored roles rather than the claims of the request: claims hold permissions only. The stored roles of external
 /// users are refreshed from the provider when they sign in.
 /// </remarks>
-public sealed class ApproverRoleChecker(MilvaionDbContext dbContext, IOptionsMonitor<ProjectsOptions> projectsOptions) : IApproverRoleChecker
+public sealed class ApproverRoleChecker(MilvaionDbContext dbContext, IProjectsFeature projectsFeature) : IApproverRoleChecker
 {
     /// <inheritdoc/>
     public async Task<bool> HoldsAnyAsync(int userId, IReadOnlyCollection<string> roleNames, int? projectId, CancellationToken cancellationToken = default)
@@ -30,7 +30,7 @@ public sealed class ApproverRoleChecker(MilvaionDbContext dbContext, IOptionsMon
         if (await dbContext.UserRoleRelations.AnyAsync(r => r.UserId == userId && !r.Role.IsDeleted && names.Contains(r.Role.Name), cancellationToken))
             return true;
 
-        if (projectId is null || !projectsOptions.CurrentValue.Enabled)
+        if (projectId is null || !projectsFeature.Enabled)
             return false;
 
         return await dbContext.ProjectMemberships.AnyAsync(m => m.UserId == userId

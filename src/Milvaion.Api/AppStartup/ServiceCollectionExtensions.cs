@@ -291,7 +291,8 @@ public static partial class StartupExtensions
                     return;
                 }
 
-                var (roleNames, localRoleNames) = oidc.ResolveRoles(principal.FindAll(oidc.RolesClaim).Select(c => c.Value));
+                var assertedRoles = principal.FindAll(oidc.RolesClaim).Select(c => c.Value).ToList();
+                var (roleNames, localRoleNames) = oidc.ResolveRoles(assertedRoles);
 
                 var descriptor = new ExternalIdentityDescriptor
                 {
@@ -305,7 +306,8 @@ public static partial class StartupExtensions
                     Name = First("given_name") ?? First("name"),
                     Surname = First("family_name"),
                     RoleNames = roleNames,
-                    LocalRoleNames = localRoleNames
+                    LocalRoleNames = localRoleNames,
+                    ProjectGrants = oidc.ResolveProjects(assertedRoles)
                 };
 
                 // Cache-first resolve, provisioning under a per-identity distributed lock on a miss, lives in

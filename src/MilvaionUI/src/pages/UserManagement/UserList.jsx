@@ -515,7 +515,8 @@ function UserList() {
                   <div className="roles-loading">Loading roles...</div>
                 ) : (
                   <div className="roles-list">
-                    {allRoles.map(role => (
+                    {/* Project roles are given through the members of a project, not here. */}
+                    {allRoles.filter(role => role.scope !== 1 || formData.roleIdList.includes(role.id)).map(role => (
                       <label key={role.id} className="role-item">
                         <input
                           type="checkbox"

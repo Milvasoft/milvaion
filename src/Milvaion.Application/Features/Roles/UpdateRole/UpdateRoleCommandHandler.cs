@@ -19,7 +19,8 @@ namespace Milvaion.Application.Features.Roles.UpdateRole;
 public record UpdateRoleCommandHandler(IMilvaionRepositoryBase<Role> RoleRepository,
                                        IMilvaionRepositoryBase<RolePermissionRelation> RolePermissionRelationRepository,
                                        IExternalIdentityService ExternalIdentityService,
-                                       IPrivilegeGuard PrivilegeGuard) : IInterceptable, ICommandHandler<UpdateRoleCommand, int>
+                                       IPrivilegeGuard PrivilegeGuard,
+                                       IMilvaionRepositoryBase<Permission> PermissionRepository = null) : IInterceptable, ICommandHandler<UpdateRoleCommand, int>
 {
     private readonly IMilvaionRepositoryBase<Role> _roleRepository = RoleRepository;
     private readonly IMilvaionRepositoryBase<RolePermissionRelation> _rolePermissionRelationRepository = RolePermissionRelationRepository;
@@ -37,6 +38,11 @@ public record UpdateRoleCommandHandler(IMilvaionRepositoryBase<Role> RoleReposit
                 return Response<int>.Error(default, "One or more permissions do not exist.");
 
             await _privilegeGuard.EnsureCanChangeRolePermissionsAsync(request.Id, request.PermissionIdList.Value, cancellationToken);
+
+            var scope = (await _roleRepository.GetByIdAsync(request.Id, projection: r => new Role { Id = r.Id, Scope = r.Scope }, cancellationToken: cancellationToken))?.Scope ?? RoleScope.Instance;
+
+            if (PermissionRepository is not null && await Roles.RoleScopeRules.CheckPermissionsAsync(PermissionRepository, scope, request.PermissionIdList.Value, cancellationToken) is { } scopeError)
+                return Response<int>.Error(default, scopeError);
         }
 
         // Externally owned roles mirror a provider group: the name is owned there. The UI always sends the name with isUpdated=true, so instead of rejecting we simply ignore the name change and let only the permission set be updated here.

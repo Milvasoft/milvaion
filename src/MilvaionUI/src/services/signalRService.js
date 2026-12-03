@@ -1,5 +1,6 @@
 import * as signalR from '@microsoft/signalr'
 import authService from './authService'
+import { currentProjectSlug } from './projectState'
 
 class SignalRService {
   constructor() {
@@ -31,7 +32,10 @@ class SignalRService {
     try {
       const apiUrl = import.meta.env.VITE_API_URL || window.location.origin
       const basePath = (window.__MILVAION_CONFIG__?.basePath ?? import.meta.env.VITE_BASE_PATH ?? '').replace(/\/$/, '')
-      const hubUrl = `${apiUrl}${basePath}/hubs/jobs`
+      // A connection belongs to one project: browsers cannot set headers on the socket, so it is named in the query.
+      const project = currentProjectSlug()
+      const hubUrl = `${apiUrl}${basePath}/hubs/jobs${project ? `?project=${encodeURIComponent(project)}` : ''}`
+      this.connectedProject = project
 
       this.connection = new signalR.HubConnectionBuilder()
         .withUrl(hubUrl, {
@@ -117,6 +121,30 @@ class SignalRService {
         console.error('Failed to resubscribe to occurrence:', occId)
       }
     }
+  }
+
+  /**
+   * Moves the connection to the current project: the server puts a connection in the groups of
+   * the project it was opened in, so it is opened again. Listeners stay; subscriptions to single
+   * executions belong to the project that was left and are dropped.
+   */
+  async switchProject() {
+    if (!this.connection && !this.connectPromise) return
+    if (this.connectedProject === currentProjectSlug() && this.isConnected()) return
+
+    clearTimeout(this.retryTimer)
+    this.subscribedOccurrences.clear()
+
+    const old = this.connection
+    this.connection = null
+
+    try {
+      await old?.stop()
+    } catch {
+      // A connection that was already closing is fine to drop.
+    }
+
+    await this.connect()
   }
 
   async disconnect() {

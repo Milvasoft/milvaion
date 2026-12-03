@@ -202,7 +202,8 @@ public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
             Name = ldapResult.Name,
             Surname = ldapResult.Surname,
             RoleNames = roleNames,
-            LocalRoleNames = localRoleNames
+            LocalRoleNames = localRoleNames,
+            ProjectGrants = ldap.ResolveProjects(ldapResult.Groups)
         };
 
         await _externalIdentityService.ResolveAndBuildClaimsAsync(descriptor, cancellationToken);

@@ -80,5 +80,14 @@ public enum UserActivity : byte
     CreateConnectorConnection,
     UpdateConnectorConnection,
     DeleteConnectorConnection,
+    CreateProject,
+    UpdateProject,
+    ArchiveProject,
+    RestoreProject,
+    DeleteProject,
+    SaveProjectMember,
+    RemoveProjectMember,
+    MoveProjectResources,
+    SwitchProjects,
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

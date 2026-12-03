@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import identityProviderService from '../../services/identityProviderService'
 import roleService from '../../services/roleService'
+import projectService from '../../services/projectService'
+import { getProjectState } from '../../services/projectState'
 import { oidcRedirectUri, oidcPostLogoutRedirectUri } from '../../services/oidcClient'
 import Icon from '../../components/Icon'
 import Modal from '../../components/Modal'
@@ -56,6 +58,9 @@ function IdentityProviderList() {
   const [providers, setProviders] = useState([])
   const [encryptionReady, setEncryptionReady] = useState(true)
   const [localRoles, setLocalRoles] = useState([])
+  const [projectRoles, setProjectRoles] = useState([])
+  const [projectSlugs, setProjectSlugs] = useState([])
+  const [grantDraft, setGrantDraft] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [testingId, setTestingId] = useState(null)
@@ -85,8 +90,16 @@ function IdentityProviderList() {
   useEffect(() => {
     loadProviders()
     roleService.getAll({ rowCount: 500 })
-      .then(response => setLocalRoles((response?.data?.data || response?.data || []).filter(isLocalRole).map(role => role.name)))
+      .then(response => {
+        const roles = (response?.data?.data || response?.data || []).filter(isLocalRole)
+        // Instance roles are granted directly; project roles through project memberships.
+        setLocalRoles(roles.filter(role => role.scope !== 1).map(role => role.name))
+        setProjectRoles(roles.filter(role => role.scope === 1).map(role => role.name))
+      })
       .catch(() => setLocalRoles([]))
+    projectService.getAll(false)
+      .then(response => setProjectSlugs((response?.data || []).map(p => p.slug)))
+      .catch(() => setProjectSlugs(getProjectState().projects.map(p => p.slug)))
   }, [loadProviders])
 
   const readOnly = editing?.isReadOnly === true
@@ -120,7 +133,7 @@ function IdentityProviderList() {
       enabled: provider.enabled,
       oidc: withValues(emptyOidc(), provider.oidc),
       ldap: withValues(emptyLdap(), provider.ldap),
-      roleMappings: (provider.roleMappings || []).map(m => ({ providerRole: m.providerRole, localRoles: [...(m.localRoles || [])] })),
+      roleMappings: (provider.roleMappings || []).map(m => ({ providerRole: m.providerRole, localRoles: [...(m.localRoles || [])], projects: [...(m.projects || [])] })),
     })
     setFormError('')
     setShowFormModal(true)
@@ -416,7 +429,7 @@ function IdentityProviderList() {
 
               <h3 className="provider-section">Role mappings</h3>
               <span className="field-hint">
-                Grants local roles to the holders of a provider role or group. Roles without a mapping appear on the Roles page with no permissions until you assign some.
+                Grants local roles, or project memberships with a project role, to the holders of a provider role or group. Roles without a mapping appear on the Roles page with no permissions until you assign some. Memberships from a mapping are replaced at every sign-in.
               </span>
               <br />
 
@@ -442,6 +455,60 @@ function IdentityProviderList() {
                         <option value="">Add local role…</option>
                         {localRoles.filter(role => !mapping.localRoles.includes(role)).map(role => <option key={role} value={role}>{role}</option>)}
                       </Select>
+                    )}
+                    {(projectRoles.length > 0 || (mapping.projects || []).length > 0) && (
+                      <div className="role-mapping-projects">
+                        {!readOnly && (
+                          <div className="role-mapping-project-add">
+                            <Select
+                              value={grantDraft[index]?.project ?? ''}
+                              aria-label="Project"
+                              onChange={(e) => setGrantDraft(prev => ({ ...prev, [index]: { ...prev[index], project: e.target.value } }))}
+                            >
+                              <option value="">Project…</option>
+                              <option value="*">Every project (*)</option>
+                              {projectSlugs.map(slug => <option key={slug} value={slug}>{slug}</option>)}
+                            </Select>
+                            <Select
+                              value={grantDraft[index]?.role ?? ''}
+                              aria-label="Project role"
+                              onChange={(e) => setGrantDraft(prev => ({ ...prev, [index]: { ...prev[index], role: e.target.value } }))}
+                            >
+                              <option value="">Project role…</option>
+                              {projectRoles.map(role => <option key={role} value={role}>{role}</option>)}
+                            </Select>
+                            <button
+                              type="button"
+                              className="link-btn"
+                              disabled={!grantDraft[index]?.project || !grantDraft[index]?.role}
+                              onClick={() => {
+                                const grant = grantDraft[index]
+                                setMapping(index, { projects: [...(mapping.projects || []).filter(p => p.project !== grant.project), { project: grant.project, role: grant.role }] })
+                                setGrantDraft(prev => ({ ...prev, [index]: {} }))
+                              }}
+                            >
+                              <Icon name="add" size={16} />
+                              Add membership
+                            </button>
+                          </div>
+                        )}
+                        <div className="role-chips">
+                          {(mapping.projects || []).map(grant => (
+                            <button
+                              key={grant.project}
+                              type="button"
+                              className="role-chip is-project"
+                              title={readOnly ? undefined : `Remove the membership in ${grant.project}`}
+                              disabled={readOnly}
+                              onClick={() => setMapping(index, { projects: mapping.projects.filter(p => p.project !== grant.project) })}
+                            >
+                              <Icon name="folder_shared" size={14} />
+                              {grant.project}: {grant.role}
+                              {!readOnly && <Icon name="close" size={14} />}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     )}
                     <div className="role-chips">
                       {mapping.localRoles.map(role => (
@@ -474,7 +541,7 @@ function IdentityProviderList() {
                 <button
                   type="button"
                   className="link-btn"
-                  onClick={() => setFormData(prev => ({ ...prev, roleMappings: [...prev.roleMappings, { providerRole: '', localRoles: [] }] }))}
+                  onClick={() => setFormData(prev => ({ ...prev, roleMappings: [...prev.roleMappings, { providerRole: '', localRoles: [], projects: [] }] }))}
                 >
                   <Icon name="add" size={16} />
                   Add mapping

@@ -20,7 +20,10 @@ namespace Milvaion.Infrastructure.Services;
 public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepository,
                                      IMilvaionRepositoryBase<Role> roleRepository,
                                      IMilvaionRepositoryBase<UserRoleRelation> userRoleRepository,
-                                     IKeyValueStore cache) : IExternalIdentityService
+                                     IKeyValueStore cache,
+                                     IMilvaionRepositoryBase<ProjectMembership> membershipRepository = null,
+                                     IMilvaionRepositoryBase<Project> projectRepository = null,
+                                     IProjectDirectory projectDirectory = null) : IExternalIdentityService
 {
     private readonly IMilvaionRepositoryBase<User> _userRepository = userRepository;
     private readonly IMilvaionRepositoryBase<Role> _roleRepository = roleRepository;
@@ -159,7 +162,11 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
 
     /// <summary>Order-insensitive fingerprint of what decides the roles, used to detect membership changes.</summary>
     private static string ComputeRolesHash(ExternalIdentityDescriptor descriptor)
-        => Fingerprint(Sorted(descriptor.RoleNames), Sorted(descriptor.LocalRoleNames), descriptor.RoleOwner, descriptor.OwnsUnassignedRoles);
+        => Fingerprint(Sorted(descriptor.RoleNames),
+                       Sorted(descriptor.LocalRoleNames),
+                       descriptor.RoleOwner,
+                       descriptor.OwnsUnassignedRoles,
+                       Sorted([.. (descriptor.ProjectGrants ?? []).Select(g => $"{g.Project}:{g.Role}")]));
 
     private static List<string> Sorted(IReadOnlyCollection<string> names)
         => [.. (names ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()).OrderBy(n => n, StringComparer.Ordinal)];
@@ -231,6 +238,8 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
             }
         }
 
+        await SyncProjectMembershipsAsync(user.Id, descriptor, cancellationToken);
+
         // Authorization follows the roles the provider asserted this sign-in, resolved against the
         // permissions an admin assigned to those roles in Milvaion.
         var permissionClaims = roles.Where(r => r.RolePermissionRelations != null)
@@ -298,6 +307,77 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
     }
 
     /// <summary>
+    /// Makes the user's memberships from this provider match the project mappings of this sign-in: a group the user left
+    /// or a mapping that was removed stops granting the membership. Memberships added in the panel (local) are kept, and a
+    /// local membership wins over a mapped one in the same project. A mapping to a project or role that does not exist
+    /// grants nothing; projects are never created from groups.
+    /// </summary>
+    private async Task SyncProjectMembershipsAsync(int userId, ExternalIdentityDescriptor descriptor, CancellationToken cancellationToken)
+    {
+        if (membershipRepository is null || projectRepository is null)
+            return;
+
+        var grants = descriptor.ProjectGrants ?? [];
+
+        var current = (await membershipRepository.GetAllAsync(condition: m => m.UserId == userId,
+                                                             projection: m => new ProjectMembership { Id = m.Id, ProjectId = m.ProjectId, UserId = m.UserId, RoleId = m.RoleId, Source = m.Source },
+                                                             cancellationToken: cancellationToken)).ToList();
+
+        var wanted = new Dictionary<int, int>();
+
+        if (grants.Count > 0)
+        {
+            var slugs = grants.Select(g => g.Project).Where(p => p != ProjectGrant.AllProjects).Distinct().ToList();
+            var everyProject = grants.Any(g => g.Project == ProjectGrant.AllProjects);
+
+            var projects = await projectRepository.GetAllAsync(condition: p => p.ArchivedAt == null && (everyProject || slugs.Contains(p.Slug)),
+                                                               projection: p => new Project { Id = p.Id, Slug = p.Slug },
+                                                               cancellationToken: cancellationToken);
+
+            var roleNames = grants.Select(g => g.Role).Distinct().ToList();
+
+            var roles = await _roleRepository.GetAllAsync(condition: r => roleNames.Contains(r.Name) && r.Scope == RoleScope.Project && r.Provider == ExternalProvider.Local,
+                                                          projection: r => new Role { Id = r.Id, Name = r.Name, RolePermissionRelations = r.RolePermissionRelations },
+                                                          cancellationToken: cancellationToken);
+
+            foreach (var grant in grants)
+            {
+                var role = roles.FirstOrDefault(r => string.Equals(r.Name, grant.Role, StringComparison.OrdinalIgnoreCase));
+
+                if (role is null)
+                    continue;
+
+                foreach (var project in projects.Where(p => grant.Project == ProjectGrant.AllProjects || p.Slug == grant.Project))
+                {
+                    // One membership per project: the role with the most permissions wins when two groups map to the same project.
+                    if (!wanted.TryGetValue(project.Id, out var other) || (role.RolePermissionRelations?.Count ?? 0) > (roles.FirstOrDefault(r => r.Id == other)?.RolePermissionRelations?.Count ?? 0))
+                        wanted[project.Id] = role.Id;
+                }
+            }
+        }
+
+        var local = current.Where(m => m.Source == ExternalProvider.Local).Select(m => m.ProjectId).ToHashSet();
+        var mine = current.Where(m => m.Source == descriptor.Provider).ToList();
+
+        var removed = mine.Where(m => !wanted.TryGetValue(m.ProjectId, out var roleId) || roleId != m.RoleId).ToList();
+        var added = wanted.Where(w => !local.Contains(w.Key) && !mine.Exists(m => m.ProjectId == w.Key && m.RoleId == w.Value))
+                          .Where(w => !current.Exists(m => m.ProjectId == w.Key && m.Source != descriptor.Provider && m.Source != ExternalProvider.Local))
+                          .Select(w => new ProjectMembership { ProjectId = w.Key, UserId = userId, RoleId = w.Value, Source = descriptor.Provider })
+                          .ToList();
+
+        if (removed.Count == 0 && added.Count == 0)
+            return;
+
+        if (removed.Count > 0)
+            await membershipRepository.BulkDeleteAsync(removed, cancellationToken: cancellationToken);
+
+        foreach (var membership in added)
+            await membershipRepository.AddAsync(membership, cancellationToken);
+
+        projectDirectory?.InvalidateUser(userId);
+    }
+
+    /// <summary>
     /// Loads the local roles an explicit mapping grants. Provider-owned roles with the same name do not qualify, and a
     /// name that matches nothing grants nothing.
     /// </summary>
@@ -308,7 +388,9 @@ public class ExternalIdentityService(IMilvaionRepositoryBase<User> userRepositor
         if (wanted.Count == 0)
             return [];
 
-        return [.. await _roleRepository.GetAllAsync(condition: r => wanted.Contains(r.Name) && r.Provider == ExternalProvider.Local,
+        // Only instance roles: a project role granted to a user directly would act in the Default project only, which is
+        // not what a mapping to it means. Project roles are granted through project mappings.
+        return [.. await _roleRepository.GetAllAsync(condition: r => wanted.Contains(r.Name) && r.Provider == ExternalProvider.Local && r.Scope == RoleScope.Instance,
                                                      projection: _roleWithPermissions,
                                                      cancellationToken: cancellationToken)];
     }

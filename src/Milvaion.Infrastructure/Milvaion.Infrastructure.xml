@@ -380,7 +380,7 @@
             Dispatches due jobs from Redis to RabbitMQ.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.MarkCompletedOneTimeJobsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.PostponeJobsOfArchivedProjectsAsync(System.Collections.Generic.List{System.Guid},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},System.Threading.CancellationToken)">
              <summary>
              Stamps one-time jobs that were dispatched in this cycle as finished.
              </summary>
@@ -1886,6 +1886,12 @@
             A session-level advisory lock keeps several API replicas starting together from inserting the same rows twice.
             </summary>
         </member>
+        <member name="M:Milvaion.Infrastructure.Persistence.DatabaseMigrator.SeedProjectRolesAsync(System.Threading.CancellationToken)">
+            <summary>
+            Creates the Project Owner, Editor and Viewer roles when no role of that name exists, a deleted one included, so a
+            role an admin removed stays removed. Runs under the permission lock, after the permissions are in place.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.Persistence.DatabaseMigrator.InitDatabaseAsync(Milvaion.Application.Interfaces.IPermissionManager,System.String,System.Threading.CancellationToken)">
             <summary>
             Initial data seed and migration operation for production.
@@ -2783,7 +2789,7 @@
             users are refreshed from the provider when they sign in.
             </remarks>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Approvals.ApproverRoleChecker.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Microsoft.Extensions.Options.IOptionsMonitor{Milvaion.Application.Utils.Models.Options.ProjectsOptions})">
+        <member name="M:Milvaion.Infrastructure.Services.Approvals.ApproverRoleChecker.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IProjectsFeature)">
             <inheritdoc cref="T:Milvaion.Application.Interfaces.Approvals.IApproverRoleChecker"/>
             <remarks>
             Reads the stored roles rather than the claims of the request: claims hold permissions only. The stored roles of external
@@ -3016,7 +3022,7 @@
             permission claims the authorization stack matches on.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserRoleRelation},Milvaion.Application.Interfaces.Coordination.IKeyValueStore)">
+        <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.User},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Role},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.UserRoleRelation},Milvaion.Application.Interfaces.Coordination.IKeyValueStore,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.ProjectMembership},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Project},Milvaion.Application.Interfaces.IProjectDirectory)">
             <summary>
             Maps an externally authenticated identity onto the local model. Identity and role membership come
             from the provider; the permission set of each role is owned in Milvaion. On sign-in this ensures
@@ -3079,6 +3085,14 @@
             <summary>
             Makes the stored roles of a user match the ones resolved for this sign-in, so a group the user left and a mapping
             that was removed stop granting anything.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.SyncProjectMembershipsAsync(System.Int32,Milvaion.Application.Interfaces.ExternalIdentityDescriptor,System.Threading.CancellationToken)">
+            <summary>
+            Makes the user's memberships from this provider match the project mappings of this sign-in: a group the user left
+            or a mapping that was removed stops granting the membership. Memberships added in the panel (local) are kept, and a
+            local membership wins over a mapped one in the same project. A mapping to a project or role that does not exist
+            grants nothing; projects are never created from groups.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.GetMappedLocalRolesAsync(System.Collections.Generic.IReadOnlyCollection{System.String},System.Threading.CancellationToken)">
@@ -4700,6 +4714,39 @@
             The database is asked rather than the signal alone, so a cancellation between two polls is not lost.
             </remarks>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.Projects.ProjectAdministration">
+            <summary>
+            Default <see cref="T:Milvaion.Application.Interfaces.IProjectAdministration"/>. Works across projects: every query names its project explicitly and
+            ignores the project filter, and writes run in a system scope.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectAdministration.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Projects.ProjectAdministration})">
+            <summary>
+            Default <see cref="T:Milvaion.Application.Interfaces.IProjectAdministration"/>. Works across projects: every query names its project explicitly and
+            ignores the project filter, and writes run in a system scope.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Projects.ProjectAdministration.HistoryCountCap">
+            <summary>Executions and runs are counted up to this many; more shows as this number.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectAdministration.GetUsageAsync(System.Collections.Generic.IReadOnlyCollection{System.Int32},System.Boolean,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectAdministration.LoadMoveSnapshotAsync(System.Int32,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectAdministration.MoveAsync(Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectAdministration.CopyDependenciesAsync(Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest,Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot,Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto,System.Threading.CancellationToken)">
+            <summary>
+            Copies what the plan marks <see cref="F:Milvaion.Application.Dtos.ProjectDtos.ProjectMoveDependencyStatus.Copy"/>. Returns the target id of every source
+            calendar the moved jobs use, copied or found by name.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectAdministration.DeleteProjectAsync(System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Projects.ProjectContext">
             <summary>
             Default <see cref="T:Milvaion.Application.Interfaces.IProjectContext"/>. Stateless apart from an async-local system scope counter, so it is registered
@@ -4715,7 +4762,7 @@
             </list>
             </remarks>
         </member>
-        <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectContext.#ctor(Microsoft.AspNetCore.Http.IHttpContextAccessor,Microsoft.Extensions.Options.IOptionsMonitor{Milvaion.Application.Utils.Models.Options.ProjectsOptions})">
+        <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectContext.#ctor(Microsoft.AspNetCore.Http.IHttpContextAccessor,Microsoft.Extensions.Options.IOptionsMonitor{Milvaion.Application.Utils.Models.Options.ProjectsOptions},Milvaion.Application.Interfaces.IProjectsFeature)">
             <summary>
             Default <see cref="T:Milvaion.Application.Interfaces.IProjectContext"/>. Stateless apart from an async-local system scope counter, so it is registered
             as a singleton and can be used from singletons such as the worker registry.
@@ -4773,6 +4820,34 @@
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectDirectory.InvalidateUser(System.Int32)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectDirectory.InvalidateProject(System.Int32,System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Projects.ProjectsFeature">
+            <summary>
+            Default <see cref="T:Milvaion.Application.Interfaces.IProjectsFeature"/>: the configuration key if it is set, otherwise the switch in the settings row.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectsFeature.#ctor(Microsoft.Extensions.Options.IOptionsMonitor{Milvaion.Application.Utils.Models.Options.ProjectsOptions},Milvaion.Application.Interfaces.ISettingsProvider,Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Projects.ProjectsFeature})">
+            <summary>
+            Default <see cref="T:Milvaion.Application.Interfaces.IProjectsFeature"/>: the configuration key if it is set, otherwise the switch in the settings row.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Projects.ProjectsFeature.Enabled">
+            <inheritdoc/>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Projects.ProjectsFeature.Source">
+            <inheritdoc/>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Projects.ProjectsFeature.OnlyDefaultProjectExists">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectsFeature.SetEnabledAsync(System.Boolean,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Projects.ProjectsFeature.InvalidateProjectCount">
             <inheritdoc/>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.RabbitMQ.RabbitMQConnectionFactory">

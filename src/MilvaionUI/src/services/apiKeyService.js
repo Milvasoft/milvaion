@@ -24,8 +24,9 @@ export const apiKeyService = {
   },
 
   // The generated key is present only in this response. It is not persisted and cannot be fetched again.
-  create: async (apiKeyData) => {
-    return api.post('/apiKeys/apiKey', apiKeyData)
+  // `config` may name another project for the key (see projectService.inProject).
+  create: async (apiKeyData, config) => {
+    return api.post('/apiKeys/apiKey', apiKeyData, config)
   },
 
   update: async (id, apiKeyData, updatedFields = null) => {

@@ -4,6 +4,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParam
 import { ThemeProvider } from './contexts/ThemeContext'
 import { BrandingProvider } from './contexts/BrandingContext'
 import Layout from './components/Layout'
+import { ProjectProvider } from './contexts/ProjectContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Login from './pages/Login/Login'
 import AuthCallback from './pages/Auth/AuthCallback'
@@ -103,6 +104,7 @@ function App() {
             path="/*"
             element={
               <ProtectedRoute>
+                <ProjectProvider>
                 <Layout>
                   <Suspense fallback={<PageFallback />}>
                     <Routes>
@@ -156,6 +158,7 @@ function App() {
                     </Routes>
                   </Suspense>
                 </Layout>
+                </ProjectProvider>
               </ProtectedRoute>
             }
           />

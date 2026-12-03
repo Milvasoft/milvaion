@@ -32,7 +32,8 @@ public record UpdateUserCommandHandler(IMilvaionRepositoryBase<User> UserReposit
                                        Lazy<IMilvaUserManager<User, int>> MilvaUserManager,
                                        Lazy<IMilvaPasswordHasher> MilvaPasswordHasher,
                                        IPrivilegeGuard PrivilegeGuard,
-                                       IExternalIdentityService ExternalIdentityService) : IInterceptable, ICommandHandler<UpdateUserCommand, int>
+                                       IExternalIdentityService ExternalIdentityService,
+                                       IMilvaionRepositoryBase<Role> RoleRepository = null) : IInterceptable, ICommandHandler<UpdateUserCommand, int>
 {
     private readonly IMilvaionRepositoryBase<User> _userRepository = UserRepository;
     private readonly IMilvaionRepositoryBase<UserRoleRelation> _userRoleRelationRepository = UserRoleRelationRepository;
@@ -68,7 +69,12 @@ public record UpdateUserCommandHandler(IMilvaionRepositoryBase<User> UserReposit
         await _privilegeGuard.EnsureCanManageUserAsync(request.Id, cancellationToken);
 
         if (request.RoleIdList.IsUpdated)
+        {
             await _privilegeGuard.EnsureCanChangeUserRolesAsync(request.Id, request.RoleIdList.Value, cancellationToken);
+
+            if (RoleRepository is not null && await Roles.RoleScopeRules.CheckUserRolesAsync(RoleRepository, request.RoleIdList.Value, cancellationToken) is { } roleError)
+                return Response<int>.Error(default, roleError);
+        }
 
         var setPropertyBuilder = _userRepository.GetUpdatablePropertiesBuilder(request);
 

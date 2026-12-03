@@ -256,6 +256,14 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         await using var scope = _serviceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<MilvaionDbContext>();
         var allJobs = await GetDueJobsAsync(dbContext, dueJobIds, cancellationToken);
+
+        // 2.1. The schedules of archived projects are paused: their due jobs are looked at again a minute later, and when
+        //      the project is restored the job's missed run policy decides what happens to the runs it missed.
+        await PostponeJobsOfArchivedProjectsAsync(dueJobIds, allJobs, cancellationToken);
+
+        if (dueJobIds.Count == 0)
+            return;
+
         var calendarsByJob = await LoadExclusionCalendarsAsync(dbContext, allJobs.Values, cancellationToken);
 
         // 3. Check running jobs and get capacities
@@ -364,6 +372,35 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
     /// so in a recurring-only installation it never runs at all. A one-time job is
     /// stamped once in its life, so this does not grow with traffic.
     /// </remarks>
+    private async Task PostponeJobsOfArchivedProjectsAsync(List<Guid> dueJobIds, Dictionary<Guid, ScheduledJob> allJobs, CancellationToken cancellationToken)
+    {
+        var directory = _serviceProvider.GetService<IProjectDirectory>();
+
+        if (directory is null)
+            return;
+
+        var archived = new HashSet<int>();
+
+        foreach (var projectId in allJobs.Values.Select(j => j.ProjectId).Where(id => id != ProjectDefaults.DefaultProjectId).Distinct())
+        {
+            if ((await directory.FindByIdAsync(projectId, cancellationToken))?.IsArchived == true)
+                archived.Add(projectId);
+        }
+
+        if (archived.Count == 0)
+            return;
+
+        var postponeTo = DateTime.UtcNow.AddMinutes(1);
+
+        foreach (var job in allJobs.Values.Where(j => archived.Contains(j.ProjectId)).ToList())
+        {
+            await _redisScheduler.UpdateScheduleAsync(job.Id, postponeTo, cancellationToken);
+
+            allJobs.Remove(job.Id);
+            dueJobIds.Remove(job.Id);
+        }
+    }
+
     private async Task MarkCompletedOneTimeJobsAsync(MilvaionDbContext dbContext,
                                                      List<ScheduledJob> jobsToDispatch,
                                                      List<JobOccurrence> failedToDispatchOccurrences,

@@ -43,12 +43,14 @@ public sealed class IdentityProviderRegistry(IServiceScopeFactory scopeFactory,
                 oidc = IdentityProviderSettings.Decrypt<OidcOptions>(cipher, row);
                 oidc.Enabled = row.Enabled;
                 oidc.RoleMappings = RoleMappingResolver.ToDictionary(row.RoleMappings);
+                oidc.ProjectMappings = RoleMappingResolver.ToProjectDictionary(row.RoleMappings);
             }
             else if (row.Type == ExternalProvider.Ldap)
             {
                 ldap = IdentityProviderSettings.Decrypt<LdapOptions>(cipher, row);
                 ldap.Enabled = row.Enabled;
                 ldap.RoleMappings = RoleMappingResolver.ToDictionary(row.RoleMappings);
+                ldap.ProjectMappings = RoleMappingResolver.ToProjectDictionary(row.RoleMappings);
             }
         }
         catch (Exception ex) when (ex is InvalidOperationException or JsonException)

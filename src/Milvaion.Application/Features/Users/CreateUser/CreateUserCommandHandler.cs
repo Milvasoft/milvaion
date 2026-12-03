@@ -17,7 +17,8 @@ namespace Milvaion.Application.Features.Users.CreateUser;
 [UserActivityTrack(UserActivity.CreateUser)]
 public record CreateUserCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
                                        IMilvaUserManager<User, int> UserManager,
-                                       IPrivilegeGuard PrivilegeGuard) : IInterceptable, ICommandHandler<CreateUserCommand, int>
+                                       IPrivilegeGuard PrivilegeGuard,
+                                       IMilvaionRepositoryBase<Role> RoleRepository = null) : IInterceptable, ICommandHandler<CreateUserCommand, int>
 {
     private readonly IMilvaionRepositoryBase<User> _userRepository = UserRepository;
     private readonly IMilvaUserManager<User, int> _userManager = UserManager;
@@ -27,6 +28,9 @@ public record CreateUserCommandHandler(IMilvaionRepositoryBase<User> UserReposit
     public async Task<Response<int>> Handle(CreateUserCommand request, CancellationToken cancellationToken)
     {
         await _privilegeGuard.EnsureCanGrantRolesAsync(request.RoleIdList, cancellationToken);
+
+        if (RoleRepository is not null && await Roles.RoleScopeRules.CheckUserRolesAsync(RoleRepository, request.RoleIdList, cancellationToken) is { } roleError)
+            return Response<int>.Error(default, roleError);
 
         var user = request.Adapt<User>();
 

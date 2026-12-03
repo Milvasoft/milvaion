@@ -1,7 +1,8 @@
 /**
  * The sections of the settings hub, in the order of its left navigation.
  *
- * Each section names the permission the API asks for to list what the section shows, so the
+ * Each section names the permission the API asks for to list what the section shows (or a list,
+ * any of which opens it), so the
  * hub offers only the sections the signed-in user can open. The API still checks every
  * request; this only keeps sections out of sight that would answer with "forbidden".
  *
@@ -93,6 +94,13 @@ export const SETTINGS_GROUPS = [
     label: 'Access',
     sections: [
       {
+        id: 'projects',
+        label: 'Projects',
+        icon: 'folder_shared',
+        description: 'Teams that share this installation, each with its own jobs, workflows and keys. Members, archiving and moving work between them.',
+        permission: ['ProjectManagement.List', 'ProjectMemberManagement.List'],
+      },
+      {
         id: 'single-sign-on',
         label: 'Single sign-on',
         icon: 'passkey',
@@ -139,7 +147,7 @@ export const SETTINGS_SECTIONS = SETTINGS_GROUPS.flatMap(group => group.sections
  */
 export function visibleSettingsGroups(can) {
   return SETTINGS_GROUPS
-    .map(group => ({ ...group, sections: group.sections.filter(section => can(section.permission)) }))
+    .map(group => ({ ...group, sections: group.sections.filter(section => [].concat(section.permission).some(can)) }))
     .filter(group => group.sections.length > 0)
 }
 
@@ -177,4 +185,5 @@ export const LEGACY_SETTINGS_ROUTES = {
   '/roles': 'roles',
   '/api-keys': 'api-keys',
   '/activity-logs': 'activity-logs',
+  '/projects': 'projects',
 }
