@@ -89,6 +89,51 @@ describe('LogBuffer', () => {
     assert.equal(sent[0]!.logs[0]!.workerId, 'i');
   });
 
+  // A flushes and its send is held; B and C buffer a log each and flush. When A's send ends, one of them sends both logs; D buffers a log meanwhile. When that send ends, the other flush must return without sending D's log: its own went out already.
+  it('lets a flush whose logs another flush sent return without a send of its own', async () => {
+    const started: string[][] = [];
+    const releases: Array<() => void> = [];
+    const buffer = new LogBuffer(batch => new Promise<void>(resolve => {
+      started.push(batch.logs.map(l => l.log.message));
+      releases.push(resolve);
+    }), silentLogger, { batchSize: 1000, flushIntervalMs: 60_000 });
+    const tick = () => new Promise(resolve => setTimeout(resolve, 20));
+    const settled = new Set<Promise<void>>();
+    const track = (p: Promise<void>) => { void p.then(() => settled.add(p)); return p; };
+
+    buffer.add('o', 'i', log('a'));
+    const a = track(buffer.flush());
+    await tick();
+    assert.deepEqual(started, [['a']]);
+
+    buffer.add('o', 'i', log('b'));
+    buffer.add('o', 'i', log('c'));
+    const b = track(buffer.flush());
+    const c = track(buffer.flush());
+    await tick();
+
+    releases.shift()!();
+    await tick();
+    assert.ok(settled.has(a), 'the first flush returned');
+    await tick();
+    assert.deepEqual(started[1], ['b', 'c']);
+
+    buffer.add('o', 'i', log('d'));
+    releases.shift()!();
+    await tick();
+
+    assert.equal(started.length, 2, `a flush whose logs were sent sent ${JSON.stringify(started[2])} as well`);
+    assert.ok(settled.has(b) && settled.has(c), 'both flushes returned');
+
+    const d = buffer.flush();
+    await tick();
+    releases.shift()!();
+    await d;
+    buffer.dispose();
+
+    assert.deepEqual(started[2], ['d']);
+  });
+
   it('drops the oldest logs beyond its limit', async () => {
     const sent: string[] = [];
     const buffer = new LogBuffer(async batch => { sent.push(...batch.logs.map(l => l.log.message)); }, silentLogger, { batchSize: 1000, maxBufferedLogs: 2, flushIntervalMs: 60_000 });

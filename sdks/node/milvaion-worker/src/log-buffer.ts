@@ -22,6 +22,10 @@ export class LogBuffer {
   private flushing: Promise<void> = Promise.resolve();
   private timer: NodeJS.Timeout | null = null;
   private dropped = 0;
+  // Logs buffered so far, and logs sent or dropped so far. The buffer is first in, first out, so a flush is done once the
+  // second has caught up with what the first was when it was asked for.
+  private buffered = 0;
+  private handled = 0;
   private readonly batchSize: number;
   private readonly flushIntervalMs: number;
   private readonly maxBufferedLogs: number;
@@ -43,12 +47,14 @@ export class LogBuffer {
   add(occurrenceId: string, instanceId: string, log: OccurrenceLog): void {
     if (this.buffer.length >= this.maxBufferedLogs) {
       this.buffer.shift();
+      this.handled++;
 
       if (++this.dropped % 1000 === 1)
         this.logger.warn(`Log buffer is full; dropped ${this.dropped} oldest log(s) so far.`);
     }
 
     this.buffer.push({ occurrenceId, workerId: instanceId, log, messageTimestamp: new Date().toISOString() });
+    this.buffered++;
 
     if (this.buffer.length >= this.batchSize)
       void this.flush().catch(() => { /* retried by the timer */ });
@@ -56,9 +62,13 @@ export class LogBuffer {
       this.ensureTimer();
   }
 
-  /** Sends everything buffered so far. Rejects if a batch cannot be sent; it stays buffered. */
+  /**
+   * Sends everything buffered so far. Rejects if a batch cannot be sent; it stays buffered. A caller whose logs went out
+   * with an earlier flush sends nothing itself: jobs waiting for one request each limited the throughput of a worker.
+   */
   flush(): Promise<void> {
-    const run = this.flushing.catch(() => undefined).then(() => this.flushAll());
+    const target = this.buffered;
+    const run = this.flushing.catch(() => undefined).then(() => this.flushUntil(target));
 
     this.flushing = run;
 
@@ -73,11 +83,9 @@ export class LogBuffer {
     this.timer = null;
   }
 
-  private async flushAll(): Promise<void> {
-    // Bounded by what is buffered now, so producers that keep logging cannot keep this looping.
-    let rounds = Math.ceil(this.pending / (this.batchSize * 2)) + 1;
-
-    while (rounds-- > 0) {
+  // Bounded by what was buffered when the flush was asked for, so producers that keep logging cannot keep this looping.
+  private async flushUntil(target: number): Promise<void> {
+    while (this.handled < target) {
       const batch = this.unsent ?? this.buffer.splice(0, this.batchSize * 2);
 
       if (batch.length === 0)
@@ -88,6 +96,7 @@ export class LogBuffer {
       await this.send({ logs: batch, batchTimestamp: new Date().toISOString(), count: batch.length });
 
       this.unsent = null;
+      this.handled += batch.length;
     }
   }
 

@@ -32,17 +32,23 @@ class LogBuffer:
         self._tasks: set[asyncio.Task[Any]] = set()
         self._dropped = 0
         self._closed = False
+        # Logs buffered so far, and logs sent or dropped so far. The buffer is first in, first out, so a flush is done
+        # once the second has caught up with what the first was when it was asked for.
+        self._buffered = 0
+        self._handled = 0
 
     def add(self, occurrence_id: str, instance_id: str, log: dict[str, Any]) -> None:
         with self._lock:
             if len(self._buffer) >= self.max_buffered:
                 self._buffer.pop(0)
                 self._dropped += 1
+                self._handled += 1
 
                 if self._dropped % 1000 == 1:
                     self._logger.warning("Log buffer is full; dropped %d oldest log(s) so far.", self._dropped)
 
             self._buffer.append({"occurrenceId": occurrence_id, "workerId": instance_id, "log": log, "messageTimestamp": utc_now()})
+            self._buffered += 1
             full = len(self._buffer) >= self.batch_size
 
         self._loop.call_soon_threadsafe(self._after_add, full)
@@ -77,12 +83,18 @@ class LogBuffer:
             return len(self._buffer) + len(self._unsent or [])
 
     async def flush(self) -> None:
-        """Sends everything buffered so far. Raises if a batch cannot be sent; it stays buffered."""
+        """Sends everything buffered so far. Raises if a batch cannot be sent; it stays buffered.
+
+        A caller whose logs went out with an earlier flush sends nothing itself: jobs waiting for one request each limited
+        the throughput of a worker."""
+        with self._lock:
+            target = self._buffered
+
         async with self._flush_lock:
             per_round = self.batch_size * 2
-            rounds = -(-self.pending // per_round) + 1
 
-            for _ in range(rounds):
+            # Bounded by what was buffered when the flush was asked for, so producers that keep logging cannot keep this looping.
+            while self._handled < target:
                 batch = self._unsent
 
                 if batch is None:
@@ -95,6 +107,9 @@ class LogBuffer:
                 self._unsent = batch
                 await self._send({"logs": batch, "batchTimestamp": utc_now(), "count": len(batch)})
                 self._unsent = None
+
+                with self._lock:
+                    self._handled += len(batch)
 
     def close(self) -> None:
         self._closed = True
