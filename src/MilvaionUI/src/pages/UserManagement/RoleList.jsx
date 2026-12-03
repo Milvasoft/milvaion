@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
+import { t as translate } from '../../i18n'
 import roleService from '../../services/roleService'
 import permissionService from '../../services/permissionService'
 import Icon from '../../components/Icon'
@@ -18,15 +20,16 @@ import { PageHeader } from '../Settings/SettingsHubParts'
 // Maps the ExternalProvider enum (number or name) to a label and whether the role is externally managed.
 function providerMeta(p) {
   const map = {
-    0: 'Local', Local: 'Local',
-    1: 'SSO (OIDC)', Oidc: 'SSO (OIDC)',
-    2: 'LDAP / Active Directory', Ldap: 'LDAP / Active Directory'
+    0: 'local', Local: 'local',
+    1: 'oidc', Oidc: 'oidc',
+    2: 'ldap', Ldap: 'ldap'
   }
-  const label = map[p] ?? 'Local'
-  return { label, external: label !== 'Local' }
+  const kind = map[p] ?? 'local'
+  return { label: translate(`users:providers.${kind}`), external: kind !== 'local' }
 }
 
 function RoleList() {
+  const { t } = useTranslation('users')
   const [roles, setRoles] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -87,7 +90,7 @@ function RoleList() {
       setRoles(data)
       setTotalCount(total)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load roles'))
+      setError(getApiErrorMessage(err, translate('users:roles.loadFailed')))
       console.error(err)
     } finally {
       if (showLoading) setLoading(false)
@@ -138,38 +141,38 @@ function RoleList() {
       })
       setShowFormModal(true)
     } catch (err) {
-      await showError('Failed to load role details')
+      await showError(t('roles.loadDetailFailed'))
       console.error(err)
     }
   }
 
   const handleDelete = async (id) => {
     const confirmed = await showConfirm(
-      'Are you sure you want to delete this role? This action cannot be undone.',
-      'Delete Role',
-      'Delete',
-      'Cancel'
+      t('roles.delete.confirm'),
+      t('roles.delete.title'),
+      t('common:actions.delete'),
+      t('common:actions.cancel')
     )
     if (!confirmed) return
 
     try {
       const response = await roleService.delete(id)
       if (response?.isSuccess === false) {
-        const message = response.messages?.[0]?.message || 'Failed to delete role.'
+        const message = response.messages?.[0]?.message || t('roles.delete.failed')
         await showError(message)
         return
       }
       await loadRoles(true)
-      await showSuccess('Role deleted successfully')
+      await showSuccess(t('roles.delete.success'))
     } catch (err) {
-      await showError('Failed to delete role. Please try again.')
+      await showError(t('roles.delete.failedRetry'))
       console.error(err)
     }
   }
 
   const handleFormSubmit = async () => {
     if (!formData.name.trim()) {
-      setFormError('Role name is required')
+      setFormError(t('roles.form.errors.nameRequired'))
       return
     }
 
@@ -183,14 +186,14 @@ function RoleList() {
           permissionIdList: formData.permissionIdList
         })
         if (response?.isSuccess === false) {
-          setFormError(response.messages?.[0]?.message || 'Failed to update role.')
+          setFormError(response.messages?.[0]?.message || t('roles.form.errors.updateFailed'))
           setFormLoading(false)
           return
         }
         setShowFormModal(false)
         setFormLoading(false)
         loadRoles(true)
-        await showSuccess('Role updated successfully')
+        await showSuccess(t('roles.form.updated'))
       } else {
         const response = await roleService.create({
           name: formData.name,
@@ -198,17 +201,17 @@ function RoleList() {
           permissionIdList: formData.permissionIdList
         })
         if (response?.isSuccess === false) {
-          setFormError(response.messages?.[0]?.message || 'Failed to create role.')
+          setFormError(response.messages?.[0]?.message || t('roles.form.errors.createFailed'))
           setFormLoading(false)
           return
         }
         setShowFormModal(false)
         setFormLoading(false)
         loadRoles(true)
-        await showSuccess('Role created successfully')
+        await showSuccess(t('roles.form.created'))
       }
     } catch (err) {
-      setFormError(err.response?.data?.messages?.[0]?.message || 'An error occurred. Please try again.')
+      setFormError(err.response?.data?.messages?.[0]?.message || t('common:errors.generic'))
       setFormLoading(false)
       console.error(err)
     }
@@ -272,10 +275,10 @@ function RoleList() {
     <div className="page role-list">
       <Modal {...modalProps} />
 
-      <PageHeader icon="shield" title="Roles" count={totalCount}>
+      <PageHeader icon="shield" title={t('roles.title')} count={totalCount}>
         <button className="create-btn" onClick={handleCreate}>
           <Icon name="add" size={18} />
-          <span>Create Role</span>
+          <span>{t('roles.create')}</span>
         </button>
       </PageHeader>
 
@@ -284,26 +287,26 @@ function RoleList() {
           <div className="empty-icon">
             <Icon name="shield" size={64} />
           </div>
-          <h3>No Roles Found</h3>
-          <p>{searchTerm ? 'No roles match your search.' : 'Get started by creating your first role.'}</p>
+          <h3>{t('roles.empty.title')}</h3>
+          <p>{searchTerm ? t('roles.empty.noMatch') : t('roles.empty.getStarted')}</p>
           {!searchTerm && (
-            <button className="empty-action-btn" onClick={handleCreate}>Create Your First Role</button>
+            <button className="empty-action-btn" onClick={handleCreate}>{t('roles.empty.createFirst')}</button>
           )}
         </div>
       ) : (
         <div className="mv-table-card">
           <TableToolbar>
-            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder="Search by role name…" />
+            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('roles.searchPlaceholder')} />
           </TableToolbar>
 
           <div className="mv-table-scroll">
             <table className="mv-table">
               <thead>
                 <tr>
-                  <th>Role</th>
-                  <th>Scope</th>
-                  <th className="mv-col-tight">ID</th>
-                  <th className="mv-table-actions">Actions</th>
+                  <th>{t('roles.columns.role')}</th>
+                  <th>{t('roles.columns.scope')}</th>
+                  <th className="mv-col-tight">{t('common:fields.id')}</th>
+                  <th className="mv-table-actions">{t('common:fields.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -314,7 +317,7 @@ function RoleList() {
                     </td>
                     <td>
                       <span className={`role-scope-chip${role.scope === ROLE_SCOPES.project ? ' is-project' : ''}`}>
-                        {role.scope === ROLE_SCOPES.project ? 'Project' : 'Instance'}
+                        {role.scope === ROLE_SCOPES.project ? t('roles.scopes.project') : t('roles.scopes.instance')}
                       </span>
                     </td>
                     <td className="mv-col-tight">
@@ -322,8 +325,8 @@ function RoleList() {
                     </td>
                     <td className="mv-table-actions">
                       <TableActions>
-                        <ActionButton intent="edit" icon="edit" title="Edit" onClick={() => handleEdit(role)} />
-                        <ActionButton intent="danger" icon="delete" title="Delete" onClick={() => handleDelete(role.id)} />
+                        <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} onClick={() => handleEdit(role)} />
+                        <ActionButton intent="danger" icon="delete" title={t('common:actions.delete')} onClick={() => handleDelete(role.id)} />
                       </TableActions>
                     </td>
                   </tr>
@@ -332,7 +335,7 @@ function RoleList() {
             </table>
           </div>
 
-          <TableFooter totalCount={totalCount} noun="roles">
+          <TableFooter totalCount={totalCount} noun={t('roles.noun', { count: totalCount })}>
             <Pagination
               page={currentPage}
               pageSize={pageSize}
@@ -349,8 +352,8 @@ function RoleList() {
         <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowFormModal(false) }}>
           <div className="form-modal">
             <div className="form-modal-header">
-              <h2>{editingRole ? 'Edit Role' : 'Create Role'}</h2>
-              <button className="modal-close-btn" onClick={() => setShowFormModal(false)}>
+              <h2>{editingRole ? t('roles.form.editTitle') : t('roles.form.createTitle')}</h2>
+              <button className="modal-close-btn" onClick={() => setShowFormModal(false)} aria-label={t('common:actions.close')}>
                 <Icon name="close" size={20} />
               </button>
             </div>
@@ -361,25 +364,25 @@ function RoleList() {
               {isExternalRole && (
                 <div className="form-error" style={{ background: 'transparent', color: 'var(--text-muted, #888)' }}>
                   <Icon name="info" size={16} />
-                  <span>This role is managed by {roleProvider.label}. Its name mirrors the provider group; only its permissions are editable here.</span>
+                  <span>{t('roles.form.externalNotice', { provider: roleProvider.label })}</span>
                 </div>
               )}
 
               <div className="form-group">
-                <label htmlFor="roleName">Role Name *</label>
+                <label htmlFor="roleName">{t('roles.form.name')} *</label>
                 <input
                   id="roleName"
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder="e.g. Editor, Viewer"
+                  placeholder={t('roles.form.namePlaceholder')}
                   className="form-input"
                   disabled={isExternalRole}
                 />
               </div>
 
               <div className="form-group">
-                <label htmlFor="roleScope">Scope</label>
+                <label htmlFor="roleScope">{t('roles.columns.scope')}</label>
                 <Select
                   id="roleScope"
                   className="form-input"
@@ -391,25 +394,25 @@ function RoleList() {
                     setFormData(prev => ({ ...prev, scope, permissionIdList: scope === ROLE_SCOPES.project ? prev.permissionIdList.filter(id => projectIds.has(id)) : prev.permissionIdList }))
                   }}
                 >
-                  <option value={ROLE_SCOPES.instance}>Instance: given to users directly</option>
-                  <option value={ROLE_SCOPES.project}>Project: given to members of a project</option>
+                  <option value={ROLE_SCOPES.instance}>{t('roles.form.scopeInstance')}</option>
+                  <option value={ROLE_SCOPES.project}>{t('roles.form.scopeProject')}</option>
                 </Select>
                 <span className="field-hint">
                   {formData.scope === ROLE_SCOPES.project
-                    ? 'Holds project permissions only, and applies in the projects where it is given to a member.'
-                    : 'Given to users in Users. Its project permissions apply in the Default project.'}
-                  {editingRole ? ' The scope cannot change.' : ''}
+                    ? t('roles.form.scopeProjectHint')
+                    : t('roles.form.scopeInstanceHint')}
+                  {editingRole ? ` ${t('roles.form.scopeLocked')}` : ''}
                 </span>
               </div>
 
               <div className="form-group">
                 <label>
-                  Permissions
-                  <span className="selected-count">({formData.permissionIdList.length} selected)</span>
+                  {t('roles.form.permissions')}
+                  <span className="selected-count">{t('users.form.selectedCount', { count: formData.permissionIdList.length })}</span>
                 </label>
 
                 {permissionsLoading ? (
-                  <div className="permissions-loading">Loading permissions...</div>
+                  <div className="permissions-loading">{t('roles.form.loadingPermissions')}</div>
                 ) : (
                   <>
                     <div className="permission-search">
@@ -417,7 +420,7 @@ function RoleList() {
                         type="text"
                         value={permissionSearch}
                         onChange={(e) => setPermissionSearch(e.target.value)}
-                        placeholder="Search permissions..."
+                        placeholder={t('roles.form.searchPermissions')}
                         className="form-input"
                       />
                     </div>
@@ -455,7 +458,7 @@ function RoleList() {
                         )
                       })}
                       {filteredGroups.length === 0 && (
-                        <div className="no-permissions">No permissions found</div>
+                        <div className="no-permissions">{t('roles.form.noPermissions')}</div>
                       )}
                     </div>
                   </>
@@ -468,9 +471,9 @@ function RoleList() {
             </div>
 
             <div className="form-modal-footer">
-              <button className="btn-cancel" onClick={() => setShowFormModal(false)}>Cancel</button>
+              <button className="btn-cancel" onClick={() => setShowFormModal(false)}>{t('common:actions.cancel')}</button>
               <button className="btn-submit" onClick={handleFormSubmit} disabled={formLoading}>
-                {formLoading ? 'Saving...' : (editingRole ? 'Update Role' : 'Create Role')}
+                {formLoading ? t('common:state.saving') : (editingRole ? t('roles.form.update') : t('roles.create'))}
               </button>
             </div>
           </div>

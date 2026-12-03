@@ -1,0 +1,130 @@
+{
+  "hub": {
+    "title": "Settings",
+    "sectionsNav": "Settings sections",
+    "sectionPicker": "Settings section"
+  },
+  "groups": {
+    "general": "General",
+    "notifications": "Notifications",
+    "ai": "AI",
+    "integrations": "Integrations",
+    "access": "Access"
+  },
+  "sections": {
+    "branding": {
+      "label": "Branding",
+      "description": "The name shown in the browser tab, the sidebar and the login page."
+    },
+    "configuration": {
+      "label": "Configuration",
+      "description": "What this server runs with, read from its configuration files. Read only."
+    },
+    "notificationChannels": {
+      "label": "Notification channels",
+      "description": "Where alerts can go: e-mail, Slack, Teams, webhooks and others. Alert rules choose among them."
+    },
+    "alertRules": {
+      "label": "Alert rules",
+      "description": "Which alerts are on, and which channels each one is sent to."
+    },
+    "aiConnections": {
+      "label": "AI connections",
+      "description": "The AI providers that AI jobs and the assistant call, each with its key in a secret."
+    },
+    "aiBudgets": {
+      "label": "AI budgets",
+      "description": "Spending limits for AI calls, for the whole project or one workflow."
+    },
+    "connectors": {
+      "label": "Connectors",
+      "description": "Ready-made HTTP actions of other services, and the connections jobs use to call them."
+    },
+    "secrets": {
+      "label": "Secrets",
+      "description": "Encrypted values that jobs, connections and channels refer to by name."
+    },
+    "projects": {
+      "label": "Projects",
+      "description": "Teams that share this installation, each with its own jobs, workflows and keys. Members, archiving and moving work between them."
+    },
+    "singleSignOn": {
+      "label": "Single sign-on",
+      "description": "OIDC and LDAP providers people can sign in with, and the roles they bring."
+    },
+    "users": {
+      "label": "Users",
+      "description": "The people who can sign in, and their roles."
+    },
+    "roles": {
+      "label": "Roles",
+      "description": "Sets of permissions given to users."
+    },
+    "apiKeys": {
+      "label": "API keys",
+      "description": "Keys for CI pipelines, scripts and MCP clients that call Milvaion without signing in."
+    },
+    "activityLogs": {
+      "label": "Activity log",
+      "description": "Who changed what, and when."
+    }
+  },
+  "alertRules": {
+    "loadFailed": "Failed to load the alert rules",
+    "saveFailed": "Failed to save the alert rules",
+    "saved": "Saved. Changes apply at runtime, across all instances.",
+    "readOnly": "You can see the rules but not change them: that needs the SystemAdministration.Update permission.",
+    "channels": {
+      "title": "Channels",
+      "subtitle": "The destinations an alert can be sent to.",
+      "manage": "Manage channels",
+      "statusLabel": "Channel status",
+      "onProductionOnly": "On (production only)",
+      "notConfigured": "Not configured",
+      "hint": "Channels come from Notification channels and the configuration file. Dashboard notifications are always on. A rule that picks a channel that is off delivers nothing there until the channel is turned on."
+    },
+    "rules": {
+      "title": "Rules",
+      "subtitle": "Turn each alert on or off, and pick the channels it goes to.",
+      "channelOff": "{{channel}} is not on"
+    }
+  },
+  "alertTypes": {
+    "JobDispatcherMemoryUsageCritical": "Job Dispatcher Memory Usage Critical",
+    "DatabaseConnectionFailed": "Database Connection Failed",
+    "ZombieOccurrenceDetected": "Zombie Occurrence Detected",
+    "JobAutoDisabled": "Job Auto Disabled",
+    "QueueDepthCritical": "Queue Depth Critical",
+    "WorkerDisconnected": "Worker Disconnected",
+    "RedisConnectionFailed": "Redis Connection Failed",
+    "RabbitMQConnectionFailed": "RabbitMQ Connection Failed",
+    "JobExecutionFailed": "Job Execution Failed",
+    "UnknownException": "Unknown Exception",
+    "FailedOccurrenceReceived": "Failed Occurrence Received",
+    "ServiceDegraded": "Service Degraded",
+    "MemoryLeakDetected": "Memory Leak Detected",
+    "ApiKeyExpiring": "API Key Expiring",
+    "ApiKeyExpired": "API Key Expired",
+    "JobMisfired": "Job Misfired",
+    "AiBudgetReached": "AI Budget Reached",
+    "WorkflowDeadlineMissed": "Workflow Deadline Missed"
+  },
+  "branding": {
+    "loadFailed": "Failed to load the branding",
+    "saveFailed": "Failed to save the branding",
+    "saved": "Saved. Panels open elsewhere show the new name after a reload.",
+    "readOnly": "You can see the branding but not change it: that needs the SystemAdministration.Update permission.",
+    "name": {
+      "title": "Name",
+      "subtitle": "Leave a field empty to use the default shown in it."
+    },
+    "fields": {
+      "title": "Title",
+      "subtitle": "Subtitle"
+    },
+    "preview": {
+      "title": "Preview",
+      "subtitle": "As the login page shows it. The logo and favicon are files set from configuration, not here."
+    }
+  }
+}

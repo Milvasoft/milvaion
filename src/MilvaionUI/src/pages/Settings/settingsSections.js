@@ -1,3 +1,5 @@
+import { t } from '../../i18n'
+
 /**
  * The sections of the settings hub, in the order of its left navigation.
  *
@@ -7,139 +9,149 @@
  * request; this only keeps sections out of sight that would answer with "forbidden".
  *
  * Kept free of components so the routing and visibility rules can be tested without React.
+ *
+ * `label` and `description` are getters that translate when they are read, so they follow the
+ * chosen language; `labelKey` and `descriptionKey` name the texts in the settings namespace.
  */
+const KEY_OF = {
+  'notification-channels': 'notificationChannels',
+  'alert-rules': 'alertRules',
+  'ai-connections': 'aiConnections',
+  'ai-budgets': 'aiBudgets',
+  'single-sign-on': 'singleSignOn',
+  'api-keys': 'apiKeys',
+  'activity-logs': 'activityLogs',
+}
+
+function group(definition) {
+  const labelKey = `settings:groups.${definition.id}`
+
+  return {
+    ...definition,
+    labelKey,
+    get label() { return t(labelKey) },
+    sections: definition.sections.map(section),
+  }
+}
+
+function section(definition) {
+  const key = KEY_OF[definition.id] ?? definition.id
+  const labelKey = `settings:sections.${key}.label`
+  const descriptionKey = `settings:sections.${key}.description`
+
+  return {
+    ...definition,
+    labelKey,
+    descriptionKey,
+    get label() { return t(labelKey) },
+    get description() { return t(descriptionKey) },
+  }
+}
+
 export const SETTINGS_GROUPS = [
-  {
+  group({
     id: 'general',
-    label: 'General',
     sections: [
       {
         id: 'branding',
-        label: 'Branding',
         icon: 'badge',
-        description: 'The name shown in the browser tab, the sidebar and the login page.',
         permission: 'SystemAdministration.Detail',
       },
       {
         id: 'configuration',
-        label: 'Configuration',
         icon: 'tune',
-        description: 'What this server runs with, read from its configuration files. Read only.',
         permission: 'SystemAdministration.List',
       },
     ],
-  },
-  {
+  }),
+  group({
     id: 'notifications',
-    label: 'Notifications',
     sections: [
       {
         id: 'notification-channels',
-        label: 'Notification channels',
         icon: 'campaign',
-        description: 'Where alerts can go: e-mail, Slack, Teams, webhooks and others. Alert rules choose among them.',
         permission: 'NotificationChannelManagement.List',
       },
       {
         id: 'alert-rules',
-        label: 'Alert rules',
         icon: 'notifications_active',
-        description: 'Which alerts are on, and which channels each one is sent to.',
         permission: 'SystemAdministration.Detail',
       },
     ],
-  },
-  {
+  }),
+  group({
     id: 'ai',
-    label: 'AI',
     sections: [
       {
         id: 'ai-connections',
-        label: 'AI connections',
         icon: 'smart_toy',
-        description: 'The AI providers that AI jobs and the assistant call, each with its key in a secret.',
         permission: 'AiConnectionManagement.List',
       },
       {
         id: 'ai-budgets',
-        label: 'AI budgets',
         icon: 'savings',
-        description: 'Spending limits for AI calls, for the whole project or one workflow.',
         permission: 'AiBudgetManagement.List',
       },
     ],
-  },
-  {
+  }),
+  group({
     id: 'integrations',
-    label: 'Integrations',
     sections: [
       {
         id: 'connectors',
-        label: 'Connectors',
         icon: 'extension',
-        description: 'Ready-made HTTP actions of other services, and the connections jobs use to call them.',
         permission: 'ConnectorManagement.List',
       },
       {
         id: 'secrets',
-        label: 'Secrets',
         icon: 'key',
-        description: 'Encrypted values that jobs, connections and channels refer to by name.',
         permission: 'SecretManagement.List',
       },
     ],
-  },
-  {
+  }),
+  group({
     id: 'access',
-    label: 'Access',
     sections: [
       {
         id: 'projects',
-        label: 'Projects',
         icon: 'folder_shared',
-        description: 'Teams that share this installation, each with its own jobs, workflows and keys. Members, archiving and moving work between them.',
         permission: ['ProjectManagement.List', 'ProjectMemberManagement.List'],
       },
       {
         id: 'single-sign-on',
-        label: 'Single sign-on',
         icon: 'passkey',
-        description: 'OIDC and LDAP providers people can sign in with, and the roles they bring.',
         permission: 'IdentityProviderManagement.List',
       },
       {
         id: 'users',
-        label: 'Users',
         icon: 'group',
-        description: 'The people who can sign in, and their roles.',
         permission: 'UserManagement.List',
       },
       {
         id: 'roles',
-        label: 'Roles',
         icon: 'shield',
-        description: 'Sets of permissions given to users.',
         permission: 'RoleManagement.List',
       },
       {
         id: 'api-keys',
-        label: 'API keys',
         icon: 'vpn_key',
-        description: 'Keys for CI pipelines, scripts and MCP clients that call Milvaion without signing in.',
         permission: 'ApiKeyManagement.List',
       },
       {
         id: 'activity-logs',
-        label: 'Activity log',
         icon: 'history',
-        description: 'Who changed what, and when.',
         permission: 'ActivityLogManagement.List',
       },
     ],
-  },
+  }),
 ]
 
 export const SETTINGS_SECTIONS = SETTINGS_GROUPS.flatMap(group => group.sections)
+
+/** A copy of a group with other sections; the label getter is kept (a spread would freeze it). */
+function withSections(g, sections) {
+  return Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(g), sections: { value: sections, enumerable: true } })
+}
 
 /**
  * The groups with only the sections `can(permission)` allows; groups left empty are dropped.
@@ -147,8 +159,8 @@ export const SETTINGS_SECTIONS = SETTINGS_GROUPS.flatMap(group => group.sections
  */
 export function visibleSettingsGroups(can) {
   return SETTINGS_GROUPS
-    .map(group => ({ ...group, sections: group.sections.filter(section => [].concat(section.permission).some(can)) }))
-    .filter(group => group.sections.length > 0)
+    .map(g => withSections(g, g.sections.filter(s => [].concat(s.permission).some(can))))
+    .filter(g => g.sections.length > 0)
 }
 
 /** Other names a section answers to under /settings, e.g. the old "Settings > Notifications". */

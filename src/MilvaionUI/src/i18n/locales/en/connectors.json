@@ -1,0 +1,101 @@
+{
+  "title": "Connectors",
+  "createConnection": "Create Connection",
+  "loadFailed": "Failed to load connectors",
+  "infoBanner": "Actions of a connector run on the HTTP worker. A connection says where requests go and which secrets of this project they send; a job uses it with <code>{{example}}</code> in its job data.",
+  "connections": {
+    "title": "Connections",
+    "noun_one": "connection",
+    "noun_other": "connections",
+    "inSecret": "In a secret",
+    "testAction": "Test an action (sends the request through the HTTP worker)",
+    "empty": {
+      "title": "No Connections Yet",
+      "text": "Store the credentials on the Secrets page, then create a connection of one of the connectors below."
+    },
+    "columns": {
+      "connection": "Connection",
+      "connector": "Connector",
+      "address": "Address",
+      "secrets": "Secrets"
+    }
+  },
+  "catalog": {
+    "title": "Catalog",
+    "builtIn": "Built in",
+    "actions_one": "{{count}} action",
+    "actions_other": "{{count}} actions",
+    "key": "Key",
+    "versions": "versions {{versions}}",
+    "input": "Input",
+    "output": "Output"
+  },
+  "deleteConnection": {
+    "title": "Delete Connection",
+    "confirm": "\"{{name}}\" will be deleted permanently. Jobs that use it fail before they are sent to a worker. The secrets it names are kept.",
+    "failed": "Failed to delete the connection."
+  },
+  "deleteConnector": {
+    "action": "Delete connector",
+    "title": "Delete Connector",
+    "confirm": "Every version of \"{{name}}\" will be deleted. Jobs that use it fail.",
+    "failed": "Failed to delete the connector."
+  },
+  "form": {
+    "editTitle": "Edit Connection",
+    "update": "Update Connection",
+    "created": "Connection created",
+    "updated": "Connection updated",
+    "namePlaceholder": "e.g. team-slack",
+    "nameLocked": "The name cannot change, since jobs refer to it.",
+    "nameHint": "Jobs use it by this name.",
+    "chooseConnector": "Choose a connector",
+    "descriptionPlaceholder": "What is this connection for?",
+    "baseUrl": "Base URL",
+    "baseUrlHint": "The secrets of the connection are sent to this address. Redirects are not followed.",
+    "authentication": "Authentication",
+    "chooseSecret": "Choose a secret",
+    "secretNamePlaceholder": "Name of the secret",
+    "secretHint": "The name of a secret of this project, not the value itself.",
+    "needsSecretPermission": "Changing the address, authentication, settings or secrets needs the <code>{{permission}}</code> permission.",
+    "disabledHint": "Jobs that use a disabled connection fail before they are sent to a worker.",
+    "errors": {
+      "namePattern": "Name may contain letters, digits, '.', '-' and '_' and must start with a letter or digit.",
+      "chooseConnector": "Choose a connector.",
+      "settingRequired": "{{field}} is required.",
+      "secretRequired": "Choose the secret that holds {{field}}.",
+      "saveFailed": "Failed to save the connection."
+    }
+  },
+  "import": {
+    "title": "Import OpenAPI",
+    "importing": "Importing...",
+    "success": "Imported as version {{version}}.",
+    "keyPlaceholder": "e.g. billing",
+    "keyHint": "An import under a key that exists adds a version.",
+    "namePlaceholder": "The title of the document",
+    "file": "OpenAPI 3 document (JSON or YAML, up to 5 MB)",
+    "url": "Or its address",
+    "urlHint": "Only public addresses are read, and redirects are not followed. References must point into the document.",
+    "errors": {
+      "tooLarge": "The document is larger than 5 MB.",
+      "keyPattern": "The key may contain lower case letters, digits, '.', '-' and '_'.",
+      "noSource": "Choose a file or give the address of the document.",
+      "failed": "The document could not be imported."
+    }
+  },
+  "tester": {
+    "title": "Test {{name}}",
+    "action": "Action",
+    "inputHint": "Checked against the input schema of the action. Secret references are not accepted here.",
+    "inputSchema": "Input schema",
+    "jobData": "Job data for this call",
+    "openOccurrence": "Open the occurrence",
+    "note": "The request is sent by the HTTP worker, as an occurrence of the job “{{job}}”.",
+    "running": "Running...",
+    "errors": {
+      "notObject": "The input must be a JSON object.",
+      "runFailed": "The action could not be run."
+    }
+  }
+}

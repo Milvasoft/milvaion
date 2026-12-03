@@ -1,0 +1,103 @@
+{
+  "title": "单点登录",
+  "add": "添加提供商",
+  "loadFailed": "无法加载身份提供商",
+  "noEncryptionKey": "服务器没有加密密钥",
+  "encryptionBanner": "无法在此服务器上保存提供商：它没有加密密钥。请在 API 上将 <code>{{setting}}</code> 设置为 32 个随机字节的 base64 值（例如 <code>{{command}}</code>），然后重启 API。",
+  "infoBanner": "提供商决定谁可以登录，因此只有超级管理员可以更改。更改立即生效，无需重启。本地用户（包括 root 用户）的密码登录始终可用。",
+  "empty": "没有身份提供商。用户使用密码登录。",
+  "noun_other": "个提供商",
+  "columns": {
+    "provider": "提供商"
+  },
+  "types": {
+    "ldap": "LDAP / AD"
+  },
+  "badges": {
+    "configFile": "配置文件",
+    "replaced": "已替换",
+    "unreadable": "设置无法读取"
+  },
+  "test": {
+    "failed": "测试失败。"
+  },
+  "delete": {
+    "title": "删除提供商",
+    "confirm": "“{{name}}”将被永久删除。其用户会保留，但无法再通过它登录。",
+    "success": "提供商已删除",
+    "failed": "无法删除提供商。"
+  },
+  "form": {
+    "viewTitle": "提供商",
+    "editTitle": "编辑提供商",
+    "update": "更新提供商",
+    "created": "提供商已创建",
+    "updated": "提供商已更新",
+    "saveFailed": "无法保存提供商。",
+    "readOnlyNotice": "此提供商来自配置文件。如需在此更改，请添加一个名为 <code>{{name}}</code> 的提供商；它将替换此提供商。",
+    "providerType": "提供商类型",
+    "nameHint": "显示在登录页上。",
+    "namePlaceholderOidc": "例如 Keycloak",
+    "namePlaceholderLdap": "例如 Active Directory",
+    "enableHint": "先以禁用状态保存，运行测试，然后再启用。",
+    "keepValue": "留空则保持当前值",
+    "oidc": {
+      "authority": "Authority",
+      "authorityHint": "颁发者地址，须与提供商报告的完全一致。",
+      "clientId": "客户端 ID",
+      "audience": "Audience",
+      "audienceHint": "通常为客户端 ID。颁发给其他应用的令牌会被拒绝。",
+      "audienceMissing": "未设置 audience 时，颁发给其他应用的令牌也会被接受。",
+      "clientSecret": "客户端密钥",
+      "clientSecretPlaceholder": "公共客户端无需填写",
+      "clientSecretHint": "加密存储。保存后无法查看。",
+      "metadataAddress": "元数据地址",
+      "metadataAddressHint": "当服务器通过与浏览器不同的地址访问提供商时填写。",
+      "validIssuers": "有效颁发者",
+      "validIssuersHint": "额外的颁发者值，以逗号分隔。",
+      "nameClaim": "名称声明",
+      "subjectClaim": "主体声明",
+      "rolesClaim": "角色声明",
+      "rolePrefix": "角色前缀",
+      "rolePrefixHint": "仅使用以此开头的角色。",
+      "requireHttps": "要求 HTTPS",
+      "endProviderSession": "同时在提供商处退出登录",
+      "endProviderSessionOn": "退出 Milvaion 时也会结束提供商处的会话，随后返回登录页。",
+      "endProviderSessionOff": "用户在提供商处保持登录，因此下次登录无需输入密码。",
+      "redirectUri": "重定向 URI：",
+      "postLogoutRedirectUri": "退出登录后重定向 URI："
+    },
+    "ldap": {
+      "host": "主机",
+      "port": "端口",
+      "useSsl": "使用 SSL (LDAPS)",
+      "noSslWarning": "不使用 SSL 时，密码会以明文在网络中传输。",
+      "baseDn": "搜索基准",
+      "userDnFormat": "用户 DN 格式",
+      "userDnFormatHint": "{0} 为用户名。",
+      "bindDn": "服务账号",
+      "bindPassword": "服务账号密码",
+      "bindPasswordHint": "加密存储。更改主机、端口或 SSL 设置时请重新输入。",
+      "userSearchFilter": "用户搜索过滤器",
+      "groupMemberAttribute": "组属性",
+      "groupPrefix": "组前缀",
+      "groupPrefixHint": "仅使用以此开头的组。"
+    }
+  },
+  "mappings": {
+    "title": "角色映射",
+    "hint": "向拥有某个提供商角色或组的用户授予本地角色，或带有项目角色的项目成员资格。没有映射的角色会显示在“角色”页面上，在您分配权限之前不具备任何权限。来自映射的成员资格会在每次登录时被替换。",
+    "providerRole": "提供商角色",
+    "addLocalRole": "添加本地角色…",
+    "project": "项目",
+    "projectPlaceholder": "项目…",
+    "everyProject": "所有项目 (*)",
+    "projectRole": "项目角色",
+    "projectRolePlaceholder": "项目角色…",
+    "addMembership": "添加成员资格",
+    "removeMembership": "移除在 {{project}} 中的成员资格",
+    "removeRole": "移除 {{role}}",
+    "remove": "移除映射",
+    "add": "添加映射"
+  }
+}

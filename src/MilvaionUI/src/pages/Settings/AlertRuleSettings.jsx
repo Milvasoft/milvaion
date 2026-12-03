@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { t as translate } from '../../i18n'
 import Icon from '../../components/Icon'
 import { SkeletonCard } from '../../components/Skeleton'
 import settingsService from '../../services/settingsService'
@@ -28,6 +30,8 @@ const sameRules = (a, b) => JSON.stringify(a) === JSON.stringify(b)
  * page only picks among them.
  */
 function AlertRuleSettings() {
+  const { t } = useTranslation('settings')
+  const alertName = (name) => t(`alertTypes.${name}`, { defaultValue: humanize(name) })
   const canEdit = userCan('SystemAdministration.Update')
   const canSeeChannels = userCan('NotificationChannelManagement.List')
 
@@ -52,7 +56,7 @@ function AlertRuleSettings() {
         setChannels(data?.channels || [])
         setAvailableChannels(data?.availableChannels || [])
       })
-      .catch(err => { if (!cancelled) setError(getApiErrorMessage(err, 'Failed to load the alert rules')) })
+      .catch(err => { if (!cancelled) setError(getApiErrorMessage(err, translate('settings:alertRules.loadFailed'))) })
       .finally(() => { if (!cancelled) setLoading(false) })
 
     return () => { cancelled = true }
@@ -106,9 +110,9 @@ function AlertRuleSettings() {
         },
       })
       setSavedRules(rules)
-      setResult('Saved. Changes apply at runtime, across all instances.')
+      setResult(t('alertRules.saved'))
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to save the alert rules'))
+      setError(getApiErrorMessage(err, t('alertRules.saveFailed')))
     } finally {
       setSaving(false)
     }
@@ -120,9 +124,9 @@ function AlertRuleSettings() {
     <form id="alert-rules-form" className="settings-hub-cards" onSubmit={handleSubmit}>
       {canEdit && (
         <SettingsActions>
-          <button type="button" className="ds-btn-secondary" onClick={handleCancel} disabled={!dirty || busy}>Cancel</button>
+          <button type="button" className="ds-btn-secondary" onClick={handleCancel} disabled={!dirty || busy}>{t('common:actions.cancel')}</button>
           <button type="submit" form="alert-rules-form" className="ds-btn-primary" disabled={!dirty || busy}>
-            {saving ? <><Icon name="progress_activity" size={18} className="settings-spin" /> Saving...</> : 'Save changes'}
+            {saving ? <><Icon name="progress_activity" size={18} className="settings-spin" /> {t('common:state.saving')}</> : t('common:actions.saveChanges')}
           </button>
         </SettingsActions>
       )}
@@ -130,49 +134,48 @@ function AlertRuleSettings() {
       <section className="settings-hub-card">
         <div className="settings-hub-card-head alert-rules-channels-head">
           <div>
-            <h3>Channels</h3>
-            <p>The destinations an alert can be sent to.</p>
+            <h3>{t('alertRules.channels.title')}</h3>
+            <p>{t('alertRules.channels.subtitle')}</p>
           </div>
           {canSeeChannels && (
             <Link to={settingsPath('notification-channels')} className="alert-rules-link">
-              Manage channels <Icon name="arrow_forward" size={16} />
+              {t('alertRules.channels.manage')} <Icon name="arrow_forward" size={16} />
             </Link>
           )}
         </div>
 
         <div className="settings-hub-cards">
-          <div className="settings-channels" role="list" aria-label="Channel status">
+          <div className="settings-channels" role="list" aria-label={t('alertRules.channels.statusLabel')}>
             {channels.map(ch => (
               <span key={ch.name} role="listitem" className={'settings-channel ' + (ch.enabled ? 'is-on' : 'is-off')}
-                title={ch.enabled ? (ch.sendOnlyInProduction ? 'On (production only)' : 'On') : 'Not configured'}>
+                title={ch.enabled ? (ch.sendOnlyInProduction ? t('alertRules.channels.onProductionOnly') : t('common:values.on')) : t('alertRules.channels.notConfigured')}>
                 <span className="settings-channel-dot" />
                 {ch.name}
               </span>
             ))}
           </div>
           <p className="settings-hint">
-            Channels come from Notification channels and the configuration file. Dashboard notifications are always on.
-            A rule that picks a channel that is off delivers nothing there until the channel is turned on.
+            {t('alertRules.channels.hint')}
           </p>
         </div>
       </section>
 
       <section className="settings-hub-card">
         <div className="settings-hub-card-head">
-          <h3>Rules</h3>
-          <p>Turn each alert on or off, and pick the channels it goes to.</p>
+          <h3>{t('alertRules.rules.title')}</h3>
+          <p>{t('alertRules.rules.subtitle')}</p>
         </div>
 
         <div className="settings-notif-list">
           {rules.map(n => (
             <div key={n.alertType} className={'settings-notif' + (n.enabled ? '' : ' is-disabled')}>
               <div className="settings-notif-main">
-                <label className="settings-switch" title={n.enabled ? 'On' : 'Off'}>
+                <label className="settings-switch" title={n.enabled ? t('common:values.on') : t('common:values.off')}>
                   <input type="checkbox" checked={n.enabled} onChange={() => toggleEnabled(n.alertType)} disabled={locked}
-                    aria-label={humanize(n.alertTypeName)} />
+                    aria-label={alertName(n.alertTypeName)} />
                   <span className="settings-switch-track" />
                 </label>
-                <span className="settings-notif-name">{humanize(n.alertTypeName)}</span>
+                <span className="settings-notif-name">{alertName(n.alertTypeName)}</span>
               </div>
 
               <div className="settings-chip-row">
@@ -185,7 +188,7 @@ function AlertRuleSettings() {
                       onClick={() => toggleChannel(n.alertType, c)}
                       disabled={!n.enabled || locked}
                       aria-pressed={active}
-                      title={off ? `${c} is not on` : c}>
+                      title={off ? t('alertRules.rules.channelOff', { channel: c }) : c}>
                       {active && <Icon name="check" size={14} />}
                       {c}
                     </button>
@@ -198,7 +201,7 @@ function AlertRuleSettings() {
       </section>
 
       {!canEdit && (
-        <p className="settings-hint">You can see the rules but not change them: that needs the SystemAdministration.Update permission.</p>
+        <p className="settings-hint">{t('alertRules.readOnly')}</p>
       )}
 
       {error && (
