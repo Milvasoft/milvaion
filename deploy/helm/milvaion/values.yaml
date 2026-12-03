@@ -426,7 +426,7 @@ workers:
     workerId: http-worker
     image:
       repository: milvasoft/milvaion-http-worker
-      tag: "2.0.1"
+      tag: "2.1.0"
     config:
       HttpWorker:
         Security:
@@ -438,7 +438,7 @@ workers:
     workerId: sql-worker
     image:
       repository: milvasoft/milvaion-sql-worker
-      tag: "2.0.1"
+      tag: "2.1.0"
     # Add your connections with extraEnv, for example
     # SqlExecutorConfig__Connections__Reporting__ConnectionString from a Secret, and
     # SqlExecutorConfig__Connections__Reporting__Provider=PostgreSql.
@@ -450,7 +450,7 @@ workers:
     workerId: email-worker
     image:
       repository: milvasoft/milvaion-email-worker
-      tag: "2.0.1"
+      tag: "2.1.0"
     # SMTP settings go under EmailConfig__SmtpConfigs__<Name>__*; put the password in a Secret via extraEnv.
 
   ai:
@@ -458,7 +458,7 @@ workers:
     workerId: ai-worker
     image:
       repository: milvasoft/milvaion-ai-worker
-      tag: "2.0.1"
+      tag: "2.1.0"
     # Providers go under AiConfig__Providers__<Name>__Type (Anthropic, OpenAI or Gemini), __DefaultModel,
     # __Models__0.. (choices in the job form) and __BaseUrl; put each __ApiKey in a Secret via extraEnv.
     # Set AiConfig__DefaultConfigName to the default alias.
@@ -468,7 +468,7 @@ workers:
     workerId: command-worker
     image:
       repository: milvasoft/milvaion-command-worker
-      tag: "2.0.1"
+      tag: "2.1.0"
     # The allow-list of commands lives under CommandWorker:Commands. The image ships only a sample "echo"
     # command; mount your own appsettings or set CommandWorker__Commands__* variables.
 
@@ -477,7 +477,7 @@ workers:
     workerId: maintenance-worker
     image:
       repository: milvasoft/milvaion-maintenance-worker
-      tag: "2.0.1"
+      tag: "2.1.0"
     # The maintenance worker cleans the Milvaion database and Redis, so it gets both connection strings.
     milvaionDatabaseEnv:
       - MaintenanceConfig__DatabaseConnectionString
