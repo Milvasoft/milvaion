@@ -2277,6 +2277,12 @@
             Allowed notification types for this user.
             </summary>
         </member>
+        <member name="P:Milvaion.Domain.User.PreferredLanguage">
+            <summary>
+            Culture the user chose for the panel (for example "tr-TR"). Null until the user picks one; the panel then
+            follows the browser language.
+            </summary>
+        </member>
         <member name="P:Milvaion.Domain.User.Provider">
             <summary>
             Where this user's identity is owned. <see cref="F:Milvaion.Domain.Enums.ExternalProvider.Local"/> uses the local

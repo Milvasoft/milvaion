@@ -39,6 +39,13 @@ public class User : MilvaUser<int>, IFullAuditable<int>
     public List<AlertType> AllowedNotifications { get; set; } = [];
 
     /// <summary>
+    /// Culture the user chose for the panel (for example "tr-TR"). Null until the user picks one; the panel then
+    /// follows the browser language.
+    /// </summary>
+    [MaxLength(16)]
+    public string PreferredLanguage { get; set; }
+
+    /// <summary>
     /// Where this user's identity is owned. <see cref="ExternalProvider.Local"/> uses the local
     /// password; external users are provisioned from an identity provider and their identity
     /// fields (name, email, username) are owned there, not here.
