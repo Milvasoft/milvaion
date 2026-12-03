@@ -24,7 +24,7 @@ const isLocalRole = (role) => role.provider == null || role.provider === 0 || ro
 
 const emptyOidc = () => ({
   authority: '', clientId: '', clientSecret: '', audience: '', metadataAddress: '', validIssuers: '', requireHttpsMetadata: true,
-  nameClaim: 'preferred_username', subjectClaim: 'sub', rolesClaim: 'roles', rolePrefix: '',
+  nameClaim: 'preferred_username', subjectClaim: 'sub', rolesClaim: 'roles', rolePrefix: '', endProviderSession: true,
 })
 
 const emptyLdap = () => ({
@@ -383,6 +383,12 @@ function IdentityProviderList() {
                     {textField('oidc', 'rolePrefix', 'Role prefix', { hint: 'Only roles starting with this are used.' })}
                   </div>
                   {checkField(formData.oidc.requireHttpsMetadata, (value) => setOidc('requireHttpsMetadata', value), 'Require HTTPS')}
+                  {checkField(formData.oidc.endProviderSession, (value) => setOidc('endProviderSession', value), 'Sign out at the provider too')}
+                  <span className="field-hint">
+                    {formData.oidc.endProviderSession
+                      ? 'Signing out of Milvaion also ends the session at the provider, which then returns to the login page.'
+                      : 'Users stay signed in at the provider, so their next sign-in asks for no password.'}
+                  </span>
                   <span className="field-hint">
                     Redirect URI: <code>{oidcRedirectUri()}</code><br />
                     Post-logout redirect URI: <code>{oidcPostLogoutRedirectUri()}</code>

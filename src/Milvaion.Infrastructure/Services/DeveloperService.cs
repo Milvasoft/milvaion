@@ -159,7 +159,10 @@ public class DeveloperService(IServiceProvider serviceProvider) : IDeveloperServ
     {
         var result = await _databaseMigrator.InitDatabaseAsync(_permissionManager, Environment.GetEnvironmentVariable("MILVAION_ROOT_PASSWORD"));
 
-        // This endpoint is anonymous and the result carries the root password. A generated one goes to the console.
+        if (result.IsSuccess)
+            await serviceProvider.GetRequiredService<ISetupService>().AnnounceAsync();
+
+        // This endpoint is anonymous and the result carries the root password.
         return result.IsSuccess ? Response<string>.Success(string.Empty) : result;
     }
 

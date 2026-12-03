@@ -46,12 +46,13 @@ public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
         }
 
         if (user == null)
-            return Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
+            return Response<LoginResponseDto>.Error(null, MessageKey.InvalidCredentials);
 
         // Externally authenticated users (OIDC/LDAP) have no local password hash. LDAP is handled above; any
         // other external user must sign in through its provider, so reject rather than crashing the hasher.
-        if (user.Provider != ExternalProvider.Local)
-            return Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
+        // The root user has none either until the first-run setup is finished.
+        if (user.Provider != ExternalProvider.Local || string.IsNullOrEmpty(user.PasswordHash))
+            return Response<LoginResponseDto>.Error(null, MessageKey.InvalidCredentials);
 
         var lockoutResponse = ValidateLockout(user, request.Password);
 
@@ -95,7 +96,7 @@ public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
 
         // Only somebody who knows the password learns the account is locked; to everyone else it looks like a wrong password.
         if (userLocked)
-            return _milvaUserManager.CheckPassword(user, password) ? PrepareLockoutResponse(user) : Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
+            return _milvaUserManager.CheckPassword(user, password) ? PrepareLockoutResponse(user) : Response<LoginResponseDto>.Error(null, MessageKey.InvalidCredentials);
 
         return null;
     }
@@ -131,7 +132,7 @@ public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
                 _milvaUserManager.ConfigureLockout(user, true);
 
             // The same answer as for an unknown user, otherwise the response reveals which user names exist.
-            response = Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
+            response = Response<LoginResponseDto>.Error(null, MessageKey.InvalidCredentials);
         }
         else
         {
@@ -166,12 +167,12 @@ public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
 
         // The account belongs to another directory. Its password must not be sent to this one.
         if (existingUser is not null && !string.Equals(existingUser.Issuer, ldap.Host, StringComparison.OrdinalIgnoreCase))
-            return Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
+            return Response<LoginResponseDto>.Error(null, MessageKey.InvalidCredentials);
 
         var ldapResult = await _ldapAuthenticator.AuthenticateAsync(ldap, request.UserName, request.Password, cancellationToken);
 
         if (!ldapResult.Success)
-            return Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
+            return Response<LoginResponseDto>.Error(null, MessageKey.InvalidCredentials);
 
         var (roleNames, localRoleNames) = ldap.ResolveRoles(ldapResult.Groups);
 
@@ -197,7 +198,7 @@ public record LoginCommandHandler(IMilvaionRepositoryBase<User> UserRepository,
                                                                 cancellationToken: cancellationToken);
 
         if (user is null || user.LockoutEnd > DateTimeOffset.UtcNow)
-            return Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
+            return Response<LoginResponseDto>.Error(null, MessageKey.InvalidCredentials);
 
         var tokenModel = await _accountManager.LoginAsync(user, request.DeviceId, cancellationToken);
 

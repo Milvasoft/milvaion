@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using Milvaion.Application.Features.Workflows.CancelWorkflow;
 using Milvaion.Application.Features.Workflows.RescheduleWorkflowRun;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Models.Options;
 using Milvaion.Infrastructure.BackgroundServices;
 using Milvaion.IntegrationTests.TestBase;
@@ -208,7 +209,48 @@ public class WorkflowScheduledRunAndRetryAfterTests(ServicesWebApplicationFactor
         step.Exception.Should().Contain("Retry-after limit reached");
     }
 
-    private async Task<(Guid RunId, Guid StepId)> TriggerAndFailStepAsync(Workflow workflow, DateTime retryAfter, int retryAfterCount)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Rerun_ShouldMoveTheCounters_InsteadOfCountingAgain(bool retryAfter)
+    {
+        await InitializeAsync();
+        await PurgeAllQueuesAsync();
+
+        var stats = _serviceProvider.GetRequiredService<IStatsStore>();
+
+        var workflow = await SeedWorkflowAsync("Rerun Counters Workflow", maxRetryAfter: 3, maxStepRetries: retryAfter ? 0 : 1);
+        var (runId, stepId) = await TriggerAndFailStepAsync(workflow, retryAfter ? DateTime.UtcNow.AddSeconds(-1) : null, retryAfterCount: 0);
+
+        // The failed attempt, as it was counted.
+        await stats.ResetCountersAsync();
+        await stats.IncrementTotalOccurrencesAsync();
+        await stats.IncrementStatusCounterAsync(JobOccurrenceStatus.Failed);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var engine = StartEngine(cts.Token);
+
+        var dispatched = await WaitForConditionAsync(async () =>
+        {
+            var occ = await GetStepAsync(runId, stepId);
+            return occ.StepStatus == WorkflowStepStatus.Running && occ.Status == JobOccurrenceStatus.Queued;
+        }, timeout: TimeSpan.FromSeconds(15), pollInterval: TimeSpan.FromMilliseconds(500), cancellationToken: cts.Token);
+
+        dispatched.Should().BeTrue();
+
+        // The counters follow the dispatch in the background.
+        await WaitForConditionAsync(async () => (await stats.GetStatisticsAsync())["Queued"] > 0, timeout: TimeSpan.FromSeconds(5), pollInterval: TimeSpan.FromMilliseconds(200), cancellationToken: cts.Token);
+        await Task.Delay(500, cts.Token);
+        await engine.StopAsync(CancellationToken.None);
+
+        var counters = await stats.GetStatisticsAsync();
+
+        counters["Total"].Should().Be(1, "it is the same execution");
+        counters["Failed"].Should().Be(0, "it is not failed any more");
+        counters["Queued"].Should().Be(1);
+    }
+
+    private async Task<(Guid RunId, Guid StepId)> TriggerAndFailStepAsync(Workflow workflow, DateTime? retryAfter, int retryAfterCount)
     {
         var mediator = _serviceProvider.GetRequiredService<IMediator>();
         var trigger = await mediator.Send(new TriggerWorkflowCommand { WorkflowId = workflow.Id, Reason = "Retry-after test" });
@@ -258,7 +300,7 @@ public class WorkflowScheduledRunAndRetryAfterTests(ServicesWebApplicationFactor
         return engine;
     }
 
-    private async Task<Workflow> SeedWorkflowAsync(string name, int maxRetryAfter = 10)
+    private async Task<Workflow> SeedWorkflowAsync(string name, int maxRetryAfter = 10, int maxStepRetries = 0)
     {
         var job = await SeedScheduledJobAsync($"WorkflowJob_{Guid.CreateVersion7():N}");
 
@@ -268,7 +310,7 @@ public class WorkflowScheduledRunAndRetryAfterTests(ServicesWebApplicationFactor
             Name = name,
             IsActive = true,
             FailureStrategy = WorkflowFailureStrategy.StopOnFirstFailure,
-            MaxStepRetries = 0,
+            MaxStepRetries = maxStepRetries,
             MaxRetryAfter = maxRetryAfter,
             Definition = new WorkflowDefinition
             {

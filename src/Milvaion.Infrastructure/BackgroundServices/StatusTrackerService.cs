@@ -207,11 +207,11 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
                 try
                 {
                     await _redisScheduler.TryMarkJobAsRunningAsync(message.JobId, message.OccurrenceId, cancellationToken);
-                    _logger.Debug("Job {JobId} immediately marked as running in Redis (OccurrenceId: {OccurrenceId})", message.JobId, message.OccurrenceId);
+                    _logger.Debug("Job {JobId} immediately marked as running (OccurrenceId: {OccurrenceId})", message.JobId, message.OccurrenceId);
                 }
                 catch (Exception ex)
                 {
-                    _logger.Warning(ex, "Failed to immediately mark job {JobId} as running in Redis (non-critical)", message.JobId);
+                    _logger.Warning(ex, "Failed to immediately mark job {JobId} as running (non-critical)", message.JobId);
                 }
             }
 
@@ -560,7 +560,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
                 }
                 catch (Exception ex)
                 {
-                    _logger.Warning(ex, "Failed to update Redis stats counters. Dashboard stats may be stale. Status: {Old} -> {New}, OccurrenceId: {OccurrenceId}", previousStatus, newStatus, occurrence.Id);
+                    _logger.Warning(ex, "Failed to update the stats counters. Dashboard stats may be stale. Status: {Old} -> {New}, OccurrenceId: {OccurrenceId}", previousStatus, newStatus, occurrence.Id);
                 }
             }
 
@@ -690,7 +690,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
         if (pending.Count == 0)
             return;
 
-        _logger.Debug("Retrying {Count} pending Redis completion(s)...", pending.Count);
+        _logger.Debug("Retrying {Count} pending completion(s)...", pending.Count);
 
         var stillFailed = new System.Collections.Concurrent.ConcurrentBag<Guid>();
 
@@ -703,12 +703,12 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
                 if (!removed)
                     stillFailed.Add(jobId);
                 else
-                    _logger.Debug("Pending Redis completion succeeded for job {JobId}", jobId);
+                    _logger.Debug("Pending completion succeeded for job {JobId}", jobId);
             }
             catch (Exception ex)
             {
                 stillFailed.Add(jobId);
-                _logger.Warning(ex, "Pending Redis completion retry failed for job {JobId}", jobId);
+                _logger.Warning(ex, "Pending completion retry failed for job {JobId}", jobId);
             }
         }
 
@@ -717,7 +717,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
             _pendingRedisCompletions.Enqueue(jobId);
 
         if (!stillFailed.IsEmpty)
-            _logger.Warning("{Count} Redis completion(s) still pending after retry. JobIds: {JobIds}",
+            _logger.Warning("{Count} completion(s) still pending after retry. JobIds: {JobIds}",
                 stillFailed.Count, string.Join(", ", stillFailed.Take(5)));
     }
 
@@ -777,7 +777,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
                 if (status.IsFinalStatus())
                     failedCompletions.Add(jobId);
 
-                _logger.Warning(ex, "Failed to update Redis state for job {JobId} (status: {Status}). Will retry in next batch.", jobId, status);
+                _logger.Warning(ex, "Failed to update the running state of job {JobId} (status: {Status}). Will retry in next batch.", jobId, status);
             }
         }, cancellationToken)).ToList();
 
@@ -791,7 +791,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
             foreach (var kvp in redisUpdates.Where(u => u.Value.status.IsFinalStatus()))
                 failedCompletions.Add(kvp.Key);
 
-            _logger.Warning("Redis state updates timed out after 3s. {Count} completion(s) queued for retry.", failedCompletions.Count);
+            _logger.Warning("Running state updates timed out after 3s. {Count} completion(s) queued for retry.", failedCompletions.Count);
         }
 
         // Re-queue failed completions for next batch cycle
@@ -799,7 +799,7 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
             _pendingRedisCompletions.Enqueue(jobId);
 
         if (!failedCompletions.IsEmpty)
-            _logger.Warning("{Count} Redis completion update(s) will be retried in next batch. JobIds: {JobIds}",
+            _logger.Warning("{Count} completion update(s) will be retried in next batch. JobIds: {JobIds}",
                 failedCompletions.Count, string.Join(", ", failedCompletions.Take(5)));
     }
 
@@ -952,14 +952,14 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
                     // Batch remove from cache (single pipeline)
                     await _redisScheduler.RemoveCachedJobsBulkAsync(autoDisabledJobIds, cancellationToken);
 
-                    _logger.Debug("Removed {Count} auto-disabled jobs from Redis scheduler in batch", autoDisabledJobs.Count);
+                    _logger.Debug("Removed {Count} auto-disabled jobs from the schedule in batch", autoDisabledJobs.Count);
 
                     // Send alerts for auto-disabled jobs (fire-and-forget, non-blocking)
                     SendAutoDisabledJobAlerts(autoDisabledJobs);
                 }
                 catch (Exception ex)
                 {
-                    _logger.Warning(ex, "Failed to remove auto-disabled jobs from Redis (non-critical)");
+                    _logger.Warning(ex, "Failed to remove auto-disabled jobs from the schedule (non-critical)");
                 }
             }
         }

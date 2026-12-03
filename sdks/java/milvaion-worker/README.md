@@ -2,7 +2,7 @@
 
 Run [Milvaion](https://github.com/Milvasoft/milvaion) jobs on the JVM, in Java or Kotlin. A Java worker shows up in the dashboard like a .NET worker. The scheduler dispatches jobs to it, and the dashboard shows its live logs, status, retries, cancellation and timeouts.
 
-It requires Java 17 or later, and connects to the same message broker (RabbitMQ by default, or [Kafka](#kafka)) and Redis instances as your Milvaion API.
+It requires Java 17 or later, and connects to the same message broker (RabbitMQ by default, or [Kafka](#kafka)) and Redis instances as your Milvaion API. When the API runs in PostgreSQL-only mode, the worker talks to the API [over HTTP](#http-postgresql-only-mode) instead and needs no broker and no Redis.
 
 ```xml
 <dependency>
@@ -119,8 +119,9 @@ The worker does not retry the job and does not send it to the dead letter queue.
 | Option | Default | Description |
 |---|---|---|
 | `workerId` | required | Identifies the worker application. Use the same value on every replica. |
-| `transport` | `TransportType.RABBITMQ` | `TransportType.KAFKA` selects [Kafka](#kafka). Must match the API. |
+| `transport` | `TransportType.RABBITMQ` | `TransportType.KAFKA` selects [Kafka](#kafka), `TransportType.HTTP` the [worker gateway](#http-postgresql-only-mode). Must match the API. |
 | `kafka` | `new KafkaOptions()` | Kafka settings, see [Kafka](#kafka) |
+| `http` | `new HttpOptions()` | Worker gateway settings, see [HTTP](#http-postgresql-only-mode) |
 | `rabbitMqUri` | `amqp://guest:guest@localhost:5672/` | |
 | `queueType` | `classic` | Must match the API's `MilvaionConfig:RabbitMQ:QueueType` |
 | `redisUri` | `redis://localhost:6379` | Redis only carries cancellation requests. `null` disables them. |
@@ -143,8 +144,9 @@ For containers, `WorkerOptions.fromEnv()` reads the following variables:
 - `MILVAION_MAX_PARALLEL_JOBS`
 - `MILVAION_EXECUTION_TIMEOUT_SECONDS`
 - `MILVAION_HEARTBEAT_INTERVAL_SECONDS`
-- `MILVAION_TRANSPORT` (`rabbitmq` or `kafka`)
+- `MILVAION_TRANSPORT` (`rabbitmq`, `kafka` or `http`)
 - the `MILVAION_KAFKA_*` variables listed under [Kafka](#kafka)
+- the HTTP variables listed under [HTTP](#http-postgresql-only-mode)
 
 ## Kafka
 
@@ -191,6 +193,39 @@ The Kafka client (`org.apache.kafka:kafka-clients`) is a dependency of the SDK, 
 
 The full wire contract is in [KAFKA-TRANSPORT.md](https://github.com/Milvasoft/milvaion/blob/master/docs/githubdocs/KAFKA-TRANSPORT.md).
 
+## HTTP (PostgreSQL-only mode)
+
+When the API runs with `MilvaionConfig:Transport:Type` set to `Postgres`, workers connect to the API's worker gateway over HTTP with an API key. The worker then needs no RabbitMQ, Kafka or Redis, and no access to the database. Create an API key with the `WorkerGateway.Connect` permission. Job handlers do not change.
+
+```java
+MilvaionWorker worker = new MilvaionWorker(new WorkerOptions()
+        .workerId("mail-worker")
+        .transport(TransportType.HTTP)
+        .http(new HttpOptions()
+                .baseUrl("https://milvaion.example.com")
+                .apiKey(System.getenv("MILVAION_API_KEY"))));
+```
+
+| Option | Default | Environment variable | Description |
+|---|---|---|---|
+| `baseUrl` | required | `MILVAION_BASE_URL` (or `MILVAION_HTTP_BASE_URL`) | Address of the API, with its base path if it has one |
+| `apiKey` | required | `MILVAION_API_KEY` (or `MILVAION_HTTP_API_KEY`) | Sent in the `X-ApiKey` header. Keep it out of committed files. It is never logged. |
+| `requestTimeout` | 30s | `MILVAION_HTTP_REQUEST_TIMEOUT_SECONDS` | Timeout of a request, on top of the time a long poll waits |
+| `leaseWait` | 20s | `MILVAION_HTTP_LEASE_WAIT_SECONDS` | How long a request for jobs waits for one, at most 30s |
+
+`WorkerOptions.fromEnv()` reads these with `MILVAION_TRANSPORT=http`. `examples/HttpWorker.java` runs with only `MILVAION_BASE_URL`, `MILVAION_API_KEY` and `MILVAION_WORKER_ID`.
+
+How it works:
+
+- **Registration.** `start()` registers the instance (`POST register`) and fails if the gateway refuses the key or the worker id, or cannot be reached within `startupTimeout`. Heartbeats go to `POST heartbeat` on the heartbeat interval. If the API forgets the worker, it registers again.
+- **Leasing.** The worker long-polls `POST lease` for as many jobs as it has free slots. A job type that has reached its own `maxParallelJobs` is left out of the request. While jobs run, their leases are renewed every third of the lease time. A job whose lease is lost (`409`) is delivered again by the API; the worker carries on.
+- **Outcomes.** A finished job is acknowledged with `POST settle`. A failed attempt with retries left is settled as a retry with the backoff delay, and the API runs it again when it is due, so the job holds no slot of the worker meanwhile. When the retries are used up, or the failure is permanent, it is settled as a dead letter. Status updates and logs go to `POST status` and `POST logs`.
+- **Cancellation.** The worker long-polls `POST cancellations` with the occurrences it runs, instead of listening on Redis.
+- **Errors.** Requests that fail are retried with a delay. They do not stop the worker.
+- **Shutdown.** `close()` stops leasing, waits for running jobs up to `shutdownTimeout` and gives the rest back to the API (requeue), so they run again.
+
+Serve the API over HTTPS: the key and the jobs' resolved secrets travel in these requests. The worker does not follow redirects, so the key is never sent to another address. See [the worker gateway](https://github.com/Milvasoft/milvaion/blob/master/docs/portaldocs/37-worker-gateway.md) for the endpoints.
+
 ## Reliability
 
 - **Reconnects.** On RabbitMQ, the client restores the connection, queues and consumers after an outage, and the worker registers again. The Redis listener reconnects and resubscribes.
@@ -213,4 +248,5 @@ mvn test
 MILVAION_KAFKA_BROKERS=localhost:9092 mvn test
 mvn -q package dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/lib
 java -cp "target/milvaion-worker-1.0.0.jar:target/lib/*" examples/BasicWorker.java   # configure with MILVAION_* variables
+MILVAION_BASE_URL=http://localhost:5000 MILVAION_API_KEY=... MILVAION_WORKER_ID=java-http-worker   java -cp "target/milvaion-worker-1.2.0.jar:target/lib/*" examples/HttpWorker.java
 ```

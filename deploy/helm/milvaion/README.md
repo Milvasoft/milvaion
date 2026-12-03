@@ -245,7 +245,9 @@ The command worker image (`milvasoft/milvaion-command-worker`) is not published 
 | `externalDatabase.port` / `database` / `username` | `5432` / `MilvaionDb` / `milvaion` | Connection settings. |
 | `externalDatabase.password` / `existingSecret` / `existingSecretPasswordKey` | `""` / `""` / `db-password` | Password source. |
 | `externalDatabase.connectionParameters` | pooling and timeout settings | Appended to the API's connection string. |
-| `transport` | `rabbitmq` | Message broker: `rabbitmq` or `kafka`. With `kafka`, RabbitMQ is not needed and the `externalRabbitmq` and `rabbitmq` settings are ignored. |
+| `transport` | `rabbitmq` | Message transport: `rabbitmq`, `kafka` or `postgres`. With `kafka` or `postgres`, RabbitMQ is not needed and the `externalRabbitmq` and `rabbitmq` settings are ignored. With `postgres` the built-in workers connect to the API over HTTP. |
+| `coordination` | `redis` | Where API pods share locks, the schedule and counters: `redis` or `postgres`. Redis is not needed when this and `transport` are both `postgres`. Workers on RabbitMQ or Kafka still need Redis, and their running jobs cannot be cancelled with `postgres` here. |
+| `workerGateway.apiKey` / `existingSecret` / `existingSecretKey` | `""` / `""` / `worker-gateway-api-key` | API key with `WorkerGateway.Connect` for the built-in workers, with `transport: postgres`. Required when a worker is enabled. |
 | `kafka.bootstrapServers` | `""` | Kafka brokers, comma separated. Required with `transport: kafka`. The chart does not install Kafka. |
 | `kafka.securityProtocol` / `saslMechanism` / `username` | `Plaintext` / `Plain` / `""` | Security. SASL is used with `SaslPlaintext` and `SaslSsl`. |
 | `kafka.password` / `existingSecret` / `existingSecretPasswordKey` | `""` / `""` / `kafka-password` | SASL password source. |

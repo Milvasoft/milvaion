@@ -74,6 +74,7 @@ public record TriggerScheduledJobCommandHandler(IMilvaionRepositoryBase<Schedule
             ProjectId = job.ProjectId,
             JobId = job.Id,
             JobName = job.JobNameInWorker,
+            JobDisplayName = job.DisplayName,
             ZombieTimeoutMinutes = job.ZombieTimeoutMinutes,
             JobVersion = job.Version,
             CorrelationId = occurrenceId, // For manual triggers, same as occurrence ID

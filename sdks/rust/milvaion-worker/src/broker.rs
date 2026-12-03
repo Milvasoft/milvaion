@@ -41,6 +41,18 @@ pub(crate) struct RetryRequest {
     pub not_before_ms: i64,
 }
 
+/// A job that failed for good, for a transport that dead-letters jobs itself (HTTP).
+#[derive(Debug, Clone)]
+#[cfg_attr(not(feature = "http"), allow(dead_code))]
+pub(crate) struct DeadLetter {
+    /// The failure, stored on the failed occurrence.
+    pub exception: String,
+    /// Retries made.
+    pub retry_count: u32,
+    /// Retries allowed; 0 on a permanent failure.
+    pub max_retries: u32,
+}
+
 /// Publishes a message and waits for the broker to confirm it.
 pub(crate) trait Publisher: Send + Sync + 'static {
     fn publish<'a>(
@@ -67,6 +79,13 @@ pub(crate) trait Settler: Send + Sync + 'static {
     /// means the broker does not schedule retries (RabbitMQ). The future completes once the broker
     /// has accepted the retry.
     fn schedule_retry(&self, _retry: RetryRequest) -> Option<BoxFuture<'_, Result<(), String>>> {
+        None
+    }
+
+    /// Dead-letters a failed job with its failure, instead of the processor publishing a dead
+    /// letter message and acking. `None` means the transport has a dead letter destination to
+    /// publish to (RabbitMQ, Kafka). The future completes once the job is settled.
+    fn dead_letter(&self, _letter: DeadLetter) -> Option<BoxFuture<'_, Result<(), String>>> {
         None
     }
 }

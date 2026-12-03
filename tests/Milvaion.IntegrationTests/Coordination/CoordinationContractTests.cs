@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -343,6 +344,77 @@ public abstract class CoordinationContractTests(ServicesWebApplicationFactory fa
 
         (await x.Stats.GetAverageDurationAsync()).Should().Be(200);
         (await x.Stats.GetExecutionsPerMinuteAsync()).Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Stats_SyncFromDatabase_CountsRareOutcomes(bool analysed)
+    {
+        var x = New();
+        var job = new ScheduledJob { Id = Guid.CreateVersion7(), DisplayName = "Stats", JobNameInWorker = "Stats", WorkerId = "w", ExecuteAt = DateTime.UtcNow };
+
+        await using (var db = GetDbContext())
+        {
+            // A table that was never analysed has no statistics at all.
+            await db.Database.ExecuteSqlRawAsync("TRUNCATE \"JobOccurrences\" CASCADE");
+
+            db.ScheduledJobs.Add(job);
+
+            JobOccurrenceStatus[] statuses =
+            [
+                .. Enumerable.Repeat(JobOccurrenceStatus.Completed, 40),
+                JobOccurrenceStatus.Failed, JobOccurrenceStatus.Cancelled, JobOccurrenceStatus.TimedOut, JobOccurrenceStatus.Unknown,
+                JobOccurrenceStatus.Skipped, JobOccurrenceStatus.Queued, JobOccurrenceStatus.Running
+            ];
+
+            db.JobOccurrences.AddRange(statuses.Select(status => new JobOccurrence
+            {
+                Id = Guid.CreateVersion7(),
+                JobId = job.Id,
+                JobName = "Stats",
+                CorrelationId = Guid.CreateVersion7(),
+                Status = status,
+                CreatedAt = DateTime.UtcNow
+            }));
+
+            await db.SaveChangesAsync();
+
+            // Statuses that occur once are too rare for the most common values of the statistics.
+            if (analysed)
+            {
+                await db.Database.ExecuteSqlRawAsync("ANALYZE \"JobOccurrences\"");
+
+                // Statistics lag behind: what happened after the last ANALYZE is counted too.
+                db.JobOccurrences.AddRange(new[] { JobOccurrenceStatus.Completed, JobOccurrenceStatus.Failed }.Select(status => new JobOccurrence
+                {
+                    Id = Guid.CreateVersion7(),
+                    JobId = job.Id,
+                    JobName = "Stats",
+                    CorrelationId = Guid.CreateVersion7(),
+                    Status = status,
+                    CreatedAt = DateTime.UtcNow
+                }));
+
+                await db.SaveChangesAsync();
+            }
+        }
+
+        await x.Stats.ResetCountersAsync();
+
+        await using (var db = GetDbContext())
+            await x.Stats.SyncCountersFromDatabaseAsync(db);
+
+        var statistics = await x.Stats.GetStatisticsAsync();
+
+        statistics["Total"].Should().Be(analysed ? 49 : 47);
+        statistics["Completed"].Should().Be(analysed ? 41 : 40);
+        statistics["Failed"].Should().Be(analysed ? 2 : 1);
+        statistics["Cancelled"].Should().Be(1);
+        statistics["TimedOut"].Should().Be(1);
+        statistics["Unknown"].Should().Be(1);
+        statistics["Queued"].Should().Be(1);
+        statistics["Running"].Should().Be(1);
     }
 
     [Fact]

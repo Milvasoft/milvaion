@@ -363,6 +363,9 @@
         <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.ExecuteWithMemoryTrackingAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.WaitAsync(System.TimeSpan,System.Threading.CancellationToken)">
+            <returns>False when the dispatcher is stopping.</returns>
+        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.StopAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
@@ -945,13 +948,28 @@
             <see cref="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.BindStepOccurrences(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.String@)"/> fails a run with either before this matters.
             </summary>
         </member>
+        <member name="T:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CountedStatus">
+            <summary>The status an execution counted as, and whether it was dispatched before.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CountedStatus.#ctor(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Boolean)">
+            <summary>The status an execution counted as, and whether it was dispatched before.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CountDispatches(System.Collections.Generic.IEnumerable{System.ValueTuple{Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Boolean,Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus}})">
+            <summary>
+            The dashboard counters of executions that are dispatched now: a first dispatch is counted, a rerun moves the
+            execution from what it counted as.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.MoveCounters(System.Collections.Generic.List{System.ValueTuple{Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus}},System.Int32,System.Int32)">
+            <summary>Moves dashboard counters in the background; they are not worth failing a pass over.</summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.SaveDispatchesAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.StepDispatch},System.Threading.CancellationToken)">
             <summary>
             Sets the step occurrences to Queued/Running and stores their dispatch logs, in the caller's transaction.
             </summary>
             <returns>The dispatches to publish once the transaction is committed.</returns>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.PublishStepsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IJobOccurrenceEventPublisher,System.Collections.Generic.List{Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.StepDispatch},System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.PublishStepsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IJobOccurrenceEventPublisher,System.Collections.Generic.List{Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.StepDispatch},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CountedStatus},System.Threading.CancellationToken)">
             <summary>
             Publishes committed dispatches. Steps that could not be published are set to Failed in a single pass.
             </summary>
@@ -1659,6 +1677,8 @@
             <summary>
             Seeds default production data.
             </summary>
+            <param name="rootPass">Password of the root user. Without one it is set by the first-run setup.</param>
+            <param name="cancellationToken"></param>
             <returns></returns>
         </member>
         <member name="M:Milvaion.Infrastructure.Persistence.DatabaseMigrator.SeedUIRelatedDataAsync(System.Threading.CancellationToken)">
@@ -2629,6 +2649,9 @@
             <summary>
             Reads the dashboard counters from the database, to seed or repair the shared counters.
             </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Coordination.StatsDatabaseSnapshot.ExactCountRows">
+            <summary>Tables with fewer rows than this are counted exactly.</summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Coordination.StatsSyncDto">
             <summary>
@@ -5583,6 +5606,30 @@
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Settings.SettingsProvider.StopAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Setup.SetupService">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.ISetupService"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Setup.SetupService.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvasoft.Identity.Abstract.IMilvaUserManager{Milvaion.Domain.User,System.Int32},Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Setup.SetupService})">
+            <inheritdoc cref="T:Milvaion.Application.Interfaces.ISetupService"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Setup.SetupService.IsRequiredAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Setup.SetupService.AnnounceAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Setup.SetupService.IssueTokenAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Setup.SetupService.CompleteAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Setup.SetupService.HasAdministratorAsync(System.Threading.CancellationToken)">
+            <summary>
+            The seeded root user counts once it has a password, anyone else with every permission at once. A deleted administrator
+            counts too: deleting one must not open the setup again.
+            </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.UIService">
             <summary>

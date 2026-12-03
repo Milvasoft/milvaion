@@ -21,6 +21,8 @@ public sealed class HttpCancellationListenerService(WorkerGatewayClient client, 
     {
         try
         {
+            await client.WaitUntilRegisteredAsync(stoppingToken);
+
             while (!stoppingToken.IsCancellationRequested)
             {
                 try

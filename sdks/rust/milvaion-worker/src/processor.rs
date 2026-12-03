@@ -1,6 +1,6 @@
 //! Runs one job delivery: status reports, timeout, cancellation, retries and the dead letter queue.
 
-use crate::broker::{BoxFuture, Delivery, HeaderValue, PublishOptions, Publisher, RetryRequest};
+use crate::broker::{BoxFuture, DeadLetter, Delivery, HeaderValue, PublishOptions, Publisher, RetryRequest};
 use crate::context::{JobContext, RunControl};
 use crate::error::{AbortReason, JobError};
 use crate::log_buffer::LogBuffer;
@@ -52,6 +52,12 @@ impl CancelRegistry {
             }
             None => false,
         }
+    }
+
+    /// Occurrence ids of the jobs running on this instance, lowercased.
+    #[cfg_attr(not(feature = "http"), allow(dead_code))]
+    pub fn running_ids(&self) -> Vec<String> {
+        self.running.lock().unwrap().keys().cloned().collect()
     }
 
     pub fn abort_all(&self, reason: AbortReason) {
@@ -560,6 +566,17 @@ impl Processor {
     }
 
     async fn dead_letter(&self, d: &Delivery, run: &JobRun, exception: String, retry_count: u32, max_retries: u32) {
+        // A transport that dead-letters jobs itself (HTTP) only needs the failure.
+        if let Some(settled) =
+            d.settler.dead_letter(DeadLetter { exception: exception.clone(), retry_count, max_retries })
+        {
+            if let Err(error) = settled.await {
+                tracing::error!(job = %run.job.id, %error, "failed to dead-letter a job; it will be delivered again");
+            }
+
+            return;
+        }
+
         let body = serde_json::to_vec(&DlqMessage {
             id: run.job.id.clone(),
             display_name: run.job.display_name.clone(),

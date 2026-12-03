@@ -288,7 +288,7 @@ public class ZombieOccurrenceDetectorService(IServiceProvider serviceProvider,
 
         var removed = await _redisScheduler.RemoveRunningJobsAsync(orphans, cancellationToken);
 
-        _logger.Warning("Reconciled {Removed} orphaned running-job flag(s) from Redis (marked running but no active occurrence). Affected jobs were being skipped and can run again.", removed);
+        _logger.Warning("Reconciled {Removed} orphaned running-job flag(s) (marked running but no active occurrence). Affected jobs were being skipped and can run again.", removed);
     }
 
     /// <summary>
@@ -332,7 +332,7 @@ public class ZombieOccurrenceDetectorService(IServiceProvider serviceProvider,
 
             occurrence.Status = JobOccurrenceStatus.Unknown;
             MarkWorkflowStepFailed(occurrence);
-            occurrence.Exception = $"Zombie occurrence detected - stuck in Queued status for {stuckDuration:F1} minutes (timeout: {timeoutMinutes} minutes). Likely causes: Worker never consumed the message, RabbitMQ queue issue, or worker was down during dispatch.";
+            occurrence.Exception = $"Zombie occurrence detected - stuck in Queued status for {stuckDuration:F1} minutes (timeout: {timeoutMinutes} minutes). Likely causes: Worker never consumed the message, queue issue, or worker was down during dispatch.";
             occurrence.EndTime = DateTime.UtcNow;
             occurrence.DurationMs = (long)(DateTime.UtcNow - occurrence.CreatedAt).TotalMilliseconds;
 
@@ -400,7 +400,7 @@ public class ZombieOccurrenceDetectorService(IServiceProvider serviceProvider,
             MarkWorkflowStepFailed(occurrence);
             occurrence.EndTime = DateTime.UtcNow;
             occurrence.DurationMs = occurrence.StartTime.HasValue ? (long)(DateTime.UtcNow - occurrence.StartTime.Value).TotalMilliseconds : null;
-            occurrence.Exception = $"Job lost heartbeat after {TimeoutFor(occurrence)}m. Worker status: {workerStatus}. Possible causes: Worker crashed, RabbitMQ connection lost, or network failure.";
+            occurrence.Exception = $"Job lost heartbeat after {TimeoutFor(occurrence)}m. Worker status: {workerStatus}. Possible causes: Worker crashed, connection lost, or network failure.";
 
             lostLogs.Add(new JobOccurrenceLog
             {

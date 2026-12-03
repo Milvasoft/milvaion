@@ -169,8 +169,26 @@ export function formFromApi(workflow) {
     maxRetryAfter: workflow.maxRetryAfter ?? 10,
     timeoutSeconds: workflow.timeoutSeconds || '',
     cronExpression: workflow.cronExpression || '',
+    timeZoneId: workflow.timeZoneId || 'UTC',
+    overlapPolicy: workflow.overlapPolicy ?? 0,
+    maxConcurrentRuns: workflow.maxConcurrentRuns ?? '',
+    deadlineSeconds: workflow.deadlineSeconds ?? '',
+    scheduleInputText: workflow.scheduleInput == null ? '' : JSON.stringify(workflow.scheduleInput, null, 2),
   }
 }
+
+/** The input of scheduled runs as `{ value }`, null for none, or `{ error }`. Any JSON is allowed; the schema decides. */
+export function parseScheduleInput(text) {
+  if (!text?.trim()) return { value: null }
+
+  try {
+    return { value: JSON.parse(text) }
+  } catch (err) {
+    return { error: err.message }
+  }
+}
+
+const wholeOrNull = (value) => value === '' || value == null ? null : Number(value)
 
 /** The order of something added at the end. */
 export const nextOrder = (items) => items.reduce((max, item) => Math.max(max, item.order ?? 0), 0) + 1
@@ -190,15 +208,22 @@ export function parseInput(text) {
   }
 }
 
-/** An API workflow as the document the editor works on. */
-export const docFromApi = (workflow) => ({
-  form: formFromApi(workflow),
-  steps: stepsFromApi(workflow),
-  edges: edgesFromApi(workflow),
-  // Kept as text, like the input of a step.
-  schemaText: workflow.inputSchema == null ? '' : JSON.stringify(workflow.inputSchema, null, 2),
-  notes: notesFromApi(workflow.notes),
-})
+/**
+ * An API workflow as the document the editor works on. A draft, when there is one, is what is
+ * edited: its steps, edges, schema and notes stand in for the published ones.
+ */
+export function docFromApi(workflow) {
+  const source = workflow.draft ? { ...workflow, ...workflow.draft } : workflow
+
+  return {
+    form: formFromApi(workflow),
+    steps: stepsFromApi(source),
+    edges: edgesFromApi(source),
+    // Kept as text, like the input of a step.
+    schemaText: source.inputSchema == null ? '' : JSON.stringify(source.inputSchema, null, 2),
+    notes: notesFromApi(source.notes),
+  }
+}
 
 /** The body of a create or update request. */
 export function toPayload({ form, steps, edges, schemaText, notes }) {
@@ -212,6 +237,11 @@ export function toPayload({ form, steps, edges, schemaText, notes }) {
     maxRetryAfter: Number(form.maxRetryAfter) || 0,
     timeoutSeconds: form.timeoutSeconds ? Number(form.timeoutSeconds) : null,
     cronExpression: form.cronExpression?.trim() || null,
+    timeZoneId: form.timeZoneId || 'UTC',
+    overlapPolicy: Number(form.overlapPolicy) || 0,
+    maxConcurrentRuns: wholeOrNull(form.maxConcurrentRuns),
+    deadlineSeconds: wholeOrNull(form.deadlineSeconds),
+    scheduleInput: parseScheduleInput(form.scheduleInputText).value ?? null,
     steps: steps.map(s => {
       const isTask = s.nodeType === NODE_TYPE.task
 
@@ -502,13 +532,20 @@ function policyError(policy) {
  * settings. The API makes the same checks, and
  * more: it parses the expressions and checks which steps they read.
  */
-export function findSaveError({ form, steps, edges, schemaText }) {
+export function findSaveError({ form, steps, edges, schemaText }, { draft = false } = {}) {
   if (!form.name.trim()) return { message: 'Workflow name is required.' }
+
+  if (parseScheduleInput(form.scheduleInputText).error)
+    return { message: `The input of scheduled runs is not JSON: ${parseScheduleInput(form.scheduleInputText).error}`, inSettings: true }
+
+  for (const [field, label] of [['maxConcurrentRuns', 'Max concurrent runs'], ['deadlineSeconds', 'Deadline']])
+    if (form[field] !== '' && form[field] != null && !(Number.isInteger(Number(form[field])) && Number(form[field]) > 0))
+      return { message: `${label} must be a whole number above zero, or empty.`, inSettings: true }
 
   const schema = parseSchema(schemaText)
 
   if (schema.error) return { message: `The input schema cannot be used: ${schema.error}`, inSettings: true }
-  if (steps.length === 0) return { message: 'At least one step is required.' }
+  if (steps.length === 0 && !draft) return { message: 'At least one step is required.' }
 
   const keys = new Set()
 
@@ -521,12 +558,15 @@ export function findSaveError({ form, steps, edges, schemaText }) {
 
     keys.add(step.key)
 
+    // Text that is no JSON would be lost, not saved.
+    if (step.nodeType === NODE_TYPE.task && parseInput(step.inputText).error)
+      return problem(`The input of "${step.stepName}" cannot be used: ${parseInput(step.inputText).error}`)
+
+    // A draft may be unfinished; publishing checks the rest.
+    if (draft) continue
+
     if (step.nodeType === NODE_TYPE.task) {
       if (!step.jobId) return problem(`Task step "${step.stepName}" has no job selected.`)
-
-      const input = parseInput(step.inputText)
-
-      if (input.error) return problem(`The input of "${step.stepName}" cannot be used: ${input.error}`)
 
       const policy = policyError(step.policy)
 

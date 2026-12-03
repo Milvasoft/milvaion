@@ -23,15 +23,29 @@ Two files in `deploy/compose` start Milvaion without any configuration. Each is 
 
 ```bash
 docker compose -f standalone.yml up -d
-docker compose -f standalone.yml exec api cat /run/milvaion/root-password
+docker compose -f standalone.yml logs api | grep 'setup token'
 ```
 
-Open `http://localhost:5000` and sign in as `rootuser` with that password.
+Open `http://localhost:5000` and enter the token. See [First-Run Setup](#first-run-setup).
 
 - All passwords and signing keys are generated on the first start and kept in the `secrets_*` volumes. There are no default passwords. Back these volumes up together with the data: without them the database and the stored secrets cannot be opened.
-- The root password is applied when the database is created. Changing it later is done in the dashboard, not in the volume.
 - Only the API is published, on `127.0.0.1`. `MILVAION_BIND` and `MILVAION_PORT` change that. Put a TLS reverse proxy in front before opening it to a network.
 - `MILVAION_VERSION` selects the image version. The standalone mode needs 2.0.0 or later.
+
+## First-Run Setup
+
+When the database is created without `MILVAION_ROOT_PASSWORD`, there is no password at all. The API prints a setup token to its console instead, and the dashboard opens the setup page:
+
+1. The token and the password of `rootuser`.
+2. Title and subtitle of the dashboard. Both are optional.
+3. Links to single sign-on, notification channels and AI connections. Each can be done later.
+
+- The token works once, and only while there is no administrator. The database holds its hash only.
+- It is printed once per start. A restart prints a new one, and the old one stops working. With several API instances, the token of the one that started last counts.
+- Attempts are limited per client address by `MilvaionConfig__RateLimiting__SetupPermitPerMinute` (default 10). The limit cannot be turned off.
+- Until setup is finished, whoever can read the console log and reach the dashboard can become the administrator.
+
+With `MILVAION_ROOT_PASSWORD` set, the password is applied when the database is created and there is no setup page. Setting it later has no effect.
 
 ## Docker Compose (Simple Production)
 

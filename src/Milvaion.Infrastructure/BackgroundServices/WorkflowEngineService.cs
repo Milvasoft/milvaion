@@ -418,6 +418,12 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         _logger.Debug("Processing {Count} workflow runs", activeRuns.Count);
 
+        // What each execution counts as on the dashboard before this pass. It is counted once, when it is first
+        // dispatched; a rerun moves it from its outcome back to Queued instead of counting it again.
+        var countedBefore = activeRuns.SelectMany(r => r.StepOccurrences)
+                                      .DistinctBy(o => o.Id)
+                                      .ToDictionary(o => o.Id, o => new CountedStatus(o.Status, o.StepRetryCount + o.StepRetryAfterCount > 0));
+
         // The overlap policy counts the active runs of the workflows, not only the claimed ones.
         var workflowIds = activeRuns.Select(r => r.WorkflowId).Distinct().ToList();
         var claimedIds = activeRuns.Select(r => r.Id).ToList();
@@ -649,10 +655,18 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         var eventPublisher = scope.ServiceProvider.GetService<IJobOccurrenceEventPublisher>();
 
+        // Steps retried after a delay are Queued again now; those dispatched in this pass are counted below.
+        var dispatchedIds = dispatches.Select(d => d.Occurrence.Id).ToHashSet();
+
+        MoveCounters(occurrencesToUpdate.Where(o => !dispatchedIds.Contains(o.Id) && o.Status == JobOccurrenceStatus.Queued
+                                                    && countedBefore.TryGetValue(o.Id, out var before) && before.Status != JobOccurrenceStatus.Queued)
+                                        .Select(o => (countedBefore[o.Id].Status, JobOccurrenceStatus.Queued))
+                                        .ToList());
+
         if (dispatches.Count > 0)
         {
             // Handled on the next pass of the run, like any other failed step.
-            foreach (var failed in await PublishStepsAsync(dbContext, eventPublisher, dispatches, cancellationToken))
+            foreach (var failed in await PublishStepsAsync(dbContext, eventPublisher, dispatches, countedBefore, cancellationToken))
                 wakes[failed.WorkflowRunId!.Value] = DateTime.UtcNow;
         }
 
@@ -1070,6 +1084,58 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
     private sealed record StepDispatch(WorkflowRun Run, JobOccurrence Occurrence, WorkflowStepDefinition StepDef, ScheduledJob Job, string JobData);
 
+    /// <summary>The status an execution counted as, and whether it was dispatched before.</summary>
+    private sealed record CountedStatus(JobOccurrenceStatus Status, bool Rerun);
+
+    /// <summary>
+    /// The dashboard counters of executions that are dispatched now: a first dispatch is counted, a rerun moves the
+    /// execution from what it counted as.
+    /// </summary>
+    internal static (int New, List<(JobOccurrenceStatus From, JobOccurrenceStatus To)> Moves) CountDispatches(IEnumerable<(JobOccurrenceStatus Before, bool Rerun, JobOccurrenceStatus Now)> dispatched)
+    {
+        var count = 0;
+        var moves = new List<(JobOccurrenceStatus, JobOccurrenceStatus)>();
+
+        foreach (var (before, rerun, now) in dispatched)
+        {
+            if (!rerun && before == JobOccurrenceStatus.Queued)
+                count++;
+            else if (before != now)
+                moves.Add((before, now));
+        }
+
+        return (count, moves);
+    }
+
+    /// <summary>Moves dashboard counters in the background; they are not worth failing a pass over.</summary>
+    private void MoveCounters(List<(JobOccurrenceStatus From, JobOccurrenceStatus To)> moves, int newQueued = 0, int newFailed = 0)
+    {
+        if (moves.Count == 0 && newQueued == 0 && newFailed == 0)
+            return;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                if (newQueued + newFailed > 0)
+                    await _redisStatsService.IncrementTotalOccurrencesAsync(newQueued + newFailed, CancellationToken.None);
+
+                if (newQueued > 0)
+                    await _redisStatsService.IncrementStatusCounterAsync(JobOccurrenceStatus.Queued, newQueued, CancellationToken.None);
+
+                if (newFailed > 0)
+                    await _redisStatsService.IncrementStatusCounterAsync(JobOccurrenceStatus.Failed, newFailed, CancellationToken.None);
+
+                foreach (var (from, to) in moves)
+                    await _redisStatsService.UpdateStatusCountersAsync(from, to, CancellationToken.None);
+            }
+            catch
+            {
+                // Non-critical: the periodic sync repairs the counters.
+            }
+        }, CancellationToken.None);
+    }
+
     /// <summary>
     /// Sets the step occurrences to Queued/Running and stores their dispatch logs, in the caller's transaction.
     /// </summary>
@@ -1134,7 +1200,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     /// Publishes committed dispatches. Steps that could not be published are set to Failed in a single pass.
     /// </summary>
     /// <returns>Occurrences that could not be published.</returns>
-    private async Task<List<JobOccurrence>> PublishStepsAsync(MilvaionDbContext dbContext, IJobOccurrenceEventPublisher eventPublisher, List<StepDispatch> dispatches, CancellationToken cancellationToken)
+    private async Task<List<JobOccurrence>> PublishStepsAsync(MilvaionDbContext dbContext, IJobOccurrenceEventPublisher eventPublisher, List<StepDispatch> dispatches, IReadOnlyDictionary<Guid, CountedStatus> countedBefore, CancellationToken cancellationToken)
     {
         var failedOccurrences = new List<JobOccurrence>();
         var succeededOccurrences = new List<JobOccurrence>();
@@ -1176,6 +1242,13 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         if (failedOccurrences.Count > 0)
             await dbContext.BulkUpdateAsync(failedOccurrences, bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _stepOccurrenceFailProps, cancellationToken: cancellationToken);
 
+        CountedStatus BeforeOf(JobOccurrence occ) => countedBefore.GetValueOrDefault(occ.Id) ?? new CountedStatus(JobOccurrenceStatus.Queued, false);
+
+        var queued = CountDispatches(succeededOccurrences.Select(o => (BeforeOf(o).Status, BeforeOf(o).Rerun, JobOccurrenceStatus.Queued)));
+        var failed = CountDispatches(failedOccurrences.Select(o => (BeforeOf(o).Status, BeforeOf(o).Rerun, JobOccurrenceStatus.Failed)));
+
+        MoveCounters([.. queued.Moves, .. failed.Moves], queued.New, failed.New);
+
         if (succeededOccurrences.Count > 0)
         {
             var published = succeededOccurrences.Select(o => (Guid?)o.Id).ToArray();
@@ -1187,19 +1260,6 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
         if (succeededOccurrences.Count > 0)
         {
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await _redisStatsService.IncrementTotalOccurrencesAsync(succeededOccurrences.Count, cancellationToken);
-                    await _redisStatsService.IncrementStatusCounterAsync(JobOccurrenceStatus.Queued, succeededOccurrences.Count, cancellationToken);
-                }
-                catch
-                {
-                    // Non-critical
-                }
-            }, CancellationToken.None);
-
             if (eventPublisher != null)
                 await eventPublisher.PublishOccurrenceCreatedAsync(succeededOccurrences, _logger, cancellationToken);
         }
