@@ -287,6 +287,7 @@ How it works over HTTP:
 ## Reliability
 
 - **Reconnects.** If RabbitMQ goes away, bunny's automatic recovery restores the connection with its queues and consumers, and the worker registers again. The Redis listener reconnects and subscribes again.
+- **Forgotten instances.** Over RabbitMQ a heartbeat gets no answer. So after its heartbeats, at most once every `max(10, heartbeat_interval)` seconds, the worker checks in Redis that the scheduler still has its worker and instance keys, and registers again if one is missing (Redis lost its data, or the API removed the instance after a long outage). Skipped without Redis.
 - **At-least-once delivery.** A message is acknowledged only after its outcome has been reported, so a crash makes the job run again. Make handlers idempotent; `ctx.occurrence_id` helps with that.
 - **Graceful shutdown.** `stop` does the following in order:
   1. Stops taking new jobs, and returns jobs that were waiting for a free thread to the queue.
