@@ -16,6 +16,7 @@ import NoteNode from './WorkflowBuilder/NoteNode'
 import { miniMapColor, noteNodes, notesFromApi } from './WorkflowBuilder/notes'
 import { cardHeight, drawnPort, drawnPorts, drawnTarget } from './WorkflowBuilder/workflowDoc'
 import { autoLayout, NODE_WIDTH, H_GAP } from './WorkflowBuilder/autoLayout'
+import useMeasuredHandles from './WorkflowBuilder/useMeasuredHandles'
 import { keepNodeState } from './WorkflowBuilder/flowNodes'
 import './WorkflowBuilder/WorkflowBuilder.css'
 import './WorkflowCanvas.css'
@@ -183,8 +184,11 @@ function WorkflowCanvasInner({
   const [nodes, setNodes] = useState(allNodes)
 
   useEffect(() => {
-    setNodes(prev => keepNodeState(allNodes, prev))
+    // The first nodes are the state already: copying them would drop what React Flow measures meanwhile.
+    setNodes(prev => prev === allNodes ? prev : keepNodeState(allNodes, prev))
   }, [allNodes])
+
+  useMeasuredHandles(nodes)
 
   const onNodesChange = useCallback((changes) => {
     const sizes = changes.filter(change => change.type === 'dimensions')

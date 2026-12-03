@@ -36,6 +36,7 @@ import NodePalette from './NodePalette'
 import useHistory from './useHistory'
 import useSampleRun from './useSampleRun'
 import { keepNodeState } from './flowNodes'
+import useMeasuredHandles from './useMeasuredHandles'
 import { autoLayout, NODE_WIDTH, NODE_HEIGHT, H_GAP, V_GAP } from './autoLayout'
 import {
   docFromApi,
@@ -468,6 +469,8 @@ function WorkflowBuilderInner() {
       },
     }))], prev))
   }, [steps, notes, editingNote, jobsMap, handleDeleteStep, handleAddNext, handleNoteEditEnd, handleNoteText, handleNoteResize, outputsByStep, incomingCounts, selection.nodes])
+
+  useMeasuredHandles(nodes)
 
   const flowEdges = useMemo(() => {
     const selected = new Set(selection.edges)

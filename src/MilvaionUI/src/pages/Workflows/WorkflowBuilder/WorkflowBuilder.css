@@ -537,9 +537,10 @@
 
 .wfb-node {
   position: relative;
-  width: 210px;
-  padding: var(--space-2) var(--space-3);
-  padding-left: calc(var(--space-3) + 3px);
+  display: flex;
+  align-items: stretch;
+  width: 240px;
+  padding: 0;
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
@@ -549,16 +550,22 @@
   overflow: visible;
 }
 
-/* Tip şeridi. Kartın sol kenarına oturuyor, köşe yarıçapını takip ediyor. */
-.wfb-node::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
-  background: var(--wfb-node-accent, var(--accent-color));
+/* The kind of node: a tile in its colour down the left of the card, readable when zoomed out. */
+.wfb-node-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 40px;
+  border-radius: calc(var(--radius-lg) - 1px) 0 0 calc(var(--radius-lg) - 1px);
+  border-right: 1px solid color-mix(in srgb, var(--wfb-node-accent, var(--accent-color)) 35%, transparent);
+  background: color-mix(in srgb, var(--wfb-node-accent, var(--accent-color)) 18%, var(--bg-secondary));
+  color: var(--wfb-node-accent, var(--accent-color));
+}
+
+.wfb-node-main {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
 }
 
 .wfb-step-node      { --wfb-node-accent: var(--accent-color); }
@@ -595,18 +602,6 @@
   align-items: center;
   gap: var(--space-1);
   min-height: 20px;
-}
-
-.wfb-node-kind {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  border-radius: var(--radius-xs);
-  background: color-mix(in srgb, var(--wfb-node-accent) 14%, transparent);
-  color: var(--wfb-node-accent);
 }
 
 .wfb-node-title {
@@ -730,19 +725,18 @@
   border-top: 1px solid var(--border-color);
 }
 
+/* A port is a way out, not a state: its name in plain text, coloured like its handle. A filled red
+   ERROR tag on every task read as if the step had failed. */
 .wfb-node-port {
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 10px;
+  font-weight: 600;
   line-height: 1;
-  padding: 2px 5px;
-  border-radius: var(--radius-xs);
+  padding: 2px 0;
 }
 
-.wfb-node-port--true  { color: #22c55e; background: #22c55e1a; }
-.wfb-node-port--false { color: #ef4444; background: #ef44441a; }
-.wfb-node-port--neutral { color: var(--text-secondary); background: var(--bg-tertiary); }
+.wfb-node-port--true  { color: #22c55e; }
+.wfb-node-port--false { color: #ef4444; }
+.wfb-node-port--neutral { color: var(--text-secondary); }
 .wfb-node-port--missing { color: #ef4444; text-decoration: line-through; }
 
 /* Case portları kullanıcının verdiği adlar; büyük harf onları değiştirirdi. */
