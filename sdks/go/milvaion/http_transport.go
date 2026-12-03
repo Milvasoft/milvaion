@@ -57,6 +57,28 @@ type httpTransport struct {
 type httpDelivery struct {
 	job     gatewayJob
 	settled atomic.Bool
+
+	// lease is the current lease id. It starts as job.LeaseID and changes when the gateway hands the
+	// job out again while it still runs here.
+	leaseMu sync.Mutex
+	lease   string
+}
+
+func newHTTPDelivery(job gatewayJob) *httpDelivery {
+	return &httpDelivery{job: job, lease: job.LeaseID}
+}
+
+func (d *httpDelivery) leaseID() string {
+	d.leaseMu.Lock()
+	defer d.leaseMu.Unlock()
+
+	return d.lease
+}
+
+func (d *httpDelivery) setLeaseID(leaseID string) {
+	d.leaseMu.Lock()
+	d.lease = leaseID
+	d.leaseMu.Unlock()
 }
 
 func newHTTPTransport(w *Worker) *httpTransport {
@@ -211,9 +233,14 @@ func (t *httpTransport) leaseOnce(ctx context.Context) {
 	}
 
 	for _, job := range response.Jobs {
+		if t.takeOverLease(job) {
+			// Its slot stays free: the running attempt has one already.
+			continue
+		}
+
 		if taken == 0 {
 			// More jobs than asked for; the slot accounting must hold, so give the rest back.
-			t.settle(&httpDelivery{job: job}, gatewaySettleRequest{Settlement: settleRequeue})
+			t.settle(newHTTPDelivery(job), gatewaySettleRequest{Settlement: settleRequeue})
 			continue
 		}
 
@@ -243,9 +270,29 @@ func (t *httpTransport) fullJobTypes() []string {
 	return full
 }
 
+// takeOverLease handles a job the gateway hands out again while it still runs here: its lease expired
+// meanwhile, for example while the API or its database was away. The running attempt takes over the
+// new lease, renews it and settles with it, instead of a second run starting beside it. It returns
+// false when the job does not run here.
+func (t *httpTransport) takeOverLease(job gatewayJob) bool {
+	t.mu.Lock()
+	d := t.held[job.ID]
+	t.mu.Unlock()
+
+	if d == nil || d.settled.Load() {
+		return false
+	}
+
+	d.setLeaseID(job.LeaseID)
+	t.logger.Warn("job was delivered again while it still runs here; the running attempt takes over the new lease",
+		"message", job.ID, "occurrence", job.OccurrenceID)
+
+	return true
+}
+
 // startJob runs a leased job. Its instance slot is already taken and is released when it ends.
 func (t *httpTransport) startJob(job gatewayJob) {
-	d := &httpDelivery{job: job}
+	d := newHTTPDelivery(job)
 
 	t.mu.Lock()
 	t.held[job.ID] = d
@@ -388,7 +435,7 @@ func (t *httpTransport) settle(d *httpDelivery, request gatewaySettleRequest) {
 	}
 
 	request.ID = d.job.ID
-	request.LeaseID = d.job.LeaseID
+	request.LeaseID = d.leaseID()
 
 	if request.Settlement == settleDeadLetter && request.Status == 0 {
 		request.Status = StatusFailed
@@ -444,7 +491,7 @@ func (t *httpTransport) renewLoop(ctx context.Context) {
 			leases := make([]gatewayLease, len(chunk))
 
 			for i, d := range chunk {
-				leases[i] = gatewayLease{ID: d.job.ID, LeaseID: d.job.LeaseID}
+				leases[i] = gatewayLease{ID: d.job.ID, LeaseID: d.leaseID()}
 			}
 
 			renewed, err := t.client.renew(ctx, leases)

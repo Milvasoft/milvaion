@@ -45,10 +45,15 @@ type fakeGateway struct {
 	conflicts     int // next settles answered 409
 	leaseFailures int // next leases answered 503
 	leaseSeconds  int
+	jobs          map[int64]gatewayJob
+	leases        []gatewayLeaseRequest
+	renews        []gatewayRenewRequest
+	// onRenew, when set, answers the lost message ids of a renew request; it runs without g.mu held.
+	onRenew func(gatewayRenewRequest) []int64
 }
 
 func newFakeGateway(t *testing.T) *fakeGateway {
-	g := &fakeGateway{t: t, cancel: map[string]bool{}, leaseSeconds: 30}
+	g := &fakeGateway{t: t, cancel: map[string]bool{}, leaseSeconds: 30, jobs: map[int64]gatewayJob{}}
 	g.srv = httptest.NewServer(http.HandlerFunc(g.serve))
 	t.Cleanup(g.srv.Close)
 
@@ -96,8 +101,17 @@ func (g *fakeGateway) serve(w http.ResponseWriter, r *http.Request) {
 		_ = json.Unmarshal(body, &request)
 		g.mu.Lock()
 		g.renewals++
+		g.renews = append(g.renews, request)
+		onRenew := g.onRenew
 		g.mu.Unlock()
-		reply(w, 200, map[string]any{"renewed": len(request.Leases)})
+
+		lost := []int64{}
+
+		if onRenew != nil {
+			lost = append(lost, onRenew(request)...)
+		}
+
+		reply(w, 200, map[string]any{"renewed": len(request.Leases) - len(lost), "lost": lost})
 	case "settle":
 		var request gatewaySettleRequest
 
@@ -154,6 +168,7 @@ func (g *fakeGateway) lease(w http.ResponseWriter, r *http.Request, body []byte)
 	_ = json.Unmarshal(body, &request)
 
 	g.mu.Lock()
+	g.leases = append(g.leases, request)
 	fail := g.leaseFailures > 0
 
 	if fail {
@@ -238,9 +253,34 @@ func (g *fakeGateway) enqueue(jobName string, retryCount int) (int64, string) {
 	occurrenceID := newGUID()
 	body, _ := json.Marshal(map[string]any{"id": newGUID(), "jobNameInWorker": jobName, "jobData": `{"n":1}`})
 
-	g.queue = append(g.queue, gatewayJob{ID: g.nextID, LeaseID: newGUID(), OccurrenceID: occurrenceID, RetryCount: retryCount, Body: string(body)})
+	job := gatewayJob{ID: g.nextID, LeaseID: newGUID(), OccurrenceID: occurrenceID, RetryCount: retryCount, Body: string(body)}
+	g.jobs[job.ID] = job
+	g.queue = append(g.queue, job)
 
 	return g.nextID, occurrenceID
+}
+
+// leaseOf is the lease id the gateway last handed out for a message.
+func (g *fakeGateway) leaseOf(id int64) string {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+
+	return g.jobs[id].LeaseID
+}
+
+// redeliver hands a job out again under a new lease, as the gateway does once its lease expired, and
+// returns the new lease id.
+func (g *fakeGateway) redeliver(id int64) string {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+
+	job := g.jobs[id]
+	job.LeaseID = newGUID()
+	job.Redelivered = true
+	g.jobs[id] = job
+	g.queue = append(g.queue, job)
+
+	return job.LeaseID
 }
 
 func (g *fakeGateway) settlesOf(id int64) []gatewaySettleRequest {
@@ -609,6 +649,87 @@ func TestHTTPCancellationStopsRunningJob(t *testing.T) {
 
 	if statuses[len(statuses)-1] != StatusCancelled {
 		t.Fatalf("statuses = %v, want Cancelled last", statuses)
+	}
+}
+
+// heldLease is the lease id the transport holds for a message, or "" when it holds none.
+func heldLease(f *httpFixture, id int64) string {
+	transport := f.worker.broker.(*httpTransport)
+
+	transport.mu.Lock()
+	defer transport.mu.Unlock()
+
+	if d := transport.held[id]; d != nil {
+		return d.leaseID()
+	}
+
+	return ""
+}
+
+func TestHTTPRedeliveryOfARunningJobTakesOverTheNewLease(t *testing.T) {
+	gw := newFakeGateway(t)
+	release := make(chan struct{})
+
+	var mu sync.Mutex
+	runs := map[string]int{}
+
+	f := startHTTPWorker(t, gw, func(_ context.Context, job *Job) (any, error) {
+		mu.Lock()
+		runs[job.OccurrenceID]++
+		mu.Unlock()
+
+		if job.Scheduled.DisplayName == "quick" {
+			return "quick", nil
+		}
+
+		<-release
+
+		return "done", nil
+	}, JobOptions{}, func(o *Options) { o.MaxParallelJobs = 2 })
+
+	id, occurrenceID := gw.enqueue("TestJob", 0)
+
+	waitUntil(t, 5*time.Second, "job start", func() bool { return len(gw.statusesOf(occurrenceID)) > 0 })
+
+	newLease := gw.redeliver(id)
+
+	waitUntil(t, 5*time.Second, "the running job to take over the new lease", func() bool { return heldLease(f, id) == newLease })
+
+	// The slot taken for the redelivery is free again: with 2 slots, another job still runs beside the first.
+	gw.mu.Lock()
+	gw.nextID++
+	quickID := gw.nextID
+	quickBody, _ := json.Marshal(map[string]any{"id": newGUID(), "displayName": "quick", "jobNameInWorker": "TestJob"})
+	gw.queue = append(gw.queue, gatewayJob{ID: quickID, LeaseID: newGUID(), OccurrenceID: newGUID(), Body: string(quickBody)})
+	gw.mu.Unlock()
+
+	if settle := gw.waitSettle(quickID); settle.Settlement != settleAck {
+		t.Fatalf("settle of the other job = %+v", settle)
+	}
+
+	close(release)
+
+	settle := gw.waitSettle(id)
+
+	if settle.Settlement != settleAck || settle.LeaseID != newLease {
+		t.Fatalf("settle = %+v, want an ack with the new lease %s", settle, newLease)
+	}
+
+	time.Sleep(200 * time.Millisecond)
+
+	if n := len(gw.settlesOf(id)); n != 1 {
+		t.Fatalf("settled %d times, want once", n)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+
+	if runs[occurrenceID] != 1 {
+		t.Fatalf("the job ran %d times, want once", runs[occurrenceID])
+	}
+
+	if !strings.Contains(f.logs.String(), "delivered again while it still runs") {
+		t.Errorf("the redelivery was not logged")
 	}
 }
 
