@@ -418,7 +418,7 @@ A workflow that somebody changed in prod by hand stops the promotion with a conf
 
 ## Importing from Other Schedulers
 
-`milvaion import` moves jobs and workflows from other tools into the key's project (see [Importing](42-importing.md) for what each source maps to):
+`milvaion import` moves jobs and workflows from other tools into the key's project (see [Importing](44-importing.md) for what each source maps to):
 
 ```bash
 milvaion import n8n ./n8n-exports --dry-run          # the plan; nothing changes
