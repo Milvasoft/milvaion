@@ -45,8 +45,27 @@ func New(baseURL, apiKey string) *Client {
 		BaseURL:   strings.TrimRight(baseURL, "/"),
 		APIKey:    apiKey,
 		UserAgent: DefaultUserAgent,
-		HTTP:      &http.Client{Timeout: 60 * time.Second},
+		HTTP:      newHTTPClient(),
 	}
+}
+
+// newHTTPClient returns the default HTTP client: 60 seconds timeout, and an api key that does not follow a redirect to
+// another host or from https to http.
+func newHTTPClient() *http.Client {
+	return &http.Client{Timeout: 60 * time.Second, CheckRedirect: keepKeyOnSameOrigin}
+}
+
+// keepKeyOnSameOrigin drops the X-ApiKey header when a redirect leaves the scheme and host of the first request. Go
+// drops Authorization and Cookie itself on such a redirect, but copies custom headers (MLV-SDK-04).
+func keepKeyOnSameOrigin(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("stopped after 10 redirects")
+	}
+	first := via[0].URL
+	if req.URL.Scheme != first.Scheme || !strings.EqualFold(req.URL.Host, first.Host) {
+		req.Header.Del("X-ApiKey")
+	}
+	return nil
 }
 
 // Message is one entry of the envelope's messages list.
@@ -156,7 +175,7 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 
 	httpClient := c.HTTP
 	if httpClient == nil {
-		httpClient = &http.Client{Timeout: 60 * time.Second}
+		httpClient = newHTTPClient()
 	}
 	resp, err := httpClient.Do(req)
 	if err != nil {
