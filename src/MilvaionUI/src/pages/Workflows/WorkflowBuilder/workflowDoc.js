@@ -7,11 +7,12 @@ import { autoLayout } from './autoLayout'
 import { isSingleExpression, renameStepInJson, renameStepInValue } from './expressions'
 import { notesFromApi, notesToApi } from './notes'
 import { parseSchema } from './inputSchema'
+import { agentConfigProblems } from '../agents'
 
-export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4, waitForEvent: 5, approval: 6, forEach: 7, subWorkflow: 8 }
+export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4, waitForEvent: 5, approval: 6, forEach: 7, subWorkflow: 8, agent: 9 }
 
 /** Steps whose input is sent on: a Task's to its job, a SubWorkflow's to the run it starts, a ForEach's to the run of each item. */
-export const takesInput = (step) => [NODE_TYPE.task, NODE_TYPE.subWorkflow, NODE_TYPE.forEach].includes(step?.nodeType)
+export const takesInput = (step) => [NODE_TYPE.task, NODE_TYPE.subWorkflow, NODE_TYPE.forEach, NODE_TYPE.agent].includes(step?.nodeType)
 
 /** Steps that run another workflow. */
 export const runsWorkflow = (step) => step?.nodeType === NODE_TYPE.subWorkflow || step?.nodeType === NODE_TYPE.forEach
@@ -33,6 +34,7 @@ export function portsOf(step) {
     case NODE_TYPE.waitForEvent: return ['received', 'timeout']
     case NODE_TYPE.approval: return ['approved', 'rejected', 'timeout']
     case NODE_TYPE.forEach: return ['done', 'error']
+    case NODE_TYPE.agent: return ['success', 'error']
     default: return ['success', 'error']
   }
 }
@@ -131,6 +133,8 @@ export function defaultConfig(nodeType) {
     case NODE_TYPE.approval: return { title: '', approverRoles: [] }
     case NODE_TYPE.subWorkflow: return { workflowId: '' }
     case NODE_TYPE.forEach: return { workflowId: '', items: '', concurrency: 5 }
+    // Without approveTools every tool call waits for a decision, the safe start.
+    case NODE_TYPE.agent: return { connection: '', instructions: '', tools: [], maxTurns: 10, maxTokens: 100000 }
     default: return null
   }
 }
@@ -190,6 +194,7 @@ export function formFromApi(workflow) {
     maxConcurrentRuns: workflow.maxConcurrentRuns ?? '',
     deadlineSeconds: workflow.deadlineSeconds ?? '',
     scheduleInputText: workflow.scheduleInput == null ? '' : JSON.stringify(workflow.scheduleInput, null, 2),
+    exposeAsTool: workflow.exposeAsTool === true,
   }
 }
 
@@ -258,6 +263,7 @@ export function toPayload({ form, steps, edges, schemaText, notes }) {
     maxConcurrentRuns: wholeOrNull(form.maxConcurrentRuns),
     deadlineSeconds: wholeOrNull(form.deadlineSeconds),
     scheduleInput: parseScheduleInput(form.scheduleInputText).value ?? null,
+    exposeAsTool: form.exposeAsTool === true,
     steps: steps.map(s => {
       const isTask = s.nodeType === NODE_TYPE.task
 
@@ -557,6 +563,12 @@ function configError(step, incoming) {
       }
 
       return null
+    }
+
+    case NODE_TYPE.agent: {
+      const problems = agentConfigProblems(config)
+
+      return problems.length > 0 ? problems[0] : null
     }
 
     case NODE_TYPE.approval: {

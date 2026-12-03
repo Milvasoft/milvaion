@@ -767,3 +767,151 @@ button.wfr-timeline-row:hover,
   overflow: auto;
   margin: 0 14px 12px;
 }
+
+/* ── Agent step: the conversation ────────────────────────────────────────── */
+
+.agt {
+  padding: 10px 14px 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.agt-empty {
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--text-secondary);
+}
+
+.agt-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 10px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.agt-summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.agt-summary .agt-waits {
+  color: #8b5cf6;
+  font-weight: 600;
+}
+
+.agt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 560px;
+  overflow-y: auto;
+}
+
+.agt-item {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.agt-item--model { border-left-color: #a855f7; }
+.agt-item--tool { border-left-color: #0ea5e9; margin-left: 18px; }
+.agt-item--start { border-left-color: #94a3b8; }
+.agt-status--awaitingapproval { border-color: #8b5cf6; box-shadow: 0 0 0 1px #8b5cf633; }
+.agt-status--failed, .agt-status--refused { border-left-color: #ef4444; }
+
+.agt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.agt-head code {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.agt-meta {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.agt-head .agt-meta {
+  margin-left: auto;
+}
+
+.agt-text {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+  font-size: 0.85rem;
+}
+
+.agt-calls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.agt-io {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 10px;
+  margin-top: 6px;
+  font-size: 0.8rem;
+}
+
+.agt-label {
+  color: var(--text-secondary);
+}
+
+.agt-dim {
+  color: var(--text-muted);
+}
+
+.agt-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: #94a3b81a;
+  color: #64748b;
+}
+
+.agt-badge--awaitingapproval { color: #8b5cf6; background: #8b5cf61a; }
+.agt-badge--done { color: #22c55e; background: #22c55e1a; }
+.agt-badge--failed, .agt-badge--refused { color: #ef4444; background: #ef44441a; }
+.agt-badge--running, .agt-badge--waiting { color: #3b82f6; background: #3b82f61a; }
+
+.agt-decide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.agt-error {
+  margin: 4px 0;
+  color: var(--error-color, #ef4444);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 600px) {
+  .agt-item--tool { margin-left: 8px; }
+  .agt-io { grid-template-columns: minmax(0, 1fr); }
+}

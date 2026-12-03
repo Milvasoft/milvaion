@@ -37,6 +37,16 @@ export const nodeCatalog = [
     defaultName: 'For each',
   },
   {
+    value: 9,
+    category: 'Actions',
+    className: 'agent',
+    icon: 'smart_toy',
+    label: 'Agent',
+    description: 'An AI model works on the input with the tools you give it (jobs, workflows, MCP servers), asking before the calls you choose; goes on through success with its answer, or error.',
+    keywords: 'ai llm model assistant tools gpt claude agentic mcp',
+    defaultName: 'Agent',
+  },
+  {
     value: 1,
     category: 'Flow control',
     className: 'condition',

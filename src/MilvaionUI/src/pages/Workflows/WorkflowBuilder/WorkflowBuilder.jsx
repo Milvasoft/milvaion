@@ -90,6 +90,7 @@ const emptyDoc = {
     maxConcurrentRuns: '',
     deadlineSeconds: '',
     scheduleInputText: '',
+    exposeAsTool: false,
   },
   steps: [],
   edges: [],
@@ -1085,6 +1086,20 @@ function WorkflowBuilderInner() {
               <label title="The input of runs the cron schedule starts, as JSON. Checked against the input schema.">Schedule Input</label>
               <textarea className="wfb-input wfb-schedule-input" rows={1} value={form.scheduleInputText} placeholder="{}" spellCheck={false}
                 onChange={e => setField('scheduleInputText', e.target.value, true)} aria-label="Input of scheduled runs" />
+            </div>
+          </div>
+
+          <div className="wfb-settings-row">
+            <div className="wfb-setting-field wfb-setting-field--full">
+              <label className="wfb-check">
+                <input type="checkbox" checked={form.exposeAsTool === true} onChange={e => setField('exposeAsTool', e.target.checked)} aria-label="Expose as tool" />
+                Expose as tool
+              </label>
+              <span className="wfb-hint">
+                AI clients (the MCP server and Agent steps) may start this workflow as a tool, with its description and input schema:
+                a model then chooses when it runs and with what input. Turn it on only for workflows a model may start. A setting of
+                the workflow, not of a version.
+              </span>
             </div>
           </div>
 
