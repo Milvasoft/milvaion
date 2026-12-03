@@ -11,9 +11,9 @@ import './Setup.css'
 const STEPS = ['Administrator', 'Basics', 'Next steps']
 
 const LINKS = [
-  { to: '/identity-providers', icon: 'shield', title: 'Single sign-on', text: 'OIDC providers and LDAP / Active Directory' },
-  { to: '/notification-channels', icon: 'notifications', title: 'Notification channels', text: 'E-mail, Slack, Teams, webhooks and others' },
-  { to: '/ai-connections', icon: 'smart_toy', title: 'AI connections', text: 'Models for AI jobs and the assistant' },
+  { to: '/settings/single-sign-on', icon: 'shield', title: 'Single sign-on', text: 'OIDC providers and LDAP / Active Directory' },
+  { to: '/settings/notification-channels', icon: 'notifications', title: 'Notification channels', text: 'E-mail, Slack, Teams, webhooks and others' },
+  { to: '/settings/ai-connections', icon: 'smart_toy', title: 'AI connections', text: 'Models for AI jobs and the assistant' },
 ]
 
 /**
