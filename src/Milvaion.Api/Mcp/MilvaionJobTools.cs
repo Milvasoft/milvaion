@@ -437,7 +437,7 @@ public class MilvaionJobTools(IMediator mediator, McpPermissionGuard guard)
         [Description("Display name of the job.")] string displayName,
         [Description("Worker id that should execute it, from list_workers.")] string workerId,
         [Description("Job type on that worker, from the worker's executable job types.")] string selectedJobName,
-        [Description("Cron expression for a recurring job, e.g. '0 9 * * MON'. Omit for a one-off job.")] string cronExpression = null,
+        [Description("Cron expression for a recurring job, six fields with seconds first, e.g. '0 0 9 * * MON' for 09:00 every Monday. Omit for a one-off job.")] string cronExpression = null,
         [Description("First or only execution time, UTC. Defaults to now.")] DateTime? executeAt = null,
         [Description("JSON payload passed to the job at execution time.")] string jobData = null,
         [Description("Description of what the job does.")] string description = null,
