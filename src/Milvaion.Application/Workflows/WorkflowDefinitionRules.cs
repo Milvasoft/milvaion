@@ -104,6 +104,10 @@ public static class WorkflowDefinitionRules
                 ValidateDelay(step.Config);
                 break;
 
+            case WorkflowNodeType.WaitForEvent:
+                ValidateWaitForEvent(step.Config);
+                break;
+
             default:
                 throw new FormatException($"NodeType: {step.NodeType} is not supported.");
         }
@@ -181,6 +185,33 @@ public static class WorkflowDefinitionRules
             throw new FormatException("Config.seconds: It must be a number that is not negative.");
     }
 
+    /// <summary>
+    /// Longest wait of a node, in seconds: a year.
+    /// </summary>
+    public const int MaxWaitSeconds = 366 * 24 * 3600;
+
+    private static void ValidateWaitForEvent(JsonObject config)
+    {
+        var name = ReadText(config?["eventName"]);
+
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 100 || WorkflowTemplates.Parse(name, "Config.eventName").HasExpressions)
+            throw new FormatException("Config.eventName: Name the event: 1 to 100 characters, without expressions.");
+
+        if (config["correlation"] is JsonNode correlation && ReadText(correlation) == null)
+            throw new FormatException("Config.correlation: It must be a text or an expression.");
+
+        ValidateTimeout(config);
+    }
+
+    private static void ValidateTimeout(JsonObject config)
+    {
+        if (config?["timeoutSeconds"] is not JsonNode timeout)
+            return;
+
+        if (timeout is not JsonValue value || value.GetValueKind() != JsonValueKind.Number || !value.TryGetValue<int>(out var seconds) || seconds < 1 || seconds > MaxWaitSeconds)
+            throw new FormatException($"Config.timeoutSeconds: Use 1 to {MaxWaitSeconds}.");
+    }
+
     private static void ValidatePolicy(WorkflowStepPolicy policy)
     {
         if (policy == null)
@@ -215,6 +246,7 @@ public static class WorkflowDefinitionRules
             WorkflowNodeType.Task => [WorkflowRunPlanner.SuccessPort, WorkflowRunPlanner.ErrorPort],
             WorkflowNodeType.Condition => ["true", "false"],
             WorkflowNodeType.Switch => [.. (step.Config?["cases"] as JsonArray ?? []).Select(c => ReadText((c as JsonObject)?["port"])), WorkflowRunPlanner.DefaultPort],
+            WorkflowNodeType.WaitForEvent => [WorkflowRunPlanner.ReceivedPort, WorkflowRunPlanner.TimeoutPort],
             _ => [WorkflowRunPlanner.OutPort],
         };
 

@@ -194,6 +194,54 @@ public class WorkflowRunPlannerTests
 
     #endregion
 
+    #region WaitForEvent
+
+    [Fact]
+    public void WaitForEvent_ShouldWaitUntilItsTimeout_AndTakeTheTimeoutPortThen()
+    {
+        var task = Task(WorkflowStepStatus.Completed);
+        var wait = Node(WorkflowNodeType.WaitForEvent, "{\"eventName\":\"paid\",\"timeoutSeconds\":60}", task);
+        var received = Pending((wait, "received"));
+        var timedOut = Pending((wait, "timeout"));
+        _tasks[task] = _tasks[task] with { EndTime = _now.AddSeconds(-30) };
+
+        var plan = Plan();
+
+        plan.Nodes[wait].Should().Match<WorkflowNodeOutcome>(n => n.Status == WorkflowStepStatus.Running && !n.IsFinal && n.At == _now.AddSeconds(-30));
+        plan.Waiting.Should().ContainKey(wait);
+        plan.WaitingUntil.Should().Be(_now.AddSeconds(30));
+        plan.Ready.Should().BeEmpty();
+
+        _now = _now.AddSeconds(30);
+
+        plan = Plan();
+        plan.Nodes[wait].Port.Should().Be("timeout");
+        plan.Ready.Should().Equal(timedOut);
+        plan.Skipped.Should().ContainKey(received);
+    }
+
+    [Fact]
+    public void WaitForEvent_ThatGotItsEvent_ShouldGiveThePayloadToExpressions()
+    {
+        var wait = Node(WorkflowNodeType.WaitForEvent, "{\"eventName\":\"paid\"}");
+        var gate = Condition("{{ steps.waitforevent.result.amount > 10 }}", wait);
+        var big = Pending((gate, "true"));
+
+        Plan().Nodes[wait].Status.Should().Be(WorkflowStepStatus.Running);
+
+        var recorded = new Dictionary<Guid, WorkflowNodeOutcome> { [wait] = new(WorkflowStepStatus.Completed, "received", _now, Result: "{\"amount\":12}") };
+
+        WorkflowUpgrader.Upgrade(new WorkflowDefinition { Steps = [.. _steps.Values], Edges = [] });
+
+        var plan = WorkflowRunPlanner.Plan(Guid.CreateVersion7(), _start, _steps, _edges, _tasks, _now, recorded: recorded);
+
+        plan.Nodes[gate].Port.Should().Be("true");
+        plan.Ready.Should().Equal(big);
+        plan.Waiting.Should().BeEmpty();
+    }
+
+    #endregion
+
     #region Delay
 
     [Fact]

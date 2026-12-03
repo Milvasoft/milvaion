@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261203010111_AddAiConnectionPrivateAddress";
+    public override string LastMigrationId => "20261203010546_AddWorkflowEvents";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2423,6 +2423,10 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)");
 
+                b.Property<string>("Correlation")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
                 b.Property<DateTime?>("CreationDate")
                     .HasColumnType("timestamp with time zone");
 
@@ -2434,6 +2438,10 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Error")
                     .HasColumnType("text");
+
+                b.Property<string>("EventName")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
 
                 b.Property<string>("Input")
                     .HasColumnType("jsonb");
@@ -2484,6 +2492,8 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone");
 
                 b.HasKey("Id");
+
+                b.HasIndex("EventName", "Correlation");
 
                 b.HasIndex("RunId", "StepId", "Iteration")
                     .IsUnique();

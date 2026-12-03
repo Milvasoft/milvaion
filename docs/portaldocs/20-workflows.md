@@ -35,6 +35,7 @@ Every step in a workflow is one of these node types:
 | **Switch** | Routes execution through the port of the first case whose expression is true, or `default`. Does not run a job. |
 | **Merge** | Joins branches: waits for all of them, for any of them, or for a number of them. Does not run a job. |
 | **Delay** | Waits for a number of seconds or until a date. Does not run a job. |
+| **WaitForEvent** | Waits for an event sent to the API, or until its timeout. Does not run a job. |
 
 > **Condition**, **Switch**, **Merge** and **Delay** are *virtual nodes* — they control flow without dispatching any job.
 
@@ -55,6 +56,7 @@ Condition ──── true  ────► Step B
 | Condition | `true`, `false` |
 | Switch | one per case, `default` |
 | Merge, Delay | `out` |
+| WaitForEvent | `received`, `timeout` |
 
 An edge without a port follows `success` on a Task, and any outcome of the other nodes. A port that does not exist is rejected on save.
 
@@ -220,6 +222,23 @@ A Condition node has one expression in its configuration and routes execution th
 - **Merge**: `all` (the default) waits until every branch has ended and goes on if at least one was taken. `any` and `count` go on as soon as enough branches have arrived; the others keep running.
 - **Delay**: `seconds` is a number or an expression, `until` an ISO 8601 date or an expression. The wait counts from the end of the step before. A date that has passed does not wait.
 - In the expressions of these nodes and of conditions, `now()` is the time the node became ready.
+
+## WaitForEvent Nodes
+
+```json
+{ "eventName": "order.paid", "correlation": "{{ input.orderId }}", "timeoutSeconds": 86400 }
+```
+
+- `eventName` is required: 1 to 100 characters, no expressions. `correlation` is optional: a text or an expression, evaluated once when the node starts to wait (at most 200 characters). `timeoutSeconds` is optional, 1 to a year; without it the node waits until the run ends.
+- An event is sent with `POST /api/v1/workflows/events` (Trigger permission; MCP tool `send_workflow_event`):
+
+  ```json
+  { "eventName": "order.paid", "correlation": "o-1", "payload": { "amount": 50 } }
+  ```
+
+  It reaches the waiting nodes of the caller's project with that name, and with that correlation; a node without a correlation takes any event of the name. The answer is how many nodes took it. An event is taken once; an event for which nobody waits is dropped. The payload is at most 256 KB.
+- The node then takes `received`, and `steps.<key>.result` is the payload. Without an event it takes `timeout` when the time is up, with no result.
+- A correlation that cannot be evaluated fails the node. The run detail shows a waiting node as `Running` with `eventName`, `correlation` and `wakeAt`.
 
 ---
 

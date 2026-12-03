@@ -2126,6 +2126,11 @@
             Evaluates an expression template against sample data.
             </summary>
         </member>
+        <member name="M:Milvaion.Api.Controllers.WorkflowsController.SendWorkflowEventAsync(Milvaion.Application.Features.Workflows.WorkflowEvents.SendWorkflowEventCommand,System.Threading.CancellationToken)">
+            <summary>
+            Sends an event to the WaitForEvent steps of the project that wait for it. Returns how many got it.
+            </summary>
+        </member>
         <member name="M:Milvaion.Api.Controllers.WorkflowsController.GetWorkflowTriggersAsync(Milvaion.Application.Features.Workflows.WorkflowTriggers.GetWorkflowTriggersQuery,System.Threading.CancellationToken)">
             <summary>
             Lists the webhook triggers of a workflow.
@@ -2894,6 +2899,11 @@
             <returns>The created workflow run.</returns>
             <exception cref="T:ModelContextProtocol.McpException">Thrown when the workflow could not be triggered.</exception>
         </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionOpsTools.SendWorkflowEventAsync(System.String,System.String,System.Text.Json.Nodes.JsonNode,System.Threading.CancellationToken)">
+            <summary>
+            Sends an event to the workflow steps that wait for it.
+            </summary>
+        </member>
         <member name="M:Milvaion.Api.Mcp.MilvaionOpsTools.RerunWorkflowRunAsync(System.Guid,System.Nullable{System.Guid},System.Nullable{System.Boolean},System.String,System.Threading.CancellationToken)">
             <summary>
             Runs a finished workflow run again.
@@ -3614,6 +3624,18 @@
             <inheritdoc />
         </member>
         <member name="M:Milvaion.Api.Migrations.AddSetupToken.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261203010546_AddWorkflowEvents">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203010546_AddWorkflowEvents.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203010546_AddWorkflowEvents.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203010546_AddWorkflowEvents.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

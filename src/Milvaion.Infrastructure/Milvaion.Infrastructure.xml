@@ -990,6 +990,26 @@
             What happened in a pass of a run.
             </summary>
         </member>
+        <member name="P:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass.WaitKeys">
+            <summary>
+            What the nodes that started to wait in this pass wait for.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.WaitKey">
+            <summary>
+            What a waiting node waits for. <paramref name="Error"/> is set when its correlation could not be evaluated.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.WaitKey.#ctor(System.String,System.String,System.String)">
+            <summary>
+            What a waiting node waits for. <paramref name="Error"/> is set when its correlation could not be evaluated.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GetWaitKeys(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition},Milvaion.Application.Workflows.WorkflowRunPlan,System.DateTime)">
+            <summary>
+            What the nodes that start to wait in this pass wait for. The correlation is evaluated once, when the wait starts.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GetRecordedNodes(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun)">
             <summary>
             Recorded outcomes of the nodes without a job.
@@ -1011,9 +1031,14 @@
             </summary>
             <returns>Step runs that were added or changed.</returns>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.Describe(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition,Milvaion.Application.Workflows.WorkflowRunPlan,Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun,System.DateTime)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.Describe(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass,Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun,System.DateTime)">
             <summary>
             The state a step or node of the run is in now.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GetChangedStepRunsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Threading.CancellationToken)">
+            <summary>
+            Locks the step runs of the runs and returns the runs one of whose step runs changed since it was read.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GetWake(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass,System.DateTime,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.StepDispatch})">

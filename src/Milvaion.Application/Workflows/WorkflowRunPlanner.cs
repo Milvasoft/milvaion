@@ -29,7 +29,13 @@ public sealed record WorkflowTaskState(WorkflowStepStatus? Status, DateTime? End
 /// <param name="At">When it got there.</param>
 /// <param name="Blocked">It was skipped because a step it depends on failed.</param>
 /// <param name="Error">Why it failed.</param>
-public sealed record WorkflowNodeOutcome(WorkflowStepStatus Status, string Port = null, DateTime? At = null, bool Blocked = false, string Error = null);
+public sealed record WorkflowNodeOutcome(WorkflowStepStatus Status, string Port = null, DateTime? At = null, bool Blocked = false, string Error = null, string Result = null)
+{
+    /// <summary>
+    /// Whether the node is done: completed, failed, skipped or cancelled.
+    /// </summary>
+    public bool IsFinal => Status is not (WorkflowStepStatus.Pending or WorkflowStepStatus.Running or WorkflowStepStatus.Delayed);
+}
 
 /// <summary>
 /// What a run can do next.
@@ -60,6 +66,11 @@ public sealed class WorkflowRunPlan
     /// When the next Delay node is due; null when none is waiting.
     /// </summary>
     public DateTime? WaitingUntil { get; internal set; }
+
+    /// <summary>
+    /// Nodes that wait for something outside the run (an event), with when they started to wait.
+    /// </summary>
+    public Dictionary<Guid, DateTime> Waiting { get; } = [];
 }
 
 /// <summary>
@@ -79,6 +90,12 @@ public sealed class WorkflowRunPlanner
 
     /// <summary>Output port of Merge and Delay nodes.</summary>
     public const string OutPort = "out";
+
+    /// <summary>Output port of a WaitForEvent node that got its event.</summary>
+    public const string ReceivedPort = "received";
+
+    /// <summary>Output port of a node that waited too long.</summary>
+    public const string TimeoutPort = "timeout";
 
     /// <summary>Output port of a Switch node when no case matches.</summary>
     public const string DefaultPort = "default";
@@ -112,7 +129,7 @@ public sealed class WorkflowRunPlanner
         _outgoing = edges.ToLookup(e => e.SourceStepId);
         _startedAt = startedAt;
         _now = now;
-        _context = CreateContext(runId, startedAt, steps, tasks, id => Resolve(id)?.Status, input);
+        _context = CreateContext(runId, startedAt, steps, tasks, Resolve, input);
     }
 
     /// <summary>
@@ -158,13 +175,13 @@ public sealed class WorkflowRunPlanner
     /// <param name="startedAt">When the run started.</param>
     /// <param name="steps">Steps of the run's version of the workflow.</param>
     /// <param name="tasks">States of the Task steps.</param>
-    /// <param name="nodeStatus">Status of a node that runs no job.</param>
+    /// <param name="node">Outcome of a node that runs no job.</param>
     /// <param name="input">Input of the run as JSON; null when it has none.</param>
     public static WorkflowExpressionContext CreateContext(Guid runId,
                                                           DateTime? startedAt,
                                                           IReadOnlyDictionary<Guid, WorkflowStepDefinition> steps,
                                                           IReadOnlyDictionary<Guid, WorkflowTaskState> tasks,
-                                                          Func<Guid, WorkflowStepStatus?> nodeStatus,
+                                                          Func<Guid, WorkflowNodeOutcome> node,
                                                           string input = null)
     {
         var stepsByKey = steps.Values.Where(s => s.Key != null).DistinctBy(s => s.Key, StringComparer.Ordinal).ToDictionary(s => s.Key, StringComparer.Ordinal);
@@ -176,7 +193,7 @@ public sealed class WorkflowRunPlanner
 
             return tasks.TryGetValue(step.Id, out var task)
                 ? new WorkflowStepData(task.Status, task.Result, WorkflowStepError.GetMessage(task.Error))
-                : new WorkflowStepData(nodeStatus(step.Id));
+                : node(step.Id) is { } outcome ? new WorkflowStepData(outcome.Status, outcome.Result, outcome.Error) : new WorkflowStepData(null);
         }, input);
     }
 
@@ -273,6 +290,22 @@ public sealed class WorkflowRunPlanner
 
                 case WorkflowNodeType.Merge:
                     return Completed(OutPort, at);
+
+                case WorkflowNodeType.WaitForEvent:
+                    _plan.Waiting[step.Id] = at;
+
+                    if (ReadTimeoutSeconds(step.Config) is int timeout)
+                    {
+                        var expires = at.AddSeconds(timeout);
+
+                        if (expires <= _now)
+                            return Completed(TimeoutPort, expires);
+
+                        if (_plan.WaitingUntil == null || expires < _plan.WaitingUntil)
+                            _plan.WaitingUntil = expires;
+                    }
+
+                    return new WorkflowNodeOutcome(WorkflowStepStatus.Running, At: at);
 
                 case WorkflowNodeType.Delay:
                     var due = EvaluateDelay(step, at);
@@ -376,6 +409,12 @@ public sealed class WorkflowRunPlanner
         "count" when config["count"] is JsonValue count && count.GetValueKind() == JsonValueKind.Number && count.TryGetValue<int>(out var number) && number > 0 => number,
         _ => null,
     };
+
+    /// <summary>
+    /// The timeout of a waiting node; null when it waits for ever.
+    /// </summary>
+    public static int? ReadTimeoutSeconds(JsonObject config)
+        => config?["timeoutSeconds"] is JsonValue value && value.GetValueKind() == JsonValueKind.Number && value.TryGetValue<int>(out var seconds) && seconds > 0 ? seconds : null;
 
     private bool EvaluateCondition(JsonNode expression, string path, DateTime at)
     {
