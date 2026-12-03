@@ -197,6 +197,37 @@ Message: quota exhausted")
     release << :go
   end
 
+  it "ignores what a timed out handler that ignores the context returns or raises later" do
+    [-> { "late result" }, -> { raise "late failure" }].each do |finish|
+      release = Queue.new
+      done = Queue.new
+      h = Harness.new({ "TestJob" => lambda { |_ctx|
+        release.pop
+        begin
+          finish.call
+        ensure
+          done << true
+        end
+      } }, execution_timeout: 0.05)
+      warnings = Queue.new
+      allow(h.options.logger).to receive(:warn) { |message| warnings << message }
+      d = FakeDelivery.new
+      h.handle(d)
+
+      expect(h.pub.statuses).to eq([s::RUNNING, s::TIMED_OUT])
+      expect(d.settled).to eq(["ack"])
+      expect(warnings.pop).to include("keeps running in the background")
+
+      release << :go
+      done.pop
+
+      expect(warnings.pop).to include("finished after its occurrence had settled")
+      expect(h.pub.statuses).to eq([s::RUNNING, s::TIMED_OUT])
+      expect(d.settled).to eq(["ack"])
+      expect(h.pub.dead_lettered).to be_empty
+    end
+  end
+
   it "interrupts the handler thread when the job opts in" do
     finished = Queue.new
     h = Harness.new({ "TestJob" => lambda { |_ctx|

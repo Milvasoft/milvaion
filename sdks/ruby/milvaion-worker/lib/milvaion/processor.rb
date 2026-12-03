@@ -281,6 +281,8 @@ module Milvaion
       mutex = Mutex.new
       finished = ConditionVariable.new
       box = nil
+      # Set once the occurrence has settled without the handler: what it returns or raises later is only logged.
+      abandoned = false
 
       abort.on_abort { mutex.synchronize { finished.broadcast } }
 
@@ -304,13 +306,24 @@ module Milvaion
             [:error, e]
           end
 
-        mutex.synchronize do
+        late = mutex.synchronize do
           box = outcome
           finished.broadcast
+          abandoned
         end
+
+        log_late_outcome(run, outcome) if late
       end
 
       wait_for_handler(run, abort, timeout, mutex, finished) { box }
+
+      # The handler has not returned: the occurrence settles now and the handler is left running.
+      left_running = mutex.synchronize { box.nil? && (abandoned = true) }
+
+      if left_running
+        logger.warn("Job #{run.job['id']} (occurrence #{run.occurrence_id}) did not stop when it was #{abort_description(abort)}. " \
+                    "It keeps running in the background; what it returns or raises is ignored.")
+      end
 
       if box && !abort.aborted?
         kind, value = box
@@ -328,6 +341,30 @@ module Milvaion
       end
 
       Outcome.new(abort: abort.reason || AbortReason::CANCELLED, abort_message: abort.message)
+    end
+
+    def abort_description(abort)
+      case abort.reason
+      when AbortReason::TIMED_OUT then "timed out"
+      when AbortReason::SHUTDOWN then "returned to the queue at shutdown"
+      else "cancelled"
+      end
+    end
+
+    # The handler of an occurrence that has already settled returned or raised.
+    def log_late_outcome(run, outcome)
+      kind, value = outcome
+      prefix = "Job #{run.job['id']} (occurrence #{run.occurrence_id}) finished after its occurrence had settled"
+
+      if kind == :ok
+        logger.warn("#{prefix}; its result is ignored.")
+      elsif value.is_a?(JobAborted)
+        logger.debug("#{prefix}: #{value.message}")
+      else
+        logger.warn("#{prefix}; its error is ignored: #{value.class}: #{value.message}")
+      end
+    rescue StandardError
+      nil
     end
 
     def invoke(handler, context)
