@@ -70,6 +70,8 @@ module Milvaion
 
     GUID = /\A\h{8}-?\h{4}-?\h{4}-?\h{4}-?\h{12}\z/.freeze
     STATUS_RETRY_DELAYS = [0.5, 2, 5].freeze
+    # Seconds an aborted handler gets to return before it is left running in the background.
+    ABANDON_GRACE = 0.05
 
     Outcome = Struct.new(:result, :error, :abort, :abort_message, keyword_init: true)
 
@@ -327,8 +329,12 @@ module Milvaion
 
       wait_for_handler(run, abort, timeout, mutex, finished) { box }
 
-      # The handler has not returned: the occurrence settles now and the handler is left running.
-      left_running = mutex.synchronize { box.nil? && (abandoned = true) }
+      # The handler has not returned: the occurrence settles now and the handler is left running. A handler that
+      # checks the context gets a moment to notice the abort first.
+      left_running = mutex.synchronize do
+        finished.wait(mutex, ABANDON_GRACE) if box.nil?
+        box.nil? && (abandoned = true)
+      end
 
       if left_running
         logger.warn("Job #{run.job['id']} (occurrence #{run.occurrence_id}) did not stop when it was #{abort_description(abort)}. " \
