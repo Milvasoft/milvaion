@@ -87,6 +87,28 @@ public class WorkflowRun : CreationAuditableEntity<Guid>, IProjectScoped
     public DateTime? DeadlineAlertedAt { get; set; }
 
     /// <summary>
+    /// When the engine should look at the run next: something happened, or a timer of the run is due. Null when it waits
+    /// for something to happen. An engine instance that claims the run clears it.
+    /// </summary>
+    public DateTime? NextEvaluationAt { get; set; }
+
+    /// <summary>
+    /// When an engine instance last finished looking at the run.
+    /// </summary>
+    public DateTime? EvaluatedAt { get; set; }
+
+    /// <summary>
+    /// Engine instance that works on the run, until <see cref="ClaimExpiresAt"/>.
+    /// </summary>
+    [MaxLength(200)]
+    public string ClaimedBy { get; set; }
+
+    /// <summary>
+    /// When the claim of <see cref="ClaimedBy"/> ends. Another instance may take the run after it.
+    /// </summary>
+    public DateTime? ClaimExpiresAt { get; set; }
+
+    /// <summary>
     /// Error message if the workflow failed.
     /// </summary>
     public string Error { get; set; }
@@ -117,6 +139,12 @@ public class WorkflowRun : CreationAuditableEntity<Guid>, IProjectScoped
     /// </summary>
     [CascadeOnDelete]
     public virtual List<JobOccurrence> StepOccurrences { get; set; } = [];
+
+    /// <summary>
+    /// States of the steps and nodes of this run.
+    /// </summary>
+    [CascadeOnDelete]
+    public virtual List<WorkflowStepRun> StepRuns { get; set; } = [];
 
     public static class Projections
     {

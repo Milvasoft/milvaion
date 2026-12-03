@@ -112,7 +112,7 @@ public class WorkflowOverlapAndDeadlineTests(ServicesWebApplicationFactory facto
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
-        var engine = new WorkflowEngineService(_serviceProvider, Options.Create(new WorkflowEngineOptions { Enabled = true, PollingIntervalSeconds = 1 }), _serviceProvider.GetRequiredService<ILoggerFactory>(), null);
+        var engine = new WorkflowEngineService(_serviceProvider, Options.Create(new WorkflowEngineOptions { Enabled = true, PollingIntervalSeconds = 1, SweepIntervalSeconds = 1 }), _serviceProvider.GetRequiredService<ILoggerFactory>(), null);
 
         await engine.StartAsync(cts.Token);
 

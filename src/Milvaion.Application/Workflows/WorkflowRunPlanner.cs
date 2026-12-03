@@ -98,12 +98,14 @@ public sealed class WorkflowRunPlanner
     private readonly DateTime? _startedAt;
     private readonly DateTime _now;
     private readonly WorkflowExpressionContext _context;
+    private readonly IReadOnlyDictionary<Guid, WorkflowNodeOutcome> _recorded;
     private readonly Dictionary<Guid, WorkflowNodeOutcome> _outcomes = [];
     private readonly HashSet<Guid> _resolving = [];
     private readonly WorkflowRunPlan _plan = new();
 
-    private WorkflowRunPlanner(Guid runId, DateTime? startedAt, IReadOnlyDictionary<Guid, WorkflowStepDefinition> steps, List<WorkflowEdgeDefinition> edges, IReadOnlyDictionary<Guid, WorkflowTaskState> tasks, DateTime now, string input)
+    private WorkflowRunPlanner(Guid runId, DateTime? startedAt, IReadOnlyDictionary<Guid, WorkflowStepDefinition> steps, List<WorkflowEdgeDefinition> edges, IReadOnlyDictionary<Guid, WorkflowTaskState> tasks, DateTime now, string input, IReadOnlyDictionary<Guid, WorkflowNodeOutcome> recorded)
     {
+        _recorded = recorded;
         _steps = steps;
         _tasks = tasks;
         _incoming = edges.ToLookup(e => e.TargetStepId);
@@ -123,15 +125,18 @@ public sealed class WorkflowRunPlanner
     /// <param name="tasks">States of the Task steps. A failed step that will be retried must not be Failed here.</param>
     /// <param name="now">Current time (UTC).</param>
     /// <param name="input">Input of the run as JSON; null when it has none.</param>
+    /// <param name="recorded">Outcomes of nodes without a job that were recorded before. A completed or failed one is
+    /// kept as it is, so that an expression such as <c>now()</c> is not evaluated again with another result.</param>
     public static WorkflowRunPlan Plan(Guid runId,
                                        DateTime? startedAt,
                                        IReadOnlyDictionary<Guid, WorkflowStepDefinition> steps,
                                        List<WorkflowEdgeDefinition> edges,
                                        IReadOnlyDictionary<Guid, WorkflowTaskState> tasks,
                                        DateTime now,
-                                       string input = null)
+                                       string input = null,
+                                       IReadOnlyDictionary<Guid, WorkflowNodeOutcome> recorded = null)
     {
-        var planner = new WorkflowRunPlanner(runId, startedAt, steps, edges, tasks, now, input);
+        var planner = new WorkflowRunPlanner(runId, startedAt, steps, edges, tasks, now, input, recorded);
 
         foreach (var step in steps.Values)
         {
@@ -201,6 +206,13 @@ public sealed class WorkflowRunPlanner
 
         if (!_steps.TryGetValue(stepId, out var step))
             return null;
+
+        if (step.NodeType != WorkflowNodeType.Task && _recorded != null && _recorded.TryGetValue(stepId, out var recorded) && recorded.Status is WorkflowStepStatus.Completed or WorkflowStepStatus.Failed)
+        {
+            _outcomes[stepId] = recorded;
+
+            return recorded;
+        }
 
         // A cycle, or an expression that reads a step after its own. It can only wait.
         if (!_resolving.Add(stepId))

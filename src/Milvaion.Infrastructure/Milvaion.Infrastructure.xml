@@ -843,14 +843,24 @@
         <member name="T:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService">
             <summary>
             Background service that orchestrates workflow (DAG) execution.
-            Polls for pending/running workflow runs and dispatches ready steps.
             </summary>
+            <remarks>
+            Any number of instances may run. An instance claims runs that something happened to (<see cref="P:Milvasoft.Milvaion.Sdk.Domain.WorkflowRun.NextEvaluationAt"/>)
+            with <c>FOR UPDATE SKIP LOCKED</c>, works on them alone until it releases them or its claim expires, and publishes steps
+            only while it holds the claim. Events mark runs through <see cref="T:Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal"/>; a sweep marks runs nobody
+            looked at for a while and runs whose claim expired, so a lost event or a stopped instance only delays a run.
+            </remarks>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.#ctor(System.IServiceProvider,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.WorkflowEngineOptions},Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Infrastructure.BackgroundServices.Base.IMemoryStatsRegistry)">
             <summary>
             Background service that orchestrates workflow (DAG) execution.
-            Polls for pending/running workflow runs and dispatches ready steps.
             </summary>
+            <remarks>
+            Any number of instances may run. An instance claims runs that something happened to (<see cref="P:Milvasoft.Milvaion.Sdk.Domain.WorkflowRun.NextEvaluationAt"/>)
+            with <c>FOR UPDATE SKIP LOCKED</c>, works on them alone until it releases them or its claim expires, and publishes steps
+            only while it holds the claim. Events mark runs through <see cref="T:Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal"/>; a sweep marks runs nobody
+            looked at for a while and runs whose claim expired, so a lost event or a stopped instance only delays a run.
+            </remarks>
         </member>
         <member name="P:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ServiceName">
             <inheritdoc/>
@@ -860,6 +870,21 @@
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ExecuteWithMemoryTrackingAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.SweepAsync(System.Threading.CancellationToken)">
+            <summary>
+            Marks the runs that nobody looked at for a sweep interval, and the runs of instances whose claim expired.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ClaimRunsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.DateTime,System.Threading.CancellationToken)">
+            <summary>
+            Claims runs that wait for the engine. A run another instance holds is skipped, not waited for.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ReleaseRunsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.Dictionary{System.Guid,System.Nullable{System.DateTime}},System.Collections.Generic.IEnumerable{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Gives claimed runs back, with when they are due again. A run whose claim this instance lost is left alone.
+            </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.StopAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
@@ -874,16 +899,16 @@
             Processes all active workflow runs.
             </summary>
         </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ProcessClaimedRunsAsync(Microsoft.Extensions.DependencyInjection.AsyncServiceScope,Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.DateTime,System.Collections.Generic.Dictionary{System.Guid,System.Nullable{System.DateTime}},System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Works on claimed runs: decides what each can do, writes it in one transaction while the claims are held, and
+            publishes the steps after the commit.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.DetectRunChanges(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,System.DateTime,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{System.ValueTuple{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition}},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence})">
             <summary>
             Processes a single workflow run in memory: mutates run/step state and populates change lists.
             No database calls — all persistence is batched at the caller level.
-            </summary>
-        </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ResolveRunDefinition(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun)">
-            <summary>
-            The step graph the run was started with. A run keeps the version of the workflow it was triggered on; when the
-            workflow has been edited since, that version is in <see cref="P:Milvasoft.Milvaion.Sdk.Domain.Workflow.Versions"/>.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CreateExpressionContext(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,System.ValueTuple{System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowEdgeDefinition}},System.DateTime)">
@@ -948,10 +973,57 @@
             <summary>
             Publishes committed dispatches. Steps that could not be published are set to Failed in a single pass.
             </summary>
+            <returns>Occurrences that could not be published.</returns>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CreateDispatchJob(Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,Milvasoft.Milvaion.Sdk.Domain.JobOccurrence,System.String,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepPolicy)">
             <summary>
             The job as it is published for a step.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass">
+            <summary>
+            What happened in a pass of a run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass.#ctor(Milvaion.Application.Workflows.WorkflowRunPlan,System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Nullable{System.DateTime},System.Boolean)">
+            <summary>
+            What happened in a pass of a run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GetRecordedNodes(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun)">
+            <summary>
+            Recorded outcomes of the nodes without a job.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GetLostClaimsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Threading.CancellationToken)">
+            <summary>
+            Locks the claimed runs for the transaction and returns those whose claim this instance does not hold any more.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GateStartsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},System.Threading.CancellationToken)">
+            <summary>
+            Runs started in this pass that would go over the limit of their workflow, counted under a lock of the workflow.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.SaveStepRunsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},System.Threading.CancellationToken)">
+            <summary>
+            Records the state of every step and node of the runs, in the caller's transaction.
+            </summary>
+            <returns>Step runs that were added or changed.</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.Describe(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition,Milvaion.Application.Workflows.WorkflowRunPlan,Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun,System.DateTime)">
+            <summary>
+            The state a step or node of the run is in now.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GetWake(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass,System.DateTime,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.StepDispatch})">
+            <summary>
+            When a run that this pass worked on is due again; null when it waits for something to happen.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.PublishRunUpdatesAsync(Milvaion.Application.Interfaces.IJobOccurrenceEventPublisher,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun},System.Threading.CancellationToken)">
+            <summary>
+            Tells the clients what changed.
             </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.BackgroundServices.ZombieOccurrenceDetectorService">
@@ -5631,6 +5703,24 @@
             </summary>
             <param name="menuItems"></param>
             <returns></returns>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Workflows.WorkflowEngineSignal">
+            <summary>
+            Marks runs in the database, where every engine instance claims them, and wakes the instances over the signal bus.
+            The mark is what counts; the signal only saves the wait for the next poll.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowEngineSignal.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.Coordination.ISignalBus,Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            Marks runs in the database, where every engine instance claims them, and wakes the instances over the signal bus.
+            The mark is what counts; the signal only saves the wait for the next poll.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowEngineSignal.RunsChangedAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowEngineSignal.WakeAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
         </member>
         <member name="T:Milvaion.Infrastructure.Telemetry.BackgroundServiceMetrics">
             <summary>

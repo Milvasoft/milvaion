@@ -44,3 +44,11 @@ What changes for upgraded workflows:
 - `stepRuns` of a run also has the nodes without a job (Condition, Switch, Merge, Delay), with `port` and without `occurrenceId`. `steps` and `edges` are those of the run's version; they were the current ones.
 - `steps.<key>.error` in expressions is the message of the job's error, without the worker's prefix and the stack trace.
 - The run input and `stepJobData` are masked in the API log.
+
+## Engine instances
+
+- Every API instance runs the engine; the workflow engine lock is gone. Runs are claimed in the database, so the engine needs PostgreSQL 9.5 or later (`SKIP LOCKED`), which every supported version has.
+- A step finishing wakes its run at once. A change made directly in the database, without the API, is seen after at most `SweepIntervalSeconds` (30). Before, every run was looked at on every poll.
+- Outcomes of Condition, Switch, Merge and Delay nodes are recorded and not evaluated again. A condition with `now()` keeps its first answer.
+- New settings under `MilvaionConfig:WorkflowEngine`: `SweepIntervalSeconds` (30), `ClaimSeconds` (60), `BatchSize` (100).
+- Runs started before the upgrade continue: they get their step runs on their first pass.

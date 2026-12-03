@@ -54,6 +54,30 @@ public class SignalRJobOccurrenceEventPublisher(IHubContext<JobsHub> hubContext)
             StepStatus = occurrence.StepStatus.HasValue ? (int)occurrence.StepStatus.Value : null,
         }, token), logger, cancellationToken);
 
+    /// <inheritdoc/>
+    public async Task PublishWorkflowRunUpdatedAsync(List<WorkflowRunUpdate> updates, IMilvaLogger logger, CancellationToken cancellationToken = default)
+    {
+        if (updates.Count == 0)
+            return;
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(_publishTimeout);
+
+        try
+        {
+            foreach (var update in updates)
+            {
+                var signal = new { runId = update.RunId, workflowId = update.WorkflowId, status = (int)update.Status, stepKey = update.StepKey, stepStatus = update.StepStatus.HasValue ? (int?)update.StepStatus.Value : null };
+
+                await _hubContext.Clients.Groups(JobsHub.WorkflowRunsGroup(update.ProjectId), JobsHub.WorkflowRunGroup(update.RunId)).SendAsync("WorkflowRunUpdated", signal, timeout.Token);
+            }
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            logger.Warning("SignalR WorkflowRunUpdated publishing timed out after {Timeout} for {Count} events", _publishTimeout, updates.Count);
+        }
+    }
+
     /// <summary>
     /// Publishes one event per occurrence with bounded concurrency and gives up after the timeout, cancelling what
     /// is left so a slow client cannot hold up the dispatcher or leave work running behind it.

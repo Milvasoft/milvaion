@@ -269,20 +269,26 @@ The Workflow Engine runs as a **background service** inside the Milvaion API, po
 
 ### Execution Loop
 
-With several API instances, one of them runs each pass.
+Every API instance runs the engine, and they share the work. A run is looked at when something happens to it: a step finished, the run was triggered, a timer of the run is due (a Delay node, a retry, a timeout, a deadline). The run is then marked with `nextEvaluationAt`, and an instance claims it.
 
 ```
-Every polling interval:
-  1. Check cron-scheduled workflows → trigger due ones
-  2. Load all due Pending and all Running workflow runs from DB
+On a signal, or every PollingIntervalSeconds (5):
+  1. Check cron-scheduled workflows → trigger due ones (a slot is claimed in the database, so it fires once)
+  2. Claim up to BatchSize (100) marked runs with FOR UPDATE SKIP LOCKED, for ClaimSeconds (60)
   3. For each run:
-     a. Apply the timeout, retry-after reruns, step retries and the failure strategy
-     b. Evaluate virtual nodes (Condition, Switch, Merge, Delay) in dependency order
+     a. Apply the overlap policy, the timeout, retry-after reruns, step retries and the failure strategy
+     b. Evaluate virtual nodes (Condition, Switch, Merge, Delay) in dependency order; their outcomes are recorded and not evaluated again
      c. Skip steps that can no longer run; find Task steps whose dependencies are all satisfied
   4. Evaluate the input of the ready steps and build their job data
-  5. Bulk-save all state changes to DB
-  6. Dispatch the ready steps to the workers
+  5. In one transaction, only for the runs this instance still holds: save runs, steps, step runs and logs
+  6. Publish the ready steps, then give the runs back with the time they are due again
+Every SweepIntervalSeconds (30):
+  Mark runs nobody looked at for that long, and runs whose claim expired
 ```
+
+A run is never worked on by two instances at once. An instance that stops gives its runs back, or they come back when its claim expires. A step that was saved as dispatched but not published, because the instance stopped in between, is published by the next instance that takes the run. Only when an instance dies after publishing a step and before recording it can a step be published twice; the worker skips an attempt it already finished.
+
+Each step and node of a run has a step run (`WorkflowStepRuns`): status, port, attempt, times, error and the occurrence of a Task step. Clients get `WorkflowRunUpdated` over SignalR (`/hubs/jobs`) for every change: `{ runId, workflowId, status, stepKey, stepStatus }`, where `stepKey` is null for a change of the run itself. A connection gets the runs of its project; `SubscribeToWorkflowRun(runId)` and `UnsubscribeFromWorkflowRun(runId)` follow one run.
 
 ### Step Lifecycle
 

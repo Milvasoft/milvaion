@@ -2156,7 +2156,7 @@
             SignalR hub for real-time job updates to dashboard.
             </summary>
         </member>
-        <member name="M:Milvaion.Api.Hubs.JobsHub.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IProjectContext,Milvaion.Api.Services.HubConnectionMonitor)">
+        <member name="M:Milvaion.Api.Hubs.JobsHub.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IProjectContext,Milvaion.Api.Services.HubConnectionMonitor,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun})">
             <summary>
             SignalR hub for real-time job updates to dashboard.
             </summary>
@@ -2179,6 +2179,27 @@
         <member name="M:Milvaion.Api.Hubs.JobsHub.SubscribeToOccurrence(System.String)">
             <summary>
             Subscribe to specific occurrence updates (for real-time log streaming).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Hubs.JobsHub.SubscribeToWorkflowRun(System.String)">
+            <summary>
+            Subscribes to the changes of a workflow run (<c>WorkflowRunUpdated</c>). The runs of the connection's project are
+            sent to every connection that may read workflows anyway; this is for a connection that wants one run only.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Hubs.JobsHub.UnsubscribeFromWorkflowRun(System.String)">
+            <summary>
+            Unsubscribes from the changes of a workflow run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Hubs.JobsHub.WorkflowRunsGroup(System.Int32)">
+            <summary>
+            Group of the connections that see the workflow runs of a project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Hubs.JobsHub.WorkflowRunGroup(System.Guid)">
+            <summary>
+            Group of the connections that follow one workflow run.
             </summary>
         </member>
         <member name="M:Milvaion.Api.Hubs.JobsHub.UnsubscribeFromOccurrence(System.String)">
@@ -3514,6 +3535,18 @@
         <member name="M:Milvaion.Api.Migrations._20261202231100_AddAiEvals.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Milvaion.Api.Migrations._20261203000031_AddWorkflowStepRuns">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203000031_AddWorkflowStepRuns.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203000031_AddWorkflowStepRuns.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203000031_AddWorkflowStepRuns.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Milvaion.Api.Migrations._20261203000709_AddAiLimits">
             <inheritdoc />
         </member>
@@ -3912,6 +3945,9 @@
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Api.Services.SignalRJobOccurrenceEventPublisher.PublishOccurrenceUpdatedAsync(System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvasoft.Core.Abstractions.IMilvaLogger,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Api.Services.SignalRJobOccurrenceEventPublisher.PublishWorkflowRunUpdatedAsync(System.Collections.Generic.List{Milvaion.Application.Interfaces.WorkflowRunUpdate},Milvasoft.Core.Abstractions.IMilvaLogger,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Api.Services.SignalRJobOccurrenceEventPublisher.PublishAllAsync(System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.String,System.Func{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence,System.Threading.CancellationToken,System.Threading.Tasks.Task},Milvasoft.Core.Abstractions.IMilvaLogger,System.Threading.CancellationToken)">

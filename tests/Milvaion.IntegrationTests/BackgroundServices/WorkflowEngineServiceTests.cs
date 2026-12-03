@@ -2085,6 +2085,7 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
         {
             Enabled = true,
             PollingIntervalSeconds = 1,
+            SweepIntervalSeconds = 1,
         }),
         _serviceProvider.GetRequiredService<ILoggerFactory>(),
         null
