@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { FieldsContext } from './stepFields'
 import { Link } from 'react-router-dom'
 import Icon from '../../../components/Icon'
@@ -17,6 +18,7 @@ import { itemsSummary, schemaOfVersion, versionsOf } from '../subWorkflows'
  * stands in for `item` in the input.
  */
 function ItemsField({ step, config, context, onConfig, onItemSample }) {
+  const { t } = useTranslation('builder')
   // The list is read before there is an item: its picker offers no item or index.
   const sources = useContext(FieldsContext)
   const withoutItem = useMemo(() => sources.filter(source => !source.isItem), [sources])
@@ -34,21 +36,21 @@ function ItemsField({ step, config, context, onConfig, onItemSample }) {
   return (
     <>
       <div className="wfb-field">
-        <label>Items</label>
+        <label>{t('subWorkflow.items')}</label>
         <FieldsContext.Provider value={withoutItem}>
           <TemplateInput
             value={items}
             onChange={value => onConfig({ ...config, items: value })}
             context={null}
             placeholder="{{ steps.load.result.orders }}"
-            ariaLabel="Items"
+            ariaLabel={t('subWorkflow.items')}
           />
         </FieldsContext.Provider>
         <span className={`wfb-hint${summary.problem ? ' wfb-hint--problem' : ''}`}>{summary.text}</span>
       </div>
 
       <div className="wfb-field">
-        <label htmlFor={`concurrency-${step.tempId}`}>At a time</label>
+        <label htmlFor={`concurrency-${step.tempId}`}>{t('subWorkflow.concurrency')}</label>
         <input
           id={`concurrency-${step.tempId}`}
           className="wfb-input"
@@ -58,7 +60,7 @@ function ItemsField({ step, config, context, onConfig, onItemSample }) {
           value={config.concurrency ?? 5}
           onChange={e => onConfig({ ...config, concurrency: e.target.value === '' ? 5 : Number(e.target.value) })}
         />
-        <span className="wfb-hint">How many runs of items may be active at once, 1 to {MAX_CONCURRENCY}; the next item starts when one ends.</span>
+        <span className="wfb-hint">{t('subWorkflow.concurrencyHint', { max: MAX_CONCURRENCY })}</span>
       </div>
     </>
   )
@@ -70,6 +72,7 @@ function ItemsField({ step, config, context, onConfig, onItemSample }) {
  * that version's input schema; in a ForEach it also reads `item` and `index`.
  */
 function SubWorkflowEditor({ step, workflowId, onChange, context, itemContext = context, onItemSample = () => {} }) {
+  const { t } = useTranslation('builder')
   const config = step.config ?? {}
   const forEach = step.nodeType === NODE_TYPE.forEach
   const [workflows, setWorkflows] = useState(null)
@@ -101,46 +104,46 @@ function SubWorkflowEditor({ step, workflowId, onChange, context, itemContext = 
   return (
     <>
       <div className="wfb-field">
-        <label htmlFor={`subworkflow-${step.tempId}`}>Workflow</label>
+        <label htmlFor={`subworkflow-${step.tempId}`}>{t('subWorkflow.workflow')}</label>
         <Select
           id={`subworkflow-${step.tempId}`}
           className="wfb-select"
           value={config.workflowId || ''}
           onChange={e => setConfig({ workflowId: e.target.value })}
-          aria-label="Workflow to run"
+          aria-label={t('subWorkflow.workflowToRun')}
         >
-          <option value="">— Select a workflow —</option>
-          {config.workflowId && !known && workflows && <option value={config.workflowId}>{target?.name ?? 'A workflow that cannot be listed'}</option>}
+          <option value="">{t('subWorkflow.selectWorkflow')}</option>
+          {config.workflowId && !known && workflows && <option value={config.workflowId}>{target?.name ?? t('subWorkflow.unlisted')}</option>}
           {(workflows ?? []).map(w => (
-            <option key={w.id} value={w.id}>{w.name}{w.isActive ? '' : ' (inactive)'}</option>
+            <option key={w.id} value={w.id}>{w.isActive ? w.name : t('subWorkflow.inactiveOption', { name: w.name })}</option>
           ))}
         </Select>
-        {workflows === null && <span className="wfb-hint">Loading the workflows…</span>}
-        {target && !target.isActive && <span className="wfb-hint wfb-hint--problem">This workflow is not active: the step fails when it starts.</span>}
-        {target === null && config.workflowId && <span className="wfb-hint wfb-hint--problem">This workflow cannot be read; it may have been deleted.</span>}
+        {workflows === null && <span className="wfb-hint">{t('subWorkflow.loading')}</span>}
+        {target && !target.isActive && <span className="wfb-hint wfb-hint--problem">{t('subWorkflow.inactive')}</span>}
+        {target === null && config.workflowId && <span className="wfb-hint wfb-hint--problem">{t('subWorkflow.unreadable')}</span>}
         {target && (
           <Link className="wfb-hint" to={`/workflows/${target.id}`} target="_blank" rel="noreferrer">
-            <Icon name="open_in_new" size={12} /> Open {target.name}
+            <Icon name="open_in_new" size={12} /> {t('subWorkflow.open', { name: target.name })}
           </Link>
         )}
       </div>
 
       {config.workflowId && (
         <div className="wfb-field">
-          <label htmlFor={`subworkflow-version-${step.tempId}`}>Version</label>
+          <label htmlFor={`subworkflow-version-${step.tempId}`}>{t('subWorkflow.version')}</label>
           <Select
             id={`subworkflow-version-${step.tempId}`}
             className="wfb-select"
             value={config.version == null ? '' : String(config.version)}
             onChange={e => setConfig({ ...config, version: e.target.value === '' ? null : Number(e.target.value) })}
-            aria-label="Version to run"
+            aria-label={t('subWorkflow.versionToRun')}
           >
-            <option value="">The published version when the step starts{target ? ` (now v${target.version})` : ''}</option>
-            {versionsOf(target).map(v => <option key={v} value={v}>Version {v}{v === target?.version ? ' (published)' : ''}</option>)}
-            {config.version != null && !versionsOf(target).includes(config.version) && <option value={config.version}>Version {config.version}</option>}
+            <option value="">{target ? t('subWorkflow.publishedNow', { version: target.version }) : t('subWorkflow.published')}</option>
+            {versionsOf(target).map(v => <option key={v} value={v}>{v === target?.version ? t('subWorkflow.versionPublished', { version: v }) : t('subWorkflow.versionN', { version: v })}</option>)}
+            {config.version != null && !versionsOf(target).includes(config.version) && <option value={config.version}>{t('subWorkflow.versionN', { version: config.version })}</option>}
           </Select>
           <span className="wfb-hint">
-            A fixed version keeps running as it is when the workflow changes. The run has the timeout and overlap policy of that workflow.
+            {t('subWorkflow.versionHint')}
           </span>
         </div>
       )}
@@ -153,21 +156,21 @@ function SubWorkflowEditor({ step, workflowId, onChange, context, itemContext = 
         context={forEach ? itemContext : context}
         schemaFields={fields}
         emptyNote={forEach
-          ? 'Nothing yet: an item that is an object is the input itself, any other item is given as { "item": … }.'
-          : schema ? 'Nothing yet: the run starts with an empty input. Add the fields of its input schema.' : 'Nothing yet: the run starts with an empty input.'}
-        title={forEach ? 'Input of each run' : 'Input of the run'}
+          ? t('subWorkflow.emptyEach', { example: '{ "item": … }' })
+          : schema ? t('subWorkflow.emptyWithSchema') : t('subWorkflow.empty')}
+        title={forEach ? t('subWorkflow.inputEach') : t('subWorkflow.inputRun')}
         hint={forEach
-          ? "The input of the run of each item, checked against that workflow's input schema. It reads the item as {{ item }} and its position, from 0, as {{ index }}."
-          : "The input of the run it starts, checked against that workflow's input schema."}
+          ? t('subWorkflow.hintEach', { item: '{{ item }}', index: '{{ index }}' })
+          : t('subWorkflow.hintRun')}
       />
       {schema?.required?.length > 0 && (
-        <span className="wfb-hint">Required by its input schema: {schema.required.join(', ')}. A run whose input does not fit fails the step.</span>
+        <span className="wfb-hint">{t('subWorkflow.required', { fields: schema.required.join(', ') })}</span>
       )}
 
       <span className="wfb-hint">
         {forEach
-          ? <>The step&apos;s result is a list with every item&apos;s result, in order: <code>{`{{ steps.${step.key || 'key'}.result[0] }}`}</code>.</>
-          : <>The step&apos;s result is the results of that run&apos;s last steps, by key: <code>{`{{ steps.${step.key || 'key'}.result.<key> }}`}</code>.</>}
+          ? <Trans t={t} i18nKey="subWorkflow.resultEach" components={{ code: <code>{`{{ steps.${step.key || 'key'}.result[0] }}`}</code> }} />
+          : <Trans t={t} i18nKey="subWorkflow.resultRun" components={{ code: <code>{`{{ steps.${step.key || 'key'}.result.<key> }}`}</code> }} />}
       </span>
     </>
   )

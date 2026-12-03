@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef } from 'react'
 import { Handle, Position, useUpdateNodeInternals } from '@xyflow/react'
+import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
 import NodePorts from './NodePorts'
 import { nodeTypeOf } from './nodeCatalog'
@@ -11,73 +12,73 @@ import { useWorkflow } from '../workflowLookup'
 import { subWorkflowLabel } from '../subWorkflows'
 
 /** The second line of the card: what the node does. */
-function bodyOf(step, jobName, incomingCount, subWorkflowName) {
+function bodyOf(t, step, jobName, incomingCount, subWorkflowName) {
   const config = step.config ?? {}
-  const branches = (count) => `${count} branch${count === 1 ? '' : 'es'}`
 
   switch (step.nodeType) {
     case NODE_TYPE.condition: {
       const expression = typeof config.expression === 'string' ? config.expression.trim() : ''
 
-      return expression ? { code: expression, invalid: !isSingleExpression(expression) } : { problem: 'No expression' }
+      return expression ? { code: expression, invalid: !isSingleExpression(expression) } : { problem: t('flowNode.noExpression') }
     }
 
     case NODE_TYPE.switch: {
       const count = switchCases(step).length
 
-      return count > 0 ? { text: `${count} case${count === 1 ? '' : 's'}` } : { problem: 'No cases' }
+      return count > 0 ? { text: t('flowNode.cases', { count }) } : { problem: t('flowNode.noCases') }
     }
 
     case NODE_TYPE.merge:
-      if (config.mode === 'any') return { text: 'Waits for any branch' }
-      if (config.mode === 'count') return { text: `Waits for ${config.count ?? '?'} of ${branches(incomingCount)}` }
+      if (config.mode === 'any') return { text: t('flowNode.mergeAny') }
+      if (config.mode === 'count') return { text: t('flowNode.mergeCount', { n: config.count ?? '?', count: incomingCount }) }
 
-      return { text: incomingCount > 0 ? `Waits for ${branches(incomingCount)}` : 'Waits for all branches' }
+      return { text: incomingCount > 0 ? t('flowNode.mergeAll', { count: incomingCount }) : t('flowNode.mergeAllBranches') }
 
     case NODE_TYPE.delay:
-      if (config.until != null) return { text: `Until ${config.until}` }
+      if (config.until != null) return { text: t('flowNode.until', { date: config.until }) }
 
-      return { text: typeof config.seconds === 'string' ? `Waits ${config.seconds} seconds` : `Waits ${config.seconds ?? 0}s` }
+      return { text: typeof config.seconds === 'string' ? t('flowNode.waitsExpression', { seconds: config.seconds }) : t('flowNode.waitsSeconds', { seconds: config.seconds ?? 0 }) }
 
     case NODE_TYPE.waitForEvent: {
       const name = typeof config.eventName === 'string' ? config.eventName.trim() : ''
 
-      return name ? { code: config.correlation ? `${name} · ${config.correlation}` : name } : { problem: 'No event' }
+      return name ? { code: config.correlation ? `${name} · ${config.correlation}` : name } : { problem: t('flowNode.noEvent') }
     }
 
     case NODE_TYPE.subWorkflow:
-      return config.workflowId ? { text: subWorkflowLabel(config, subWorkflowName), strong: true } : { problem: 'No workflow selected' }
+      return config.workflowId ? { text: subWorkflowLabel(config, subWorkflowName), strong: true } : { problem: t('flowNode.noWorkflow') }
 
     case NODE_TYPE.agent: {
-      if (!config.connection) return { problem: 'No AI connection' }
+      if (!config.connection) return { problem: t('flowNode.noConnection') }
 
       const tools = Array.isArray(config.tools) ? config.tools.length : 0
 
-      return { text: `${config.connection}${config.model ? ` · ${config.model}` : ''} · ${tools} tool${tools === 1 ? '' : 's'}`, strong: true }
+      return { text: [config.connection, config.model, t('flowNode.tools', { count: tools })].filter(Boolean).join(' · '), strong: true }
     }
 
     case NODE_TYPE.forEach: {
-      if (!config.workflowId) return { problem: 'No workflow selected' }
-      if (typeof config.items !== 'string' || !config.items.trim()) return { problem: 'No list' }
+      if (!config.workflowId) return { problem: t('flowNode.noWorkflow') }
+      if (typeof config.items !== 'string' || !config.items.trim()) return { problem: t('flowNode.noList') }
 
-      return { text: `${subWorkflowLabel(config, subWorkflowName)} · ${config.concurrency ?? 5} at a time`, strong: true }
+      return { text: `${subWorkflowLabel(config, subWorkflowName)} · ${t('flowNode.atATime', { n: config.concurrency ?? 5 })}`, strong: true }
     }
 
     case NODE_TYPE.approval: {
       const title = typeof config.title === 'string' ? config.title.trim() : ''
       const roles = Array.isArray(config.approverRoles) ? config.approverRoles : []
-      const who = roles.length > 0 ? roles.join(', ') : config.allowLinkDecision ? 'anyone with a link' : null
+      const who = roles.length > 0 ? roles.join(', ') : config.allowLinkDecision ? t('flowNode.anyoneWithLink') : null
 
-      return title ? { text: who ? `${title} · ${who}` : title } : { problem: 'No title' }
+      return title ? { text: who ? `${title} · ${who}` : title } : { problem: t('flowNode.noTitle') }
     }
 
     default:
-      return jobName ? { text: jobName, strong: true } : { problem: 'No job selected' }
+      return jobName ? { text: jobName, strong: true } : { problem: t('flowNode.noJob') }
   }
 }
 
 /** A node of the graph, in the builder and in the read-only views. */
 function FlowNode({ id, data, selected }) {
+  const { t } = useTranslation('builder')
   const { step, jobsMap, onDelete, readOnly, run, inRun, dimmed, branches, incomingCount = 0, ports, connectedPorts, onAddNext } = data
 
   // React Flow measures the handles when the card changes size. A renamed port does not change
@@ -104,7 +105,7 @@ function FlowNode({ id, data, selected }) {
   // Builder tüm işleri zaten yüklediği için haritadan okuyor. Detay ve run ekranları
   // yalnızca ilgili adımların işlerini biliyor, orada isim adımın üzerinden geliyor.
   const subWorkflow = useWorkflow(runsWorkflow(step) ? step.config?.workflowId || null : null)
-  const body = bodyOf(step, jobsMap?.[step.jobId]?.displayName ?? step.jobDisplayName, incomingCount, subWorkflow?.name)
+  const body = bodyOf(t, step, jobsMap?.[step.jobId]?.displayName ?? step.jobDisplayName, incomingCount, subWorkflow?.name)
 
   const classNames = [
     'wfb-node',
@@ -137,17 +138,17 @@ function FlowNode({ id, data, selected }) {
       <div className="wfb-node-main">
         <div className="wfb-node-header">
           <span className="wfb-node-title" title={step.key ? `${step.stepName} (${step.key})` : step.stepName}>
-            {step.stepName || <em>Unnamed step</em>}
+            {step.stepName || <em>{t('step.unnamed')}</em>}
           </span>
 
           {/* The API reports no outcome for nodes without a job; a run must not call them idle. */}
           {readOnly
-            ? inRun && (run || isTask) && <RunStatusBadge run={run} waiting={waiting} label={step.nodeType === NODE_TYPE.approval ? 'Awaiting approval' : step.nodeType === NODE_TYPE.agent ? 'Awaiting decision' : 'Waiting'} />
+            ? inRun && (run || isTask) && <RunStatusBadge run={run} waiting={waiting} label={step.nodeType === NODE_TYPE.approval ? t('run.awaitingApproval') : step.nodeType === NODE_TYPE.agent ? t('run.awaitingDecision') : null} />
             : (
               <button
                 className="wfb-node-delete nodrag"
                 onClick={e => { e.stopPropagation(); onDelete(step.tempId) }}
-                title="Delete step"
+                title={t('flowNode.deleteStep')}
               >
                 <Icon name="close" size={13} />
               </button>
@@ -168,12 +169,12 @@ function FlowNode({ id, data, selected }) {
             <div className="wfb-node-meta">
               {step.delaySeconds > 0 && (
                 <span className="wfb-node-tag">
-                  <Icon name="schedule" size={11} /> {step.delaySeconds}s delay
+                  <Icon name="schedule" size={11} /> {t('flowNode.delay', { seconds: step.delaySeconds })}
                 </span>
               )}
               {step.policy && (
-                <span className="wfb-node-tag" title="Retry policy of this step">
-                  <Icon name="replay" size={11} /> {step.policy.maxAttempts} attempt{step.policy.maxAttempts === 1 ? '' : 's'}
+                <span className="wfb-node-tag" title={t('policy.toggle')}>
+                  <Icon name="replay" size={11} /> {t('flowNode.attempts', { count: step.policy.maxAttempts })}
                 </span>
               )}
             </div>

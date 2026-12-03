@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '../../../components/Icon'
 import JsonView from '../../../components/JsonView'
 import { parseResult } from './useSampleRun'
@@ -9,7 +10,8 @@ const MAX_FIELDS = 200
 const MAX_ROWS = 50
 const MAX_COLUMNS = 30
 
-const stepStatusLabels = { 0: 'Pending', 1: 'Running', 2: 'Completed', 3: 'Failed', 4: 'Skipped', 5: 'Cancelled', 6: 'Delayed' }
+// Keys of data.stepStatus, by WorkflowStepStatus.
+const stepStatusKeys = { 0: 'pending', 1: 'running', 2: 'completed', 3: 'failed', 4: 'skipped', 5: 'cancelled', 6: 'delayed' }
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
@@ -36,10 +38,11 @@ function Field({ stepKey, path, title, children }) {
 }
 
 function SchemaRows({ stepKey, fields, fromSample }) {
+  const { t } = useTranslation('builder')
   return (
     <div className="wfb-data-schema">
       <Field stepKey={stepKey} path={[]}>
-        <Icon name="data_object" size={12} /> entire result
+        <Icon name="data_object" size={12} /> {t('data.entireResult')}
       </Field>
 
       {fields.slice(0, MAX_FIELDS).map(field => (
@@ -49,16 +52,17 @@ function SchemaRows({ stepKey, fields, fromSample }) {
         </Field>
       ))}
 
-      {fields.length > MAX_FIELDS && <span className="wfb-data-note">{fields.length - MAX_FIELDS} more fields are not listed.</span>}
-      {fields.length === 0 && <span className="wfb-data-note">The worker did not describe this result.</span>}
+      {fields.length > MAX_FIELDS && <span className="wfb-data-note">{t('data.moreFields', { count: fields.length - MAX_FIELDS })}</span>}
+      {fields.length === 0 && <span className="wfb-data-note">{t('data.notDescribed')}</span>}
       {fromSample && fields.length > 0 && (
-        <span className="wfb-data-note">Not described by the worker. These are the fields of the sample.</span>
+        <span className="wfb-data-note">{t('data.fromSample')}</span>
       )}
     </div>
   )
 }
 
 function ArrayTable({ stepKey, value }) {
+  const { t } = useTranslation('builder')
   const rows = value.slice(0, MAX_ROWS)
   const columns = rows.length > 0 && rows.every(isObject)
     ? [...new Set(rows.flatMap(row => Object.keys(row)))].slice(0, MAX_COLUMNS)
@@ -73,10 +77,10 @@ function ArrayTable({ stepKey, value }) {
             {columns
               ? columns.map(column => (
                 <th key={column}>
-                  <Field stepKey={stepKey} path={[ALL, column]} title={`${column} of every item`}>{column}</Field>
+                  <Field stepKey={stepKey} path={[ALL, column]} title={t('data.columnOfEvery', { column })}>{column}</Field>
                 </th>
               ))
-              : <th><Field stepKey={stepKey} path={[ALL]} title="Every item">value</Field></th>}
+              : <th><Field stepKey={stepKey} path={[ALL]} title={t('data.everyItem')}>{t('data.value')}</Field></th>}
           </tr>
         </thead>
         <tbody>
@@ -92,12 +96,13 @@ function ArrayTable({ stepKey, value }) {
           ))}
         </tbody>
       </table>
-      {value.length > MAX_ROWS && <span className="wfb-data-note">First {MAX_ROWS} of {value.length} items.</span>}
+      {value.length > MAX_ROWS && <span className="wfb-data-note">{t('data.firstItems', { first: MAX_ROWS, count: value.length })}</span>}
     </div>
   )
 }
 
 function ObjectTable({ stepKey, value }) {
+  const { t } = useTranslation('builder')
   const entries = Object.entries(value)
 
   return (
@@ -112,7 +117,7 @@ function ObjectTable({ stepKey, value }) {
           ))}
         </tbody>
       </table>
-      {entries.length > MAX_FIELDS && <span className="wfb-data-note">First {MAX_FIELDS} of {entries.length} fields.</span>}
+      {entries.length > MAX_FIELDS && <span className="wfb-data-note">{t('data.firstFields', { first: MAX_FIELDS, count: entries.length })}</span>}
     </div>
   )
 }
@@ -128,6 +133,7 @@ function ObjectTable({ stepKey, value }) {
  * @param {'schema'|'table'|'json'} view
  */
 function StepDataView({ stepKey, resultFields = [], stepRun, sampleState, view }) {
+  const { t } = useTranslation('builder')
   const result = useMemo(() => parseResult(stepRun?.outputData), [stepRun?.outputData])
 
   if (view === 'schema') {
@@ -135,11 +141,12 @@ function StepDataView({ stepKey, resultFields = [], stepRun, sampleState, view }
   }
 
   if (!result.present) {
-    const reason = sampleState === 'loading' ? 'Loading the last run…'
-      : sampleState === 'error' ? 'The last run could not be loaded.'
-        : sampleState !== 'ready' ? 'No sample data: this workflow has no finished run yet.'
-          : !stepRun ? 'No sample data: this step was not part of the last run.'
-            : `No sample data: this step returned nothing in the last run (${stepStatusLabels[stepRun.status] ?? 'unknown status'}).`
+    const status = stepStatusKeys[stepRun?.status] ? t(`data.stepStatus.${stepStatusKeys[stepRun.status]}`) : t('data.unknownStatus')
+    const reason = sampleState === 'loading' ? t('data.loadingRun')
+      : sampleState === 'error' ? t('data.runFailed')
+        : sampleState !== 'ready' ? t('data.noRun')
+          : !stepRun ? t('data.notInRun')
+            : t('data.returnedNothing', { status })
 
     return <span className="wfb-data-note">{reason}</span>
   }

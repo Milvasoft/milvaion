@@ -1,4 +1,5 @@
 import { useCallback, useState, useMemo } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { useLocalStorageState } from '../../../hooks/useLocalStorageState'
 import Icon from '../../../components/Icon'
 import { nodeCatalog } from './nodeCatalog'
@@ -23,6 +24,7 @@ import JobSelect from '../../../components/JobSelect'
 const stepStatusNames = ['Pending', 'Running', 'Completed', 'Failed', 'Skipped', 'Cancelled', 'Delayed']
 
 function SchemaSection({ label, icon, fields, color }) {
+  const { t } = useTranslation('builder')
   const [open, setOpen] = useState(false)
   if (!fields?.length) return null
   return (
@@ -30,7 +32,7 @@ function SchemaSection({ label, icon, fields, color }) {
       <button type="button" className="wfb-schema-toggle" onClick={() => setOpen(p => !p)}>
         <Icon name={icon} size={13} />
         <span>{label}</span>
-        <span className="wfb-schema-count">{fields.length} field{fields.length !== 1 ? 's' : ''}</span>
+        <span className="wfb-schema-count">{t('panel.fieldCount', { count: fields.length })}</span>
         <Icon name={open ? 'expand_less' : 'expand_more'} size={14} className="wfb-schema-chevron" />
       </button>
       {open && (
@@ -53,6 +55,7 @@ function SchemaSection({ label, icon, fields, color }) {
  * are dragged from the input column into the parameters.
  */
 function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, onChange, onClose, onJobResolved = null, onConnect, onSelectEdge, onDeleteEdge, workflowId, sample, onRenameKey, inputSchemaFields = [] }) {
+  const { t } = useTranslation('builder')
   const upstream = useMemo(() => step ? upstreamTasks(allSteps, edges, step.tempId) : [], [allSteps, edges, step])
 
   const resultFieldsOf = useCallback(
@@ -70,21 +73,21 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
     ...(isForEach ? [{
       isItem: true,
       key: '',
-      stepName: 'Each item',
+      stepName: t('panel.eachItem'),
       fields: stepFields(null, itemSample ?? null).fields,
     }] : []),
     {
       isInput: true,
       key: '',
-      stepName: 'Run input',
+      stepName: t('panel.runInput'),
       fields: stepFields(inputSchemaFields, sample.run?.input ?? null).fields,
     },
     ...upstream.map(other => ({
       key: other.key,
-      stepName: other.stepName || 'Unnamed step',
+      stepName: other.stepName || t('step.unnamed'),
       fields: stepFields(resultFieldsOf(other), parseResult(sample.results.get(other.tempId)?.outputData).value).fields,
     })),
-  ], [upstream, resultFieldsOf, sample.results, sample.run, inputSchemaFields, isForEach, itemSample])
+  ], [upstream, resultFieldsOf, sample.results, sample.run, inputSchemaFields, isForEach, itemSample, t])
 
   // What the expressions of this step can read: the results of the steps before it in the last
   // run, and that run. Steps that did not run are left out, so nothing stands in for them.
@@ -138,7 +141,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
   return (
     <div className={`wfb-config-panel wfb-config-panel--node${inputOpen ? ' has-input' : ''}${outputOpen ? ' has-output' : ''}`}>
       <NodeDataColumn
-        title="Input"
+        title={t('panel.input')}
         icon="input"
         side="input"
         open={inputOpen}
@@ -148,13 +151,13 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         sample={sample}
         workflowId={workflowId}
       >
-        {upstream.length === 0 && <span className="wfb-data-note">No task step comes before this one.</span>}
+        {upstream.length === 0 && <span className="wfb-data-note">{t('data.noUpstream')}</span>}
 
         {upstream.map(other => (
           <section key={other.tempId} className="wfb-data-step">
             <h4>
-              <span title={other.stepName}>{other.stepName || 'Unnamed step'}</span>
-              <code title="Its name in expressions">{other.key}</code>
+              <span title={other.stepName}>{other.stepName || t('step.unnamed')}</span>
+              <code title={t('panel.keyTitle')}>{other.key}</code>
             </h4>
             <StepDataView
               stepKey={other.key}
@@ -170,8 +173,8 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
       <FieldsContext.Provider value={pickable}>
       <div className="wfb-node-col wfb-node-col--params">
       <div className="wfb-config-header">
-        <h3><Icon name="tune" size={18} /> Parameters</h3>
-        <button className="wfb-config-close" onClick={onClose} title="Close">
+        <h3><Icon name="tune" size={18} /> {t('panel.parameters')}</h3>
+        <button className="wfb-config-close" onClick={onClose} title={t('common:actions.close')}>
           <Icon name="chevron_right" size={20} />
         </button>
       </div>
@@ -179,7 +182,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
       <div className="wfb-config-body">
         {/* Node Type */}
         <div className="wfb-field">
-          <label>Node Type</label>
+          <label>{t('panel.nodeType')}</label>
           <div className="wfb-nodetype-options">
             {nodeCatalog.map(option => {
               const active = (step.nodeType ?? 0) === option.value
@@ -204,26 +207,26 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
 
         {/* Step Name */}
         <div className="wfb-field">
-          <label>Step Name</label>
+          <label>{t('panel.stepName')}</label>
           <input
             className="wfb-input"
             value={step.stepName}
             onChange={e => update('stepName', e.target.value)}
-            placeholder="e.g. Extract Data"
+            placeholder={t('panel.stepNamePlaceholder')}
           />
         </div>
 
         <div className="wfb-field">
-          <label>Key</label>
+          <label>{t('panel.key')}</label>
           <DraftInput
             value={step.key}
-            aria-label="Key"
+            aria-label={t('panel.key')}
             check={key => !isValidKey(key)
-              ? 'Use 1 to 50 lowercase letters, digits and underscores, starting with a letter.'
-              : allSteps.some(s => s.tempId !== step.tempId && s.key === key) ? 'Another step has this key.' : null}
+              ? t('panel.keyInvalid')
+              : allSteps.some(s => s.tempId !== step.tempId && s.key === key) ? t('panel.keyTaken') : null}
             onCommit={key => onRenameKey(step.tempId, key)}
           />
-          <span className="wfb-hint">Expressions read this step as steps.{step.key}. Renaming it renames it there too.</span>
+          <span className="wfb-hint">{t('panel.keyHint', { reference: `steps.${step.key}` })}</span>
         </div>
 
         <StepConnections
@@ -238,7 +241,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         {/* Job (only for Task nodes) */}
         {isTask && (
           <div className="wfb-field">
-            <label>Job</label>
+            <label>{t('panel.job')}</label>
             <JobSelect
               value={step.jobId || ''}
               knownJobs={jobs}
@@ -246,7 +249,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
                 onJobResolved?.(job)
                 update('jobId', jobId)
               }}
-              placeholder="— Select Job —"
+              placeholder={t('panel.selectJob')}
             />
           </div>
         )}
@@ -255,7 +258,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         {jobSchema?.dataFields?.length > 0 && (
           <div className="wfb-schema-preview">
             <SchemaSection
-              label="Input Schema"
+              label={t('schema.title')}
               icon="input"
               fields={jobSchema.dataFields}
               color="var(--accent-color)"
@@ -274,18 +277,17 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
 
         {step.nodeType === NODE_TYPE.condition && (
           <div className="wfb-field">
-            <label>Expression</label>
+            <label>{t('panel.expression')}</label>
             <ExpressionField
               value={step.config?.expression}
               onChange={expression => update('config', { ...step.config, expression })}
               context={previewContext}
               steps={upstream}
               fieldsOf={resultFieldsOf}
-              ariaLabel="Condition expression"
+              ariaLabel={t('panel.conditionExpression')}
             />
             <span className="wfb-hint">
-              True sends the flow out of the <strong>true</strong> port, false or null out of the{' '}
-              <strong>false</strong> port. Anything else fails the step.
+              <Trans t={t} i18nKey="panel.conditionHint" components={{ yes: <strong>true</strong>, no: <strong>false</strong> }} />
             </span>
           </div>
         )}
@@ -338,7 +340,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         {isTask && (
           <>
             <div className="wfb-field">
-              <label>Delay (seconds)</label>
+              <label>{t('panel.delaySeconds')}</label>
               <input
                 className="wfb-input"
                 type="number"
@@ -356,7 +358,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
       </FieldsContext.Provider>
 
       <NodeDataColumn
-        title="Output"
+        title={t('panel.output')}
         icon="output"
         side="output"
         open={outputOpen}
@@ -377,16 +379,16 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
             />
           )
           : step.nodeType === NODE_TYPE.waitForEvent
-            ? <span className="wfb-data-note">The payload of the event it receives; nothing when it times out.</span>
+            ? <span className="wfb-data-note">{t('panel.outputs.event')}</span>
             : step.nodeType === NODE_TYPE.subWorkflow
-            ? <span className="wfb-data-note">The results of the last steps of the run it starts, by their keys. On error, the error of that run.</span>
+            ? <span className="wfb-data-note">{t('panel.outputs.subWorkflow')}</span>
             : step.nodeType === NODE_TYPE.agent
-            ? <span className="wfb-data-note">The model&apos;s answer: text, and json when the answer is JSON. On error, why it stopped.</span>
+            ? <span className="wfb-data-note">{t('panel.outputs.agent')}</span>
             : step.nodeType === NODE_TYPE.forEach
-            ? <span className="wfb-data-note">A list with the result of every item&apos;s run, in the order of the items: the results of its last steps by key, or null for an item that failed.</span>
+            ? <span className="wfb-data-note">{t('panel.outputs.forEach')}</span>
             : step.nodeType === NODE_TYPE.approval
-            ? <span className="wfb-data-note">The answer: approved, comment, form, respondedBy, userName, channel, address and respondedAt. Nothing when it times out.</span>
-            : <span className="wfb-data-note">This node runs no job and returns nothing.</span>}
+            ? <span className="wfb-data-note">{t('panel.outputs.approval')}</span>
+            : <span className="wfb-data-note">{t('panel.outputs.none')}</span>}
       </NodeDataColumn>
     </div>
   )

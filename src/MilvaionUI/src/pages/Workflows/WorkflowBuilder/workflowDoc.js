@@ -8,6 +8,7 @@ import { isSingleExpression, renameStepInJson, renameStepInValue } from './expre
 import { notesFromApi, notesToApi } from './notes'
 import { parseSchema } from './inputSchema'
 import { agentConfigProblems } from '../agents'
+import { t } from '../../../i18n'
 
 export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4, waitForEvent: 5, approval: 6, forEach: 7, subWorkflow: 8, agent: 9 }
 
@@ -223,7 +224,7 @@ export function parseInput(text) {
 
     return value !== null && typeof value === 'object' && !Array.isArray(value)
       ? { value }
-      : { value, error: 'It must be a JSON object.' }
+      : { value, error: t('builder:validation.jsonObject') }
   } catch (err) {
     return { error: err.message }
   }
@@ -390,16 +391,16 @@ function reaches(edges, from, to) {
  * @param {string|null} ignoreEdgeId The edge being moved, which must not count against itself.
  */
 export function connectionProblem(edges, connection, ignoreEdgeId = null) {
-  if (connection.source === connection.target) return 'A step cannot be connected to itself.'
+  if (connection.source === connection.target) return t('builder:problems.selfConnection')
 
   const others = edges.filter(e => e.id !== ignoreEdgeId)
   const port = connection.sourceHandle || null
 
   if (others.some(e => e.source === connection.source && e.target === connection.target && (e.sourceHandle || null) === port))
-    return 'These steps are already connected.'
+    return t('builder:problems.alreadyConnected')
 
   if (reaches(others, connection.target, connection.source))
-    return 'That connection would make a loop. A workflow must not lead back to a step that already ran.'
+    return t('builder:problems.loop')
 
   return null
 }
@@ -497,25 +498,28 @@ export const MAX_EVENT_WAIT_SECONDS = 366 * 24 * 3600
 
 const isWhole = (value, min, max) => Number.isInteger(value) && value >= min && value <= max
 
+/** What is wrong with the settings of a step, as a sentence that names it, or null. */
 function configError(step, incoming) {
   const config = step.config ?? {}
+  const name = step.stepName
+  const problem = (key, values) => t(`builder:problems.${key}`, { name, ...values })
 
   switch (step.nodeType) {
     case NODE_TYPE.condition:
-      return isSingleExpression(config.expression) ? null : 'needs one expression, such as {{ steps.load.status == \'Completed\' }}.'
+      return isSingleExpression(config.expression) ? null : problem('condition', { example: "{{ steps.load.status == 'Completed' }}" })
 
     case NODE_TYPE.switch: {
       const cases = switchCases(step)
       const ports = new Set(['default'])
 
-      if (cases.length === 0) return 'needs at least one case.'
+      if (cases.length === 0) return problem('switchNoCases')
 
       for (const [i, item] of cases.entries()) {
         const { port, expression } = item ?? {}
 
-        if (!isValidKey(port)) return `has no valid port name in case ${i + 1}. Use lowercase letters, digits and underscores.`
-        if (ports.has(port)) return `uses the port "${port}" twice.`
-        if (!isSingleExpression(expression)) return `needs one expression in the case "${port}".`
+        if (!isValidKey(port)) return problem('switchPort', { n: i + 1 })
+        if (ports.has(port)) return problem('switchDuplicate', { port })
+        if (!isSingleExpression(expression)) return problem('switchExpression', { port })
 
         ports.add(port)
       }
@@ -525,26 +529,26 @@ function configError(step, incoming) {
 
     case NODE_TYPE.merge:
       return config.mode === 'count' && !isWhole(config.count, 1, incoming)
-        ? `needs a count from 1 to its number of incoming connections (${incoming}).`
+        ? problem('mergeCount', { incoming })
         : null
 
     case NODE_TYPE.delay: {
-      if ((config.seconds == null) === (config.until == null)) return 'needs either seconds or a date to wait until.'
-      if (config.until != null) return String(config.until).trim() ? null : 'needs a date to wait until.'
-      if (typeof config.seconds === 'string') return isSingleExpression(config.seconds) ? null : 'needs a number of seconds or one expression.'
+      if ((config.seconds == null) === (config.until == null)) return problem('delayEither')
+      if (config.until != null) return String(config.until).trim() ? null : problem('delayDate')
+      if (typeof config.seconds === 'string') return isSingleExpression(config.seconds) ? null : problem('delaySeconds')
 
-      return Number.isFinite(config.seconds) && config.seconds >= 0 ? null : 'needs a number of seconds that is not negative.'
+      return Number.isFinite(config.seconds) && config.seconds >= 0 ? null : problem('delayNegative')
     }
 
     case NODE_TYPE.waitForEvent: {
-      const name = typeof config.eventName === 'string' ? config.eventName.trim() : ''
+      const eventName = typeof config.eventName === 'string' ? config.eventName.trim() : ''
 
-      if (!name) return 'needs the name of the event it waits for.'
-      if (name.length > 100) return 'needs an event name of at most 100 characters.'
-      if (name.includes('{{')) return 'needs an event name without expressions.'
-      if (config.correlation != null && typeof config.correlation !== 'string') return 'needs a correlation that is a text or an expression.'
-      if (typeof config.correlation === 'string' && config.correlation.length > 200) return 'needs a correlation of at most 200 characters.'
-      if (config.timeoutSeconds != null && !isWhole(config.timeoutSeconds, 1, MAX_EVENT_WAIT_SECONDS)) return `needs a timeout of 1 to ${MAX_EVENT_WAIT_SECONDS} seconds.`
+      if (!eventName) return problem('eventName')
+      if (eventName.length > 100) return problem('eventNameLength', { max: 100 })
+      if (eventName.includes('{{')) return problem('eventNameExpression')
+      if (config.correlation != null && typeof config.correlation !== 'string') return problem('correlationType')
+      if (typeof config.correlation === 'string' && config.correlation.length > 200) return problem('correlationLength', { max: 200 })
+      if (config.timeoutSeconds != null && !isWhole(config.timeoutSeconds, 1, MAX_EVENT_WAIT_SECONDS)) return problem('timeout', { max: MAX_EVENT_WAIT_SECONDS })
 
       return null
     }
@@ -553,13 +557,13 @@ function configError(step, incoming) {
     case NODE_TYPE.forEach: {
       const id = typeof config.workflowId === 'string' ? config.workflowId : ''
 
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) || /^[0-]+$/.test(id)) return 'needs the workflow it runs.'
-      if (config.version != null && !isWhole(config.version, 1, Number.MAX_SAFE_INTEGER)) return 'needs a version number, or the published version.'
-      if (config.timeoutSeconds != null) return 'cannot have a timeout: the workflow it runs has its own.'
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) || /^[0-]+$/.test(id)) return problem('workflow')
+      if (config.version != null && !isWhole(config.version, 1, Number.MAX_SAFE_INTEGER)) return problem('version')
+      if (config.timeoutSeconds != null) return problem('subWorkflowTimeout')
 
       if (step.nodeType === NODE_TYPE.forEach) {
-        if (!isSingleExpression(config.items)) return 'needs its list as one expression, such as {{ steps.load.result.orders }}.'
-        if (config.concurrency != null && !isWhole(config.concurrency, 1, MAX_CONCURRENCY)) return `needs a concurrency of 1 to ${MAX_CONCURRENCY}.`
+        if (!isSingleExpression(config.items)) return problem('items', { example: '{{ steps.load.result.orders }}' })
+        if (config.concurrency != null && !isWhole(config.concurrency, 1, MAX_CONCURRENCY)) return problem('concurrency', { max: MAX_CONCURRENCY })
       }
 
       return null
@@ -568,19 +572,20 @@ function configError(step, incoming) {
     case NODE_TYPE.agent: {
       const problems = agentConfigProblems(config)
 
-      return problems.length > 0 ? problems[0] : null
+      // The checks of an agent are shared with other screens and say what the step needs.
+      return problems.length > 0 ? problem('agent', { problem: problems[0] }) : null
     }
 
     case NODE_TYPE.approval: {
       const isNames = (list) => list == null || (Array.isArray(list) && list.every(n => typeof n === 'string' && n.trim() && n.trim().length <= 100))
 
-      if (typeof config.title !== 'string' || !config.title.trim()) return 'needs a title for the approvers.'
-      if (config.message != null && typeof config.message !== 'string') return 'needs a message that is a text.'
-      if (config.form != null && (typeof config.form !== 'object' || Array.isArray(config.form))) return 'needs a form that is a JSON Schema object.'
-      if (!isNames(config.approverRoles)) return 'needs approver roles that are names.'
-      if (!isNames(config.channels)) return 'needs channels that are names.'
-      if (!(config.approverRoles?.length > 0) && config.allowLinkDecision !== true) return 'needs approver roles, or answers through links.'
-      if (config.timeoutSeconds != null && !isWhole(config.timeoutSeconds, 1, MAX_EVENT_WAIT_SECONDS)) return `needs a timeout of 1 to ${MAX_EVENT_WAIT_SECONDS} seconds.`
+      if (typeof config.title !== 'string' || !config.title.trim()) return problem('approvalTitle')
+      if (config.message != null && typeof config.message !== 'string') return problem('approvalMessage')
+      if (config.form != null && (typeof config.form !== 'object' || Array.isArray(config.form))) return problem('approvalForm')
+      if (!isNames(config.approverRoles)) return problem('approvalRoles')
+      if (!isNames(config.channels)) return problem('approvalChannels')
+      if (!(config.approverRoles?.length > 0) && config.allowLinkDecision !== true) return problem('approvalNobody')
+      if (config.timeoutSeconds != null && !isWhole(config.timeoutSeconds, 1, MAX_EVENT_WAIT_SECONDS)) return problem('timeout', { max: MAX_EVENT_WAIT_SECONDS })
 
       return null
     }
@@ -590,12 +595,13 @@ function configError(step, incoming) {
   }
 }
 
-function policyError(policy) {
+/** What is wrong with the retry policy of a step, as a sentence that names it, or null. */
+function policyError(policy, name) {
   if (!policy) return null
-  if (!isWhole(policy.maxAttempts, 1, 100)) return 'needs 1 to 100 attempts in its retry policy.'
-  if (!isWhole(policy.backoffSeconds ?? 0, 0, MAX_WAIT_SECONDS)) return `needs a wait of 0 to ${MAX_WAIT_SECONDS} seconds in its retry policy.`
-  if (policy.maxBackoffSeconds != null && !isWhole(policy.maxBackoffSeconds, 1, MAX_WAIT_SECONDS)) return `needs a longest wait of 1 to ${MAX_WAIT_SECONDS} seconds in its retry policy.`
-  if (policy.timeoutSeconds != null && !isWhole(policy.timeoutSeconds, 1, Number.MAX_SAFE_INTEGER)) return 'needs a positive time limit in its retry policy.'
+  if (!isWhole(policy.maxAttempts, 1, 100)) return t('builder:problems.policyAttempts', { name, max: 100 })
+  if (!isWhole(policy.backoffSeconds ?? 0, 0, MAX_WAIT_SECONDS)) return t('builder:problems.policyWait', { name, max: MAX_WAIT_SECONDS })
+  if (policy.maxBackoffSeconds != null && !isWhole(policy.maxBackoffSeconds, 1, MAX_WAIT_SECONDS)) return t('builder:problems.policyLongestWait', { name, max: MAX_WAIT_SECONDS })
+  if (policy.timeoutSeconds != null && !isWhole(policy.timeoutSeconds, 1, Number.MAX_SAFE_INTEGER)) return t('builder:problems.policyTimeLimit', { name })
 
   return null
 }
@@ -607,62 +613,64 @@ function policyError(policy) {
  * more: it parses the expressions and checks which steps they read.
  */
 export function findSaveError({ form, steps, edges, schemaText }, { draft = false } = {}) {
-  if (!form.name.trim()) return { message: 'Workflow name is required.' }
+  if (!form.name.trim()) return { message: t('builder:problems.nameRequired') }
 
   if (parseScheduleInput(form.scheduleInputText).error)
-    return { message: `The input of scheduled runs is not JSON: ${parseScheduleInput(form.scheduleInputText).error}`, inSettings: true }
+    return { message: t('builder:problems.scheduleInput', { error: parseScheduleInput(form.scheduleInputText).error }), inSettings: true }
 
-  for (const [field, label] of [['maxConcurrentRuns', 'Max concurrent runs'], ['deadlineSeconds', 'Deadline']])
+  for (const field of ['maxConcurrentRuns', 'deadlineSeconds'])
     if (form[field] !== '' && form[field] != null && !(Number.isInteger(Number(form[field])) && Number(form[field]) > 0))
-      return { message: `${label} must be a whole number above zero, or empty.`, inSettings: true }
+      return { message: t(`builder:problems.${field}`), inSettings: true }
 
   const schema = parseSchema(schemaText)
 
-  if (schema.error) return { message: `The input schema cannot be used: ${schema.error}`, inSettings: true }
-  if (steps.length === 0 && !draft) return { message: 'At least one step is required.' }
+  if (schema.error) return { message: t('builder:problems.inputSchema', { error: schema.error }), inSettings: true }
+  if (steps.length === 0 && !draft) return { message: t('builder:problems.noSteps') }
 
   const keys = new Set()
 
   for (const [index, step] of steps.entries()) {
     const problem = (message) => ({ message, stepId: step.tempId })
 
-    if (!step.stepName.trim()) return problem(`Step #${index + 1} needs a name.`)
-    if (!isValidKey(step.key)) return problem(`"${step.stepName}" needs a key of 1 to 50 lowercase letters, digits and underscores, starting with a letter.`)
-    if (keys.has(step.key)) return problem(`The key "${step.key}" is used by more than one step.`)
+    const name = step.stepName
+
+    if (!name.trim()) return problem(t('builder:problems.stepName', { n: index + 1 }))
+    if (!isValidKey(step.key)) return problem(t('builder:problems.stepKey', { name }))
+    if (keys.has(step.key)) return problem(t('builder:problems.duplicateKey', { key: step.key }))
 
     keys.add(step.key)
 
     // Text that is no JSON would be lost, not saved.
     if (takesInput(step) && parseInput(step.inputText).error)
-      return problem(`The input of "${step.stepName}" cannot be used: ${parseInput(step.inputText).error}`)
+      return problem(t('builder:problems.stepInput', { name, error: parseInput(step.inputText).error }))
 
     // A draft may be unfinished; publishing checks the rest.
     if (draft) continue
 
     if (step.nodeType === NODE_TYPE.task) {
-      if (!step.jobId) return problem(`Task step "${step.stepName}" has no job selected.`)
+      if (!step.jobId) return problem(t('builder:problems.noJob', { name }))
 
-      const policy = policyError(step.policy)
+      const policy = policyError(step.policy, name)
 
-      if (policy) return problem(`"${step.stepName}" ${policy}`)
+      if (policy) return problem(policy)
     }
 
     const config = configError(step, edges.filter(e => e.target === step.tempId).length)
 
-    if (config) return problem(`"${step.stepName}" ${config}`)
+    if (config) return problem(config)
 
     const ports = portsOf(step)
     const strayPort = edges.find(e => e.source === step.tempId && e.sourceHandle && !ports.includes(e.sourceHandle))?.sourceHandle
 
-    if (strayPort) return problem(`"${step.stepName}" has a connection at the port "${strayPort}", which it does not have.`)
+    if (strayPort) return problem(t('builder:problems.strayPort', { name, port: strayPort }))
   }
 
   const cycle = findCycle(edges)
 
   if (cycle) {
-    const names = [...cycle, cycle[0]].map(id => steps.find(s => s.tempId === id)?.stepName || 'Unnamed step')
+    const names = [...cycle, cycle[0]].map(id => steps.find(s => s.tempId === id)?.stepName || t('builder:step.unnamed'))
 
-    return { message: `The workflow has a loop: ${names.join(' → ')}. Remove one of these connections.` }
+    return { message: t('builder:problems.cycle', { steps: names.join(' → ') }) }
   }
 
   return null
