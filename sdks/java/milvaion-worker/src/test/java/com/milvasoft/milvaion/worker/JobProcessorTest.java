@@ -355,6 +355,87 @@ class JobProcessorTest {
     }
 
     @Test
+    void lateResultOfAnAbandonedHandlerIsIgnored() throws Exception {
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch finished = new CountDownLatch(1);
+        Harness h = new Harness(ctx -> {
+            try {
+                // Ignores the abort and the interrupt, like a body that never looks at its context.
+                while (release.getCount() > 0) Thread.onSpinWait();
+                return "late result";
+            } finally {
+                finished.countDown();
+            }
+        });
+        FakeDelivery d = new FakeDelivery(Map.of("executionTimeoutSeconds", 0.1), Map.of(), false);
+
+        long started = System.nanoTime();
+        h.handle(d);
+        long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
+
+        assertTrue(elapsedMs < 2000, "the wait ends at the timeout, not when the body returns (" + elapsedMs + " ms)");
+        assertEquals(0, h.processor.running(), "the slot is freed while the body still runs");
+        assertEquals(List.of("ack"), d.settled);
+        assertEquals(codes(JobStatus.RUNNING, JobStatus.TIMED_OUT), h.pub.statuses());
+
+        release.countDown();
+        assertTrue(finished.await(2, TimeUnit.SECONDS));
+        Thread.sleep(100);
+
+        assertEquals(List.of("ack"), d.settled, "the late result settles nothing");
+        assertEquals(codes(JobStatus.RUNNING, JobStatus.TIMED_OUT), h.pub.statuses(), "the late result is not reported");
+    }
+
+    @Test
+    void lateExceptionOfAnAbandonedHandlerIsIgnored() throws Exception {
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch finished = new CountDownLatch(1);
+        Harness h = new Harness(ctx -> {
+            try {
+                while (release.getCount() > 0) Thread.onSpinWait();
+                throw new IllegalStateException("late failure");
+            } finally {
+                finished.countDown();
+            }
+        });
+        FakeDelivery d = new FakeDelivery(Map.of("executionTimeoutSeconds", 0.1), Map.of(), false);
+
+        h.handle(d);
+        release.countDown();
+        assertTrue(finished.await(2, TimeUnit.SECONDS));
+        Thread.sleep(100);
+
+        assertEquals(List.of("ack"), d.settled);
+        assertEquals(codes(JobStatus.RUNNING, JobStatus.TIMED_OUT), h.pub.statuses());
+        assertTrue(h.sleeps.isEmpty(), "no retry for a late failure");
+        assertTrue(h.pub.deadLettered().isEmpty());
+    }
+
+    @Test
+    void cancellationEndsTheWaitForAHandlerThatIgnoresIt() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        Harness h = new Harness(ctx -> {
+            started.countDown();
+            while (release.getCount() > 0) Thread.onSpinWait();
+            return "late result";
+        });
+        FakeDelivery d = new FakeDelivery();
+        CompletableFuture<Void> running = h.handleAsync(d);
+
+        try {
+            assertTrue(started.await(2, TimeUnit.SECONDS));
+            assertTrue(h.cancellations.cancel(OCCURRENCE_ID, "Cancelled by user"));
+            running.get(2, TimeUnit.SECONDS);
+
+            assertEquals(List.of("ack"), d.settled);
+            assertEquals(codes(JobStatus.RUNNING, JobStatus.CANCELLED), h.pub.statuses());
+        } finally {
+            release.countDown();
+        }
+    }
+
+    @Test
     void cancelsRunningJob() throws Exception {
         CountDownLatch started = new CountDownLatch(1);
         AtomicReference<JobContext> seen = new AtomicReference<>();
