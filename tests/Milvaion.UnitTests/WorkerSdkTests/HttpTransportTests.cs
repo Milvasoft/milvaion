@@ -131,6 +131,8 @@ public class HttpTransportTests
         var gateway = new FakeGateway();
         var options = Options();
 
+        options.RegenerateInstanceId();
+
         await using var provider = new ServiceCollection().AddLogging().AddSingleton<JobExecutor>().AddSingleton<WorkerJobTracker>().BuildServiceProvider();
 
         var logger = NullLoggerFactory.Instance.CreateMilvaLogger<HttpTransportTests>();
@@ -142,7 +144,9 @@ public class HttpTransportTests
 
         gateway.Requests.Should().NotContain(r => r.Path.EndsWith("/lease"), "the gateway answers 403 to a worker that has not registered");
 
-        await client.PublishAsync(WorkerConstant.Queues.WorkerRegistration, "{}"u8.ToArray(), CancellationToken.None);
+        // Through another client, as the registration publisher has its own.
+        using (var publisher = new WorkerGatewayClient(options, logger, gateway))
+            await publisher.PublishAsync(WorkerConstant.Queues.WorkerRegistration, "{}"u8.ToArray(), CancellationToken.None);
 
         for (var i = 0; i < 50 && !gateway.Requests.Any(r => r.Path.EndsWith("/lease")); i++)
             await Task.Delay(100);

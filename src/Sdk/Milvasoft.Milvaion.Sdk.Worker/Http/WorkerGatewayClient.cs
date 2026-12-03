@@ -31,7 +31,12 @@ public sealed class WorkerGatewayClient : IDisposable
     private readonly WorkerOptions _options;
     private readonly IMilvaLogger _logger;
     private readonly TimeSpan _requestTimeout;
-    private readonly TaskCompletionSource _registered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    // Shared by every client of one worker instance: each publisher has its own client, and the registration goes through
+    // one of them while the consumer and the cancellation listener wait on another.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, TaskCompletionSource> _registrations = new();
+
+    private readonly TaskCompletionSource _registered;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WorkerGatewayClient"/> class.
@@ -52,6 +57,9 @@ public sealed class WorkerGatewayClient : IDisposable
         };
 
         _client.DefaultRequestHeaders.Add("X-ApiKey", settings.ApiKey);
+
+        _registered = _registrations.GetOrAdd($"{settings.BaseUrl.TrimEnd('/')}|{options.WorkerId}|{options.InstanceId}",
+                                              _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
     }
 
     /// <summary>
@@ -70,8 +78,8 @@ public sealed class WorkerGatewayClient : IDisposable
     }
 
     /// <summary>
-    /// Completes once this instance has registered. The gateway refuses leases and cancellation requests of a worker its
-    /// key has not registered.
+    /// Completes once this worker instance has registered, through any client. The gateway refuses leases and cancellation
+    /// requests of a worker its key has not registered.
     /// </summary>
     public Task WaitUntilRegisteredAsync(CancellationToken cancellationToken) => _registered.Task.WaitAsync(cancellationToken);
 
