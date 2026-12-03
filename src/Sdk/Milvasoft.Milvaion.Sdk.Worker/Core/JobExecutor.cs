@@ -29,6 +29,11 @@ public class JobExecutor(ILoggerFactory loggerFactory)
     /// <param name="outboxService">Outbox service for resilient logging</param>
     /// <param name="workerOptions">Interval for sending job heartbeats (0 to disable)</param>
     /// <param name="cancellationToken">Cancellation token</param>
+    /// <param name="abandonToken">
+    /// Cancellations after which a body that ignores its token is no longer waited for. When not set, any cancellation of
+    /// <paramref name="cancellationToken"/> does. The job's own timeout always does. Callers leave a worker shutdown out of it,
+    /// so running jobs finish before the worker stops.
+    /// </param>
     /// <returns>Job execution result with metrics</returns>
     public async Task<JobExecutionResult> ExecuteAsync(IJobBase job,
                                                        ScheduledJob scheduledJob,
@@ -36,7 +41,8 @@ public class JobExecutor(ILoggerFactory loggerFactory)
                                                        OutboxService outboxService,
                                                        WorkerOptions workerOptions,
                                                        JobConsumerConfig executedJobConsumerConfig,
-                                                       CancellationToken cancellationToken)
+                                                       CancellationToken cancellationToken,
+                                                       CancellationToken abandonToken = default)
     {
 
         // Timeout priority: ScheduledJob > JobConsumerConfig > WorkerOptions
@@ -89,7 +95,11 @@ public class JobExecutor(ILoggerFactory loggerFactory)
 
             try
             {
-                result = await execution.WaitAsync(executionToken);
+                var stopWaiting = abandonToken.CanBeCanceled ? abandonToken : cancellationToken;
+
+                using var waitCts = CancellationTokenSource.CreateLinkedTokenSource(stopWaiting, timeoutCts?.Token ?? CancellationToken.None);
+
+                result = await execution.WaitAsync(waitCts.Token);
             }
             catch (OperationCanceledException) when (!execution.IsCompleted)
             {

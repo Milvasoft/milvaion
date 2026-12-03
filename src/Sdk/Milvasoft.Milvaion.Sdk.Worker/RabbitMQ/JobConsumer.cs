@@ -792,10 +792,13 @@ public class JobConsumer : BackgroundService
         // This ensures Redis has accurate CurrentJobs for load balancing decisions
         await SendImmediateHeartbeatAsync();
 
-        using var jobCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        // A cancel request is kept apart from the worker's own shutdown: only a request stops waiting for a body that ignores
+        // its token, while a shutdown waits for running jobs.
+        using var cancelRequestCts = new CancellationTokenSource();
+        using var jobCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, cancelRequestCts.Token);
         var jobCancellationToken = jobCts.Token;
 
-        CancellationListenerService.RegisterJob(correlationId, jobCts);
+        CancellationListenerService.RegisterJob(correlationId, cancelRequestCts);
 
         try
         {
@@ -882,7 +885,8 @@ public class JobConsumer : BackgroundService
                                                         _outboxService,
                                                         _options,
                                                         _jobConfigs.GetValueOrDefault(job.JobNameInWorker),
-                                                        jobCancellationToken);
+                                                        jobCancellationToken,
+                                                        cancelRequestCts.Token);
 
             // A job interrupted by this worker stopping has not been cancelled by anyone. Reporting and finalizing it as
             // Cancelled would make a redelivery to this worker skip it, so it goes back to the queue and is re-executed.
