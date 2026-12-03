@@ -64,12 +64,13 @@ struct Held {
     lease_id: Arc<Mutex<String>>,
     /// Set once the job is settled; nothing renews or settles it after that.
     settled: Arc<AtomicBool>,
+    occurrence_id: String,
 }
 
 impl HttpTransport {
     pub fn new(opts: Arc<ResolvedOptions>, jobs: &[Arc<Registered>]) -> Result<Arc<Self>, WorkerError> {
         let cfg = opts.http.as_ref().expect("the HTTP transport needs HTTP options");
-        let client = GatewayClient::new(cfg, &opts.worker_id).map_err(WorkerError::Config)?;
+        let client = GatewayClient::new(cfg, &opts.worker_id, &opts.instance_id).map_err(WorkerError::Config)?;
 
         let job_types = jobs
             .iter()
@@ -309,7 +310,10 @@ impl HttpTransport {
             }
 
             st.running += 1;
-            st.held.insert(job.id, Held { lease_id: lease_id.clone(), settled: settled.clone() });
+            st.held.insert(
+                job.id,
+                Held { lease_id: lease_id.clone(), settled: settled.clone(), occurrence_id: job.occurrence_id.clone() },
+            );
 
             match job_type.as_ref().and_then(|t| self.job_types.get(t).map(|(_, limit, _)| (t, *limit))) {
                 Some((t, limit)) => {
@@ -425,7 +429,13 @@ impl HttpTransport {
                 };
 
                 match renewed {
-                    Ok(renewed) => {
+                    Ok(response) => {
+                        if !response.lost.is_empty() {
+                            self.lose_leases(chunk, &response.lost);
+                            continue;
+                        }
+
+                        // An API without lease fencing only says how many leases it renewed.
                         let still_held = {
                             let st = self.state.lock().unwrap();
                             chunk
@@ -434,7 +444,7 @@ impl HttpTransport {
                                 .count()
                         };
 
-                        if renewed < still_held {
+                        if response.renewed < still_held {
                             tracing::warn!("lost the lease of a running job; the API delivers it again");
                         }
                     }
@@ -450,6 +460,40 @@ impl HttpTransport {
                     Err(error) => tracing::warn!(%error, "could not renew leases"),
                 }
             }
+        }
+    }
+
+    /// Stops the runs whose lease the API says is lost: another instance took the job over, so this
+    /// run must neither renew nor settle it, and runs no further. A lease replaced by a redelivery
+    /// since `sent` was sent is not lost.
+    fn lose_leases(&self, sent: &[Lease], lost: &[i64]) {
+        let stopped: Vec<(i64, String)> = {
+            let st = self.state.lock().unwrap();
+
+            lost.iter()
+                .filter_map(|id| {
+                    let sent = sent.iter().find(|l| l.id == *id)?;
+                    let held = st.held.get(id)?;
+
+                    if held.settled.load(Ordering::SeqCst) || *held.lease_id.lock().unwrap() != sent.lease_id {
+                        return None;
+                    }
+
+                    held.settled.store(true, Ordering::SeqCst);
+                    Some((*id, held.occurrence_id.clone()))
+                })
+                .collect()
+        };
+
+        let Some(processor) = self.processor() else { return };
+
+        for (id, occurrence_id) in stopped {
+            tracing::warn!(
+                message = id,
+                occurrence = %occurrence_id,
+                "lost the lease of job message {id} (occurrence {occurrence_id}) to another instance; cancelling its run"
+            );
+            processor.cancels.lose_lease(&occurrence_id);
         }
     }
 

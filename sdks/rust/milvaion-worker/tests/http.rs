@@ -371,6 +371,9 @@ async fn leases_processes_and_acks_a_job() {
 
     let lease = &gateway.requests("lease")[0];
     assert_eq!(lease.body["workerId"], WORKER_ID);
+    // The lease holder, which the API fences settlements and status updates by.
+    assert!(lease.body["instanceId"].as_str().is_some_and(|id| !id.is_empty()), "{:?}", lease.body);
+    assert_eq!(lease.body["instanceId"], register[0].body["instanceId"]);
     assert_eq!(lease.body["waitSeconds"], 1);
     assert!(lease.body["maxJobs"].as_u64().unwrap() >= 1);
 
@@ -659,6 +662,129 @@ async fn redelivery_of_a_running_job_takes_over_its_lease() {
     assert_eq!(settlements.len(), 1, "{settlements:?}");
     assert_eq!(settlements[0]["settlement"], 0);
     assert_eq!(settlements[0]["leaseId"], json!(new_lease), "settled with the old lease");
+
+    worker.stop().await.unwrap();
+}
+
+// Another instance took over the lease: the run here is cancelled and neither reports nor settles.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn lost_lease_cancels_the_run_without_settling() {
+    let (gateway, url) = Gateway::start(false).await;
+    let (rabbit_port, _) = counting_listener().await;
+    let (redis_port, _) = counting_listener().await;
+
+    // Renewals every second.
+    *gateway.lease_seconds.lock().unwrap() = 3;
+
+    let stopped = Arc::new(Mutex::new(None));
+    let reason = stopped.clone();
+
+    let worker = start(options(&url, rabbit_port, redis_port), move |w| {
+        let reason = reason.clone();
+        w.handle(
+            "LongJob",
+            handler(move |ctx: JobContext| {
+                let reason = reason.clone();
+                async move {
+                    ctx.cancelled().await;
+                    *reason.lock().unwrap() = ctx.abort_reason().map(|r| r.to_string());
+                    Err(JobError::new("stopped"))
+                }
+            }),
+        )
+        .unwrap();
+    });
+
+    let (occurrence_id, _) = gateway.push(70, "LongJob", 0);
+    wait_for("the job to run", Duration::from_secs(15), || gateway.statuses(&occurrence_id).contains(&1)).await;
+
+    gateway.lost.lock().unwrap().insert(70);
+
+    wait_for("the run to be cancelled", Duration::from_secs(10), || stopped.lock().unwrap().is_some()).await;
+    let reason = stopped.lock().unwrap().clone().unwrap();
+    assert!(reason.contains("another instance"), "{reason}");
+    let renewals = gateway.requests("renew").len();
+
+    // Long enough for a final status, a settlement and another renewal.
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+
+    assert!(gateway.settlements(70).is_empty(), "{:?}", gateway.settlements(70));
+    let statuses = gateway.statuses(&occurrence_id);
+    assert!(statuses.iter().all(|s| *s == 1), "a final status was sent: {statuses:?}");
+    assert!(
+        gateway
+            .requests("renew")
+            .iter()
+            .skip(renewals)
+            .all(|r| r.body["leases"].as_array().is_some_and(|l| l.iter().all(|l| l["id"] != 70))),
+        "the lost lease is still renewed"
+    );
+
+    worker.stop().await.unwrap();
+}
+
+// A renewal reports the old lease lost after a redelivery gave the running attempt a new one: the run
+// carries on under the new lease.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn lost_lease_that_was_replaced_does_not_cancel() {
+    let (gateway, url) = Gateway::start(false).await;
+    let (rabbit_port, _) = counting_listener().await;
+    let (redis_port, _) = counting_listener().await;
+
+    *gateway.lease_seconds.lock().unwrap() = 3;
+
+    let runs = Arc::new(AtomicUsize::new(0));
+    let counter = runs.clone();
+
+    let worker = start(options(&url, rabbit_port, redis_port), move |w| {
+        let counter = counter.clone();
+        w.handle(
+            "SlowJob",
+            handler(move |ctx: JobContext| {
+                let counter = counter.clone();
+                async move {
+                    counter.fetch_add(1, Ordering::SeqCst);
+                    tokio::select! {
+                        _ = ctx.cancelled() => Err(JobError::new("cancelled")),
+                        _ = tokio::time::sleep(Duration::from_millis(4000)) => Ok(json!("done")),
+                    }
+                }
+            }),
+        )
+        .unwrap();
+    });
+
+    let (occurrence_id, old_lease) = gateway.push(80, "SlowJob", 0);
+    wait_for("the job to run", Duration::from_secs(15), || gateway.statuses(&occurrence_id).contains(&1)).await;
+
+    // The next renewal, still carrying the old lease, answers late and reports it lost; meanwhile the
+    // message is delivered again under a new lease.
+    *gateway.renew_delay.lock().unwrap() = Duration::from_millis(1500);
+    gateway.lost.lock().unwrap().insert(80);
+    let renewals = gateway.requests("renew").len();
+
+    wait_for("a renewal of the old lease", Duration::from_secs(5), || {
+        gateway
+            .requests("renew")
+            .iter()
+            .skip(renewals)
+            .any(|r| r.body["leases"].as_array().is_some_and(|l| l.contains(&json!({"id": 80, "leaseId": old_lease}))))
+    })
+    .await;
+
+    let new_lease = gateway.push_again(80, &occurrence_id, "SlowJob", 0);
+    wait_for("the redelivery to be leased", Duration::from_secs(5), || gateway.jobs.lock().unwrap().is_empty()).await;
+    wait_for("the lost answer", Duration::from_secs(5), || gateway.lost.lock().unwrap().is_empty()).await;
+    *gateway.renew_delay.lock().unwrap() = Duration::ZERO;
+
+    wait_for("the ack", Duration::from_secs(10), || !gateway.settlements(80).is_empty()).await;
+
+    assert_eq!(runs.load(Ordering::SeqCst), 1);
+    let settlements = gateway.settlements(80);
+    assert_eq!(settlements.len(), 1, "{settlements:?}");
+    assert_eq!(settlements[0]["settlement"], 0);
+    assert_eq!(settlements[0]["leaseId"], json!(new_lease));
+    assert_eq!(gateway.statuses(&occurrence_id).last(), Some(&2));
 
     worker.stop().await.unwrap();
 }
