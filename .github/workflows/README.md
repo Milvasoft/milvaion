@@ -4,6 +4,13 @@ This repository uses GitHub Actions for automated builds and deployments.
 
 ## Workflows
 
+### Failure Injection
+
+**Chaos - Failure Injection** (`chaos.yml`) runs `tests/Milvaion.ChaosTests` nightly and on demand, one job per
+topology (Redis + RabbitMQ, PostgreSQL only). It kills and restarts workers, API instances, PostgreSQL, Redis and
+RabbitMQ under load and fails when an occurrence is lost or executed twice. The process logs and the job ledger are
+uploaded as an artifact. See `docs/portaldocs/08-reliability.md`, "Failure Testing".
+
 ### Docker Image Builds
 
 The following workflows build and push Docker images to Docker Hub:

@@ -224,6 +224,26 @@ public class HttpTransportTests
     }
 
     [Fact]
+    public async Task JobDeliveredAgainWhileItRuns_ShouldNotRunTwice_AndSettleWithTheNewLease()
+    {
+        // Found by the failure-injection suite: a lease that expired during an outage was handed out again to the same
+        // instance, which ran the body a second time beside the first.
+        var first = Job(nameof(HttpCountingJob));
+        var again = new GatewayJob { Id = first.Id, LeaseId = Guid.NewGuid(), OccurrenceId = first.OccurrenceId, RetryCount = first.RetryCount, Redelivered = true, Body = first.Body };
+
+        HttpCountingJob.Runs = 0;
+
+        var gateway = await RunAsync<HttpCountingJob>(g => g.Settlements.Count > 0, first, again);
+
+        HttpCountingJob.Runs.Should().Be(1);
+
+        var settlement = gateway.Settlements.Should().ContainSingle().Subject;
+
+        settlement.Settlement.Should().Be(GatewaySettlement.Ack);
+        settlement.LeaseId.Should().Be(again.LeaseId, "the old lease is gone; only the new one can settle the job");
+    }
+
+    [Fact]
     public async Task RunningJob_ShouldKeepItsLease()
     {
         var gateway = await RunAsync<HttpSlowJob>(g => g.Settlements.Count > 0, Job(nameof(HttpSlowJob)));
@@ -353,6 +373,17 @@ public class HttpTransportTests
     private sealed class HttpPermanentJob : IAsyncJob
     {
         public Task ExecuteAsync(IJobContext context) => throw new PermanentJobException("no way");
+    }
+
+    private sealed class HttpCountingJob : IAsyncJob
+    {
+        public static int Runs;
+
+        public async Task ExecuteAsync(IJobContext context)
+        {
+            Interlocked.Increment(ref Runs);
+            await Task.Delay(1000, context.CancellationToken);
+        }
     }
 
     private sealed class HttpSlowJob : IAsyncJob

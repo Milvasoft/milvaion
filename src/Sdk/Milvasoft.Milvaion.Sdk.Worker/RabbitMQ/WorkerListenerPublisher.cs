@@ -133,6 +133,8 @@ public class WorkerListenerPublisher(IOptions<WorkerOptions> options,
                     try
                     {
                         await SendAllHeartbeatsAsync(stoppingToken);
+
+                        await RegisterAgainIfForgottenAsync(stoppingToken);
                     }
                     catch (Exception ex)
                     {
@@ -239,6 +241,42 @@ public class WorkerListenerPublisher(IOptions<WorkerOptions> options,
                 await Task.Delay(TimeSpan.FromSeconds(retryDelaySeconds * retryCount), stoppingToken);
             }
         }
+    }
+
+    // The first check waits one interval, so the API has processed the registration sent at startup.
+    private DateTime _lastForgottenCheckUtc = DateTime.UtcNow;
+
+    /// <summary>
+    /// Registers again when the scheduler no longer knows this instance.
+    /// </summary>
+    /// <remarks>
+    /// Over RabbitMQ a heartbeat gets no answer, and the API drops heartbeats of instances it does not know. An instance
+    /// is forgotten when Redis loses its data, or when the API removes it after its heartbeats stopped for a while (a long
+    /// broker outage). It then never came back by itself: its jobs were skipped as having no worker until it was
+    /// restarted. Found by the failure-injection suite. The keys are those the API's worker store writes.
+    /// </remarks>
+    private async Task RegisterAgainIfForgottenAsync(CancellationToken cancellationToken)
+    {
+        if (DateTime.UtcNow - _lastForgottenCheckUtc < TimeSpan.FromSeconds(Math.Max(10, _options.Heartbeat?.IntervalSeconds ?? 30)))
+            return;
+
+        _lastForgottenCheckUtc = DateTime.UtcNow;
+
+        if (_serviceProvider.GetService<StackExchange.Redis.IConnectionMultiplexer>() is not { IsConnected: true } redis)
+            return;
+
+        // The worker's own key, not the instance key: the API recreates an instance key from a heartbeat, but not the
+        // worker's job types and limits, which only a registration carries.
+        var workerKey = $"{_options.Redis.KeyPrefix}workers:{_options.WorkerId}";
+        var instanceKey = $"{workerKey}:instances:{_options.InstanceId}";
+        var database = redis.GetDatabase(_options.Redis.Database);
+
+        if (await database.KeyExistsAsync(workerKey) && await database.KeyExistsAsync(instanceKey))
+            return;
+
+        _logger.Warning("The scheduler does not know worker instance {InstanceId} any more. Registering again.", _options.InstanceId);
+
+        await RegisterAllWorkersAsync(cancellationToken);
     }
 
     /// <summary>

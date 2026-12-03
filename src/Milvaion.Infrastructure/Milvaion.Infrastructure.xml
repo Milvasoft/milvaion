@@ -369,6 +369,16 @@
         <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.ExecuteWithMemoryTrackingAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.CheckScheduleLostAsync(System.Threading.CancellationToken)">
+            <summary>
+            Rebuilds the schedule when the store lost it while the API kept running.
+            </summary>
+            <remarks>
+            Startup recovery is the only other place the schedule is built from the database. Without this check a Redis that
+            was flushed, or restarted without persistence, left every job unscheduled until the next API restart: one-time
+            jobs never ran and recurring jobs stopped. Found by the failure-injection suite.
+            </remarks>
+        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.WaitAsync(System.TimeSpan,System.Threading.CancellationToken)">
             <returns>False when the dispatcher is stopping.</returns>
         </member>
@@ -684,10 +694,17 @@
             Re-queues messages back to the batch queue for retry (delivery tags preserved — NOT ACK'd).
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.StatusTrackerService.DeduplicateByOccurrenceId(System.Collections.Generic.List{Milvaion.Infrastructure.BackgroundServices.StatusTrackerService.BatchItem})">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.StatusTrackerService.DeduplicateByOccurrenceId(System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.JsonModels.JobStatusUpdateMessage})">
             <summary>
             Deduplicates messages by OccurrenceId (last update wins).
             </summary>
+            <remarks>
+            The order of a batch is the order of arrival, not the order the worker sent them in: a worker that was offline sends
+            its stored updates after the ones it published directly once it was back, and a heartbeat can overtake the final
+            update. A non-final update must therefore never replace a final one of the same attempt here. The row the batch is
+            compared with is still Running at that point, so the guard against final to non-final transitions would not catch it,
+            and the final status would be lost for good.
+            </remarks>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.StatusTrackerService.FetchOccurrencesAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken)">
             <summary>
@@ -5356,6 +5373,9 @@
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Redis.RedisSchedulerService.RecordDispatcherPollAsync(System.DateTime,System.TimeSpan,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Redis.RedisSchedulerService.TryMarkScheduleLoadedAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="F:Milvaion.Infrastructure.Services.Redis.RedisSchedulerService._seedOutageScript">

@@ -609,6 +609,97 @@ AND "FailedAt" > NOW() - INTERVAL '24 hours';
 
 ---
 
+## Failure Testing
+
+The guarantees on this page are checked by a failure-injection ("chaos") suite in `tests/Milvaion.ChaosTests`. It
+starts a real installation, breaks it while jobs run, and checks the outcome against two independent records: what
+Milvaion stored in its database, and a ledger that the job code itself writes on every start and every finish of its
+body. A job counts as **lost** when its body never finished; as **duplicated** when its body finished twice, or two
+attempts of it ran at the same time.
+
+### How the Suite Works
+
+- PostgreSQL, Redis and RabbitMQ run in Testcontainers on fixed host ports, so they can be stopped, frozen and started
+  again without the API or the workers losing track of them.
+- The API runs as one or more real processes (`dotnet Milvaion.Api.dll`), and the workers as processes of a small worker
+  built with the .NET SDK (`tests/Milvaion.ChaosTests.Worker`). A kill is a hard kill (`SIGKILL` on Linux,
+  `TerminateProcess` on Windows): no shutdown hooks run, nothing is acknowledged or flushed.
+- Jobs are created and triggered through the REST API, the way a user does it.
+- Every wait is a poll with a deadline. Fixed delays appear only as the length of an outage.
+- Each scenario runs in both topologies where it applies: **Redis + RabbitMQ**, and **PostgreSQL only** with workers on
+  the [worker gateway](37-worker-gateway.md).
+
+### Scenarios and Guarantees
+
+| Scenario | Topologies | What is injected | What is guaranteed |
+|----------|------------|------------------|--------------------|
+| Worker killed mid-job | both | Worker process killed while a job runs; another instance of the worker starts | The job is delivered again (RabbitMQ requeues the unacknowledged message; the gateway hands it out again when its lease expires) and runs once more, never in two places at once. The occurrence ends `Completed`, the second attempt is recorded as a redelivery, and the logs of the killed attempt are kept |
+| Worker killed and not replaced | both | Worker killed, no worker for a while | The zombie detector marks the occurrence `Unknown` once its heartbeat is older than its `ZombieTimeoutMinutes`, with the reason in the exception. A worker that comes back later still finishes the job, once |
+| API killed | both | API killed while jobs are queued, running and about to fall due; restarted after the due time | Every due job gets exactly one occurrence, including those that fell due while the API was down. Status updates and logs sent during the downtime are not lost; every body finishes once |
+| Several API instances | both | Three API instances poll the same due jobs | Each due job is dispatched once (a per-job lock plus a re-read of the schedule under the lock). A recurring job fires each slot once |
+| PostgreSQL restarted | both | Database stopped and started while jobs run and fall due | The API stays up and reconnects. Status updates and logs written during the outage reach the database; nothing is dispatched twice |
+| PostgreSQL frozen | both | Database paused, so connections hang instead of failing | Same as a restart |
+| RabbitMQ restarted | Redis + RabbitMQ | Broker restarted with jobs running and waiting in its queues | Queues and messages are durable. Workers and the API reconnect by themselves; every job runs to the end once |
+| Redis restarted | Redis + RabbitMQ | Redis restarted (with its append-only file, as in the shipped compose files) | The schedule and dispatching recover; recurring jobs go on firing, due one-time jobs run once |
+| Redis loses its data | Redis + RabbitMQ | `FLUSHALL` while jobs wait in the schedule | The schedule is rebuilt from the database without an API restart; nothing waiting in it is lost |
+| Workflow engine killed between steps | both | API killed while the second of three steps runs | The run resumes at the right step: the finished step is not run again, the running step finishes on its worker and is taken over by the restarted engine, the next step starts after it |
+| Job runs past its timeout | both | A job that runs longer than `ExecutionTimeoutSeconds` | The occurrence ends `TimedOut`; a timed out job is not retried |
+| Job ignores its cancellation token | both | A body that never looks at its token | The occurrence still ends `TimedOut` when the timeout fires. The body is abandoned and a warning is logged |
+| Job always fails | both | A job that throws every time, `MaxRetries` = 2 | Three attempts, then `Failed` and one failed-occurrence record with `RetryCount` 2. The logs of every attempt are kept. Other jobs of the worker keep running meanwhile |
+| Poison message | both | An unreadable message put straight into a worker's job queue | It is set aside (dead-lettered), not redelivered for ever; the jobs behind it run |
+| Burst of due jobs | both | 2,000 one-time jobs due in the same second, two worker instances | All 2,000 run, each exactly once |
+
+Retries after a crash are at-least-once: a body that was killed halfway runs again from the beginning. Design job
+bodies to be idempotent, as described under [Idempotency](#idempotency).
+
+On the worker gateway, a worker instance that cannot reach the API for longer than `PostgresTransport:LeaseSeconds`
+loses the leases of its running jobs. If the same instance gets such a job again, it keeps the running attempt and
+takes over the new lease. If **another** instance gets it while the first one is still cut off, both run it: keep
+`LeaseSeconds` (default 60) well above the API and database outages you expect.
+
+### What the Suite Found
+
+The first runs of the suite found five faults, each fixed with a test of its own:
+
+| Fault | Fix |
+|-------|-----|
+| After an outage, a late `Running` update that arrived in the same status batch as the final status replaced it, and the occurrence stayed `Running` for ever although its job had completed | A non-final update never replaces a final one of the same attempt within a batch |
+| A job body that ignored its cancellation token was reported `Completed` long after its timeout, instead of `TimedOut` | The timeout ends the wait whatever the body does; the body is abandoned with a warning |
+| After Redis lost its data, no job was scheduled again until the API was restarted | The dispatcher keeps a marker in Redis; when it disappears, the schedule is rebuilt from the database |
+| After Redis lost its data, RabbitMQ workers were unknown to the API and their jobs were skipped until the workers restarted | A worker registers again when its keys are gone |
+| A gateway job whose lease expired during an outage was run a second time, beside the first, by the same worker | The running attempt takes over the new lease |
+
+### Running the Suite
+
+The suite needs Docker and the .NET SDK. It builds the API and the chaos worker itself.
+
+```bash
+dotnet build tests/Milvaion.ChaosTests -c Release
+dotnet test tests/Milvaion.ChaosTests -c Release --no-build --filter "Category=Chaos"
+```
+
+One topology, or one scenario:
+
+```bash
+dotnet test tests/Milvaion.ChaosTests -c Release --no-build --filter "Category=Chaos&FullyQualifiedName~_PostgresOnly"
+dotnet test tests/Milvaion.ChaosTests -c Release --no-build --filter "FullyQualifiedName~WorkerCrash"
+```
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `CHAOS_BURST_SIZE` | `2000` | Jobs in the burst scenario |
+
+A full run takes about half an hour per topology. The output of every API and worker process and the ledger are kept
+under `bin/<configuration>/net11.0/chaos-runs/` of the test project. The suite is not part of the regular CI run; the
+**Chaos - Failure Injection** workflow (`.github/workflows/chaos.yml`) runs it nightly and on demand, one job per
+topology, and keeps those logs as an artifact.
+
+To keep the runs short, the suite uses shorter intervals than the defaults: a zombie check every 5 seconds, a gateway
+lease of 10 seconds, a workflow engine claim of 15 seconds. The behaviour is the same with the defaults; only the
+waiting is longer.
+
+---
+
 ## What's Next?
 
 - **[Scaling](09-scaling.md)** - Horizontal scaling strategies

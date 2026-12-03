@@ -445,6 +445,14 @@ public class RedisSchedulerService : ISchedulerStore
             cancellationToken: cancellationToken
         );
 
+    /// <inheritdoc/>
+    public Task<bool> TryMarkScheduleLoadedAsync(CancellationToken cancellationToken = default) => _circuitBreaker.ExecuteAsync(
+            operation: () => _database.StringSetAsync($"{_options.KeyPrefix}dispatcher:schedule_loaded", DateTime.UtcNow.ToString("O"), when: When.NotExists),
+            fallback: async () => false,
+            operationName: "TryMarkScheduleLoaded",
+            cancellationToken: cancellationToken
+        );
+
     /// <summary>
     /// Writes the outage and the last poll only when no poll was ever recorded.
     /// </summary>

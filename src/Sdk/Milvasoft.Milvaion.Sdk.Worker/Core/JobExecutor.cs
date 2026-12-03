@@ -82,8 +82,25 @@ public class JobExecutor(ILoggerFactory loggerFactory)
                 heartbeatTask = RunJobHeartbeatAsync(outboxService, correlationId, scheduledJob.Id, workerOptions.WorkerId, workerOptions.InstanceId, jobHeartbeatIntervalSeconds, heartbeatCts.Token);
             }
 
-            // Execute the job with timeout-aware cancellation token
-            var result = await InvokeJobAsync(job, context);
+            // Execute the job with timeout-aware cancellation token. A body that ignores the token would otherwise hold the
+            // occurrence Running until it returns by itself, so the wait ends when the token fires, whatever the body does.
+            var execution = Task.Run(() => InvokeJobAsync(job, context).AsTask(), CancellationToken.None);
+            string result;
+
+            try
+            {
+                result = await execution.WaitAsync(executionToken);
+            }
+            catch (OperationCanceledException) when (!execution.IsCompleted)
+            {
+                // Abandoned: it may still finish or fail later, and nothing waits for it.
+                _ = execution.ContinueWith(t => _logger.Warning(t.Exception, "Job {JobName} (OccurrenceId: {OccurrenceId}) failed after it was abandoned", scheduledJob.JobNameInWorker, correlationId),
+                                           CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+
+                _logger.Warning("Job {JobName} (OccurrenceId: {OccurrenceId}) did not stop when it was cancelled. It is reported as stopped and left to run in the background.", scheduledJob.JobNameInWorker, correlationId);
+
+                throw;
+            }
 
             stopwatch.Stop();
 

@@ -1,0 +1,108 @@
+name: Chaos - Failure Injection
+
+# Kills and restarts workers, API instances, PostgreSQL, Redis and RabbitMQ under load, and checks that no occurrence is
+# lost or executed twice. Slow and Docker-heavy, so it runs nightly and on demand, not on every push.
+# See docs/portaldocs/08-reliability.md, "Failure testing".
+
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+    inputs:
+      filter:
+        description: 'Extra test filter, e.g. FullyQualifiedName~WorkerCrash (empty runs every scenario)'
+        required: false
+        default: ''
+      burst_size:
+        description: 'Jobs in the backpressure burst'
+        required: false
+        default: '2000'
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: '11.0.x'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  chaos:
+    name: Chaos (${{ matrix.topology }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+      checks: write
+    strategy:
+      fail-fast: false
+      matrix:
+        topology: [ RabbitRedis, PostgresOnly ]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Pull images
+        env:
+          TOPOLOGY: ${{ matrix.topology }}
+        run: |
+          docker pull postgres:16-alpine
+          if [ "$TOPOLOGY" = "RabbitRedis" ]; then
+            docker pull redis:7-alpine
+            docker pull rabbitmq:3-management-alpine
+          fi
+
+      # Builds the API and the chaos worker too: the suite runs them as processes.
+      - name: Build
+        run: dotnet build tests/Milvaion.ChaosTests/Milvaion.ChaosTests.csproj --configuration Release
+
+      - name: Run failure-injection suite
+        env:
+          CHAOS_BURST_SIZE: ${{ github.event.inputs.burst_size || '2000' }}
+          # Through the environment, not interpolated into the script.
+          EXTRA_FILTER: ${{ github.event.inputs.filter }}
+          TOPOLOGY: ${{ matrix.topology }}
+        run: |
+          filter="Category=Chaos&FullyQualifiedName~_${TOPOLOGY}"
+          if [ -n "$EXTRA_FILTER" ]; then
+            filter="$filter&$EXTRA_FILTER"
+          fi
+          dotnet test tests/Milvaion.ChaosTests/Milvaion.ChaosTests.csproj --no-build --configuration Release \
+            --filter "$filter" \
+            --logger "trx;LogFileName=chaos-${{ matrix.topology }}.trx" \
+            --logger "console;verbosity=normal" \
+            --results-directory ./TestResults
+
+      - name: Upload results and process logs
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chaos-${{ matrix.topology }}
+          path: |
+            ./TestResults
+            tests/Milvaion.ChaosTests/bin/Release/net11.0/chaos-runs
+          retention-days: 14
+
+      - name: Test Report
+        uses: dorny/test-reporter@v1
+        if: always()
+        with:
+          name: Chaos Results (${{ matrix.topology }})
+          path: ./TestResults/*.trx
+          reporter: dotnet-trx
+          fail-on-error: true

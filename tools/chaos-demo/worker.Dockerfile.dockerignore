@@ -1,0 +1,8 @@
+# Used instead of the repository's .dockerignore, which leaves out tests/.
+*
+!src/Milvaion.Version.props
+!src/Sdk/Milvasoft.Milvaion.Sdk/**
+!src/Sdk/Milvasoft.Milvaion.Sdk.Worker/**
+!tests/Milvaion.ChaosTests.Worker/**
+**/bin
+**/obj

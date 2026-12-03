@@ -1522,6 +1522,56 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
     }
 
     [Fact]
+    public async Task ProcessStatusUpdate_RunningArrivingAfterCompletedInOneBatch_ShouldKeepCompleted()
+    {
+        // Found by the failure-injection suite: a worker back from an API outage sends its stored Running update after
+        // its Completed one. Both landed in one batch, the later one won, and the occurrence stayed Running for ever.
+        await InitializeAsync();
+        await PurgeAllQueuesAsync();
+
+        var job = await SeedScheduledJobAsync("OutOfOrderJob");
+        var occurrence = await SeedJobOccurrenceAsync(jobId: job.Id, jobName: job.JobNameInWorker, status: JobOccurrenceStatus.Running);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+
+        // Both are in the queue before the tracker starts, so they arrive in one batch, in this order.
+        await PublishStatusUpdateAsync(new JobStatusUpdateMessage
+        {
+            OccurrenceId = occurrence.Id,
+            JobId = job.Id,
+            WorkerId = "test-worker",
+            Status = JobOccurrenceStatus.Completed,
+            EndTime = DateTime.UtcNow,
+            DurationMs = 1000,
+            Result = "done"
+        }, cts.Token);
+
+        await PublishStatusUpdateAsync(new JobStatusUpdateMessage
+        {
+            OccurrenceId = occurrence.Id,
+            JobId = job.Id,
+            WorkerId = "test-worker",
+            Status = JobOccurrenceStatus.Running,
+            StartTime = DateTime.UtcNow.AddSeconds(-5)
+        }, cts.Token);
+
+        var tracker = CreateStatusTrackerService();
+        await tracker.StartAsync(cts.Token);
+
+        (await WaitForConditionAsync(async () => (await GetOccurrenceAsync(occurrence.Id, cts.Token))?.Status == JobOccurrenceStatus.Completed,
+                                     timeout: TimeSpan.FromSeconds(15), pollInterval: TimeSpan.FromMilliseconds(200), cancellationToken: cts.Token)).Should().BeTrue();
+
+        // Nothing later moves it back.
+        await Task.Delay(1500, cts.Token);
+        await tracker.StopAsync(CancellationToken.None);
+
+        var updated = await GetOccurrenceAsync(occurrence.Id, cts.Token);
+
+        updated.Status.Should().Be(JobOccurrenceStatus.Completed);
+        updated.Result.Should().Be("done");
+    }
+
+    [Fact]
     public async Task ProcessStatusUpdate_ShouldNotCrash_WhenOccurrenceDoesNotExist()
     {
         // Arrange

@@ -325,6 +325,59 @@ public class JobExecutorTests
         result.Exception.Should().Contain("timeout");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExecuteAsync_ShouldReturnTimedOut_WhenJobIgnoresItsToken(bool blocksSynchronously)
+    {
+        // Found by the failure-injection suite: a body that takes no token kept the occurrence Running until it returned
+        // by itself, and was then reported Completed, however long past its timeout that was.
+        var scheduledJob = CreateScheduledJob(Guid.CreateVersion7(), "HangingJob");
+        using var release = new ManualResetEventSlim();
+
+        var mockJob = new Mock<IAsyncJob>();
+        mockJob.Setup(x => x.ExecuteAsync(It.IsAny<IJobContext>()))
+               .Returns<IJobContext>(_ =>
+               {
+                   if (blocksSynchronously)
+                   {
+                       release.Wait(TimeSpan.FromSeconds(30));
+                       return Task.CompletedTask;
+                   }
+
+                   return Task.Delay(TimeSpan.FromSeconds(30), CancellationToken.None);
+               });
+
+        var workerOptions = new WorkerOptions { WorkerId = "test-worker" };
+        workerOptions.RegenerateInstanceId();
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var result = await _jobExecutor.ExecuteAsync(mockJob.Object, scheduledJob, Guid.CreateVersion7(), null, workerOptions, new JobConsumerConfig { ExecutionTimeoutSeconds = 1 }, CancellationToken.None);
+
+        release.Set();
+
+        result.Status.Should().Be(JobOccurrenceStatus.TimedOut);
+        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10), "the timeout does not wait for the body");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldReturnCancelled_WhenJobIgnoresACancellation()
+    {
+        var scheduledJob = CreateScheduledJob(Guid.CreateVersion7(), "HangingJob");
+
+        var mockJob = new Mock<IAsyncJob>();
+        mockJob.Setup(x => x.ExecuteAsync(It.IsAny<IJobContext>())).Returns<IJobContext>(_ => Task.Delay(TimeSpan.FromSeconds(30), CancellationToken.None));
+
+        var workerOptions = new WorkerOptions { WorkerId = "test-worker" };
+        workerOptions.RegenerateInstanceId();
+
+        using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+
+        var result = await _jobExecutor.ExecuteAsync(mockJob.Object, scheduledJob, Guid.CreateVersion7(), null, workerOptions, new JobConsumerConfig { ExecutionTimeoutSeconds = 60 }, cancel.Token);
+
+        result.Status.Should().Be(JobOccurrenceStatus.Cancelled);
+    }
+
     [Fact]
     public async Task ExecuteAsync_ShouldPopulateLogs_WhenJobLogsMessages()
     {

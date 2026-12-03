@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Failure-injection suite. Starts the API and the chaos worker as real processes against Testcontainers, kills and
+       restarts them and the infrastructure, and checks that no occurrence is lost or executed twice.
+       Run it with: dotnet test tests/Milvaion.ChaosTests -c Release (all tests carry the trait Category=Chaos). -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dapper" Version="2.1.100" />
+    <PackageReference Include="FluentAssertions" Version="[7.2.2]" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="Npgsql" Version="11.0.0" />
+    <PackageReference Include="RabbitMQ.Client" Version="7.3.0" />
+    <PackageReference Include="Testcontainers.PostgreSql" Version="4.17.0" />
+    <PackageReference Include="Testcontainers.RabbitMq" Version="4.17.0" />
+    <PackageReference Include="Testcontainers.Redis" Version="4.17.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Enums and message shapes only. -->
+    <ProjectReference Include="..\..\src\Sdk\Milvasoft.Milvaion.Sdk\Milvasoft.Milvaion.Sdk.csproj" />
+    <!-- Built, not referenced: the suite runs them as processes from their own output folders. -->
+    <ProjectReference Include="..\..\src\Milvaion.Api\Milvaion.Api.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\Milvaion.ChaosTests.Worker\Milvaion.ChaosTests.Worker.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <None Update="xunit.runner.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

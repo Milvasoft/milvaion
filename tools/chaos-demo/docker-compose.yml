@@ -1,0 +1,117 @@
+# Stack of the recorded failure demo: the all-in-one topology (PostgreSQL, Redis, RabbitMQ, the API) with two
+# instances of the chaos worker, all built from this checkout. Started and torn down by run-demo.mjs under its own
+# project name, on ports of its own, so it runs next to another Milvaion stack.
+#
+# Throwaway credentials: this stack only listens on 127.0.0.1 and is deleted when the demo ends.
+
+name: milvaion-chaos-demo
+
+x-worker: &worker
+  image: milvaion-chaos-demo/worker:local
+  environment: &worker-environment
+    Worker__WorkerId: chaos-demo
+    Worker__MaxParallelJobs: "6"
+    JobConsumers__ChaosJob__MaxParallelJobs: "6"
+    Worker__RabbitMQ__Host: rabbitmq
+    Worker__RabbitMQ__Port: "5672"
+    Worker__RabbitMQ__Username: demo
+    Worker__RabbitMQ__Password: demo-rabbit
+    Worker__Redis__ConnectionString: redis:6379
+    Worker__OfflineResilience__LocalStoragePath: /tmp/worker_data
+    CHAOS_LEDGER_DIR: /ledger
+  volumes:
+    - ${CHAOS_LEDGER_HOST_DIR:?set CHAOS_LEDGER_HOST_DIR}:/ledger
+  depends_on:
+    api:
+      condition: service_healthy
+  restart: "no"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: MilvaionDb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: demo-postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d MilvaionDb"]
+      interval: 2s
+      timeout: 5s
+      retries: 300
+      start_period: 180s
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 300
+      start_period: 180s
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: demo
+      RABBITMQ_DEFAULT_PASS: demo-rabbit
+    healthcheck:
+      # Not rabbitmq-diagnostics: run as root before the broker is up, it creates the Erlang cookie owned by root and
+      # the broker then fails to read it.
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 5672"]
+      interval: 5s
+      timeout: 10s
+      retries: 300
+      start_period: 180s
+
+  api:
+    image: milvaion-chaos-demo/api:local
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5000
+      MILVA_ENV: demo
+      ConnectionStrings__DefaultConnectionString: Host=postgres;Port=5432;Database=MilvaionDb;Username=postgres;Password=demo-postgres;Pooling=true;Maximum Pool Size=60;Command Timeout=30;Timeout=5
+      Milvasoft__Identity__Token__SymmetricPublicKey: 6368616f732d64656d6f2d6a77742d6b65792d6f6e6c792d666f722d64656d6f
+      MilvaionConfig__ApiKey__Secret: 6368616f732d64656d6f2d6170692d6b65792d7365637265742d64656d6f2d31
+      MilvaionConfig__Secrets__Database__EncryptionKey: Y2hhb3MtZGVtby1lbmNyeXB0aW9uLWtleS0zMmJ5dGU=
+      Milvasoft__FileOperations__Json__EncryptionKey: 6368616f7364656d
+      MilvaionConfig__Redis__ConnectionString: redis:6379
+      MilvaionConfig__RabbitMQ__Host: rabbitmq
+      MilvaionConfig__RabbitMQ__Port: "5672"
+      MilvaionConfig__RabbitMQ__Username: demo
+      MilvaionConfig__RabbitMQ__Password: demo-rabbit
+      MilvaionConfig__RabbitMQ__NetworkRecoveryInterval: "2"
+      MilvaionConfig__Logging__Seq__Enabled: "false"
+      MilvaionConfig__ZombieOccurrenceDetector__CheckIntervalSeconds: "5"
+      MilvaionConfig__JobAutoDisable__Enabled: "false"
+      MilvaionConfig__RateLimiting__LoginPermitPerMinute: "0"
+    ports:
+      - "127.0.0.1:${CHAOS_DEMO_API_PORT:-5610}:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5000/api/v1/healthcheck/live || exit 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 100
+    restart: "no"
+
+  worker-a:
+    <<: *worker
+
+  worker-b:
+    <<: *worker
+
+volumes:
+  postgres_data:
+  redis_data:
