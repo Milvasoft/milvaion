@@ -1,0 +1,215 @@
+.project-badge {
+  --project-color: var(--accent-color);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: var(--project-color);
+  color: #fff;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.project-badge--md {
+  width: 28px;
+  height: 28px;
+  font-size: var(--text-sm);
+}
+
+.project-badge--sm {
+  width: 22px;
+  height: 22px;
+  font-size: var(--text-xs);
+}
+
+.project-switcher {
+  position: relative;
+  margin: -1rem 0.5rem 1rem;
+}
+
+.project-switcher.is-collapsed {
+  display: flex;
+  justify-content: center;
+}
+
+.project-switcher-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--transition-base), border-color var(--transition-base);
+}
+
+.project-switcher.is-collapsed .project-switcher-trigger {
+  width: auto;
+  padding: 0.35rem;
+}
+
+.project-switcher-trigger:hover,
+.project-switcher-trigger[aria-expanded='true'] {
+  background: var(--bg-hover);
+  border-color: var(--accent-color);
+}
+
+.project-switcher-trigger:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.project-switcher-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.project-switcher-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.project-switcher-name {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-switcher-archived {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bg-tertiary);
+  color: var(--text-muted);
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+
+.project-switcher-menu {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  min-width: 240px;
+  padding: 0.35rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-md);
+}
+
+.project-switcher.is-collapsed .project-switcher-menu {
+  left: 0;
+  right: auto;
+}
+
+.project-switcher-menu ul {
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.project-switcher-search {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+}
+
+.project-switcher-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+.project-switcher-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.45rem 0.5rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  font-size: var(--text-sm);
+}
+
+.project-switcher-option:hover,
+.project-switcher-option:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
+
+.project-switcher-option.is-current {
+  color: var(--accent-text);
+}
+
+.project-switcher-option-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.project-switcher-option-text > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-switcher-option-meta {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.project-switcher-empty {
+  padding: 0.5rem;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.project-switcher-manage {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  padding: 0.45rem 0.5rem;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.project-switcher-manage:hover {
+  color: var(--accent-text);
+}
+
+/* The keyed wrapper around the routed page adds no box of its own. */
+.project-scope {
+  display: contents;
+}

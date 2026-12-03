@@ -13,6 +13,9 @@ import { countLabel, onApprovalsChanged } from '../pages/Approvals/approvalCount
 import { useTheme } from '../contexts/ThemeContext'
 import { userCan } from '../utils/permissions'
 import { visibleSettingsGroups } from '../pages/Settings/settingsSections'
+import ProjectSwitcher from './ProjectSwitcher'
+import { useProjects } from '../contexts/ProjectContext'
+import { resetProjects } from '../services/projectState'
 import './Layout.css'
 
 /*
@@ -48,7 +51,10 @@ const [isNotificationOpen, setIsNotificationOpen] = useState(false)
 const [unseenCount, setUnseenCount] = useState(0)
 const user = authService.getCurrentUser()
 const { title: brandingTitle } = useBranding()
-const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [])
+const { current: currentProject } = useProjects()
+const projectSlug = currentProject?.slug ?? 'default'
+// eslint-disable-next-line react-hooks/exhaustive-deps -- the permissions change with the project
+const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [projectSlug])
 
   useEffect(() => {
     setIsMobileMenuOpen(false)
@@ -130,6 +136,7 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, []
 
   const handleLogout = async () => {
     await signalRService.disconnect().catch(() => {})
+    resetProjects()
     // Signing out at the identity provider leaves the page; it returns to the login page itself.
     if (!(await authService.logout())) navigate('/login')
   }
@@ -191,6 +198,7 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, []
             </button>
           )}
         </div>
+        <ProjectSwitcher collapsed={isSidebarCollapsed} />
         <ul className="nav-menu">
           {NAV_ITEMS.map(item => (
             <li key={item.to} className={(item.exact ? isExactActive(item.to) : isActive(item.to)) ? 'active' : ''}>
@@ -322,10 +330,13 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, []
         </div>
       </nav>
       <main className={`main-content ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-        {children}
+        {/* Keyed by the project: switching remounts the page, which loads the new project's data. */}
+        <div className="project-scope" key={projectSlug}>
+          {children}
+        </div>
       </main>
       <NotificationPanel isOpen={isNotificationOpen} onClose={handleNotificationClose} />
-      <Assistant />
+      <Assistant key={projectSlug} />
     </div>
   )
 }

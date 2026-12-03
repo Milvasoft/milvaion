@@ -1,3 +1,5 @@
+import { currentProjectPermissions } from '../services/projectState'
+
 /**
  * What the signed-in user may do, read from the permissions in Milvaion's access token. The API
  * checks every request anyway; this only hides actions that would be refused.
@@ -43,8 +45,16 @@ export function allows(token, permission) {
   return permissions == null || permissions.has(SUPER_ADMIN) || permissions.has(permission)
 }
 
-/** The same for the signed-in user. The key is the one authService stores the token under. */
+/**
+ * The same for the signed-in user. Once the projects are loaded, the permissions the server
+ * reported for the current project decide: a project role counts in its own project only.
+ * The key is the one authService stores the token under.
+ */
 export function userCan(permission) {
+  const inProject = currentProjectPermissions()
+
+  if (inProject) return inProject.has(SUPER_ADMIN) || inProject.has(permission)
+
   try {
     return allows(globalThis.localStorage?.getItem('accessToken'), permission)
   } catch {

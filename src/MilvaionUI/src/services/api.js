@@ -1,5 +1,6 @@
 import axios from 'axios'
 import authService from './authService'
+import { PROJECT_HEADER, currentProjectSlug } from './projectState'
 
 const basePath = (window.__MILVAION_CONFIG__?.basePath ?? import.meta.env.VITE_BASE_PATH ?? '').replace(/\/$/, '')
 const loginPath = `${basePath}/login`
@@ -36,6 +37,13 @@ api.interceptors.request.use(
     const token = authService.getAccessToken()
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
+    }
+
+    // The project the request works in. A caller may name another one itself (creating an API
+    // key in a project chosen in the form); the server checks the user may work there.
+    const project = currentProjectSlug()
+    if (project && !config.headers[PROJECT_HEADER]) {
+      config.headers[PROJECT_HEADER] = project
     }
 
     return config
