@@ -466,19 +466,36 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
     /// <summary>
     /// Deduplicates messages by OccurrenceId (last update wins).
     /// </summary>
-    private static Dictionary<Guid, JobStatusUpdateMessage> DeduplicateByOccurrenceId(List<BatchItem> batch)
+    /// <remarks>
+    /// The order of a batch is the order of arrival, not the order the worker sent them in: a worker that was offline sends
+    /// its stored updates after the ones it published directly once it was back, and a heartbeat can overtake the final
+    /// update. A non-final update must therefore never replace a final one of the same attempt here. The row the batch is
+    /// compared with is still Running at that point, so the guard against final to non-final transitions would not catch it,
+    /// and the final status would be lost for good.
+    /// </remarks>
+    internal static Dictionary<Guid, JobStatusUpdateMessage> DeduplicateByOccurrenceId(IEnumerable<JobStatusUpdateMessage> messages)
     {
-        var statusByOccurrenceId = new Dictionary<Guid, JobStatusUpdateMessage>(batch.Count);
+        var statusByOccurrenceId = new Dictionary<Guid, JobStatusUpdateMessage>();
 
-        foreach (var item in batch)
+        foreach (var message in messages)
         {
-            // Last update wins, unless it belongs to an earlier attempt.
-            if (!statusByOccurrenceId.TryGetValue(item.Message.OccurrenceId, out var other) || !(item.Message.Attempt < other.Attempt))
-                statusByOccurrenceId[item.Message.OccurrenceId] = item.Message;
+            if (statusByOccurrenceId.TryGetValue(message.OccurrenceId, out var other))
+            {
+                // An update of an earlier attempt never wins.
+                if (message.Attempt < other.Attempt)
+                    continue;
+
+                if (message.Attempt == other.Attempt && _finalStatuses.Contains(other.Status) && _nonFinalStatuses.Contains(message.Status))
+                    continue;
+            }
+
+            statusByOccurrenceId[message.OccurrenceId] = message;
         }
 
         return statusByOccurrenceId;
     }
+
+    private static Dictionary<Guid, JobStatusUpdateMessage> DeduplicateByOccurrenceId(List<BatchItem> batch) => DeduplicateByOccurrenceId(batch.Select(i => i.Message));
 
     /// <summary>
     /// Fetches occurrences from database by occurrence IDs (message.OccurrenceId is Occurrence.Id).
