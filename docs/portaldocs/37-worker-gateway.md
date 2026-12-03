@@ -34,6 +34,7 @@ All endpoints are under `/api/v1/worker-gateway`. Send the key in the `X-ApiKey`
 | `POST renew` | `{ workerId, leases: [{ id, leaseId }] }`. Call it every third of `leaseSeconds` while jobs run |
 | `POST settle` | `{ workerId, id, leaseId, settlement, retryCount, maxRetries, delaySeconds, exception, status }` |
 | `POST status` | Status update of an occurrence |
+| `POST status/batch` | Up to 1000 status updates of one worker, as a JSON array. Send the updates that wait while a request is on its way together |
 | `POST logs?workerId=` | Up to 1000 log entries |
 | `POST cancellations` | `{ workerId, occurrenceIds, waitSeconds }`. Returns occurrences to stop, waiting up to 30 seconds |
 
@@ -69,4 +70,4 @@ Retries wait in the API, so a failed job holds no slot of the worker. Quartz and
 
 ## Other languages
 
-The Node.js, Python, Go, Java and Rust SDKs have the same transport. Set it to `http` and give the base URL and the API key; each SDK's README lists its option names. They also read `MILVAION_BASE_URL` and `MILVAION_API_KEY` from the environment. In Rust it is behind the `http` cargo feature. The PHP and Ruby SDKs do not support it yet.
+The Node.js, Python, Go, Java, Rust, PHP and Ruby SDKs have the same transport. Set it to `http` and give the base URL and the API key; each SDK's README lists its option names. They also read `MILVAION_BASE_URL` and `MILVAION_API_KEY` from the environment. In Rust it is behind the `http` cargo feature. A PHP worker runs one job at a time, so it asks for cancellations of its running job every 2 seconds instead of waiting for them.

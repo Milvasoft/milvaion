@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Milvasoft\Milvaion\Worker;
 
+use Milvasoft\Milvaion\Worker\Http\GatewayClient;
+use Milvasoft\Milvaion\Worker\Http\HttpClient;
+use Milvasoft\Milvaion\Worker\Http\HttpTransport;
+use Milvasoft\Milvaion\Worker\Http\StreamHttpClient;
 use Milvasoft\Milvaion\Worker\Kafka\KafkaPublisher;
 use Milvasoft\Milvaion\Worker\Kafka\KafkaTransport;
 use Milvasoft\Milvaion\Worker\Kafka\Topics;
@@ -27,6 +31,9 @@ use Psr\Log\LoggerInterface;
  *
  * With WorkerOptions transport "kafka" (needs ext-rdkafka) the worker reads its jobs from Kafka
  * instead of RabbitMQ. Only this process uses the Kafka client: job processes report back to it.
+ *
+ * With WorkerOptions transport "http" (PostgreSQL-only mode) the worker talks to the API's worker
+ * gateway alone, with an API key: no RabbitMQ, Kafka or Redis connection is made.
  */
 final class Worker
 {
@@ -41,6 +48,7 @@ final class Worker
     private readonly Publisher $publisher;
     private readonly ?AmqpPublisher $amqp;
     private readonly ?KafkaTransport $kafka;
+    private readonly ?HttpTransport $http;
     private bool $heartbeatFailed = false;
     private readonly LogBuffer $logs;
     private readonly Processor $processor;
@@ -51,7 +59,10 @@ final class Worker
     private float $nextHeartbeat = 0;
     private readonly bool $signals;
 
-    public function __construct(private readonly WorkerOptions $options)
+    /**
+     * @param HttpClient|null $httpClient @internal Replaces the HTTP client of the "http" transport (tests).
+     */
+    public function __construct(private readonly WorkerOptions $options, ?HttpClient $httpClient = null)
     {
         $this->logger = $options->logger ?? new StderrLogger();
         $this->cancellations = new CancellationRegistry();
@@ -65,6 +76,10 @@ final class Worker
             $topics = new Topics($options->kafka->topicPrefix, $options->workerId);
             $this->publisher = $kafkaPublisher = new KafkaPublisher($topics, $options->instanceId);
             $this->amqp = null;
+        } elseif ($options->usesHttp()) {
+            $client = new GatewayClient($options->http, $options->workerId, $httpClient ?? new StreamHttpClient(), $this->logger);
+            $this->publisher = $http = new HttpTransport($options, $client, $this->cancellations, $this->logger);
+            $this->amqp = null;
         } else {
             $this->publisher = $this->amqp = new AmqpPublisher();
         }
@@ -74,6 +89,8 @@ final class Worker
         $this->kafka = isset($kafkaPublisher, $topics)
             ? new KafkaTransport($options, $topics, $kafkaPublisher, $this->processor, $this->logger, fn (int $count) => $this->sendHeartbeat(false, $count))
             : null;
+        $this->http = $http ?? null;
+        $this->http?->bind($this->processor, fn (int $count) => $this->sendHeartbeat(false, $count));
         $this->signals = function_exists('pcntl_fork') && function_exists('pcntl_async_signals') && function_exists('posix_kill');
     }
 
@@ -136,6 +153,13 @@ final class Worker
 
         if (!$this->signals) {
             $this->logger->warning('ext-pcntl or ext-posix is not available: running jobs are only cancelled or timed out when they call their context.');
+        }
+
+        if ($this->http !== null) {
+            // The gateway also carries cancellations: no Redis.
+            $this->runHttp($this->http);
+
+            return;
         }
 
         if ($this->options->redisUrl !== null) {
@@ -208,6 +232,35 @@ final class Worker
         $kafka->close();
     }
 
+    /** The worker loop on the API's worker gateway: one job at a time, leased with a long poll. */
+    private function runHttp(HttpTransport $http): void
+    {
+        $http->start(fn () => $this->register());
+        $this->installSignals();
+
+        while (!$this->processor->stopRequested()) {
+            // No longer than until the next heartbeat is due.
+            $wait = $this->nextHeartbeat - microtime(true);
+            $interval = $this->options->jobHeartbeatInterval;
+
+            if ($interval > 0) {
+                $wait = min($wait, $interval);
+            }
+
+            try {
+                $http->step(max(0.0, $wait));
+            } catch (\Throwable $e) {
+                $this->logger->warning('Worker gateway loop error: ' . $e->getMessage());
+                usleep(500_000);
+            }
+
+            $this->periodic();
+        }
+
+        $http->stop();
+        $this->shutdown();
+    }
+
     private function configureProcessor(): void
     {
         $this->processor->setJobs($this->jobs);
@@ -215,6 +268,7 @@ final class Worker
         $this->processor->noDestructorsInChild = $this->kafka !== null;
         $this->processor->housekeeping = function (): void {
             $this->kafka?->service();
+            $this->http?->service();
             $this->processor->heartbeatWaiting();
             $this->pollCancellations();
 
@@ -393,7 +447,7 @@ final class Worker
     {
         $this->publisher->publish('', Protocol::QUEUE_WORKER_REGISTRATION, Protocol::json($this->buildRegistration()));
         $this->sendHeartbeat(false, $this->processor->hasRunningJob() ? 1 : 0);
-        $transport = $this->options->usesKafka() ? 'Kafka' : 'RabbitMQ';
+        $transport = $this->options->usesHttp() ? 'the worker gateway' : ($this->options->usesKafka() ? 'Kafka' : 'RabbitMQ');
         $this->logger->info("Registered {$this->options->workerId} (instance {$this->options->instanceId}) on {$transport}.");
     }
 
@@ -470,16 +524,16 @@ final class Worker
             return;
         }
 
-        // On Kafka there is no reconnect to register again after: once heartbeats get through
-        // again, register, since the API may have dropped the instance meanwhile.
-        if ($this->heartbeatFailed && $this->kafka !== null && !$stopping) {
+        // On Kafka and HTTP there is no reconnect to register again after: once heartbeats get
+        // through again, register, since the API may have dropped the instance meanwhile.
+        if ($this->heartbeatFailed && ($this->kafka !== null || $this->http !== null) && !$stopping) {
             $this->heartbeatFailed = false;
 
             try {
                 $this->register();
             } catch (\Throwable $e) {
                 $this->heartbeatFailed = true;
-                $this->logger->warning('Could not register again after Kafka recovered: ' . $e->getMessage());
+                $this->logger->warning('Could not register again after the connection recovered: ' . $e->getMessage());
             }
         }
     }

@@ -20,6 +20,16 @@ final class CancellationRegistry
         unset($this->running[strtolower($occurrenceId)]);
     }
 
+    /**
+     * Occurrence ids of the jobs running in this process (lowercase).
+     *
+     * @return list<string>
+     */
+    public function ids(): array
+    {
+        return array_map('strval', array_keys($this->running));
+    }
+
     /** Returns false when the job is not running in this process. */
     public function cancel(string $occurrenceId, ?string $reason = null): bool
     {

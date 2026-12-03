@@ -355,6 +355,33 @@ public class WorkerGatewayTests(PostgresWebApplicationFactory factory, ITestOutp
     }
 
     [Fact]
+    public async Task StatusBatch_IsStoredInOneWrite_ForTheWorkersOwnOccurrencesOnly()
+    {
+        await Gateway.RegisterAsync(_alpha, Registration(), CancellationToken.None);
+
+        var own = new[] { await SeedOccurrenceAsync(1), await SeedOccurrenceAsync(1), await SeedOccurrenceAsync(1) };
+        var foreign = await SeedOccurrenceAsync(_beta.ProjectId);
+
+        JobStatusUpdateMessage Status(JobOccurrence occurrence) => new()
+        {
+            OccurrenceId = occurrence.Id,
+            JobId = Guid.CreateVersion7(),
+            WorkerId = _workerId,
+            InstanceId = $"{_workerId}-1",
+            Status = JobOccurrenceStatus.Completed,
+            EndTime = DateTime.UtcNow,
+            Result = "ok"
+        };
+
+        (await Gateway.StatusesAsync(_alpha, _workerId, [.. own.Select(Status), Status(foreign)], CancellationToken.None)).Should().Be(3);
+
+        foreach (var occurrence in own)
+            await WaitUntilAsync(async () => (await GetDbContext().JobOccurrences.AsNoTracking().FirstAsync(o => o.Id == occurrence.Id)).Status == JobOccurrenceStatus.Completed);
+
+        (await GetDbContext().JobOccurrences.AsNoTracking().FirstAsync(o => o.Id == foreign.Id)).Status.Should().Be(JobOccurrenceStatus.Running);
+    }
+
+    [Fact]
     public async Task StatusAndLogs_AreAcceptedForTheWorkersOwnOccurrencesOnly()
     {
         await Gateway.RegisterAsync(_alpha, Registration(), CancellationToken.None);
@@ -464,5 +491,12 @@ public class WorkerGatewayTests(PostgresWebApplicationFactory factory, ITestOutp
         (await keyClient.PostAsJsonAsync($"{_gatewayUrl}/lease", lease)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await keyClient.PostAsJsonAsync($"{_gatewayUrl}/heartbeat", new WorkerHeartbeatMessage { WorkerId = "http-worker", InstanceId = "i", Timestamp = DateTime.UtcNow })).StatusCode.Should().Be(HttpStatusCode.OK);
         (await keyClient.PostAsJsonAsync($"{_gatewayUrl}/settle", new GatewaySettleRequest { WorkerId = "http-worker", Id = 1, LeaseId = Guid.NewGuid() })).StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        // A batch of status updates is of one worker, and not empty.
+        var status = new JobStatusUpdateMessage { OccurrenceId = Guid.CreateVersion7(), WorkerId = "http-worker", Status = JobOccurrenceStatus.Completed };
+
+        (await keyClient.PostAsJsonAsync($"{_gatewayUrl}/status/batch", new[] { status })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await keyClient.PostAsJsonAsync($"{_gatewayUrl}/status/batch", new[] { status, new JobStatusUpdateMessage { OccurrenceId = Guid.CreateVersion7(), WorkerId = "other-worker" } })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await keyClient.PostAsJsonAsync($"{_gatewayUrl}/status/batch", Array.Empty<JobStatusUpdateMessage>())).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 }

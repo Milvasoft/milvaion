@@ -2,7 +2,7 @@
 
 Run [Milvaion](https://github.com/Milvasoft/milvaion) jobs in PHP. A PHP worker shows up in the dashboard like a .NET worker. The scheduler dispatches jobs to it, and the dashboard shows its live logs, status, retries, cancellation and timeouts.
 
-It requires PHP 8.2 or later with `ext-sockets`, and connects to the same RabbitMQ and Redis instances as your Milvaion API. No Redis extension is needed. Apache Kafka can replace RabbitMQ; see [Kafka](#kafka).
+It requires PHP 8.2 or later with `ext-sockets`, and connects to the same RabbitMQ and Redis instances as your Milvaion API. No Redis extension is needed. Apache Kafka can replace RabbitMQ; see [Kafka](#kafka). When the API runs in PostgreSQL-only mode, the worker talks to the API over HTTP instead and needs no broker and no Redis; see [HTTP](#http-postgresql-only-mode).
 
 ```bash
 composer require milvasoft/milvaion-worker
@@ -142,8 +142,9 @@ The worker does not retry the job and does not send it to the dead letter queue.
 | `startupTimeout` | 30 | How long `run()` waits for RabbitMQ and Redis |
 | `version` | `1.0.0` | Shown in the dashboard |
 | `logger` | STDERR at `MILVAION_LOG_LEVEL` (default `info`) | Any PSR-3 logger |
-| `transport` | `rabbitmq` | `rabbitmq` or `kafka`. See [Kafka](#kafka). |
+| `transport` | `rabbitmq` | `rabbitmq`, `kafka` or `http`. See [Kafka](#kafka) and [HTTP](#http-postgresql-only-mode). |
 | `kafka` | `new KafkaOptions()` | Kafka settings, used when `transport` is `kafka` |
+| `http` | `new HttpOptions()` | Worker gateway settings, used when `transport` is `http` |
 
 For containers, `WorkerOptions::fromEnv()` reads the following variables. Named arguments win over them, for example `WorkerOptions::fromEnv(shutdownTimeout: 60)`.
 
@@ -154,7 +155,7 @@ For containers, `WorkerOptions::fromEnv()` reads the following variables. Named 
 - `MILVAION_REDIS_KEY_PREFIX`
 - `MILVAION_EXECUTION_TIMEOUT_SECONDS`
 - `MILVAION_HEARTBEAT_INTERVAL_SECONDS`
-- `MILVAION_TRANSPORT` (`kafka` selects Kafka; the `MILVAION_KAFKA_*` variables are listed under [Kafka](#kafka))
+- `MILVAION_TRANSPORT` (`kafka` selects Kafka, `http` the worker gateway; their variables are listed under [Kafka](#kafka) and [HTTP](#http-postgresql-only-mode))
 
 ## Reliability
 
@@ -225,6 +226,49 @@ php-rdkafka has no admin API, so the worker creates its topics with Kafka's Crea
 
 The full design and wire contract is in [KAFKA-TRANSPORT.md](https://github.com/Milvasoft/milvaion/blob/master/docs/githubdocs/KAFKA-TRANSPORT.md).
 
+## HTTP (PostgreSQL-only mode)
+
+When the API runs with `MilvaionConfig:Transport:Type` set to `Postgres`, workers do not connect to a broker or to Redis. They talk to the API's [worker gateway](https://github.com/Milvasoft/milvaion/blob/master/docs/portaldocs/37-worker-gateway.md) over HTTP with an API key that has the `WorkerGateway.Connect` permission. The SDK uses PHP's built-in `http://` and `https://` stream wrappers, so no extension (not even `ext-curl`) and no extra package is needed. For `https` PHP needs `ext-openssl`, which almost every build has.
+
+```php
+use Milvasoft\Milvaion\Worker\{HttpOptions, Worker, WorkerOptions};
+
+$worker = new Worker(new WorkerOptions(
+    workerId: 'mail-worker',
+    transport: 'http',
+    http: new HttpOptions(
+        baseUrl: 'https://milvaion.example.com', // with the API's base path, if it has one
+        apiKey: getenv('MILVAION_API_KEY') ?: null,
+    ),
+));
+```
+
+Handlers do not change. `rabbitMqUrl`, `queueType`, `redisUrl`, `redisKeyPrefix` and the Kafka settings are ignored.
+
+`new HttpOptions(...)` takes:
+
+| Option | Default | Description |
+|---|---|---|
+| `baseUrl` | required | Address of the API, with its base path if it has one. `http` or `https`. |
+| `apiKey` | required | Sent in the `X-ApiKey` header. Never logged, and hidden from `var_dump()` and `print_r()`. Keep it out of committed files. |
+| `requestTimeout` | 30 | Timeout of a request in seconds, on top of the time a long poll waits |
+| `leaseWait` | 20 | How long a request for jobs waits for one, in seconds (at most 30) |
+| `cancellationPollInterval` | 2 | How often the API is asked whether the running job was cancelled, in seconds |
+
+`WorkerOptions::fromEnv()` with `MILVAION_TRANSPORT=http` reads them with `HttpOptions::fromEnv()`: `MILVAION_HTTP_BASE_URL` (or `MILVAION_BASE_URL`), `MILVAION_HTTP_API_KEY` (or `MILVAION_API_KEY`), `MILVAION_HTTP_REQUEST_TIMEOUT_SECONDS`, `MILVAION_HTTP_LEASE_WAIT_SECONDS` and `MILVAION_HTTP_CANCELLATION_POLL_SECONDS`. An `http:` argument replaces the HTTP settings of the environment.
+
+How it works over HTTP:
+
+- **Registration.** The instance registers on every start and sends its heartbeat every `heartbeatInterval`. If the API cannot be reached, `run()` tries again until `startupTimeout`; a refused key fails at once. When heartbeats get through again after a failure, the instance registers again.
+- **Leasing.** The worker process asks for one job at a time with a long poll (`leaseWait`, shortened so heartbeats stay on time). While the job runs, its lease is renewed every third of its lifetime. A worker that dies stops renewing and the API delivers the job again.
+- **Outcomes.** A finished, cancelled or timed out job is acknowledged. A failed job with retries left is handed back with the backoff delay (`baseRetryDelay × 2^n`); the API waits it out, so it holds no worker process meanwhile. A job that fails for good is dead-lettered. A `409` means the lease was lost: the worker stops renewing it, does not crash, and the job runs again.
+- **Status updates and logs.** Every status update is one `POST status`. Logs are sent in batches of at most 1000 entries.
+- **Cancellation.** While a job runs, the worker asks the API every `cancellationPollInterval` whether it was cancelled. PHP runs one thing at a time, so it does not keep a long poll open for this. Without `ext-pcntl` this happens when the job calls its context, as with the other transports.
+- **Errors.** Requests that fail are tried again after a delay; they do not end the worker. Redirects are not followed, so the key is never sent to another address.
+- **Shutdown.** On SIGTERM or SIGINT the worker stops leasing (a long poll that is under way ends first, at most `leaseWait` later), lets the running job finish for up to `shutdownTimeout` and gives it back to the API if it is still running.
+
+See [examples/http-worker.php](examples/http-worker.php).
+
 ## How it works
 
 The SDK implements the language-neutral [worker protocol](https://github.com/Milvasoft/milvaion/blob/master/docs/githubdocs/WORKER-PROTOCOL.md): the RabbitMQ queues and message formats the .NET SDK uses, or on Kafka the topics of the [Kafka transport](https://github.com/Milvasoft/milvaion/blob/master/docs/githubdocs/KAFKA-TRANSPORT.md).
@@ -235,6 +279,7 @@ The SDK implements the language-neutral [worker protocol](https://github.com/Mil
 composer install
 vendor/bin/phpunit
 php examples/basic-worker.php   # configure with MILVAION_* variables
+MILVAION_BASE_URL=https://milvaion.example.com MILVAION_API_KEY=... MILVAION_WORKER_ID=php-http-worker php examples/http-worker.php
 ```
 
 The Kafka integration tests need `ext-rdkafka` and a broker. They run only when `MILVAION_KAFKA_BROKERS` is set; `tests/KafkaIntegrationTest.php` shows how to start a single-node broker:

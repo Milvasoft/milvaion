@@ -176,7 +176,7 @@ final class KafkaTest extends TestCase
         // The Kafka variables are not read (nor validated) on RabbitMQ.
         $this->assertFalse(WorkerOptions::fromEnv(['MILVAION_WORKER_ID' => 'w', 'MILVAION_KAFKA_TOPIC_PREFIX' => 'bad/'])->usesKafka());
 
-        $this->expectExceptionMessage('transport must be "rabbitmq" or "kafka"');
+        $this->expectExceptionMessage('transport must be "rabbitmq", "kafka" or "http"');
         new WorkerOptions('w', transport: 'nats');
     }
 
