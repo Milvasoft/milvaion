@@ -125,6 +125,7 @@ public class GetUpcomingExecutionListQueryHandler(IMilvaionDbContextAccessor mil
             var matchedIds = await context.Set<ScheduledJob>()
                                           .AsNoTracking()
                                           .Where(j => j.IsActive && EF.Functions.ILike(j.DisplayName, searchTerm, MilvaionExtensions.LikeEscapeCharacter))
+                                          .OrderBy(j => j.Id)
                                           .Select(j => j.Id)
                                           .Take(_healthScanLimit)
                                           .ToListAsync(cancellationToken);
@@ -302,7 +303,7 @@ public class GetUpcomingExecutionListQueryHandler(IMilvaionDbContextAccessor mil
             query = query.Where(w => EF.Functions.ILike(w.Name, searchTerm, MilvaionExtensions.LikeEscapeCharacter));
         }
 
-        var workflows = await query.Select(w => new WorkflowRow
+        var workflows = await query.OrderBy(w => w.Id).Select(w => new WorkflowRow
         {
             Id = w.Id,
             DisplayName = w.Name,

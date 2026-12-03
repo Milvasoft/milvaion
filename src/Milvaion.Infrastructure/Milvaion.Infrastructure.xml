@@ -357,6 +357,11 @@
         <member name="P:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.ServiceName">
             <inheritdoc/>
         </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.ReadDispatchRetriesAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.DateTime,System.Int32)">
+            <summary>
+            The occurrences whose dispatch is due to be tried again.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.StartAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>

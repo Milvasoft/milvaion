@@ -73,6 +73,11 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
     /// <inheritdoc/>
     protected override string ServiceName => "JobDispatcher";
 
+    /// <summary>
+    /// The occurrences whose dispatch is due to be tried again.
+    /// </summary>
+    internal static IAsyncEnumerable<JobOccurrence> ReadDispatchRetriesAsync(MilvaionDbContext context, DateTime now, int maxRetries) => _getRetryOccurrencesCompiled(context, now, maxRetries);
+
     // Compiled queries for non-Contains queries only
     private static readonly Func<MilvaionDbContext, DateTime, int, IAsyncEnumerable<JobOccurrence>> _getRetryOccurrencesCompiled =
         EF.CompileAsyncQuery((MilvaionDbContext context, DateTime now, int maxRetries) =>
@@ -82,6 +87,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                             && o.NextDispatchRetryAt != null
                             && o.NextDispatchRetryAt <= now
                             && o.DispatchRetryCount < maxRetries)
+                   .OrderBy(o => o.NextDispatchRetryAt)
                    .Select(JobOccurrence.Projections.RetryFailed)
                    .Take(1000));
 
@@ -1440,7 +1446,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         await using var scope = _serviceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<MilvaionDbContext>();
 
-        var retryOccurrences = await _getRetryOccurrencesCompiled(dbContext, DateTime.UtcNow, _maxDispatchRetryAttempts).ToListAsync(cancellationToken);
+        var retryOccurrences = await ReadDispatchRetriesAsync(dbContext, DateTime.UtcNow, _maxDispatchRetryAttempts).ToListAsync(cancellationToken);
 
         if (retryOccurrences.Count == 0)
             return;

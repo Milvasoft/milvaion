@@ -28,6 +28,7 @@
 	  <!-- ConditionExpression is internal but carries the whole condition grammar, so it is worth
 	       testing directly rather than only through the engine's private call site. -->
 	  <InternalsVisibleTo Include="Milvaion.UnitTests" />
+	  <InternalsVisibleTo Include="Milvaion.IntegrationTests" />
 	</ItemGroup>
 
 

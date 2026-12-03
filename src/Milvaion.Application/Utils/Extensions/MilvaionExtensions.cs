@@ -206,6 +206,10 @@ public static partial class MilvaionExtensions
 
         if (listRequest.PageNumber.HasValue && listRequest.RowCount.HasValue)
         {
+            // A page of rows in no order could be any rows, and pages could overlap: without a sort, the key orders them.
+            if (string.IsNullOrWhiteSpace(listRequest.Sorting?.SortBy))
+                query = query.OrderBy(e => EF.Property<object>(e, "Id"));
+
             if (!totalDataCount.HasValue)
                 totalDataCount = await query.CountAsync(cancellationToken);
 
