@@ -177,6 +177,8 @@ final class HttpTransport implements WorkerTransport {
 
                     count++;
 
+                    if (takeOverLease(delivery)) continue; // its slot is released with the unused ones below
+
                     if (stopping) {
                         // Answered while stopping: give the job back at once.
                         Thread.interrupted();
@@ -226,6 +228,23 @@ final class HttpTransport implements WorkerTransport {
         byte[] body = bodyNode.isTextual() ? bodyNode.asText().getBytes(StandardCharsets.UTF_8) : new byte[0];
 
         return new HttpDelivery(id.asLong(), leaseId.asText(), occurrenceId, retryCount, redelivered, body);
+    }
+
+    /**
+     * When the API or its database was away longer than a lease, the lease of a job still running here expires and the
+     * gateway hands the job out again, usually to this same instance. Starting it would run the job twice side by side.
+     * Instead the running attempt carries on under the new lease, so its renewals and its final settle use it.
+     * Returns true when the delivery was such a redelivery and must not be started.
+     */
+    private boolean takeOverLease(HttpDelivery delivery) {
+        HttpDelivery running = held.get(delivery.id);
+
+        if (running == null || !running.replaceLease(delivery.leaseId)) return false;
+
+        LOG.warn("The worker gateway handed out job message {} (occurrence {}) again while it still runs here. Not starting a second run; "
+                + "the running one continues under the new lease.", delivery.id, delivery.occurrenceId);
+
+        return true;
     }
 
     /** Runs a leased job. Its instance slot is already taken. */
@@ -364,7 +383,8 @@ final class HttpTransport implements WorkerTransport {
     /** One leased job. It is its own settler; once settled, later outcomes are ignored. */
     private final class HttpDelivery implements Delivery.Settler {
         final long id;
-        final String leaseId;
+        /** Replaced when the gateway hands the job out again while it still runs here. */
+        volatile String leaseId;
         final String occurrenceId;
         final int retryCount;
         final boolean redelivered;
@@ -378,6 +398,15 @@ final class HttpTransport implements WorkerTransport {
             this.retryCount = retryCount;
             this.redelivered = redelivered;
             this.body = body;
+        }
+
+        /** Moves the job to a new lease. False once it is settled: then the redelivery is a new run. */
+        synchronized boolean replaceLease(String newLeaseId) {
+            if (settled) return false;
+
+            leaseId = newLeaseId;
+
+            return true;
         }
 
         @Override
