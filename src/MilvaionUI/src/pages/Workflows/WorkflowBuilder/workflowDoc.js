@@ -8,10 +8,16 @@ import { isSingleExpression, renameStepInJson, renameStepInValue } from './expre
 import { notesFromApi, notesToApi } from './notes'
 import { parseSchema } from './inputSchema'
 
-export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4, waitForEvent: 5, approval: 6, subWorkflow: 8 }
+export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4, waitForEvent: 5, approval: 6, forEach: 7, subWorkflow: 8 }
 
-/** Steps whose input is sent on: a Task's to its job, a SubWorkflow's to the run it starts. */
-export const takesInput = (step) => step?.nodeType === NODE_TYPE.task || step?.nodeType === NODE_TYPE.subWorkflow
+/** Steps whose input is sent on: a Task's to its job, a SubWorkflow's to the run it starts, a ForEach's to the run of each item. */
+export const takesInput = (step) => [NODE_TYPE.task, NODE_TYPE.subWorkflow, NODE_TYPE.forEach].includes(step?.nodeType)
+
+/** Steps that run another workflow. */
+export const runsWorkflow = (step) => step?.nodeType === NODE_TYPE.subWorkflow || step?.nodeType === NODE_TYPE.forEach
+
+/** How many runs of items a ForEach starts at once, as the API allows. */
+export const MAX_CONCURRENCY = 50
 
 /* ── Ports ───────────────────────────────────────────────────────────────── */
 
@@ -26,6 +32,7 @@ export function portsOf(step) {
     case NODE_TYPE.delay: return ['out']
     case NODE_TYPE.waitForEvent: return ['received', 'timeout']
     case NODE_TYPE.approval: return ['approved', 'rejected', 'timeout']
+    case NODE_TYPE.forEach: return ['done', 'error']
     default: return ['success', 'error']
   }
 }
@@ -123,6 +130,7 @@ export function defaultConfig(nodeType) {
     case NODE_TYPE.waitForEvent: return { eventName: '' }
     case NODE_TYPE.approval: return { title: '', approverRoles: [] }
     case NODE_TYPE.subWorkflow: return { workflowId: '' }
+    case NODE_TYPE.forEach: return { workflowId: '', items: '', concurrency: 5 }
     default: return null
   }
 }
@@ -535,12 +543,18 @@ function configError(step, incoming) {
       return null
     }
 
-    case NODE_TYPE.subWorkflow: {
+    case NODE_TYPE.subWorkflow:
+    case NODE_TYPE.forEach: {
       const id = typeof config.workflowId === 'string' ? config.workflowId : ''
 
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) || /^[0-]+$/.test(id)) return 'needs the workflow it runs.'
       if (config.version != null && !isWhole(config.version, 1, Number.MAX_SAFE_INTEGER)) return 'needs a version number, or the published version.'
       if (config.timeoutSeconds != null) return 'cannot have a timeout: the workflow it runs has its own.'
+
+      if (step.nodeType === NODE_TYPE.forEach) {
+        if (!isSingleExpression(config.items)) return 'needs its list as one expression, such as {{ steps.load.result.orders }}.'
+        if (config.concurrency != null && !isWhole(config.concurrency, 1, MAX_CONCURRENCY)) return `needs a concurrency of 1 to ${MAX_CONCURRENCY}.`
+      }
 
       return null
     }

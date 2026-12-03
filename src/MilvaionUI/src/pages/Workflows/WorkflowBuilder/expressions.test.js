@@ -146,3 +146,13 @@ describe('the run input', () => {
     expect(insertReference('x', 1, { root: 'input', path: ['n'] })).toBe('x{{ input.n }}')
   })
 })
+
+describe('the item of a ForEach', () => {
+  it('is read as item and index, without a step', () => {
+    expect(fieldExpression({ key: '', root: 'item', path: [] })).toBe('{{ item }}')
+    expect(fieldExpression({ key: '', root: 'item', path: ['customer', 'id'] })).toBe('{{ item.customer.id }}')
+    expect(fieldExpression({ key: '', root: 'index' })).toBe('{{ index }}')
+    expect(fieldLabel({ root: 'item', path: ['id'] })).toBe('item.id')
+    expect(fieldName({ root: 'item', path: ['id'] })).toBe('id')
+  })
+})

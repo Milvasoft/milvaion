@@ -11,8 +11,8 @@ import SendEventDialog from './SendEventDialog'
 import { WAIT_FOR_EVENT, isWaitingForEvent, wakeDescription, waitOutcome } from './workflowEvents'
 import { APPROVAL, approvalsByStepKey, isWaitingNode } from './approvals'
 import RunApprovalPanel from './RunApprovalPanel'
-import { ParentRunBanner, SubRunPanel } from './SubRunParts'
-import { SUB_WORKFLOW, runPath } from './subWorkflows'
+import { ForEachPanel, ParentRunBanner, SubRunPanel } from './SubRunParts'
+import { FOR_EACH, SUB_WORKFLOW, iterationProgress, runPath } from './subWorkflows'
 import { notifyApprovalsChanged } from '../Approvals/approvalCount'
 import { userCan } from '../../utils/permissions'
 import { isScheduledForLater } from './runSchedule'
@@ -602,6 +602,8 @@ function WorkflowRunDetail() {
 
                 {selectedRun && selectedStep?.nodeType === SUB_WORKFLOW && <SubRunPanel step={selectedStep} stepRun={selectedRun} />}
 
+                {selectedRun && selectedStep?.nodeType === FOR_EACH && <ForEachPanel step={selectedStep} stepRun={selectedRun} />}
+
                 {selectedRun && selectedStep?.nodeType === APPROVAL && (
                   <RunApprovalPanel
                     step={selectedStep}
@@ -710,6 +712,10 @@ function WorkflowRunDetail() {
                       </Link>
                     ) : step.eventName ? (
                       <span className="mv-table-muted">Event {step.eventName}{step.port ? ` · ${step.port}` : ''}</span>
+                    ) : step.iterations?.length > 0 ? (
+                      <span className="mv-table-muted">
+                        {(p => `${p.done} of ${p.total} items ended${p.failed ? `, ${p.failed} failed` : ''}`)(iterationProgress(step.iterations))}
+                      </span>
                     ) : step.childRunId ? (
                       <Link to={runPath(stepById.get(step.workflowStepId)?.config?.workflowId, step.childRunId)} className="mv-table-muted" onClick={e => e.stopPropagation()}>
                         Started run {step.childRunId.substring(0, 8)}…

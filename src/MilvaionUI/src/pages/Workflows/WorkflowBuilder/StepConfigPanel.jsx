@@ -12,7 +12,7 @@ import { SwitchEditor, MergeEditor, DelayEditor, WaitForEventEditor, PolicyEdito
 import ApprovalEditor from './ApprovalEditor'
 import SubWorkflowEditor from './SubWorkflowEditor'
 import { parseResult } from './useSampleRun'
-import { NODE_TYPE, isValidKey, upstreamTasks } from './workflowDoc'
+import { NODE_TYPE, isValidKey, runsWorkflow, upstreamTasks } from './workflowDoc'
 import StepConnections from './StepConnections'
 import JobSelect from '../../../components/JobSelect'
 
@@ -60,7 +60,18 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
 
   // For picking a field by keyboard; the input column offers the same ones for dragging.
   // The run input first: every step can read it. Its fields come from the input schema, else from the last run's input.
+  // Inside a ForEach the input reads the item and its index; the first item of the list in the
+  // last run stands in for them in the field picker and the previews.
+  const [itemSample, setItemSample] = useState(undefined)
+  const isForEach = step?.nodeType === NODE_TYPE.forEach
+
   const pickable = useMemo(() => [
+    ...(isForEach ? [{
+      isItem: true,
+      key: '',
+      stepName: 'Each item',
+      fields: stepFields(null, itemSample ?? null).fields,
+    }] : []),
     {
       isInput: true,
       key: '',
@@ -72,7 +83,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
       stepName: other.stepName || 'Unnamed step',
       fields: stepFields(resultFieldsOf(other), parseResult(sample.results.get(other.tempId)?.outputData).value).fields,
     })),
-  ], [upstream, resultFieldsOf, sample.results, sample.run, inputSchemaFields])
+  ], [upstream, resultFieldsOf, sample.results, sample.run, inputSchemaFields, isForEach, itemSample])
 
   // What the expressions of this step can read: the results of the steps before it in the last
   // run, and that run. Steps that did not run are left out, so nothing stands in for them.
@@ -105,6 +116,8 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
       missing,
     }
   }, [upstream, workflowId, sample.results, sample.run, sample.state])
+
+  const itemContext = useMemo(() => previewContext && isForEach ? { ...previewContext, item: itemSample ?? null, index: 0 } : previewContext, [previewContext, isForEach, itemSample])
 
   const [inputOpen, setInputOpen] = useLocalStorageState('milvaion.workflowBuilder.inputOpen', true)
   const [outputOpen, setOutputOpen] = useLocalStorageState('milvaion.workflowBuilder.outputOpen', true)
@@ -302,8 +315,15 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
           <WaitForEventEditor step={step} onChange={config => update('config', config)} context={previewContext} />
         )}
 
-        {step.nodeType === NODE_TYPE.subWorkflow && (
-          <SubWorkflowEditor step={step} workflowId={workflowId} onChange={changes => onChange({ ...step, ...changes })} context={previewContext} />
+        {runsWorkflow(step) && (
+          <SubWorkflowEditor
+            step={step}
+            workflowId={workflowId}
+            onChange={changes => onChange({ ...step, ...changes })}
+            context={previewContext}
+            itemContext={itemContext}
+            onItemSample={setItemSample}
+          />
         )}
 
         {step.nodeType === NODE_TYPE.approval && (
@@ -355,6 +375,8 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
             ? <span className="wfb-data-note">The payload of the event it receives; nothing when it times out.</span>
             : step.nodeType === NODE_TYPE.subWorkflow
             ? <span className="wfb-data-note">The results of the last steps of the run it starts, by their keys. On error, the error of that run.</span>
+            : step.nodeType === NODE_TYPE.forEach
+            ? <span className="wfb-data-note">A list with the result of every item&apos;s run, in the order of the items: the results of its last steps by key, or null for an item that failed.</span>
             : step.nodeType === NODE_TYPE.approval
             ? <span className="wfb-data-note">The answer: approved, comment, form, respondedBy, userName, channel, address and respondedAt. Nothing when it times out.</span>
             : <span className="wfb-data-note">This node runs no job and returns nothing.</span>}
