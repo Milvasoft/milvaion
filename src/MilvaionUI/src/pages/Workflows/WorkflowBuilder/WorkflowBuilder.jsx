@@ -15,12 +15,16 @@ import '@xyflow/react/dist/style.css'
 import workflowService from '../../../services/workflowService'
 import jobService from '../../../services/jobService'
 import workerService from '../../../services/workerService'
-import { parseSchemaFields } from '../schemaFields'
 import Icon from '../../../components/Icon'
 import Modal from '../../../components/Modal'
 import { useModal } from '../../../hooks/useModal'
 import useUnsavedChanges from '../../../hooks/useUnsavedChanges'
 import CronExpressionInput from '../../../components/CronExpressionInput'
+import TimeZonePicker from '../../../components/TimeZonePicker'
+import WorkflowDiffView from '../WorkflowDiffView'
+import { isEmptyDiff } from '../workflowDiff'
+import { parseSchemaFields } from '../schemaFields'
+import { parseSchema } from './inputSchema'
 import FlowNode from './FlowNode'
 import NoteNode from './NoteNode'
 import InputSchemaEditor from './InputSchemaEditor'
@@ -81,6 +85,11 @@ const emptyDoc = {
     maxRetryAfter: 10,
     timeoutSeconds: '',
     cronExpression: '',
+    timeZoneId: 'UTC',
+    overlapPolicy: 0,
+    maxConcurrentRuns: '',
+    deadlineSeconds: '',
+    scheduleInputText: '',
   },
   steps: [],
   edges: [],
@@ -153,6 +162,9 @@ function WorkflowBuilderInner() {
   const [saving, setSaving] = useState(false)
   const [selection, setSelection] = useState(noSelection)
   const [showSettings, setShowSettings] = useState(false)
+  // A saved draft: steps, edges, schema and notes that new runs do not use yet.
+  const [hasDraft, setHasDraft] = useState(false)
+  const [publishedVersion, setPublishedVersion] = useState(null)
   const [editingNote, setEditingNote] = useState(null)
 
   // Open palette: where it is, and the output the new step should be connected to, if any.
@@ -550,6 +562,9 @@ function WorkflowBuilderInner() {
 
   const sample = useSampleRun(id ?? null, selectedStep !== null)
 
+  // Fields of the run input the field picker offers, from the schema being edited.
+  const inputSchemaFields = useMemo(() => parseSchemaFields(parseSchema(schemaText).value), [schemaText])
+
   // ── Load jobs ────────────────────────────────────────────────────────────────
   // A first page only; the step panel's picker searches the server for the rest. Loading
   // every job here meant the canvas could not open until the whole catalogue had arrived.
@@ -581,6 +596,9 @@ function WorkflowBuilderInner() {
       .then(r => {
         const d = r.data
         const loaded = docFromApi(d)
+
+        setHasDraft(!!d.draft)
+        setPublishedVersion(d.version ?? null)
 
         // Jobs outside the first page are described by the workflow itself.
         for (const step of d.steps ?? [])
@@ -616,7 +634,10 @@ function WorkflowBuilderInner() {
     let saved
 
     try {
-      saved = (await workflowService.getById(id)).data
+      const workflow = (await workflowService.getById(id)).data
+
+      // A draft holds the steps that were sent.
+      saved = workflow.draft ? { ...workflow, ...workflow.draft } : workflow
     } catch (err) {
       // Nothing was lost, but saving again without the new ids would create the steps twice.
       console.error(err)
@@ -639,7 +660,54 @@ function WorkflowBuilderInner() {
     return remapStepIds(sent, ids)
   }
 
+  // An existing workflow is saved as a draft: new runs keep the published version until it is published.
   const handleSave = async () => {
+    if (saving) return false
+
+    const problem = findSaveError(doc, { draft: isEdit })
+
+    if (problem) {
+      if (problem.stepId) selectStep(problem.stepId)
+      if (problem.inSettings) setShowSettings(true)
+      showError(problem.message)
+      return false
+    }
+
+    setSaving(true)
+    try {
+      if (isEdit) {
+        await workflowService.update(id, { ...toPayload(doc), publish: false })
+        setSavedKey(docKey(await adoptServerIds(doc)))
+        setHasDraft(true)
+        return true
+      }
+
+      const res = await workflowService.create(toPayload(doc))
+      setSavedKey(docKey(doc))
+      await showSuccess('Workflow created!')
+      navigate(`/workflows/${res.data}/builder`)
+      return true
+    } catch (err) {
+      showError(err.isValidationError ? err.message : 'Failed to save workflow')
+      console.error(err)
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const reloadWorkflow = async () => {
+    const d = (await workflowService.getById(id)).data
+    const loaded = docFromApi(d)
+
+    reset(loaded)
+    setSavedKey(docKey(loaded))
+    setHasDraft(!!d.draft)
+    setPublishedVersion(d.version ?? null)
+  }
+
+  // Saves what is unsaved, shows what publishing changes, and publishes on confirmation.
+  const handlePublish = async () => {
     if (saving) return
 
     const problem = findSaveError(doc)
@@ -651,23 +719,56 @@ function WorkflowBuilderInner() {
       return
     }
 
+    if ((isDirty || !hasDraft) && !(await handleSave())) return
+
+    let diff
+
+    try {
+      diff = (await workflowService.diff(id, 'published', 'draft')).data
+    } catch (err) {
+      showError(err.isValidationError ? err.message : 'The changes could not be read.')
+      return
+    }
+
+    const confirmed = await showConfirm(
+      <>
+        <p>{isEmptyDiff(diff) ? 'The draft is the same as the published version; publishing makes no new version.' : `New runs will use this instead of version ${publishedVersion}:`}</p>
+        <WorkflowDiffView diff={diff} />
+      </>,
+      'Publish the draft',
+      'Publish',
+      'Cancel'
+    )
+
+    if (!confirmed) return
+
     setSaving(true)
     try {
-      if (isEdit) {
-        await workflowService.update(id, toPayload(doc))
-        setSavedKey(docKey(await adoptServerIds(doc)))
-        await showSuccess('Workflow saved successfully!')
-      } else {
-        const res = await workflowService.create(toPayload(doc))
-        setSavedKey(docKey(doc))
-        await showSuccess('Workflow created!')
-        navigate(`/workflows/${res.data}/builder`)
-      }
+      const version = (await workflowService.publish(id)).data
+      await reloadWorkflow()
+      await showSuccess(`Published as version ${version}.`)
     } catch (err) {
-      showError(err.isValidationError ? err.message : 'Failed to save workflow')
-      console.error(err)
+      showError(err.isValidationError ? err.message : 'Failed to publish the workflow')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleDiscardDraft = async () => {
+    const confirmed = await showConfirm(
+      `The draft is thrown away and the editor shows version ${publishedVersion} again. This cannot be undone.`,
+      'Discard the draft',
+      'Discard',
+      'Keep'
+    )
+
+    if (!confirmed) return
+
+    try {
+      await workflowService.discardDraft(id)
+      await reloadWorkflow()
+    } catch (err) {
+      showError(err.isValidationError ? err.message : 'Failed to discard the draft')
     }
   }
 
@@ -809,6 +910,9 @@ function WorkflowBuilderInner() {
 
         <div className="wfb-toolbar-right">
           {isDirty && <span className="wfb-unsaved">Unsaved changes</span>}
+          {isEdit && hasDraft && !isDirty && (
+            <span className="wfb-draft-chip" title={`Saved as a draft. New runs use version ${publishedVersion} until it is published.`}>Draft</span>
+          )}
           <span className="wfb-step-count">{steps.length} step{steps.length !== 1 ? 's' : ''}</span>
           <button className="wfb-toolbar-btn" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
             <Icon name="undo" size={17} />
@@ -841,10 +945,25 @@ function WorkflowBuilderInner() {
           >
             <Icon name="add" size={17} /> Add Step
           </button>
-          <button className="wfb-toolbar-btn wfb-toolbar-btn--save" onClick={handleSave} disabled={saving} title="Save (Ctrl+S)">
+          {isEdit && hasDraft && (
+            <button className="wfb-toolbar-btn" onClick={handleDiscardDraft} disabled={saving} title="Throw the draft away">
+              <Icon name="delete_sweep" size={17} /> Discard draft
+            </button>
+          )}
+          <button
+            className={`wfb-toolbar-btn${isEdit ? '' : ' wfb-toolbar-btn--save'}`}
+            onClick={handleSave}
+            disabled={saving}
+            title={isEdit ? 'Save as a draft; new runs keep the published version (Ctrl+S)' : 'Save (Ctrl+S)'}
+          >
             <Icon name={saving ? 'hourglass_empty' : 'save'} size={17} />
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? 'Saving…' : isEdit ? 'Save draft' : 'Save'}
           </button>
+          {isEdit && (
+            <button className="wfb-toolbar-btn wfb-toolbar-btn--save" onClick={handlePublish} disabled={saving || (!hasDraft && !isDirty)} title="Show the changes and publish them">
+              <Icon name="publish" size={17} /> Publish
+            </button>
+          )}
         </div>
       </div>
 
@@ -939,6 +1058,36 @@ function WorkflowBuilderInner() {
             </div>
           </div>
 
+          <div className="wfb-settings-row wfb-settings-row--wrap">
+            <div className="wfb-setting-field wfb-setting-field--sm">
+              <label htmlFor="wfbTimeZone" title="Time zone of the cron schedule">Time Zone</label>
+              <TimeZonePicker id="wfbTimeZone" value={form.timeZoneId} onChange={e => setField('timeZoneId', e?.target ? e.target.value : e)} />
+            </div>
+            <div className="wfb-setting-field wfb-setting-field--sm">
+              <label title="What happens to a run that is due while as many runs as allowed are active">Overlap Policy</label>
+              <Select className="wfb-select" value={form.overlapPolicy} onChange={e => setField('overlapPolicy', Number(e.target.value))} aria-label="Overlap policy">
+                <option value={0}>Allow: runs overlap</option>
+                <option value={1}>Skip: the run does not start</option>
+                <option value={2}>Queue: the run waits</option>
+              </Select>
+            </div>
+            <div className="wfb-setting-field wfb-setting-field--xs">
+              <label title="Runs that may be active at once, with Skip and Queue. Empty is 1.">Max Concurrent</label>
+              <input className="wfb-input" type="number" min={1} value={form.maxConcurrentRuns} placeholder="1" disabled={Number(form.overlapPolicy) === 0}
+                onChange={e => setField('maxConcurrentRuns', e.target.value, true)} aria-label="Max concurrent runs" />
+            </div>
+            <div className="wfb-setting-field wfb-setting-field--xs">
+              <label title="A run that has not finished this long after it was due raises an alert, once">Deadline (s)</label>
+              <input className="wfb-input" type="number" min={1} value={form.deadlineSeconds} placeholder="None"
+                onChange={e => setField('deadlineSeconds', e.target.value, true)} aria-label="Deadline in seconds" />
+            </div>
+            <div className="wfb-setting-field">
+              <label title="The input of runs the cron schedule starts, as JSON. Checked against the input schema.">Schedule Input</label>
+              <textarea className="wfb-input wfb-schedule-input" rows={1} value={form.scheduleInputText} placeholder="{}" spellCheck={false}
+                onChange={e => setField('scheduleInputText', e.target.value, true)} aria-label="Input of scheduled runs" />
+            </div>
+          </div>
+
           <div className="wfb-settings-row">
             <InputSchemaEditor
               text={schemaText}
@@ -1019,6 +1168,7 @@ function WorkflowBuilderInner() {
             workflowId={id ?? null}
             sample={sample}
             onRenameKey={renameKey}
+            inputSchemaFields={inputSchemaFields}
           />
         )}
 

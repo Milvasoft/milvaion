@@ -49,7 +49,7 @@ function SchemaSection({ label, icon, fields, color }) {
  * The panel of a selected step: what reaches it, its parameters, and what it returns. Fields
  * are dragged from the input column into the parameters.
  */
-function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, onChange, onClose, onJobResolved = null, onConnect, onSelectEdge, onDeleteEdge, workflowId, sample, onRenameKey }) {
+function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, onChange, onClose, onJobResolved = null, onConnect, onSelectEdge, onDeleteEdge, workflowId, sample, onRenameKey, inputSchemaFields = [] }) {
   const upstream = useMemo(() => step ? upstreamTasks(allSteps, edges, step.tempId) : [], [allSteps, edges, step])
 
   const resultFieldsOf = useCallback(
@@ -57,11 +57,20 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
     [schemasMap, jobs])
 
   // For picking a field by keyboard; the input column offers the same ones for dragging.
-  const pickable = useMemo(() => upstream.map(other => ({
-    key: other.key,
-    stepName: other.stepName || 'Unnamed step',
-    fields: stepFields(resultFieldsOf(other), parseResult(sample.results.get(other.tempId)?.outputData).value).fields,
-  })), [upstream, resultFieldsOf, sample.results])
+  // The run input first: every step can read it. Its fields come from the input schema, else from the last run's input.
+  const pickable = useMemo(() => [
+    {
+      isInput: true,
+      key: '',
+      stepName: 'Run input',
+      fields: stepFields(inputSchemaFields, sample.run?.input ?? null).fields,
+    },
+    ...upstream.map(other => ({
+      key: other.key,
+      stepName: other.stepName || 'Unnamed step',
+      fields: stepFields(resultFieldsOf(other), parseResult(sample.results.get(other.tempId)?.outputData).value).fields,
+    })),
+  ], [upstream, resultFieldsOf, sample.results, sample.run, inputSchemaFields])
 
   // What the expressions of this step can read: the results of the steps before it in the last
   // run, and that run. Steps that did not run are left out, so nothing stands in for them.
@@ -86,7 +95,13 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
       }
     }
 
-    return { ...(sample.run ? { run: { id: sample.run.id, startedAt: sample.run.startTime } } : {}), steps, missing }
+    return {
+      ...(sample.run ? { run: { id: sample.run.id, startedAt: sample.run.startTime } } : {}),
+      // A run without input reads it as an empty object, as the engine does.
+      input: sample.run?.input ?? {},
+      steps,
+      missing,
+    }
   }, [upstream, workflowId, sample.results, sample.run, sample.state])
 
   const [inputOpen, setInputOpen] = useLocalStorageState('milvaion.workflowBuilder.inputOpen', true)

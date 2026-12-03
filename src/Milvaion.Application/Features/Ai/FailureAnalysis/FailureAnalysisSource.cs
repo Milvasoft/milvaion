@@ -51,13 +51,19 @@ public class FailureAnalysisSource(IMilvaionDbContextAccessor dbContextAccessor,
         if (!_failedStatuses.Contains(occurrence.Status))
             return data;
 
+        var job = await dbContext.Set<ScheduledJob>()
+                                 .AsNoTracking()
+                                 .Where(j => j.Id == occurrence.JobId)
+                                 .Select(j => new { j.DisplayName, j.JobData })
+                                 .FirstOrDefaultAsync(cancellationToken);
+
         // What the failed run was given, when it was kept; otherwise the job's present data.
         var jobData = await dbContext.Set<FailedOccurrence>()
                                      .Where(f => f.OccurrenceId == occurrenceId)
                                      .OrderByDescending(f => f.FailedAt)
                                      .Select(f => f.JobData)
                                      .FirstOrDefaultAsync(cancellationToken)
-                      ?? await dbContext.Set<ScheduledJob>().Where(j => j.Id == occurrence.JobId).Select(j => j.JobData).FirstOrDefaultAsync(cancellationToken);
+                      ?? job?.JobData;
 
         var logs = await dbContext.Set<JobOccurrenceLog>()
                                   .AsNoTracking()
@@ -71,7 +77,10 @@ public class FailureAnalysisSource(IMilvaionDbContextAccessor dbContextAccessor,
 
         var execution = new StringBuilder();
 
-        execution.Append("Job: ").Append(occurrence.JobDisplayName).Append(" (").Append(occurrence.JobName).Append(")\n")
+        // Not every execution carries the name its job had, steps of workflows for one.
+        var jobName = occurrence.JobDisplayName ?? job?.DisplayName;
+
+        execution.Append("Job: ").Append(jobName == null ? occurrence.JobName : $"{jobName} ({occurrence.JobName})").Append('\n')
                  .Append("Worker: ").Append(occurrence.WorkerId).Append('\n')
                  .Append("Status: ").Append(occurrence.Status).Append('\n')
                  .Append("Started: ").Append(occurrence.StartTime?.ToString("O")).Append('\n')

@@ -41,6 +41,7 @@ public static class MessageKey
     public const string UnhandledException = nameof(UnhandledException);
     public const string PostgreBasedException = nameof(PostgreBasedException);
     public const string Unauthorized = nameof(Unauthorized);
+    public const string InvalidCredentials = nameof(InvalidCredentials);
     public const string Forbidden = nameof(Forbidden);
     public const string ProjectNotFound = nameof(ProjectNotFound);
     public const string ProjectNotMember = nameof(ProjectNotMember);

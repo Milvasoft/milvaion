@@ -26,6 +26,11 @@ public class ScheduledJobListDto : MilvaionBaseDto<Guid>
     public string JobType { get; set; }
 
     /// <summary>
+    /// Worker the job runs on.
+    /// </summary>
+    public string WorkerId { get; set; }
+
+    /// <summary>
     /// JSON serialized payload data required for job execution.
     /// </summary>
     public string JobData { get; set; }
@@ -93,6 +98,7 @@ public class ScheduledJobListDto : MilvaionBaseDto<Guid>
         CronExpression = r.CronExpression,
         JobData = r.JobData,
         JobType = r.JobNameInWorker,
+        WorkerId = r.WorkerId,
         IsActive = r.IsActive,
         CompletedAt = r.CompletedAt,
         ConcurrentExecutionPolicy = r.ConcurrentExecutionPolicy,

@@ -226,15 +226,18 @@ function WorkflowCanvasInner({
     // Yürünen dal: kaynağı bitmiş ve hedefi atlanmamış. Başarısız bir görevden çıkan kenar ya
     // hata portundadır ya da başarısızlığa bakan, gerçekten çalışmış bir adıma gider.
     const targetStarted = targetRun != null && targetRun.status !== 0 && targetRun.status !== 4
-    // Görevsiz düğümlerin sonucu bildirilmiyor; arkalarındaki adım başladıysa yol yürünmüştür.
+    // A node without a job says which port it went out of; an older server reports no such node,
+    // and then the way was taken when the step behind it started.
     const sourceIsTask = (stepsById.get(edge.sourceStepId)?.nodeType ?? 0) === 0
-    const followed = targetRun?.status !== 4
-      && (!sourceRun && !sourceIsTask ? targetStarted : sourceRun?.status === 2 ? port !== 'error' : sourceRun?.status === 3 && (port === 'error' || targetStarted))
+    const followed = targetRun?.status !== 4 && (
+      !sourceIsTask
+        ? sourceRun ? sourceRun.status === 2 && (port === 'any' || !sourceRun.port || sourceRun.port === port) : targetStarted
+        : sourceRun?.status === 2 ? port !== 'error' : sourceRun?.status === 3 && (port === 'error' || targetStarted))
 
     // Kenarı kaynağının sonucuyla boyuyoruz. Hangi dalın gerçekten yürüdüğü,
     // düğümleri tek tek okumadan bu sayede görülüyor.
     const color = sourceRun ? (statusColors[sourceRun.status] ?? '#646cff') : '#646cff'
-    const items = followed && sourceRun?.status === 2 ? itemCounts.get(edge.sourceStepId) : undefined
+    const items = followed && sourceIsTask && sourceRun?.status === 2 ? itemCounts.get(edge.sourceStepId) : undefined
 
     return {
       id: `${edge.sourceStepId}-${edge.targetStepId}-${index}`,

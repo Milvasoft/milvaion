@@ -264,3 +264,38 @@
   font-size: 0.75rem;
   color: var(--color-failed);
 }
+
+/* ── Run input ─────────────────────────────────────────────────────────────── */
+.twm-input {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.twm-input-views {
+  display: inline-flex;
+  align-self: flex-start;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.twm-input-views button {
+  padding: 0.2rem 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.twm-input-views button.is-active {
+  background: var(--accent-color);
+  color: #fff;
+}
+
+.twm-input-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}

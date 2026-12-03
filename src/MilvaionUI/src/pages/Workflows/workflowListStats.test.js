@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RECENT_RUNS, describeRuns, nextRun, summarizeRuns } from './workflowListStats'
+import { RECENT_RUNS, describeRuns, listHasRuns, nextRun, nextRunFromList, summarizeRuns, summaryFromList } from './workflowListStats'
 
 const later = new Date(Date.now() + 3600000).toISOString()
 const run = (id, status, more) => ({ id, status, durationMs: null, scheduledAt: null, ...more })
@@ -24,6 +24,30 @@ describe('the recent runs of a workflow', () => {
 
   it('are described in words', () => {
     expect(describeRuns([run(1, 2), run(2, 3), run(3, 2)])).toBe('2 completed, 1 failed')
+  })
+})
+
+describe('a list that carries the runs', () => {
+  const workflow = { id: 'w', isActive: true, cronExpression: '0 0 * * * *', nextRunAt: '2030-01-01T00:00:00Z', averageDurationMs: 1500, recentRuns: [run(2, 3, { durationMs: 10 }), run(1, 2, { durationMs: 2000 })] }
+
+  it('is used as it is', () => {
+    expect(listHasRuns([workflow])).toBe(true)
+    expect(listHasRuns([workflow, { id: 'x' }])).toBe(false)
+    expect(listHasRuns([])).toBe(false)
+  })
+
+  it('shows the oldest run first and the average of the server', () => {
+    const summary = summaryFromList(workflow)
+
+    expect(summary.runs.map(r => r.id)).toEqual([1, 2])
+    expect(summary.averageMs).toBe(1500)
+    expect(workflow.recentRuns.map(r => r.id)).toEqual([2, 1])
+  })
+
+  it('takes the next run from the server', () => {
+    expect(nextRunFromList(workflow).at.toISOString()).toBe('2030-01-01T00:00:00.000Z')
+    expect(nextRunFromList({ ...workflow, nextRunAt: null, cronExpression: null }).text).toBe('Manual')
+    expect(nextRunFromList({ ...workflow, nextRunAt: null, isActive: false }).text).toBe('Paused')
   })
 })
 

@@ -5350,6 +5350,11 @@
             Type identifier for the job handler (e.g., "SendEmailJob", "ProcessOrderJob").
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.ScheduledJobDtos.ScheduledJobListDto.WorkerId">
+            <summary>
+            Worker the job runs on.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.ScheduledJobDtos.ScheduledJobListDto.JobData">
             <summary>
             JSON serialized payload data required for job execution.
@@ -5552,6 +5557,9 @@
         </member>
         <member name="P:Milvaion.Application.Dtos.SettingsDtos.PublicOidcDto.ClientId">
             <summary>Public client id the SPA authenticates as.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.SettingsDtos.PublicOidcDto.EndProviderSession">
+            <summary>Whether signing out also ends the session at the provider.</summary>
         </member>
         <member name="T:Milvaion.Application.Dtos.SettingsDtos.SettingsDto">
             <summary>
@@ -18995,6 +19003,12 @@
         </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.OidcOptions.RequireHttpsMetadata">
             <summary>Reject non-HTTPS metadata/authority. Keep true outside local development.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Models.Options.OidcOptions.EndProviderSession">
+            <summary>
+            Whether signing out of Milvaion also ends the session at the provider, which then returns to the login page. Off leaves
+            the user signed in there, so the next sign-in needs no password.
+            </summary>
         </member>
         <member name="P:Milvaion.Application.Utils.Models.Options.OidcOptions.NameClaim">
             <summary>Claim used as the user name / display identity.</summary>

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -187,6 +188,41 @@ public class IdentityProvidersControllerTests(CustomWebApplicationFactory factor
 
         var settings = await _factory.CreateClient().GetFromJsonAsync<Response<PublicSettingsDto>>($"{GlobalConstant.RoutePrefix}/v1.0/settings/public");
         settings.Data.OidcProviders.Select(p => p.Name).Should().Equal("Keycloak", "Second");
+    }
+
+    [Fact]
+    public async Task SignOut_ShouldEndTheProviderSession_UnlessTheProviderSaysOtherwise()
+    {
+        var admin = await ArrangeAsync();
+
+        // Left out, as by a client that does not know the setting: on.
+        var first = await CreateAsync(admin, Provider());
+        await CreateAsync(admin, WithEndSession(Provider(name: "Second", issuer: "https://second.example.com"), false));
+
+        (await PublicAsync()).Should().Equal(("Keycloak", true), ("Second", false));
+
+        var update = await (await admin.PutAsJsonAsync($"{_baseUrl}/provider", WithEndSession(Provider(id: first, secret: null), false))).Content.ReadFromJsonAsync<Response<Guid>>();
+        update.IsSuccess.Should().BeTrue();
+
+        (await PublicAsync()).Should().Equal(("Keycloak", false), ("Second", false));
+
+        var list = await admin.GetStringAsync(_baseUrl);
+        list.Should().Contain("\"endProviderSession\":false");
+
+        async Task<List<(string, bool)>> PublicAsync()
+        {
+            using var json = JsonDocument.Parse(await _factory.CreateClient().GetStringAsync($"{GlobalConstant.RoutePrefix}/v1.0/settings/public"));
+
+            return [.. json.RootElement.GetProperty("data").GetProperty("oidcProviders").EnumerateArray()
+                                       .Select(p => (p.GetProperty("name").GetString(), p.TryGetProperty("endProviderSession", out var end) && end.GetBoolean()))];
+        }
+    }
+
+    private static object WithEndSession(object provider, bool endProviderSession)
+    {
+        var node = JsonSerializer.SerializeToNode(provider)!.AsObject();
+        node["oidc"]!["endProviderSession"] = endProviderSession;
+        return node;
     }
 
     [Fact]
