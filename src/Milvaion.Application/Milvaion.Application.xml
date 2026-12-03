@@ -13358,7 +13358,7 @@
             Handles the plan.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Projects.Moving.PlanProjectMoveQueryHandler.#ctor(Milvaion.Application.Interfaces.IProjectAdministration)">
+        <member name="M:Milvaion.Application.Features.Projects.Moving.PlanProjectMoveQueryHandler.#ctor(Milvaion.Application.Interfaces.IProjectAdministration,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <summary>
             Handles the plan.
             </summary>
@@ -13487,15 +13487,21 @@
             </list>
             </remarks>
         </member>
-        <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner.Plan(Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest,Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot)">
+        <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner.Plan(Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest,Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <summary>
             The plan for <paramref name="request"/>.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner.AddWorkerWarnings(Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest,Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot,System.Collections.Generic.List{Milvaion.Application.Features.Projects.Moving.ProjectMoveJob},Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto)">
+        <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner.AddWorkerWarnings(Milvaion.Application.Dtos.ProjectDtos.ProjectMoveRequest,Milvaion.Application.Features.Projects.Moving.ProjectMoveSnapshot,System.Collections.Generic.List{Milvaion.Application.Features.Projects.Moving.ProjectMoveJob},Milvaion.Application.Dtos.ProjectDtos.ProjectMovePlanDto,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <summary>
             Warns about moved jobs that no worker of the target serves: a gateway worker takes the jobs of its key's project
             only, so after the move they would wait in the queue.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner._englishWorkerWarnings">
+            <summary>
+            The English texts of the worker warnings, used when there is no localizer (tests, tools). With one, the
+            warning is in the language of the request, from the SharedResource files.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Features.Projects.Moving.ProjectMovePlanner.References(Milvaion.Application.Features.Projects.Moving.ProjectMoveWorkflow)">
