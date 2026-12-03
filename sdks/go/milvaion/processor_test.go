@@ -489,6 +489,37 @@ func TestTimesOutEvenIfHandlerIgnoresContext(t *testing.T) {
 	}
 }
 
+func TestAbandonedHandlerIsLoggedAndItsLateResultIgnored(t *testing.T) {
+	release := make(chan struct{})
+	h := newHarness(t, map[string]Handler{"TestJob": func(context.Context, *Job) (any, error) {
+		<-release
+		return nil, errors.New("late failure")
+	}}, JobOptions{MaxRetries: 3})
+	logs := &syncBuffer{}
+	h.proc.opts.logger = slog.New(slog.NewTextHandler(logs, nil))
+	d, f := newDelivery(map[string]any{"executionTimeoutSeconds": 0.05}, nil, false)
+
+	h.proc.handle(d, h.consumer)
+
+	expectSettled(t, f, "ack")
+	expectStatuses(t, h, StatusRunning, StatusTimedOut)
+
+	if !strings.Contains(logs.String(), "did not stop when it was aborted") {
+		t.Fatalf("the abandoned handler was not logged:\n%s", logs.String())
+	}
+
+	close(release)
+	waitUntil(t, 5*time.Second, "late failure log", func() bool { return strings.Contains(logs.String(), "late failure") })
+
+	// The late failure is only logged: no retry, no further status or settlement.
+	expectSettled(t, f, "ack")
+	expectStatuses(t, h, StatusRunning, StatusTimedOut)
+
+	if len(h.sleeps) != 0 || len(h.pub.to(h.consumer.queue)) != 0 {
+		t.Fatal("a late failure must not be retried")
+	}
+}
+
 func TestCancelsRunningJob(t *testing.T) {
 	started := make(chan context.Context, 1)
 	h := newHarness(t, map[string]Handler{"TestJob": func(ctx context.Context, _ *Job) (any, error) {
