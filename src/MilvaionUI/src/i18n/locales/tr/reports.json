@@ -1,0 +1,160 @@
+{
+  "dashboard": {
+    "title": "Raporlar",
+    "description": "Metrik ve performans raporları",
+    "noData": "Veri yok",
+    "notGenerated": "Rapor henüz oluşturulmadı"
+  },
+  "cleanup": {
+    "button": "Temizle",
+    "title": "Eski raporları temizle",
+    "message": "Belirtilen gün sayısından eski metrik raporlarını silin.",
+    "retentionDays": "Saklama süresi (gün)",
+    "deleted_one": "{{count}} rapor silindi.",
+    "deleted_other": "{{count}} rapor silindi.",
+    "failed": "Eski raporlar silinemedi"
+  },
+  "types": {
+    "FailureRateTrend": { "name": "Hata oranı eğilimi", "summary": "Hata oranının zaman içindeki değişimi" },
+    "PercentileDurations": { "name": "P50 / P95 / P99 süreleri", "summary": "Yüzdelik dilimlere göre süre dağılımı" },
+    "TopSlowJobs": { "name": "En yavaş işler", "summary": "İş adına göre ortalama süre" },
+    "WorkerThroughput": { "name": "Worker verimi", "summary": "Her worker'ın işlediği iş sayısı" },
+    "WorkerUtilizationTrend": { "name": "Worker kullanım eğilimi", "summary": "Kapasiteye karşı gerçek kullanım oranı" },
+    "CronScheduleVsActual": { "name": "Cron zamanlaması ve gerçekleşen", "summary": "Planlanan ve gerçek çalışma zamanları" },
+    "JobHealthScore": { "name": "İş sağlık puanı", "summary": "Her işin başarı oranı" },
+    "WorkflowSuccessRate": { "name": "İş akışı başarı oranı", "summary": "Her iş akışının başarı ve hata oranları" },
+    "WorkflowStepBottleneck": { "name": "İş akışı adım darboğazı", "summary": "İş akışı başına adım düzeyinde performans analizi" },
+    "WorkflowDurationTrend": { "name": "İş akışı süre eğilimi", "summary": "İş akışı çalışma süresinin zaman içindeki değişimi" }
+  },
+  "period": {
+    "Daily": "Günlük",
+    "Weekly": "Haftalık",
+    "Monthly": "Aylık",
+    "Custom": "Özel"
+  },
+  "detail": {
+    "fetchFailed": "Raporlar alınamadı",
+    "deleteFailed": "Rapor silinemedi",
+    "deleteTitle": "Raporu sil",
+    "deleteConfirm": "Bu metrik raporunu silmek istediğinizden emin misiniz?",
+    "emptyTitle": "Rapor yok",
+    "emptyHint": "Raporlar ReporterWorker tarafından oluşturulduğunda burada görünür"
+  },
+  "na": "Yok",
+  "stats": {
+    "totalJobsAnalyzed": "Analiz edilen iş sayısı",
+    "timePoints": "Zaman noktaları",
+    "average": "ort. {{value}}"
+  },
+  "axis": {
+    "durationSeconds": "Süre (saniye)"
+  },
+  "failureRate": {
+    "avgRate": "Ortalama hata oranı",
+    "peakRate": "En yüksek hata oranı",
+    "threshold": "Eşik",
+    "dataPoints": "Veri noktaları",
+    "axis": "Hata oranı (%)",
+    "series": "Hata oranı"
+  },
+  "topSlow": {
+    "slowestJob": "En yavaş iş",
+    "totalExecutions": "Toplam çalıştırma",
+    "axis": "Ortalama süre (saniye)",
+    "series": "Ortalama süre (sn)",
+    "tooltip": "Ort. süre",
+    "tooltipLabel_one": "{{name}} ({{count}} çalıştırma)",
+    "tooltipLabel_other": "{{name}} ({{count}} çalıştırma)"
+  },
+  "throughput": {
+    "totalWorkers": "Toplam worker",
+    "totalJobsProcessed": "İşlenen toplam iş",
+    "axis": "İş sayısı",
+    "tooltipLabel": "{{worker}} - Ort.: {{duration}}",
+    "success": "Başarılı",
+    "failed": "Başarısız"
+  },
+  "utilization": {
+    "description": "Kapasiteye karşı gerçek kullanım oranı (zaman serisi)",
+    "workersTracked": "İzlenen worker",
+    "axis": "Kullanım (%)",
+    "series": "Kullanım"
+  },
+  "cron": {
+    "description": "Planlanan ve gerçek çalışma zamanı arasındaki sapma",
+    "avgDeviation": "Ortalama sapma",
+    "maxDeviation": "En yüksek sapma",
+    "onTimeJobs": "Zamanında çalışan işler (<10 sn)",
+    "columns": {
+      "jobName": "İş adı",
+      "scheduledTime": "Planlanan zaman",
+      "actualTime": "Gerçek zaman",
+      "deviation": "Sapma"
+    },
+    "chart": {
+      "jobIndex": "İş sırası",
+      "deviationShort": "Sapma (sn)",
+      "deviationSeconds": "Sapma (saniye)",
+      "jobFallback": "İş {{index}}"
+    }
+  },
+  "jobHealth": {
+    "description": "Her iş için son N çalıştırmadaki başarı oranı",
+    "labels": {
+      "excellent": "Mükemmel",
+      "good": "İyi",
+      "fair": "Orta",
+      "poor": "Zayıf"
+    },
+    "cards": {
+      "all": "Toplam iş",
+      "healthy": "Sağlıklı işler (>%95)",
+      "warning": "Uyarıdaki işler (%80-95)",
+      "critical": "Kritik işler (<%80)"
+    },
+    "search": "İşlerde ara...",
+    "minSuccessRate": "En düşük başarı oranı: <b>{{value}}</b>",
+    "noMatch": "Filtrelere uyan iş yok",
+    "noMatchHint": "Aramayı, kaydırıcıyı veya kart filtresini değiştirmeyi deneyin",
+    "stats": {
+      "success": "Başarılı:",
+      "failed": "Başarısız:",
+      "total": "Toplam:"
+    }
+  },
+  "workflowSuccess": {
+    "labels": {
+      "healthy": "Sağlıklı",
+      "warning": "Uyarı",
+      "critical": "Kritik"
+    },
+    "cards": {
+      "all": "Toplam iş akışı",
+      "healthy": "Sağlıklı (>%95)",
+      "warning": "Uyarı (%80-95)",
+      "critical": "Kritik (<%80)"
+    },
+    "search": "İş akışlarında ara...",
+    "noMatch": "Filtrelere uyan iş akışı yok",
+    "stats": {
+      "completed": "Tamamlanan:",
+      "partial": "Kısmi:",
+      "failed": "Başarısız:",
+      "avgDuration": "Ort. süre:"
+    }
+  },
+  "bottleneck": {
+    "noData": "İş akışı adım verisi yok",
+    "workflow": "İş akışı:",
+    "bottleneckStep": "Darboğaz adımı",
+    "totalSteps": "Toplam adım",
+    "totalFailures": "Toplam hata",
+    "totalRetries": "Toplam yeniden deneme",
+    "tooltipLabel": "{{name}} ({{runs}} çalıştırma, {{failures}} hata, {{retries}} yeniden deneme)",
+    "avgSeries": "Ort. süre (sn)",
+    "maxSeries": "En uzun süre (sn)"
+  },
+  "durationTrend": {
+    "workflowsTracked": "İzlenen iş akışı"
+  }
+}

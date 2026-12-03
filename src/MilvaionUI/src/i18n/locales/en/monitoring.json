@@ -1,0 +1,183 @@
+{
+  "title": "Monitoring",
+  "health": {
+    "Healthy": "Healthy",
+    "Warning": "Warning",
+    "Degraded": "Degraded",
+    "Critical": "Critical",
+    "Unknown": "Unknown"
+  },
+  "verdict": {
+    "allHealthy": "All systems healthy",
+    "allGood": "Dispatcher running, queues within capacity, Redis responding.",
+    "system": {
+      "Healthy": "System healthy",
+      "Warning": "System warning",
+      "Degraded": "System degraded",
+      "Critical": "System critical",
+      "Unknown": "System unknown"
+    },
+    "reasons": {
+      "dispatcherStopped": "The dispatcher is stopped. No new work is being handed out.",
+      "queuesAtCapacity_one": "{{count}} queue is at capacity.",
+      "queuesAtCapacity_other": "{{count}} queues are at capacity.",
+      "redisFailing": "Redis is failing often enough to put the circuit breaker at risk.",
+      "queuesStarved_one": "{{count}} queue has messages but no consumer.",
+      "queuesStarved_other": "{{count}} queues have messages but no consumer."
+    }
+  },
+  "dispatcher": {
+    "emergencyStop": "Emergency stop",
+    "resume": "Resume dispatching",
+    "resuming": "Resuming…",
+    "requestFailed": "The request failed.",
+    "stopTitle": "Stop the dispatcher",
+    "stopBody": "Nothing new will be dispatched until someone resumes it. Work already handed to a worker keeps running.",
+    "reason": "Reason",
+    "reasonPlaceholder": "Queue backing up, deploying a fix, …",
+    "stop": "Stop dispatching",
+    "stopping": "Stopping…"
+  },
+  "signals": {
+    "queueDepth": "Queue depth",
+    "queueDepthHint": "Total messages waiting across all queues.",
+    "consumerLag": "Consumer lag",
+    "consumerLagHint": "Records not yet committed by their consumer group, across all topics.",
+    "activeJobs": "Active jobs",
+    "activeJobsHint": "Jobs currently eligible to be dispatched.",
+    "redisSuccess": "Redis success",
+    "redisSuccessHint": "Share of Redis operations that succeeded in the last hour.",
+    "consumers": "Consumers",
+    "consumersHint": "Workers attached across all queues."
+  },
+  "queues": {
+    "queues": "Queues",
+    "topics": "Topics",
+    "total_one": "{{count}} total",
+    "total_other": "{{count}} total",
+    "columns": {
+      "queue": "Queue",
+      "topic": "Topic",
+      "depth": "Depth",
+      "lag": "Lag",
+      "consumers": "Consumers"
+    },
+    "noQueues": "No queues reported.",
+    "noTopics": "No topics reported.",
+    "noConsumer": "no consumer attached"
+  },
+  "breaker": {
+    "title": "Redis circuit breaker",
+    "states": {
+      "Closed": "Closed",
+      "Open": "Open",
+      "HalfOpen": "Half-open"
+    },
+    "noReport": "No report yet.",
+    "operations": "Operations",
+    "failures": "Failures",
+    "lastFailure": "Last failure",
+    "noneRecorded": "none recorded"
+  },
+  "inventory": {
+    "jobs": "<b>{{value}}</b> jobs",
+    "active": "<b>{{value}}</b> active",
+    "inactive": "<b>{{value}}</b> inactive",
+    "recurring": "<b>{{value}}</b> recurring",
+    "oneTime": "<b>{{value}}</b> one-time"
+  },
+  "sections": {
+    "database": "Database",
+    "memory": "Background service memory"
+  },
+  "database": {
+    "na": "N/A",
+    "bytes": "{{value}} {{unit}}",
+    "totalSize": "Total Database Size",
+    "wasted": "{{value}} wasted",
+    "errors": {
+      "tables": "Failed to load table sizes",
+      "indexes": "Failed to load index efficiency",
+      "cache": "Failed to load cache hit ratio",
+      "bloat": "Failed to load table bloat"
+    },
+    "status": {
+      "excellent": "Excellent",
+      "good": "Good",
+      "normal": "Normal",
+      "warning": "Warning",
+      "poor": "Poor",
+      "critical": "Critical",
+      "unused": "Unused",
+      "rarelyUsed": "Rarely Used"
+    },
+    "cache": {
+      "title": "Cache Hit Ratio",
+      "loading": "Loading cache statistics...",
+      "overall": "Overall Cache Hit",
+      "index": "Index Cache Hit",
+      "table": "Table Cache Hit",
+      "cacheReads": "Cache Reads: {{value}}",
+      "diskReads": "Disk Reads: {{value}}"
+    },
+    "indexes": {
+      "title": "Index Efficiency",
+      "loading": "Loading index statistics...",
+      "scans_one": "{{value}} scan",
+      "scans_other": "{{value}} scans",
+      "efficient": "{{value}} efficient"
+    },
+    "bloat": {
+      "title": "Table Bloat Detection",
+      "loading": "Loading bloat statistics...",
+      "bloat": "Bloat:",
+      "wasted": "Wasted:",
+      "deadTuples": "Dead Tuples:",
+      "lastVacuum": "Last VACUUM: {{value}}",
+      "lastAnalyze": "Last ANALYZE: {{value}}"
+    },
+    "tables": {
+      "title": "Top Tables by Size",
+      "loading": "Loading table sizes...",
+      "ofTotal": "{{value}} of total"
+    }
+  },
+  "memory": {
+    "na": "N/A",
+    "loading": "Loading memory statistics...",
+    "loadFailed": "Failed to load memory statistics",
+    "empty": "No memory statistics available",
+    "uptime": "{{first}} {{second}}",
+    "megabytes": "{{value}} MB",
+    "gigabytes": "{{value}} GB",
+    "megabytesPerSecond": "{{value}} MB/s",
+    "managed": "Managed Memory",
+    "process": "Process Memory",
+    "runningServices": "Running Services",
+    "potentialLeaks": "Potential Leaks",
+    "gcTitle": "Garbage Collection Statistics",
+    "gen": "Gen {{value}}",
+    "serviceDetails": "Service Details",
+    "running": "Running",
+    "stopped": "Stopped",
+    "allocated": "Allocated",
+    "allocRate": "Alloc Rate",
+    "recentAlloc": "Recent Alloc",
+    "uptimeLabel": "Uptime",
+    "share": "Share of allocations",
+    "leakDetected": "Potential memory leak detected!",
+    "noServices": "No background services are currently registered",
+    "lastUpdated": "Last updated: {{value}}",
+    "legend": {
+      "title": "What do these values mean?",
+      "managed": "<b>Managed Memory</b> — Total managed heap currently held by the whole application (all services share one GC heap; this is process-wide, not per service).",
+      "process": "<b>Process Memory</b> — Total physical memory (working set) of the API process, including native memory. Also process-wide.",
+      "allocated": "<b>Allocated</b> — Cumulative memory this service has allocated since it started. It is a lifetime counter, so it only ever goes up, it is <em>not</em> the memory currently held. A high number here is normal.",
+      "allocRate": "<b>Alloc Rate</b> — Current allocation throughput (MB per second) measured over the last check interval. Because most allocations are short-lived and reclaimed by the GC, this can legitimately exceed the process memory.",
+      "recentAlloc": "<b>Recent Alloc</b> — Memory allocated by this service during the most recent check interval. Useful for spotting sudden activity spikes.",
+      "share": "<b>Share of allocations</b> — This service's portion of the total allocations across all services, indicating which service produces the most GC pressure.",
+      "gc": "<b>GC Gen 0/1/2</b> — Number of garbage collections per generation (process-wide). Frequent Gen 2 collections can indicate high memory pressure.",
+      "note": "A real memory leak shows up as steadily rising <b>Process Memory</b> and a non-zero <b>Potential Leaks</b> count — not as a large cumulative Allocated value."
+    }
+  }
+}

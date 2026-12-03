@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import metricReportService from '../../services/metricReportService'
 import ReportEmptyData, { isReportEmpty } from '../../components/ReportEmptyData'
@@ -11,11 +12,13 @@ import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
 import Select from '../../components/Select'
 import AiSummary from '../../components/AiSummary'
+import { periodLabel, num, secs } from './reportFormat'
 
 const COLORS = ['#802020', '#f59e0b', '#f97316', '#fbbf24', '#fcd34d', '#fde047', '#facc15', '#a3e635', '#86efac', '#6ee7b7']
 
 function TopSlowJobsReport() {
   const navigate = useNavigate()
+  const { t } = useTranslation('reports')
   const [reports, setReports] = useState([])
   const [selectedReport, setSelectedReport] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -39,7 +42,7 @@ function TopSlowJobsReport() {
         setSelectedReport(reportList[0])
       }
     } catch (err) {
-      setError(err.message || 'Failed to fetch reports')
+      setError(err.message || t('detail.fetchFailed'))
     } finally {
       setLoading(false)
     }
@@ -47,7 +50,7 @@ function TopSlowJobsReport() {
 
   const handleDelete = async () => {
     if (!selectedReport) return
-    const confirmed = await showConfirm('Are you sure you want to delete this metric report?', 'Delete Report', 'Delete', 'Cancel')
+    const confirmed = await showConfirm(t('detail.deleteConfirm'), t('detail.deleteTitle'), t('common:actions.delete'), t('common:actions.cancel'))
     if (!confirmed) return
     try {
       setDeleting(true)
@@ -56,7 +59,7 @@ function TopSlowJobsReport() {
       setReports(remaining)
       setSelectedReport(remaining.length > 0 ? remaining[0] : null)
     } catch (err) {
-      setError(err.message || 'Failed to delete report')
+      setError(err.message || t('detail.deleteFailed'))
     } finally {
       setDeleting(false)
     }
@@ -83,22 +86,22 @@ function TopSlowJobsReport() {
       <div className="chart-container">
         <div className="chart-stats">
           <div className="stat-card">
-            <div className="stat-label">Slowest Job</div>
+            <div className="stat-label">{t('topSlow.slowestJob')}</div>
             <div className="stat-value" style={{ color: '#802020' }}>
-              {slowestJob?.fullJobName || 'N/A'}
+              {slowestJob?.fullJobName || t('na')}
             </div>
-            <div className="stat-detail">{slowestJob?.duration}s avg</div>
+            <div className="stat-detail">{t('stats.average', { value: slowestJob ? secs(slowestJob.duration) : '' })}</div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Total Jobs Analyzed</div>
+            <div className="stat-label">{t('stats.totalJobsAnalyzed')}</div>
             <div className="stat-value" style={{ color: '#3b82f6' }}>
-              {chartData.length}
+              {num(chartData.length)}
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Total Executions</div>
+            <div className="stat-label">{t('topSlow.totalExecutions')}</div>
             <div className="stat-value" style={{ color: '#10b981' }}>
-              {totalOccurrences.toLocaleString()}
+              {num(totalOccurrences)}
             </div>
           </div>
         </div>
@@ -113,7 +116,8 @@ function TopSlowJobsReport() {
             <XAxis
               type="number"
               stroke="var(--text-secondary)"
-              label={{ value: 'Average Duration (seconds)', position: 'insideBottom', offset: -10 }}
+              label={{ value: t('topSlow.axis'), position: 'insideBottom', offset: -10 }}
+              tickFormatter={num}
             />
             <YAxis
               type="category"
@@ -128,13 +132,13 @@ function TopSlowJobsReport() {
                 border: '1px solid var(--border-color)',
                 borderRadius: '8px'
               }}
-              formatter={(value) => [`${value}s`, 'Avg Duration']}
+              formatter={(value) => [secs(value), t('topSlow.tooltip')]}
               labelFormatter={(label) => {
                 const item = chartData.find(d => d.jobName === label)
-                return item ? `${item.fullJobName} (${item.occurrences} executions)` : label
+                return item ? t('topSlow.tooltipLabel', { name: item.fullJobName, count: item.occurrences }) : label
               }}
             />
-            <Bar dataKey="duration" name="Average Duration (s)">
+            <Bar dataKey="duration" name={t('topSlow.series')}>
               {chartData.map((entry, index) => (
                 <Cell key={`cell-${index}`} fill={entry.color} />
               ))}
@@ -149,7 +153,7 @@ function TopSlowJobsReport() {
     return (
       <div className="page-container">
         <div className="page-header">
-          <h1><Icon name="hourglass_empty" size={28} /> Top Slow Jobs</h1>
+          <h1><Icon name="hourglass_empty" size={28} /> {t('types.TopSlowJobs.name')}</h1>
         </div>
         <SkeletonChart bars={14} height={300} />
       </div>
@@ -163,9 +167,9 @@ function TopSlowJobsReport() {
           <button className="btn-back" onClick={() => navigate('/reports')}>
             <Icon name="arrow_back" size={20} />
           </button>
-          <h1><Icon name="hourglass_empty" size={28} /> Top Slow Jobs</h1>
-          <p className="page-description">Average duration by job name</p>
-          {selectedReport?.period && <span className="report-period-badge">{selectedReport.period}</span>}
+          <h1><Icon name="hourglass_empty" size={28} /> {t('types.TopSlowJobs.name')}</h1>
+          <p className="page-description">{t('types.TopSlowJobs.summary')}</p>
+          {selectedReport?.period && <span className="report-period-badge">{periodLabel(selectedReport.period)}</span>}
         </div>
         <div className="page-header-actions">
           {reports.length > 1 && (
@@ -179,7 +183,7 @@ function TopSlowJobsReport() {
             >
               {reports.map((report) => (
                 <option key={report.id} value={report.id}>
-                  {report.period ? report.period + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
+                  {report.period ? periodLabel(report.period) + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
                 </option>
               ))}
             </Select>
@@ -191,7 +195,7 @@ function TopSlowJobsReport() {
               disabled={deleting}
             >
               <Icon name="delete" size={20} />
-              {deleting ? 'Deleting...' : 'Delete'}
+              {deleting ? t('common:state.deleting') : t('common:actions.delete')}
             </button>
           )}
           <button
@@ -200,7 +204,7 @@ function TopSlowJobsReport() {
             disabled={loading}
           >
             <Icon name="refresh" size={20} />
-            Refresh
+            {t('common:actions.refresh')}
           </button>
         </div>
       </div>
@@ -215,8 +219,8 @@ function TopSlowJobsReport() {
       {reports.length === 0 ? (
         <div className="empty-state">
           <Icon name="inbox" size={64} />
-          <h3>No reports available</h3>
-          <p>Reports will appear here once generated by ReporterWorker</p>
+          <h3>{t('detail.emptyTitle')}</h3>
+          <p>{t('detail.emptyHint')}</p>
         </div>
       ) : (
         <>

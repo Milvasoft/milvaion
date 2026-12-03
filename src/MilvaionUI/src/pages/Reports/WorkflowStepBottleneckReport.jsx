@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import metricReportService from '../../services/metricReportService'
 import ReportEmptyData, { isReportEmpty } from '../../components/ReportEmptyData'
@@ -11,9 +12,11 @@ import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
 import Select from '../../components/Select'
 import AiSummary from '../../components/AiSummary'
+import { periodLabel, num, secs } from './reportFormat'
 
 function WorkflowStepBottleneckReport() {
   const navigate = useNavigate()
+  const { t } = useTranslation('reports')
   const [reports, setReports] = useState([])
   const [selectedReport, setSelectedReport] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -38,7 +41,7 @@ function WorkflowStepBottleneckReport() {
         setSelectedReport(reportList[0])
       }
     } catch (err) {
-      setError(err.message || 'Failed to fetch reports')
+      setError(err.message || t('detail.fetchFailed'))
     } finally {
       setLoading(false)
     }
@@ -46,7 +49,7 @@ function WorkflowStepBottleneckReport() {
 
   const handleDelete = async () => {
     if (!selectedReport) return
-    const confirmed = await showConfirm('Are you sure you want to delete this metric report?', 'Delete Report', 'Delete', 'Cancel')
+    const confirmed = await showConfirm(t('detail.deleteConfirm'), t('detail.deleteTitle'), t('common:actions.delete'), t('common:actions.cancel'))
     if (!confirmed) return
     try {
       setDeleting(true)
@@ -55,7 +58,7 @@ function WorkflowStepBottleneckReport() {
       setReports(remaining)
       setSelectedReport(remaining.length > 0 ? remaining[0] : null)
     } catch (err) {
-      setError(err.message || 'Failed to delete report')
+      setError(err.message || t('detail.deleteFailed'))
     } finally {
       setDeleting(false)
     }
@@ -73,7 +76,7 @@ function WorkflowStepBottleneckReport() {
       return (
         <div className="empty-state">
           <Icon name="inbox" size={48} />
-          <h3>No workflow step data</h3>
+          <h3>{t('bottleneck.noData')}</h3>
         </div>
       )
     }
@@ -102,7 +105,7 @@ function WorkflowStepBottleneckReport() {
       <div className="chart-container">
         {workflows.length > 1 && (
           <div className="report-selector" style={{ background: 'transparent', border: 'none', padding: 0 }}>
-            <label><Icon name="account_tree" size={16} /> Workflow:</label>
+            <label><Icon name="account_tree" size={16} /> {t('bottleneck.workflow')}</label>
             <Select
               value={activeWorkflow?.WorkflowId || ''}
               onChange={(e) => setSelectedWorkflow(e.target.value)}
@@ -116,23 +119,23 @@ function WorkflowStepBottleneckReport() {
 
         <div className="chart-stats">
           <div className="stat-card">
-            <div className="stat-label">Bottleneck Step</div>
+            <div className="stat-label">{t('bottleneck.bottleneckStep')}</div>
             <div className="stat-value" style={{ color: '#ef4444', fontSize: '1.25rem' }}>
-              {bottleneck?.fullStepName || 'N/A'}
+              {bottleneck?.fullStepName || t('na')}
             </div>
-            <div className="stat-detail">{bottleneck?.avgDuration}s avg</div>
+            <div className="stat-detail">{t('stats.average', { value: bottleneck ? secs(bottleneck.avgDuration) : '' })}</div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Total Steps</div>
-            <div className="stat-value" style={{ color: '#3b82f6' }}>{totalSteps}</div>
+            <div className="stat-label">{t('bottleneck.totalSteps')}</div>
+            <div className="stat-value" style={{ color: '#3b82f6' }}>{num(totalSteps)}</div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Total Failures</div>
-            <div className="stat-value" style={{ color: '#ef4444' }}>{totalFailures}</div>
+            <div className="stat-label">{t('bottleneck.totalFailures')}</div>
+            <div className="stat-value" style={{ color: '#ef4444' }}>{num(totalFailures)}</div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Total Retries</div>
-            <div className="stat-value" style={{ color: '#f59e0b' }}>{totalRetries}</div>
+            <div className="stat-label">{t('bottleneck.totalRetries')}</div>
+            <div className="stat-value" style={{ color: '#f59e0b' }}>{num(totalRetries)}</div>
           </div>
         </div>
 
@@ -142,7 +145,8 @@ function WorkflowStepBottleneckReport() {
             <XAxis
               type="number"
               stroke="var(--text-secondary)"
-              label={{ value: 'Duration (seconds)', position: 'insideBottom', offset: -10 }}
+              label={{ value: t('axis.durationSeconds'), position: 'insideBottom', offset: -10 }}
+              tickFormatter={num}
             />
             <YAxis
               type="category"
@@ -157,15 +161,15 @@ function WorkflowStepBottleneckReport() {
                 border: '1px solid var(--border-color)',
                 borderRadius: '8px'
               }}
-              formatter={(value, name) => [`${value}s`, name]}
+              formatter={(value, name) => [secs(value), name]}
               labelFormatter={(label) => {
                 const item = chartData.find(d => d.stepName === label)
-                return item ? `${item.fullStepName} (${item.executions} runs, ${item.failures} fails, ${item.retries} retries)` : label
+                return item ? t('bottleneck.tooltipLabel', { name: item.fullStepName, runs: num(item.executions), failures: num(item.failures), retries: num(item.retries) }) : label
               }}
             />
             <Legend />
-            <Bar dataKey="avgDuration" fill="#6366f1" name="Avg Duration (s)" />
-            <Bar dataKey="maxDuration" fill="#ef444480" name="Max Duration (s)" />
+            <Bar dataKey="avgDuration" fill="#6366f1" name={t('bottleneck.avgSeries')} />
+            <Bar dataKey="maxDuration" fill="#ef444480" name={t('bottleneck.maxSeries')} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -176,7 +180,7 @@ function WorkflowStepBottleneckReport() {
     return (
       <div className="page-container">
         <div className="page-header">
-          <h1><Icon name="troubleshoot" size={28} /> Workflow Step Bottleneck</h1>
+          <h1><Icon name="troubleshoot" size={28} /> {t('types.WorkflowStepBottleneck.name')}</h1>
         </div>
         <SkeletonChart bars={14} height={300} />
       </div>
@@ -190,9 +194,9 @@ function WorkflowStepBottleneckReport() {
           <button className="btn-back" onClick={() => navigate('/reports')}>
             <Icon name="arrow_back" size={20} />
           </button>
-          <h1><Icon name="troubleshoot" size={28} /> Workflow Step Bottleneck</h1>
-          <p className="page-description">Step-level performance analysis per workflow</p>
-          {selectedReport?.period && <span className="report-period-badge">{selectedReport.period}</span>}
+          <h1><Icon name="troubleshoot" size={28} /> {t('types.WorkflowStepBottleneck.name')}</h1>
+          <p className="page-description">{t('types.WorkflowStepBottleneck.summary')}</p>
+          {selectedReport?.period && <span className="report-period-badge">{periodLabel(selectedReport.period)}</span>}
         </div>
         <div className="page-header-actions">
           {reports.length > 1 && (
@@ -206,7 +210,7 @@ function WorkflowStepBottleneckReport() {
             >
               {reports.map((report) => (
                 <option key={report.id} value={report.id}>
-                  {report.period ? report.period + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
+                  {report.period ? periodLabel(report.period) + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
                 </option>
               ))}
             </Select>
@@ -218,11 +222,11 @@ function WorkflowStepBottleneckReport() {
               disabled={deleting}
             >
               <Icon name="delete" size={20} />
-              {deleting ? 'Deleting...' : 'Delete'}
+              {deleting ? t('common:state.deleting') : t('common:actions.delete')}
             </button>
           )}
           <button className="btn btn-secondary" onClick={fetchReports} disabled={loading}>
-            <Icon name="refresh" size={20} /> Refresh
+            <Icon name="refresh" size={20} /> {t('common:actions.refresh')}
           </button>
         </div>
       </div>
@@ -234,8 +238,8 @@ function WorkflowStepBottleneckReport() {
       {reports.length === 0 ? (
         <div className="empty-state">
           <Icon name="inbox" size={64} />
-          <h3>No reports available</h3>
-          <p>Reports will appear here once generated by ReporterWorker</p>
+          <h3>{t('detail.emptyTitle')}</h3>
+          <p>{t('detail.emptyHint')}</p>
         </div>
       ) : renderContent()}
 

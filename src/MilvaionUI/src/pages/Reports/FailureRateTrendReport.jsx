@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine } from 'recharts'
 import metricReportService from '../../services/metricReportService'
 import ReportEmptyData, { isReportEmpty } from '../../components/ReportEmptyData'
@@ -11,9 +12,11 @@ import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
 import Select from '../../components/Select'
 import AiSummary from '../../components/AiSummary'
+import { periodLabel, chartTime, num, pctMax, pct } from './reportFormat'
 
 function FailureRateTrendReport() {
   const navigate = useNavigate()
+  const { t } = useTranslation('reports')
   const [reports, setReports] = useState([])
   const [selectedReport, setSelectedReport] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -37,7 +40,7 @@ function FailureRateTrendReport() {
         setSelectedReport(reportList[0])
       }
     } catch (err) {
-      setError(err.message || 'Failed to fetch reports')
+      setError(err.message || t('detail.fetchFailed'))
     } finally {
       setLoading(false)
     }
@@ -45,7 +48,7 @@ function FailureRateTrendReport() {
 
   const handleDelete = async () => {
     if (!selectedReport) return
-    const confirmed = await showConfirm('Are you sure you want to delete this metric report?', 'Delete Report', 'Delete', 'Cancel')
+    const confirmed = await showConfirm(t('detail.deleteConfirm'), t('detail.deleteTitle'), t('common:actions.delete'), t('common:actions.cancel'))
     if (!confirmed) return
     try {
       setDeleting(true)
@@ -54,7 +57,7 @@ function FailureRateTrendReport() {
       setReports(remaining)
       setSelectedReport(remaining.length > 0 ? remaining[0] : null)
     } catch (err) {
-      setError(err.message || 'Failed to delete report')
+      setError(err.message || t('detail.deleteFailed'))
     } finally {
       setDeleting(false)
     }
@@ -67,12 +70,7 @@ function FailureRateTrendReport() {
 
     if (isReportEmpty('FailureRateTrend', data)) return <ReportEmptyData metricType="FailureRateTrend" report={selectedReport} />
     const chartData = data.DataPoints.map(point => ({
-      time: new Date(point.Timestamp).toLocaleTimeString('tr-TR', {
-        hour: '2-digit',
-        minute: '2-digit',
-        day: '2-digit',
-        month: 'short'
-      }),
+      time: chartTime(point.Timestamp),
       failureRate: Number(point.Value.toFixed(2)),
       timestamp: point.Timestamp
     }))
@@ -84,27 +82,27 @@ function FailureRateTrendReport() {
       <div className="chart-container">
         <div className="chart-stats">
           <div className="stat-card">
-            <div className="stat-label">Average Failure Rate</div>
+            <div className="stat-label">{t('failureRate.avgRate')}</div>
             <div className="stat-value" style={{ color: '#f59e0b' }}>
-              {avgRate.toFixed(2)}%
+              {pct(avgRate, 2)}
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Peak Failure Rate</div>
+            <div className="stat-label">{t('failureRate.peakRate')}</div>
             <div className="stat-value" style={{ color: '#ef4444' }}>
-              {maxRate.toFixed(2)}%
+              {pct(maxRate, 2)}
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Threshold</div>
+            <div className="stat-label">{t('failureRate.threshold')}</div>
             <div className="stat-value" style={{ color: '#6b7280' }}>
-              {data.ThresholdPercentage}%
+              {pctMax(data.ThresholdPercentage)}
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Data Points</div>
+            <div className="stat-label">{t('failureRate.dataPoints')}</div>
             <div className="stat-value" style={{ color: '#3b82f6' }}>
-              {chartData.length}
+              {num(chartData.length)}
             </div>
           </div>
         </div>
@@ -123,7 +121,8 @@ function FailureRateTrendReport() {
             <YAxis
               stroke="var(--text-secondary)"
               style={{ fontSize: '0.875rem' }}
-              label={{ value: 'Failure Rate (%)', angle: -90, position: 'insideLeft' }}
+              label={{ value: t('failureRate.axis'), angle: -90, position: 'insideLeft' }}
+              tickFormatter={num}
             />
             <Tooltip
               contentStyle={{
@@ -131,14 +130,14 @@ function FailureRateTrendReport() {
                 border: '1px solid var(--border-color)',
                 borderRadius: '8px'
               }}
-              formatter={(value) => [`${value}%`, 'Failure Rate']}
+              formatter={(value) => [pctMax(value), t('failureRate.series')]}
             />
             <Legend />
             <ReferenceLine
               y={data.ThresholdPercentage}
               stroke="#ef4444"
               strokeDasharray="5 5"
-              label="Threshold"
+              label={t('failureRate.threshold')}
             />
             <Line
               type="monotone"
@@ -147,7 +146,7 @@ function FailureRateTrendReport() {
               strokeWidth={2}
               dot={{ r: 4 }}
               activeDot={{ r: 6 }}
-              name="Failure Rate (%)"
+              name={t('failureRate.axis')}
             />
           </LineChart>
         </ResponsiveContainer>
@@ -159,7 +158,7 @@ function FailureRateTrendReport() {
     return (
       <div className="page-container">
         <div className="page-header">
-          <h1><Icon name="trending_down" size={28} /> Failure Rate Trend</h1>
+          <h1><Icon name="trending_down" size={28} /> {t('types.FailureRateTrend.name')}</h1>
         </div>
         <SkeletonChart bars={14} height={300} />
       </div>
@@ -173,9 +172,9 @@ function FailureRateTrendReport() {
           <button className="btn-back" onClick={() => navigate('/reports')}>
             <Icon name="arrow_back" size={20} />
           </button>
-          <h1><Icon name="trending_down" size={28} /> Failure Rate Trend</h1>
-          <p className="page-description">Error rate changes over time</p>
-          {selectedReport?.period && <span className="report-period-badge">{selectedReport.period}</span>}
+          <h1><Icon name="trending_down" size={28} /> {t('types.FailureRateTrend.name')}</h1>
+          <p className="page-description">{t('types.FailureRateTrend.summary')}</p>
+          {selectedReport?.period && <span className="report-period-badge">{periodLabel(selectedReport.period)}</span>}
         </div>
         <div className="page-header-actions">
           {reports.length > 1 && (
@@ -189,7 +188,7 @@ function FailureRateTrendReport() {
             >
               {reports.map((report) => (
                 <option key={report.id} value={report.id}>
-                  {report.period ? report.period + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
+                  {report.period ? periodLabel(report.period) + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
                 </option>
               ))}
             </Select>
@@ -201,7 +200,7 @@ function FailureRateTrendReport() {
               disabled={deleting}
             >
               <Icon name="delete" size={20} />
-              {deleting ? 'Deleting...' : 'Delete'}
+              {deleting ? t('common:state.deleting') : t('common:actions.delete')}
             </button>
           )}
           <button
@@ -210,7 +209,7 @@ function FailureRateTrendReport() {
             disabled={loading}
           >
             <Icon name="refresh" size={20} />
-            Refresh
+            {t('common:actions.refresh')}
           </button>
         </div>
       </div>
@@ -225,8 +224,8 @@ function FailureRateTrendReport() {
       {reports.length === 0 ? (
         <div className="empty-state">
           <Icon name="inbox" size={64} />
-          <h3>No reports available</h3>
-          <p>Reports will appear here once generated by ReporterWorker</p>
+          <h3>{t('detail.emptyTitle')}</h3>
+          <p>{t('detail.emptyHint')}</p>
         </div>
       ) : (
         <>

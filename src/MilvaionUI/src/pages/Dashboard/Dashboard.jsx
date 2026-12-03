@@ -1,9 +1,12 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import dashboardService from '../../services/dashboardService'
 import Icon from '../../components/Icon'
 import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
 import { SkeletonDashboard } from '../../components/Skeleton'
+import { t as translate } from '../../i18n'
+import { formatList, formatNumber } from '../../i18n/format'
 import './Dashboard.css'
 
  
@@ -41,9 +44,8 @@ import './Dashboard.css'
  *    Every outcome segment, the health strip and the worker tile now navigate.
  */
 
-/* The window the API reports over. Stated in one place because it is stated on screen in
-   one place - if this ever changes, the label changes with it. */
-const PERIOD_LABEL = 'Last 7 days'
+/* The window the API reports over is stated on screen in one place: the dashboard:period
+   keys. If it ever changes, the label changes with it. */
 
 /*
  * Execution outcomes, in the order they are stacked.
@@ -53,12 +55,12 @@ const PERIOD_LABEL = 'Last 7 days'
  * the boundary rather than being scattered through it.
  */
 const OUTCOMES = [
-  { key: 'completedJobs', status: 2, label: 'Completed', tone: 'success' },
-  { key: 'failedJobs', status: 3, label: 'Failed', tone: 'danger' },
-  { key: 'timedOutJobs', status: 5, label: 'Timed out', tone: 'warning' },
-  { key: 'cancelledJobs', status: 4, label: 'Cancelled', tone: 'idle' },
-  { key: 'runningJobs', status: 1, label: 'Running', tone: 'active' },
-  { key: 'queuedJobs', status: 0, label: 'Queued', tone: 'queued' },
+  { key: 'completedJobs', status: 2, labelKey: 'outcomes.completed', tone: 'success' },
+  { key: 'failedJobs', status: 3, labelKey: 'outcomes.failed', tone: 'danger' },
+  { key: 'timedOutJobs', status: 5, labelKey: 'outcomes.timedOut', tone: 'warning' },
+  { key: 'cancelledJobs', status: 4, labelKey: 'outcomes.cancelled', tone: 'idle' },
+  { key: 'runningJobs', status: 1, labelKey: 'outcomes.running', tone: 'active' },
+  { key: 'queuedJobs', status: 0, labelKey: 'outcomes.queued', tone: 'queued' },
 ]
 
 const HEALTH = {
@@ -69,6 +71,9 @@ const HEALTH = {
 }
 
 const healthOf = (status) => HEALTH[status] || HEALTH.Unknown
+
+/** A health status the API sends (Healthy, Degraded ...), translated; an unknown value as it is. */
+const healthLabel = (status) => translate(`dashboard:health.status.${status || 'Unknown'}`, { defaultValue: status || 'Unknown' })
 
 /** Which icon stands for a health check, guessed from its name and tags. */
 function checkIcon(name = '', tags) {
@@ -90,15 +95,19 @@ function checkIcon(name = '', tags) {
 function compact(value) {
   const n = Number(value)
 
-  if (!Number.isFinite(n)) return '0'
-  if (n >= 1e9) return `${(n / 1e9).toFixed(1)}B`
-  if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`
-  if (n >= 1e4) return `${(n / 1e3).toFixed(1)}K`
+  if (!Number.isFinite(n)) return formatNumber(0)
+  if (n >= 1e4) return formatNumber(n, { notation: 'compact', minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
-  return n.toLocaleString()
+  return formatNumber(n)
 }
 
-const exact = (value) => Number(value ?? 0).toLocaleString()
+const exact = (value) => formatNumber(Number(value ?? 0))
+
+/** A number with exactly the given fraction digits, in the chosen language. */
+const fixed = (value, digits) => formatNumber(value, { minimumFractionDigits: digits, maximumFractionDigits: digits })
+
+/** A value given in percent (12.5 = 12.5%), with exactly the given fraction digits. */
+const percent = (value, digits) => formatNumber(Number(value) / 100, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits })
 
 /**
  * The API sends the average as a .NET TimeSpan string, or occasionally as a number of
@@ -122,11 +131,14 @@ function formatDuration(duration) {
 
   if (!Number.isFinite(ms)) return '—'
 
-  if (ms < 1) return `${(ms * 1000).toFixed(0)}µs`
-  if (ms < 1000) return `${Math.round(ms)}ms`
-  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`
+  if (ms < 1) return translate('dashboard:units.us', { value: fixed(ms * 1000, 0) })
+  if (ms < 1000) return translate('common:time.units.ms', { count: Math.round(ms) })
+  if (ms < 60000) return translate('common:time.units.sDecimal', { value: fixed(ms / 1000, 1) })
 
-  return `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`
+  return translate('dashboard:units.minutesSeconds', {
+    minutes: translate('common:time.units.m', { count: Math.floor(ms / 60000) }),
+    seconds: translate('common:time.units.s', { count: Math.round((ms % 60000) / 1000) }),
+  })
 }
 
 /* ── Pieces ──────────────────────────────────────────────────────────────── */
@@ -165,12 +177,14 @@ function Tile({ label, value, exactValue, scope, foot, tone = 'plain', onClick }
  * a sliver rather than nothing.
  */
 function OutcomeBar({ counts, total, onSelect }) {
+  const { t } = useTranslation('dashboard')
+
   if (!total) {
-    return <div className="mvd-bar is-empty">No executions in this period.</div>
+    return <div className="mvd-bar is-empty">{t('outcomes.empty')}</div>
   }
 
   return (
-    <div className="mvd-bar" role="img" aria-label="Execution outcomes">
+    <div className="mvd-bar" role="img" aria-label={t('outcomes.ariaLabel')}>
       {OUTCOMES.map(outcome => {
         const count = counts[outcome.key] || 0
 
@@ -182,9 +196,9 @@ function OutcomeBar({ counts, total, onSelect }) {
             type="button"
             className={`mvd-bar-seg tone-${outcome.tone}`}
             style={{ flexGrow: count, minWidth: '3px' }}
-            title={`${outcome.label}: ${exact(count)} (${((count / total) * 100).toFixed(1)}%)`}
+            title={t('outcomes.segmentTitle', { label: t(outcome.labelKey), value: exact(count), share: percent((count / total) * 100, 1) })}
             onClick={() => onSelect(outcome.status)}
-            aria-label={`${outcome.label}, ${exact(count)}`}
+            aria-label={t('outcomes.segmentAria', { label: t(outcome.labelKey), value: exact(count) })}
           />
         )
       })}
@@ -196,6 +210,7 @@ function OutcomeBar({ counts, total, onSelect }) {
 
 function Dashboard() {
   const navigate = useNavigate()
+  const { t } = useTranslation('dashboard')
 
   const [stats, setStats] = useState(null)
   const [checks, setChecks] = useState([])
@@ -279,7 +294,7 @@ function Dashboard() {
       <div className="page-header">
         <h1>
           <Icon name="dashboard" size={28} />
-          <span>Dashboard</span>
+          <span>{t('title')}</span>
         </h1>
 
         <div className="page-header-actions">
@@ -288,7 +303,7 @@ function Dashboard() {
               eight and omitted from the rest. */}
           <span className="mvd-period">
             <Icon name="date_range" size={15} />
-            {PERIOD_LABEL}
+            {t('period.title')}
           </span>
 
           <AutoRefreshIndicator
@@ -318,15 +333,15 @@ function Dashboard() {
         <span className="mvd-health-text">
           <strong>
             {failing.length > 0
-              ? `${failing.length} of ${checks.length} checks not healthy`
+              ? t('health.failing', { count: checks.length, failing: failing.length })
               : checks.length > 0
-                ? `All ${checks.length} health checks passing`
-                : 'No health checks reported'}
+                ? t('health.allPassing', { count: checks.length })
+                : t('health.none')}
           </strong>
           <span>
             {failing.length === 0
-              ? 'Database, cache and broker all responding.'
-              : failing.map(check => check.name).join(', ')}
+              ? t('health.allResponding')
+              : formatList(failing.map(check => check.name))}
           </span>
         </span>
 
@@ -338,9 +353,9 @@ function Dashboard() {
       <section className="mvd-outcomes">
         <header className="mvd-outcomes-head">
           <div>
-            <span className="mvd-rate-value">{(stats?.successRate || 0).toFixed(1)}%</span>
+            <span className="mvd-rate-value">{percent(stats?.successRate || 0, 1)}</span>
             <span className="mvd-rate-label">
-              succeeded of {exact(periodTotal)} executions · {PERIOD_LABEL.toLowerCase()}
+              {t('rate.label', { count: periodTotal, total: exact(periodTotal), period: t('period.inline') })}
             </span>
           </div>
         </header>
@@ -365,9 +380,9 @@ function Dashboard() {
                 onClick={() => goToStatus(outcome.status)}
               >
                 <span className="mvd-dot" />
-                <span className="mvd-legend-label">{outcome.label}</span>
+                <span className="mvd-legend-label">{t(outcome.labelKey)}</span>
                 <span className="mvd-legend-value" title={exact(count)}>{compact(count)}</span>
-                <span className="mvd-legend-share">{share.toFixed(1)}%</span>
+                <span className="mvd-legend-share">{percent(share, 1)}</span>
               </button>
             )
           })}
@@ -379,22 +394,22 @@ function Dashboard() {
           own period, because two of them do not follow the page's. */}
       <div className="mvd-tiles">
         <Tile
-          label="Throughput"
-          scope={PERIOD_LABEL.toLowerCase()}
-          value={(stats?.executionsPerMinute || 0).toFixed(1)}
-          exactValue={`${(stats?.executionsPerSecond || 0).toFixed(2)} per second`}
+          label={t('tiles.throughput.label')}
+          scope={t('period.inline')}
+          value={fixed(stats?.executionsPerMinute || 0, 1)}
+          exactValue={t('tiles.throughput.perSecond', { value: fixed(stats?.executionsPerSecond || 0, 2) })}
           foot={
             stats?.peakExecutionsPerMinute
-              ? `peak ${compact(stats.peakExecutionsPerMinute)}/min in the last hour`
-              : 'executions per minute'
+              ? t('tiles.throughput.peak', { value: compact(stats.peakExecutionsPerMinute) })
+              : t('tiles.throughput.foot')
           }
         />
 
         <Tile
-          label="Average duration"
-          scope={PERIOD_LABEL.toLowerCase()}
+          label={t('tiles.duration.label')}
+          scope={t('period.inline')}
           value={formatDuration(stats?.averageDuration)}
-          foot="per execution"
+          foot={t('tiles.duration.foot')}
         />
 
         {/*
@@ -404,10 +419,10 @@ function Dashboard() {
          * room for the counts it is derived from.
          */}
         <Tile
-          label="Worker capacity"
-          scope="now"
+          label={t('tiles.capacity.label')}
+          scope={t('tiles.capacity.scope')}
           tone={utilisation >= 80 ? 'warning' : 'plain'}
-          value={`${utilisation.toFixed(0)}%`}
+          value={percent(utilisation, 0)}
           foot={
             <>
               <span className="mvd-capacity-bar" aria-hidden="true">
@@ -416,20 +431,20 @@ function Dashboard() {
                   style={{ width: `${Math.max(1.5, Math.min(100, utilisation))}%` }}
                 />
               </span>
-              {exact(stats?.workerCurrentJobs)} of {exact(stats?.workerMaxCapacity)} slots
+              {t('tiles.capacity.slots', { used: exact(stats?.workerCurrentJobs), total: exact(stats?.workerMaxCapacity) })}
               {' · '}
-              {exact(stats?.totalWorkers)} workers, {exact(stats?.totalWorkerInstances)} instances
+              {t('tiles.capacity.workers', { workers: exact(stats?.totalWorkers), instances: exact(stats?.totalWorkerInstances) })}
             </>
           }
           onClick={() => navigate('/workers')}
         />
 
         <Tile
-          label="Total executions"
-          scope="all time"
+          label={t('tiles.total.label')}
+          scope={t('tiles.total.scope')}
           value={compact(stats?.totalExecutions)}
           exactValue={exact(stats?.totalExecutions)}
-          foot="since the first run"
+          foot={t('tiles.total.foot')}
           onClick={() => navigate('/executions')}
         />
       </div>
@@ -439,7 +454,7 @@ function Dashboard() {
           the overall verdict is stated above, so each row only has to name itself. */}
       {checks.length > 0 && (
         <section className="mvd-checks">
-          <h2>Health checks</h2>
+          <h2>{t('checks.title')}</h2>
 
           <div className="mvd-check-list">
             {checks.map((check, index) => {
@@ -452,7 +467,7 @@ function Dashboard() {
                   <span className="mvd-check-duration">{formatDuration(check.duration)}</span>
                   <span className={`mv-status tone-${tone}`}>
                     <Icon name={healthOf(check.status).icon} size={14} />
-                    {check.status || 'Unknown'}
+                    {healthLabel(check.status)}
                   </span>
                 </div>
               )

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import metricReportService from '../../services/metricReportService'
 import ReportEmptyData, { isReportEmpty } from '../../components/ReportEmptyData'
@@ -11,9 +12,11 @@ import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
 import Select from '../../components/Select'
 import AiSummary from '../../components/AiSummary'
+import { periodLabel, num, secs } from './reportFormat'
 
 function WorkerThroughputReport() {
   const navigate = useNavigate()
+  const { t } = useTranslation('reports')
   const [reports, setReports] = useState([])
   const [selectedReport, setSelectedReport] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -37,7 +40,7 @@ function WorkerThroughputReport() {
         setSelectedReport(reportList[0])
       }
     } catch (err) {
-      setError(err.message || 'Failed to fetch reports')
+      setError(err.message || t('detail.fetchFailed'))
     } finally {
       setLoading(false)
     }
@@ -45,7 +48,7 @@ function WorkerThroughputReport() {
 
   const handleDelete = async () => {
     if (!selectedReport) return
-    const confirmed = await showConfirm('Are you sure you want to delete this metric report?', 'Delete Report', 'Delete', 'Cancel')
+    const confirmed = await showConfirm(t('detail.deleteConfirm'), t('detail.deleteTitle'), t('common:actions.delete'), t('common:actions.cancel'))
     if (!confirmed) return
     try {
       setDeleting(true)
@@ -54,7 +57,7 @@ function WorkerThroughputReport() {
       setReports(remaining)
       setSelectedReport(remaining.length > 0 ? remaining[0] : null)
     } catch (err) {
-      setError(err.message || 'Failed to delete report')
+      setError(err.message || t('detail.deleteFailed'))
     } finally {
       setDeleting(false)
     }
@@ -81,15 +84,15 @@ function WorkerThroughputReport() {
       <div className="chart-container">
         <div className="chart-stats">
           <div className="stat-card">
-            <div className="stat-label">Total Workers</div>
+            <div className="stat-label">{t('throughput.totalWorkers')}</div>
             <div className="stat-value" style={{ color: '#3b82f6' }}>
-              {totalWorkers}
+              {num(totalWorkers)}
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Total Jobs Processed</div>
+            <div className="stat-label">{t('throughput.totalJobsProcessed')}</div>
             <div className="stat-value" style={{ color: '#10b981' }}>
-              {totalJobs.toLocaleString()}
+              {num(totalJobs)}
             </div>
           </div>
         </div>
@@ -110,7 +113,8 @@ function WorkerThroughputReport() {
             />
             <YAxis
               stroke="var(--text-secondary)"
-              label={{ value: 'Job Count', angle: -90, position: 'insideLeft' }}
+              label={{ value: t('throughput.axis'), angle: -90, position: 'insideLeft' }}
+              tickFormatter={num}
             />
             <Tooltip
               contentStyle={{
@@ -120,12 +124,12 @@ function WorkerThroughputReport() {
               }}
               labelFormatter={(label) => {
                 const worker = chartData.find(w => w.workerId === label)
-                return `${label} - Avg: ${worker?.avgDuration}s`
+                return t('throughput.tooltipLabel', { worker: label, duration: worker ? secs(worker.avgDuration) : '' })
               }}
             />
             <Legend />
-            <Bar dataKey="Success" stackId="a" fill="#10b981" name="Success" />
-            <Bar dataKey="Failed" stackId="a" fill="#ef4444" name="Failed" />
+            <Bar dataKey="Success" stackId="a" fill="#10b981" name={t('throughput.success')} />
+            <Bar dataKey="Failed" stackId="a" fill="#ef4444" name={t('throughput.failed')} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -136,7 +140,7 @@ function WorkerThroughputReport() {
     return (
       <div className="page-container">
         <div className="page-header">
-          <h1><Icon name="speed" size={28} /> Worker Throughput</h1>
+          <h1><Icon name="speed" size={28} /> {t('types.WorkerThroughput.name')}</h1>
         </div>
         <SkeletonChart bars={14} height={300} />
       </div>
@@ -150,9 +154,9 @@ function WorkerThroughputReport() {
           <button className="btn-back" onClick={() => navigate('/reports')}>
             <Icon name="arrow_back" size={20} />
           </button>
-          <h1><Icon name="speed" size={28} /> Worker Throughput</h1>
-          <p className="page-description">Job count processed by each worker</p>
-          {selectedReport?.period && <span className="report-period-badge">{selectedReport.period}</span>}
+          <h1><Icon name="speed" size={28} /> {t('types.WorkerThroughput.name')}</h1>
+          <p className="page-description">{t('types.WorkerThroughput.summary')}</p>
+          {selectedReport?.period && <span className="report-period-badge">{periodLabel(selectedReport.period)}</span>}
         </div>
         <div className="page-header-actions">
           {reports.length > 1 && (
@@ -166,7 +170,7 @@ function WorkerThroughputReport() {
             >
               {reports.map((report) => (
                 <option key={report.id} value={report.id}>
-                  {report.period ? report.period + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
+                  {report.period ? periodLabel(report.period) + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
                 </option>
               ))}
             </Select>
@@ -178,7 +182,7 @@ function WorkerThroughputReport() {
               disabled={deleting}
             >
               <Icon name="delete" size={20} />
-              {deleting ? 'Deleting...' : 'Delete'}
+              {deleting ? t('common:state.deleting') : t('common:actions.delete')}
             </button>
           )}
           <button
@@ -187,7 +191,7 @@ function WorkerThroughputReport() {
             disabled={loading}
           >
             <Icon name="refresh" size={20} />
-            Refresh
+            {t('common:actions.refresh')}
           </button>
         </div>
       </div>
@@ -202,8 +206,8 @@ function WorkerThroughputReport() {
       {reports.length === 0 ? (
         <div className="empty-state">
           <Icon name="inbox" size={64} />
-          <h3>No reports available</h3>
-          <p>Reports will appear here once generated by ReporterWorker</p>
+          <h3>{t('detail.emptyTitle')}</h3>
+          <p>{t('detail.emptyHint')}</p>
         </div>
       ) : (
         <>

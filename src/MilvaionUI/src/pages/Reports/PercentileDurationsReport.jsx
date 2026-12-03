@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import metricReportService from '../../services/metricReportService'
 import ReportEmptyData, { isReportEmpty } from '../../components/ReportEmptyData'
@@ -11,9 +12,11 @@ import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
 import Select from '../../components/Select'
 import AiSummary from '../../components/AiSummary'
+import { periodLabel, num, secs } from './reportFormat'
 
 function PercentileDurationsReport() {
   const navigate = useNavigate()
+  const { t } = useTranslation('reports')
   const [reports, setReports] = useState([])
   const [selectedReport, setSelectedReport] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -37,7 +40,7 @@ function PercentileDurationsReport() {
         setSelectedReport(reportList[0])
       }
     } catch (err) {
-      setError(err.message || 'Failed to fetch reports')
+      setError(err.message || t('detail.fetchFailed'))
     } finally {
       setLoading(false)
     }
@@ -45,7 +48,7 @@ function PercentileDurationsReport() {
 
   const handleDelete = async () => {
     if (!selectedReport) return
-    const confirmed = await showConfirm('Are you sure you want to delete this metric report?', 'Delete Report', 'Delete', 'Cancel')
+    const confirmed = await showConfirm(t('detail.deleteConfirm'), t('detail.deleteTitle'), t('common:actions.delete'), t('common:actions.cancel'))
     if (!confirmed) return
     try {
       setDeleting(true)
@@ -54,7 +57,7 @@ function PercentileDurationsReport() {
       setReports(remaining)
       setSelectedReport(remaining.length > 0 ? remaining[0] : null)
     } catch (err) {
-      setError(err.message || 'Failed to delete report')
+      setError(err.message || t('detail.deleteFailed'))
     } finally {
       setDeleting(false)
     }
@@ -80,9 +83,9 @@ function PercentileDurationsReport() {
       <div className="chart-container">
         <div className="chart-stats">
           <div className="stat-card">
-            <div className="stat-label">Total Jobs Analyzed</div>
+            <div className="stat-label">{t('stats.totalJobsAnalyzed')}</div>
             <div className="stat-value" style={{ color: '#3b82f6' }}>
-              {totalJobs}
+              {num(totalJobs)}
             </div>
           </div>
         </div>
@@ -97,7 +100,8 @@ function PercentileDurationsReport() {
             <XAxis
               type="number"
               stroke="var(--text-secondary)"
-              label={{ value: 'Duration (seconds)', position: 'insideBottom', offset: -10 }}
+              label={{ value: t('axis.durationSeconds'), position: 'insideBottom', offset: -10 }}
+              tickFormatter={num}
             />
             <YAxis
               type="category"
@@ -112,7 +116,7 @@ function PercentileDurationsReport() {
                 border: '1px solid var(--border-color)',
                 borderRadius: '8px'
               }}
-              formatter={(value, name) => [`${value}s`, name]}
+              formatter={(value, name) => [secs(value), name]}
               labelFormatter={(label) => {
                 const item = chartData.find(d => d.jobName === label)
                 return item?.fullJobName || label
@@ -132,7 +136,7 @@ function PercentileDurationsReport() {
     return (
       <div className="page-container">
         <div className="page-header">
-          <h1><Icon name="show_chart" size={28} /> P50 / P95 / P99 Durations</h1>
+          <h1><Icon name="show_chart" size={28} /> {t('types.PercentileDurations.name')}</h1>
         </div>
         <SkeletonChart bars={14} height={300} />
       </div>
@@ -146,9 +150,9 @@ function PercentileDurationsReport() {
           <button className="btn-back" onClick={() => navigate('/reports')}>
             <Icon name="arrow_back" size={20} />
           </button>
-          <h1><Icon name="show_chart" size={28} /> P50 / P95 / P99 Durations</h1>
-          <p className="page-description">Percentile-based duration distribution</p>
-          {selectedReport?.period && <span className="report-period-badge">{selectedReport.period}</span>}
+          <h1><Icon name="show_chart" size={28} /> {t('types.PercentileDurations.name')}</h1>
+          <p className="page-description">{t('types.PercentileDurations.summary')}</p>
+          {selectedReport?.period && <span className="report-period-badge">{periodLabel(selectedReport.period)}</span>}
         </div>
         <div className="page-header-actions">
           {reports.length > 1 && (
@@ -162,7 +166,7 @@ function PercentileDurationsReport() {
             >
               {reports.map((report) => (
                 <option key={report.id} value={report.id}>
-                  {report.period ? report.period + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
+                  {report.period ? periodLabel(report.period) + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
                 </option>
               ))}
             </Select>
@@ -174,7 +178,7 @@ function PercentileDurationsReport() {
               disabled={deleting}
             >
               <Icon name="delete" size={20} />
-              {deleting ? 'Deleting...' : 'Delete'}
+              {deleting ? t('common:state.deleting') : t('common:actions.delete')}
             </button>
           )}
           <button
@@ -183,7 +187,7 @@ function PercentileDurationsReport() {
             disabled={loading}
           >
             <Icon name="refresh" size={20} />
-            Refresh
+            {t('common:actions.refresh')}
           </button>
         </div>
       </div>
@@ -198,8 +202,8 @@ function PercentileDurationsReport() {
       {reports.length === 0 ? (
         <div className="empty-state">
           <Icon name="inbox" size={64} />
-          <h3>No reports available</h3>
-          <p>Reports will appear here once generated by ReporterWorker</p>
+          <h3>{t('detail.emptyTitle')}</h3>
+          <p>{t('detail.emptyHint')}</p>
         </div>
       ) : (
         <>

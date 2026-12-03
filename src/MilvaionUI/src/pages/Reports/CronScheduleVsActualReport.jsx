@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, ZAxis } from 'recharts'
 import metricReportService from '../../services/metricReportService'
 import ReportEmptyData, { isReportEmpty } from '../../components/ReportEmptyData'
@@ -11,9 +12,11 @@ import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
 import Select from '../../components/Select'
 import AiSummary from '../../components/AiSummary'
+import { periodLabel, num, secs } from './reportFormat'
 
 function CronScheduleVsActualReport() {
   const navigate = useNavigate()
+  const { t } = useTranslation('reports')
   const [reports, setReports] = useState([])
   const [selectedReport, setSelectedReport] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -39,7 +42,7 @@ function CronScheduleVsActualReport() {
         setSelectedReport(reportList[0])
       }
     } catch (err) {
-      setError(err.message || 'Failed to fetch reports')
+      setError(err.message || t('detail.fetchFailed'))
     } finally {
       setLoading(false)
     }
@@ -47,7 +50,7 @@ function CronScheduleVsActualReport() {
 
   const handleDelete = async () => {
     if (!selectedReport) return
-    const confirmed = await showConfirm('Are you sure you want to delete this metric report?', 'Delete Report', 'Delete', 'Cancel')
+    const confirmed = await showConfirm(t('detail.deleteConfirm'), t('detail.deleteTitle'), t('common:actions.delete'), t('common:actions.cancel'))
     if (!confirmed) return
     try {
       setDeleting(true)
@@ -56,7 +59,7 @@ function CronScheduleVsActualReport() {
       setReports(remaining)
       setSelectedReport(remaining.length > 0 ? remaining[0] : null)
     } catch (err) {
-      setError(err.message || 'Failed to delete report')
+      setError(err.message || t('detail.deleteFailed'))
     } finally {
       setDeleting(false)
     }
@@ -85,21 +88,21 @@ function CronScheduleVsActualReport() {
       <div className="chart-container">
         <div className="chart-stats">
           <div className="stat-card">
-            <div className="stat-label">Average Deviation</div>
+            <div className="stat-label">{t('cron.avgDeviation')}</div>
             <div className="stat-value" style={{ color: '#f59e0b' }}>
-              {avgDeviation.toFixed(1)}s
+              {secs(avgDeviation, 1)}
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">Max Deviation</div>
+            <div className="stat-label">{t('cron.maxDeviation')}</div>
             <div className="stat-value" style={{ color: '#ef4444' }}>
-              {maxDeviation.toFixed(1)}s
+              {secs(maxDeviation, 1)}
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">On-Time Jobs (&lt;10sec)</div>
+            <div className="stat-label">{t('cron.onTimeJobs')}</div>
             <div className="stat-value" style={{ color: '#10b981' }}>
-              {onTimeJobs} / {chartData.length}
+              {num(onTimeJobs)} / {num(chartData.length)}
             </div>
           </div>
         </div>
@@ -108,10 +111,10 @@ function CronScheduleVsActualReport() {
           <table>
             <thead>
               <tr>
-                <th>Job Name</th>
-                <th>Scheduled Time</th>
-                <th>Actual Time</th>
-                <th>Deviation</th>
+                <th>{t('cron.columns.jobName')}</th>
+                <th>{t('cron.columns.scheduledTime')}</th>
+                <th>{t('cron.columns.actualTime')}</th>
+                <th>{t('cron.columns.deviation')}</th>
               </tr>
             </thead>
             <tbody>
@@ -144,7 +147,7 @@ function CronScheduleVsActualReport() {
                           border: `1px solid ${deviationColor}`
                         }}
                       >
-                        {deviation > 0 ? '+' : ''}{deviation.toFixed(1)}s
+                        {deviation > 0 ? '+' : ''}{secs(deviation, 1)}
                       </span>
                     </td>
                   </tr>
@@ -163,7 +166,7 @@ function CronScheduleVsActualReport() {
                 <Icon name="chevron_left" size={16} />
               </button>
               <span className="pagination-info">
-                {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, data.Jobs.length)} / {data.Jobs.length}
+                {num((currentPage - 1) * pageSize + 1)}–{num(Math.min(currentPage * pageSize, data.Jobs.length))} / {num(data.Jobs.length)}
               </span>
               <button
                 className="btn btn-sm btn-secondary"
@@ -182,16 +185,18 @@ function CronScheduleVsActualReport() {
             <XAxis
               type="number"
               dataKey="index"
-              name="Job Index"
+              name={t('cron.chart.jobIndex')}
               stroke="var(--text-secondary)"
-              label={{ value: 'Job Index', position: 'insideBottom', offset: -10 }}
+              label={{ value: t('cron.chart.jobIndex'), position: 'insideBottom', offset: -10 }}
+              tickFormatter={num}
             />
             <YAxis
               type="number"
               dataKey="deviationSeconds"
-              name="Deviation (s)"
+              name={t('cron.chart.deviationShort')}
               stroke="var(--text-secondary)"
-              label={{ value: 'Deviation (seconds)', angle: -90, position: 'insideLeft' }}
+              label={{ value: t('cron.chart.deviationSeconds'), angle: -90, position: 'insideLeft' }}
+              tickFormatter={num}
             />
             <ZAxis range={[100, 100]} />
             <Tooltip
@@ -200,10 +205,10 @@ function CronScheduleVsActualReport() {
                 border: '1px solid var(--border-color)',
                 borderRadius: '8px'
               }}
-              formatter={(value) => [`${Number(value).toFixed(2)}s`, 'Deviation']}
+              formatter={(value) => [secs(value, 2), t('cron.columns.deviation')]}
               labelFormatter={(label) => {
                 const item = chartData.find(d => d.index === label)
-                return item?.jobName || `Job ${label}`
+                return item?.jobName || t('cron.chart.jobFallback', { index: label })
               }}
             />
             <ReferenceLine y={0} stroke="#6b7280" strokeDasharray="3 3" />
@@ -227,7 +232,7 @@ function CronScheduleVsActualReport() {
     return (
       <div className="page-container">
         <div className="page-header">
-          <h1><Icon name="schedule" size={28} /> Cron Schedule vs Actual</h1>
+          <h1><Icon name="schedule" size={28} /> {t('types.CronScheduleVsActual.name')}</h1>
         </div>
         <SkeletonChart bars={14} height={300} />
       </div>
@@ -241,9 +246,9 @@ function CronScheduleVsActualReport() {
           <button className="btn-back" onClick={() => navigate('/reports')}>
             <Icon name="arrow_back" size={20} />
           </button>
-          <h1><Icon name="schedule" size={28} /> Cron Schedule vs Actual</h1>
-          <p className="page-description">Scheduled vs actual execution time deviation</p>
-          {selectedReport?.period && <span className="report-period-badge">{selectedReport.period}</span>}
+          <h1><Icon name="schedule" size={28} /> {t('types.CronScheduleVsActual.name')}</h1>
+          <p className="page-description">{t('cron.description')}</p>
+          {selectedReport?.period && <span className="report-period-badge">{periodLabel(selectedReport.period)}</span>}
         </div>
         <div className="page-header-actions">
           {reports.length > 1 && (
@@ -257,7 +262,7 @@ function CronScheduleVsActualReport() {
             >
               {reports.map((report) => (
                 <option key={report.id} value={report.id}>
-                  {report.period ? report.period + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
+                  {report.period ? periodLabel(report.period) + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
                 </option>
               ))}
             </Select>
@@ -269,7 +274,7 @@ function CronScheduleVsActualReport() {
               disabled={deleting}
             >
               <Icon name="delete" size={20} />
-              {deleting ? 'Deleting...' : 'Delete'}
+              {deleting ? t('common:state.deleting') : t('common:actions.delete')}
             </button>
           )}
           <button
@@ -278,7 +283,7 @@ function CronScheduleVsActualReport() {
             disabled={loading}
           >
             <Icon name="refresh" size={20} />
-            Refresh
+            {t('common:actions.refresh')}
           </button>
         </div>
       </div>
@@ -293,8 +298,8 @@ function CronScheduleVsActualReport() {
       {reports.length === 0 ? (
         <div className="empty-state">
           <Icon name="inbox" size={64} />
-          <h3>No reports available</h3>
-          <p>Reports will appear here once generated by ReporterWorker</p>
+          <h3>{t('detail.emptyTitle')}</h3>
+          <p>{t('detail.emptyHint')}</p>
         </div>
       ) : (
         <>

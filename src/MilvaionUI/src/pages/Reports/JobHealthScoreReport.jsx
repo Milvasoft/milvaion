@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Trans, useTranslation } from 'react-i18next'
 import metricReportService from '../../services/metricReportService'
 import ReportEmptyData, { isReportEmpty } from '../../components/ReportEmptyData'
 import Icon from '../../components/Icon'
@@ -10,9 +11,11 @@ import './ReportDetail.css'
 import { SkeletonChart } from '../../components/Skeleton'
 import Select from '../../components/Select'
 import AiSummary from '../../components/AiSummary'
+import { periodLabel, num, pct } from './reportFormat'
 
 function JobHealthScoreReport() {
   const navigate = useNavigate()
+  const { t } = useTranslation('reports')
   const [reports, setReports] = useState([])
   const [selectedReport, setSelectedReport] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -39,7 +42,7 @@ function JobHealthScoreReport() {
         setSelectedReport(reportList[0])
       }
     } catch (err) {
-      setError(err.message || 'Failed to fetch reports')
+      setError(err.message || t('detail.fetchFailed'))
     } finally {
       setLoading(false)
     }
@@ -47,7 +50,7 @@ function JobHealthScoreReport() {
 
   const handleDelete = async () => {
     if (!selectedReport) return
-    const confirmed = await showConfirm('Are you sure you want to delete this metric report?', 'Delete Report', 'Delete', 'Cancel')
+    const confirmed = await showConfirm(t('detail.deleteConfirm'), t('detail.deleteTitle'), t('common:actions.delete'), t('common:actions.cancel'))
     if (!confirmed) return
     try {
       setDeleting(true)
@@ -56,7 +59,7 @@ function JobHealthScoreReport() {
       setReports(remaining)
       setSelectedReport(remaining.length > 0 ? remaining[0] : null)
     } catch (err) {
-      setError(err.message || 'Failed to delete report')
+      setError(err.message || t('detail.deleteFailed'))
     } finally {
       setDeleting(false)
     }
@@ -69,10 +72,10 @@ function JobHealthScoreReport() {
   }
 
   const getHealthLabel = (successRate) => {
-    if (successRate >= 95) return 'Excellent'
-    if (successRate >= 80) return 'Good'
-    if (successRate >= 60) return 'Fair'
-    return 'Poor'
+    if (successRate >= 95) return t('jobHealth.labels.excellent')
+    if (successRate >= 80) return t('jobHealth.labels.good')
+    if (successRate >= 60) return t('jobHealth.labels.fair')
+    return t('jobHealth.labels.poor')
   }
 
   const renderHealthScores = () => {
@@ -97,10 +100,10 @@ function JobHealthScoreReport() {
     })
 
     const filterCards = [
-      { key: 'all', label: 'Total Jobs', count: totalCount, color: '#3b82f6' },
-      { key: 'healthy', label: 'Healthy Jobs (>95%)', count: healthyCount, color: '#10b981' },
-      { key: 'warning', label: 'Warning Jobs (80-95%)', count: warningCount, color: '#f59e0b' },
-      { key: 'critical', label: 'Critical Jobs (<80%)', count: criticalCount, color: '#ef4444' },
+      { key: 'all', label: t('jobHealth.cards.all'), count: totalCount, color: '#3b82f6' },
+      { key: 'healthy', label: t('jobHealth.cards.healthy'), count: healthyCount, color: '#10b981' },
+      { key: 'warning', label: t('jobHealth.cards.warning'), count: warningCount, color: '#f59e0b' },
+      { key: 'critical', label: t('jobHealth.cards.critical'), count: criticalCount, color: '#ef4444' },
     ]
 
     return (
@@ -117,7 +120,7 @@ function JobHealthScoreReport() {
             >
               <div className="stat-label">{card.label}</div>
               <div className="stat-value" style={{ color: card.color }}>
-                {card.count}
+                {num(card.count)}
               </div>
             </div>
           ))}
@@ -128,7 +131,7 @@ function JobHealthScoreReport() {
             <Icon name="search" size={18} />
             <input
               type="text"
-              placeholder="Search jobs..."
+              placeholder={t('jobHealth.search')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -139,7 +142,7 @@ function JobHealthScoreReport() {
             )}
           </div>
           <div className="health-slider">
-            <label>Min Success Rate: <strong>{minSuccessRate}%</strong></label>
+            <label><Trans t={t} i18nKey="jobHealth.minSuccessRate" values={{ value: pct(minSuccessRate, 0) }} components={{ b: <strong /> }} /></label>
             <input
               type="range"
               min="0"
@@ -153,8 +156,8 @@ function JobHealthScoreReport() {
         {filteredJobs.length === 0 ? (
           <div className="empty-state">
             <Icon name="filter_list_off" size={48} />
-            <h3>No jobs match the filters</h3>
-            <p>Try adjusting the search, slider, or card filter</p>
+            <h3>{t('jobHealth.noMatch')}</h3>
+            <p>{t('jobHealth.noMatchHint')}</p>
           </div>
         ) : (
           <div className="health-cards-grid">
@@ -215,7 +218,7 @@ function JobHealthScoreReport() {
                       fontWeight="bold"
                       fill={healthColor}
                     >
-                      {job.SuccessRate.toFixed(1)}%
+                      {pct(job.SuccessRate, 1)}
                     </text>
                   </svg>
                 </div>
@@ -223,18 +226,18 @@ function JobHealthScoreReport() {
                 <div className="health-stats">
                   <div className="health-stat">
                     <Icon name="check_circle" size={16} />
-                    <span className="stat-label">Success:</span>
-                    <span className="stat-value">{job.SuccessCount}</span>
+                    <span className="stat-label">{t('jobHealth.stats.success')}</span>
+                    <span className="stat-value">{num(job.SuccessCount)}</span>
                   </div>
                   <div className="health-stat">
                     <Icon name="cancel" size={16} />
-                    <span className="stat-label">Failed:</span>
-                    <span className="stat-value">{job.FailureCount}</span>
+                    <span className="stat-label">{t('jobHealth.stats.failed')}</span>
+                    <span className="stat-value">{num(job.FailureCount)}</span>
                   </div>
                   <div className="health-stat">
                     <Icon name="pending_actions" size={16} />
-                    <span className="stat-label">Total:</span>
-                    <span className="stat-value">{job.TotalOccurrences}</span>
+                    <span className="stat-label">{t('jobHealth.stats.total')}</span>
+                    <span className="stat-value">{num(job.TotalOccurrences)}</span>
                   </div>
                 </div>
               </div>
@@ -250,7 +253,7 @@ function JobHealthScoreReport() {
     return (
       <div className="page-container">
         <div className="page-header">
-          <h1><Icon name="favorite" size={28} /> Job Health Score</h1>
+          <h1><Icon name="favorite" size={28} /> {t('types.JobHealthScore.name')}</h1>
         </div>
         <SkeletonChart bars={14} height={300} />
       </div>
@@ -264,9 +267,9 @@ function JobHealthScoreReport() {
           <button className="btn-back" onClick={() => navigate('/reports')}>
             <Icon name="arrow_back" size={20} />
           </button>
-          <h1><Icon name="favorite" size={28} /> Job Health Score</h1>
-          <p className="page-description">Success rate for last N executions per job</p>
-          {selectedReport?.period && <span className="report-period-badge">{selectedReport.period}</span>}
+          <h1><Icon name="favorite" size={28} /> {t('types.JobHealthScore.name')}</h1>
+          <p className="page-description">{t('jobHealth.description')}</p>
+          {selectedReport?.period && <span className="report-period-badge">{periodLabel(selectedReport.period)}</span>}
         </div>
         <div className="page-header-actions">
           {reports.length > 1 && (
@@ -280,7 +283,7 @@ function JobHealthScoreReport() {
             >
               {reports.map((report) => (
                 <option key={report.id} value={report.id}>
-                  {report.period ? report.period + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
+                  {report.period ? periodLabel(report.period) + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
                 </option>
               ))}
             </Select>
@@ -292,7 +295,7 @@ function JobHealthScoreReport() {
               disabled={deleting}
             >
               <Icon name="delete" size={20} />
-              {deleting ? 'Deleting...' : 'Delete'}
+              {deleting ? t('common:state.deleting') : t('common:actions.delete')}
             </button>
           )}
           <button
@@ -301,7 +304,7 @@ function JobHealthScoreReport() {
             disabled={loading}
           >
             <Icon name="refresh" size={20} />
-            Refresh
+            {t('common:actions.refresh')}
           </button>
         </div>
       </div>
@@ -316,8 +319,8 @@ function JobHealthScoreReport() {
       {reports.length === 0 ? (
         <div className="empty-state">
           <Icon name="inbox" size={64} />
-          <h3>No reports available</h3>
-          <p>Reports will appear here once generated by ReporterWorker</p>
+          <h3>{t('detail.emptyTitle')}</h3>
+          <p>{t('detail.emptyHint')}</p>
         </div>
       ) : (
         <>

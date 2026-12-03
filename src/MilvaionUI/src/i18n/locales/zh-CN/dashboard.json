@@ -1,0 +1,64 @@
+{
+  "title": "仪表板",
+  "period": {
+    "title": "最近 7 天",
+    "inline": "最近 7 天"
+  },
+  "outcomes": {
+    "completed": "已完成",
+    "failed": "失败",
+    "timedOut": "超时",
+    "cancelled": "已取消",
+    "running": "运行中",
+    "queued": "排队中",
+    "empty": "此期间没有执行。",
+    "ariaLabel": "执行结果",
+    "segmentTitle": "{{label}}：{{value}}（{{share}}）",
+    "segmentAria": "{{label}}，{{value}}"
+  },
+  "health": {
+    "failing_other": "{{count}} 项检查中有 {{failing}} 项不健康",
+    "allPassing_other": "全部 {{count}} 项健康检查均通过",
+    "none": "未报告健康检查",
+    "allResponding": "数据库、缓存和消息代理均正常响应。",
+    "status": {
+      "Healthy": "健康",
+      "Degraded": "降级",
+      "Unhealthy": "不健康",
+      "Unknown": "未知"
+    }
+  },
+  "rate": {
+    "label_other": "成功（共 {{total}} 次执行 · {{period}}）"
+  },
+  "tiles": {
+    "throughput": {
+      "label": "吞吐量",
+      "perSecond": "每秒 {{value}}",
+      "peak": "最近一小时峰值 {{value}}/分钟",
+      "foot": "每分钟执行次数"
+    },
+    "duration": {
+      "label": "平均耗时",
+      "foot": "每次执行"
+    },
+    "capacity": {
+      "label": "工作节点容量",
+      "scope": "当前",
+      "slots": "{{total}} 个槽位中已用 {{used}} 个",
+      "workers": "{{workers}} 个工作节点，{{instances}} 个实例"
+    },
+    "total": {
+      "label": "总执行次数",
+      "scope": "全部时间",
+      "foot": "自首次运行以来"
+    }
+  },
+  "checks": {
+    "title": "健康检查"
+  },
+  "units": {
+    "us": "{{value}}微秒",
+    "minutesSeconds": "{{minutes}}{{seconds}}"
+  }
+}
