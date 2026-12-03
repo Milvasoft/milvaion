@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # npm provenance
+      id-token: write # npm trusted publishing and provenance
     defaults:
       run:
         working-directory: sdks/node/milvaion-worker
@@ -56,10 +56,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # npm trusted publishing (OIDC): no token. It needs npm 11.5.1 or later; Node 22 ships npm 10.
+      - name: Update npm
+        run: npm install -g npm@latest
       - name: Publish
         run: npm publish --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   python:
     needs: version
