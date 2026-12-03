@@ -7,9 +7,11 @@ import { isSingleExpression } from './expressions'
 import { NODE_TYPE, isBranching, switchCases } from './workflowDoc'
 import { RunStatusBadge, RunMetaRow, BranchLabels } from './NodeRunParts'
 import { isWaitingNode } from '../approvals'
+import { useWorkflow } from '../workflowLookup'
+import { subWorkflowLabel } from '../subWorkflows'
 
 /** The second line of the card: what the node does. */
-function bodyOf(step, jobName, incomingCount) {
+function bodyOf(step, jobName, incomingCount, subWorkflowName) {
   const config = step.config ?? {}
   const branches = (count) => `${count} branch${count === 1 ? '' : 'es'}`
 
@@ -42,6 +44,9 @@ function bodyOf(step, jobName, incomingCount) {
 
       return name ? { code: config.correlation ? `${name} · ${config.correlation}` : name } : { problem: 'No event' }
     }
+
+    case NODE_TYPE.subWorkflow:
+      return config.workflowId ? { text: subWorkflowLabel(config, subWorkflowName), strong: true } : { problem: 'No workflow selected' }
 
     case NODE_TYPE.approval: {
       const title = typeof config.title === 'string' ? config.title.trim() : ''
@@ -83,7 +88,8 @@ function FlowNode({ id, data, selected }) {
 
   // Builder tüm işleri zaten yüklediği için haritadan okuyor. Detay ve run ekranları
   // yalnızca ilgili adımların işlerini biliyor, orada isim adımın üzerinden geliyor.
-  const body = bodyOf(step, jobsMap?.[step.jobId]?.displayName ?? step.jobDisplayName, incomingCount)
+  const subWorkflow = useWorkflow(step.nodeType === NODE_TYPE.subWorkflow ? step.config?.workflowId || null : null)
+  const body = bodyOf(step, jobsMap?.[step.jobId]?.displayName ?? step.jobDisplayName, incomingCount, subWorkflow?.name)
 
   const classNames = [
     'wfb-node',

@@ -105,7 +105,7 @@ function InputRow({ name, value, taken, context, onRename, onChange, onRemove })
   )
 }
 
-function FieldRows({ value, context, schemaFields, onChange }) {
+function FieldRows({ value, context, schemaFields, onChange, emptyNote }) {
   const entries = Object.entries(value ?? {})
   const names = entries.map(([name]) => name)
   const missing = schemaFields.filter(f => !f.name.includes('.') && !names.includes(f.name))
@@ -142,7 +142,7 @@ function FieldRows({ value, context, schemaFields, onChange }) {
       ))}
 
       {entries.length === 0 && (
-        <span className="wfb-data-note">Nothing yet: the job runs with its own data. Drop a field here, or add one.</span>
+        <span className="wfb-data-note">{emptyNote ?? 'Nothing yet: the job runs with its own data. Drop a field here, or add one.'}</span>
       )}
 
       <div className="wfb-input-add">
@@ -155,7 +155,7 @@ function FieldRows({ value, context, schemaFields, onChange }) {
             type="button"
             className="wfb-btn-xs"
             onClick={() => add(f.name, '')}
-            title={f.description || `${f.type} field of the job's data`}
+            title={f.description || `${f.type} field`}
           >
             <Icon name="add" size={13} /> {f.name}
           </button>
@@ -171,9 +171,10 @@ function FieldRows({ value, context, schemaFields, onChange }) {
  *
  * @param {string} text The input as JSON text; empty for none.
  * @param {object} context Data the previews are evaluated against.
- * @param {object[]} schemaFields Fields of the job's data, from the worker.
+ * @param {object[]} schemaFields Fields to offer: those of the job's data, or of the input schema of the workflow a step runs.
+ * @param {string} title Heading; `hint` says what happens to the input.
  */
-function InputEditor({ text, onChange, context, schemaFields = [] }) {
+function InputEditor({ text, onChange, context, schemaFields = [], emptyNote, title = 'Input', hint = "Merged over the job's own data." }) {
   const [mode, setMode] = useLocalStorageState('milvaion.workflowBuilder.inputMode', 'fields')
 
   const parsed = parseInput(text)
@@ -182,7 +183,7 @@ function InputEditor({ text, onChange, context, schemaFields = [] }) {
   return (
     <div className="wfb-field">
       <div className="wfb-field-header">
-        <label>Input</label>
+        <label>{title}</label>
         <div className="wfb-data-views wfb-data-views--inline" role="group" aria-label="Input editor">
           <button
             type="button"
@@ -205,7 +206,7 @@ function InputEditor({ text, onChange, context, schemaFields = [] }) {
       </div>
 
       {showing === 'fields'
-        ? <FieldRows value={parsed.value} context={context} schemaFields={schemaFields} onChange={onChange} />
+        ? <FieldRows value={parsed.value} context={context} schemaFields={schemaFields} onChange={onChange} emptyNote={emptyNote} />
         : (
           <>
             <FieldTextarea
@@ -223,7 +224,7 @@ function InputEditor({ text, onChange, context, schemaFields = [] }) {
         )}
 
       <span className="wfb-hint">
-        Merged over the job&apos;s own data. Texts may hold expressions such as {'{{ steps.load.result.id }}'}.
+        {hint} Texts may hold expressions such as {'{{ steps.load.result.id }}'}.
       </span>
     </div>
   )

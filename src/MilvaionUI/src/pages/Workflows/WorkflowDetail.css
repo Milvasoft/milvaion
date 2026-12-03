@@ -912,3 +912,22 @@
   width: min(760px, 100%);
   max-width: 760px;
 }
+
+/* A run started by a Sub-workflow step of another run. */
+.wfd-subrun-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  color: #6366f1;
+  background: #6366f11a;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.wfd-subrun-tag:hover {
+  text-decoration: underline;
+}

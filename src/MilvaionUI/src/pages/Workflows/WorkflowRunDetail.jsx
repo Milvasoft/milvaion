@@ -11,6 +11,8 @@ import SendEventDialog from './SendEventDialog'
 import { WAIT_FOR_EVENT, isWaitingForEvent, wakeDescription, waitOutcome } from './workflowEvents'
 import { APPROVAL, approvalsByStepKey, isWaitingNode } from './approvals'
 import RunApprovalPanel from './RunApprovalPanel'
+import { ParentRunBanner, SubRunPanel } from './SubRunParts'
+import { SUB_WORKFLOW, runPath } from './subWorkflows'
 import { notifyApprovalsChanged } from '../Approvals/approvalCount'
 import { userCan } from '../../utils/permissions'
 import { isScheduledForLater } from './runSchedule'
@@ -237,6 +239,7 @@ function WorkflowRunDetail() {
   // Which approvals of the run wait for this user. Asked again whenever the run changes; one that
   // was answered is kept, so its title stays as it was asked.
   const nodeTypeById = new Map((run?.steps ?? []).map(s => [s.id, s.nodeType]))
+  const stepById = new Map((run?.steps ?? []).map(s => [s.id, s]))
   const waitingApprovals = (run?.stepRuns ?? []).filter(s => isWaitingNode(s, nodeTypeById.get(s.workflowStepId)) && nodeTypeById.get(s.workflowStepId) === APPROVAL).length
 
   // Another run: its own approvals.
@@ -425,6 +428,8 @@ function WorkflowRunDetail() {
        * Run id leads, because it is the value that gets pasted into a query or a ticket -
        * shown short, copied whole.
        */}
+      {run.parentRunId && <ParentRunBanner run={run} />}
+
       <div className="wfr-info-grid">
         <div className="wfr-info-card">
           <label>Run id</label>
@@ -539,6 +544,11 @@ function WorkflowRunDetail() {
 
               {selectedStep && (
                 <div className="wfr-step-inspector-actions">
+                  {selectedRun?.childRunId && (
+                    <Link to={runPath(selectedStep.config?.workflowId, selectedRun.childRunId)} className="dtl-btn dtl-btn--secondary dtl-btn--sm" title="The run this step started">
+                      <Icon name="account_tree" size={14} /> Open its run
+                    </Link>
+                  )}
                   {canSendEvents && isWaitingForEvent(selectedRun) && (
                     <button className="dtl-btn dtl-btn--primary dtl-btn--sm" onClick={() => setEventFor(selectedRun)} title="Send the event this step waits for">
                       <Icon name="send" size={14} /> Send event
@@ -589,6 +599,8 @@ function WorkflowRunDetail() {
                 )}
 
                 {selectedRun && selectedStep?.nodeType === WAIT_FOR_EVENT && selectedRun.eventName && <WaitDetails stepRun={selectedRun} />}
+
+                {selectedRun && selectedStep?.nodeType === SUB_WORKFLOW && <SubRunPanel step={selectedStep} stepRun={selectedRun} />}
 
                 {selectedRun && selectedStep?.nodeType === APPROVAL && (
                   <RunApprovalPanel
@@ -698,6 +710,10 @@ function WorkflowRunDetail() {
                       </Link>
                     ) : step.eventName ? (
                       <span className="mv-table-muted">Event {step.eventName}{step.port ? ` · ${step.port}` : ''}</span>
+                    ) : step.childRunId ? (
+                      <Link to={runPath(stepById.get(step.workflowStepId)?.config?.workflowId, step.childRunId)} className="mv-table-muted" onClick={e => e.stopPropagation()}>
+                        Started run {step.childRunId.substring(0, 8)}…
+                      </Link>
                     ) : nodeTypeById.get(step.workflowStepId) === APPROVAL && (
                       <span className="mv-table-muted">Approval{step.port ? ` · ${step.port}` : ''}</span>
                     )}

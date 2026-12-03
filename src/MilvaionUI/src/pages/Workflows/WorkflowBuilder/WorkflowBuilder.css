@@ -568,6 +568,7 @@
 .wfb-delay-node     { --wfb-node-accent: #0ea5e9; }
 .wfb-event-node     { --wfb-node-accent: #8b5cf6; }
 .wfb-approval-node  { --wfb-node-accent: #14b8a6; }
+.wfb-subworkflow-node { --wfb-node-accent: #6366f1; }
 
 .wfb-node:hover {
   border-color: var(--wfb-node-accent);

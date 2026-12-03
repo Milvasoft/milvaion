@@ -24,18 +24,22 @@ function RunApprovalPanel({ step, stepRun, approval, onAnswered }) {
   const config = step.config ?? {}
   const waiting = isWaitingNode(stepRun, APPROVAL)
   const answer = approvalAnswer(stepRun)
+  // What the approvers were asked, filled in: from the approvals list for an approver, and from
+  // the run for anyone who can read it.
+  const asked = approval ?? stepRun.approval ?? null
   const roles = namesOf(approval?.approverRoles ?? config.approverRoles)
-  const channels = namesOf(config.channels)
+  const channels = namesOf(stepRun.approval?.channels ?? config.channels)
+  const sentTo = stepRun.approval?.sentTo ?? []
 
   return (
     <div className="wfr-approval">
       <dl className="wfr-wait">
         <dt>Asks</dt>
-        <dd>{approval ? approval.title : <Written text={config.title} />}</dd>
-        {(approval?.message ?? config.message) && (
+        <dd>{asked ? asked.title : <Written text={config.title} />}</dd>
+        {(asked ? asked.message : config.message) && (
           <>
             <dt>Message</dt>
-            <dd>{approval ? approval.message : <Written text={config.message} />}</dd>
+            <dd>{asked ? asked.message : <Written text={config.message} />}</dd>
           </>
         )}
         <dt>Approvers</dt>
@@ -47,6 +51,26 @@ function RunApprovalPanel({ step, stepRun, approval, onAnswered }) {
           <>
             <dt>Channels</dt>
             <dd>{channels}</dd>
+          </>
+        )}
+        {sentTo.length > 0 && (
+          <>
+            <dt>Sent to</dt>
+            <dd>
+              <ul className="wfr-approval-sent">
+                {sentTo.map((d, i) => (
+                  <li key={`${d.channel}-${i}`}>
+                    {d.channel}{d.address && d.address !== d.channel ? ` (${d.address})` : ''}, {formatDate(d.sentAt)}
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </>
+        )}
+        {channels && sentTo.length === 0 && stepRun.approval && (
+          <>
+            <dt>Sent to</dt>
+            <dd>No channel has it (yet); it can be answered in Milvaion.</dd>
           </>
         )}
         {stepRun.startTime && (

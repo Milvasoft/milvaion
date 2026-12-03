@@ -268,6 +268,12 @@ On the run page a waiting node is shown as **Waiting**, with when its timeout en
 - In Milvaion: `PATCH /api/v1/workflows/approvals` `{ workflowId?, runId? }` lists the approvals of the project that the signed-in user holds an approver role of: `{ approvalId, runId, workflowId, workflowName, stepKey, title, message, form, approverRoles, startedAt, expiresAt }`. `POST /api/v1/workflows/approvals/respond` `{ approvalId, approved, comment, form }` answers; the form is checked against the schema when it approves.
 - An approval is answered once. The node then takes `approved` or `rejected`, and `steps.<key>.result` is `{ approved, comment, form, respondedBy (user or link), userName, channel, address, respondedAt }`; for a link, `channel` and `address` are those the link was sent to. Without an answer it takes `timeout`; an answer after that is refused.
 
+In the builder, **Approval** is under *Flow control*. Its panel has the title and message (with the field picker), the approver roles and the notification channels (picked from the lists, or typed), **Allow answers through links without signing in** with a warning of what that allows, the approval form (edited like the input schema, by field or as JSON) and an optional timeout. The panel says so when nobody could answer. The card shows the title and who answers, and has the ports `approved`, `rejected` and `timeout`; an edge without a port follows all three.
+
+**Approvals** in the menu lists the approvals that wait for the signed-in user, with their number beside it. Each shows the title and message as asked, the workflow and step, since when it waits and the time left, and the form to approve. Approve stays disabled until the required fields of the form are filled; rejecting needs no form. A comment is optional.
+
+On the run page a waiting approval is shown as **Awaiting approval**. Selecting it shows what it asks, the approver roles, the channels and when it times out; an approver answers it there with the same form as in the inbox. Others see why they cannot. Everyone who can read the run sees the title and message as they were asked, the channels and where the message was sent (`approval` of the step run). An answered approval shows who answered (the user, or the link with its channel), when, the comment and the form.
+
 ---
 
 ## SubWorkflow Nodes
@@ -285,11 +291,11 @@ The step's **Input** (with expressions, like a Task's) is the input of the run i
 - When the run that started it ends (it is cancelled, fails or times out), the run started by the step is cancelled too.
 - An `error` edge handles the failure, as on a Task: the run does not fail because of it.
 
-In the builder, **Approval** is under *Flow control*. Its panel has the title and message (with the field picker), the approver roles and the notification channels (picked from the lists, or typed), **Allow answers through links without signing in** with a warning of what that allows, the approval form (edited like the input schema, by field or as JSON) and an optional timeout. The panel says so when nobody could answer. The card shows the title and who answers, and has the ports `approved`, `rejected` and `timeout`; an edge without a port follows all three.
 
-**Approvals** in the menu lists the approvals that wait for the signed-in user, with their number beside it. Each shows the title and message as asked, the workflow and step, since when it waits and the time left, and the form to approve. Approve stays disabled until the required fields of the form are filled; rejecting needs no form. A comment is optional.
 
-On the run page a waiting approval is shown as **Awaiting approval**. Selecting it shows what it asks, the approver roles, the channels and when it times out; an approver answers it there with the same form as in the inbox. Others see why they cannot, and the title and message as written in the workflow, since only approvers get them filled in. An answered approval shows who answered (the user, or the link with its channel), when, the comment and the form.
+In the builder, **Sub-workflow** is under *Actions*. Its panel picks the workflow (from the workflows of the project, without the one being edited) and the version: the one published when the step starts, or a fixed one. The input is edited like a Task's, and offers the fields of that version's input schema; the panel names its required fields. The card shows the workflow and the version.
+
+On the run page, a Sub-workflow step links to the run it started (**Open its run**, and in the step list). A run started by one says so above its details, with a link to the step and the run that started it. In the runs of a workflow, such a run is marked **Sub-run of** with a link to that run. `/workflow-runs/<runId>` opens any run by its id.
 
 ---
 

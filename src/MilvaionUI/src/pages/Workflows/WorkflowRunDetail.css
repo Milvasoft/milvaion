@@ -700,3 +700,26 @@ button.wfr-timeline-row:hover,
   box-sizing: border-box;
   margin-bottom: 0.75rem;
 }
+
+/* A run started by a Sub-workflow step of another run. */
+.wfr-parent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border: 1px solid #6366f155;
+  border-radius: 10px;
+  background: #6366f114;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.wfr-parent .icon {
+  color: #6366f1;
+  flex-shrink: 0;
+}
+
+.wfr-parent-depth {
+  color: var(--text-secondary);
+}

@@ -10,6 +10,7 @@ import ExpressionField from './ExpressionField'
 import DraftInput from './DraftInput'
 import { SwitchEditor, MergeEditor, DelayEditor, WaitForEventEditor, PolicyEditor } from './nodeEditors'
 import ApprovalEditor from './ApprovalEditor'
+import SubWorkflowEditor from './SubWorkflowEditor'
 import { parseResult } from './useSampleRun'
 import { NODE_TYPE, isValidKey, upstreamTasks } from './workflowDoc'
 import StepConnections from './StepConnections'
@@ -301,6 +302,10 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
           <WaitForEventEditor step={step} onChange={config => update('config', config)} context={previewContext} />
         )}
 
+        {step.nodeType === NODE_TYPE.subWorkflow && (
+          <SubWorkflowEditor step={step} workflowId={workflowId} onChange={changes => onChange({ ...step, ...changes })} context={previewContext} />
+        )}
+
         {step.nodeType === NODE_TYPE.approval && (
           <ApprovalEditor step={step} onChange={config => update('config', config)} context={previewContext} />
         )}
@@ -348,6 +353,8 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
           )
           : step.nodeType === NODE_TYPE.waitForEvent
             ? <span className="wfb-data-note">The payload of the event it receives; nothing when it times out.</span>
+            : step.nodeType === NODE_TYPE.subWorkflow
+            ? <span className="wfb-data-note">The results of the last steps of the run it starts, by their keys. On error, the error of that run.</span>
             : step.nodeType === NODE_TYPE.approval
             ? <span className="wfb-data-note">The answer: approved, comment, form, respondedBy, userName, channel, address and respondedAt. Nothing when it times out.</span>
             : <span className="wfb-data-note">This node runs no job and returns nothing.</span>}
