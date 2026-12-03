@@ -1,4 +1,5 @@
 using Milvaion.Application.Dtos.WorkflowDtos;
+using Milvaion.Application.Interfaces.Workflows;
 using Milvaion.Application.Workflows;
 using Milvasoft.Components.CQRS.Query;
 using Milvasoft.Components.Rest.MilvaResponse;
@@ -14,7 +15,8 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
                                                IMilvaionRepositoryBase<JobOccurrence> occurrenceRepository,
                                                IMilvaionRepositoryBase<Workflow> workflowRepository,
                                                IMilvaionRepositoryBase<ScheduledJob> jobRepository,
-                                               IMilvaionRepositoryBase<WorkflowStepRun> stepRunRepository = null) : IInterceptable, IQueryHandler<GetWorkflowRunDetailQuery, WorkflowRunDetailDto>
+                                               IMilvaionRepositoryBase<WorkflowStepRun> stepRunRepository = null,
+                                               IWorkflowPayloadStore payloadStore = null) : IInterceptable, IQueryHandler<GetWorkflowRunDetailQuery, WorkflowRunDetailDto>
 {
     private readonly IMilvaionRepositoryBase<WorkflowRun> _runRepository = runRepository;
     private readonly IMilvaionRepositoryBase<JobOccurrence> _occurrenceRepository = occurrenceRepository;
@@ -95,6 +97,15 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
         }
 
         var stepRuns = stepRunRepository == null ? [] : (await stepRunRepository.GetAllAsync(s => s.RunId == run.Id && s.Iteration == 0 && s.OccurrenceId == null, cancellationToken: cancellationToken)).ToList();
+        // Large outputs are in the payload store.
+        if (payloadStore != null && stepRuns.Exists(s => s.PayloadRef != null))
+        {
+            var loaded = await payloadStore.LoadAsync(stepRuns.Where(s => s.PayloadRef != null).Select(s => s.PayloadRef), cancellationToken);
+
+            foreach (var stored in stepRuns.Where(s => s.PayloadRef != null))
+                stored.Output = loaded.GetValueOrDefault(stored.PayloadRef);
+        }
+
         var iterations = stepRunRepository == null || !stepRuns.Exists(s => s.NodeType == WorkflowNodeType.ForEach)
             ? []
             : (await stepRunRepository.GetAllAsync(s => s.RunId == run.Id && s.Iteration > 0,

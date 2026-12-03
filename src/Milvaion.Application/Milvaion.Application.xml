@@ -15385,7 +15385,7 @@
             Handles the workflow run detail query.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowRunDetail.GetWorkflowRunDetailQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun})">
+        <member name="M:Milvaion.Application.Features.Workflows.GetWorkflowRunDetail.GetWorkflowRunDetailQueryHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.Workflow},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun},Milvaion.Application.Interfaces.Workflows.IWorkflowPayloadStore)">
             <summary>
             Handles the workflow run detail query.
             </summary>
@@ -19241,6 +19241,33 @@
         <member name="M:Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal.WakeAsync(System.Threading.CancellationToken)">
             <summary>
             Wakes the engine instances without marking anything, for example after new runs were created.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Interfaces.Workflows.IWorkflowPayloadStore">
+            <summary>
+            Keeps outputs of workflow steps that are too large for their step run. The reference names the store it is in, so a
+            store kept elsewhere (an object store) can be added next to the database one.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Interfaces.Workflows.IWorkflowPayloadStore.InlineLimitBytes">
+            <summary>
+            Outputs up to this size (UTF-8 bytes) stay in their step run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Workflows.IWorkflowPayloadStore.SaveAsync(System.Int32,System.Guid,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Stores an output of a run, in the caller's transaction when there is one.
+            </summary>
+            <returns>Its reference.</returns>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Workflows.IWorkflowPayloadStore.LoadAsync(System.Collections.Generic.IEnumerable{System.String},System.Threading.CancellationToken)">
+            <summary>
+            The outputs of the references that exist and that the caller may read.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Workflows.IWorkflowPayloadStore.IsLarge(System.String)">
+            <summary>
+            Whether an output is too large to stay in its step run.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Utils.Aspects.UserActivityLogAspect.UserActivityLogInterceptor">

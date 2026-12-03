@@ -60,6 +60,68 @@ public class WorkflowSubWorkflowTests(ServicesWebApplicationFactory factory, ITe
     }
 
     [Fact]
+    public async Task LargeResults_ShouldGoToThePayloadStore_AndStillBeReadable()
+    {
+        await InitializeAsync();
+
+        // Two results of 200 KB each: together over the 256 KB a step run keeps.
+        var child = new Workflow
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = ProjectDefaults.DefaultProjectId,
+            Name = $"Big_{Guid.CreateVersion7():N}",
+            IsActive = true,
+            TimeoutSeconds = 3600,
+            Definition = new WorkflowDefinition
+            {
+                SchemaVersion = WorkflowDefinition.CurrentSchemaVersion,
+                Steps =
+                [
+                    new WorkflowStepDefinition { Id = Guid.CreateVersion7(), Key = "go", StepName = "Go", NodeType = WorkflowNodeType.WaitForEvent, Config = new JsonObject { ["eventName"] = "child.go", ["correlation"] = "{{ input.id }}" } },
+                    new WorkflowStepDefinition { Id = Guid.CreateVersion7(), Key = "more", StepName = "More", NodeType = WorkflowNodeType.WaitForEvent, Config = new JsonObject { ["eventName"] = "child.more", ["correlation"] = "{{ input.id }}" } },
+                ],
+                Edges = []
+            }
+        };
+
+        var db = GetDbContext();
+        db.Workflows.Add(child);
+        await db.SaveChangesAsync();
+
+        var (parent, sub, gate, _) = await SeedParentAsync(child.Id);
+        var runId = await TriggerAsync(parent, new JsonObject { ["orderId"] = "big" });
+
+        await using var engine = await StartEngineAsync();
+
+        var waiting = await WaitForStepRunAsync(runId, sub, s => s.Status == WorkflowStepStatus.Running && s.ChildRunId != null);
+        await WaitForChildWaitAsync(waiting.ChildRunId.Value);
+
+        var mediator = _serviceProvider.GetRequiredService<MediatR.IMediator>();
+        var text = new string('x', 200 * 1024);
+
+        (await mediator.Send(new SendWorkflowEventCommand { EventName = "child.more", Correlation = "big", Payload = new JsonObject { ["text"] = text } })).Data.Should().Be(1);
+        (await mediator.Send(new SendWorkflowEventCommand { EventName = "child.go", Correlation = "big", Payload = new JsonObject { ["amount"] = 9, ["text"] = text } })).Data.Should().Be(1);
+
+        var done = await WaitForStepRunAsync(runId, sub, s => s.Status == WorkflowStepStatus.Completed);
+        done.Output.Should().BeNull();
+        done.PayloadRef.Should().StartWith("db:");
+
+        var payload = await GetDbContext().WorkflowPayloads.AsNoTracking().SingleAsync(p => p.RunId == runId);
+        payload.SizeBytes.Should().BeGreaterThan(400 * 1024);
+
+        // The condition reads it: steps.sub.result.go.amount > 1.
+        (await WaitForStepRunAsync(runId, gate, s => s.Status == WorkflowStepStatus.Completed)).Port.Should().Be("true");
+
+        await SeedRootUserAndSuperAdminRoleAsync();
+        var root = await _factory.CreateClient().LoginAsync();
+        var detail = JsonNode.Parse(await root.GetStringAsync($"/api/v1/workflows/runs/run?RunId={runId}"))!["data"]!["stepRuns"]!.AsArray();
+        var output = JsonNode.Parse((string)detail.Single(s => (Guid)s!["workflowStepId"]! == sub)!["outputData"]!)!;
+
+        output["go"]!["amount"]!.GetValue<int>().Should().Be(9);
+        output["more"]!["text"]!.GetValue<string>().Should().HaveLength(text.Length);
+    }
+
+    [Fact]
     public async Task ChildRun_ThatCannotStart_ShouldFailTheStep_ThroughItsErrorPort()
     {
         await InitializeAsync();

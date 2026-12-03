@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261203015849_AddSubWorkflows";
+    public override string LastMigrationId => "20261203043451_AddWorkflowPayloads";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2448,6 +2448,33 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("WorkflowApprovalTokens");
             });
 
+        modelBuilder.Entity("Milvasoft.Milvaion.Sdk.Domain.WorkflowPayload", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Content")
+                    .HasColumnType("text");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("RunId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("SizeBytes")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RunId");
+
+                b.ToTable("WorkflowPayloads");
+            });
+
         modelBuilder.Entity("Milvasoft.Milvaion.Sdk.Domain.WorkflowRun", b =>
             {
                 b.Property<Guid>("Id")
@@ -3064,6 +3091,17 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvasoft.Milvaion.Sdk.Domain.WorkflowPayload", b =>
+            {
+                b.HasOne("Milvasoft.Milvaion.Sdk.Domain.WorkflowRun", "Run")
+                    .WithMany()
+                    .HasForeignKey("RunId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Run");
             });
 
         modelBuilder.Entity("Milvasoft.Milvaion.Sdk.Domain.WorkflowRun", b =>

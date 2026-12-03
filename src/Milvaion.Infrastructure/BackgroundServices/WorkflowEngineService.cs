@@ -412,13 +412,17 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                                         .Where(r => claimed.Contains(r.Id))
                                         .ToListAsync(cancellationToken);
 
+        // Large outputs are in the payload store; the pass works with them as if they were in their step runs.
+        var payloadStore = scope.ServiceProvider.GetService<IWorkflowPayloadStore>();
+        var payloads = await LoadPayloadsAsync(payloadStore, activeRuns, cancellationToken);
+
         var wakes = claimed.ToDictionary(id => id, _ => (DateTime?)null);
         var finishedWorkflowIds = new List<Guid>();
         var endedRunIds = new List<Guid>();
 
         try
         {
-            await ProcessClaimedRunsAsync(scope, dbContext, activeRuns, now, wakes, finishedWorkflowIds, endedRunIds, cancellationToken);
+            await ProcessClaimedRunsAsync(scope, dbContext, activeRuns, now, wakes, finishedWorkflowIds, endedRunIds, new PayloadAccess(payloadStore, payloads), cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -446,6 +450,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                                                Dictionary<Guid, DateTime?> wakes,
                                                List<Guid> finishedWorkflowIds,
                                                List<Guid> endedRunIds,
+                                               PayloadAccess payloads,
                                                CancellationToken cancellationToken)
     {
         if (activeRuns.Count == 0)
@@ -698,10 +703,10 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 dbContext.ChangeTracker.Clear();
             }
 
-            stepRunChanges = await SaveStepRunsAsync(dbContext, activeRuns.Where(r => !notOwned.Contains(r.Id) && !gated.Contains(r.Id) && !finishedRunIds.Contains(r.Id)), passes, ct);
+            stepRunChanges = await SaveStepRunsAsync(dbContext, activeRuns.Where(r => !notOwned.Contains(r.Id) && !gated.Contains(r.Id) && !finishedRunIds.Contains(r.Id)), passes, payloads, ct);
 
             // Child runs that ended give their outcome to the step that started them.
-            parentsToWake = await CompleteParentStepsAsync(dbContext, runsToUpdate, passes, now, ct);
+            parentsToWake = await CompleteParentStepsAsync(dbContext, runsToUpdate, passes, payloads, now, ct);
 
             await transaction.CommitAsync(ct);
         }, cancellationToken);
@@ -1598,6 +1603,29 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     }
 
     /// <summary>
+    /// The payload store, and the outputs read from it for the runs of a pass, by reference.
+    /// </summary>
+    private sealed record PayloadAccess(IWorkflowPayloadStore Store, Dictionary<string, string> Loaded);
+
+    /// <summary>
+    /// Reads the outputs of the step runs that are in the payload store into them.
+    /// </summary>
+    private static async Task<Dictionary<string, string>> LoadPayloadsAsync(IWorkflowPayloadStore store, List<WorkflowRun> runs, CancellationToken cancellationToken)
+    {
+        var stored = runs.SelectMany(r => r.StepRuns).Where(s => s.PayloadRef != null).ToList();
+
+        if (store == null || stored.Count == 0)
+            return [];
+
+        var loaded = await store.LoadAsync(stored.Select(s => s.PayloadRef), cancellationToken);
+
+        foreach (var row in stored)
+            row.Output = loaded.GetValueOrDefault(row.PayloadRef);
+
+        return loaded;
+    }
+
+    /// <summary>
     /// Deepest nesting of runs started by steps.
     /// </summary>
     public const int MaxRunDepth = 5;
@@ -1749,7 +1777,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     /// Gives the outcome of child runs that ended in this pass to the steps that started them.
     /// </summary>
     /// <returns>The runs of those steps.</returns>
-    private static async Task<List<Guid>> CompleteParentStepsAsync(MilvaionDbContext dbContext, List<WorkflowRun> runsToUpdate, Dictionary<Guid, RunPass> passes, DateTime now, CancellationToken cancellationToken)
+    private static async Task<List<Guid>> CompleteParentStepsAsync(MilvaionDbContext dbContext, List<WorkflowRun> runsToUpdate, Dictionary<Guid, RunPass> passes, PayloadAccess payloads, DateTime now, CancellationToken cancellationToken)
     {
         var parents = new List<Guid>();
 
@@ -1761,11 +1789,19 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             var status = succeeded ? WorkflowStepStatus.Completed : WorkflowStepStatus.Failed;
             var port = succeeded ? WorkflowRunPlanner.SuccessPort : WorkflowRunPlanner.ErrorPort;
             var iteration = run.ParentIteration ?? 0;
+            string payloadRef = null;
+
+            if (payloads.Store != null && IWorkflowPayloadStore.IsLarge(output))
+            {
+                payloadRef = await payloads.Store.SaveAsync(run.ProjectId, run.ParentRunId.Value, output, cancellationToken);
+                output = null;
+            }
 
             var changed = await dbContext.WorkflowStepRuns.Where(s => s.RunId == run.ParentRunId && s.StepId == run.ParentStepId && s.Iteration == iteration && s.ChildRunId == run.Id && s.Status == WorkflowStepStatus.Running)
                                                           .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, status)
                                                                                     .SetProperty(r => r.Port, port)
                                                                                     .SetProperty(r => r.Output, output)
+                                                                                    .SetProperty(r => r.PayloadRef, payloadRef)
                                                                                     .SetProperty(r => r.Error, error)
                                                                                     .SetProperty(r => r.EndedAt, (DateTime?)now)
                                                                                     .SetProperty(r => r.UpdatedAt, now), cancellationToken);
@@ -1865,7 +1901,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     /// Records the state of every step and node of the runs, in the caller's transaction.
     /// </summary>
     /// <returns>Step runs that were added or changed.</returns>
-    private static async Task<List<WorkflowStepRun>> SaveStepRunsAsync(MilvaionDbContext dbContext, IEnumerable<WorkflowRun> runs, Dictionary<Guid, RunPass> passes, CancellationToken cancellationToken)
+    private static async Task<List<WorkflowStepRun>> SaveStepRunsAsync(MilvaionDbContext dbContext, IEnumerable<WorkflowRun> runs, Dictionary<Guid, RunPass> passes, PayloadAccess payloads, CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
         var changes = new List<WorkflowStepRun>();
@@ -1923,6 +1959,21 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                     changes.Add(current);
                 }
             }
+        }
+
+        // A large output goes to the payload store; one that did not change keeps its reference.
+        foreach (var row in changes)
+        {
+            if (payloads.Store == null || !IWorkflowPayloadStore.IsLarge(row.Output))
+            {
+                row.PayloadRef = null;
+                continue;
+            }
+
+            if (row.PayloadRef == null || payloads.Loaded.GetValueOrDefault(row.PayloadRef) != row.Output)
+                row.PayloadRef = await payloads.Store.SaveAsync(row.ProjectId, row.RunId, row.Output, cancellationToken);
+
+            row.Output = null;
         }
 
         if (changes.Count > 0)
