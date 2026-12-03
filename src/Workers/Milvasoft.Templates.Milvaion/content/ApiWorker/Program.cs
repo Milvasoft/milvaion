@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Options;
 using Milvasoft.Milvaion.Sdk.Worker;
-using Milvasoft.Milvaion.Sdk.Worker.HealthChecks;
 using Milvasoft.Milvaion.Sdk.Worker.Options;
 using Milvasoft.Milvaion.Sdk.Worker.Persistence;
 
@@ -15,15 +14,11 @@ try
     // Add services to the container.
     builder.Services.AddOpenApi();
 
-    // Add health checks
-    builder.Services.AddHealthChecks()
-                    .AddCheck<RedisHealthCheck>("Redis", tags: ["redis", "cache"])
-                    .AddCheck<RabbitMQHealthCheck>("RabbitMQ", tags: ["rabbitmq", "messaging"]);
-
     // Register Worker SDK with auto job discovery and consumer registration
     builder.Services.AddMilvaionWorkerWithJobs(builder.Configuration);
 
-    // Register health check endpoints
+    // Register health check endpoints. With Worker:HealthCheck:Enabled this adds the checks of the transport the
+    // worker uses; adding Redis and RabbitMQ here as well registered them twice, which the health check service refuses.
     builder.Services.AddHealthCheckEndpoints(builder.Configuration);
 
     var app = builder.Build();
