@@ -18,17 +18,19 @@ import { useTriggerJob } from '../../hooks/useTriggerJob'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import './JobList.css'
 import Select from '../../components/Select'
+import { useTranslation, Trans } from 'react-i18next'
+import { t as translate } from '../../i18n'
 
 // Values of JobOccurrenceStatus, as the API numbers them.
 const LAST_STATUS_OPTIONS = [
-  { value: '2', label: 'Completed' },
-  { value: '3', label: 'Failed' },
-  { value: '5', label: 'Timed out' },
-  { value: '4', label: 'Cancelled' },
-  { value: '7', label: 'Skipped' },
-  { value: '1', label: 'Running' },
-  { value: '0', label: 'Queued' },
-  { value: '6', label: 'Unknown' },
+  { value: '2', labelKey: 'status.completed' },
+  { value: '3', labelKey: 'status.failed' },
+  { value: '5', labelKey: 'status.timedOut' },
+  { value: '4', labelKey: 'status.cancelled' },
+  { value: '7', labelKey: 'status.skipped' },
+  { value: '1', labelKey: 'status.running' },
+  { value: '0', labelKey: 'status.queued' },
+  { value: '6', labelKey: 'status.unknown' },
 ]
 
 const VIEWS_STORAGE_KEY = 'jobList_views'
@@ -68,6 +70,7 @@ const readFilters = (params) => ({
 })
 
 function JobList() {
+  const { t } = useTranslation('jobs')
   const location = useLocation()
   const navigate = useNavigate()
   const [jobs, setJobs] = useState([])
@@ -277,7 +280,7 @@ function JobList() {
     } catch (err) {
       if (request !== latestRequest.current) return
 
-      setError(getApiErrorMessage(err, 'Failed to load jobs'))
+      setError(getApiErrorMessage(err, translate('jobs:list.loadFailed')))
       console.error(err)
     } finally {
       if (request === latestRequest.current) setLoading(false)
@@ -306,7 +309,7 @@ function JobList() {
     } catch (err) {
       if (request !== latestRequest.current) return
 
-      setError(getApiErrorMessage(err, 'Failed to load jobs'))
+      setError(getApiErrorMessage(err, translate('jobs:list.loadFailed')))
       console.error(err)
     } finally {
       if (request === latestRequest.current) {
@@ -423,10 +426,10 @@ function JobList() {
 
   const handleDelete = async (id) => {
     const confirmed = await showConfirm(
-      'Are you sure you want to delete this job? This action cannot be undone.',
-      'Delete Job',
-      'Delete',
-      'Cancel'
+      t('delete.confirm'),
+      t('delete.title'),
+      t('common:actions.delete'),
+      t('common:actions.cancel')
     )
 
     if (!confirmed) return
@@ -437,7 +440,7 @@ function JobList() {
       const response = await jobService.delete(id)
 
       if (response?.isSuccess === false) {
-        const message = response.messages?.[0]?.message || 'Failed to delete job.'
+        const message = response.messages?.[0]?.message || t('delete.failed')
         await showError(message)
         return
       }
@@ -449,9 +452,9 @@ function JobList() {
       } else {
         await loadJobs()
       }
-      await showSuccess('Job deleted successfully')
+      await showSuccess(t('delete.success'))
     } catch (err) {
-      await showError('Failed to delete job. Please try again.')
+      await showError(t('delete.failedRetry'))
       console.error(err)
     } finally {
       setDeletingId(null)
@@ -530,11 +533,11 @@ function JobList() {
         <Modal
           isOpen={true}
           onClose={handleTriggerCancel}
-          title="🚀 Trigger Job"
+          title={t('trigger.modalTitle')}
           message={
             <div className="trigger-modal-content">
               <p className="trigger-modal-description">
-                You are about to manually trigger <strong>{selectedJobForTrigger.displayName || selectedJobForTrigger.name}</strong>.
+                <Trans t={t} i18nKey="trigger.about" values={{ name: selectedJobForTrigger.displayName || selectedJobForTrigger.name }} components={{ b: <strong /> }} />
               </p>
 
               <div className="trigger-option">
@@ -544,7 +547,7 @@ function JobList() {
                     checked={useCustomData}
                     onChange={(e) => setUseCustomData(e.target.checked)}
                   />
-                  <span>Use custom Job Data for this execution</span>
+                  <span>{t('trigger.useCustomData')}</span>
                 </label>
               </div>
 
@@ -556,21 +559,21 @@ function JobList() {
                     onChange={(e) => setTriggerJobData(e.target.value)}
                     rows={8}
                     placeholder='{"key": "value"}'
-                    hint="Leave empty to use job's existing data. If provided, this data will be used only for this execution."
+                    hint={t('trigger.customDataHint')}
                   />
                 </div>
               )}
 
               {!useCustomData && selectedJobForTrigger.jobData && (
                 <div className="trigger-current-data">
-                  <label>Current Job Data:</label>
+                  <label>{t('trigger.currentData')}</label>
                   <pre>{JSON.stringify(JSON.parse(selectedJobForTrigger.jobData || '{}'), null, 2)}</pre>
                 </div>
               )}
             </div>
           }
-          confirmText={triggering ? 'Triggering...' : 'Trigger Job'}
-          cancelText="Cancel"
+          confirmText={triggering ? t('trigger.triggering') : t('trigger.confirm')}
+          cancelText={t('common:actions.cancel')}
           showCancel={true}
           onConfirm={handleTriggerConfirm}
           onCancel={handleTriggerCancel}
@@ -582,7 +585,7 @@ function JobList() {
         <div className="header-content">
           <h1>
             <Icon name="work" size={28}  />
-            <span>Scheduled Jobs</span>
+            <span>{t('list.title')}</span>
             <span >({totalCount})</span>
           </h1>
         </div>
@@ -591,14 +594,14 @@ function JobList() {
             value={viewMode}
             onChange={(mode) => { if (mode !== viewMode) toggleViewMode() }}
             options={[
-              { value: 'list', icon: 'view_list', label: 'Cards' },
-              { value: 'table', icon: 'table_rows', label: 'Table' },
+              { value: 'list', icon: 'view_list', label: t('list.viewCards') },
+              { value: 'table', icon: 'table_rows', label: t('list.viewTable') },
             ]}
           />
           <div className="search-box">
             <input
               type="text"
-              placeholder="Search name, description, tag or type..."
+              placeholder={t('list.searchPlaceholder')}
               maxLength={200}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -608,7 +611,7 @@ function JobList() {
               <button
                 onClick={() => setSearchTerm('')}
                 className="clear-search-btn"
-                title="Clear search"
+                title={t('list.clearSearch')}
               >
                 <Icon name="close" size={16} />
               </button>
@@ -616,7 +619,7 @@ function JobList() {
           </div>
           <Link to="/jobs/new" className="create-job-btn">
             <Icon name="add" size={20} />
-            <span>Create New Job</span>
+            <span>{t('list.create')}</span>
           </Link>
         </div>
       </div>
@@ -630,33 +633,33 @@ function JobList() {
         aria-expanded={mobileFiltersOpen}
       >
         <Icon name="filter_list" size={18} />
-        Filters
+        {t('filters.toggle')}
         {activeFilterCount > 0 && <span className="job-filters-badge">{activeFilterCount}</span>}
         <Icon name={mobileFiltersOpen ? 'expand_less' : 'expand_more'} size={18} className="job-filters-toggle-chevron" />
       </button>
 
       <div className={'job-filters' + (mobileFiltersOpen ? ' is-open' : '')}>
         <div className="job-filter">
-          <label htmlFor="filterIsActive">Status</label>
+          <label htmlFor="filterIsActive">{t('common:fields.status')}</label>
           <Select
             id="filterIsActive"
             value={filterIsActive === null ? '' : String(filterIsActive)}
             onChange={(e) => setFilterIsActive(e.target.value === '' ? null : e.target.value === 'true')}
           >
-            <option value="">All</option>
-            <option value="true">Active</option>
-            <option value="false">Inactive</option>
+            <option value="">{t('common:values.all')}</option>
+            <option value="true">{t('common:values.active')}</option>
+            <option value="false">{t('common:values.inactive')}</option>
           </Select>
         </div>
 
         <div className="job-filter">
-          <label htmlFor="filterJobType">Type</label>
+          <label htmlFor="filterJobType">{t('common:fields.type')}</label>
           <Select
             id="filterJobType"
             value={filterJobType ?? ''}
             onChange={(e) => setFilterJobType(e.target.value || null)}
           >
-            <option value="">All types</option>
+            <option value="">{t('filters.allTypes')}</option>
             {jobTypeOptions.map(type => (
               <option key={type} value={type}>{type}</option>
             ))}
@@ -664,26 +667,26 @@ function JobList() {
         </div>
 
         <div className="job-filter">
-          <label htmlFor="filterIsRecurring">Schedule</label>
+          <label htmlFor="filterIsRecurring">{t('filters.schedule')}</label>
           <Select
             id="filterIsRecurring"
             value={filterIsRecurring === null ? '' : String(filterIsRecurring)}
             onChange={(e) => setFilterIsRecurring(e.target.value === '' ? null : e.target.value === 'true')}
           >
-            <option value="">All schedules</option>
-            <option value="true">Recurring</option>
-            <option value="false">One-time</option>
+            <option value="">{t('filters.allSchedules')}</option>
+            <option value="true">{t('filters.recurring')}</option>
+            <option value="false">{t('filters.oneTime')}</option>
           </Select>
         </div>
 
         <div className="job-filter">
-          <label htmlFor="filterWorkerId">Worker</label>
+          <label htmlFor="filterWorkerId">{t('filters.worker')}</label>
           <Select
             id="filterWorkerId"
             value={filterWorkerId ?? ''}
             onChange={(e) => setFilterWorkerId(e.target.value || null)}
           >
-            <option value="">All workers</option>
+            <option value="">{t('filters.allWorkers')}</option>
             {workerOptions.map(worker => (
               <option key={worker} value={worker}>{worker}</option>
             ))}
@@ -691,35 +694,35 @@ function JobList() {
         </div>
 
         <div className="job-filter">
-          <label htmlFor="filterIsExternal">Source</label>
+          <label htmlFor="filterIsExternal">{t('filters.source')}</label>
           <Select
             id="filterIsExternal"
             value={filterIsExternal === null ? '' : String(filterIsExternal)}
             onChange={(e) => setFilterIsExternal(e.target.value === '' ? null : e.target.value === 'true')}
           >
-            <option value="">All sources</option>
+            <option value="">{t('filters.allSources')}</option>
             <option value="false">Milvaion</option>
-            <option value="true">External</option>
+            <option value="true">{t('filters.external')}</option>
           </Select>
         </div>
 
         <div className="job-filter">
-          <label htmlFor="filterLastStatus">Last run</label>
+          <label htmlFor="filterLastStatus">{t('filters.lastRun')}</label>
           <Select
             id="filterLastStatus"
             value={filterLastStatus ?? ''}
             onChange={(e) => setFilterLastStatus(e.target.value || null)}
           >
-            <option value="">Any result</option>
+            <option value="">{t('filters.anyResult')}</option>
             {LAST_STATUS_OPTIONS.map(option => (
-              <option key={option.value} value={option.value}>{option.label}</option>
+              <option key={option.value} value={option.value}>{t(option.labelKey)}</option>
             ))}
           </Select>
         </div>
 
         {views.length > 0 && (
           <div className="job-filter">
-            <label htmlFor="jobView">View</label>
+            <label htmlFor="jobView">{t('views.label')}</label>
             <Select
               id="jobView"
               value={selectedView?.name ?? ''}
@@ -728,7 +731,7 @@ function JobList() {
                 applyFilters(readFilters(new URLSearchParams(view?.query ?? '')))
               }}
             >
-              <option value="">No view</option>
+              <option value="">{t('views.none')}</option>
               {views.map(view => (
                 <option key={view.name} value={view.name}>{view.name}</option>
               ))}
@@ -740,17 +743,17 @@ function JobList() {
           <button
             className="job-filters-clear"
             onClick={() => saveViews(views.filter(v => v.name !== selectedView.name))}
-            title={`Remove the view "${selectedView.name}"`}
+            title={t('views.removeTitle', { name: selectedView.name })}
           >
             <Icon name="bookmark_remove" size={16} />
-            Remove view
+            {t('views.remove')}
           </button>
         )}
 
         {!selectedView && currentQuery && newViewName === null && (
           <button className="job-filters-clear job-view-save" onClick={() => setNewViewName('')}>
             <Icon name="bookmark_add" size={16} />
-            Save view
+            {t('views.save')}
           </button>
         )}
 
@@ -761,13 +764,13 @@ function JobList() {
               value={newViewName}
               onChange={(e) => setNewViewName(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Escape') setNewViewName(null) }}
-              placeholder="View name"
-              aria-label="View name"
+              placeholder={t('views.namePlaceholder')}
+              aria-label={t('views.namePlaceholder')}
               maxLength={60}
               autoFocus
             />
-            <button type="submit" className="job-filters-clear job-view-save" disabled={!newViewName.trim()}>Save</button>
-            <button type="button" className="job-filters-clear" onClick={() => setNewViewName(null)}>Cancel</button>
+            <button type="submit" className="job-filters-clear job-view-save" disabled={!newViewName.trim()}>{t('common:actions.save')}</button>
+            <button type="button" className="job-filters-clear" onClick={() => setNewViewName(null)}>{t('common:actions.cancel')}</button>
           </form>
         )}
 
@@ -775,7 +778,7 @@ function JobList() {
           <div className="job-filter-tag">
             <Icon name="filter_alt" size={16} />
             <span className="tag-chip" title={filterTag}>{filterTag}</span>
-            <button onClick={() => setFilterTag(null)} className="clear-filter-btn" title="Clear tag filter">
+            <button onClick={() => setFilterTag(null)} className="clear-filter-btn" title={t('filters.clearTag')}>
               <Icon name="close" size={14} />
             </button>
           </div>
@@ -784,7 +787,7 @@ function JobList() {
         {activeFilterCount > 0 && (
           <button className="job-filters-clear" onClick={clearFilters}>
             <Icon name="filter_alt_off" size={16} />
-            Clear {activeFilterCount === 1 ? 'filter' : `${activeFilterCount} filters`}
+            {t('filters.clearCount', { count: activeFilterCount })}
           </button>
         )}
       </div>
@@ -798,23 +801,23 @@ function JobList() {
           <div className="empty-icon">
             <Icon name="assignment" size={64} />
           </div>
-          <h3>No Jobs Found</h3>
+          <h3>{t('list.emptyTitle')}</h3>
           <p>
             {/* Offering "create your first job" to someone who has simply filtered
                 everything out is misleading - the jobs exist, the filters hid them. */}
             {activeFilterCount > 0 || debouncedSearchTerm
-              ? 'No jobs match the current filters. Try widening or clearing them.'
-              : 'Get started by creating your first scheduled job.'}
+              ? t('list.emptyFiltered')
+              : t('list.emptyFirst')}
           </p>
           {activeFilterCount > 0 && (
             <button className="empty-action-btn" onClick={clearFilters}>
               <Icon name="filter_alt_off" size={20} />
-              Clear filters
+              {t('common:actions.clearFilters')}
             </button>
           )}
           {activeFilterCount === 0 && !debouncedSearchTerm && (
             <Link to="/jobs/new" className="empty-action-btn">
-              Create Your First Job
+              {t('list.createFirst')}
             </Link>
           )}
         </div>
@@ -838,8 +841,8 @@ function JobList() {
                         style={{ textDecoration: 'none', color: 'inherit' }}
                       >
                         {job.displayName || job.name}
-                        {job.isExternal && <span className="external-badge" title="External job (Quartz/Hangfire)">External</span>}
-                        {job.completedAt && <span className="completed-badge" title="One-time job that has already run. It will not be scheduled again.">Completed</span>}
+                        {job.isExternal && <span className="external-badge" title={t('badges.externalTitle')}>{t('badges.external')}</span>}
+                        {job.completedAt && <span className="completed-badge" title={t('badges.completedTitle')}>{t('badges.completed')}</span>}
                       </Link>
                     </div>
 
@@ -847,7 +850,7 @@ function JobList() {
                       <button
                         onClick={(e) => handleTrigger(job, e)}
                         className="action-btn trigger"
-                        title={job.isExternal ? "External jobs cannot be triggered from Milvaion" : "Trigger now"}
+                        title={job.isExternal ? t('actions.externalNoTrigger') : t('actions.triggerNow')}
                         disabled={!job.isActive || triggering || job.isExternal}
                       >
                         <Icon name="play_arrow" size={18} />
@@ -855,7 +858,7 @@ function JobList() {
                       <Link
                         to={`/jobs/${job.id}/edit`}
                         className="action-btn edit"
-                        title="Edit"
+                        title={t('common:actions.edit')}
                         onClick={(e) => e.stopPropagation()}
                       >
                         <Icon name="edit" size={18} />
@@ -867,7 +870,7 @@ function JobList() {
                           handleDelete(job.id)
                         }}
                         className="action-btn delete"
-                        title={job.isExternal ? "External jobs cannot be deleted from Milvaion" : "Delete"}
+                        title={job.isExternal ? t('actions.externalNoDelete') : t('common:actions.delete')}
                         disabled={job.isExternal || deletingId === job.id}
                       >
                         <Icon
@@ -881,29 +884,29 @@ function JobList() {
 
                   <div className="job-card-body">
                     <div className="job-info-row">
-                      <span className="info-label">Description</span>
+                      <span className="info-label">{t('common:fields.description')}</span>
                       <span className="info-value job-description">
-                        {job.description ? truncateText(job.description, 20) : <span className="no-description">No description</span>}
+                        {job.description ? truncateText(job.description, 20) : <span className="no-description">{t('list.noDescription')}</span>}
                       </span>
                     </div>
 
                     <div className="job-info-row">
-                      <span className="info-label">Type</span>
+                      <span className="info-label">{t('common:fields.type')}</span>
                       <span className="info-value job-type">{job.jobType}</span>
                     </div>
 
                     <div className="job-info-row">
-                      <span className="info-label">Schedule</span>
+                      <span className="info-label">{t('filters.schedule')}</span>
                       <div className="info-value">
                         <CronDisplay expression={job.cronExpression} showTooltip={false} />
                       </div>
                     </div>
 
                     <div className="job-info-row">
-                      <span className="info-label">Concurrent Policy</span>
+                      <span className="info-label">{t('list.concurrentPolicy')}</span>
                       <span className="info-value concurrent-policy">
-                        {job.concurrentExecutionPolicy === 0 ? 'Skip' :
-                          job.concurrentExecutionPolicy === 1 ? 'Queue' : 'Unknown'}
+                        {job.concurrentExecutionPolicy === 0 ? t('policy.skip') :
+                          job.concurrentExecutionPolicy === 1 ? t('policy.queue') : t('common:state.unknown')}
                       </span>
                     </div>
                   </div>
@@ -914,12 +917,12 @@ function JobList() {
               {loadingMore && (
                 <div className="infinite-scroll-loading">
                   <span className="loading-spinner" />
-                  <span>Loading more jobs...</span>
+                  <span>{t('list.loadingMore')}</span>
                 </div>
               )}
               {!cardHasMore && cardJobs.length > 0 && (
                 <div className="infinite-scroll-end">
-                  Showing all {cardJobs.length} jobs
+                  {t('list.showingAll', { count: cardJobs.length })}
                 </div>
               )}
             </div>
@@ -929,12 +932,12 @@ function JobList() {
               <table className="mv-table">
                 <thead>
                   <tr>
-                    <th className="mv-col-tight">Status</th>
-                    <th>Job</th>
-                    <th>Schedule</th>
-                    <th>Description</th>
-                    <th className="mv-col-tight">Concurrency</th>
-                    <th className="mv-table-actions">Actions</th>
+                    <th className="mv-col-tight">{t('common:fields.status')}</th>
+                    <th>{t('list.columns.job')}</th>
+                    <th>{t('filters.schedule')}</th>
+                    <th>{t('common:fields.description')}</th>
+                    <th className="mv-col-tight">{t('list.columns.concurrency')}</th>
+                    <th className="mv-table-actions">{t('common:fields.actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -950,7 +953,7 @@ function JobList() {
                       <td className="mv-col-tight">
                         <span className={'mv-status tone-' + (job.isActive ? 'success' : 'idle')}>
                           <Icon name={job.isActive ? 'check_circle' : 'cancel'} size={14} />
-                          {job.isActive ? 'Active' : 'Inactive'}
+                          {job.isActive ? t('common:values.active') : t('common:values.inactive')}
                         </span>
                       </td>
                       <td>
@@ -962,8 +965,8 @@ function JobList() {
                           onClick={(e) => e.stopPropagation()}
                         >
                           {job.displayName || job.name}
-                          {job.isExternal && <span className="external-badge" title="External job (Quartz/Hangfire)">External</span>}
-                          {job.completedAt && <span className="completed-badge" title="One-time job that has already run. It will not be scheduled again.">Completed</span>}
+                          {job.isExternal && <span className="external-badge" title={t('badges.externalTitle')}>{t('badges.external')}</span>}
+                          {job.completedAt && <span className="completed-badge" title={t('badges.completedTitle')}>{t('badges.completed')}</span>}
                         </Link>
                         <span className="mv-table-muted">{job.jobType}</span>
                       </td>
@@ -971,14 +974,14 @@ function JobList() {
                         <CronDisplay expression={job.cronExpression} showTooltip={false} />
                       </td>
                       <td>
-                        <span className="job-description-cell" title={job.description || 'No description'}>
+                        <span className="job-description-cell" title={job.description || t('list.noDescription')}>
                           {job.description ? truncateText(job.description, 20) : <span className="mv-table-dim">—</span>}
                         </span>
                       </td>
                       <td className="mv-col-tight">
                         <span className="mv-table-dim">
-                          {job.concurrentExecutionPolicy === 0 ? 'Skip' :
-                            job.concurrentExecutionPolicy === 1 ? 'Queue' : 'Unknown'}
+                          {job.concurrentExecutionPolicy === 0 ? t('policy.skip') :
+                            job.concurrentExecutionPolicy === 1 ? t('policy.queue') : t('common:state.unknown')}
                         </span>
                       </td>
                       <td className="mv-table-actions" onClick={(e) => e.stopPropagation()}>
@@ -986,14 +989,14 @@ function JobList() {
                           <ActionButton
                             intent="primary"
                             icon="play_arrow"
-                            title={job.isExternal ? 'External jobs cannot be triggered from Milvaion' : 'Trigger now'}
+                            title={job.isExternal ? t('actions.externalNoTrigger') : t('actions.triggerNow')}
                             onClick={(e) => handleTrigger(job, e)}
                             disabled={!job.isActive || triggering || job.isExternal}
                           />
                           <ActionButton
                             intent="edit"
                             icon="edit"
-                            title="Edit"
+                            title={t('common:actions.edit')}
                             to={`/jobs/${job.id}/edit`}
                           />
                           <ActionButton
@@ -1001,8 +1004,8 @@ function JobList() {
                             icon={deletingId === job.id ? 'progress_activity' : 'delete'}
                             spinning={deletingId === job.id}
                             title={deletingId === job.id
-                              ? 'Deleting…'
-                              : job.isExternal ? 'External jobs cannot be deleted from Milvaion' : 'Delete'}
+                              ? t('common:state.deleting')
+                              : job.isExternal ? t('actions.externalNoDelete') : t('common:actions.delete')}
                             onClick={() => handleDelete(job.id)}
                             disabled={job.isExternal || deletingId === job.id}
                           />
@@ -1014,7 +1017,7 @@ function JobList() {
               </table>
               </div>
 
-              <TableFooter totalCount={totalCount} noun="jobs">
+              <TableFooter totalCount={totalCount} noun={t('list.noun')}>
                 <Pagination
                   page={currentPage}
                   pageSize={pageSize}

@@ -9,12 +9,16 @@ import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import './ExecutionList.css'
 import ExecutionsTable from './ExecutionsTable'
+import { useTranslation } from 'react-i18next'
+import { formatNumber } from '../../i18n/format'
+import { t as translate } from '../../i18n'
 
 // Compact count for the header, e.g. 24467843 -> "24M", 4200 -> "4.2K". The full number is on
 // the title tooltip.
-const compactNumber = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
+const compactNumber = (value) => formatNumber(value, { notation: 'compact', maximumFractionDigits: 1 })
 
 function ExecutionList() {
+  const { t } = useTranslation('executions')
   const location = useLocation()
   const [occurrences, setOccurrences] = useState([])
   // Ids of executions that just streamed in, so their row flashes on arrival.
@@ -86,7 +90,7 @@ function ExecutionList() {
       setTotalCount(total)
       setPaginationState(prev => ({ ...prev, hasNextPage: hasNext, nextCursor: nextCursorVal }))
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load executions'))
+      setError(getApiErrorMessage(err, translate('executions:list.loadFailed')))
       console.error(err)
     } finally {
       setLoading(false)
@@ -188,10 +192,10 @@ function ExecutionList() {
 
   const handleBulkDelete = async (occurrenceIds) => {
     const confirmed = await showConfirm(
-      `Are you sure you want to delete ${occurrenceIds.length} execution${occurrenceIds.length > 1 ? 's' : ''}? This action cannot be undone.`,
-      'Delete Executions',
-      'Delete',
-      'Cancel'
+      t('bulkDelete.confirm', { count: occurrenceIds.length }),
+      t('bulkDelete.title'),
+      t('common:actions.delete'),
+      t('common:actions.cancel')
     )
 
     if (!confirmed) return
@@ -199,9 +203,9 @@ function ExecutionList() {
     try {
       await occurrenceService.delete(occurrenceIds)
       await loadOccurrences()
-      await showSuccess(`${occurrenceIds.length} execution${occurrenceIds.length > 1 ? 's' : ''} deleted successfully`)
+      await showSuccess(t('bulkDelete.success', { count: occurrenceIds.length }))
     } catch (err) {
-      await showError('Failed to delete execution(s). Please try again.')
+      await showError(t('bulkDelete.failedRetry'))
       console.error(err)
     }
   }
@@ -216,8 +220,8 @@ function ExecutionList() {
       <div className="page-header">
         <h1>
           <Icon name="play_circle" size={28} />
-          <span>Job Executions</span>
-          <span title={(totalCount ?? 0).toLocaleString()}>({compactNumber.format(totalCount ?? 0)})</span>
+          <span>{t('list.title')}</span>
+          <span title={formatNumber(totalCount ?? 0)}>({compactNumber(totalCount ?? 0)})</span>
         </h1>
       </div>
 

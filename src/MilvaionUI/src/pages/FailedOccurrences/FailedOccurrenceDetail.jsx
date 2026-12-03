@@ -11,8 +11,22 @@ import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import './FailedOccurrenceDetail.css'
 import Select from '../../components/Select'
+import { useTranslation } from 'react-i18next'
+import { t as translate } from '../../i18n'
+
+// The value is stored with the resolution as it is; only the label is translated.
+const RESOLUTION_ACTIONS = [
+  { value: 'Manually resolved', labelKey: 'failed.actions.manual' },
+  { value: 'Retried manually', labelKey: 'failed.actions.retried' },
+  { value: 'Fixed data and re-queued', labelKey: 'failed.actions.fixedData' },
+  { value: 'Ignored - invalid data', labelKey: 'failed.actions.ignoredInvalid' },
+  { value: 'Ignored - duplicate', labelKey: 'failed.actions.ignoredDuplicate' },
+  { value: 'Fixed configuration', labelKey: 'failed.actions.fixedConfig' },
+  { value: 'Other', labelKey: 'failed.actions.other' },
+]
 
 function FailedOccurrenceDetail() {
+  const { t } = useTranslation('executions')
   const { id } = useParams()
   const navigate = useNavigate()
   const [job, setJob] = useState(null)
@@ -28,7 +42,7 @@ function FailedOccurrenceDetail() {
       const response = await failedOccurrenceService.getById(id)
       setJob(response.data)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load job details'))
+      setError(getApiErrorMessage(err, translate('executions:failed.detailLoadFailed')))
       console.error(err)
     } finally {
       setLoading(false)
@@ -49,10 +63,10 @@ function FailedOccurrenceDetail() {
 
   const handleDelete = async () => {
     const confirmed = await showConfirm(
-      'Are you sure you want to delete this failed job record? This action cannot be undone.',
-      'Delete Failed Job',
-      'Delete',
-      'Cancel'
+      t('failed.deleteConfirm', { count: 1 }),
+      t('failed.deleteTitle'),
+      t('common:actions.delete'),
+      t('common:actions.cancel')
     )
 
     if (!confirmed) return
@@ -61,15 +75,15 @@ function FailedOccurrenceDetail() {
       const response = await failedOccurrenceService.delete(id)
 
       if (response?.isSuccess === false) {
-        const message = response.messages?.[0]?.message || 'Failed to delete job record.'
+        const message = response.messages?.[0]?.message || t('failed.deleteFailed')
         await showError(message)
         return
       }
 
-      await showSuccess('Failed job deleted successfully')
+      await showSuccess(t('failed.deleted', { count: 1 }))
       navigate('/failed-executions')
     } catch (err) {
-      await showError('Failed to delete job record. Please try again.')
+      await showError(t('failed.deleteFailedRetry'))
       console.error(err)
     }
   }
@@ -82,29 +96,25 @@ function FailedOccurrenceDetail() {
     const modalContent = (
       <div className="resolve-form">
         <div className="form-group">
-          <label htmlFor="resolutionAction">Resolution Action *</label>
+          <label htmlFor="resolutionAction">{t('failed.resolve.action')} *</label>
           <Select
             id="resolutionAction"
             className="form-control"
             defaultValue="Manually resolved"
             onChange={(e) => { resolutionActionValue = e.target.value }}
           >
-            <option value="Manually resolved">Manually resolved</option>
-            <option value="Retried manually">Retried manually</option>
-            <option value="Fixed data and re-queued">Fixed data and re-queued</option>
-            <option value="Ignored - invalid data">Ignored - invalid data</option>
-            <option value="Ignored - duplicate">Ignored - duplicate</option>
-            <option value="Fixed configuration">Fixed configuration</option>
-            <option value="Other">Other</option>
+            {RESOLUTION_ACTIONS.map(action => (
+              <option key={action.value} value={action.value}>{t(action.labelKey)}</option>
+            ))}
           </Select>
         </div>
         <div className="form-group">
-          <label htmlFor="resolutionNote">Resolution Notes *</label>
+          <label htmlFor="resolutionNote">{t('failed.resolve.notes')} *</label>
           <textarea
             id="resolutionNote"
             className="form-control"
             rows="4"
-            placeholder="Describe what was done to resolve this issue..."
+            placeholder={t('failed.resolve.notesPlaceholder')}
             onChange={(e) => { resolutionNoteValue = e.target.value }}
             required
           />
@@ -114,9 +124,9 @@ function FailedOccurrenceDetail() {
 
     const confirmed = await showModal(
       modalContent,
-      'Resolve Failed Job',
-      'Resolve',
-      'Cancel'
+      t('failed.resolve.title', { count: 1 }),
+      t('failed.resolve.confirm'),
+      t('common:actions.cancel')
     )
 
     if (!confirmed) return
@@ -129,7 +139,7 @@ function FailedOccurrenceDetail() {
     const resolutionNote = resolutionNoteElement?.value || resolutionNoteValue
 
     if (!resolutionNote.trim()) {
-      await showError('Please provide resolution notes')
+      await showError(t('failed.resolve.notesRequired'))
       return
     }
 
@@ -137,24 +147,30 @@ function FailedOccurrenceDetail() {
       const response = await failedOccurrenceService.markAsResolved(id, resolutionNote, resolutionAction)
 
       if (response?.isSuccess === false) {
-        const message = response.messages?.[0]?.message || 'Failed to resolve job.'
+        const message = response.messages?.[0]?.message || t('failed.resolve.failedOne')
         await showError(message)
         return
       }
 
       await loadJob()
-      await showSuccess('Failed job marked as resolved')
+      await showSuccess(t('failed.resolve.done', { count: 1 }))
     } catch (err) {
-      await showError('Failed to resolve job. Please try again.')
+      await showError(t('failed.resolve.failed'))
       console.error(err)
     }
   }
 
   if (loading) return <SkeletonDetail />
   if (error) return <div className="error">{error}</div>
-  if (!job) return <div className="error">Job not found</div>
+  if (!job) return <div className="error">{t('failed.notFound')}</div>
 
   const failureTypeInfo = failedOccurrenceService.getFailureTypeInfo(job.failureType)
+
+  // A stored action that is one of the offered ones is shown in the current language; anything else as written.
+  const actionLabel = (value) => {
+    const known = RESOLUTION_ACTIONS.find(action => action.value === value)
+    return known ? t(known.labelKey) : value
+  }
 
   return (
     <div className="page failed-job-detail">
@@ -163,7 +179,7 @@ function FailedOccurrenceDetail() {
       {/* Header */}
       <div className="dtl-header">
         <div className="dtl-header-left">
-          <Link to="/failed-executions" className="dtl-back" title="Back to Failed Executions">
+          <Link to="/failed-executions" className="dtl-back" title={t('failed.back')}>
             <Icon name="arrow_back" size={24} />
           </Link>
           <div className="dtl-title">
@@ -172,7 +188,7 @@ function FailedOccurrenceDetail() {
               {job.jobDisplayName}
               <span className={`dtl-badge ${job.resolved ? 'dtl-badge--success' : 'dtl-badge--danger'}`}>
                 <Icon name={job.resolved ? 'check_circle' : 'pending'} size={14} />
-                {job.resolved ? 'Resolved' : 'Unresolved'}
+                {job.resolved ? t('failed.resolved') : t('failed.unresolved')}
               </span>
             </h1>
           </div>
@@ -180,13 +196,13 @@ function FailedOccurrenceDetail() {
         <div className="dtl-actions">
           {!job.resolved && (
             <button onClick={handleResolve} className="dtl-btn dtl-btn--success">
-              <Icon name="check" size={18} /> Mark as Resolved
+              <Icon name="check" size={18} /> {t('failed.markResolvedButton')}
             </button>
           )}
           {/* Silme düğmesi opacity 0.3 ile neredeyse görünmezdi; tıklanabilir bir
               şeyin görünmemesi, yanlışlıkla basılmasını engellemenin yolu değil. */}
           <button onClick={handleDelete} className="dtl-btn dtl-btn--danger">
-            <Icon name="delete" size={18} /> Delete
+            <Icon name="delete" size={18} /> {t('common:actions.delete')}
           </button>
         </div>
       </div>
@@ -195,7 +211,7 @@ function FailedOccurrenceDetail() {
           satırda, ilk kartın içindeydi; sayfaya gelen önce bunlara bakıyor. */}
       <div className={`fo-summary fo-summary--${job.resolved ? 'resolved' : 'open'}`}>
         <div className="fo-summary-metric">
-          <label>Failure type</label>
+          <label>{t('failed.fields.failureType')}</label>
           <span className={`fo-summary-type ${failureTypeInfo.className}`}>
             <Icon name={failureTypeInfo.icon} size={16} />
             {failureTypeInfo.label}
@@ -203,20 +219,20 @@ function FailedOccurrenceDetail() {
         </div>
 
         <div className="fo-summary-metric">
-          <label>Failed at</label>
+          <label>{t('failed.fields.failedAt')}</label>
           <span className="fo-summary-value">{formatDateTime(job.failedAt)}</span>
         </div>
 
         <div className="fo-summary-metric">
-          <label>Attempts</label>
+          <label>{t('failed.fields.attempts')}</label>
           <span className="fo-summary-value">
             {job.retryCount}
-            <span className="fo-summary-unit">{job.retryCount === 1 ? 'try' : 'tries'}</span>
+            <span className="fo-summary-unit">{t('failed.tries', { count: job.retryCount })}</span>
           </span>
         </div>
 
         <div className="fo-summary-metric">
-          <label>Worker</label>
+          <label>{t('fields.worker')}</label>
           <span className="fo-summary-value fo-summary-value--text">{job.workerId || '—'}</span>
         </div>
       </div>
@@ -225,7 +241,7 @@ function FailedOccurrenceDetail() {
       <div className="fo-exception">
         <div className="fo-exception-head">
           <Icon name="bug_report" size={18} />
-          <strong>Exception</strong>
+          <strong>{t('detail.tabs.exception')}</strong>
         </div>
         <pre>{job.exception}</pre>
       </div>
@@ -236,15 +252,15 @@ function FailedOccurrenceDetail() {
           className="detail-card"
           storageKey="milvaion.failedDetail.failureOpen"
           icon="error"
-          title="Failure Information"
+          title={t('failed.sections.failure')}
         >
           <div className="card-content">
             <div className="info-row">
-              <span className="label">Original execute at</span>
-              <span className="value">{job.originalExecuteAt ? formatDateTime(job.originalExecuteAt) : 'N/A'}</span>
+              <span className="label">{t('failed.fields.originalExecuteAt')}</span>
+              <span className="value">{job.originalExecuteAt ? formatDateTime(job.originalExecuteAt) : t('failed.notAvailable')}</span>
             </div>
             <div className="info-row">
-              <span className="label">Failure type</span>
+              <span className="label">{t('failed.fields.failureType')}</span>
               <span className={`value failure-type-badge ${failureTypeInfo.className}`}>
                 <Icon name={failureTypeInfo.icon} size={18} />
                 {failureTypeInfo.label}
@@ -258,11 +274,11 @@ function FailedOccurrenceDetail() {
           className="detail-card"
           storageKey="milvaion.failedDetail.jobOpen"
           icon="work"
-          title="Job Information"
+          title={t('failed.sections.job')}
         >
           <div className="card-content">
             <div className="info-row">
-              <span className="label">Job ID</span>
+              <span className="label">{t('fields.jobId')}</span>
               <span className="value">
                 <Link to={`/jobs/${job.jobId}`} className="job-link">
                   <code>{job.jobId}</code>
@@ -271,7 +287,7 @@ function FailedOccurrenceDetail() {
               </span>
             </div>
             <div className="info-row">
-              <span className="label">Occurrence ID</span>
+              <span className="label">{t('fields.executionId')}</span>
               <span className="value">
                 <Link to={`/occurrences/${job.occurrenceId}`} className="job-link">
                   <code>{job.occurrenceId}</code>
@@ -280,11 +296,11 @@ function FailedOccurrenceDetail() {
               </span>
             </div>
             <div className="info-row">
-              <span className="label">Correlation ID</span>
+              <span className="label">{t('fields.correlationId')}</span>
               <span className="value"><code>{job.correlationId}</code></span>
             </div>
             <div className="info-row">
-              <span className="label">Job Type</span>
+              <span className="label">{t('fields.jobType')}</span>
               <span className="value"><code>{job.jobNameInWorker}</code></span>
             </div>
           </div>
@@ -296,7 +312,7 @@ function FailedOccurrenceDetail() {
             className="detail-card full-width"
             storageKey="milvaion.failedDetail.dataOpen"
             icon="data_object"
-            title="Job Data"
+            title={t('fields.jobData')}
           >
             <div className="card-content">
               {/* `JsonView` parses defensively. The previous version called `JSON.parse`
@@ -315,23 +331,23 @@ function FailedOccurrenceDetail() {
             className="detail-card full-width resolution-card"
             storageKey="milvaion.failedDetail.resolutionOpen"
             icon="check_circle"
-            title="Resolution Information"
+            title={t('failed.sections.resolution')}
           >
             <div className="card-content">
               <div className="info-row">
-                <span className="label">Resolved By</span>
+                <span className="label">{t('failed.fields.resolvedBy')}</span>
                 <span className="value">{job.resolvedBy}</span>
               </div>
               <div className="info-row">
-                <span className="label">Resolved At</span>
+                <span className="label">{t('failed.fields.resolvedAt')}</span>
                 <span className="value">{formatDateTime(job.resolvedAt)}</span>
               </div>
               <div className="info-row">
-                <span className="label">Resolution Action</span>
-                <span className="value resolution-action">{job.resolutionAction}</span>
+                <span className="label">{t('failed.resolve.action')}</span>
+                <span className="value resolution-action">{actionLabel(job.resolutionAction)}</span>
               </div>
               <div className="info-row">
-                <span className="label">Resolution Note</span>
+                <span className="label">{t('failed.fields.resolutionNote')}</span>
                 <div className="value resolution-notes">
                   <p>{job.resolutionNote}</p>
                 </div>

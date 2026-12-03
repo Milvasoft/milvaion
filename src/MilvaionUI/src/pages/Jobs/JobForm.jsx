@@ -15,6 +15,8 @@ import { MISSED_RUN_POLICIES } from '../../utils/timeZones'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { getWorkerLanguage } from '../../utils/workerLanguage'
 import './JobForm.css'
+import { useTranslation, Trans } from 'react-i18next'
+import { t as translate } from '../../i18n'
 
 // " [Python]" after a worker's name in the worker picker, when its language is known.
 const languageTag = (worker) => {
@@ -85,6 +87,7 @@ import PropTypes from 'prop-types'
 import Select from '../../components/Select'
 
 function SchemaViewer({ schema }) {
+  const { t } = useTranslation('jobs')
   const [expanded, setExpanded] = useState(false)
 
   let parsedSchema = schema
@@ -92,12 +95,12 @@ function SchemaViewer({ schema }) {
     try {
       parsedSchema = JSON.parse(schema)
     } catch {
-      return <div className="schema-error">Invalid schema format</div>
+      return <div className="schema-error">{t('schema.invalid')}</div>
     }
   }
 
   if (!parsedSchema || !parsedSchema.properties) {
-    return <div className="schema-empty">No schema defined</div>
+    return <div className="schema-empty">{t('schema.none')}</div>
   }
 
   const properties = parsedSchema.properties
@@ -111,7 +114,7 @@ function SchemaViewer({ schema }) {
             <div className="property-header">
               <span className="property-name">{key}</span>
               <span className={`property-type type-${prop.type}`}>{prop.type}</span>
-              {required.includes(key) && <span className="property-required">required</span>}
+              {required.includes(key) && <span className="property-required">{t('schema.required')}</span>}
               {prop.enum && <span className="property-enum">enum</span>}
             </div>
             {prop.description && (
@@ -119,12 +122,12 @@ function SchemaViewer({ schema }) {
             )}
             {prop.enum && (
               <div className="property-enum-values">
-                Values: {prop.enum.join(' | ')}
+                {t('schema.values', { values: prop.enum.join(' | ') })}
               </div>
             )}
             {prop.default !== undefined && (
               <div className="property-default">
-                Default: <code>{JSON.stringify(prop.default)}</code>
+                {t('schema.default')} <code>{JSON.stringify(prop.default)}</code>
               </div>
             )}
           </div>
@@ -135,7 +138,7 @@ function SchemaViewer({ schema }) {
         className="schema-toggle"
         onClick={() => setExpanded(!expanded)}
       >
-        {expanded ? 'Hide Raw Schema' : 'Show Raw Schema'}
+        {expanded ? t('schema.hideRaw') : t('schema.showRaw')}
       </button>
       {expanded && (
         <pre className="schema-raw">{JSON.stringify(parsedSchema, null, 2)}</pre>
@@ -149,6 +152,7 @@ SchemaViewer.propTypes = {
 }
 
 function JobForm() {
+  const { t } = useTranslation('jobs')
   const { id } = useParams()
   const navigate = useNavigate()
   const isEditMode = !!id
@@ -184,7 +188,7 @@ function JobForm() {
 
   // Check if this is an external job (fields are restricted)
   const isExternalJob = !!formData.externalJobInfo
-  const localZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || 'browser time', [])
+  const localZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || t('form.browserTime'), [t])
   const executeAtIso = localDateTimeInputToIso(formData.executeAt)
 
   const [scheduleType, setScheduleType] = useState('cron') // 'cron' or 'once'
@@ -257,7 +261,7 @@ function JobForm() {
       return activeInternalWorkers
     } catch (err) {
       console.error('Failed to load workers:', err)
-      setError(getApiErrorMessage(err, 'Failed to load workers.'))
+      setError(getApiErrorMessage(err, translate('jobs:form.loadWorkersFailed')))
       return []
     }
   }, [])
@@ -278,7 +282,7 @@ function JobForm() {
         jobData: data.jobData ? JSON.stringify(JSON.parse(data.jobData), null, 2) : '{}',
         isActive: data.isActive,
         concurrentExecutionPolicy: data.concurrentExecutionPolicy ?? 0,
-        tags: data.tags ? data.tags.split(',').map(t => t.trim()).filter(t => t) : [], // Split by comma
+        tags: data.tags ? data.tags.split(',').map(tag => tag.trim()).filter(tag => tag) : [], // Split by comma
         zombieTimeoutMinutes: data.zombieTimeoutMinutes || '',
         executionTimeoutSeconds: data.executionTimeoutSeconds || '',
         timeZoneId: data.timeZoneId || 'UTC',
@@ -302,7 +306,7 @@ function JobForm() {
       // saklamazsak "değişti mi" sorusunun cevabı yok.
       pristineRef.current = JSON.stringify(nextForm)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load job'))
+      setError(getApiErrorMessage(err, translate('jobs:form.loadFailed')))
       console.error(err)
     } finally {
       setLoading(false)
@@ -396,7 +400,7 @@ function JobForm() {
     try {
       JSON.parse(formData.jobData)
     } catch {
-      setError('Invalid JSON in Job Data field')
+      setError(t('form.invalidJson'))
       return
     }
 
@@ -443,7 +447,7 @@ function JobForm() {
         if (Array.isArray(messages) && messages.length > 0) {
           setError(messages.map(m => m.message).join(' '))
         } else {
-          setError('Failed to save job')
+          setError(t('form.saveFailed'))
         }
         return
       }
@@ -453,7 +457,7 @@ function JobForm() {
 
       navigate(isEditMode ? `/jobs/${id}` : '/jobs')
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to save job')
+      setError(err.response?.data?.message || t('form.saveFailed'))
       console.error(err)
     } finally {
       setLoading(false)
@@ -461,7 +465,7 @@ function JobForm() {
   }
 
   const handleCancel = () => {
-    if (isDirty && !window.confirm('You have unsaved changes. Leave without saving?')) return
+    if (isDirty && !window.confirm(t('form.leaveConfirm'))) return
 
     navigate(isEditMode ? `/jobs/${id}` : '/jobs')
   }
@@ -470,7 +474,7 @@ function JobForm() {
     return (
       <div className="page job-form-container">
         <div className="page-header">
-          <h1><Icon name="edit" size={28} /> Edit Job</h1>
+          <h1><Icon name="edit" size={28} /> {t('form.editTitle')}</h1>
         </div>
         <SkeletonForm fields={7} />
       </div>
@@ -481,19 +485,19 @@ function JobForm() {
     <div className="page job-form-container">
       <div className="form-header">
         <div className="form-header-left">
-          <Link to={isEditMode ? `/jobs/${id}` : '/jobs'} className="back-icon-btn" title={isEditMode ? 'Back to Job Detail' : 'Back to Jobs'}>
+          <Link to={isEditMode ? `/jobs/${id}` : '/jobs'} className="back-icon-btn" title={isEditMode ? t('form.backToDetail') : t('detail.back')}>
             <Icon name="arrow_back" size={24} />
           </Link>
           <div className="form-header-content">
             <h1>
               {/*<Icon name={isEditMode ? 'edit' : 'add'} size={28} />*/}
-              <span>{isEditMode ? 'Edit Job' : 'Create New Job'}</span>
+              <span>{isEditMode ? t('form.editTitle') : t('list.create')}</span>
 
             </h1>
             <p className="form-subtitle">
               {isEditMode
-                ? 'Update the configuration for this scheduled job'
-                : 'Configure a new scheduled job to run on your workers'
+                ? t('form.editSubtitle')
+                : t('form.createSubtitle')
               }
             </p>
           </div>
@@ -502,30 +506,30 @@ function JobForm() {
         {/* Form Actions - moved to header */}
         <div className="form-actions">
           {isDirty && (
-            <span className="jf-dirty" title="This form has changes that have not been saved">
+            <span className="jf-dirty" title={t('form.unsavedTitle')}>
               <span className="jf-dirty-dot" />
-              Unsaved changes
+              {t('form.unsaved')}
             </span>
           )}
           <button type="button" onClick={handleCancel} className="btn btn-secondary">
             <Icon name="close" size={18} />
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button type="submit" disabled={loading} className="btn btn-primary" form="job-form">
             {loading ? (
               <>
                 <Icon name="schedule" size={18} />
-                Saving...
+                {t('common:state.saving')}
               </>
             ) : isEditMode ? (
               <>
                 <Icon name="save" size={18} />
-                Update Job
+                {t('form.update')}
               </>
             ) : (
               <>
                 <Icon name="add" size={18} />
-                Create Job
+                {t('form.createButton')}
               </>
             )}
           </button>
@@ -541,11 +545,9 @@ function JobForm() {
             <Icon name="cloud_sync" size={24} />
           </div>
           <div className="warning-content">
-            <h3>External Job</h3>
+            <h3>{t('badges.externalJob')}</h3>
             <p>
-              This job is managed by an external scheduler ({formData.externalJobInfo?.externalJobId}).
-              Schedule, worker, and job type settings cannot be modified from here.
-              You can only update display name, description and tags.
+              {t('form.externalWarning', { id: formData.externalJobInfo?.externalJobId })}
             </p>
           </div>
         </div>
@@ -557,11 +559,11 @@ function JobForm() {
           {/* Basic Information Card */}
           <div className="form-card">
             <div className="form-section">
-              <h3 className="form-section-title"><Icon name="badge" size={18} />Basic Information</h3>
+              <h3 className="form-section-title"><Icon name="badge" size={18} />{t('form.sections.basic')}</h3>
 
               <div className="form-group">
                 <label htmlFor="displayName">
-                  Display Name <span className="required">*</span>
+                  {t('form.fields.displayName')} <span className="required">*</span>
                 </label>
                 <input
                   type="text"
@@ -570,25 +572,25 @@ function JobForm() {
                   value={formData.displayName}
                   onChange={handleChange}
                   required
-                  placeholder="e.g., Daily Report Generator"
+                  placeholder={t('form.placeholders.displayName')}
                 />
-                <small>A human-readable name for this job</small>
+                <small>{t('form.hints.displayName')}</small>
               </div>
 
               <div className="form-group">
-                <label htmlFor="description">Description</label>
+                <label htmlFor="description">{t('common:fields.description')}</label>
                 <textarea
                   id="description"
                   name="description"
                   value={formData.description}
                   onChange={handleChange}
                   rows="3"
-                  placeholder="Optional description of what this job does"
+                  placeholder={t('form.placeholders.description')}
                 />
               </div>
 
               <div className="form-group">
-                <label htmlFor="tags">Tags</label>
+                <label htmlFor="tags">{t('common:fields.tags')}</label>
                 <div className="tags-input-container">
 
                   <div className="tag-input-wrapper">
@@ -598,7 +600,7 @@ function JobForm() {
                       value={tagInput}
                       onChange={(e) => setTagInput(e.target.value)}
                       onKeyDown={handleAddTag}
-                      placeholder="Type and press Enter to add tag"
+                      placeholder={t('form.placeholders.tag')}
                     />
                     <button
                       type="button"
@@ -606,7 +608,7 @@ function JobForm() {
                       style={{ maxWidth: '100px' }}
                       className="btn btn-sm btn-secondary"
                     >
-                      Add
+                      {t('common:actions.add')}
                     </button>
                   </div>
                   <div className="tags-list">
@@ -617,7 +619,7 @@ function JobForm() {
                           type="button"
                           onClick={() => handleRemoveTag(tag)}
                           className="tag-remove"
-                          title="Remove tag"
+                          title={t('form.removeTag')}
                         >
                           ×
                         </button>
@@ -625,7 +627,7 @@ function JobForm() {
                     ))}
                   </div>
                 </div>
-                <small>Tags help categorize and filter jobs (e.g., reports, email, daily)</small>
+                <small>{t('form.hints.tags')}</small>
               </div>
             </div>
           </div>
@@ -635,15 +637,15 @@ function JobForm() {
             <div className="form-section">
               <h3 className="form-section-title">
                 <Icon name="engineering" size={18} />
-                Worker Configuration
-                {isExternalJob && <span className="external-label">Managed by external scheduler</span>}
-                {!isExternalJob && isEditMode && <span className="external-label">Cannot be changed after creation</span>}
+                {t('form.sections.worker')}
+                {isExternalJob && <span className="external-label">{t('form.managedExternally')}</span>}
+                {!isExternalJob && isEditMode && <span className="external-label">{t('form.cannotChange')}</span>}
               </h3>
 
               <div className="form-row">
                 <div className="form-group">
                   <label htmlFor="workerId">
-                    Worker <span className="required">*</span>
+                    {t('filters.worker')} <span className="required">*</span>
                   </label>
                   <Select
                     id="workerId"
@@ -652,21 +654,21 @@ function JobForm() {
                     onChange={handleWorkerChange}
                     required
                     disabled={isExternalJob || isEditMode}
-                    title={isExternalJob ? "External jobs cannot change worker" : isEditMode ? "Worker cannot be changed after creation" : ""}
+                    title={isExternalJob ? t('form.titles.externalWorker') : isEditMode ? t('form.titles.workerLocked') : ''}
                   >
-                    <option value="">Select a worker...</option>
+                    <option value="">{t('form.placeholders.worker')}</option>
                     {workers.map(worker => (
                       <option key={worker.workerId} value={worker.workerId}>
-                        {worker.displayName}{languageTag(worker)} {'Capacity:'} ({worker.currentJobs}/{worker.maxParallelJobsPerWorker || '∞'})
+                        {worker.displayName}{languageTag(worker)} {t('form.capacity', { current: worker.currentJobs, max: worker.maxParallelJobsPerWorker || '∞' })}
                       </option>
                     ))}
                   </Select>
-                  <small>The worker that will execute this job</small>
+                  <small>{t('form.hints.worker')}</small>
                 </div>
 
                 <div className="form-group">
                   <label htmlFor="selectedJobName">
-                    Job Type <span className="required">*</span>
+                    {t('fields.jobType')} <span className="required">*</span>
                   </label>
                   <Select
                     id="selectedJobName"
@@ -675,10 +677,10 @@ function JobForm() {
                     onChange={handleChange}
                     required
                     disabled={!selectedWorker || isExternalJob || isEditMode}
-                    title={isExternalJob ? "External jobs cannot change job type" : isEditMode ? "Job type cannot be changed after creation" : ""}
+                    title={isExternalJob ? t('form.titles.externalJobType') : isEditMode ? t('form.titles.jobTypeLocked') : ''}
                   >
                     <option value="">
-                      {!selectedWorker ? 'Select a worker first...' : 'Select job type...'}
+                      {!selectedWorker ? t('form.placeholders.workerFirst') : t('form.placeholders.jobType')}
                     </option>
                     {selectedWorker?.jobNames?.map(jobName => (
                       <option key={jobName} value={jobName}>
@@ -688,8 +690,8 @@ function JobForm() {
                   </Select>
                   <small>
                     {selectedWorker
-                      ? `Available job types for ${selectedWorker.displayName}`
-                      : 'Job types will load after selecting a worker'}
+                      ? t('form.hints.jobTypesFor', { name: selectedWorker.displayName })
+                      : t('form.hints.jobTypesLater')}
                   </small>
                 </div>
               </div>
@@ -701,13 +703,13 @@ function JobForm() {
             <div className="form-section">
               <h3 className="form-section-title">
                 <Icon name="schedule" size={18} />
-                Schedule
-                {isExternalJob && <span className="external-label">Managed by external scheduler</span>}
+                {t('filters.schedule')}
+                {isExternalJob && <span className="external-label">{t('form.managedExternally')}</span>}
               </h3>
 
               <div className="form-group">
                 <label>
-                  Schedule Type <span className="required">*</span>
+                  {t('fields.scheduleType')} <span className="required">*</span>
                 </label>
                 <div className="radio-group">
                   <label className={`radio-option ${isExternalJob ? 'disabled' : ''}`}>
@@ -719,7 +721,7 @@ function JobForm() {
                       disabled={isExternalJob}
                     />
                     <Icon name="refresh" size={18} />
-                    <span>Recurring (Cron)</span>
+                    <span>{t('form.recurringCron')}</span>
                   </label>
                   <label className={`radio-option ${isExternalJob ? 'disabled' : ''}`}>
                     <input
@@ -730,7 +732,7 @@ function JobForm() {
                       disabled={isExternalJob}
                     />
                     <Icon name="event" size={18} />
-                    <span>One-time</span>
+                    <span>{t('filters.oneTime')}</span>
                   </label>
                 </div>
               </div>
@@ -738,7 +740,7 @@ function JobForm() {
               {scheduleType === 'cron' ? (
                 <div className="form-group">
                   <label htmlFor="cronExpression">
-                    Cron Expression <span className="required">*</span>
+                    {t('form.fields.cron')} <span className="required">*</span>
                   </label>
                   <CronExpressionInput
                     value={formData.cronExpression}
@@ -751,7 +753,7 @@ function JobForm() {
 
               {scheduleType === 'cron' && (
                 <div className="form-group">
-                  <label htmlFor="timeZoneId">Time Zone</label>
+                  <label htmlFor="timeZoneId">{t('fields.timeZone')}</label>
                   <TimeZonePicker
                     id="timeZoneId"
                     value={formData.timeZoneId}
@@ -759,8 +761,7 @@ function JobForm() {
                     disabled={isExternalJob}
                   />
                   <small>
-                    The cron expression is read as wall clock time in this zone. When clocks go forward a skipped time
-                    does not run that day; when they go back a repeated time runs once.
+                    {t('form.hints.timeZone')}
                   </small>
                 </div>
               )}
@@ -768,7 +769,7 @@ function JobForm() {
               {scheduleType === 'cron' ? null : (
                 <div className="form-group">
                   <label htmlFor="executeAt">
-                    Execute At <span className="required">*</span>
+                    {t('fields.executeAt')} <span className="required">*</span>
                   </label>
                   <DateTimePicker
                     id="executeAt"
@@ -778,8 +779,8 @@ function JobForm() {
                     disabled={isExternalJob}
                   />
                   <small>
-                    Your local time ({localZone}).
-                    {executeAtIso && <> Runs at {executeAtIso.slice(0, 16).replace('T', ' ')} UTC.</>}
+                    {t('form.hints.localTime', { zone: localZone })}
+                    {executeAtIso && <> {t('form.hints.runsAtUtc', { time: executeAtIso.slice(0, 16).replace('T', ' ') })}</>}
                   </small>
                 </div>
               )}
@@ -791,8 +792,8 @@ function JobForm() {
             <div className="form-section">
               <h3 className="form-section-title">
                 <Icon name="data_object" size={18} />
-                Job Data (JSON)
-                {isExternalJob && <span className="external-label">Managed by external scheduler</span>}
+                {t('form.sections.jobData')}
+                {isExternalJob && <span className="external-label">{t('form.managedExternally')}</span>}
               </h3>
 
               {selectedWorker && formData.selectedJobName && selectedWorker.jobDataDefinitions?.[formData.selectedJobName] && (
@@ -811,7 +812,7 @@ function JobForm() {
                   onChange={handleChange}
                   rows={10}
                   placeholder='{"key": "value"}'
-                  hint='JSON configuration data that will be passed to the job. Write {{secret:name}} inside a string to reference a secret: it is resolved only when the job is sent to a worker and never stored.'
+                  hint={t('form.hints.jobData', { secretRef: '{{secret:name}}' })}
                   disabled={isExternalJob}
                 />
               </div>
@@ -820,7 +821,7 @@ function JobForm() {
                 <div className="job-data-schema">
                   <div className="schema-header">
                     <Icon name="info" size={18} />
-                    <span>Expected Data Schema for <strong>{formData.selectedJobName}</strong></span>
+                    <span><Trans t={t} i18nKey="schema.expectedFor" values={{ name: formData.selectedJobName }} components={{ b: <strong /> }} /></span>
                     <button
                       type="button"
                       className="btn btn-sm btn-secondary"
@@ -837,10 +838,10 @@ function JobForm() {
                           console.error('Failed to generate example:', e)
                         }
                       }}
-                      title="Generate example JSON from schema"
+                      title={t('schema.generateTitle')}
                     >
                       <Icon name="auto_fix_high" size={16} />
-                      Generate Example
+                      {t('schema.generate')}
                     </button>
                   </div>
                   <div className="schema-content">
@@ -857,13 +858,13 @@ function JobForm() {
           {/* Settings Card */}
           <div className="sidebar-card">
             <h4 className="sidebar-card-title">
-              Settings
-              {isExternalJob && <span className="external-label-small">Some settings managed externally</span>}
+              {t('form.sections.settings')}
+              {isExternalJob && <span className="external-label-small">{t('form.someManagedExternally')}</span>}
             </h4>
 
             <div className="form-group">
               <label htmlFor="executionTimeoutSeconds">
-                Execution Timeout (seconds)
+                {t('form.fields.executionTimeout')}
               </label>
               <input
                 type="number"
@@ -873,16 +874,16 @@ function JobForm() {
                 onChange={handleChange}
                 min="1"
                 max="86400"
-                placeholder="Default: 3600 (1 hour - from worker, if not changed)"
+                placeholder={t('form.placeholders.executionTimeout')}
                 disabled={isExternalJob}
-                title={isExternalJob ? "External jobs manage their own timeout" : ""}
+                title={isExternalJob ? t('form.titles.externalTimeout') : ''}
               />
-              <small>Max execution time before job is cancelled (default: 1 hour)</small>
+              <small>{t('form.hints.executionTimeout')}</small>
             </div>
 
             <div className="form-group">
               <label htmlFor="zombieTimeoutMinutes">
-                Zombie Marker Timeout (minutes)
+                {t('form.fields.zombieTimeout')}
               </label>
               <input
                 type="number"
@@ -892,14 +893,14 @@ function JobForm() {
                 onChange={handleChange}
                 min="1"
                 max="1440"
-                placeholder="Default: 10 (if not changed)"
+                placeholder={t('form.placeholders.zombieTimeout')}
               />
-              <small>Max time in Queued status before marked as failed(zombie) (default: 10 min)</small>
+              <small>{t('form.hints.zombieTimeout')}</small>
             </div>
 
             <div className="form-group">
               <label htmlFor="concurrentExecutionPolicy">
-                Concurrent Policy
+                {t('list.concurrentPolicy')}
               </label>
               <Select
                 id="concurrentExecutionPolicy"
@@ -907,20 +908,20 @@ function JobForm() {
                 value={formData.concurrentExecutionPolicy}
                 onChange={handleChange}
                 disabled={isExternalJob}
-                title={isExternalJob ? "External jobs manage their own concurrency" : ""}
+                title={isExternalJob ? t('form.titles.externalConcurrency') : ''}
               >
                 <option value={0}>
-                  🚫 Skip
+                  🚫 {t('policy.skip')}
                 </option>
                 <option value={1}>
-                  ⏳ Queue
+                  ⏳ {t('policy.queue')}
                 </option>
               </Select>
-              <small>What happens if job is triggered while already running</small>
+              <small>{t('form.hints.concurrency')}</small>
             </div>
 
             <div className="form-group">
-              <label htmlFor="priority">Priority</label>
+              <label htmlFor="priority">{t('fields.priority')}</label>
               <Select
                 id="priority"
                 name="priority"
@@ -930,16 +931,16 @@ function JobForm() {
               >
                 {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(p => (
                   <option key={p} value={p}>
-                    {p}{p === 0 ? ' (lowest, default)' : p === 9 ? ' (highest)' : ''}
+                    {p === 0 ? t('form.priorityLowest', { value: p }) : p === 9 ? t('form.priorityHighest', { value: p }) : p}
                   </option>
                 ))}
               </Select>
-              <small>When several jobs are due at once, higher priority jobs are sent first</small>
+              <small>{t('form.hints.priority')}</small>
             </div>
 
             {scheduleType === 'cron' && (
               <div className="form-group">
-                <label htmlFor="missedRunPolicy">Missed Runs</label>
+                <label htmlFor="missedRunPolicy">{t('fields.missedRuns')}</label>
                 <Select
                   id="missedRunPolicy"
                   name="missedRunPolicy"
@@ -951,13 +952,13 @@ function JobForm() {
                     <option key={p.value} value={p.value}>{p.label}</option>
                   ))}
                 </Select>
-                <small>{MISSED_RUN_POLICIES.find(p => p.value === parseInt(formData.missedRunPolicy))?.description} Applies to runs missed while the scheduler was down.</small>
+                <small>{MISSED_RUN_POLICIES.find(p => p.value === parseInt(formData.missedRunPolicy))?.description} {t('form.hints.missedRuns')}</small>
               </div>
             )}
 
             {scheduleType === 'cron' && parseInt(formData.missedRunPolicy) === 2 && (
               <div className="form-group">
-                <label htmlFor="maxCatchUpRuns">Maximum Catch-up Runs</label>
+                <label htmlFor="maxCatchUpRuns">{t('form.fields.maxCatchUp')}</label>
                 <input
                   type="number"
                   id="maxCatchUpRuns"
@@ -968,15 +969,15 @@ function JobForm() {
                   max="100"
                   disabled={isExternalJob}
                 />
-                <small>If more runs were missed, only the most recent ones run (1 to 100)</small>
+                <small>{t('form.hints.maxCatchUp')}</small>
               </div>
             )}
 
             <div className="form-group">
-              <label>Exclusion Calendars</label>
+              <label>{t('fields.exclusionCalendars')}</label>
               {calendars.length === 0 ? (
                 <small>
-                  No calendars yet. <Link to="/calendars">Create one</Link> to skip holidays or maintenance days.
+                  <Trans t={t} i18nKey="form.noCalendars" components={{ navlink: <Link to="/calendars" /> }} />
                 </small>
               ) : (
                 <div className="calendar-checklist">
@@ -993,12 +994,12 @@ function JobForm() {
                   ))}
                 </div>
               )}
-              <small>Runs on days these calendars exclude are skipped and recorded as skipped</small>
+              <small>{t('form.hints.calendars')}</small>
             </div>
 
             <div className="form-group">
               <label className="switch-label">
-                <span className="switch-label-text">Active Status</span>
+                <span className="switch-label-text">{t('form.fields.activeStatus')}</span>
                 <div className="switch-container">
                   <input
                     type="checkbox"
@@ -1008,18 +1009,18 @@ function JobForm() {
                     id="isActive"
                     className="switch-input"
                     disabled={isExternalJob}
-                    title={isExternalJob ? "External jobs manage their own active status" : ""}
+                    title={isExternalJob ? t('form.titles.externalActive') : ''}
                   />
                   <label htmlFor="isActive" className={`switch ${isExternalJob ? 'disabled' : ''}`}>
                     <span className="switch-slider"></span>
                   </label>
                   <span className="switch-status">
-                    {formData.isActive ? 'Active' : 'Inactive'}
-                    {isExternalJob && ' (External)'}
+                    {formData.isActive ? t('common:values.active') : t('common:values.inactive')}
+                    {isExternalJob && ` ${t('form.externalSuffix')}`}
                   </span>
                 </div>
               </label>
-              <small>Job will run on schedule when active</small>
+              <small>{t('form.hints.active')}</small>
             </div>
           </div>
 
@@ -1027,13 +1028,13 @@ function JobForm() {
           <div className={`sidebar-card ${isExternalJob ? 'disabled-card' : ''}`}>
             <h4 className="sidebar-card-title">
               <Icon name="power_off" size={18} />
-              Auto-Disable (Circuit Breaker)
-              {isExternalJob && <span className="external-label-small">Not applicable for external jobs</span>}
+              {t('autoDisable.sectionTitle')}
+              {isExternalJob && <span className="external-label-small">{t('form.notForExternal')}</span>}
             </h4>
 
             <div className="form-group">
               <label className="switch-label">
-                <span className="switch-label-text">Enable Auto-Disable</span>
+                <span className="switch-label-text">{t('form.fields.enableAutoDisable')}</span>
                 <div className="switch-container">
                   <input
                     type="checkbox"
@@ -1048,18 +1049,18 @@ function JobForm() {
                     <span className="switch-slider"></span>
                   </label>
                   <span className="switch-status">
-                    {formData.autoDisableSettings.enabled ? 'Enabled' : 'Disabled'}
+                    {formData.autoDisableSettings.enabled ? t('common:values.enabled') : t('common:values.disabled')}
                   </span>
                 </div>
               </label>
-              <small>Automatically disable job after consecutive failures</small>
+              <small>{t('form.hints.autoDisable')}</small>
             </div>
 
             {formData.autoDisableSettings.enabled && (
               <>
                 <div className="form-group">
                   <label htmlFor="threshold">
-                    Failure Threshold
+                    {t('autoDisable.threshold')}
                   </label>
                   <input
                     type="number"
@@ -1069,15 +1070,15 @@ function JobForm() {
                     onChange={handleAutoDisableChange}
                     min="1"
                     max="100"
-                    placeholder="Default: 5 (if not changed)"
+                    placeholder={t('form.placeholders.threshold')}
                     disabled={isExternalJob}
                   />
-                  <small>Number of consecutive failures before auto-disable (default: 5)</small>
+                  <small>{t('form.hints.threshold')}</small>
                 </div>
 
                 <div className="form-group">
                   <label htmlFor="failureWindowMinutes">
-                    Failure Window (minutes)
+                    {t('form.fields.failureWindow')}
                   </label>
                   <input
                     type="number"
@@ -1087,10 +1088,10 @@ function JobForm() {
                     onChange={handleAutoDisableChange}
                     min="1"
                     max="10080"
-                    placeholder="Default: 60 (if not changed)"
+                    placeholder={t('form.placeholders.failureWindow')}
                     disabled={isExternalJob}
                   />
-                  <small>Time window for counting consecutive failures. Older failures are ignored (default: 60 min)</small>
+                  <small>{t('form.hints.failureWindow')}</small>
                 </div>
               </>
             )}
@@ -1098,16 +1099,16 @@ function JobForm() {
 
           {/* Help Card */}
           <div className="sidebar-card">
-            <h4 className="sidebar-card-title">Tips</h4>
-            <p><strong>Execution Timeout:</strong> Max time a job can run before being cancelled. Leave empty to use worker&apos;s default (1 hour).</p>
-            <p><strong>Zombie Timeout:</strong> Max time in Queued status before marked as failed. Leave empty for default (10 min).</p>
-            <p><strong>Concurrent Policies:</strong></p>
+            <h4 className="sidebar-card-title">{t('tips.title')}</h4>
+            <p><Trans t={t} i18nKey="tips.executionTimeout" components={{ b: <strong /> }} /></p>
+            <p><Trans t={t} i18nKey="tips.zombieTimeout" components={{ b: <strong /> }} /></p>
+            <p><strong>{t('tips.concurrentPolicies')}</strong></p>
             <ul>
-              <li><strong>Skip:</strong> Don&apos;t create execution if already executing</li>
-              <li><strong>Queue:</strong> Create execution and wait for previous execution to complete</li>
+              <li><Trans t={t} i18nKey="tips.skip" components={{ b: <strong /> }} /></li>
+              <li><Trans t={t} i18nKey="tips.queue" components={{ b: <strong /> }} /></li>
             </ul>
-            <p><strong>Auto-Disable:</strong> Automatically disables job after consecutive failures to prevent resource waste. Admin notification will be sent.</p>
-            <p><strong>Tags:</strong> Use tags to organize and filter jobs in the dashboard</p>
+            <p><Trans t={t} i18nKey="tips.autoDisable" components={{ b: <strong /> }} /></p>
+            <p><Trans t={t} i18nKey="tips.tags" components={{ b: <strong /> }} /></p>
           </div>
 
           {/* JSON String Converter Card */}

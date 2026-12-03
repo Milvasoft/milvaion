@@ -15,6 +15,7 @@ import {
 } from '../../components/TableParts'
 import { formatDurationMs } from '../../utils/dateUtils'
 import { occurrenceStatusOf, occurrenceDurationMs, OCCURRENCE_STATUS_FILTERS } from '../../utils/occurrenceStatus'
+import { useTranslation } from 'react-i18next'
 
  
 
@@ -55,6 +56,7 @@ function ExecutionsTable({
   onPreviousPage,
   onBulkDelete,
 }) {
+  const { t } = useTranslation('executions')
   const navigate = useNavigate()
   const [selected, setSelected] = useState([])
 
@@ -91,13 +93,13 @@ function ExecutionsTable({
         <TableSearch
           value={searchTerm}
           onChange={onSearchChange}
-          placeholder="Search by id or name…"
+          placeholder={t('table.searchPlaceholder')}
         />
         <SegmentedFilter
           options={OCCURRENCE_STATUS_FILTERS}
           value={filterStatus}
           onChange={onFilterChange}
-          label="Filter by status"
+          label={t('table.filterByStatus')}
         />
       </TableToolbar>
 
@@ -115,31 +117,31 @@ function ExecutionsTable({
                   checked={allSelected}
                   onChange={toggleAll}
                   disabled={selectable.length === 0}
-                  aria-label="Select all"
+                  aria-label={t('common:actions.selectAll')}
                 />
               </th>
-              <th>Job</th>
-              <th className="mv-col-tight">Status</th>
-              <th className="mv-col-tight mv-col-created">Created</th>
-              <th className="mv-col-tight">Started</th>
-              <th className="mv-col-tight mv-col-completed">Completed</th>
-              <th className="mv-col-tight mv-col-duration">Duration</th>
-              <th className="mv-col-open" aria-label="Open" />
+              <th>{t('fields.job')}</th>
+              <th className="mv-col-tight">{t('common:fields.status')}</th>
+              <th className="mv-col-tight mv-col-created">{t('common:fields.created')}</th>
+              <th className="mv-col-tight">{t('common:fields.startedAt')}</th>
+              <th className="mv-col-tight mv-col-completed">{t('common:fields.completedAt')}</th>
+              <th className="mv-col-tight mv-col-duration">{t('common:fields.duration')}</th>
+              <th className="mv-col-open" aria-label={t('common:actions.open')} />
             </tr>
           </thead>
 
           <tbody>
             {occurrences.length === 0 && !loading && (
-              <TableEmpty colSpan={8} message="No executions match the current filters." />
+              <TableEmpty colSpan={8} message={t('table.empty')} />
             )}
 
             {occurrences.map(occurrence => {
               const status = occurrenceStatusOf(occurrence)
               const ms = occurrenceDurationMs(occurrence, now)
-              const name = occurrence.jobDisplayName || occurrence.jobName || 'Unknown job'
+              const name = occurrence.jobDisplayName || occurrence.jobName || t('table.unknownJob')
               // Second line: the technical job name (when it differs from the title shown above)
               // and the worker, both muted, e.g. "SendEmailJob / worker-01".
-              const worker = occurrence.workerId || 'no worker'
+              const worker = occurrence.workerId || t('table.noWorker')
               const jobTech = occurrence.jobName && occurrence.jobName !== name ? occurrence.jobName : null
               const subline = jobTech ? `${jobTech} / ${worker}` : worker
 
@@ -155,7 +157,7 @@ function ExecutionsTable({
                       checked={selected.includes(occurrence.id)}
                       onChange={() => toggleOne(occurrence.id)}
                       disabled={occurrence.status === 0 || occurrence.status === 1}
-                      aria-label="Select execution"
+                      aria-label={t('table.selectExecution')}
                     />
                   </td>
 
@@ -185,13 +187,13 @@ function ExecutionsTable({
                   </td>
 
                   <td className="mv-col-tight">
-                    <TimeCell value={occurrence.startTime} placeholder="not started" />
+                    <TimeCell value={occurrence.startTime} placeholder={t('table.notStarted')} />
                   </td>
 
                   <td className="mv-col-tight mv-col-completed">
                     <TimeCell
                       value={occurrence.endTime}
-                      placeholder={occurrence.status === 1 ? 'running' : '—'}
+                      placeholder={occurrence.status === 1 ? t('table.running') : '—'}
                     />
                   </td>
 
@@ -209,7 +211,7 @@ function ExecutionsTable({
 
       <TableFooter
         totalCount={totalCount}
-        noun="executions"
+        noun={t('table.noun')}
         pageSize={pageSize}
         onPageSizeChange={onPageSizeChange}
         hasNext={hasNextPage}
