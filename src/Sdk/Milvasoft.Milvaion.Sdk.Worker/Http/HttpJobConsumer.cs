@@ -225,6 +225,32 @@ public sealed class HttpJobConsumer : JobConsumer
         return null;
     }
 
+    /// <summary>
+    /// Stops the runs whose leases the API says are gone: the job has been handed out again, perhaps to another instance.
+    /// </summary>
+    /// <remarks>
+    /// Fencing: the API refuses the settle and the status updates of such a run, so it is cancelled like a user cancellation
+    /// and nothing settles it. A run whose lease was replaced meanwhile (delivered again to this instance, see
+    /// <see cref="Start"/>) keeps running under its new lease.
+    /// </remarks>
+    private void LoseLeases(List<(HttpJobDelivery Delivery, Guid LeaseId)> sent, HashSet<long> lost)
+    {
+        foreach (var (delivery, leaseId) in sent)
+        {
+            if (!lost.Contains(delivery.Job.Id) || delivery.Settled || delivery.Job.LeaseId != leaseId
+                || !_held.TryGetValue(delivery.Job.Id, out var current) || !ReferenceEquals(current, delivery))
+            {
+                continue;
+            }
+
+            delivery.Settled = true;
+
+            _logger?.Warning("Lost the lease of job message {Id} (OccurrenceId: {OccurrenceId}) to another instance. Cancelling its run.", delivery.Job.Id, delivery.CorrelationId);
+
+            CancellationListenerService.TryCancel(delivery.CorrelationId);
+        }
+    }
+
     private async Task RenewLoopAsync(CancellationToken cancellationToken)
     {
         var lastRetryHeartbeat = DateTime.UtcNow;
@@ -251,9 +277,12 @@ public sealed class HttpJobConsumer : JobConsumer
                     {
                         foreach (var chunk in held.Chunk(500))
                         {
-                            var renewed = await _client.RenewAsync([.. chunk.Select(d => new GatewayLease { Id = d.Job.Id, LeaseId = d.Job.LeaseId })], cancellationToken);
+                            var sent = chunk.Select(d => (Delivery: d, d.Job.LeaseId)).ToList();
+                            var response = await _client.RenewAsync([.. sent.Select(s => new GatewayLease { Id = s.Delivery.Job.Id, LeaseId = s.LeaseId })], cancellationToken);
 
-                            if (renewed < chunk.Count(d => !d.Settled && _held.ContainsKey(d.Job.Id)))
+                            if (response.Lost.Count > 0)
+                                LoseLeases(sent, [.. response.Lost]);
+                            else if (response.Renewed < chunk.Count(d => !d.Settled && _held.ContainsKey(d.Job.Id)))
                                 _logger?.Warning("Worker {InstanceId} lost the lease of a running job. The API delivers it again.", _options.InstanceId);
                         }
                     }

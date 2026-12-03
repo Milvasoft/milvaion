@@ -38,6 +38,9 @@ public class HttpTransportTests
 
         public TimeSpan Delay { get; set; }
 
+        /// <summary>Renewals answer that every lease sent is lost.</summary>
+        public bool LoseLeases { get; set; }
+
         public List<GatewaySettleRequest> Settlements => [.. Requests.Where(r => r.Path.EndsWith("/settle")).Select(r => JsonSerializer.Deserialize<GatewaySettleRequest>(r.Body, GatewayJson.Options))];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -70,7 +73,11 @@ public class HttpTransportTests
             }
             else if (path.EndsWith("/renew"))
             {
-                answer = new GatewayRenewResponse { Renewed = JsonSerializer.Deserialize<GatewayRenewRequest>(body, GatewayJson.Options).Leases.Count };
+                var leases = JsonSerializer.Deserialize<GatewayRenewRequest>(body, GatewayJson.Options).Leases;
+
+                answer = LoseLeases
+                    ? new GatewayRenewResponse { Renewed = 0, Lost = [.. leases.Select(l => l.Id)] }
+                    : new GatewayRenewResponse { Renewed = leases.Count };
             }
 
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(answer, answer.GetType(), GatewayJson.Options), Encoding.UTF8, "application/json") };
@@ -94,10 +101,11 @@ public class HttpTransportTests
         Body = JsonSerializer.Serialize(new { id = Guid.NewGuid(), jobNameInWorker = type, jobData = "{}" })
     };
 
-    private static async Task<FakeGateway> RunAsync<TJob>(Func<FakeGateway, bool> until, params GatewayJob[] jobs) where TJob : class, IJobBase
-    {
-        var gateway = new FakeGateway();
+    private static Task<FakeGateway> RunAsync<TJob>(Func<FakeGateway, bool> until, params GatewayJob[] jobs) where TJob : class, IJobBase
+        => RunAsync<TJob>(new FakeGateway(), until, jobs);
 
+    private static async Task<FakeGateway> RunAsync<TJob>(FakeGateway gateway, Func<FakeGateway, bool> until, params GatewayJob[] jobs) where TJob : class, IJobBase
+    {
         foreach (var job in jobs)
             gateway.Jobs.Enqueue(job);
 
@@ -244,6 +252,20 @@ public class HttpTransportTests
     }
 
     [Fact]
+    public async Task JobWhoseLeaseAnotherInstanceTookOver_ShouldBeCancelled_AndNotSettled()
+    {
+        // Fencing: the API names the leases that are gone on a renewal; the run is stopped and nothing settles it.
+        HttpLeaseLostJob.Cancelled = false;
+
+        var gateway = await RunAsync<HttpLeaseLostJob>(new FakeGateway { LoseLeases = true }, _ => HttpLeaseLostJob.Cancelled, Job(nameof(HttpLeaseLostJob)));
+
+        HttpLeaseLostJob.Cancelled.Should().BeTrue();
+        gateway.Settlements.Should().BeEmpty();
+        gateway.Requests.Where(r => r.Path.EndsWith("/lease")).Select(r => JsonSerializer.Deserialize<GatewayLeaseRequest>(r.Body, GatewayJson.Options).InstanceId)
+               .Should().OnlyContain(id => !string.IsNullOrEmpty(id));
+    }
+
+    [Fact]
     public async Task RunningJob_ShouldKeepItsLease()
     {
         var gateway = await RunAsync<HttpSlowJob>(g => g.Settlements.Count > 0, Job(nameof(HttpSlowJob)));
@@ -383,6 +405,24 @@ public class HttpTransportTests
         {
             Interlocked.Increment(ref Runs);
             await Task.Delay(1000, context.CancellationToken);
+        }
+    }
+
+    private sealed class HttpLeaseLostJob : IAsyncJob
+    {
+        public static volatile bool Cancelled;
+
+        public async Task ExecuteAsync(IJobContext context)
+        {
+            try
+            {
+                await Task.Delay(8000, context.CancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                Cancelled = true;
+                throw;
+            }
         }
     }
 
