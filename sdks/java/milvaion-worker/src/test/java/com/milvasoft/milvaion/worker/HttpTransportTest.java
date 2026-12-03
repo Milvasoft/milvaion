@@ -269,6 +269,107 @@ class HttpTransportTest {
     }
 
     @Test
+    void leaseRequestCarriesTheInstanceId() throws Exception {
+        worker = newWorker(options()).job("SdkHttpJob", ctx -> "ok");
+        worker.start();
+
+        JsonNode lease = gateway.await("lease", r -> true).body();
+        assertEquals(worker.instanceId(), lease.path("instanceId").asText());
+    }
+
+    @Test
+    void lostLeaseCancelsTheRunWithoutSettlingIt() throws Exception {
+        gateway.leaseSeconds = 1;
+        CountDownLatch aborted = new CountDownLatch(1);
+        worker = newWorker(options()).job("LongJob", ctx -> {
+            try {
+                Thread.sleep(30_000);
+            } finally {
+                if (ctx.isAborted()) aborted.countDown();
+            }
+            return "finished";
+        });
+        worker.start();
+
+        String occurrence = occurrence(14);
+        gateway.lostLeases.add(LEASE);
+        gateway.jobs.add(job(101, occurrence, "LongJob", 0, false));
+
+        gateway.await("renew", r -> r.body().path("leases").toString().contains(LEASE));
+        assertTrue(aborted.await(5, TimeUnit.SECONDS), "the run is cancelled");
+        waitUntil(() -> worker.runningJobs() == 0);
+        Thread.sleep(1000);
+
+        assertTrue(gateway.bodies("settle").stream().noneMatch(s -> s.path("id").asLong() == 101), "nothing settles a lost lease");
+        assertTrue(gateway.bodies("status").stream().noneMatch(s -> s.path("occurrenceId").asText().equals(occurrence)
+                && s.path("status").asInt() != JobStatus.RUNNING.code()), "no final status for a run that lost its lease");
+        long renewsWithTheJob = gateway.bodies("renew").stream().filter(r -> r.path("leases").toString().contains("\"id\":101")).count();
+        Thread.sleep(800);
+        assertEquals(renewsWithTheJob, gateway.bodies("renew").stream().filter(r -> r.path("leases").toString().contains("\"id\":101")).count(),
+                "a lost lease is not renewed any more");
+    }
+
+    @Test
+    void lostLeaseThatWasReplacedMeanwhileDoesNotCancel() throws Exception {
+        gateway.leaseSeconds = 1;
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger runs = new AtomicInteger();
+        worker = newWorker(options()).job("LongJob", ctx -> {
+            runs.incrementAndGet();
+            release.await(30, TimeUnit.SECONDS);
+            return ctx.isAborted() ? "aborted" : "finished";
+        });
+        worker.start();
+
+        String occurrence = occurrence(15);
+        // While the renew with the old lease is in flight, the job is handed out again (new lease) and the
+        // answer reports the old lease as lost.
+        gateway.onRenew = request -> {
+            if (!request.path("leases").toString().contains(LEASE)) return List.of();
+
+            gateway.onRenew = r -> List.of();
+            gateway.jobs.add(job(111, occurrence, "LongJob", 0, true, LEASE_2));
+
+            try {
+                waitUntil(() -> gateway.jobs.isEmpty());
+                Thread.sleep(300);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+
+            return List.of(111L);
+        };
+        gateway.jobs.add(job(111, occurrence, "LongJob", 0, false));
+
+        gateway.await("renew", r -> r.body().path("leases").toString().contains(LEASE_2));
+        release.countDown();
+
+        JsonNode settle = gateway.await("settle", r -> r.body().path("id").asLong() == 111).body();
+        assertEquals(GatewayClient.ACK, settle.path("settlement").asInt());
+        assertEquals(LEASE_2, settle.path("leaseId").asText());
+        assertEquals(1, runs.get());
+        assertTrue(gateway.bodies("status").stream().anyMatch(s -> s.path("occurrenceId").asText().equals(occurrence)
+                && s.path("status").asInt() == JobStatus.COMPLETED.code() && s.path("result").asText().equals("finished")), "not cancelled");
+    }
+
+    @Test
+    void renewAnswerWithoutLostIsAccepted() throws Exception {
+        gateway.leaseSeconds = 1;
+        gateway.renewWithoutLost = true;
+        worker = newWorker(options()).job("SlowJob", ctx -> {
+            Thread.sleep(1200);
+            return "ok";
+        });
+        worker.start();
+
+        gateway.jobs.add(job(121, occurrence(16), "SlowJob", 0, false));
+        gateway.await("renew", r -> r.body().path("leases").size() > 0);
+
+        JsonNode settle = gateway.await("settle", r -> r.body().path("id").asLong() == 121).body();
+        assertEquals(GatewayClient.ACK, settle.path("settlement").asInt());
+    }
+
+    @Test
     void shutdownRequeuesJobsThatDoNotFinish() throws Exception {
         worker = newWorker(options().shutdownTimeout(Duration.ofMillis(300))).job("LongJob", ctx -> {
             Thread.sleep(30_000);
@@ -328,7 +429,7 @@ class HttpTransportTest {
         assertEquals(Duration.ofSeconds(12), options.http().requestTimeout());
         assertEquals(30, options.http().leaseWaitSeconds(), "the lease wait is at most 30 s");
         assertFalse(options.http().toString().contains("secret-value"));
-        assertEquals("https://api.example.com/milvaion/api/v1/worker-gateway/", new GatewayClient(options.http(), "w").baseAddress());
+        assertEquals("https://api.example.com/milvaion/api/v1/worker-gateway/", new GatewayClient(options.http(), "w", "w-1").baseAddress());
 
         HttpOptions defaults = new HttpOptions().baseUrl("http://localhost:5000").apiKey("k").resolve();
         assertEquals(20, defaults.leaseWaitSeconds());

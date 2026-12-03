@@ -173,7 +173,11 @@ final class JobProcessor implements AutoCloseable {
         Outcome outcome = runHandler(registered, run, abort, timeout);
         timing.end = Instant.now();
 
-        if (outcome.abort != null) {
+        if (abort.leaseLost()) {
+            // Another instance holds the job now: it reports the outcome. This run's status and settle would be refused.
+            run.log("Warning", "Job execution was cancelled: its lease was taken over by another worker instance.", null, "UserCode");
+            run.flushLogs();
+        } else if (outcome.abort != null) {
             finishAborted(delivery, run, outcome, timing, timeout);
         } else if (outcome.error != null) {
             finishFailed(delivery, consumer, registered, run, outcome.error, timing);

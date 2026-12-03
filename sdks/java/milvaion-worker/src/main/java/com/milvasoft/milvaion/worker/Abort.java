@@ -8,9 +8,29 @@ final class Abort {
     private JobAbortedException.Reason reason;
     private String message = "";
     private final List<Runnable> listeners = new ArrayList<>();
+    private volatile boolean leaseLost;
 
     synchronized JobAbortedException.Reason reason() {
         return reason;
+    }
+
+    /**
+     * True when the job was cancelled because another instance took over its lease (HTTP transport). The job then
+     * reports nothing more: the API refuses the old holder's status updates and settles.
+     */
+    boolean leaseLost() {
+        return leaseLost;
+    }
+
+    /** Cancels the job because its lease was lost. Returns false if the job was already aborted. */
+    boolean loseLease(String message) {
+        synchronized (this) {
+            if (reason != null) return false;
+
+            leaseLost = true;
+        }
+
+        return trigger(JobAbortedException.Reason.CANCELLED, message);
     }
 
     synchronized String message() {
