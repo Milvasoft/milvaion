@@ -160,6 +160,14 @@
       <Build Solution="TemplateTest|*" Project="false" />
     </Project>
   </Folder>
+  <Folder Name="/tests/ChaosTests/">
+    <Project Path="tests/Milvaion.ChaosTests/Milvaion.ChaosTests.csproj">
+      <BuildType Solution="TemplateTest|*" Project="Release" />
+    </Project>
+    <Project Path="tests/Milvaion.ChaosTests.Worker/Milvaion.ChaosTests.Worker.csproj">
+      <BuildType Solution="TemplateTest|*" Project="Release" />
+    </Project>
+  </Folder>
   <Folder Name="/tests/IntegrationTests/">
     <Project Path="tests/Milvaion.IntegrationTests/Milvaion.IntegrationTests.csproj">
       <BuildType Solution="TemplateTest|*" Project="Release" />
