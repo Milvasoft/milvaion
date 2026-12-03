@@ -142,6 +142,43 @@ public class SecurityHardeningTests(CustomWebApplicationFactory factory, ITestOu
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    // MLV-APP-02: a helpdesk user who may update users cannot take over a more privileged administrator
+    [Fact]
+    public async Task UpdateUser_ResettingPasswordOfAMorePrivilegedUser_ShouldReturnForbidden()
+    {
+        var client = await LoginLimitedUserAsync(PermissionCatalog.UserManagement.Update);
+        var stronger = await AddUserWithPermissionsAsync("stronger.admin", PermissionCatalog.RoleManagement.Update, PermissionCatalog.UserManagement.Update);
+
+        var response = await client.PutAsJsonAsync($"{_root}/users/user", new UpdateUserCommand
+        {
+            Id = stronger.Id,
+            NewPassword = new UpdateProperty<string>("Taken-Over-1")
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var login = await _factory.CreateClient().PostAsJsonAsync($"{GlobalConstant.RoutePrefix}/v1/account/login", new { userName = "stronger.admin", password = "Taken-Over-1", deviceId = "test" });
+        (await login.Content.ReadFromJsonAsync<Response<object>>()).IsSuccess.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task UpdateUser_ResettingPasswordOfAnEquallyPrivilegedUser_ShouldSucceed()
+    {
+        var client = await LoginLimitedUserAsync(PermissionCatalog.UserManagement.Update);
+        var dbContext = GetDbContext();
+        var role = dbContext.Roles.First(r => r.Name == "limited-role");
+        var peer = await AddUserAsync("peer.user", role.Id);
+
+        var response = await client.PutAsJsonAsync($"{_root}/users/user", new UpdateUserCommand
+        {
+            Id = peer.Id,
+            NewPassword = new UpdateProperty<string>("Peer-Reset-1")
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadFromJsonAsync<Response<int>>()).IsSuccess.Should().BeTrue();
+    }
+
     [Fact]
     public async Task UpdateUser_AssigningSuperAdminRole_ShouldReturnForbidden()
     {
@@ -312,6 +349,46 @@ public class SecurityHardeningTests(CustomWebApplicationFactory factory, ITestOu
         await dbContext.SaveChangesAsync();
 
         return await _factory.CreateClient().LoginAsync(_limitedUserName, _limitedPassword);
+    }
+
+    private async Task<User> AddUserWithPermissionsAsync(string userName, params string[] permissions)
+    {
+        var permissionIds = new List<int>();
+
+        foreach (var permission in permissions)
+        {
+            var parts = permission.Split('.');
+            var existing = GetDbContext().Permissions.FirstOrDefault(p => p.PermissionGroup == parts[0] && p.Name == parts[1]);
+
+            permissionIds.Add(existing?.Id ?? (await AddPermissionAsync(permission)).Id);
+        }
+
+        var role = await AddRoleAsync($"{userName}-role", [.. permissionIds]);
+
+        return await AddUserAsync(userName, role.Id);
+    }
+
+    private async Task<User> AddUserAsync(string userName, int roleId)
+    {
+        var dbContext = _serviceProvider.GetRequiredService<MilvaionDbContext>();
+
+        var user = new User
+        {
+            UserName = userName,
+            NormalizedUserName = userName.ToUpperInvariant(),
+            Email = $"{userName}@example.test",
+            NormalizedEmail = $"{userName}@EXAMPLE.TEST".ToUpperInvariant(),
+            Name = "Test",
+            Surname = "User",
+            RoleRelations = [new() { RoleId = roleId }]
+        };
+
+        dbContext.ServiceProvider.GetService<IMilvaUserManager<User, int>>().SetPasswordHash(user, "Original-Pass-1");
+
+        await dbContext.Users.AddAsync(user);
+        await dbContext.SaveChangesAsync();
+
+        return user;
     }
 
     private async Task<Permission> AddPermissionAsync(string fullName)
