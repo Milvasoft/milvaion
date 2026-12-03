@@ -23,9 +23,9 @@ public class JobsHub(IMilvaionRepositoryBase<JobOccurrence> occurrenceRepository
     public const string Route = "/hubs/jobs";
 
     /// <summary>
-    /// Connections allowed to see occurrence events. List views listen to this group.
+    /// Connections allowed to see the occurrence events of a project. List views listen to this group.
     /// </summary>
-    public const string OccurrenceReadersGroup = "occurrence_readers";
+    public static string OccurrenceReadersGroup(int projectId) => $"occurrence_readers_{projectId}";
 
     // The list and detail permissions of every page that listens to this hub.
     private static readonly HashSet<string> _occurrenceReadPermissions =
@@ -51,7 +51,7 @@ public class JobsHub(IMilvaionRepositoryBase<JobOccurrence> occurrenceRepository
             : ProjectDefaults.DefaultProjectId;
 
         if (CanReadOccurrences())
-            await Groups.AddToGroupAsync(Context.ConnectionId, OccurrenceReadersGroup);
+            await Groups.AddToGroupAsync(Context.ConnectionId, OccurrenceReadersGroup((int)Context.Items[_projectIdItemKey]));
 
         await Clients.Caller.SendAsync("Connected", Context.ConnectionId);
         await base.OnConnectedAsync();

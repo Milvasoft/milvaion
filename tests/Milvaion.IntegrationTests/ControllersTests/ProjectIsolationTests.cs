@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Application.Utils.PermissionManager;
@@ -9,6 +10,7 @@ using Milvaion.Domain;
 using Milvaion.Domain.Enums;
 using Milvaion.Infrastructure.Persistence.Context;
 using Milvaion.IntegrationTests.TestBase;
+using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Helpers;
 using Milvasoft.Identity.Abstract;
 using Milvasoft.Milvaion.Sdk.Domain;
@@ -203,6 +205,40 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
     #endregion
 
     #region Direct access, writes and tampering
+
+    [Fact]
+    public async Task OccurrenceEvents_ReachOnlyTheHubConnectionsOfTheirProject()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        var alice = await _factory.CreateClient().LoginAsync("alice");
+
+        using var betaHub = await HubSocket.OpenAsync(_factory, bob.DefaultRequestHeaders.Authorization!.Parameter, _betaSlug);
+        using var defaultHub = await HubSocket.OpenAsync(_factory, alice.DefaultRequestHeaders.Authorization!.Parameter, ProjectDefaults.DefaultProjectSlug);
+
+        // Bob is no member of the default project, which a connection without a project falls back to.
+        using var unnamedHub = await HubSocket.OpenAsync(_factory, bob.DefaultRequestHeaders.Authorization!.Parameter);
+
+        (await betaHub.IsConnectedAsync()).Should().BeTrue();
+        (await defaultHub.IsConnectedAsync()).Should().BeTrue();
+
+        var publisher = _factory.Services.GetRequiredService<IJobOccurrenceEventPublisher>();
+        var logger = _factory.Services.GetRequiredService<IMilvaLogger>();
+
+        JobOccurrence Occurrence(int projectId, string marker) => new() { Id = Guid.CreateVersion7(), ProjectId = projectId, JobId = Guid.CreateVersion7(), JobName = $"{marker}-signal", Status = JobOccurrenceStatus.Failed, Exception = $"{marker}-exception", CreatedAt = DateTime.UtcNow };
+
+        foreach (var (projectId, marker) in new[] { (ProjectDefaults.DefaultProjectId, _alphaMarker), (_beta.ProjectId, _betaMarker) })
+        {
+            await publisher.PublishOccurrenceCreatedAsync([Occurrence(projectId, marker)], logger);
+            await publisher.PublishOccurrenceUpdatedAsync([Occurrence(projectId, marker)], logger);
+        }
+
+        (await defaultHub.ReceivesWithinAsync($"{_alphaMarker}-exception", TimeSpan.FromSeconds(10))).Should().BeTrue();
+        (await betaHub.ReceivesWithinAsync($"{_betaMarker}-exception", TimeSpan.FromSeconds(10))).Should().BeTrue();
+
+        betaHub.Received.Should().NotContain(_alphaMarker);
+        defaultHub.Received.Should().NotContain(_betaMarker);
+        unnamedHub.Received.Should().NotContain(_alphaMarker);
+    }
 
     [Fact]
     public async Task MemberOfBeta_CannotChangeOrDeleteTheDefaultProjectsData()

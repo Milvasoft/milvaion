@@ -28,7 +28,7 @@ public class SignalRJobOccurrenceEventPublisher(IHubContext<JobsHub> hubContext)
 
     /// <inheritdoc/>
     public Task PublishOccurrenceCreatedAsync(List<JobOccurrence> occurrences, IMilvaLogger logger, CancellationToken cancellationToken = default)
-        => PublishAllAsync(occurrences, "OccurrenceCreated", (occurrence, token) => PublishOccurrenceCreatedAsync(new OccurrenceCreatedSignal
+        => PublishAllAsync(occurrences, "OccurrenceCreated", (occurrence, token) => PublishOccurrenceCreatedAsync(occurrence.ProjectId, new OccurrenceCreatedSignal
         {
             Id = occurrence.Id,
             JobId = occurrence.JobId,
@@ -42,7 +42,7 @@ public class SignalRJobOccurrenceEventPublisher(IHubContext<JobsHub> hubContext)
 
     /// <inheritdoc/>
     public Task PublishOccurrenceUpdatedAsync(List<JobOccurrence> occurrences, IMilvaLogger logger, CancellationToken cancellationToken = default)
-        => PublishAllAsync(occurrences, "OccurrenceUpdated", (occurrence, token) => PublishOccurrenceUpdatedAsync(new OccurrenceUpdatedSignal
+        => PublishAllAsync(occurrences, "OccurrenceUpdated", (occurrence, token) => PublishOccurrenceUpdatedAsync(occurrence.ProjectId, new OccurrenceUpdatedSignal
         {
             Id = occurrence.Id,
             Status = (int)occurrence.Status,
@@ -87,17 +87,17 @@ public class SignalRJobOccurrenceEventPublisher(IHubContext<JobsHub> hubContext)
     }
 
     /// <inheritdoc/>
-    private async Task PublishOccurrenceCreatedAsync(OccurrenceCreatedSignal signal, CancellationToken cancellationToken = default)
-        => await _hubContext.Clients.Group(JobsHub.OccurrenceReadersGroup).SendAsync("OccurrenceCreated", signal, cancellationToken);
+    private async Task PublishOccurrenceCreatedAsync(int projectId, OccurrenceCreatedSignal signal, CancellationToken cancellationToken = default)
+        => await _hubContext.Clients.Group(JobsHub.OccurrenceReadersGroup(projectId)).SendAsync("OccurrenceCreated", signal, cancellationToken);
 
     /// <inheritdoc/>
-    private async Task PublishOccurrenceUpdatedAsync(OccurrenceUpdatedSignal signal, CancellationToken cancellationToken = default)
+    private async Task PublishOccurrenceUpdatedAsync(int projectId, OccurrenceUpdatedSignal signal, CancellationToken cancellationToken = default)
     {
         // Send to specific occurrence subscribers (detail page)
         await _hubContext.Clients.Group($"occurrence_{signal.Id}").SendAsync("OccurrenceUpdated", signal, cancellationToken);
 
         // Also broadcast to everyone allowed to see occurrences (for list views)
-        await _hubContext.Clients.Group(JobsHub.OccurrenceReadersGroup).SendAsync("OccurrenceUpdated", signal, cancellationToken);
+        await _hubContext.Clients.Group(JobsHub.OccurrenceReadersGroup(projectId)).SendAsync("OccurrenceUpdated", signal, cancellationToken);
 
         // Cleanup group if occurrence is in final state
         if (((JobOccurrenceStatus)signal.Status).IsFinalStatus())
