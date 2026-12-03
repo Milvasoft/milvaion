@@ -135,6 +135,8 @@ Condition steps additionally have a **Condition Expression** field (see [Conditi
 
 ## Run Input
 
+The **Run Workflow** dialog has a form for the input, made from the input schema (required fields first), or a JSON editor.
+
 A run can have an **input**: JSON that is passed when it is triggered and that expressions read as `input`. It is stored with the run.
 
 The workflow's `inputSchema` is a JSON Schema the input must match. Supported keywords: `type`, `properties`, `required`, `additionalProperties`, `items`, `enum`, `const`, `pattern`, `minLength`, `maxLength`, `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `minItems`, `maxItems`, `uniqueItems`, `minProperties`, `maxProperties`, and annotations such as `title` and `default` (which is not applied). Any other keyword is rejected on save. Without a schema every JSON value is accepted.
@@ -267,20 +269,26 @@ The Workflow Engine runs as a **background service** inside the Milvaion API, po
 
 ### Execution Loop
 
-With several API instances, one of them runs each pass.
+Every API instance runs the engine, and they share the work. A run is looked at when something happens to it: a step finished, the run was triggered, a timer of the run is due (a Delay node, a retry, a timeout, a deadline). The run is then marked with `nextEvaluationAt`, and an instance claims it.
 
 ```
-Every polling interval:
-  1. Check cron-scheduled workflows → trigger due ones
-  2. Load all due Pending and all Running workflow runs from DB
+On a signal, or every PollingIntervalSeconds (5):
+  1. Check cron-scheduled workflows → trigger due ones (a slot is claimed in the database, so it fires once)
+  2. Claim up to BatchSize (100) marked runs with FOR UPDATE SKIP LOCKED, for ClaimSeconds (60)
   3. For each run:
-     a. Apply the timeout, retry-after reruns, step retries and the failure strategy
-     b. Evaluate virtual nodes (Condition, Switch, Merge, Delay) in dependency order
+     a. Apply the overlap policy, the timeout, retry-after reruns, step retries and the failure strategy
+     b. Evaluate virtual nodes (Condition, Switch, Merge, Delay) in dependency order; their outcomes are recorded and not evaluated again
      c. Skip steps that can no longer run; find Task steps whose dependencies are all satisfied
   4. Evaluate the input of the ready steps and build their job data
-  5. Bulk-save all state changes to DB
-  6. Dispatch the ready steps to the workers
+  5. In one transaction, only for the runs this instance still holds: save runs, steps, step runs and logs
+  6. Publish the ready steps, then give the runs back with the time they are due again
+Every SweepIntervalSeconds (30):
+  Mark runs nobody looked at for that long, and runs whose claim expired
 ```
+
+A run is never worked on by two instances at once. An instance that stops gives its runs back, or they come back when its claim expires. A step that was saved as dispatched but not published, because the instance stopped in between, is published by the next instance that takes the run. Only when an instance dies after publishing a step and before recording it can a step be published twice; the worker skips an attempt it already finished.
+
+Each step and node of a run has a step run (`WorkflowStepRuns`): status, port, attempt, times, error and the occurrence of a Task step. Clients get `WorkflowRunUpdated` over SignalR (`/hubs/jobs`) for every change: `{ runId, workflowId, status, stepKey, stepStatus }`, where `stepKey` is null for a change of the run itself. A connection gets the runs of its project; `SubscribeToWorkflowRun(runId)` and `UnsubscribeFromWorkflowRun(runId)` follow one run.
 
 ### Step Lifecycle
 
@@ -387,6 +395,9 @@ The response carries the run id and `scheduledAt`. Until its time the run stays 
 
 ### Webhook
 
+The workflow page manages its webhook triggers under **Webhook Triggers**: add, edit, disable, renew the address and delete. The address is shown once, with a `curl` example, when a trigger is added or renewed.
+
+
 A webhook trigger starts a workflow with `POST /hooks/{token}`; the JSON body is the run's input. The token is the credential and decides the project. It is shown once, when the trigger is created or rotated; only its SHA-256 is stored.
 
 | Request under `/api/v1/workflows/workflow` | Permission |
@@ -421,6 +432,9 @@ A signed request is accepted once. One that started no run may be sent again.
 An empty body counts as `{}`. At most `MilvaionConfig:Webhooks:MaxWaitingRequests` (50) requests wait at a time; above it the answer is `202`. The API writes no tokens, bodies or signatures to its logs and traces. A reverse proxy writes the path, and so the token, to its access log: turn that off for `/hooks/`.
 
 ### Rerun
+
+On the run page, **Run Again** reruns a finished run, and **Run again from here** in the panel of a selected step reruns it from that step. Both ask which version to use. A kept step links to the execution whose result it keeps.
+
 
 `POST /api/v1/workflows/runs/rerun` (Trigger permission; MCP tool `rerun_workflow_run`) runs a finished run again as a new run with the same input and `stepJobData`.
 
@@ -498,7 +512,7 @@ Click a node to open its panel. The middle column holds the parameters:
 
 The **Input** column shows what the Task steps before this one return, and the **Output** column what this step returns. Both have a schema, a table and a JSON view, and either can be collapsed. Values come from the workflow's last finished run, which is named above them; a step that returned nothing in it has no values.
 
-Drag a field from the schema or table into any text that may hold expressions to insert `steps.<key>.result.<field>`. Dropped beside the input fields it becomes a new one. With the keyboard, press `Ctrl+Space` in such a text, or use the button in its corner, and pick the field from the list; it also offers each step's `status` and `error`.
+Drag a field from the schema or table into any text that may hold expressions to insert `steps.<key>.result.<field>`. Dropped beside the input fields it becomes a new one. With the keyboard, press `Ctrl+Space` in such a text, or use the button in its corner, and pick the field from the list; it also offers each step's `status` and `error`, and the fields of the [run input](#run-input) from the input schema.
 
 Under a text, its expressions are previewed while you type, evaluated by the API with the data of the last run. A server without the preview endpoint is named as such.
 
@@ -506,13 +520,13 @@ A workflow that cannot be saved names the step and opens it.
 
 ### 6. Save
 
-Click **Save** in the toolbar. The definition is checked and stored, and the workflow version is incremented if anything that makes up a version changed (see [Versioning](#versioning)).
+A new workflow is created with **Save**. An existing one is saved with **Save draft** (`Ctrl+S`): new runs keep the published version, and the toolbar shows **Draft**. **Publish** saves what is unsaved, shows what changes against the published version, and publishes it on confirmation; **Discard draft** throws the draft away. Settings such as the schedule take effect when they are saved (see [Draft and Publish](#draft-and-publish)).
 
 Until then the toolbar shows **Unsaved changes**, and leaving the page asks first. Every edit can be undone and redone, including moving nodes, changes in the panels and workflow settings.
 
 | Shortcut | Action |
 |----------|--------|
-| `Ctrl+S` | Save |
+| `Ctrl+S` | Save, as a draft for an existing workflow |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Shift+Z` or `Ctrl+Y` | Redo |
 | `Ctrl+K` | Open the node palette |
@@ -546,6 +560,8 @@ Steps and edges can be changed at any time. Runs that are pending or running, in
 | `DELETE /api/v1/workflows/workflow/draft?workflowId=` (Update) | Throws the draft away. |
 | `POST /api/v1/workflows/workflow/restore` `{ workflowId, version }` (Update) | Copies the definition of an earlier version into the draft, replacing it. Settings stay. |
 | `GET /api/v1/workflows/workflow/diff?workflowId=&from=&to=` (Detail) | Settings, steps and edges that differ. `from` and `to` are a version number, `published` (default of `from`) or `draft` (default of `to`). |
+
+In the panel, **Compare** and **Restore** beside each version in the version history show what differs from the published version and copy that version into the draft.
 
 The published version is the workflow's `version`. The draft is in the `draft` field of the workflow detail, and `hasDraft` of the list says whether there is one.
 

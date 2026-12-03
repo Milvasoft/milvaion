@@ -1067,6 +1067,59 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
     }
 
     [Fact]
+    public async Task AssistantReadTools_ForBeta_SendNothingOfTheDefaultProjectToTheModel()
+    {
+        var bob = await LoginInProjectAsync("bob", _betaSlug);
+        var answer = _factory.AiClient.Answer;
+        var connectionId = (await GetDbContext().AiConnections.SingleAsync(c => c.ProjectId == _beta.ProjectId)).Id;
+
+        await GetDbContext().AiConnections.Where(c => c.Id == connectionId).ExecuteUpdateAsync(s => s.SetProperty(c => c.SecretName, (string)null));
+        await bob.PostAsJsonAsync($"{_baseUrl}/aiassistant/messages", new { ConnectionId = connectionId, Text = "warm up" });
+
+        var results = new StringBuilder();
+        Queue<Milvaion.Ai.AiToolCall> plan = null;
+        var batch = 0;
+
+        try
+        {
+            // Every read-only tool, with every id of the Default project. Ten calls a turn, then an answer.
+            _factory.AiClient.Answer = (_, request) =>
+            {
+                plan ??= new(request.Tools.Where(t => Regex.IsMatch(t.Name, "^(get|list|search|summarize)_"))
+                                          .SelectMany(t => ArgumentSets(Required(t.InputSchema), _alpha).Select(a => new Milvaion.Ai.AiToolCall($"c{Guid.NewGuid():N}", t.Name, JsonSerializer.Serialize(a)))));
+
+                foreach (var result in request.Messages.LastOrDefault()?.ToolResults ?? [])
+                    results.Append(result.Content);
+
+                if (batch++ % 2 == 1 || plan.Count == 0)
+                    return new AiCompletion { Text = "ok", StopReason = "end" };
+
+                return new AiCompletion { StopReason = "tool_use", ToolCalls = [.. Enumerable.Range(0, Math.Min(10, plan.Count)).Select(_ => plan.Dequeue())] };
+            };
+
+            while (plan == null || plan.Count > 0)
+                (await (await bob.PostAsJsonAsync($"{_baseUrl}/aiassistant/messages", new { ConnectionId = connectionId, Text = "read" })).Content.ReadAsStringAsync()).Should().Contain("\"reason\":\"end\"");
+        }
+        finally
+        {
+            _factory.AiClient.Answer = answer;
+        }
+
+        results.Length.Should().BeGreaterThan(1000, "the tools ran");
+        results.ToString().Should().NotContain(_alphaMarker);
+    }
+
+    private static List<(string Name, string Type)> Required(string schema)
+    {
+        using var document = JsonDocument.Parse(schema);
+        var root = document.RootElement;
+
+        return root.TryGetProperty("required", out var names)
+            ? [.. names.EnumerateArray().Select(n => (n.GetString(), root.GetProperty("properties").GetProperty(n.GetString()).TryGetProperty("type", out var t) ? t.ToString() : "string"))]
+            : [];
+    }
+
+    [Fact]
     public async Task Summaries_ShouldSendOnlyWhatWasShown_OfTheOwnProject()
     {
         var bob = await LoginInProjectAsync("bob", _betaSlug);

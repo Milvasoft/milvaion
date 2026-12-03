@@ -36,7 +36,25 @@ export interface RedisOptions {
   cancellationChannel?: string;
 }
 
-export type TransportType = 'rabbitmq' | 'kafka';
+export type TransportType = 'rabbitmq' | 'kafka' | 'http';
+
+export interface HttpOptions {
+  /** Address of the Milvaion API, with its base path if it has one, e.g. `https://milvaion.example.com`. */
+  baseUrl: string;
+  /** API key with the `WorkerGateway.Connect` permission, sent in the `X-ApiKey` header. */
+  apiKey: string;
+  /** Timeout of one request in seconds, on top of the time a long poll waits. Default: 30. */
+  requestTimeoutSeconds?: number;
+  /** How long a request for jobs waits for one, in seconds (0 to 30). Default: 20. */
+  leaseWaitSeconds?: number;
+}
+
+export interface ResolvedHttpOptions {
+  baseUrl: string;
+  apiKey: string;
+  requestTimeoutSeconds: number;
+  leaseWaitSeconds: number;
+}
 
 export interface KafkaSaslOptions {
   mechanism: 'plain' | 'scram-sha-256' | 'scram-sha-512';
@@ -76,12 +94,14 @@ export interface ResolvedKafkaOptions {
 export interface WorkerOptions {
   /** Worker application id, the same on every replica, e.g. `report-worker`. */
   workerId: string;
-  /** Message broker. Must be the same as the API's. Default: `rabbitmq`. */
+  /** Message broker, or `http` for the API's worker gateway. Must match the API's transport. Default: `rabbitmq`. */
   transport?: TransportType;
   rabbitmq?: RabbitMqOptions;
   /** Used when `transport` is `kafka`. */
   kafka?: KafkaOptions;
-  /** Redis is only used to receive cancellation requests. Pass `false` to run without it. */
+  /** Used when `transport` is `http`: the API's worker gateway (PostgreSQL-only mode). */
+  http?: Partial<HttpOptions>;
+  /** Redis is only used to receive cancellation requests. Pass `false` to run without it. Not used on `http`. */
   redis?: RedisOptions | false;
   /** Capacity reported for this instance. Default: available parallelism × 2. */
   maxParallelJobs?: number;
@@ -138,6 +158,8 @@ export interface ResolvedWorkerOptions {
   transport: TransportType;
   /** Set when `transport` is `kafka`. */
   kafka: ResolvedKafkaOptions | null;
+  /** Set when `transport` is `http`. */
+  http: ResolvedHttpOptions | null;
   rabbitmqUrl: string;
   queueType: 'classic' | 'quorum';
   amqpHeartbeatSeconds: number;
@@ -167,18 +189,20 @@ export function resolveWorkerOptions(options: WorkerOptions): ResolvedWorkerOpti
 
   const transport = options.transport ?? 'rabbitmq';
 
-  if (transport !== 'rabbitmq' && transport !== 'kafka')
-    throw new Error(`transport must be 'rabbitmq' or 'kafka' but was '${transport}'.`);
+  if (transport !== 'rabbitmq' && transport !== 'kafka' && transport !== 'http')
+    throw new Error(`transport must be 'rabbitmq', 'kafka' or 'http' but was '${transport}'.`);
 
   return {
     workerId,
     instanceId: options.instanceId ?? generateInstanceId(workerId),
     transport,
     kafka: transport === 'kafka' ? resolveKafka(options.kafka ?? {}, maxParallelJobs) : null,
+    http: transport === 'http' ? resolveHttp(options.http ?? {}) : null,
     rabbitmqUrl: rabbit.url ?? buildAmqpUrl(rabbit),
     queueType: rabbit.queueType ?? 'classic',
     amqpHeartbeatSeconds: rabbit.heartbeatSeconds ?? 60,
-    redis: resolveRedis(options.redis),
+    // Over HTTP cancellations come from the gateway: no Redis.
+    redis: transport === 'http' ? false : resolveRedis(options.redis),
     maxParallelJobs,
     executionTimeoutSeconds: options.executionTimeoutSeconds ?? 3600,
     heartbeatIntervalSeconds: positive(options.heartbeatIntervalSeconds, 30),
@@ -216,7 +240,8 @@ export function resolveJobOptions(jobName: string, options: JobOptions | undefin
  * and for Kafka MILVAION_KAFKA_BOOTSTRAP_SERVERS (or KAFKA_BOOTSTRAP_SERVERS), MILVAION_KAFKA_TOPIC_PREFIX,
  * MILVAION_KAFKA_SSL, MILVAION_KAFKA_SASL_MECHANISM, MILVAION_KAFKA_SASL_USERNAME, MILVAION_KAFKA_SASL_PASSWORD,
  * MILVAION_KAFKA_AUTO_CREATE_TOPICS, MILVAION_KAFKA_NUM_PARTITIONS, MILVAION_KAFKA_REPLICATION_FACTOR and
- * MILVAION_KAFKA_MAX_IN_FLIGHT_PER_PARTITION.
+ * MILVAION_KAFKA_MAX_IN_FLIGHT_PER_PARTITION, and for `http` MILVAION_BASE_URL, MILVAION_API_KEY,
+ * MILVAION_HTTP_REQUEST_TIMEOUT_SECONDS and MILVAION_HTTP_LEASE_WAIT_SECONDS.
  * Values passed in `overrides` win over the environment.
  */
 export function workerOptionsFromEnv(overrides: Partial<WorkerOptions> = {}, env: NodeJS.ProcessEnv = process.env): WorkerOptions {
@@ -228,13 +253,14 @@ export function workerOptionsFromEnv(overrides: Partial<WorkerOptions> = {}, env
 
   const transport = env.MILVAION_TRANSPORT?.trim().toLowerCase() || undefined;
 
-  if (transport && transport !== 'rabbitmq' && transport !== 'kafka')
-    throw new Error(`MILVAION_TRANSPORT must be 'rabbitmq' or 'kafka' but was '${transport}'.`);
+  if (transport && transport !== 'rabbitmq' && transport !== 'kafka' && transport !== 'http')
+    throw new Error(`MILVAION_TRANSPORT must be 'rabbitmq', 'kafka' or 'http' but was '${transport}'.`);
 
   const fromEnv: WorkerOptions = {
     workerId: env.MILVAION_WORKER_ID ?? '',
     transport: transport as TransportType | undefined,
     kafka: kafkaFromEnv(env),
+    http: httpFromEnv(env),
     rabbitmq: {
       url: env.MILVAION_RABBITMQ_URL,
       queueType: queueType as RabbitMqOptions['queueType'],
@@ -252,6 +278,7 @@ export function workerOptionsFromEnv(overrides: Partial<WorkerOptions> = {}, env
     transport: overrides.transport ?? fromEnv.transport,
     rabbitmq: { ...fromEnv.rabbitmq, ...overrides.rabbitmq },
     kafka: { ...fromEnv.kafka, ...overrides.kafka },
+    http: { ...fromEnv.http, ...overrides.http },
     redis: mergeRedis(fromEnv.redis, overrides.redis),
   };
 }
@@ -305,6 +332,50 @@ function kafkaFromEnv(env: NodeJS.ProcessEnv): KafkaOptions {
 
   // Unset values are left out so they do not override options given in code with undefined.
   return Object.fromEntries(Object.entries(kafka).filter(([, value]) => value !== undefined)) as KafkaOptions;
+}
+
+function httpFromEnv(env: NodeJS.ProcessEnv): Partial<HttpOptions> {
+  const http: Partial<HttpOptions> = {
+    baseUrl: env.MILVAION_BASE_URL?.trim() || undefined,
+    apiKey: env.MILVAION_API_KEY?.trim() || undefined,
+    requestTimeoutSeconds: int(env.MILVAION_HTTP_REQUEST_TIMEOUT_SECONDS),
+    leaseWaitSeconds: int(env.MILVAION_HTTP_LEASE_WAIT_SECONDS),
+  };
+
+  return Object.fromEntries(Object.entries(http).filter(([, value]) => value !== undefined)) as Partial<HttpOptions>;
+}
+
+/** Validates the gateway settings. Error messages never contain the API key. */
+function resolveHttp(http: Partial<HttpOptions>): ResolvedHttpOptions {
+  let url: URL | null = null;
+
+  try {
+    url = http.baseUrl ? new URL(http.baseUrl) : null;
+  } catch {
+    url = null;
+  }
+
+  if (!url || (url.protocol !== 'http:' && url.protocol !== 'https:'))
+    throw new Error('http.baseUrl must be the http(s) address of the Milvaion API.');
+
+  if (!http.apiKey?.trim())
+    throw new Error('http.apiKey is required.');
+
+  const requestTimeoutSeconds = http.requestTimeoutSeconds ?? 30;
+  const leaseWaitSeconds = http.leaseWaitSeconds ?? 20;
+
+  if (!Number.isFinite(requestTimeoutSeconds) || requestTimeoutSeconds <= 0)
+    throw new Error(`http.requestTimeoutSeconds must be greater than zero but was ${requestTimeoutSeconds}.`);
+
+  if (!Number.isFinite(leaseWaitSeconds) || leaseWaitSeconds < 0)
+    throw new Error(`http.leaseWaitSeconds must be between 0 and 30 but was ${leaseWaitSeconds}.`);
+
+  return {
+    baseUrl: http.baseUrl!.trim().replace(/\/+$/, ''),
+    apiKey: http.apiKey.trim(),
+    requestTimeoutSeconds,
+    leaseWaitSeconds: Math.min(30, leaseWaitSeconds),
+  };
 }
 
 const TopicPrefixPattern = /^[A-Za-z0-9._-]*$/;

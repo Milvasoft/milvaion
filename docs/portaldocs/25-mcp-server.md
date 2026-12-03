@@ -334,6 +334,10 @@ You do not choose which tools to expose — you choose what the key can do. Gran
 
 :::
 
+### Workflows as Tools
+
+A workflow that is exposed as a tool appears in the tool list of its project as `workflow_<name>_<id>`, with the workflow's input schema as the tool's schema. Calling it starts a run with the arguments as the run's input, through the normal trigger: the input is checked against the schema, the caller needs the workflow trigger permission, and only workflows of the caller's project are listed or can be called. Inactive workflows are not offered. The tool is never read-only, so the [assistant](./36-ai-assistant.md) asks for a confirmation before it starts a run.
+
 ## Security Model
 
 **Authentication happens at the endpoint.** `/mcp` requires a valid credential; an anonymous request never reaches a tool.

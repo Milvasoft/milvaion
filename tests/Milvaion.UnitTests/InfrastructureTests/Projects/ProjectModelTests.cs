@@ -56,7 +56,7 @@ public class ProjectModelTests
                                                   .ToList();
 
         scoped.Should().BeEquivalentTo([nameof(ScheduledJob), nameof(JobOccurrence), nameof(JobOccurrenceLog), nameof(FailedOccurrence),
-                                        nameof(Workflow), nameof(WorkflowRun), nameof(MetricReport)]);
+                                        nameof(Workflow), nameof(WorkflowRun), nameof(WorkflowStepRun), nameof(MetricReport)]);
     }
 
     [Fact]

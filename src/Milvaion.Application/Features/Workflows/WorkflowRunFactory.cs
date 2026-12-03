@@ -21,6 +21,7 @@ public static class WorkflowRunFactory
             Status = WorkflowStatus.Pending,
             TriggerReason = reason,
             CreatedAt = now,
+            NextEvaluationAt = now,
         };
 
         // WorkflowEngineService picks these up and dispatches them when dependencies are satisfied.

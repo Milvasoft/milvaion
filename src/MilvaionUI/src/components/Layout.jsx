@@ -86,8 +86,8 @@ const { title: brandingTitle } = useBranding()
 
   const handleLogout = async () => {
     await signalRService.disconnect().catch(() => {})
-    await authService.logout()
-    navigate('/login')
+    // Signing out at the identity provider leaves the page; it returns to the login page itself.
+    if (!(await authService.logout())) navigate('/login')
   }
 
   const toggleSidebar = () => {

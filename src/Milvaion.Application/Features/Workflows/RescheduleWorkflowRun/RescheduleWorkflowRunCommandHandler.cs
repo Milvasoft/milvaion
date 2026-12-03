@@ -24,7 +24,7 @@ public record RescheduleWorkflowRunCommandHandler(IMilvaionRepositoryBase<Workfl
         if (executeAt < now)
             executeAt = now;
 
-        var setPropertyBuilder = new SetPropertyBuilder<WorkflowRun>().SetPropertyValue(r => r.ScheduledAt, (DateTime?)executeAt);
+        var setPropertyBuilder = new SetPropertyBuilder<WorkflowRun>().SetPropertyValue(r => r.ScheduledAt, (DateTime?)executeAt).SetPropertyValue(r => r.NextEvaluationAt, (DateTime?)executeAt);
 
         // Conditional, because the engine starts the run as soon as its time comes; a started run cannot be moved.
         var affected = await _runRepository.ExecuteUpdateAsync(r => r.Id == request.WorkflowRunId

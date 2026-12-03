@@ -102,7 +102,7 @@ function FlowNode({ id, data, selected }) {
 
         {/* The API reports no outcome for nodes without a job; a run must not call them idle. */}
         {readOnly
-          ? (run || isTask || !inRun) && <RunStatusBadge run={run} />
+          ? inRun && (run || isTask) && <RunStatusBadge run={run} />
           : (
             <button
               className="wfb-node-delete nodrag"

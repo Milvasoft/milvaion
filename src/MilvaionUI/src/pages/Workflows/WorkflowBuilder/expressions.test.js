@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ALL, appendRule, expressionStrings, fieldExpression, fieldName, hasExpression, insertIntoJson, insertReference,
+  ALL, appendRule, expressionStrings, fieldExpression, fieldLabel, fieldName, hasExpression, insertIntoJson, insertReference,
   isSingleExpression, literalText, readsStep, renameStepInJson, renameStepInText, renameStepInValue, ruleText,
 } from './expressions'
 
@@ -72,6 +72,12 @@ describe('inserting a reference', () => {
     expect(JSON.parse(insertIntoJson('{"k": "id "}', 10, { key: 'a', path: ["it's"] }))).toEqual({ k: "id {{ steps.a.result['it\\'s'] }}" })
     expect(JSON.parse(insertIntoJson('{"k": "{{ lower() }}"}', 16, { key: 'a', path: ['x'] }))).toEqual({ k: '{{ lower(steps.a.result.x) }}' })
     expect(JSON.parse(insertIntoJson('{"q\\"": "v"}', 9, { key: 'a', path: ['x'] }))).toEqual({ 'q"': '{{ steps.a.result.x }}v' })
+    // Between fields, or after the last one, it becomes a field of its own.
+    expect(JSON.parse(insertIntoJson('{"text": "x"}', 12, { key: 'a', path: ['id'] }))).toEqual({ text: 'x', id: '{{ steps.a.result.id }}' })
+    expect(JSON.parse(insertIntoJson('{"id": 1}', 1, { key: 'a', path: ['id'] }))).toEqual({ id_2: '{{ steps.a.result.id }}', id: 1 })
+    expect(JSON.parse(insertIntoJson('{"a": 1, "b": 2}', 8, { root: 'input', path: ['n'] }))).toEqual({ a: 1, n: '{{ input.n }}', b: 2 })
+    expect(JSON.parse(insertIntoJson('{}', 1, { root: 'input', path: ['n'] }))).toEqual({ n: '{{ input.n }}' })
+    expect(JSON.parse(insertIntoJson('[1, ]', 4, { root: 'input', path: ['n'] }))).toEqual([1, '{{ input.n }}'])
   })
 })
 
@@ -128,5 +134,15 @@ describe('comparisons', () => {
     expect(appendRule('{{ a && b }}', 'x', '||')).toBe('{{ a && b || x }}')
     expect(appendRule('{{ a ? b : c }}', 'x', '||')).toBe('{{ (a ? b : c) || x }}')
     expect(appendRule('{{ a ?? b }}', 'x', '&&')).toBe('{{ (a ?? b) && x }}')
+  })
+})
+
+describe('the run input', () => {
+  it('is read without a step', () => {
+    expect(fieldExpression({ root: 'input', path: ['order', 'id'] })).toBe('{{ input.order.id }}')
+    expect(fieldExpression({ root: 'input', path: [] })).toBe('{{ input }}')
+    expect(fieldLabel({ root: 'input', path: ['a b'] })).toBe("input['a b']")
+    expect(fieldName({ root: 'input', path: [] })).toBe('input')
+    expect(insertReference('x', 1, { root: 'input', path: ['n'] })).toBe('x{{ input.n }}')
   })
 })

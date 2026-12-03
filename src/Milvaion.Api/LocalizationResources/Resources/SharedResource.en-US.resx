@@ -1316,4 +1316,10 @@ Maximum file size:
   <data name="PG.AiEvalManagement" xml:space="preserve">
     <value>AI evaluation permissions</value>
   </data>
+  <data name="InvalidCredentials" xml:space="preserve">
+    <value>The user name or password is wrong.</value>
+  </data>
+  <data name="SetupTokenInvalid" xml:space="preserve">
+    <value>The setup token is wrong or was already used.</value>
+  </data>
 </root>

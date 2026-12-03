@@ -53,6 +53,25 @@ export function describeRuns(runs) {
   return [...counts].map(([label, count]) => `${count} ${label.toLowerCase()}`).join(', ')
 }
 
+/** Does the list carry the runs itself? A server from before 2.0 does not. */
+export const listHasRuns = (workflows) => workflows.length > 0 && workflows.every(w => Array.isArray(w.recentRuns))
+
+/** The summary from what the list carries: the last runs, the newest first, and their average as the server worked it out. */
+export function summaryFromList(workflow) {
+  const runs = [...workflow.recentRuns].reverse()
+
+  return { runs, scheduled: [], averageMs: workflow.averageDurationMs ?? null, averagedOver: runs.filter(r => r.durationMs != null && r.status >= 2).length }
+}
+
+/** When a workflow runs next, from what the list carries. */
+export function nextRunFromList(workflow) {
+  if (workflow.nextRunAt) return { at: parseApiInstant(workflow.nextRunAt) }
+  if (!workflow.cronExpression) return { text: 'Manual' }
+  if (!workflow.isActive) return { text: 'Paused' }
+
+  return { text: '–' }
+}
+
 /**
  * When a workflow runs next.
  *

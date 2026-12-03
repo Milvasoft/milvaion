@@ -10,7 +10,7 @@ namespace Milvaion.Ai;
 /// <summary>
 /// OpenAI (ChatGPT) through the official OpenAI SDK. With BaseUrl set it also serves any OpenAI-compatible API.
 /// </summary>
-public class OpenAiProvider : IAiProvider
+public class OpenAiProvider(IHttpClientFactory httpClientFactory) : IAiProvider
 {
     private readonly ConcurrentDictionary<(string ApiKey, string BaseUrl, int Timeout), OpenAIClient> _clients = new();
 
@@ -165,6 +165,8 @@ public class OpenAiProvider : IAiProvider
 
     private static AiProviderException MapError(Exception exception) => exception switch
     {
+        // The attempts of the SDK's retries; the last one says what went wrong.
+        AggregateException { InnerExceptions.Count: > 0 } ex => MapError(ex.InnerExceptions[^1]) ?? new AiProviderException($"Could not reach the OpenAI API: {ex.InnerExceptions[^1].Message}", true, ex),
         ClientResultException ex => new AiProviderException($"OpenAI API returned {ex.Status}: {ex.Message}", ex.Status == 0 || AiPromptHelper.IsTransientStatus(ex.Status), ex),
         HttpRequestException ex => new AiProviderException($"Could not reach the OpenAI API: {ex.Message}", true, ex),
         _ => null
@@ -179,9 +181,13 @@ public class OpenAiProvider : IAiProvider
         var other => other.ToString()
     };
 
-    private static OpenAIClient CreateClient((string ApiKey, string BaseUrl, int Timeout) key)
+    private OpenAIClient CreateClient((string ApiKey, string BaseUrl, int Timeout) key)
     {
-        var options = new OpenAIClientOptions { NetworkTimeout = TimeSpan.FromSeconds(key.Timeout) };
+        var options = new OpenAIClientOptions
+        {
+            NetworkTimeout = TimeSpan.FromSeconds(key.Timeout),
+            Transport = new System.ClientModel.Primitives.HttpClientPipelineTransport(httpClientFactory.CreateClient(AiServiceCollectionExtensions.HttpClientName))
+        };
 
         if (!string.IsNullOrWhiteSpace(key.BaseUrl))
             options.Endpoint = new Uri(key.BaseUrl);

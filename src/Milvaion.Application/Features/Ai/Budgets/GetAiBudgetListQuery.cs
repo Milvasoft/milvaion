@@ -46,7 +46,7 @@ public class GetAiBudgetListQueryHandler(IMilvaionDbContextAccessor dbContextAcc
 
             var usage = dbContext.Set<AiUsage>().Where(u => u.CreatedAt >= budget.PeriodStart && (budget.WorkflowId == null || u.WorkflowId == budget.WorkflowId));
 
-            budget.Spent = await usage.SumAsync(u => u.Cost, cancellationToken) ?? 0m;
+            budget.Spent = await usage.SumAsync(u => u.Cost ?? u.EstimatedCost, cancellationToken) ?? 0m;
             budget.UnknownCostCalls = await usage.CountAsync(u => u.Cost == null, cancellationToken);
         }
 

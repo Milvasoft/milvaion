@@ -63,6 +63,11 @@
             Name of the rate limiting policy of the webhook endpoint.
             </summary>
         </member>
+        <member name="F:Milvaion.Api.AppStartup.StartupExtensions.SetupRateLimitPolicy">
+            <summary>
+            Name of the rate limiting policy applied to the first-run setup.
+            </summary>
+        </member>
         <member name="F:Milvaion.Api.AppStartup.StartupExtensions.JwtSigningKeyPath">
             <summary>
             Configuration path of the local token signing key.
@@ -119,8 +124,9 @@
         </member>
         <member name="M:Milvaion.Api.AppStartup.StartupExtensions.AddLoginRateLimiter(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
             <summary>
-            Registers the per client address limit for login and token refresh.
-            <c>MilvaionConfig:RateLimiting:LoginPermitPerMinute</c> sets the limit, 0 turns it off.
+            Registers the per client address limits for login and token refresh, and for the first-run setup.
+            <c>MilvaionConfig:RateLimiting:LoginPermitPerMinute</c> sets the first limit, 0 turns it off.
+            <c>MilvaionConfig:RateLimiting:SetupPermitPerMinute</c> sets the second, which cannot be turned off.
             </summary>
             <param name="services"></param>
             <param name="configuration"></param>
@@ -261,6 +267,11 @@
         <member name="M:Milvaion.Api.AppStartup.McpExtensions.AddMilvaionMcp(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
             <summary>
             Adds the MCP server and its tools.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.AppStartup.McpExtensions.Catalog(System.IServiceProvider)">
+            <summary>
+            The catalog of the HTTP request, where the caller and the project are known.
             </summary>
         </member>
         <member name="M:Milvaion.Api.AppStartup.McpExtensions.MapMilvaionMcp(Microsoft.AspNetCore.Builder.WebApplication)">
@@ -1885,6 +1896,26 @@
             Updates the application settings. Takes effect at runtime across all instances.
             </summary>
         </member>
+        <member name="T:Milvaion.Api.Controllers.SetupController">
+            <summary>
+            Endpoints of the first-run setup. Closed as soon as there is an administrator.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.SetupController.#ctor(MediatR.IMediator)">
+            <summary>
+            Endpoints of the first-run setup. Closed as soon as there is an administrator.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.SetupController.GetStatusAsync(System.Threading.CancellationToken)">
+            <summary>
+            Returns whether the setup is open.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.SetupController.CompleteAsync(Milvaion.Application.Features.Setup.CompleteSetupCommand,System.Threading.CancellationToken)">
+            <summary>
+            Creates the first administrator with the token from the console of the API.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.UIController">
             <summary>
             Frontend related endpoints.
@@ -2183,7 +2214,7 @@
             SignalR hub for real-time job updates to dashboard.
             </summary>
         </member>
-        <member name="M:Milvaion.Api.Hubs.JobsHub.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IProjectContext,Milvaion.Api.Services.HubConnectionMonitor)">
+        <member name="M:Milvaion.Api.Hubs.JobsHub.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.IProjectContext,Milvaion.Api.Services.HubConnectionMonitor,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun})">
             <summary>
             SignalR hub for real-time job updates to dashboard.
             </summary>
@@ -2206,6 +2237,27 @@
         <member name="M:Milvaion.Api.Hubs.JobsHub.SubscribeToOccurrence(System.String)">
             <summary>
             Subscribe to specific occurrence updates (for real-time log streaming).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Hubs.JobsHub.SubscribeToWorkflowRun(System.String)">
+            <summary>
+            Subscribes to the changes of a workflow run (<c>WorkflowRunUpdated</c>). The runs of the connection's project are
+            sent to every connection that may read workflows anyway; this is for a connection that wants one run only.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Hubs.JobsHub.UnsubscribeFromWorkflowRun(System.String)">
+            <summary>
+            Unsubscribes from the changes of a workflow run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Hubs.JobsHub.WorkflowRunsGroup(System.Int32)">
+            <summary>
+            Group of the connections that see the workflow runs of a project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Hubs.JobsHub.WorkflowRunGroup(System.Guid)">
+            <summary>
+            Group of the connections that follow one workflow run.
             </summary>
         </member>
         <member name="M:Milvaion.Api.Hubs.JobsHub.UnsubscribeFromOccurrence(System.String)">
@@ -3529,6 +3581,42 @@
         <member name="M:Milvaion.Api.Migrations._20261202224337_AddAi.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Milvaion.Api.Migrations._20261202231100_AddAiEvals">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202231100_AddAiEvals.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202231100_AddAiEvals.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261202231100_AddAiEvals.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261203000031_AddWorkflowStepRuns">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203000031_AddWorkflowStepRuns.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203000031_AddWorkflowStepRuns.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203000031_AddWorkflowStepRuns.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261203000709_AddAiLimits">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203000709_AddAiLimits.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203000709_AddAiLimits.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203000709_AddAiLimits.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Milvaion.Api.Migrations.AddPostgresCoordination">
             <summary>
             Tables of the PostgreSQL coordination store. They are used through plain SQL only and are not part of the EF model, so
@@ -3563,28 +3651,27 @@
         <member name="M:Milvaion.Api.Migrations.AddWorkerGateway.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
-        <member name="T:Milvaion.Api.Migrations._20261202231100_AddAiEvals">
+        <member name="T:Milvaion.Api.Migrations.AddSetupToken">
+            <summary>
+            Hash of the first-run setup token. Used through plain SQL only, see <see cref="T:Milvaion.Api.Migrations.AddPostgresCoordination"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Migrations.AddSetupToken.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
-        <member name="M:Milvaion.Api.Migrations._20261202231100_AddAiEvals.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+        <member name="M:Milvaion.Api.Migrations.AddSetupToken.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
-        <member name="M:Milvaion.Api.Migrations._20261202231100_AddAiEvals.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+        <member name="T:Milvaion.Api.Migrations._20261203010629_AddConnectors">
             <inheritdoc />
         </member>
-        <member name="M:Milvaion.Api.Migrations._20261202231100_AddAiEvals.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+        <member name="M:Milvaion.Api.Migrations._20261203010629_AddConnectors.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
-        <member name="T:Milvaion.Api.Migrations._20261203000310_AddConnectors">
+        <member name="M:Milvaion.Api.Migrations._20261203010629_AddConnectors.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
-        <member name="M:Milvaion.Api.Migrations._20261203000310_AddConnectors.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
-            <inheritdoc />
-        </member>
-        <member name="M:Milvaion.Api.Migrations._20261203000310_AddConnectors.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
-            <inheritdoc />
-        </member>
-        <member name="M:Milvaion.Api.Migrations._20261203000310_AddConnectors.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+        <member name="M:Milvaion.Api.Migrations._20261203010629_AddConnectors.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">
@@ -3734,13 +3821,16 @@
             signed-in user and that request's project.
             </summary>
         </member>
-        <member name="M:Milvaion.Api.Services.AssistantTools.#ctor(System.Collections.Generic.IEnumerable{ModelContextProtocol.Server.McpServerTool},System.IServiceProvider,Microsoft.Extensions.Logging.ILogger{Milvaion.Api.Services.AssistantTools})">
+        <member name="M:Milvaion.Api.Services.AssistantTools.#ctor(System.Collections.Generic.IEnumerable{ModelContextProtocol.Server.McpServerTool},System.IServiceProvider,Milvaion.Application.Features.Ai.WorkflowTools.WorkflowToolCatalog,Microsoft.Extensions.Logging.ILogger{Milvaion.Api.Services.AssistantTools})">
             <summary>
             Runs the MCP tools in process, in the scope of the current request: the permission guard and the project context see the
             signed-in user and that request's project.
             </summary>
         </member>
         <member name="P:Milvaion.Api.Services.AssistantTools.Tools">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Api.Services.AssistantTools.ListAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Api.Services.AssistantTools.InvokeAsync(System.String,System.String,System.Threading.CancellationToken)">
@@ -3925,6 +4015,9 @@
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Api.Services.SignalRJobOccurrenceEventPublisher.PublishOccurrenceUpdatedAsync(System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvasoft.Core.Abstractions.IMilvaLogger,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Api.Services.SignalRJobOccurrenceEventPublisher.PublishWorkflowRunUpdatedAsync(System.Collections.Generic.List{Milvaion.Application.Interfaces.WorkflowRunUpdate},Milvasoft.Core.Abstractions.IMilvaLogger,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Api.Services.SignalRJobOccurrenceEventPublisher.PublishAllAsync(System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.String,System.Func{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence,System.Threading.CancellationToken,System.Threading.Tasks.Task},Milvasoft.Core.Abstractions.IMilvaLogger,System.Threading.CancellationToken)">

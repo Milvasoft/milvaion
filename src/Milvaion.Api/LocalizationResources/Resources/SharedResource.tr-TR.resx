@@ -1316,4 +1316,10 @@ Maksimum dosya boyutu:
   <data name="PG.AiEvalManagement" xml:space="preserve">
     <value>Yapay zeka değerlendirme yetkileri</value>
   </data>
+  <data name="InvalidCredentials" xml:space="preserve">
+    <value>Kullanıcı adı veya parola hatalı.</value>
+  </data>
+  <data name="SetupTokenInvalid" xml:space="preserve">
+    <value>Kurulum anahtarı yanlış veya daha önce kullanılmış.</value>
+  </data>
 </root>

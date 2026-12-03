@@ -44,6 +44,16 @@ public class AiEvalDataset : AuditableEntity<Guid>, IProjectScoped
     /// </summary>
     [Column(TypeName = "jsonb")]
     public List<AiEvalMetric> Metrics { get; set; } = [];
+
+    /// <summary>
+    /// Number of cases, so that lists need not read them.
+    /// </summary>
+    public int CaseCount { get; set; }
+
+    /// <summary>
+    /// Number of metrics.
+    /// </summary>
+    public int MetricCount { get; set; }
 }
 
 /// <summary>
@@ -125,6 +135,11 @@ public class AiEvalRun : BaseEntity<Guid>, IProjectScoped
     /// Until when (UTC, by the database's clock). Another instance goes on with the run after that.
     /// </summary>
     public DateTime? HeldUntil { get; set; }
+
+    /// <summary>
+    /// Answers it will have: cases times variants.
+    /// </summary>
+    public int Total { get; set; }
 }
 
 /// <summary>

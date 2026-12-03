@@ -22,7 +22,10 @@ function FieldPicker({ anchor, onPick, onClose }) {
   const matches = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
 
-    const all = sources.flatMap(source => [
+    const all = sources.flatMap(source => source.isInput ? [
+      { key: '', stepName: source.stepName, root: 'input', path: [], type: 'object' },
+      ...source.fields.map(field => ({ key: '', stepName: source.stepName, root: 'input', path: field.path, type: field.format || field.type })),
+    ] : [
       { key: source.key, stepName: source.stepName, root: 'result', path: [], type: 'result' },
       ...source.fields.map(field => ({ key: source.key, stepName: source.stepName, root: 'result', path: field.path, type: field.format || field.type })),
       { key: source.key, stepName: source.stepName, root: 'status', path: [], type: 'string' },
@@ -84,7 +87,7 @@ function FieldPicker({ anchor, onPick, onClose }) {
 
         {matches.map((field, index) => (
           <div key={`${field.key}.${fieldLabel(field)}`}>
-            {field.key !== matches[index - 1]?.key && <div className="wfb-palette-category">{field.stepName}</div>}
+            {(field.key !== matches[index - 1]?.key || field.stepName !== matches[index - 1]?.stepName) && <div className="wfb-palette-category">{field.stepName}</div>}
             <button
               type="button"
               role="option"

@@ -1,4 +1,5 @@
-﻿using Milvasoft.BulkExtensions;
+﻿using Milvaion.Application.Interfaces.Workflows;
+using Milvasoft.BulkExtensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -153,6 +154,20 @@ public class ZombieOccurrenceDetectorService(IServiceProvider serviceProvider,
 
         await _redisScheduler.RemoveRunningJobsAsync(allProblematicOccurrences.Select(o => o.JobId).Distinct().ToList(), cancellationToken);
 
+        var runIds = allProblematicOccurrences.Where(o => o.WorkflowRunId != null).Select(o => o.WorkflowRunId.Value).Distinct().ToList();
+
+        if (runIds.Count > 0 && _serviceProvider.GetService<IWorkflowEngineSignal>() is { } engineSignal)
+        {
+            try
+            {
+                await engineSignal.RunsChangedAsync(runIds, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.Warning(ex, "Could not tell the workflow engine about {Count} runs", runIds.Count);
+            }
+        }
+
         await UpdateStatusCountersAsync(JobOccurrenceStatus.Queued, zombieQueued.Count, cancellationToken);
         await UpdateStatusCountersAsync(JobOccurrenceStatus.Running, lostRunning.Count, cancellationToken);
 
@@ -273,7 +288,7 @@ public class ZombieOccurrenceDetectorService(IServiceProvider serviceProvider,
 
         var removed = await _redisScheduler.RemoveRunningJobsAsync(orphans, cancellationToken);
 
-        _logger.Warning("Reconciled {Removed} orphaned running-job flag(s) from Redis (marked running but no active occurrence). Affected jobs were being skipped and can run again.", removed);
+        _logger.Warning("Reconciled {Removed} orphaned running-job flag(s) (marked running but no active occurrence). Affected jobs were being skipped and can run again.", removed);
     }
 
     /// <summary>
@@ -317,7 +332,7 @@ public class ZombieOccurrenceDetectorService(IServiceProvider serviceProvider,
 
             occurrence.Status = JobOccurrenceStatus.Unknown;
             MarkWorkflowStepFailed(occurrence);
-            occurrence.Exception = $"Zombie occurrence detected - stuck in Queued status for {stuckDuration:F1} minutes (timeout: {timeoutMinutes} minutes). Likely causes: Worker never consumed the message, RabbitMQ queue issue, or worker was down during dispatch.";
+            occurrence.Exception = $"Zombie occurrence detected - stuck in Queued status for {stuckDuration:F1} minutes (timeout: {timeoutMinutes} minutes). Likely causes: Worker never consumed the message, queue issue, or worker was down during dispatch.";
             occurrence.EndTime = DateTime.UtcNow;
             occurrence.DurationMs = (long)(DateTime.UtcNow - occurrence.CreatedAt).TotalMilliseconds;
 
@@ -385,7 +400,7 @@ public class ZombieOccurrenceDetectorService(IServiceProvider serviceProvider,
             MarkWorkflowStepFailed(occurrence);
             occurrence.EndTime = DateTime.UtcNow;
             occurrence.DurationMs = occurrence.StartTime.HasValue ? (long)(DateTime.UtcNow - occurrence.StartTime.Value).TotalMilliseconds : null;
-            occurrence.Exception = $"Job lost heartbeat after {TimeoutFor(occurrence)}m. Worker status: {workerStatus}. Possible causes: Worker crashed, RabbitMQ connection lost, or network failure.";
+            occurrence.Exception = $"Job lost heartbeat after {TimeoutFor(occurrence)}m. Worker status: {workerStatus}. Possible causes: Worker crashed, connection lost, or network failure.";
 
             lostLogs.Add(new JobOccurrenceLog
             {

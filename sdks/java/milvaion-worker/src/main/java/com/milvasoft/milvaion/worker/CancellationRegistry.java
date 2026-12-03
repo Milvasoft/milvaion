@@ -27,6 +27,11 @@ final class CancellationRegistry {
         return true;
     }
 
+    /** Occurrence ids of the jobs running on this instance, at most {@code limit}. */
+    List<String> runningOccurrenceIds(int limit) {
+        return running.keySet().stream().limit(limit).toList();
+    }
+
     void abortAll(JobAbortedException.Reason reason, String message) {
         List.copyOf(running.values()).forEach(abort -> abort.trigger(reason, message));
     }

@@ -6,7 +6,7 @@ Run [Milvaion](https://github.com/Milvasoft/milvaion) jobs in Python. A Python w
 pip install milvaion-worker
 ```
 
-It requires Python 3.10 or later, and connects to the same broker (RabbitMQ, or [Kafka](#kafka)) and Redis instances as your Milvaion API.
+It requires Python 3.10 or later, and connects to the same broker (RabbitMQ, or [Kafka](#kafka)) and Redis instances as your Milvaion API. In [PostgreSQL-only mode](#http-postgresql-only-mode) it talks to the API over HTTP instead, with no broker and no Redis.
 
 ## Quick start
 
@@ -140,8 +140,9 @@ Pass these to `Worker(...)` or `WorkerOptions(...)`:
 | `startup_timeout` | 30 | How long `start()` waits for the broker and Redis |
 | `version` | `1.0.0` | Shown in the dashboard |
 | `logger` | `logging.getLogger("milvaion")` | |
-| `transport` | `rabbitmq` | `rabbitmq` or `kafka`. Must match the API. |
+| `transport` | `rabbitmq` | `rabbitmq`, `kafka` or `http`. Must match the API. |
 | `kafka` | see [Kafka](#kafka) | `KafkaOptions`, used when `transport` is `kafka` |
+| `http` | see [HTTP](#http-postgresql-only-mode) | `HttpOptions`, used when `transport` is `http` |
 
 For containers, `Worker(WorkerOptions.from_env())` reads the following variables:
 
@@ -153,7 +154,7 @@ For containers, `Worker(WorkerOptions.from_env())` reads the following variables
 - `MILVAION_MAX_PARALLEL_JOBS`
 - `MILVAION_EXECUTION_TIMEOUT_SECONDS`
 - `MILVAION_HEARTBEAT_INTERVAL_SECONDS`
-- `MILVAION_TRANSPORT` and the Kafka variables listed under [Kafka](#kafka)
+- `MILVAION_TRANSPORT`, the Kafka variables listed under [Kafka](#kafka) and the HTTP variables listed under [HTTP](#http-postgresql-only-mode)
 
 ## Kafka
 
@@ -209,6 +210,47 @@ How it works on Kafka:
 - **Priority** is best effort: records of a partition are read in the order the API wrote them.
 
 The full wire contract is in [KAFKA-TRANSPORT.md](https://github.com/Milvasoft/milvaion/blob/master/docs/githubdocs/KAFKA-TRANSPORT.md).
+
+## HTTP (PostgreSQL-only mode)
+
+When the API runs with `MilvaionConfig:Transport:Type` set to `Postgres`, workers do not connect to a broker or to Redis. They talk to the API's [worker gateway](https://github.com/Milvasoft/milvaion/blob/master/docs/portaldocs/37-worker-gateway.md) over HTTP with an API key that has the `WorkerGateway.Connect` permission. Only the standard library is used, so there is no extra to install.
+
+```python
+import os
+
+from milvaion import HttpOptions, Worker
+
+worker = Worker(
+    worker_id="mail-worker",
+    transport="http",
+    http=HttpOptions(
+        base_url="https://milvaion.example.com",  # with the API's base path, if it has one
+        api_key=os.environ["MILVAION_HTTP_API_KEY"],
+    ),
+)
+```
+
+Handlers do not change. `redis_url`, `rabbitmq_url` and the Kafka settings are ignored.
+
+| `HttpOptions` field | Default | Description |
+|---|---|---|
+| `base_url` | required | Address of the API, with its base path if it has one. `http` or `https`. |
+| `api_key` | required | Sent in the `X-ApiKey` header. Never logged. Keep it out of committed files. |
+| `request_timeout` | 30 | Timeout of a request in seconds, on top of the time a long poll waits |
+| `lease_wait` | 20 | How long a request for jobs waits for one, in seconds (at most 30) |
+
+`WorkerOptions.from_env()` reads them from `MILVAION_TRANSPORT` (`http`), `MILVAION_HTTP_BASE_URL` (or `MILVAION_BASE_URL`), `MILVAION_HTTP_API_KEY` (or `MILVAION_API_KEY`), `MILVAION_HTTP_REQUEST_TIMEOUT_SECONDS` and `MILVAION_HTTP_LEASE_WAIT_SECONDS`. An `http=` argument replaces the HTTP settings of the environment.
+
+How it works over HTTP:
+
+- **Registration.** The instance registers on every start and sends its heartbeat every `heartbeat_interval`. If the API cannot be reached, `start()` tries again until `startup_timeout`; a refused key fails at once.
+- **Leasing.** One long poll asks for as many jobs as the instance has free slots (at most 20 per request) and leaves out job types that are at their own `max_parallel_jobs`. Leases are renewed every third of their lifetime while the jobs run. A worker that dies stops renewing and the API delivers its jobs again.
+- **Outcomes.** A finished, cancelled or timed out job is acknowledged. A failed job with retries left is handed back with the backoff delay (`base_retry_delay × 2^n`); the API waits it out, so it holds no slot of the worker. A job that fails for good is dead-lettered. A `409` means the lease was lost: the worker stops renewing it and the job runs again.
+- **Cancellation.** A second long poll asks the API which of the running jobs were cancelled.
+- **Errors.** Requests that fail are tried again after a delay; they do not end the worker. Redirects are not followed, so the key is never sent to another address.
+- **Shutdown.** The worker stops leasing, waits up to `shutdown_timeout` and gives the jobs that are still running back to the API.
+
+See [examples/http_worker.py](examples/http_worker.py).
 
 ## Reliability
 

@@ -68,7 +68,7 @@ public class WorkerAutoDiscoveryService(IWorkerStore redisWorkerService,
             return;
         }
 
-        _logger.Information("Worker auto discovery is starting (Redis-based)...");
+        _logger.Information("Worker auto discovery is starting...");
 
         // Start batch processor for heartbeats
         _ = Task.Run(async () =>
@@ -181,14 +181,14 @@ public class WorkerAutoDiscoveryService(IWorkerStore redisWorkerService,
 
                 _metrics.RecordWorkerRegistration(registration.WorkerId);
 
-                _logger.Information("Worker {WorkerId} (Instance: {InstanceId}) registered in Redis. Total instances: {Count}", registration.WorkerId, registration.InstanceId, instanceCount);
+                _logger.Information("Worker {WorkerId} (Instance: {InstanceId}) registered. Total instances: {Count}", registration.WorkerId, registration.InstanceId, instanceCount);
 
                 // Fire-and-forget: sync RoutingPatterns in the DB for this worker's own jobs.
                 _ = Task.Run(() => SyncRoutingPatternsAsync(registration, CancellationToken.None), CancellationToken.None);
             }
             else
             {
-                _logger.Error("Failed to register worker {WorkerId} in Redis", registration.WorkerId);
+                _logger.Error("Failed to register worker {WorkerId}", registration.WorkerId);
             }
 
             await delivery.AckAsync(cancellationToken);

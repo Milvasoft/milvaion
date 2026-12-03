@@ -26,7 +26,7 @@ public class AiUsageRecorder(IServiceScopeFactory scopeFactory, IAiBudgetGuard b
 
         var dbContext = scope.ServiceProvider.GetRequiredService<MilvaionDbContext>();
 
-        dbContext.AiUsages.Add(usage);
+        dbContext.AiUsages.Add(Sanitize(usage));
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
@@ -83,7 +83,7 @@ public class AiUsageRecorder(IServiceScopeFactory scopeFactory, IAiBudgetGuard b
                 : connections.FirstOrDefault(c => c.ProjectId == occurrence.ProjectId && string.Equals(c.Name, result.Connection, StringComparison.OrdinalIgnoreCase));
 
             dbContext.ChangeTracker.Clear();
-            dbContext.AiUsages.Add(new AiUsage
+            dbContext.AiUsages.Add(Sanitize(new AiUsage
             {
                 Id = Guid.CreateVersion7(),
                 ProjectId = occurrence.ProjectId,
@@ -104,7 +104,7 @@ public class AiUsageRecorder(IServiceScopeFactory scopeFactory, IAiBudgetGuard b
                 WorkflowRunId = occurrence.WorkflowRunId,
                 WorkflowStepId = occurrence.WorkflowStepId,
                 DedupeKey = key
-            });
+            }));
 
             try
             {
@@ -163,6 +163,27 @@ public class AiUsageRecorder(IServiceScopeFactory scopeFactory, IAiBudgetGuard b
     internal static string DedupeKey(Guid occurrenceId, WorkerResult result) => $"{occurrenceId:N}:{result.DurationMs}:{result.InputTokens}:{result.OutputTokens}";
 
     internal static string Limit(string text, int length) => text?.Length > length ? text[..length] : text;
+
+    /// <summary>
+    /// Makes a record storable and its numbers believable. A row that cannot be stored would not count against any budget.
+    /// </summary>
+    internal static AiUsage Sanitize(AiUsage usage)
+    {
+        usage.InputTokens = AiCost.Plausible(usage.InputTokens);
+        usage.OutputTokens = AiCost.Plausible(usage.OutputTokens);
+        usage.Cost = AiCost.Calculate(usage.InputTokens, usage.OutputTokens, usage.InputPricePerMillion, usage.OutputPricePerMillion);
+        usage.EstimatedCost = usage.Cost == null ? usage.EstimatedCost : null;
+        usage.Model = Storable(usage.Model);
+        usage.Provider = Storable(usage.Provider);
+        usage.ConnectionName = Storable(usage.ConnectionName);
+        usage.Operation = Storable(usage.Operation);
+        usage.UserName = Storable(usage.UserName);
+
+        return usage;
+    }
+
+    // Postgres text cannot hold the null character.
+    private static string Storable(string text) => text?.Replace("\0", string.Empty, StringComparison.Ordinal);
 
     internal sealed record WorkerResult
     {
