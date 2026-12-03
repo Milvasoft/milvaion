@@ -54,6 +54,28 @@ export function storeLanguage(code) {
   }
 }
 
+const CHOSEN_BEFORE_SIGN_IN_KEY = 'milvaion-language-chosen-before-sign-in'
+
+/** Remembers that the language was picked on the login page, so sign-in saves it rather than loading the profile's. */
+export function markLanguageChosenBeforeSignIn() {
+  try {
+    sessionStorage.setItem(CHOSEN_BEFORE_SIGN_IN_KEY, '1')
+  } catch {
+    // Without storage the profile's language applies after sign-in.
+  }
+}
+
+/** True once if the language was picked on the login page; clears the mark. */
+export function takeLanguageChosenBeforeSignIn() {
+  try {
+    const chosen = sessionStorage.getItem(CHOSEN_BEFORE_SIGN_IN_KEY) === '1'
+    sessionStorage.removeItem(CHOSEN_BEFORE_SIGN_IN_KEY)
+    return chosen
+  } catch {
+    return false
+  }
+}
+
 /** The saved choice, else the first browser language the panel speaks, else English. */
 export function detectLanguage(navigatorLanguages = typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])) {
   const stored = storedLanguage()

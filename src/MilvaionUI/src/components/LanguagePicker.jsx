@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
 import { changeLanguage } from '../i18n'
-import { LANGUAGES, languageInfo, matchLanguage } from '../i18n/languages'
+import { LANGUAGES, languageInfo, markLanguageChosenBeforeSignIn, matchLanguage } from '../i18n/languages'
 import accountService from '../services/accountService'
 import authService from '../services/authService'
 import './LanguagePicker.css'
@@ -25,6 +25,9 @@ function LanguagePicker({ variant = 'select', onChanged, className = '' }) {
       accountService.updateLanguage(languageInfo(code).api).catch(() => {
         // The browser keeps the choice; the profile is updated next time.
       })
+    } else {
+      // Chosen before signing in: it goes to the profile after sign-in instead of being replaced by the profile's.
+      markLanguageChosenBeforeSignIn()
     }
 
     onChanged?.(code)

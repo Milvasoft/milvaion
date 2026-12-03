@@ -18,7 +18,7 @@ import ProjectSwitcher from './ProjectSwitcher'
 import LanguagePicker from './LanguagePicker'
 import accountService from '../services/accountService'
 import { changeLanguage, currentLanguage } from '../i18n'
-import { matchLanguage } from '../i18n/languages'
+import { languageInfo, matchLanguage, takeLanguageChosenBeforeSignIn } from '../i18n/languages'
 import { useProjects } from '../contexts/ProjectContext'
 import { resetProjects } from '../services/projectState'
 import './Layout.css'
@@ -108,8 +108,14 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
     return () => clearInterval(interval)
   }, [fetchUnseenCount])
 
-  // The language saved in the profile follows the user to another browser: it wins over this browser's choice.
+  // The language saved in the profile follows the user to another browser: it wins over this browser's choice,
+  // unless the user picked one on the login page just now, which is then saved to the profile.
   useEffect(() => {
+    if (takeLanguageChosenBeforeSignIn()) {
+      accountService.updateLanguage(languageInfo(currentLanguage()).api).catch(() => {})
+      return
+    }
+
     let active = true
     accountService.getDetail(user?.id)
       .then(response => {

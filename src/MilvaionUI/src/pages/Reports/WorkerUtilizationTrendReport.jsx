@@ -31,6 +31,7 @@ function WorkerUtilizationTrendReport() {
 
   useEffect(() => {
     fetchReports()
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- loads once on mount, as before
   }, [])
 
   const fetchReports = async () => {

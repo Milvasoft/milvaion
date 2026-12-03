@@ -317,6 +317,7 @@
 }
 
 .profile-language-hint {
+  text-align: left;
   margin: 0 0 0.75rem;
   color: var(--text-secondary);
   font-size: var(--text-sm);
