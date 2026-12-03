@@ -644,3 +644,59 @@ button.wfr-timeline-row:hover,
   margin: 0.6rem 0 0;
   color: var(--error-color, #dc2626);
 }
+
+/* ── WaitForEvent ─────────────────────────────────────────────────────────── */
+
+.wfr-wait {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.wfr-wait dt {
+  color: var(--text-secondary);
+}
+
+.wfr-wait dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wfr-wait code {
+  font-family: var(--font-mono, monospace);
+}
+
+.wfr-wait-note {
+  grid-column: 1 / -1;
+  color: var(--text-secondary);
+}
+
+.wfr-status-waiting {
+  color: #8b5cf6;
+  background: #8b5cf61a;
+}
+
+.wfr-event-payload {
+  width: 100%;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.85rem;
+  resize: vertical;
+}
+
+.wfr-event-hint {
+  display: block;
+  margin: 0.3rem 0 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.wfr-rerun .form-input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0.75rem;
+}

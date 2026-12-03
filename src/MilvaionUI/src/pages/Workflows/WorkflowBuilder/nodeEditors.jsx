@@ -2,7 +2,8 @@ import Icon from '../../../components/Icon'
 import Select from '../../../components/Select'
 import DraftInput from './DraftInput'
 import ExpressionField, { TemplateInput } from './ExpressionField'
-import { isValidKey, switchCases } from './workflowDoc'
+import { MAX_EVENT_WAIT_SECONDS, isValidKey, switchCases } from './workflowDoc'
+import { formatSpan } from '../workflowEvents'
 
 /** The cases of a Switch, tried from top to bottom. */
 export function SwitchEditor({ step, onChange, context, steps, fieldsOf }) {
@@ -168,6 +169,82 @@ export function DelayEditor({ step, onChange, context }) {
           : 'An ISO 8601 date, in UTC unless it says otherwise, or an expression. A date that has passed does not wait.'}
       </span>
     </div>
+  )
+}
+
+/** The event a WaitForEvent node waits for, its correlation and its timeout. */
+export function WaitForEventEditor({ step, onChange, context }) {
+  const config = step.config ?? {}
+  const set = (field, value) => {
+    const next = { ...config, [field]: value }
+
+    // An empty optional field is left out: no correlation, no timeout.
+    if (value == null || value === '') delete next[field]
+
+    onChange(next)
+  }
+
+  const timeout = config.timeoutSeconds
+
+  return (
+    <>
+      <div className="wfb-field">
+        <label htmlFor={`event-${step.tempId}`}>Event name</label>
+        <input
+          id={`event-${step.tempId}`}
+          className="wfb-input"
+          value={config.eventName ?? ''}
+          maxLength={100}
+          placeholder="order.paid"
+          onChange={e => set('eventName', e.target.value)}
+        />
+        <span className="wfb-hint">
+          The name an event is sent with, to <code>POST /api/v1/workflows/events</code>. Fixed text, no expressions.
+        </span>
+      </div>
+
+      <div className="wfb-field">
+        <label>Correlation</label>
+        <TemplateInput
+          value={config.correlation ?? ''}
+          onChange={value => set('correlation', value)}
+          context={context}
+          placeholder="{{ input.orderId }}"
+          ariaLabel="Correlation"
+        />
+        <span className="wfb-hint">
+          Optional. Read once, when the node starts to wait; only an event with the same correlation reaches it.
+          Without one, any event of the name does.
+        </span>
+      </div>
+
+      <div className="wfb-field">
+        <label className="wfb-check">
+          <input type="checkbox" checked={timeout != null} onChange={e => set('timeoutSeconds', e.target.checked ? 86400 : null)} />
+          Time out
+        </label>
+        {timeout != null && (
+          <input
+            className="wfb-input"
+            type="number"
+            min={1}
+            max={MAX_EVENT_WAIT_SECONDS}
+            value={timeout}
+            onChange={e => set('timeoutSeconds', e.target.value === '' ? 0 : Number(e.target.value))}
+            aria-label="Timeout in seconds"
+          />
+        )}
+        <span className="wfb-hint">
+          {timeout != null
+            ? `Seconds${timeout > 0 ? ` (${formatSpan(timeout * 1000)})` : ''}. Without the event by then, the flow goes out of the timeout port.`
+            : 'Without a timeout the node waits until the event comes or the run ends.'}
+        </span>
+      </div>
+
+      <span className="wfb-hint">
+        The event&apos;s payload is the node&apos;s result: <code>{`{{ steps.${step.key || 'key'}.result }}`}</code> in the steps after it.
+      </span>
+    </>
   )
 }
 

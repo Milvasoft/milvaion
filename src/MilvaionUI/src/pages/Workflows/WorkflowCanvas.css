@@ -45,6 +45,7 @@
 .wfb-node--status-4 { border-color: #a855f7; }
 .wfb-node--status-5 { border-color: #6b7280; }
 .wfb-node--status-6 { border-color: #f59e0b; }
+.wfb-node--waiting  { border-color: #8b5cf6; box-shadow: 0 0 0 1px #8b5cf633; }
 
 /* ── Durum rozeti ─────────────────────────────────────────────────────────── */
 
@@ -77,6 +78,7 @@
 .wfb-node-badge--4       { color: #a855f7; background: #a855f71a; }
 .wfb-node-badge--5       { color: #6b7280; background: #6b72801a; }
 .wfb-node-badge--6       { color: #f59e0b; background: #f59e0b1a; }
+.wfb-node-badge--waiting { color: #8b5cf6; background: #8b5cf61a; }
 
 /* Running rozetindeki ikon dönsün, canlılık göstergesi olarak. */
 .wfb-node-badge--1 svg {

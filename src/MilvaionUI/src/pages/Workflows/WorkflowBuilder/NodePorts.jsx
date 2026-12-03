@@ -1,7 +1,7 @@
 import { Handle, Position } from '@xyflow/react'
 import AddNextButton from './AddNextButton'
 
-const tones = { true: 'true', success: 'true', false: 'false', error: 'false' }
+const tones = { true: 'true', success: 'true', received: 'true', false: 'false', error: 'false' }
 
 /**
  * The outputs of a node. The usual outcome of a node that does not branch is the plain handle

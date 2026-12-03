@@ -566,6 +566,7 @@
 .wfb-merge-node     { --wfb-node-accent: #10b981; }
 .wfb-switch-node    { --wfb-node-accent: #f97316; }
 .wfb-delay-node     { --wfb-node-accent: #0ea5e9; }
+.wfb-event-node     { --wfb-node-accent: #8b5cf6; }
 
 .wfb-node:hover {
   border-color: var(--wfb-node-accent);
