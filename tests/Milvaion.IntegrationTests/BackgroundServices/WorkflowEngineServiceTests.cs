@@ -1699,6 +1699,172 @@ public class WorkflowEngineServiceTests(ServicesWebApplicationFactory factory, I
     }
 
     [Fact]
+    public async Task WorkflowEngine_WithASecretReferenceInAMappedResult_ShouldFailTheStepWithoutDispatchingIt()
+    {
+        // Arrange
+        await InitializeAsync();
+
+        var job1 = await SeedScheduledJobAsync($"SourceJob_{Guid.CreateVersion7():N}");
+        var job2 = await SeedScheduledJobAsync($"MappedJob_{Guid.CreateVersion7():N}");
+
+        var step1Id = Guid.CreateVersion7();
+        var step2Id = Guid.CreateVersion7();
+
+        var workflow = new Workflow
+        {
+            Id = Guid.CreateVersion7(),
+            Name = "Mapped Secret Workflow",
+            IsActive = true,
+            FailureStrategy = WorkflowFailureStrategy.StopOnFirstFailure,
+            Definition = new WorkflowDefinition
+            {
+                Steps =
+                [
+                    new WorkflowStepDefinition { Id = step1Id, StepName = "Source Step", NodeType = WorkflowNodeType.Task, JobId = job1.Id, Order = 1 },
+                    new WorkflowStepDefinition { Id = step2Id, StepName = "Mapped Step", NodeType = WorkflowNodeType.Task, JobId = job2.Id, Order = 2, DataMappings = $@"{{""{step1Id}:Title"": ""MappedTitle""}}" },
+                ],
+                Edges =
+                [
+                    new WorkflowEdgeDefinition { SourceStepId = step1Id, TargetStepId = step2Id, Order = 1 }
+                ]
+            }
+        };
+
+        var dbContext = GetDbContext();
+        dbContext.Workflows.Add(workflow);
+        await dbContext.SaveChangesAsync();
+
+        var mediator = _serviceProvider.GetRequiredService<MediatR.IMediator>();
+        var triggerResult = await mediator.Send(new Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand
+        {
+            WorkflowId = workflow.Id,
+            Reason = "Mapped secret test"
+        });
+
+        var runId = triggerResult.Data.Id;
+
+        var dbCtx = GetDbContext();
+        var step1Occ = await dbCtx.JobOccurrences.FirstAsync(o => o.WorkflowRunId == runId && o.WorkflowStepId == step1Id);
+        step1Occ.StepStatus = WorkflowStepStatus.Completed;
+        step1Occ.Status = JobOccurrenceStatus.Completed;
+        step1Occ.Result = @"{""Title"": ""Bearer {{secret:stolen}}""}";
+        dbCtx.JobOccurrences.Update(step1Occ);
+
+        var run = await dbCtx.WorkflowRuns.FindAsync(runId);
+        run!.Status = WorkflowStatus.Running;
+        run.StartTime = DateTime.UtcNow;
+        dbCtx.WorkflowRuns.Update(run);
+        await dbCtx.SaveChangesAsync();
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+
+        // Act
+        var engine = CreateWorkflowEngineService();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await engine.StartAsync(cts.Token);
+                await Task.Delay(Timeout.Infinite, cts.Token);
+            }
+            catch (OperationCanceledException) { }
+        }, cts.Token);
+
+        var runFailed = await WaitForConditionAsync(
+            async () => (await GetDbContext().WorkflowRuns.AsNoTracking().FirstAsync(r => r.Id == runId)).Status == WorkflowStatus.Failed,
+            timeout: TimeSpan.FromSeconds(20),
+            pollInterval: TimeSpan.FromMilliseconds(500),
+            cancellationToken: cts.Token);
+
+        await engine.StopAsync(cts.Token);
+
+        // Assert
+        runFailed.Should().BeTrue("a mapped secret reference fails the step, and the failure strategy fails the run");
+
+        var step2Occ = await GetDbContext().JobOccurrences.AsNoTracking().FirstAsync(o => o.WorkflowRunId == runId && o.WorkflowStepId == step2Id);
+        step2Occ.StepStatus.Should().Be(WorkflowStepStatus.Failed);
+        step2Occ.Status.Should().Be(JobOccurrenceStatus.Failed);
+        step2Occ.Exception.Should().Contain("secret reference").And.NotContain("stolen");
+    }
+
+    [Fact]
+    public async Task WorkflowEngine_WithADashboardSecretInTheOverride_ShouldResolveItInTheProjectOfTheWorkflow()
+    {
+        // Arrange
+        await InitializeAsync();
+
+        var job = await SeedScheduledJobAsync($"SecretJob_{Guid.CreateVersion7():N}");
+        var stepId = Guid.CreateVersion7();
+        var secretName = $"wf-{Guid.CreateVersion7():N}";
+
+        var (encrypted, keyId) = _serviceProvider.GetRequiredService<Milvaion.Application.Interfaces.Secrets.ISecretCipher>()
+                                                 .Encrypt("value", Milvaion.Application.Interfaces.Secrets.ISecretCipher.ContextFor(ProjectDefaults.DefaultProjectId, secretName));
+
+        var workflow = new Workflow
+        {
+            Id = Guid.CreateVersion7(),
+            Name = "Dashboard Secret Workflow",
+            IsActive = true,
+            FailureStrategy = WorkflowFailureStrategy.StopOnFirstFailure,
+            Definition = new WorkflowDefinition
+            {
+                Steps = [new WorkflowStepDefinition { Id = stepId, StepName = "Secret Step", NodeType = WorkflowNodeType.Task, JobId = job.Id, Order = 1, JobDataOverride = $@"{{""token"": ""{{{{secret:db:{secretName}}}}}""}}" }],
+                Edges = []
+            }
+        };
+
+        var dbContext = GetDbContext();
+        dbContext.Secrets.Add(new Milvaion.Domain.ProjectSecret { Id = Guid.CreateVersion7(), ProjectId = ProjectDefaults.DefaultProjectId, Name = secretName, EncryptedValue = encrypted, KeyId = keyId });
+        dbContext.Workflows.Add(workflow);
+        await dbContext.SaveChangesAsync();
+
+        var mediator = _serviceProvider.GetRequiredService<MediatR.IMediator>();
+        var triggerResult = await mediator.Send(new Milvaion.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand
+        {
+            WorkflowId = workflow.Id,
+            Reason = "Dashboard secret test"
+        });
+
+        var runId = triggerResult.Data.Id;
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+
+        // Act
+        var engine = CreateWorkflowEngineService();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await engine.StartAsync(cts.Token);
+                await Task.Delay(Timeout.Infinite, cts.Token);
+            }
+            catch (OperationCanceledException) { }
+        }, cts.Token);
+
+        JobOccurrence step = null;
+
+        await WaitForConditionAsync(
+            async () =>
+            {
+                step = await GetDbContext().JobOccurrences.AsNoTracking().FirstAsync(o => o.WorkflowRunId == runId && o.WorkflowStepId == stepId);
+                return step.StepStatus is WorkflowStepStatus.Running or WorkflowStepStatus.Failed or WorkflowStepStatus.Cancelled;
+            },
+            timeout: TimeSpan.FromSeconds(20),
+            pollInterval: TimeSpan.FromMilliseconds(500),
+            cancellationToken: cts.Token);
+
+        // The row is set to Running before the publish; a reference that cannot be resolved fails it right after.
+        await Task.Delay(TimeSpan.FromSeconds(3), cts.Token);
+        step = await GetDbContext().JobOccurrences.AsNoTracking().FirstAsync(o => o.WorkflowRunId == runId && o.WorkflowStepId == stepId);
+
+        await engine.StopAsync(cts.Token);
+
+        // Assert
+        step.Exception.Should().BeNull();
+        step.StepStatus.Should().Be(WorkflowStepStatus.Running, "the secret is found in the project of the workflow, so the step is published");
+    }
+
+    [Fact]
     public async Task WorkflowEngine_WithDataMappings_ShouldDispatchWithMappedData()
     {
         // Arrange
