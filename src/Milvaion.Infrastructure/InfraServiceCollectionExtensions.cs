@@ -436,10 +436,14 @@ public static class InfraServiceCollectionExtensions
     {
         services.AddMilvaionAi();
         services.AddOptions<AiOptions>().Bind(configuration.GetSection(AiOptions.SectionKey));
-        services.AddHttpClient(AiServiceCollectionExtensions.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(sp => OutboundAddressGuard.CreateHandler(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AiOptions>>().Value.AllowPrivateAddresses))
-                .AddHttpMessageHandler(sp => new ResponseLimitHandler(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AiOptions>>().Value.MaxAnswerBytes))
-                .RemoveAllLoggers();
+        // Connections an administrator allowed a private address use the second client. Neither contacts link-local addresses.
+        foreach (var (name, perConnection) in new[] { (AiServiceCollectionExtensions.HttpClientName, false), (AiServiceCollectionExtensions.PrivateNetworkHttpClientName, true) })
+        {
+            services.AddHttpClient(name)
+                    .ConfigurePrimaryHttpMessageHandler(sp => OutboundAddressGuard.CreateHandler(perConnection || sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AiOptions>>().Value.AllowPrivateAddresses))
+                    .AddHttpMessageHandler(sp => new ResponseLimitHandler(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AiOptions>>().Value.MaxAnswerBytes))
+                    .RemoveAllLoggers();
+        }
 
         return services;
     }

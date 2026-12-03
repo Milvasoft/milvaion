@@ -31,7 +31,7 @@ const providerLabel = (provider) => PROVIDERS.find(p => p.value === Number(provi
 
 const emptyForm = () => ({
   name: '', description: '', provider: 0, baseUrl: '', defaultModel: '', models: '', secretName: '',
-  inputPricePerMillion: '', outputPricePerMillion: '', isEnabled: true
+  inputPricePerMillion: '', outputPricePerMillion: '', isEnabled: true, allowPrivateAddress: false
 })
 
 const toNumber = (text) => (text === '' || text === null ? null : Number(text))
@@ -40,6 +40,7 @@ function AiConnectionList() {
   const [connections, setConnections] = useState([])
   const [secretNames, setSecretNames] = useState(null)
   const [canChooseSecretTarget, setCanChooseSecretTarget] = useState(false)
+  const [canAllowPrivateAddress, setCanAllowPrivateAddress] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
@@ -61,7 +62,11 @@ function AiConnectionList() {
 
   useEffect(() => {
     aiConnectionService.getSettings()
-      .then(response => setCanChooseSecretTarget((response?.data || response)?.canChooseSecretTarget === true))
+      .then(response => {
+        const settings = response?.data || response
+        setCanChooseSecretTarget(settings?.canChooseSecretTarget === true)
+        setCanAllowPrivateAddress(settings?.canAllowPrivateAddress === true)
+      })
       .catch(() => setCanChooseSecretTarget(false))
   }, [])
 
@@ -112,7 +117,8 @@ function AiConnectionList() {
       secretName: connection.secretName || '',
       inputPricePerMillion: connection.inputPricePerMillion ?? '',
       outputPricePerMillion: connection.outputPricePerMillion ?? '',
-      isEnabled: connection.isEnabled
+      isEnabled: connection.isEnabled,
+      allowPrivateAddress: connection.allowPrivateAddress === true
     })
     setFormError('')
     setShowFormModal(true)
@@ -191,7 +197,8 @@ function AiConnectionList() {
       secretName: formData.secretName.trim() || null,
       inputPricePerMillion: toNumber(formData.inputPricePerMillion),
       outputPricePerMillion: toNumber(formData.outputPricePerMillion),
-      isEnabled: formData.isEnabled
+      isEnabled: formData.isEnabled,
+      allowPrivateAddress: formData.allowPrivateAddress
     }
 
     try {
@@ -285,7 +292,7 @@ function AiConnectionList() {
                     </td>
                     <td>
                       {providerLabel(connection.provider)}
-                      {connection.baseUrl && <span className="mv-table-muted">{connection.baseUrl}</span>}
+                      {connection.baseUrl && <span className="mv-table-muted">{connection.baseUrl}{connection.allowPrivateAddress ? " · private address allowed" : ""}</span>}
                     </td>
                     <td>
                       {connection.defaultModel}
@@ -381,7 +388,21 @@ function AiConnectionList() {
                     <input id="aiBaseUrl" type="text" className="form-input" value={formData.baseUrl} onChange={(e) => setField('baseUrl', e.target.value)} placeholder={isCompatible ? 'http://ollama:11434/v1' : "Empty uses the provider's own address"} autoComplete="off" spellCheck={false} />
                     <span className="field-hint">The API key is sent to this address.</span>
                   </div>
+
+                  {canAllowPrivateAddress && (
+                    <div className="form-group">
+                      <label className="ai-connection-check">
+                        <input type="checkbox" checked={formData.allowPrivateAddress} onChange={(e) => setField('allowPrivateAddress', e.target.checked)} />
+                        <span>Allow a private address</span>
+                      </label>
+                      <span className="field-hint">For a server in your network, such as Ollama. Link-local addresses stay blocked. A change of the base URL by someone who is not an administrator turns this off.</span>
+                    </div>
+                  )}
                 </>
+              )}
+
+              {!canAllowPrivateAddress && formData.allowPrivateAddress && (
+                <span className="field-hint">An administrator allowed this connection a private address. Changing its provider or base URL turns that off.</span>
               )}
 
               {!canChooseSecretTarget && (

@@ -48,6 +48,12 @@ public class AiProviderConfig
     public int TimeoutSeconds { get; set; } = 300;
 
     /// <summary>
+    /// Whether a host that allows it per connection may contact a private address for this one. Never sent to a worker.
+    /// </summary>
+    [JsonIgnore]
+    public bool AllowPrivateNetwork { get; set; }
+
+    /// <summary>
     /// Whether the API can be called without a key: a local OpenAI-compatible server usually needs none.
     /// </summary>
     [JsonIgnore]

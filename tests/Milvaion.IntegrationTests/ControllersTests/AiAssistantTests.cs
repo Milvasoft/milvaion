@@ -558,6 +558,53 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
 
     #endregion
 
+    #region Connections
+
+    [Fact]
+    public async Task PrivateAddress_ShouldBeAllowedPerConnection_ByAnAdministratorOnly()
+    {
+        const string connections = $"{GlobalConstant.RoutePrefix}/v1.0/aiconnections";
+
+        await SeedUserAsync("cam", 700, PermissionCatalog.AiConnectionManagement.List, PermissionCatalog.AiConnectionManagement.Create, PermissionCatalog.AiConnectionManagement.Update, PermissionCatalog.SecretManagement.Update);
+        var cam = await _factory.CreateClient().LoginAsync("cam");
+        await SeedRootUserAndSuperAdminRoleAsync();
+        var root = await _factory.CreateClient().LoginAsync();
+
+        static object Body(Guid? id, string baseUrl, bool allow, string description = null) => new { Id = id, Name = "ollama", Provider = 3, BaseUrl = baseUrl, DefaultModel = "llama", AllowPrivateAddress = allow, Description = description, IsEnabled = true };
+
+        async Task<(bool Ok, string Text)> SendAsync(HttpClient client, HttpMethod method, object body)
+        {
+            var response = await client.SendAsync(new HttpRequestMessage(method, $"{connections}/connection") { Content = JsonContent.Create(body) });
+            var text = await response.Content.ReadAsStringAsync();
+
+            return (JsonDocument.Parse(text).RootElement.GetProperty("isSuccess").GetBoolean(), text);
+        }
+
+        async Task<bool> AllowedAsync() => (await GetDbContext().AiConnections.AsNoTracking().SingleAsync(c => c.Name == "ollama")).AllowPrivateAddress;
+
+        (await SendAsync(cam, HttpMethod.Post, Body(null, "http://10.0.0.5:11434/v1", allow: true))).Text.Should().Contain("Only an administrator");
+        (await SendAsync(cam, HttpMethod.Post, Body(null, "http://10.0.0.5:11434/v1", allow: false))).Ok.Should().BeTrue();
+
+        var id = (await GetDbContext().AiConnections.AsNoTracking().SingleAsync(c => c.Name == "ollama")).Id;
+
+        (await SendAsync(cam, HttpMethod.Put, Body(id, "http://10.0.0.5:11434/v1", allow: true))).Text.Should().Contain("Only an administrator");
+        (await AllowedAsync()).Should().BeFalse();
+
+        (await SendAsync(root, HttpMethod.Put, Body(id, "http://10.0.0.5:11434/v1", allow: true))).Ok.Should().BeTrue();
+        (await AllowedAsync()).Should().BeTrue();
+        (await cam.GetStringAsync($"{connections}/settings")).Should().Contain("\"canAllowPrivateAddress\":false");
+        (await root.GetStringAsync($"{connections}/settings")).Should().Contain("\"canAllowPrivateAddress\":true");
+
+        // Another field keeps it; another address does not, whatever the request says.
+        (await SendAsync(cam, HttpMethod.Put, Body(id, "http://10.0.0.5:11434/v1", allow: true, description: "Local"))).Ok.Should().BeTrue();
+        (await AllowedAsync()).Should().BeTrue();
+
+        (await SendAsync(cam, HttpMethod.Put, Body(id, "http://10.0.0.6:11434/v1", allow: true))).Ok.Should().BeTrue();
+        (await AllowedAsync()).Should().BeFalse();
+    }
+
+    #endregion
+
     #region Workflows as tools
 
     private async Task<Workflow> SeedWorkflowAsync(string name, bool exposed, int projectId = ProjectDefaults.DefaultProjectId, bool active = true)
