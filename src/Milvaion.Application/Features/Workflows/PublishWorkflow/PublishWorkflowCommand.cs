@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Milvaion.Application.Workflows;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
@@ -63,13 +63,14 @@ public record PublishWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wo
         if (errors.Count > 0)
             return Response<int>.Error(default, string.Join(' ', errors));
 
-        if (!WorkflowDefinitionBuilder.AreEqual(workflow.Definition, workflow.DraftDefinition))
-        {
-            var previous = WorkflowVersioning.CreateSnapshot(workflow);
+        // A draft that differs only in its layout is published as well, without a new version.
+        var previous = WorkflowVersioning.CreateSnapshot(workflow);
+        var changed = !WorkflowDefinitionBuilder.AreEqual(workflow.Definition, workflow.DraftDefinition);
 
-            workflow.Definition = workflow.DraftDefinition;
+        workflow.Definition = workflow.DraftDefinition;
+
+        if (changed)
             WorkflowVersioning.AddVersion(workflow, previous, jobs);
-        }
 
         workflow.DraftDefinition = null;
 

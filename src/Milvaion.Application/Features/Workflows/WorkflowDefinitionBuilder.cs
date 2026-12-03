@@ -1,4 +1,4 @@
-using Milvaion.Application.Features.Workflows.CreateWorkflow;
+﻿using Milvaion.Application.Features.Workflows.CreateWorkflow;
 using Milvaion.Application.Workflows;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -70,15 +70,42 @@ public static class WorkflowDefinitionBuilder
     }
 
     /// <summary>
-    /// Whether two definitions are the same, whatever the order of their steps, edges and JSON properties.
+    /// Whether two definitions are the same, whatever the order of their steps, edges and JSON properties, and whatever
+    /// their layout: where steps and notes are drawn makes no new version.
     /// </summary>
     public static bool AreEqual(WorkflowDefinition left, WorkflowDefinition right) => JsonNode.DeepEquals(Normalize(left), Normalize(right));
 
-    private static JsonNode Normalize(WorkflowDefinition definition) => JsonSerializer.SerializeToNode(new WorkflowDefinition
+    // Where things are drawn on the canvas: the layout, not what the workflow does. The diff leaves it out too.
+    private static readonly string[] _stepLayout = [nameof(WorkflowStepDefinition.PositionX), nameof(WorkflowStepDefinition.PositionY)];
+    private static readonly string[] _noteLayout = ["x", "y", "width", "height"];
+
+    private static JsonNode Normalize(WorkflowDefinition definition)
     {
-        InputSchema = definition?.InputSchema,
-        Notes = definition?.Notes is { Count: > 0 } notes ? notes : null,
-        Steps = [.. (definition?.Steps ?? []).OrderBy(s => s.Id)],
-        Edges = [.. (definition?.Edges ?? []).OrderBy(e => e.SourceStepId).ThenBy(e => e.TargetStepId).ThenBy(e => e.SourcePort, StringComparer.Ordinal).ThenBy(e => e.Order)],
-    });
+        var node = JsonSerializer.SerializeToNode(new WorkflowDefinition
+        {
+            InputSchema = definition?.InputSchema,
+            Notes = definition?.Notes is { Count: > 0 } notes ? notes : null,
+            Steps = [.. (definition?.Steps ?? []).OrderBy(s => s.Id)],
+            Edges = [.. (definition?.Edges ?? []).OrderBy(e => e.SourceStepId).ThenBy(e => e.TargetStepId).ThenBy(e => e.SourcePort, StringComparer.Ordinal).ThenBy(e => e.Order)],
+        });
+
+        foreach (var step in ItemsOf(node, nameof(WorkflowDefinition.Steps)))
+            RemoveProperties(step, _stepLayout);
+
+        foreach (var note in ItemsOf(node, nameof(WorkflowDefinition.Notes)))
+            RemoveProperties(note, _noteLayout);
+
+        return node;
+    }
+
+    private static IEnumerable<JsonObject> ItemsOf(JsonNode node, string name)
+        => node is JsonObject owner && owner.FirstOrDefault(p => string.Equals(p.Key, name, StringComparison.OrdinalIgnoreCase)).Value is JsonArray items
+            ? items.OfType<JsonObject>()
+            : [];
+
+    private static void RemoveProperties(JsonObject item, string[] names)
+    {
+        foreach (var key in item.Select(p => p.Key).Where(k => names.Contains(k, StringComparer.OrdinalIgnoreCase)).ToList())
+            item.Remove(key);
+    }
 }

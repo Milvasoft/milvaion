@@ -14911,6 +14911,30 @@
         <member name="M:Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommandHandler.Handle(Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommand,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="T:Milvaion.Application.Features.Workflows.Agents.GetAllowedMcpServersQuery">
+            <summary>
+            The MCP servers Agent steps may call (<c>MilvaionConfig:Agents:AllowedMcpServers</c>), for the step's settings.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.Agents.GetAllowedMcpServersQueryHandler">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.Workflows.Agents.GetAllowedMcpServersQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.Agents.GetAllowedMcpServersQueryHandler.#ctor(Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AgentOptions})">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.Workflows.Agents.GetAllowedMcpServersQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.Agents.GetAllowedMcpServersQueryHandler.Handle(Milvaion.Application.Features.Workflows.Agents.GetAllowedMcpServersQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.Agents.GetAllowedMcpServersQueryHandler.Addresses(System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            The addresses of the allowed servers as a step names them. An entry with a user name, a query or a fragment is left
+            out: those parts may carry a key. A step can still name such a server by typing it.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Features.Workflows.Approvals.GetWorkflowApprovalsQuery">
             <summary>
             The approvals of the current project that wait for the caller: those it holds an approver role of.
@@ -15994,7 +16018,8 @@
         </member>
         <member name="M:Milvaion.Application.Features.Workflows.WorkflowDefinitionBuilder.AreEqual(Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowDefinition)">
             <summary>
-            Whether two definitions are the same, whatever the order of their steps, edges and JSON properties.
+            Whether two definitions are the same, whatever the order of their steps, edges and JSON properties, and whatever
+            their layout: where steps and notes are drawn makes no new version.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Features.Workflows.WorkflowDiff">

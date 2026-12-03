@@ -2204,6 +2204,11 @@
             Approves or rejects as the signed-in user, who must hold one of the approval's approver roles.
             </summary>
         </member>
+        <member name="M:Milvaion.Api.Controllers.WorkflowsController.GetAllowedMcpServersAsync(System.Threading.CancellationToken)">
+            <summary>
+            The MCP servers Agent steps may call (MilvaionConfig:Agents:AllowedMcpServers): their addresses only.
+            </summary>
+        </member>
         <member name="M:Milvaion.Api.Controllers.WorkflowsController.DecideAgentCallAsync(Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommand,System.Threading.CancellationToken)">
             <summary>
             Lets a tool call of an Agent node that waits for an approval run, or refuses it.

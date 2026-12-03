@@ -132,6 +132,9 @@ export const workflowService = {
   respondToApproval: async ({ approvalId, approved, comment = null, form = null }) =>
     api.post('/workflows/approvals/respond', { approvalId, approved, comment, form }),
 
+  // Addresses of the MCP servers Agent steps may call (MilvaionConfig:Agents:AllowedMcpServers).
+  getAllowedMcpServers: async () => api.get('/workflows/agents/mcp-servers'),
+
   // Approve or refuse a tool call of an Agent step that waits for a decision.
   decideAgentCall: async ({ stepRunId, index, approve }) => api.post('/workflows/agents/decisions', { stepRunId, index, approve }),
 
