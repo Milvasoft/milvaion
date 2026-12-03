@@ -18,7 +18,9 @@ interface Recorded {
   body: any;
 }
 
-type Handler = (request: Recorded) => { status?: number; body?: unknown } | undefined;
+type Answer = { status?: number; body?: unknown } | undefined;
+/** A custom answer; a promise holds the request until it resolves. */
+type Handler = (request: Recorded) => Answer | Promise<Answer>;
 
 /** In-process stand-in for the API's worker gateway. Lease and cancellation requests are held like long polls. */
 class FakeGateway {
@@ -79,12 +81,12 @@ class FakeGateway {
   }
 
   /** Queues a job and hands it to a waiting lease request. Returns its message id. */
-  enqueue(job: Record<string, unknown>, lease: { retryCount?: number; redelivered?: boolean; occurrenceId?: string } = {}): number {
-    const id = this.nextId++;
+  enqueue(job: Record<string, unknown>, lease: { retryCount?: number; redelivered?: boolean; occurrenceId?: string; id?: number; leaseId?: string } = {}): number {
+    const id = lease.id ?? this.nextId++;
 
     this.jobs.push({
       id,
-      leaseId: `00000000-0000-0000-0000-${String(id).padStart(12, '0')}`,
+      leaseId: lease.leaseId ?? `00000000-0000-0000-0000-${String(id).padStart(12, '0')}`,
       occurrenceId: lease.occurrenceId ?? OccurrenceId,
       retryCount: lease.retryCount ?? 0,
       redelivered: lease.redelivered ?? false,
@@ -143,9 +145,18 @@ class FakeGateway {
 
     const custom = this.handlers.get(request.path)?.(request);
 
+    if (custom instanceof Promise) {
+      void custom.then(answer => (answer ? send(response, answer.status ?? 200, answer.body ?? { accepted: 1 }) : this.answer(request, response)));
+      return;
+    }
+
     if (custom)
       return send(response, custom.status ?? 200, custom.body ?? { accepted: 1 });
 
+    this.answer(request, response);
+  }
+
+  private answer(request: Recorded, response: ServerResponse): void {
     switch (request.path) {
       case 'lease':
         if (this.jobs.length > 0)
@@ -437,6 +448,32 @@ describe('HTTP transport', () => {
     await gateway.waitFor(() => gateway.to('settle').length === 1);
 
     assert.deepEqual(gateway.to('renew')[0]!.body, { workerId: 'node-http-worker', leases: [{ id: 1, leaseId: '00000000-0000-0000-0000-000000000001' }] });
+  });
+
+  it('keeps running a job delivered again under a new lease instead of starting it twice', async () => {
+    let runs = 0;
+    let release!: () => void;
+    const { gateway, logger, worker } = await startWorker(() => {
+      runs++;
+
+      return new Promise<void>(resolve => { release = resolve; });
+    });
+    const newLeaseId = '00000000-0000-0000-0000-0000000000aa';
+
+    const id = gateway.enqueue({});
+    await gateway.waitFor(() => gateway.statuses().includes(S.Running) && typeof release === 'function');
+
+    // The lease expired while the job ran (the API was away); the gateway hands the same message out again.
+    gateway.enqueue({}, { id, leaseId: newLeaseId, redelivered: true });
+    await gateway.waitFor(() => logger.lines.some(line => line.includes('was delivered again while it still runs here')));
+
+    release();
+    await gateway.waitFor(() => gateway.to('settle').length >= 1);
+    await gateway.waitFor(() => worker.runningJobs === 0);
+
+    assert.equal(runs, 1, 'the body ran once');
+    assert.equal(gateway.to('settle').length, 1);
+    assert.deepEqual(gateway.to('settle')[0]!.body, { workerId: 'node-http-worker', id, leaseId: newLeaseId, settlement: 0 });
   });
 
   it('leaves job types at their limit out of the lease request', async () => {

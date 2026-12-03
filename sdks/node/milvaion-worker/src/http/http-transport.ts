@@ -200,6 +200,18 @@ export class HttpTransport implements WorkerTransport {
   }
 
   private start(job: GatewayJob): void {
+    const running = this.held.get(job.id);
+
+    // A lease that expired while its job still runs here (the API or its database was away for longer than a lease) is
+    // handed out again, usually to this same instance. Starting it beside the running attempt ran the body twice at
+    // once. The running attempt takes over the new lease instead, renews it and settles with it. Its slot was never
+    // taken: `running` is counted only below.
+    if (running && !running.settled) {
+      running.job.leaseId = job.leaseId;
+      this.logger.warn(`Job message ${job.id} (occurrence ${job.occurrenceId}) was delivered again while it still runs here. Keeping the running attempt under the new lease.`);
+      return;
+    }
+
     const parsed = parseJob(Buffer.from(job.body ?? '', 'utf8'));
     const held: HeldJob = { job, jobType: parsed?.jobNameInWorker.toLowerCase(), settled: false };
     const registered = held.jobType ? this.jobs.get(held.jobType) : undefined;
