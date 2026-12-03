@@ -103,6 +103,8 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		ok(w, "00000000-0000-0000-0000-00000000aaaa")
+	case "PUT /jobs/active":
+		s.setJobsActive(w, body)
 	case "PATCH /workers":
 		ok(w, s.Workers)
 	case "GET /workers/worker":
@@ -244,4 +246,55 @@ func (s *Server) updateJob(w http.ResponseWriter, b map[string]any) {
 		job[target] = prop["value"]
 	}
 	ok(w, job["id"])
+}
+
+// setJobsActive mirrors PUT /jobs/active: jobIds, tag, workerId or all; external jobs are skipped.
+func (s *Server) setJobsActive(w http.ResponseWriter, b map[string]any) {
+	all, _ := b["all"].(bool)
+	tag, _ := b["tag"].(string)
+	worker, _ := b["workerId"].(string)
+	ids := map[string]bool{}
+	if list, ok := b["jobIds"].([]any); ok {
+		for _, id := range list {
+			ids[fmt.Sprint(id)] = true
+		}
+	}
+	if !all && tag == "" && worker == "" && len(ids) == 0 {
+		fail(w, "Choose the jobs: send jobIds, a tag, a worker id, or all.")
+		return
+	}
+	active, _ := b["isActive"].(bool)
+	matched, changed, external := 0, []string{}, 0
+	for id, j := range s.Jobs {
+		if !all {
+			if len(ids) > 0 && !ids[id] {
+				continue
+			}
+			if worker != "" && j["workerId"] != worker {
+				continue
+			}
+			if tag != "" {
+				found := false
+				for _, t := range strings.Split(fmt.Sprint(j["tags"]), ",") {
+					if strings.EqualFold(strings.TrimSpace(t), tag) {
+						found = true
+					}
+				}
+				if !found {
+					continue
+				}
+			}
+		}
+		matched++
+		if j["externalJobInfo"] != nil {
+			external++
+			continue
+		}
+		if j["isActive"] != active {
+			j["isActive"] = active
+			changed = append(changed, id)
+		}
+	}
+	sort.Strings(changed)
+	ok(w, map[string]any{"matched": matched, "changed": len(changed), "skippedExternal": external, "changedJobIds": changed})
 }

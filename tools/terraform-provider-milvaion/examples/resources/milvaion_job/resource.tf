@@ -12,6 +12,9 @@ resource "milvaion_job" "invoice_report" {
     format     = "pdf"
   })
 
+  time_zone         = "Europe/Istanbul" # 02:00 Istanbul time
+  missed_run_policy = "RunOnce"         # one catch-up run after an outage
+
   concurrent_execution_policy = "Skip"
   execution_timeout_seconds   = 900
 

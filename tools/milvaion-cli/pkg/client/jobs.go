@@ -289,3 +289,33 @@ func (c *Client) TriggerJob(ctx context.Context, req TriggerRequest) (string, er
 	}
 	return id, nil
 }
+
+// BulkActiveRequest selects the jobs of a bulk switch: JobIDs, Tag, WorkerID, or All.
+type BulkActiveRequest struct {
+	IsActive bool     `json:"isActive"`
+	JobIDs   []string `json:"jobIds,omitempty"`
+	Tag      string   `json:"tag,omitempty"`
+	WorkerID string   `json:"workerId,omitempty"`
+	All      bool     `json:"all,omitempty"`
+}
+
+// BulkActiveResult is what a bulk switch changed.
+type BulkActiveResult struct {
+	Matched         int      `json:"matched"`
+	Changed         int      `json:"changed"`
+	SkippedExternal int      `json:"skippedExternal"`
+	ChangedJobIDs   []string `json:"changedJobIds"`
+}
+
+// SetJobsActive switches many jobs on or off at once (PUT /jobs/active). External jobs are never changed.
+func (c *Client) SetJobsActive(ctx context.Context, req BulkActiveRequest) (*BulkActiveResult, error) {
+	env, err := c.do(ctx, http.MethodPut, "/jobs/active", nil, req)
+	if err != nil {
+		return nil, err
+	}
+	var res BulkActiveResult
+	if err := decodeData(env, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
