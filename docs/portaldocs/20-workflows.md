@@ -39,6 +39,7 @@ Every step in a workflow is one of these node types:
 | **Approval** | Waits for people to approve or reject, or until its timeout. Does not run a job. |
 | **SubWorkflow** | Runs another workflow of the project and waits for that run. Does not run a job itself. |
 | **ForEach** | Runs another workflow of the project once for every item of a list, some at a time, and waits for all of them. |
+| **Agent** | An AI agent: a model that uses jobs, workflows and tools of MCP servers until it answers. |
 
 > **Condition**, **Switch**, **Merge** and **Delay** are *virtual nodes* — they control flow without dispatching any job.
 
@@ -63,6 +64,7 @@ Condition ──── true  ────► Step B
 | Approval | `approved`, `rejected`, `timeout` |
 | SubWorkflow | `success`, `error` |
 | ForEach | `done`, `error` |
+| Agent | `success`, `error` |
 
 An edge without a port follows `success` on a Task or a SubWorkflow, and any outcome of the other nodes. A port that does not exist is rejected on save.
 
@@ -101,6 +103,7 @@ When creating or editing a workflow, the following settings are available:
 | **Max Concurrent Runs** | How many runs may be active at once, with `Skip` and `Queue`. Empty = 1 |
 | **Deadline (seconds)** | A run that has not finished this long after it was due raises the alert `WorkflowDeadlineMissed`, once. The run goes on. |
 | **Timeout (seconds)** | Maximum total duration. The run is cancelled if exceeded. `null` = no timeout. |
+| **Expose as Tool** (`exposeAsTool`) | Whether AI clients (the MCP server, agents) may start the workflow as a tool, with its description and input schema. Off by default. Not versioned. |
 
 ### Overlapping Runs
 
@@ -322,6 +325,34 @@ On the run page the card shows how many items ended and failed (`4/10 · 1 faile
 
 ---
 
+## Agent Nodes
+
+```json
+{
+  "connection": "main",
+  "model": "",
+  "instructions": "Check the orders in the input and refund the duplicates.",
+  "tools": [
+    { "kind": "Job", "name": "refund", "id": "0193a0b0-0000-7000-8000-000000000002" },
+    { "kind": "Workflow", "name": "lookup", "id": "0193a0b0-0000-7000-8000-000000000003" },
+    { "kind": "Mcp", "name": "crm", "url": "https://mcp.example.com", "mcpTools": ["find_customer"], "headers": { "Authorization": "{{secret:crm}}" } }
+  ],
+  "maxTurns": 10,
+  "maxTokens": 100000,
+  "approveTools": ["refund"]
+}
+```
+
+The configuration is checked when the workflow is saved. The instructions take no expressions: what earlier steps produced goes into the step's **Input**, which is evaluated once, when the node starts, and given to the model as data. `approveTools` names the tools whose calls wait for a decision; without it every call waits, `[]` lets every call run.
+
+- The engine starts the node; the agent service (one instance at a time per node) runs it. Every model call and every tool call is stored as a step run of the node, with its index + 1 as its iteration, before the next one is made, so a restart goes on from the last one.
+- A job tool starts an occurrence of the job with the model's arguments as its data; a workflow tool starts a run of the workflow (a child run, ended with the node's run) with the arguments as its input. A call started again finds what it started.
+- A call that waits for a decision stays until someone with the permission to trigger workflows decides: `POST /api/v1/workflows/agents/decisions` `{ stepRunId, index, approve }`. A call is decided once.
+- When the agent answers, the node takes `success` and `steps.<key>.result` is `{ text }` (with `json` when the answer is JSON). When it fails, it takes `error`. A failure that may pass (the provider is down) is tried again later, up to 5 times.
+- The run detail shows, on the step run of the node, `agent: { stepRunId, iterations: [{ index, kind, status, model, text, toolCalls, toolName, arguments, result, decidedBy, inputTokens, outputTokens }], awaitingApproval: [index], tokens }`.
+
+---
+
 ## Expressions
 
 Expressions read the results of earlier steps in a step's input and configuration. The API evaluates one against sample data:
@@ -391,7 +422,7 @@ Each step and node of a run has a step run (`WorkflowStepRuns`): status, port, a
 
 ### Large Outputs
 
-A node's output (an event payload, an answer, the results of a Sub-workflow or ForEach) larger than 256 KB is kept in the payload store instead of its step run, which then holds a reference (`db:<id>`). Expressions, the run page and the API read it as if it were in the step run. The store is a table in the database, and its rows are deleted with their run.
+A node's output (an event payload, an answer, the results of a Sub-workflow or ForEach) larger than 256 KB is kept in the payload store instead of its step run, which then holds a reference (`db:<id>`). So is a node's stored input over 256 KB, such as the inputs of the items of a ForEach. Expressions, the run page and the API read it as if it were in the step run. The store is a table in the database, and its rows are deleted with their run.
 
 ### Step Lifecycle
 

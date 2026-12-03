@@ -171,6 +171,13 @@ public class WorkflowsController(IMediator mediator) : ControllerBase
     public Task<Response<bool>> RespondToWorkflowApprovalAsync(RespondToWorkflowApprovalCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
+    /// Lets a tool call of an Agent node that waits for an approval run, or refuses it.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
+    [HttpPost("agents/decisions")]
+    public Task<Response<bool>> DecideAgentCallAsync(Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
     /// Lists the webhook triggers of a workflow.
     /// </summary>
     [Auth(PermissionCatalog.WorkflowManagement.Detail)]

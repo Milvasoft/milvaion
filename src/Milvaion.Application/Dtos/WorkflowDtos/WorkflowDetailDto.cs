@@ -81,6 +81,11 @@ public class WorkflowDetailDto : MilvaionBaseDto<Guid>
     public int? DeadlineSeconds { get; set; }
 
     /// <summary>
+    /// Whether AI clients (the MCP server, agents) may start the workflow as a tool.
+    /// </summary>
+    public bool ExposeAsTool { get; set; }
+
+    /// <summary>
     /// Input of the runs the cron schedule starts.
     /// </summary>
     public JsonNode ScheduleInput { get; set; }

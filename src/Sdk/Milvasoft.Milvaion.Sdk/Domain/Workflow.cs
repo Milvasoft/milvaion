@@ -104,6 +104,12 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
     public int? DeadlineSeconds { get; set; }
 
     /// <summary>
+    /// Whether AI clients (the MCP server, agents) may start the workflow as a tool, with its description and input schema.
+    /// A setting of the workflow, not of a version.
+    /// </summary>
+    public bool ExposeAsTool { get; set; }
+
+    /// <summary>
     /// Input of the runs the cron scheduler starts, as JSON. Null when they have none.
     /// </summary>
     [Column(TypeName = "jsonb")]
@@ -155,6 +161,7 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
             FailureStrategy = w.FailureStrategy,
             Version = w.Version,
             CronExpression = w.CronExpression,
+            ExposeAsTool = w.ExposeAsTool,
             CreationDate = w.CreationDate,
             CreatorUserName = w.CreatorUserName,
         };
@@ -177,6 +184,7 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
             OverlapPolicy = w.OverlapPolicy,
             MaxConcurrentRuns = w.MaxConcurrentRuns,
             DeadlineSeconds = w.DeadlineSeconds,
+            ExposeAsTool = w.ExposeAsTool,
             ScheduleInput = w.ScheduleInput,
             LastScheduledRunAt = w.LastScheduledRunAt,
             CreationDate = w.CreationDate,
@@ -204,6 +212,7 @@ public class Workflow : AuditableEntity<Guid>, IProjectScoped
             OverlapPolicy = w.OverlapPolicy,
             MaxConcurrentRuns = w.MaxConcurrentRuns,
             DeadlineSeconds = w.DeadlineSeconds,
+            ExposeAsTool = w.ExposeAsTool,
             ScheduleInput = w.ScheduleInput,
             LastScheduledRunAt = w.LastScheduledRunAt,
             CreationDate = w.CreationDate,

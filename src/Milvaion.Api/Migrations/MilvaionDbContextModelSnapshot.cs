@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261203043451_AddWorkflowPayloads";
+    public override string LastMigrationId => "20261203052945_AddAgentSteps";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2369,6 +2369,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<WorkflowDefinition>("DraftDefinition")
                     .HasColumnType("jsonb");
 
+                b.Property<bool>("ExposeAsTool")
+                    .HasColumnType("boolean");
+
                 b.Property<int>("FailureStrategy")
                     .HasColumnType("integer");
 
@@ -2429,6 +2432,42 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ProjectId", "IsActive");
 
                 b.ToTable("Workflows");
+            });
+
+        modelBuilder.Entity("Milvasoft.Milvaion.Sdk.Domain.WorkflowAgentDecision", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("Approve")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTime>("DecidedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("DecidedBy")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("Hash")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<int>("Index")
+                    .HasColumnType("integer");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("StepRunId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("StepRunId", "Index")
+                    .IsUnique();
+
+                b.ToTable("WorkflowAgentDecisions");
             });
 
         modelBuilder.Entity("Milvasoft.Milvaion.Sdk.Domain.WorkflowApprovalToken", b =>
@@ -2613,6 +2652,10 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Input")
                     .HasColumnType("jsonb");
+
+                b.Property<string>("InputRef")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
 
                 b.Property<int>("Iteration")
                     .HasColumnType("integer");

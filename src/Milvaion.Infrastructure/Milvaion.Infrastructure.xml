@@ -840,6 +840,50 @@
             Runs every 30 seconds to detect workers that haven't sent heartbeat for 60+ seconds.
             </summary>
         </member>
+        <member name="T:Milvaion.Infrastructure.BackgroundServices.WorkflowAgentService">
+            <summary>
+            Runs the Agent nodes of workflows. The engine starts an Agent node and records it as running with
+            <see cref="P:Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun.WakeAt"/> set; this service claims such step runs, lets <see cref="T:Milvaion.Application.Interfaces.Ai.IAgentRunner"/> go on
+            with them, stores every iteration before it asks for the next one, and records the outcome.
+            </summary>
+            <remarks>
+            A claim (<see cref="P:Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun.ClaimedBy"/>) keeps an agent with one instance. An agent that waits for approvals
+            sleeps until a decision wakes it; one that waits for jobs or workflows it started is looked at again every few seconds,
+            and at once when a workflow it started ends.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowAgentService.#ctor(System.IServiceProvider,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.WorkflowEngineOptions},Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Application.Interfaces.Ai.IAgentRunner)">
+            <summary>
+            Runs the Agent nodes of workflows. The engine starts an Agent node and records it as running with
+            <see cref="P:Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun.WakeAt"/> set; this service claims such step runs, lets <see cref="T:Milvaion.Application.Interfaces.Ai.IAgentRunner"/> go on
+            with them, stores every iteration before it asks for the next one, and records the outcome.
+            </summary>
+            <remarks>
+            A claim (<see cref="P:Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun.ClaimedBy"/>) keeps an agent with one instance. An agent that waits for approvals
+            sleeps until a decision wakes it; one that waits for jobs or workflows it started is looked at again every few seconds,
+            and at once when a workflow it started ends.
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Infrastructure.BackgroundServices.WorkflowAgentService.WorkPollInterval">
+            <summary>How long an agent waiting for jobs or workflows sleeps before it is looked at again.</summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.BackgroundServices.WorkflowAgentService.MaxTransientAttempts">
+            <summary>How many times a transient failure is tried again before the node fails.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowAgentService.ExecuteAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowAgentService.RunPassAsync(System.Threading.CancellationToken)">
+            <summary>
+            Claims the agents that are due and goes on with them.
+            </summary>
+            <returns>How many it went on with.</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowAgentService.StoreIterationAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.Workflows.IWorkflowPayloadStore,Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun,Milvaion.Application.Features.Ai.Agents.AgentIteration,System.Threading.CancellationToken)">
+            <summary>
+            Stores an iteration before the next one is asked for, and keeps the claim.
+            </summary>
+        </member>
         <member name="T:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService">
             <summary>
             Background service that orchestrates workflow (DAG) execution.
@@ -1051,6 +1095,12 @@
             Reads the outputs of the step runs that are in the payload store into them.
             </summary>
         </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.OffloadAsync(Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.PayloadAccess,System.Threading.CancellationToken)">
+            <summary>
+            Moves a large input and output of a step run to be written to the payload store. One that did not change keeps
+            its reference.
+            </summary>
+        </member>
         <member name="F:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.MaxRunDepth">
             <summary>
             Deepest nesting of runs started by steps.
@@ -1094,7 +1144,7 @@
             </summary>
             <returns>The runs of those steps.</returns>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GetRunResults(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GetRunResults(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun)">
             <summary>
             The results of the steps of a run that no other step follows, by step key.
             </summary>
@@ -5886,6 +5936,33 @@
             </summary>
             <param name="menuItems"></param>
             <returns></returns>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Workflows.WorkflowAgentWork">
+            <summary>
+            Starts jobs and workflows for the agents of workflows. The key of a call is the id of what it starts: the occurrence
+            of the job, or the run of the workflow, so a call started again finds what the first one started.
+            </summary>
+            <remarks>
+            Agents run without a request: every query names the project of the agent's run.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowAgentWork.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory)">
+            <summary>
+            Starts jobs and workflows for the agents of workflows. The key of a call is the id of what it starts: the occurrence
+            of the job, or the run of the workflow, so a call started again finds what the first one started.
+            </summary>
+            <remarks>
+            Agents run without a request: every query names the project of the agent's run.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowAgentWork.DescribeAsync(Milvaion.Application.Features.Ai.Agents.AgentToolKind,System.Guid,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowAgentWork.StartAsync(Milvaion.Application.Interfaces.Ai.AgentWorkRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowAgentWork.GetAsync(System.Guid,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Workflows.WorkflowApprovalStore">
             <summary>

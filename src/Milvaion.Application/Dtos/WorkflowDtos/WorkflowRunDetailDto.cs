@@ -222,6 +222,11 @@ public class WorkflowStepRunDto
     public List<WorkflowStepIterationDto> Iterations { get; set; } = [];
 
     /// <summary>
+    /// What the agent of an Agent step did: its turns and tool calls. Null for other steps.
+    /// </summary>
+    public WorkflowAgentStepDto Agent { get; set; }
+
+    /// <summary>
     /// The occurrence whose result this step of a rerun keeps.
     /// </summary>
     public Guid? ReusedFromOccurrenceId { get; set; }
@@ -334,4 +339,114 @@ public class WorkflowStepIterationDto
     /// When it ended.
     /// </summary>
     public DateTime? EndedAt { get; set; }
+}
+
+/// <summary>
+/// What the agent of an Agent step did.
+/// </summary>
+public class WorkflowAgentStepDto
+{
+    /// <summary>
+    /// The step run of the step, to decide on its calls with.
+    /// </summary>
+    public Guid? StepRunId { get; set; }
+
+    /// <summary>
+    /// The iterations in order: the tools it read, every model call and every tool call.
+    /// </summary>
+    public List<WorkflowAgentIterationDto> Iterations { get; set; } = [];
+
+    /// <summary>
+    /// Indexes of the tool calls that wait for a decision.
+    /// </summary>
+    public List<int> AwaitingApproval { get; set; } = [];
+
+    /// <summary>
+    /// Tokens of all model calls, in and out.
+    /// </summary>
+    public long Tokens { get; set; }
+
+    /// <summary>
+    /// Builds it from the step run of the step and those of its iterations.
+    /// </summary>
+    public static WorkflowAgentStepDto Create(WorkflowStepRun head, IEnumerable<WorkflowStepRun> rows)
+    {
+        var dto = new WorkflowAgentStepDto { StepRunId = head?.Id };
+
+        foreach (var iteration in rows.Select(r => Milvaion.Application.Workflows.WorkflowAgents.ReadIteration(r.Output)).Where(i => i != null))
+        {
+            dto.Iterations.Add(new WorkflowAgentIterationDto
+            {
+                Index = iteration.Index,
+                Kind = iteration.Kind.ToString(),
+                Status = iteration.Status.ToString(),
+                Model = iteration.Model,
+                Text = iteration.Text,
+                StopReason = iteration.StopReason,
+                ToolCalls = iteration.ToolCalls?.Select(c => c.Name).ToList(),
+                Tools = iteration.Tools?.Select(t => t.Name).ToList(),
+                ToolName = iteration.ToolName,
+                Arguments = iteration.Arguments,
+                Result = iteration.Result,
+                DecidedBy = iteration.DecidedBy,
+                InputTokens = iteration.InputTokens,
+                OutputTokens = iteration.OutputTokens,
+            });
+
+            dto.Tokens += iteration.InputTokens + iteration.OutputTokens;
+
+            if (iteration.Status == Milvaion.Application.Features.Ai.Agents.AgentIterationStatus.AwaitingApproval)
+                dto.AwaitingApproval.Add(iteration.Index);
+        }
+
+        return dto;
+    }
+}
+
+/// <summary>
+/// An iteration of an agent. What the provider returned beyond the text is not shown.
+/// </summary>
+public class WorkflowAgentIterationDto
+{
+    /// <summary>Its index.</summary>
+    public int Index { get; set; }
+
+    /// <summary>Start (the tools were read), Model or Tool.</summary>
+    public string Kind { get; set; }
+
+    /// <summary>AwaitingApproval, Running, Waiting, Done, Failed or Refused.</summary>
+    public string Status { get; set; }
+
+    /// <summary>The model of a model call.</summary>
+    public string Model { get; set; }
+
+    /// <summary>What the model said.</summary>
+    public string Text { get; set; }
+
+    /// <summary>Why the model stopped.</summary>
+    public string StopReason { get; set; }
+
+    /// <summary>The tools a model call asked for.</summary>
+    public List<string> ToolCalls { get; set; }
+
+    /// <summary>The tools the agent may use, on the first iteration.</summary>
+    public List<string> Tools { get; set; }
+
+    /// <summary>The tool of a tool call.</summary>
+    public string ToolName { get; set; }
+
+    /// <summary>The arguments of a tool call, as the model gave them.</summary>
+    public string Arguments { get; set; }
+
+    /// <summary>The result of a tool call.</summary>
+    public string Result { get; set; }
+
+    /// <summary>Who let the call run or refused it.</summary>
+    public string DecidedBy { get; set; }
+
+    /// <summary>Tokens in.</summary>
+    public long InputTokens { get; set; }
+
+    /// <summary>Tokens out.</summary>
+    public long OutputTokens { get; set; }
 }

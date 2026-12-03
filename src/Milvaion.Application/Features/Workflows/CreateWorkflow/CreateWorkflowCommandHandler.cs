@@ -57,6 +57,7 @@ public record CreateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
             OverlapPolicy = request.OverlapPolicy,
             MaxConcurrentRuns = request.MaxConcurrentRuns,
             DeadlineSeconds = request.DeadlineSeconds,
+            ExposeAsTool = request.ExposeAsTool,
             ScheduleInput = request.ScheduleInput?.ToJsonString(),
             Version = 1,
             Definition = WorkflowDefinitionBuilder.Build(request.Steps, request.Edges, tempIdToRealId, request.InputSchema, request.Notes),

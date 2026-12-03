@@ -303,6 +303,10 @@ public static class InfraServiceCollectionExtensions
         services.AddScoped<Services.Workflows.WorkflowApprovalNotifier>();
         services.AddHostedService<WorkflowEngineService>();
 
+        // Agent nodes: the engine starts their jobs and workflows.
+        services.AddSingleton<IAgentWork, Services.Workflows.WorkflowAgentWork>();
+        services.AddHostedService<WorkflowAgentService>();
+
         return services;
     }
 

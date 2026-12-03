@@ -695,6 +695,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             var started = childRuns.Runs.Where(c => Starts(c.ParentRunId.Value)).ToList();
             var iterations = childRuns.Iterations.Where(i => Starts(i.RunId)).ToList();
 
+            foreach (var iteration in iterations)
+                await OffloadAsync(iteration, payloads, ct);
+
             if (started.Count > 0 || iterations.Count > 0)
             {
                 dbContext.WorkflowRuns.AddRange(started);
@@ -1533,6 +1536,18 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
             try
             {
+                if (step.NodeType == WorkflowNodeType.Agent)
+                {
+                    context ??= CreateExpressionContext(run, (steps, edges), now);
+
+                    // The input is data for the model: evaluated once, when the agent starts.
+                    var input = step.Input == null ? new JsonObject() : WorkflowTemplates.Evaluate(step.Input, "Input", context, since);
+
+                    keys[stepId] = new WaitKey(null, null, null) { Input = input?.ToJsonString() ?? "{}" };
+
+                    continue;
+                }
+
                 if (step.NodeType == WorkflowNodeType.ForEach)
                 {
                     context ??= CreateExpressionContext(run, (steps, edges), now);
@@ -1605,17 +1620,53 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     /// </summary>
     private static async Task<Dictionary<string, string>> LoadPayloadsAsync(IWorkflowPayloadStore store, List<WorkflowRun> runs, CancellationToken cancellationToken)
     {
-        var stored = runs.SelectMany(r => r.StepRuns).Where(s => s.PayloadRef != null).ToList();
+        var stored = runs.SelectMany(r => r.StepRuns).Where(s => s.PayloadRef != null || s.InputRef != null).ToList();
 
         if (store == null || stored.Count == 0)
             return [];
 
-        var loaded = await store.LoadAsync(stored.Select(s => s.PayloadRef), cancellationToken);
+        var loaded = await store.LoadAsync(stored.SelectMany(s => new[] { s.PayloadRef, s.InputRef }).Where(r => r != null), cancellationToken);
 
         foreach (var row in stored)
-            row.Output = loaded.GetValueOrDefault(row.PayloadRef);
+        {
+            if (row.PayloadRef != null)
+                row.Output = loaded.GetValueOrDefault(row.PayloadRef);
+
+            if (row.InputRef != null)
+                row.Input = loaded.GetValueOrDefault(row.InputRef);
+        }
 
         return loaded;
+    }
+
+    /// <summary>
+    /// Moves a large input and output of a step run to be written to the payload store. One that did not change keeps
+    /// its reference.
+    /// </summary>
+    private static async Task OffloadAsync(WorkflowStepRun row, PayloadAccess payloads, CancellationToken cancellationToken)
+    {
+        if (payloads.Store == null)
+            return;
+
+        if (!IWorkflowPayloadStore.IsLarge(row.Output))
+            row.PayloadRef = null;
+        else
+        {
+            if (row.PayloadRef == null || payloads.Loaded.GetValueOrDefault(row.PayloadRef) != row.Output)
+                row.PayloadRef = await payloads.Store.SaveAsync(row.ProjectId, row.RunId, row.Output, cancellationToken);
+
+            row.Output = null;
+        }
+
+        if (!IWorkflowPayloadStore.IsLarge(row.Input))
+            row.InputRef = null;
+        else
+        {
+            if (row.InputRef == null || payloads.Loaded.GetValueOrDefault(row.InputRef) != row.Input)
+                row.InputRef = await payloads.Store.SaveAsync(row.ProjectId, row.RunId, row.Input, cancellationToken);
+
+            row.Input = null;
+        }
     }
 
     /// <summary>
@@ -1799,8 +1850,16 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                                                                                     .SetProperty(r => r.EndedAt, (DateTime?)now)
                                                                                     .SetProperty(r => r.UpdatedAt, now), cancellationToken);
 
-            if (changed > 0)
-                parents.Add(run.ParentRunId.Value);
+            // A workflow an agent started as a tool: the agent goes on.
+            if (changed == 0)
+            {
+                changed = await dbContext.WorkflowStepRuns.Where(s => s.RunId == run.ParentRunId && s.StepId == run.ParentStepId && s.Iteration == 0 && s.NodeType == WorkflowNodeType.Agent && s.Status == WorkflowStepStatus.Running)
+                                                          .ExecuteUpdateAsync(s => s.SetProperty(r => r.WakeAt, (DateTime?)now), cancellationToken);
+
+                continue;
+            }
+
+            parents.Add(run.ParentRunId.Value);
         }
 
         return parents;
@@ -1809,6 +1868,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
     /// <summary>
     /// The results of the steps of a run that no other step follows, by step key.
     /// </summary>
+    internal static JsonObject GetRunResults(WorkflowRun run) => GetRunResults(run, null);
+
     private static JsonObject GetRunResults(WorkflowRun run, RunPass pass)
     {
         var (steps, edges) = pass?.Steps != null ? (pass.Steps, ResolveRunDefinition(run).Edges) : ResolveRunDefinition(run);
@@ -1821,8 +1882,10 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
             if (step.NodeType == WorkflowNodeType.Task)
                 result = run.StepOccurrences.Find(o => o.WorkflowStepId == step.Id && o.StepStatus == WorkflowStepStatus.Completed)?.Result;
+            else if (pass?.Plan != null)
+                result = pass.Plan.Nodes.GetValueOrDefault(step.Id) is { Status: WorkflowStepStatus.Completed } node ? node.Result : null;
             else
-                result = pass?.Plan?.Nodes.GetValueOrDefault(step.Id) is { Status: WorkflowStepStatus.Completed } node ? node.Result : null;
+                result = run.StepRuns.Find(r => r.StepId == step.Id && r.Iteration == 0 && r.Status == WorkflowStepStatus.Completed)?.Output;
 
             if (result == null)
                 continue;
@@ -1965,20 +2028,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             }
         }
 
-        // A large output goes to the payload store; one that did not change keeps its reference.
+        // A large input or output goes to the payload store.
         foreach (var row in changes)
-        {
-            if (payloads.Store == null || !IWorkflowPayloadStore.IsLarge(row.Output))
-            {
-                row.PayloadRef = null;
-                continue;
-            }
-
-            if (row.PayloadRef == null || payloads.Loaded.GetValueOrDefault(row.PayloadRef) != row.Output)
-                row.PayloadRef = await payloads.Store.SaveAsync(row.ProjectId, row.RunId, row.Output, cancellationToken);
-
-            row.Output = null;
-        }
+            await OffloadAsync(row, payloads, cancellationToken);
 
         if (changes.Count > 0)
         {
@@ -2022,6 +2074,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
             if (!final && step.NodeType == WorkflowNodeType.Delay)
                 wakeAt = plan?.WaitingUntil;
+            else if (!final && step.NodeType == WorkflowNodeType.Agent)
+                wakeAt = waiting && key != null ? now : current?.WakeAt; // When the agent service goes on with it.
             else if (waiting && step.NodeType is WorkflowNodeType.WaitForEvent or WorkflowNodeType.Approval && WorkflowRunPlanner.ReadTimeoutSeconds(step.Config) is int timeout)
                 wakeAt = node.At?.AddSeconds(timeout);
 
@@ -2038,6 +2092,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 Correlation = key != null ? key.Correlation : current?.Correlation,
                 Input = key?.Input ?? current?.Input,
                 Output = node.Result ?? current?.Output,
+                Attempt = current?.Attempt ?? 0,
                 NodeType = step.NodeType,
                 ChildRunId = key?.ChildRunId ?? current?.ChildRunId,
             };

@@ -90,6 +90,8 @@ public class WorkflowDefinitionRulesTests
     [InlineData(WorkflowNodeType.SubWorkflow, "{\"workflowId\":\"0193a0b0-0000-7000-8000-000000000001\",\"version\":3}")]
     [InlineData(WorkflowNodeType.ForEach, "{\"workflowId\":\"0193a0b0-0000-7000-8000-000000000001\",\"items\":\"{{ steps.load.result.orders }}\"}")]
     [InlineData(WorkflowNodeType.ForEach, "{\"workflowId\":\"0193a0b0-0000-7000-8000-000000000001\",\"items\":\"{{ steps.load.result.orders }}\",\"concurrency\":50,\"version\":2}")]
+    [InlineData(WorkflowNodeType.Agent, "{\"connection\":\"main\",\"instructions\":\"Sort the orders.\"}")]
+    [InlineData(WorkflowNodeType.Agent, "{\"connection\":\"main\",\"instructions\":\"Go.\",\"maxTurns\":5,\"tools\":[{\"kind\":\"Mcp\",\"name\":\"ops\",\"url\":\"https://mcp.example.com\",\"mcpTools\":[\"read\"],\"headers\":{\"Authorization\":\"{{secret:ops}}\"}}],\"approveTools\":[]}")]
     public void Node_Valid_ShouldPass(WorkflowNodeType type, string config) => ValidateNode(type, config).Should().BeEmpty();
 
     [Theory]
@@ -134,6 +136,11 @@ public class WorkflowDefinitionRulesTests
     [InlineData(WorkflowNodeType.ForEach, "{\"workflowId\":\"0193a0b0-0000-7000-8000-000000000001\",\"items\":\"{{ steps.nope.result }}\"}", "Config.items: ")]
     [InlineData(WorkflowNodeType.ForEach, "{\"workflowId\":\"0193a0b0-0000-7000-8000-000000000001\",\"items\":\"{{ steps.load.result }}\",\"concurrency\":51}", "Config.concurrency: ")]
     [InlineData(WorkflowNodeType.ForEach, "{\"workflowId\":\"0193a0b0-0000-7000-8000-000000000001\",\"items\":\"{{ steps.load.result }}\",\"timeoutSeconds\":5}", "Config.timeoutSeconds: ")]
+    [InlineData(WorkflowNodeType.Agent, "{\"instructions\":\"Go.\"}", "Config.connection: ")]
+    [InlineData(WorkflowNodeType.Agent, "{\"connection\":\"main\",\"instructions\":\"Use {{ steps.load.result }}\"}", "Config.instructions: ")]
+    [InlineData(WorkflowNodeType.Agent, "{\"connection\":\"main\",\"instructions\":\"Go.\",\"maxTurns\":0}", "Config.maxTurns: ")]
+    [InlineData(WorkflowNodeType.Agent, "{\"connection\":\"main\",\"instructions\":\"Go.\",\"approveTools\":[\"nope\"]}", "Config.approveTools: ")]
+    [InlineData(WorkflowNodeType.Agent, "{\"connection\":5}", "Config: ")]
     public void Node_Invalid_ShouldNameTheField(WorkflowNodeType type, string config, string field)
         => ValidateNode(type, config).Should().ContainSingle().Which.Should().StartWith($"Step 'Node', {field}");
 
@@ -160,6 +167,9 @@ public class WorkflowDefinitionRulesTests
     [InlineData(WorkflowNodeType.SubWorkflow, "error", true)]
     [InlineData(WorkflowNodeType.SubWorkflow, "timeout", false)]
     [InlineData(WorkflowNodeType.ForEach, "done", true)]
+    [InlineData(WorkflowNodeType.Agent, "success", true)]
+    [InlineData(WorkflowNodeType.Agent, "error", true)]
+    [InlineData(WorkflowNodeType.Agent, "done", false)]
     [InlineData(WorkflowNodeType.ForEach, "error", true)]
     [InlineData(WorkflowNodeType.ForEach, "success", false)]
     public void Port_ShouldExistOnTheSource(WorkflowNodeType type, string port, bool valid)
@@ -172,6 +182,7 @@ public class WorkflowDefinitionRulesTests
             WorkflowNodeType.WaitForEvent => "{\"eventName\":\"e\"}",
             WorkflowNodeType.Approval => "{\"title\":\"t\",\"approverRoles\":[\"a\"]}",
             WorkflowNodeType.SubWorkflow => "{\"workflowId\":\"0193a0b0-0000-7000-8000-000000000001\"}",
+            WorkflowNodeType.Agent => "{\"connection\":\"main\",\"instructions\":\"Go.\"}",
             WorkflowNodeType.ForEach => "{\"workflowId\":\"0193a0b0-0000-7000-8000-000000000001\",\"items\":\"{{ input.list }}\"}",
             _ => null,
         };

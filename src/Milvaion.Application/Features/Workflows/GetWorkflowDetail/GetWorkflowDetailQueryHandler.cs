@@ -51,6 +51,7 @@ public class GetWorkflowDetailQueryHandler(IMilvaionRepositoryBase<Workflow> wor
             OverlapPolicy = workflow.OverlapPolicy,
             MaxConcurrentRuns = workflow.MaxConcurrentRuns,
             DeadlineSeconds = workflow.DeadlineSeconds,
+            ExposeAsTool = workflow.ExposeAsTool,
             ScheduleInput = workflow.ScheduleInput == null ? null : JsonNode.Parse(workflow.ScheduleInput),
             LastScheduledRunAt = workflow.LastScheduledRunAt,
             WorkflowVersions = workflow.Versions?.OrderByDescending(i => i.Version).ToList(),
