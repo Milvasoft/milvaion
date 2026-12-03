@@ -167,6 +167,17 @@ Milvaion uses a code-first permission system. Permissions are defined in `Permis
 | `ResourceGroupManagement` | List, Detail, Create, Update, Delete | Content resource group operations |
 | `LanguageManagement` | List, Update | Language/localization management |
 | `InternalNotificationManagement` | List, Detail, Create, Update, Delete | In-app notification management |
+| `ExclusionCalendarManagement` | List, Detail, Create, Update, Delete | Exclusion calendars |
+| `SecretManagement` | List, Create, Update, Delete | Project secrets |
+| `ApiKeyManagement` | List, Detail, Create, Update, Revoke, Delete | API keys |
+| `IdentityProviderManagement` | List | OIDC and LDAP providers (changing them needs `App.SuperAdmin`) |
+| `NotificationChannelManagement` | List, Create, Update, Delete | Notification channels of a project (global channels need `App.SuperAdmin`) |
+| `AiConnectionManagement` | List, Create, Update, Delete | AI connections |
+| `AiBudgetManagement` | List, Create, Update, Delete | AI budgets |
+| `AiAssistantManagement` | Use | The AI assistant |
+| `AiEvalManagement` | List, Create, Update, Delete, Run | AI evaluations |
+| `ConnectorManagement` | List, Create, Update, Delete | Connectors and their connections |
+| `WorkerGateway` | Connect | Workers that connect over HTTP with an API key |
 
 ### API Endpoints
 
@@ -307,10 +318,9 @@ public record CreateUserCommandHandler(...) : IInterceptable, ICommandHandler<Cr
 
 ### Data Retention
 
-Activity logs are automatically cleaned up by the **ActivityLogCleanerJob** in the Maintenance Worker:
+Activity logs are cleaned up by the **ActivityLogCleanupJob** of the [Maintenance Worker](17-maintenance-worker.md), on the schedule you give that job:
 
-- **Schedule:** Every 30 days at 02:00 AM UTC
-- **Default retention:** 60 days
+- **Default retention:** 60 days (`MaintenanceConfig:ActivityLogRetention:RetentionDays`; the worker's shipped `appsettings.json` sets 30)
 
 ---
 

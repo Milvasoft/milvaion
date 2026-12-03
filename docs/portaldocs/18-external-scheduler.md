@@ -173,7 +173,7 @@ builder.Services.AddMilvaionQuartzIntegration(builder.Configuration);
 builder.Services.AddQuartz(q =>
 {
     // Enable Milvaion listeners for job monitoring
-    q.UseMilvaion(builder.Services);
+    q.UseMilvaion();
 
     // Register your jobs
     var myJobKey = new JobKey("MyJob", "MyGroup");
@@ -242,10 +242,8 @@ public class MyJob(ILogger<MyJob> logger, ILogPublisher logPublisher) : IJob
         var workerId = dataMap.GetString("Milvaion_WorkerId") ?? "quartz-worker";
 
         // Publish log to Milvaion
-        await logPublisher.PublishLogAsync(new JobOccurrenceLogMessage
+        await logPublisher.PublishLogAsync(correlationId, workerId, new OccurrenceLog
         {
-            CorrelationId = correlationId,
-            WorkerId = workerId,
             Level = LogLevel.Information.ToString(),
             Message = "Starting job execution...",
             Timestamp = DateTime.UtcNow
@@ -255,10 +253,8 @@ public class MyJob(ILogger<MyJob> logger, ILogPublisher logPublisher) : IJob
         await DoWorkAsync();
 
         // Publish completion log
-        await logPublisher.PublishLogAsync(new JobOccurrenceLogMessage
+        await logPublisher.PublishLogAsync(correlationId, workerId, new OccurrenceLog
         {
-            CorrelationId = correlationId,
-            WorkerId = workerId,
             Level = LogLevel.Information.ToString(),
             Message = "Job completed successfully",
             Timestamp = DateTime.UtcNow,
@@ -416,7 +412,7 @@ Quartz → ExternalJobOccurrenceMessage (Completed/Failed) → RabbitMQ → Exte
 Jobs can publish logs via `ILogPublisher`:
 
 ```
-Job → JobOccurrenceLogMessage → RabbitMQ → LogConsumerService
+Job → ILogPublisher.PublishLogAsync → RabbitMQ → LogCollectorService
                                                    ↓
                                          Adds to JobOccurrence.Logs
                                          Publishes via SignalR
@@ -514,7 +510,7 @@ return await host.RunMilvaionWorkerAsync();
       "IntervalSeconds": 5
     },
     "ExternalScheduler": {
-      "SourceName": "Hangfire"
+      "Source": "Hangfire"
     }
   }
 }
@@ -654,7 +650,7 @@ services:
       - Worker__RabbitMQ__Username=guest
       - Worker__RabbitMQ__Password=guest
       - Worker__Redis__ConnectionString=redis:6379
-      - Worker__ExternalScheduler__SourceName=Hangfire
+      - Worker__ExternalScheduler__Source=Hangfire
     networks:
       - milvaion-network
     depends_on:
@@ -688,7 +684,7 @@ services:
    - Ensure `Milvaion_CorrelationId` is in JobDataMap
 
 2. **Check Listener Registration**
-   - Verify `q.UseMilvaion(builder.Services)` is called
+   - Verify `q.UseMilvaion()` is called
 
 ### Logs Not Appearing
 

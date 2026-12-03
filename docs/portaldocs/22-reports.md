@@ -87,8 +87,6 @@ The ReporterWorker is a standalone Milvaion worker that generates all metric rep
   "Reporter": {
     "DatabaseConnectionString": "Host=localhost;Database=MilvaionDb;Username=postgres;Password=...",
     "ReportGeneration": {
-      "DataRetentionDays": 30,
-      "LookbackHours": 24,
       "TopNLimit": 10,
       "MaxScheduleDeviations": 500
     }
@@ -101,10 +99,22 @@ The ReporterWorker is a standalone Milvaion worker that generates all metric rep
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `DatabaseConnectionString` | string | - | PostgreSQL connection string for reading occurrence data and writing reports |
-| `DataRetentionDays` | int | `30` | How many days of data to consider for report generation |
-| `LookbackHours` | int | `24` | Time window (in hours) for time-series reports |
 | `TopNLimit` | int | `10` | Maximum number of items in ranking reports (e.g., TopSlowJobs) |
 | `MaxScheduleDeviations` | int | `500` | Maximum deviation records for CronScheduleVsActual report |
+| `MaxGroupsPerReport` | int | `500` | Maximum jobs or workers one report lists |
+| `QueryTimeoutSeconds` | int | `120` | Timeout of a report's query |
+
+
+### Report Window
+
+The window a report covers comes from the job's data, not from the worker's settings:
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| `Period` | `Daily` | `Daily`, `Weekly` and `Monthly` cover the previous complete day, week or month (UTC). `Custom` uses the two fields below. |
+| `CustomStart`, `CustomEnd` | - | Window in UTC. Required and used only with `Custom`. |
+
+A `Daily` report run several times a day produces the same report each time, so schedule each report once per period, shortly after it ends.
 
 ### Scheduling Report Jobs
 
@@ -114,7 +124,7 @@ Each report type is a separate job in the ReporterWorker. Schedule them through 
 {
   "displayName": "Failure Rate Trend Report",
   "selectedJobName": "FailureRateTrendReportJob",
-  "cronExpression": "0 */6 * * *",
+  "cronExpression": "0 15 0 * * *",
   "isActive": true
 }
 ```
@@ -123,16 +133,16 @@ Each report type is a separate job in the ReporterWorker. Schedule them through 
 
 | Job | Cron Expression | Frequency |
 |-----|-----------------|-----------|
-| `FailureRateTrendReportJob` | `0 */6 * * *` | Every 6 hours |
-| `PercentileDurationsReportJob` | `0 */6 * * *` | Every 6 hours |
-| `TopSlowJobsReportJob` | `0 0 * * *` | Daily at midnight |
-| `WorkerThroughputReportJob` | `0 */6 * * *` | Every 6 hours |
-| `WorkerUtilizationTrendReportJob` | `0 */6 * * *` | Every 6 hours |
-| `CronScheduleVsActualReportJob` | `0 0 * * *` | Daily at midnight |
-| `JobHealthScoreReportJob` | `0 0 * * *` | Daily at midnight |
-| `WorkflowSuccessRateReportJob` | `0 0 * * *` | Daily at midnight |
-| `WorkflowStepBottleneckReportJob` | `0 0 * * *` | Daily at midnight |
-| `WorkflowDurationTrendReportJob` | `0 */6 * * *` | Every 6 hours |
+| `FailureRateTrendReportJob` | `0 15 0 * * *` | Daily at 00:15 |
+| `PercentileDurationsReportJob` | `0 15 0 * * *` | Daily at 00:15 |
+| `TopSlowJobsReportJob` | `0 0 0 * * *` | Daily at midnight |
+| `WorkerThroughputReportJob` | `0 15 0 * * *` | Daily at 00:15 |
+| `WorkerUtilizationTrendReportJob` | `0 15 0 * * *` | Daily at 00:15 |
+| `CronScheduleVsActualReportJob` | `0 0 0 * * *` | Daily at midnight |
+| `JobHealthScoreReportJob` | `0 0 0 * * *` | Daily at midnight |
+| `WorkflowSuccessRateReportJob` | `0 0 0 * * *` | Daily at midnight |
+| `WorkflowStepBottleneckReportJob` | `0 0 0 * * *` | Daily at midnight |
+| `WorkflowDurationTrendReportJob` | `0 15 0 * * *` | Daily at 00:15 |
 
 ---
 
@@ -556,7 +566,7 @@ Schedule a cleanup job in the MilvaionMaintenance worker or create a dedicated s
 {
   "displayName": "Metric Report Cleanup",
   "description": "Delete metric reports older than 30 days",
-  "cronExpression": "0 3 * * 0",
+  "cronExpression": "0 0 3 * * 0",
   "isActive": true
 }
 ```
@@ -602,7 +612,7 @@ The `MetricReports` table stores all generated reports:
 
 ### Reports Show Empty Data
 
-1. **Check lookback window**: If `LookbackHours` is 24 but no jobs ran in the last 24 hours, data will be empty
+1. **Check the window**: a `Daily` report covers the previous complete day (UTC); if no jobs ran that day, data will be empty
 2. **Check occurrence data**: Verify `JobOccurrences` table has data for the configured period
 3. **Check workflow data**: Workflow reports require `WorkflowRuns` data
 

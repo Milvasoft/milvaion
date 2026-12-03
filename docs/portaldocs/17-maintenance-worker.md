@@ -18,9 +18,12 @@ The **MilvaionMaintenance** worker provides essential housekeeping jobs for the 
 | `FailedOccurrenceCleanupJob` | Clean DLQ table | Weekly |
 | `RedisCleanupJob` | Remove orphaned cache entries | Daily |
 | `OccurrenceArchiveJob` | Archive old occurrences to dated tables | Monthly (1st, 04:00) |
+| `ActivityLogCleanupJob` | Delete old audit log entries (`ActivityLogRetention`, 60 days) | Weekly |
+| `NotificationCleanupJob` | Delete old in-app notifications (`NotificationRetention`, seen 30 days, unseen 60) | Weekly |
+| `WorkflowRunRetentionJob` | Delete old workflow runs (`WorkflowRunRetention`) | Daily |
 
 :::note
-**Zombie/Stale detection** is handled by the Scheduler API's built-in background services (`ZombieOccurrenceDetectorService` and `WorkerHealthMonitorService`), not by this worker.
+**Zombie/Stale detection** is handled by the Scheduler API's built-in background services (`ZombieOccurrenceDetectorService` and `WorkerAutoDiscoveryService`), not by this worker.
 :::
 
 ## Jobs
@@ -48,7 +51,7 @@ Performs PostgreSQL maintenance operations to keep the database performant.
 }
 ```
 
-**Cron:** `0 3 * * 0` (Every Sunday at 03:00)
+**Cron:** `0 0 3 * * 0` (Every Sunday at 03:00)
 
 ---
 
@@ -62,7 +65,7 @@ Deletes old job occurrences based on status-specific retention policies.
 | Completed | 30 days |
 | Failed | 90 days |
 | Cancelled | 30 days |
-| TimedOut | 30 days |
+| TimedOut | 60 days (the shipped `appsettings.json` sets 30) |
 
 **Configuration:**
 ```json
@@ -75,7 +78,7 @@ Deletes old job occurrences based on status-specific retention policies.
 }
 ```
 
-**Cron:** `0 2 * * *` (Every day at 02:00)
+**Cron:** `0 0 2 * * *` (Every day at 02:00)
 
 ---
 
@@ -91,7 +94,7 @@ Cleans up old entries from the `FailedOccurrences` table (Dead Letter Queue).
 }
 ```
 
-**Cron:** `0 4 * * 0` (Every Sunday at 04:00)
+**Cron:** `0 0 4 * * 0` (Every Sunday at 04:00)
 
 ---
 
@@ -113,7 +116,7 @@ Removes orphaned Redis entries that are no longer needed:
 }
 ```
 
-**Cron:** `0 5 * * *` (Every day at 05:00)
+**Cron:** `0 0 5 * * *` (Every day at 05:00)
 
 ---
 
@@ -137,7 +140,7 @@ Archives old occurrences to dated tables instead of deleting them. Useful for co
 }
 ```
 
-**Cron:** `0 4 1 * *` (1st day of month at 04:00)
+**Cron:** `0 0 4 1 * *` (1st day of month at 04:00)
 
 **Archive Tables Created:**
 ```
@@ -229,11 +232,11 @@ After deploying the worker, create scheduled jobs in the UI:
 
 | Job | Cron Expression | Description |
 |-----|-----------------|-------------|
-| DatabaseMaintenanceJob | `0 3 * * 0` | Sunday 03:00 |
-| OccurrenceRetentionJob | `0 2 * * *` | Daily 02:00 |
-| FailedOccurrenceCleanupJob | `0 4 * * 0` | Sunday 04:00 |
-| RedisCleanupJob | `0 5 * * *` | Daily 05:00 |
-| OccurrenceArchiveJob | `0 4 1 * *` | Monthly 1st 04:00 |
+| DatabaseMaintenanceJob | `0 0 3 * * 0` | Sunday 03:00 |
+| OccurrenceRetentionJob | `0 0 2 * * *` | Daily 02:00 |
+| FailedOccurrenceCleanupJob | `0 0 4 * * 0` | Sunday 04:00 |
+| RedisCleanupJob | `0 0 5 * * *` | Daily 05:00 |
+| OccurrenceArchiveJob | `0 0 4 1 * *` | Monthly 1st 04:00 |
 
 ## Job Results
 
