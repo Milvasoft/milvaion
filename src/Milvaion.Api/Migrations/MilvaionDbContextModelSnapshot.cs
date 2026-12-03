@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261203000031_AddWorkflowStepRuns";
+    public override string LastMigrationId => "20261203000709_AddAiLimits";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -269,6 +269,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
+                b.Property<int>("CaseCount")
+                    .HasColumnType("integer");
+
                 b.Property<List<AiEvalCase>>("Cases")
                     .HasColumnType("jsonb");
 
@@ -287,6 +290,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("LastModifierUserName")
                     .HasColumnType("text");
+
+                b.Property<int>("MetricCount")
+                    .HasColumnType("integer");
 
                 b.Property<List<AiEvalMetric>>("Metrics")
                     .HasColumnType("jsonb");
@@ -407,6 +413,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Status")
                     .HasColumnType("integer");
 
+                b.Property<int>("Total")
+                    .HasColumnType("integer");
+
                 b.Property<List<AiEvalVariant>>("Variants")
                     .HasColumnType("jsonb");
 
@@ -512,6 +521,10 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("DedupeKey")
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)");
+
+                b.Property<decimal?>("EstimatedCost")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)");
 
                 b.Property<decimal?>("InputPricePerMillion")
                     .HasPrecision(18, 6)

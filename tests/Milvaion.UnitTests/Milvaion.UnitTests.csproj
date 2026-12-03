@@ -52,6 +52,7 @@
     <Compile Include="..\..\src\Workers\AiWorker\Jobs\AiPromptJob.cs" Link="WorkerTests\Linked\AiPromptJob.cs" />
     <Compile Include="..\..\src\Workers\CommandWorker\Services\ProcessRunner.cs" Link="WorkerTests\Linked\ProcessRunner.cs" />
     <Compile Include="..\Shared\FakeAiClient.cs" Link="TestDoubles\FakeAiClient.cs" />
+    <Compile Include="..\Shared\TestWorkflowToolSwitch.cs" Link="TestDoubles\TestWorkflowToolSwitch.cs" />
     <ProjectReference Include="..\..\src\Milvaion.Ai\Milvaion.Ai.csproj" />
     <ProjectReference Include="..\..\src\Milvaion.Api\Milvaion.Api.csproj" />
     <ProjectReference Include="..\..\src\Milvaion.Application\Milvaion.Application.csproj" />

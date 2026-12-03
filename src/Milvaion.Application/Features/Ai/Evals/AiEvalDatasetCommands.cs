@@ -21,6 +21,9 @@ public abstract record AiEvalDatasetFields
     /// <summary>The longest text of a case.</summary>
     public const int MaxTextLength = 20_000;
 
+    /// <summary>The most characters of all cases and metrics together.</summary>
+    public const int MaxTotalLength = 1_000_000;
+
     /// <summary>Name.</summary>
     public string Name { get; set; }
 
@@ -42,6 +45,8 @@ public abstract record AiEvalDatasetFields
         dataset.Description = Description?.Trim();
         dataset.Cases = Cases;
         dataset.Metrics = Metrics;
+        dataset.CaseCount = Cases.Count;
+        dataset.MetricCount = Metrics.Count;
     }
 }
 
@@ -58,6 +63,9 @@ public abstract class AiEvalDatasetFieldsValidator<T> : AbstractValidator<T> whe
         RuleFor(d => d.Cases).NotEmpty().WithMessage("Add a case.").Must(c => c == null || c.Count <= AiEvalDatasetFields.MaxCases).WithMessage($"A dataset may have at most {AiEvalDatasetFields.MaxCases} cases.");
         RuleFor(d => d.Metrics).NotEmpty().WithMessage("Add a metric.").Must(m => m == null || m.Count <= AiEvalDatasetFields.MaxMetrics).WithMessage($"A dataset may have at most {AiEvalDatasetFields.MaxMetrics} metrics.");
 
+        RuleFor(d => d).Must(d => (d.Cases ?? []).Sum(c => (c?.Input?.Length ?? 0) + (c?.Expected?.Length ?? 0) + (c?.Name?.Length ?? 0)) + (d.Metrics ?? []).Sum(m => m?.Value?.Length ?? 0) <= AiEvalDatasetFields.MaxTotalLength)
+                       .WithMessage($"Cases and metrics may have at most {AiEvalDatasetFields.MaxTotalLength} characters together.");
+
         RuleForEach(d => d.Cases).Cascade(CascadeMode.Stop)
                                  .Must(c => !string.IsNullOrWhiteSpace(c?.Input)).WithMessage("A case needs an input.")
                                  .Must(c => c.Input.Length <= AiEvalDatasetFields.MaxTextLength && (c.Expected?.Length ?? 0) <= AiEvalDatasetFields.MaxTextLength && (c.Name?.Length ?? 0) <= 100).WithMessage($"Texts of a case may be at most {AiEvalDatasetFields.MaxTextLength} characters, its name 100.")
@@ -65,6 +73,9 @@ public abstract class AiEvalDatasetFieldsValidator<T> : AbstractValidator<T> whe
 
         RuleForEach(d => d.Metrics).Cascade(CascadeMode.Stop).NotNull().WithMessage("A metric is empty.").Custom((metric, context) =>
         {
+            if (metric.Value?.Length > AiEvalDatasetFields.MaxTextLength)
+                context.AddFailure($"The value of a metric may be at most {AiEvalDatasetFields.MaxTextLength} characters.");
+
             foreach (var error in AiEvalMetrics.Check(metric))
                 context.AddFailure(error);
 

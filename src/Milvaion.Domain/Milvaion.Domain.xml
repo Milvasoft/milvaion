@@ -344,6 +344,16 @@
             How answers are judged.
             </summary>
         </member>
+        <member name="P:Milvaion.Domain.AiEvalDataset.CaseCount">
+            <summary>
+            Number of cases, so that lists need not read them.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalDataset.MetricCount">
+            <summary>
+            Number of metrics.
+            </summary>
+        </member>
         <member name="T:Milvaion.Domain.AiEvalRun">
             <summary>
             One comparison of prompts and models on a dataset. Keeps the cases and metrics it was started with.
@@ -412,6 +422,11 @@
         <member name="P:Milvaion.Domain.AiEvalRun.HeldUntil">
             <summary>
             Until when (UTC, by the database's clock). Another instance goes on with the run after that.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiEvalRun.Total">
+            <summary>
+            Answers it will have: cases times variants.
             </summary>
         </member>
         <member name="T:Milvaion.Domain.AiEvalResult">
@@ -555,6 +570,12 @@
         <member name="P:Milvaion.Domain.AiUsage.Cost">
             <summary>
             Cost of the call. Null means unknown, which is not the same as zero.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.AiUsage.EstimatedCost">
+            <summary>
+            What the call cost at most by an estimate of its tokens, when <see cref="P:Milvaion.Domain.AiUsage.Cost"/> is unknown and the prices are known. Only
+            budgets count it, so that calls without token counts cannot be made for free.
             </summary>
         </member>
         <member name="P:Milvaion.Domain.AiUsage.OccurrenceId">

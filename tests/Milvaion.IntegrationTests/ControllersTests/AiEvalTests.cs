@@ -265,6 +265,91 @@ public class AiEvalTests(CustomWebApplicationFactory factory, ITestOutputHelper 
     }
 
     [Fact]
+    public async Task OneProject_ShouldNotBeAbleToHoldTheRunnersOrTheMemory()
+    {
+        var client = await _factory.CreateClient().LoginAsync();
+        using var release = new ManualResetEventSlim();
+
+        _factory.AiClient.Answer = (_, request) => { release.Wait(TimeSpan.FromSeconds(30)); return Text(new string('x', 50_000)); };
+
+        var datasetId = await PostAsync(client, "datasets/dataset", Dataset(new { Type = 2, Max = 10 }));
+
+        for (var i = 0; i < 3; i++)
+            await PostAsync(client, "runs/run", Run(datasetId, ("a", null, "{{input}}")));
+
+        var fourth = await (await client.PostAsJsonAsync($"{_url}/runs/run", Run(datasetId, ("a", null, "{{input}}")))).Content.ReadFromJsonAsync<Response<Guid>>();
+        fourth.IsSuccess.Should().BeFalse();
+        fourth.Messages.Single().Message.Should().Contain("3 runs");
+
+        // Calls of a run are capped: 200 cases, 6 variants and 10 judges would be 13200.
+        var big = await PostAsync(client, "datasets/dataset", new
+        {
+            Name = "Big",
+            Cases = Enumerable.Range(0, 200).Select(i => new { Input = $"{i}" }),
+            Metrics = Enumerable.Range(0, 10).Select(_ => new { Type = 4, Value = "x", ConnectionId = _connectionId })
+        });
+
+        await PostAsync(client, "runs/run/cancel", new { RunId = (await GetDbContext().AiEvalRuns.FirstAsync()).Id });
+        var tooMany = await (await client.PostAsJsonAsync($"{_url}/runs/run", Run(big, [.. Enumerable.Range(0, 6).Select(i => ($"v{i}", (string)null, "{{input}}"))]))).Content.ReadFromJsonAsync<Response<Guid>>();
+        tooMany.Messages.Single().Message.Should().Contain("13200 calls");
+
+        release.Set();
+
+        // A long answer is kept only in part; the metric saw all of it.
+        foreach (var run in await GetDbContext().AiEvalRuns.Where(r => r.Status != AiEvalRunStatus.Cancelled).Select(r => r.Id).ToListAsync())
+            (await WaitAsync(client, run)).Results.Should().OnlyContain(r => r.Output.Length < 20_100 && r.Output.EndsWith("more characters]") && !r.Passed);
+
+        (await client.GetStringAsync($"{_url}/datasets")).Should().Contain("\"caseCount\":200");
+    }
+
+    [Fact]
+    public async Task RunOfAProjectThatIsAlreadyServed_ShouldWaitBehindOthers()
+    {
+        var client = await _factory.CreateClient().LoginAsync();
+        var order = new ConcurrentQueue<string>();
+
+        _factory.AiClient.Answer = (_, request) => { order.Enqueue(request.Prompt); return Text("4"); };
+
+        var datasetId = await PostAsync(client, "datasets/dataset", new { Name = "One", Cases = new[] { new { Input = "x" } }, Metrics = new[] { new { Type = 2, Max = 5 } } });
+        var dataset = await GetDbContext().AiEvalDatasets.AsNoTracking().SingleAsync(d => d.Id == datasetId);
+
+        var other = new Project { Slug = $"o{Guid.NewGuid():N}"[..20], Name = "Other", CreationDate = DateTime.UtcNow, CreatorUserName = "test" };
+        var db = GetDbContext();
+        db.Projects.Add(other);
+        await db.SaveChangesAsync();
+
+        var otherConnection = new AiConnection { Id = Guid.CreateVersion7(), ProjectId = other.Id, Name = "eval", Provider = AiConnectionProvider.OpenAICompatible, BaseUrl = "http://ollama.test/v1", DefaultModel = "m" };
+        var otherDataset = new AiEvalDataset { Id = Guid.CreateVersion7(), ProjectId = other.Id, Name = "x", Cases = dataset.Cases, Metrics = dataset.Metrics };
+
+        AiEvalRun NewRun(int projectId, Guid set, Guid connection, string prompt, AiEvalRunStatus status, int age) => new()
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = projectId,
+            DatasetId = set,
+            Name = prompt,
+            Status = status,
+            HeldBy = status == AiEvalRunStatus.Running ? Guid.NewGuid() : null,
+            HeldUntil = status == AiEvalRunStatus.Running ? DateTime.UtcNow.AddSeconds(8) : null,
+            Cases = dataset.Cases,
+            Metrics = dataset.Metrics,
+            Variants = [new AiEvalVariant { Name = "a", ConnectionId = connection, Prompt = prompt + " {{input}}" }],
+            CreatedAt = DateTime.UtcNow.AddMinutes(-age)
+        };
+
+        // The first project has a run that another instance works on, and an older one that waits.
+        db.AddRange(otherConnection, otherDataset,
+                    NewRun(dataset.ProjectId, datasetId, _connectionId, "busy", AiEvalRunStatus.Running, 10),
+                    NewRun(dataset.ProjectId, datasetId, _connectionId, "first", AiEvalRunStatus.Queued, 5),
+                    NewRun(other.Id, otherDataset.Id, otherConnection.Id, "other", AiEvalRunStatus.Queued, 1));
+        await db.SaveChangesAsync();
+
+        for (var i = 0; i < 60 && order.Count < 2; i++)
+            await Task.Delay(250);
+
+        order.Take(2).Should().Equal("other x", "first x");
+    }
+
+    [Fact]
     public async Task InvalidDatasetsAndRuns_ShouldBeRejected()
     {
         var client = await _factory.CreateClient().LoginAsync();
@@ -281,6 +366,7 @@ public class AiEvalTests(CustomWebApplicationFactory factory, ITestOutputHelper 
         await RejectAsync("runs/run", Run(datasetId, ("a", null, "no place for it")));
         await RejectAsync("runs/run", Run(Guid.NewGuid(), ("a", null, "{{input}}")));
         await RejectAsync("runs/run", Run(datasetId));
+        await RejectAsync("datasets/dataset", new { Name = "x", Cases = Enumerable.Range(0, 60).Select(_ => new { Input = new string('a', 20_000) }), Metrics = new[] { new { Type = 0 } } });
         await RejectAsync("runs/run", new { DatasetId = datasetId, Name = "x", Variants = new[] { new { Name = "a", ConnectionId = Guid.NewGuid(), Prompt = "{{input}}" } } });
 
         (await GetDbContext().AiEvalRuns.CountAsync()).Should().Be(0);

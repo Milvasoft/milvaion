@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using Milvaion.Application.Features.Ai.Agents;
 using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces.Secrets;
+using Milvaion.Infrastructure.Services.Notifications;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -11,7 +12,7 @@ using System.Text.Json;
 namespace Milvaion.Infrastructure.Services.Ai.Agents;
 
 /// <inheritdoc cref="IAgentMcp"/>
-public class AgentMcpClient(IHttpClientFactory httpClientFactory, ISecretResolver secretResolver, IOptions<AgentOptions> options) : IAgentMcp
+public class AgentMcpClient(IHttpMessageHandlerFactory handlerFactory, ISecretResolver secretResolver, IOptions<AgentOptions> options) : IAgentMcp
 {
     /// <summary>Name of the HTTP client. It checks every address it connects to and follows no redirects.</summary>
     public const string HttpClientName = "AgentMcp";
@@ -58,7 +59,9 @@ public class AgentMcpClient(IHttpClientFactory httpClientFactory, ISecretResolve
 
         try
         {
-            using var http = httpClientFactory.CreateClient(HttpClientName);
+            // A limit of its own: it counts every answer of this use, so that pages of tools without end cannot fill the memory.
+            var limit = new ResponseLimitHandler(_options.MaxMcpAnswerBytes, total: true) { InnerHandler = handlerFactory.CreateHandler(HttpClientName) };
+            using var http = new HttpClient(limit, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
 
             var transportOptions = new HttpClientTransportOptions
             {

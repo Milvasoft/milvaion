@@ -11,6 +11,11 @@ public interface IAssistantTools
     IReadOnlyList<AssistantTool> Tools { get; }
 
     /// <summary>
+    /// <see cref="Tools"/> and the workflows of the current project that are tools.
+    /// </summary>
+    Task<IReadOnlyList<AssistantTool>> ListAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Runs a tool with the permissions and the project of the current request.
     /// </summary>
     /// <param name="name">Name of the tool.</param>

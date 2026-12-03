@@ -5,6 +5,7 @@ using Milvaion.Ai;
 using Milvaion.Application.Features.Ai;
 using Milvaion.Application.Features.Ai.Agents;
 using Milvaion.Application.Features.Ai.Assistant;
+using Milvaion.Application.Features.Ai.Usage;
 using Milvaion.Application.Interfaces.Ai;
 using Milvaion.Application.Interfaces.Secrets;
 using Milvaion.Application.Workflows;
@@ -245,8 +246,8 @@ public class AgentRunner(IServiceScopeFactory scopeFactory, IAiConnectionClient 
             ToolCalls = usable ? [.. completion.ToolCalls] : [],
             ProviderContent = usable ? completion.ProviderContent : null,
             // Roughly four characters a token where the provider reported nothing.
-            InputTokens = completion.InputTokens ?? (request.SystemPrompt.Length + request.Messages.Sum(m => (m.Text?.Length ?? 0) + m.ToolResults.Sum(r => r.Content?.Length ?? 0))) / 4,
-            OutputTokens = completion.OutputTokens ?? ((completion.Text?.Length ?? 0) + completion.ToolCalls.Sum(c => c.Arguments?.Length ?? 0)) / 4
+            InputTokens = AiCost.Plausible(completion.InputTokens) ?? (request.SystemPrompt.Length + request.Messages.Sum(m => (m.Text?.Length ?? 0) + m.ToolResults.Sum(r => r.Content?.Length ?? 0))) / 4,
+            OutputTokens = AiCost.Plausible(completion.OutputTokens) ?? ((completion.Text?.Length ?? 0) + completion.ToolCalls.Sum(c => c.Arguments?.Length ?? 0)) / 4
         }, null);
     }
 

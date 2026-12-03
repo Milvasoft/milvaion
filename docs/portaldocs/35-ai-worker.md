@@ -35,6 +35,8 @@ The **AI Connections** page of the dashboard keeps the providers of a project. J
 - **Fallback.** When the project has no connection with that name, the worker uses its own `AiConfig:Providers` entry of that name, and fails the job when it has none. `connection` wins over `configName`.
 - **Permissions:** `AiConnectionManagement.List`, `.Create`, `.Update` (also needed to test a saved connection) and `.Delete`. A connection sends a secret to its provider or base URL, so creating one, or changing its provider, base URL or secret, also needs `SecretManagement.Update`. Without it the other fields can still be changed and the page hides those three. Only saved connections can be tested.
 
+- **Addresses.** Calls the API makes itself (tests, analyses, summaries, the assistant, evaluations and agents) do not contact link-local addresses, where cloud metadata services live, and do not follow redirects. They do not contact loopback and private addresses either, so a connection to an Ollama or vLLM server in your network needs `MilvaionConfig__Ai__AllowPrivateAddresses=true`; the system proxy is used only while that is on. An answer larger than `MilvaionConfig__Ai__MaxAnswerBytes` (64 MB) is stopped while it is received. The AI worker connects as before.
+
 Only the job named `AiPromptJob` is given connection settings. Connections work with AI Worker 2.0.0 and later; earlier versions ignore `connection` and use their default configuration, so update the worker first.
 
 ## Usage and Cost
@@ -44,6 +46,7 @@ Milvaion records every answered call: the AI worker's results and the calls the 
 - **Prices** come from the connection at the time of the call. Changing a price later does not change earlier records.
 - **Unknown is not zero.** Without both prices, without token counts from the provider, or with the worker's own `AiConfig`, the cost is unknown. Unknown costs are counted separately and never added as zero.
 - Prices and costs have no currency. Use one currency for all connections.
+- **Unbelievable token counts** (negative, or a trillion and more) are stored as unknown.
 - Not recorded: a call that failed, and an answer the worker threw away (for example because it was not the JSON that was asked for). The provider may still charge for these.
 
 The **AI Usage** page shows calls, tokens and cost of the current project: in total, by connection, by workflow and for the 50 latest workflow runs. The API is `GET /aiusage/summary` with `from`, `to`, `workflowId` and `workflowRunId`. Usage needs the `AiBudgetManagement.List` permission.
@@ -59,6 +62,7 @@ A budget limits what the AI calls of a project, or of one of its workflows, cost
 
 - **The limit can be exceeded.** The check happens before a call is sent, against the calls recorded so far. Calls that are already queued or running, and the worker's own retries of them, are not known yet and go on.
 - **A stop budget needs prices.** A call whose cost could not be known afterwards (a connection without both prices, or the worker's own `AiConfig`) is refused, because counting it as zero would let it past the limit.
+- **Calls without token counts still count.** When the API made the call and the provider reported no tokens, or the answer was stopped, an estimate on the high side counts for budgets: about three characters a token, and every allowed output token for a stopped answer. The cost shown stays unknown.
 - A project budget covers the calls of every workflow in it.
 - Permissions: `AiBudgetManagement.List` (also shows usage), `.Create`, `.Update` and `.Delete`.
 
