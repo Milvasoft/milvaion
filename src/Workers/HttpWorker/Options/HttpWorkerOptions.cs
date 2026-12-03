@@ -48,9 +48,10 @@ public class HttpWorkerSecurityOptions
 
     /// <summary>
     /// Refuses loopback, private, link-local (including the 169.254.169.254 cloud metadata service), carrier-grade NAT,
-    /// multicast and unspecified addresses. Default: false.
+    /// multicast, reserved and unspecified addresses, and IPv6 addresses that wrap one of them (NAT64, 6to4). Default: true.
+    /// Reach an internal service with <see cref="AllowedCidrs"/>, or set this to false to allow every address.
     /// </summary>
-    public bool BlockPrivateNetworks { get; set; }
+    public bool BlockPrivateNetworks { get; set; } = true;
 
     /// <summary>
     /// Additional address ranges to refuse, in CIDR notation.
@@ -63,17 +64,17 @@ public class HttpWorkerSecurityOptions
     public List<string> AllowedCidrs { get; set; } = [];
 
     /// <summary>
-    /// Whether job data may turn off TLS certificate validation. Default: true.
+    /// Whether job data may turn off TLS certificate validation. Default: false.
     /// </summary>
-    public bool AllowIgnoreSslErrors { get; set; } = true;
+    public bool AllowIgnoreSslErrors { get; set; }
 
     /// <summary>
-    /// Whether job data may use a client certificate from this machine's certificate store by thumbprint. Default: true.
+    /// Whether job data may use a client certificate from this machine's certificate store by thumbprint. Default: false.
     /// </summary>
-    public bool AllowThumbprintCertificates { get; set; } = true;
+    public bool AllowThumbprintCertificates { get; set; }
 
     /// <summary>
-    /// Whether job data may route requests through a proxy. Default: true.
+    /// Whether job data may route requests through a proxy. Default: false.
     /// </summary>
-    public bool AllowProxy { get; set; } = true;
+    public bool AllowProxy { get; set; }
 }
