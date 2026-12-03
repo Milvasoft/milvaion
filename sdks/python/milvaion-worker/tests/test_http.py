@@ -84,6 +84,13 @@ class FakeGateway:
                               "retryCount": retry_count, "redelivered": False, "body": json.dumps(body)})
             return message_id
 
+    def redeliver(self, message_id: int, lease_id: str, occurrence_id: str, job_name: str = "SdkHttpJob") -> None:
+        """Hands a message out again under a new lease, as the API does once the old lease expired."""
+        with self.lock:
+            body = {"id": JOB_ID, "displayName": "Test", "jobNameInWorker": job_name, "jobData": None}
+            self.jobs.append({"id": message_id, "leaseId": lease_id, "occurrenceId": occurrence_id,
+                              "retryCount": 0, "redelivered": True, "body": json.dumps(body)})
+
     def answer(self, method: str, path: str, query: dict[str, list[str]], headers: dict[str, str], body: Any) -> tuple[int, Any]:
         endpoint = path[len(PREFIX):] if path.startswith(PREFIX) else path
 
@@ -393,6 +400,42 @@ async def test_leases_are_renewed_while_a_job_runs(gateway: FakeGateway) -> None
 
     leases = gateway.to("renew")[0]["body"]["leases"]
     assert leases == [{"id": message_id, "leaseId": f"00000000-0000-0000-0000-{message_id:012d}"}]
+
+
+async def test_redelivery_of_a_job_still_running_here_keeps_the_running_attempt_under_the_new_lease(gateway: FakeGateway) -> None:
+    worker = make_worker(gateway, max_parallel_jobs=2)
+    started = asyncio.Event()
+    release = asyncio.Event()
+    runs: list[str] = []
+
+    @worker.job("SdkHttpJob", max_parallel_jobs=2)
+    async def run(ctx: JobContext) -> None:
+        runs.append(ctx.occurrence_id)
+        started.set()
+        await release.wait()
+
+    message_id = gateway.add_job(OCCURRENCE_1)
+    new_lease = "00000000-0000-0000-0000-000000000099"
+    await worker.start()
+
+    try:
+        await asyncio.wait_for(started.wait(), 5)
+        gateway.redeliver(message_id, new_lease, OCCURRENCE_1)
+        await wait_for(lambda: not gateway.jobs)
+        # The slot taken for the second delivery is free again: the next lease asks for both slots.
+        await wait_for(lambda: gateway.to("lease")[-1]["body"]["maxJobs"] == 1)
+        await asyncio.sleep(0.1)
+        release.set()
+        await wait_for(lambda: len(gateway.settles()) == 1)
+        await asyncio.sleep(0.1)
+    finally:
+        await worker.stop()
+
+    assert runs == [OCCURRENCE_1]
+    [settle] = gateway.settles()
+    assert settle["settlement"] == 0
+    assert settle["id"] == message_id
+    assert settle["leaseId"] == new_lease
 
 
 async def test_shutdown_requeues_a_job_that_cannot_finish(gateway: FakeGateway) -> None:

@@ -240,10 +240,25 @@ class HttpTransport:
                 await asyncio.sleep(self.min_poll_time)
 
     def _start(self, job: dict[str, Any]) -> None:
+        message_id = int(get_property(job, "id") or 0)
+        lease_id = str(get_property(job, "leaseId") or "")
+        running = self._held.get(message_id)
+
+        # A lease that expired while its job still runs here (the API or its database was away for longer than a
+        # lease) is handed out again, usually to this same instance. Starting it beside the running attempt ran the
+        # body twice at once. The running attempt takes over the new lease instead, renews it and settles with it.
+        # Its slot was never taken: the lease loop counts running jobs only.
+        if running is not None and not running.settled:
+            running.lease_id = lease_id
+            running.lost = False
+            self.logger.warning("Job message %s (occurrence %s) was delivered again while it still runs here. "
+                                "Keeping the running attempt under the new lease.", message_id, running.occurrence_id)
+            return
+
         body = get_property(job, "body")
         lease = _Lease(
-            id=int(get_property(job, "id") or 0),
-            lease_id=str(get_property(job, "leaseId") or ""),
+            id=message_id,
+            lease_id=lease_id,
             occurrence_id=str(get_property(job, "occurrenceId") or ""),
             retry_count=int(get_property(job, "retryCount") or 0),
             redelivered=bool(get_property(job, "redelivered")),
