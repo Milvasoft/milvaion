@@ -86,7 +86,10 @@ async def test_log_buffer_keeps_order_after_failed_send() -> None:
 
 
 async def test_log_buffer_flush_returns_when_another_flush_sent_its_logs() -> None:
-    """A flushes and its send is held; B and C buffer a log each and flush. When A's send ends, one of them sends both logs; D buffers a log meanwhile. When that send ends, the other flush must return without sending D's log: its own went out already."""
+    """A flushes and its send is held; B and C buffer a log each and flush.
+
+    When A's send ends, one of them sends both logs; D buffers a log meanwhile. When that send ends, the other flush
+    must return without sending D's log: its own went out already."""
     import asyncio
 
     started: list[list[str]] = []

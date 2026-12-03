@@ -297,6 +297,15 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
             await PersistOccurrencesAsync(scope2, dbContext, jobOccurrenceRepository, allJobs, occurrences, occurrencesAsEvents, CancellationToken.None);
 
+            // A job that the database no longer has loses its occurrence above. Its logs and its dispatch go with it: a log
+            // of a missing occurrence failed the insert of every log of the cycle, and its publish found no occurrence.
+            var stored = occurrences.Select(o => o.Id).ToHashSet();
+
+            if (logsToInsert.Any(l => !stored.Contains(l.OccurrenceId)))
+                logsToInsert = [.. logsToInsert.Where(l => stored.Contains(l.OccurrenceId))];
+
+            jobsToDispatch.RemoveAll(j => !allJobs.ContainsKey(j.Id));
+
             // 8. Record metrics and update Redis counters. Skipped occurrences are final already and never queued.
             var queuedCount = occurrences.Count(o => o.Status == JobOccurrenceStatus.Queued);
             var skippedCount = occurrences.Count - queuedCount;

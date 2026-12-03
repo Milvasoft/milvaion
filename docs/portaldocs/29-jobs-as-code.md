@@ -3,24 +3,24 @@ id: jobs-as-code
 title: "Jobs as Code"
 sidebar_label: "Jobs as Code"
 sidebar_position: 125
-description: "Keep Milvaion jobs in version control and apply them from CI with the milvaion CLI or the Terraform provider."
-keywords: [milvaion cli, milvaion terraform, jobs as code, gitops scheduler, terraform job scheduler, yaml jobs]
+description: "Keep Milvaion jobs and workflows in version control, promote them from test to prod and apply them from CI with the milvaion CLI or the Terraform provider."
+keywords: [milvaion cli, milvaion terraform, jobs as code, workflows as code, gitops scheduler, terraform job scheduler, yaml jobs, promote test to prod]
 ---
 
 # Jobs as Code
 
-Clicking jobs together in the dashboard is fine for one environment. Once you have staging and production, or several teams, you want job definitions in Git: reviewed in pull requests, applied by CI, the same in every environment.
+Clicking jobs and workflows together in the dashboard is fine for one environment. Once you have staging and production, or several teams, you want their definitions in Git: reviewed in pull requests, applied by CI, the same in every environment.
 
 Milvaion offers two ways to do that. Both use the regular REST API with an [api key](./24-api-keys.md), so they need nothing extra on the server.
 
 | | **milvaion CLI** | **Terraform provider** |
 |---|---|---|
-| Definitions | YAML files (`apiVersion: milvaion/v1`) | HCL, `milvaion_job` resources |
-| State | None. Jobs are matched by name on every run | Terraform state |
+| Definitions | YAML files (`apiVersion: milvaion/v1`) | HCL, `milvaion_job` resources; `milvaion_workflow` takes the same workflow YAML |
+| State | None. Jobs and workflows are matched by name on every run | Terraform state |
 | Good for | Teams without Terraform, quick scripts, CI checks | Teams that already manage infrastructure with Terraform |
 | Also does | `get`, `trigger`, `logs`, `export` | Data sources for jobs and workers |
 
-Pick one tool per job. If the CLI and Terraform both manage the same job, each one will keep undoing the other's changes.
+Pick one tool per job or workflow. If the CLI and Terraform both manage the same one, each will keep undoing the other's changes.
 
 ## The Api Key
 
@@ -29,11 +29,15 @@ Create a key under **User Management → Api Keys** with these permissions:
 | Use | Permissions |
 |-----|-------------|
 | `apply`, `diff`, Terraform | `ScheduledJobManagement.List`, `.Detail`, `.Create`, `.Update`, `.Delete` |
+| Workflows in `apply`, `diff`, `export`, `milvaion_workflow` | `WorkflowManagement.List`, `.Detail`, `.Create`, `.Update`, `.Delete`, plus `ScheduledJobManagement.List` to find the jobs steps run |
+| Webhook triggers of workflows | `WorkflowManagement.Trigger` as well |
 | `get workers`, `milvaion_worker` | `WorkerManagement.List`, `WorkerManagement.Detail` |
 | `trigger` | `ScheduledJobManagement.Trigger` |
 | `get occurrences`, `logs` | `ScheduledJobManagement.List`, `.Detail` |
 
 A drift check in CI (`milvaion diff --exit-code`) only needs `List` and `Detail`.
+
+An api key works in the project it was created in. Give each environment, and each project, its own key.
 
 ## The milvaion CLI
 
@@ -158,6 +162,8 @@ milvaion apply -f jobs/
 
 **Replacements.** The API cannot change `worker`, `executeAt`, `external` or `externalJobId` on an existing job. When one of them changes, `apply` creates the new job and then deletes the old one, which drops its run history. It refuses to do that unless you pass `--allow-replace`. If the create fails, the old job is left untouched.
 
+The new job has a new id. Before deleting the old job, `apply` points every workflow step that runs it at the new one, in every workflow on the server, whether or not the workflow is in your files. Only the job of those steps changes: the steps keep their ids and keys, their run history stays attached, and the workflow's conflict fingerprint does not change. If a workflow has an unpublished draft, the draft still runs the old job and `apply` warns about it. If pointing a workflow at the new job fails, the old job is kept so nothing runs a deleted job; delete it by hand once the workflow is fixed.
+
 ### Pruning
 
 Every job that `apply` creates or updates gets the tag `managed-by:milvaion-cli`. With `--prune`, `apply` deletes jobs that carry that tag but are no longer in the files:
@@ -183,7 +189,7 @@ milvaion apply -f jobs.yaml
 
 `export` writes the current jobs as `milvaion/v1` YAML, leaving out defaults. The first `apply` of that file only adds the managed tag. From then on, edit the file instead of the dashboard.
 
-`export` takes `--name` (repeatable), `--tag`, `--managed`, and `-o file.yaml`. Jobs reported by external schedulers are left out unless you pass `--include-external`.
+`export` takes `--kind job|workflow|all` (default `job`), `--name` (repeatable), `--tag`, `--managed`, and `-o file.yaml`. Jobs reported by external schedulers are left out unless you pass `--include-external`.
 
 ### Drift Detection in CI
 
@@ -234,6 +240,181 @@ milvaion logs --job nightly-invoice-report -f           # newest run, follow unt
 ```
 
 Wherever a command takes a job, you can pass its name or its id.
+
+## Workflows as Code
+
+Workflows go in the same files as jobs. A `kind: Workflow` document holds everything the designer edits: the settings, the schedule, the input schema, the canvas notes, the steps and edges, and the webhook triggers.
+
+```yaml
+apiVersion: milvaion/v1
+kind: Workflow
+metadata:
+  name: nightly-etl            # the key apply matches on
+spec:
+  description: Extract, wait for approval, load
+  tags: [etl]
+  failureStrategy: StopOnFirstFailure
+  schedule:
+    cron: "0 0 2 * * *"
+    timeZone: Europe/Istanbul
+    overlapPolicy: Skip
+    maxConcurrentRuns: 1
+    input: {day: yesterday}
+  inputSchema:
+    type: object
+    properties:
+      day: {type: string}
+  steps:
+    - key: extract              # unique in the workflow: a-z, 0-9 and _
+      job: etl-extract          # the job's display name, not its id
+      input: {day: "{{ input.day }}"}
+      policy: {maxAttempts: 3, backoff: exponential, backoffSeconds: 30}
+    - key: approve
+      type: Approval
+      config: {title: "Load the extracted data?", approverRoles: [Data Owners], channels: [email]}
+    - key: load
+      name: Load into the warehouse
+      job: etl-load
+  edges:
+    - {from: extract, to: approve}
+    - {from: approve, to: load, fromPort: approved}
+  triggers:
+    - name: from-ci
+      secret: ci_hook_secret    # the name of a project secret, never its value
+      rateLimitPerMinute: 10
+```
+
+Nothing in the file is a server id, so the same file works on every server:
+
+| In the file | Matched by |
+|-------------|------------|
+| The workflow | `metadata.name` |
+| A step | `key`. A step that keeps its key keeps its id, and the history of its runs, when the workflow changes. |
+| The job a `Task` step runs | `job`, the job's display name. It must be unique on the target server. |
+| An edge | the keys of the steps it connects |
+| A webhook trigger | `name` |
+| A secret | its name. Each environment's project needs a secret with that name; its value never leaves the server. |
+
+`milvaion schema` lists the job fields. For workflows, `milvaion export --kind workflow` against a server where the workflow exists is the quickest way to get a correct file: every value equal to the API default is left out, so the export stays short.
+
+Some things stay on the server when the file leaves them out:
+
+| Left out of the file | What apply does |
+|----------------------|-----------------|
+| `position` of a step | Keeps where the designer put the step. |
+| `notes` | Keeps the canvas notes. `notes: []` removes them. |
+| `triggers` | Leaves the triggers alone. `triggers: []` deletes them. |
+
+Everything else is managed: a setting missing from the file is set back to its default.
+
+### Webhook Trigger Tokens
+
+The server shows a trigger's token once, when the trigger is created, and every environment has its own. Tokens are never exported and never printed, and neither is the trigger's URL path, which contains the token. Pass `--trigger-tokens-file` to save the tokens of the triggers an apply creates to a file only you can read; otherwise rotate the token in the dashboard when you need it.
+
+```bash
+milvaion apply -f workflows/ --trigger-tokens-file ~/milvaion-tokens.json
+```
+
+### Conflicts
+
+Apply never overwrites somebody else's change silently. It records a fingerprint of what it left on the server in a tag (`milvaion-applied:...`, hidden from exports), and refuses to change a workflow when:
+
+- the workflow was changed on the server since the last apply (moving steps in the designer, or editing notes or triggers the file does not manage, does not count),
+- the workflow was not created by apply and differs from the file, or
+- the workflow has unpublished draft edits in the designer.
+
+Nothing is changed when any workflow is refused:
+
+```text
+~ update workflow nightly-etl (01a239f5-328b-7f2c-b5f8-452f21698d78)
+      description: changed in the prod dashboard -> Extract, wait for approval, load
+      ~ step extract: policy {"backoff":"exponential","backoffSeconds":30,"maxAttempts":3,"retryOn":"any"} -> {"backoff":"exponential","backoffSeconds":60,"maxAttempts":3,"retryOn":"any"}
+      ! conflict: it was changed on the server since the last apply
+
+Error: refusing to overwrite 1 workflow(s): "nightly-etl" (it was changed on the server since the last apply). Nothing was changed. Check the diff, then re-run with --force to overwrite
+```
+
+Look at the diff, bring the change into the file if it should stay, and run apply again; or pass `--force` to overwrite it. `--force` also discards a draft.
+
+### Dry Run, Order and Pruning
+
+`apply --dry-run` prints the plan and changes nothing, like `diff`. Apply creates and updates jobs first, so a new step can run a job from the same files, then workflows. With `--prune` it deletes managed workflows that are no longer in the files, and only then managed jobs, so no workflow is left pointing at a deleted job.
+
+### Projects
+
+An api key belongs to one project and always works there. `--project` (or `MILVAION_PROJECT`) sends the project's slug in the `X-Milvaion-Project` header as a safety check: when projects are enabled, the API refuses every request whose key belongs to another project, so a key mix-up cannot change the wrong project. Nothing is changed:
+
+```text
+Error: listing jobs: forbidden (403): This api key belongs to another project.
+```
+
+```bash
+milvaion --project billing apply -f billing/
+```
+
+## Promoting from Test to Prod
+
+Because files hold names instead of ids, promotion is applying the same files to the next environment. A typical repository:
+
+```text
+milvaion/
+  jobs.yaml          # kind: JobList
+  workflows/
+    nightly-etl.yaml # kind: Workflow
+```
+
+**1. Bring what exists in test under version control.** Run once, against test:
+
+```bash
+export MILVAION_URL=https://milvaion-test.example.com MILVAION_API_KEY="$TEST_KEY"
+milvaion export --kind all -o milvaion/all.yaml
+milvaion apply -f milvaion/              # adopts them: only adds the bookkeeping tags
+```
+
+**2. Change things in a pull request,** or change them in the test dashboard and export again. `diff` shows what each environment would get:
+
+```bash
+MILVAION_URL=https://milvaion-test.example.com MILVAION_API_KEY="$TEST_KEY" milvaion diff -f milvaion/
+MILVAION_URL=https://milvaion.example.com      MILVAION_API_KEY="$PROD_KEY" milvaion diff -f milvaion/
+```
+
+**3. Apply to test, then to prod,** for example from GitHub Actions with one environment per stage, so prod waits for an approval:
+
+```yaml
+# .github/workflows/milvaion.yml
+on:
+  push:
+    branches: [main]
+    paths: ['milvaion/**']
+
+jobs:
+  apply:
+    strategy:
+      max-parallel: 1
+      matrix:
+        stage: [test, prod]
+    environment: ${{ matrix.stage }}      # MILVAION_URL and MILVAION_API_KEY are environment secrets
+    runs-on: ubuntu-latest
+    env:
+      MILVAION_URL: ${{ secrets.MILVAION_URL }}
+      MILVAION_API_KEY: ${{ secrets.MILVAION_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install milvaion
+        run: |
+          curl -sSL https://github.com/Milvasoft/milvaion/releases/download/cli-v1.0.0/milvaion_1.0.0_linux_amd64.tar.gz | tar xz milvaion
+          sudo mv milvaion /usr/local/bin/
+      - run: milvaion apply -f milvaion/ --dry-run
+      - run: milvaion apply -f milvaion/ --prune
+```
+
+What has to exist in prod before the first apply:
+
+- The workers the jobs name, running. Jobs are created on the prod server from the same file; steps find them by name.
+- The secrets the triggers and steps name, in the prod project. Apply passes names only.
+- The roles and notification channels approval steps name.
+
+A workflow that somebody changed in prod by hand stops the promotion with a conflict instead of being overwritten, and the next apply after `--force` (or after the change is in the files) goes through.
 
 ## The Terraform Provider
 
@@ -307,6 +488,40 @@ resource "milvaion_job" "invoice_report" {
 
 Terraform tracks jobs by id, not by name, so renaming a `milvaion_job` updates it in place and keeps its history.
 
+### Define Workflows
+
+`milvaion_workflow` takes the same `kind: Workflow` YAML as the CLI, so a file can move between the two tools, and `milvaion export --kind workflow --name ...` writes one.
+
+```hcl
+resource "milvaion_job" "extract" {
+  name            = "etl-extract"
+  worker_id       = "sql-worker"
+  job_name        = "SqlQueryJob"
+  cron_expression = "0 0 0 1 1 *"
+}
+
+resource "milvaion_workflow" "nightly_etl" {
+  manifest = file("${path.module}/workflows/nightly-etl.yaml")
+
+  # Steps find jobs by name; make Terraform create the jobs first.
+  depends_on = [milvaion_job.extract]
+}
+
+output "nightly_etl_hook_token" {
+  value     = milvaion_workflow.nightly_etl.trigger_tokens["from-ci"]
+  sensitive = true
+}
+```
+
+| Attribute | Notes |
+|-----------|-------|
+| `manifest` | Required. One `kind: Workflow` document. Positions, notes and triggers it leaves out stay as they are on the server. |
+| `force` | Default `false`: the apply fails when the workflow was changed outside Terraform since the last apply, or has a draft. `true` overwrites it. |
+| `trigger_tokens` | Sensitive. Tokens of the triggers Terraform created, by trigger name. |
+| `id`, `name` | Computed. |
+
+When the workflow drifts, the refresh puts the server's version of what the manifest manages into the state, so the plan shows the difference as a change of `manifest`. Import a workflow by id; its whole definition becomes the manifest in the state, which `terraform state show` prints for you to copy into a file.
+
 ### Import Existing Jobs
 
 ```bash
@@ -347,10 +562,13 @@ output "cleanup_schedule" {
 - **Cron has six fields.** Milvaion cron expressions start with seconds: `0 */5 * * * *` is every five minutes. Both tools reject five-field expressions before calling the API.
 - **Workers must be running.** Milvaion checks that the worker exists, is active and offers the job type when a job is created. Start the worker before you apply.
 - **Times are UTC.** `executeAt` / `execute_at` accept any offset and store UTC.
-- **Edits in the dashboard are drift.** The next `apply` puts the file's values back. Pausing a job in the dashboard during an incident is fine, but expect the next deploy to switch it on again unless the file says `active: false`.
+- **Edits in the dashboard are drift.** For jobs, the next `apply` puts the file's values back. Pausing a job in the dashboard during an incident is fine, but expect the next deploy to switch it on again unless the file says `active: false`. For workflows, apply refuses instead (see [Conflicts](#conflicts)).
+- **Renaming is a new workflow for the CLI.** The CLI matches by name, so a renamed workflow is created again; delete the old one, or let `--prune` do it. Terraform tracks the id and renames in place.
+- **A step key is its identity.** Renaming a key replaces the step, and its earlier runs stay with the old one.
+- **Applying publishes.** The definition in the file becomes the published version at once. Runs that are in progress keep the version they started with.
 
 ## Next Steps
 
 - **[Api Keys](./24-api-keys.md)**: create and rotate the key the tools use
 - **[MCP Server](./25-mcp-server.md)**: ask an AI assistant about the jobs you deployed
-- **[Workflows](./20-workflows.md)**: chain jobs into pipelines
+- **[Workflows](./20-workflows.md)**: what the steps, edges and settings in a workflow file mean

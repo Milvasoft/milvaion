@@ -57,11 +57,31 @@ type rawMetadata struct {
 	Name string `yaml:"name"`
 }
 
-// Parse reads one or more YAML documents. Each is a `kind: Job` or a
-// `kind: JobList` whose items are jobs. source names the input in errors.
+// Documents is what a set of YAML files defines.
+type Documents struct {
+	Jobs      []Job
+	Workflows []Workflow
+}
+
+// Parse reads one or more YAML documents and returns their jobs. A file that also
+// defines workflows is an error; ParseDocuments reads both.
 func Parse(r io.Reader, source string) ([]Job, error) {
+	docs, err := ParseDocuments(r, source)
+	if err != nil {
+		return nil, err
+	}
+	if len(docs.Workflows) > 0 {
+		return nil, fmt.Errorf("%s: defines workflows; read it with ParseDocuments", source)
+	}
+	return docs.Jobs, nil
+}
+
+// ParseDocuments reads one or more YAML documents. Each is a `kind: Job`, a
+// `kind: Workflow`, or a `kind: JobList` or `kind: List` whose items are jobs and
+// workflows. source names the input in errors.
+func ParseDocuments(r io.Reader, source string) (*Documents, error) {
 	dec := yaml.NewDecoder(r)
-	var jobs []Job
+	all := &Documents{}
 	for i := 1; ; i++ {
 		var node yaml.Node
 		err := dec.Decode(&node)
@@ -78,12 +98,13 @@ func Parse(r io.Reader, source string) ([]Job, error) {
 		if err != nil {
 			return nil, err
 		}
-		jobs = append(jobs, parsed...)
+		all.Jobs = append(all.Jobs, parsed.Jobs...)
+		all.Workflows = append(all.Workflows, parsed.Workflows...)
 	}
-	if err := checkUnique(jobs); err != nil {
+	if err := all.CheckUnique(); err != nil {
 		return nil, err
 	}
-	return jobs, nil
+	return all, nil
 }
 
 func isEmptyDocument(n *yaml.Node) bool {
@@ -93,7 +114,7 @@ func isEmptyDocument(n *yaml.Node) bool {
 	return n.Kind == 0 || (n.Kind == yaml.ScalarNode && n.Tag == "!!null")
 }
 
-func parseNode(node *yaml.Node, where string, allowList bool) ([]Job, error) {
+func parseNode(node *yaml.Node, where string, allowList bool) (*Documents, error) {
 	var doc rawDocument
 	if err := node.Decode(&doc); err != nil {
 		return nil, fmt.Errorf("%s: %w", where, err)
@@ -113,12 +134,18 @@ func parseNode(node *yaml.Node, where string, allowList bool) ([]Job, error) {
 		if err != nil {
 			return nil, err
 		}
-		return []Job{job}, nil
+		return &Documents{Jobs: []Job{job}}, nil
+	case KindWorkflow:
+		w, err := parseWorkflow(node, doc, where)
+		if err != nil {
+			return nil, err
+		}
+		return &Documents{Workflows: []Workflow{w}}, nil
 	case KindJobList, "List":
 		if !allowList {
 			return nil, fmt.Errorf("%s: a %s cannot be nested inside another list", where, doc.Kind)
 		}
-		var jobs []Job
+		out := &Documents{}
 		for i := range doc.Items {
 			item := &doc.Items[i]
 			itemWhere := fmt.Sprintf("%s, item %d", where, i+1)
@@ -132,6 +159,7 @@ func parseNode(node *yaml.Node, where string, allowList bool) ([]Job, error) {
 					m["apiVersion"] = doc.APIVersion
 				}
 				if _, ok := m["kind"]; !ok {
+					// Items without a kind are jobs, as before workflows could be listed.
 					m["kind"] = KindJob
 				}
 				var rebuilt yaml.Node
@@ -144,13 +172,14 @@ func parseNode(node *yaml.Node, where string, allowList bool) ([]Job, error) {
 			if err != nil {
 				return nil, err
 			}
-			jobs = append(jobs, parsed...)
+			out.Jobs = append(out.Jobs, parsed.Jobs...)
+			out.Workflows = append(out.Workflows, parsed.Workflows...)
 		}
-		return jobs, nil
+		return out, nil
 	case "":
-		return nil, fmt.Errorf("%s: kind is missing; expected %s or %s", where, KindJob, KindJobList)
+		return nil, fmt.Errorf("%s: kind is missing; expected %s, %s, %s or List", where, KindJob, KindWorkflow, KindJobList)
 	}
-	return nil, fmt.Errorf("%s: unsupported kind %q; expected %s or %s", where, doc.Kind, KindJob, KindJobList)
+	return nil, fmt.Errorf("%s: unsupported kind %q; expected %s, %s, %s or List", where, doc.Kind, KindJob, KindWorkflow, KindJobList)
 }
 
 func parseJob(doc rawDocument, where string) (Job, error) {
@@ -205,13 +234,21 @@ func validate(j *Job) error {
 	return nil
 }
 
-func checkUnique(jobs []Job) error {
+// CheckUnique reports a job or workflow name that is defined twice.
+func (d *Documents) CheckUnique() error {
 	seen := map[string]string{}
-	for _, j := range jobs {
+	for _, j := range d.Jobs {
 		if prev, dup := seen[j.Name]; dup {
 			return fmt.Errorf("job %q is defined twice: %s and %s", j.Name, prev, j.Source)
 		}
 		seen[j.Name] = j.Source
+	}
+	seen = map[string]string{}
+	for _, w := range d.Workflows {
+		if prev, dup := seen[w.Name]; dup {
+			return fmt.Errorf("workflow %q is defined twice: %s and %s", w.Name, prev, w.Source)
+		}
+		seen[w.Name] = w.Source
 	}
 	return nil
 }
@@ -339,6 +376,49 @@ func Encode(w io.Writer, jobs []Job) error {
 			"kind", scalar(KindJobList),
 			"items", items,
 		)
+	}
+	var buf bytes.Buffer
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	if err := enc.Encode(root); err != nil {
+		return err
+	}
+	if err := enc.Close(); err != nil {
+		return err
+	}
+	_, err := w.Write(buf.Bytes())
+	return err
+}
+
+// EncodeDocuments writes jobs and workflows as YAML: one document when there is a
+// single item, otherwise one `kind: List` whose items name their kind.
+func EncodeDocuments(w io.Writer, d *Documents) error {
+	if len(d.Workflows) == 0 {
+		return Encode(w, d.Jobs)
+	}
+	var root *yaml.Node
+	if len(d.Jobs) == 0 && len(d.Workflows) == 1 {
+		n, err := workflowNode(d.Workflows[0], true)
+		if err != nil {
+			return err
+		}
+		root = n
+	} else {
+		items := &yaml.Node{Kind: yaml.SequenceNode}
+		for _, j := range d.Jobs {
+			n := jobNode(j, false)
+			n.Content = append([]*yaml.Node{scalar("kind"), scalar(KindJob)}, n.Content...)
+			items.Content = append(items.Content, n)
+		}
+		for _, wf := range d.Workflows {
+			n, err := workflowNode(wf, false)
+			if err != nil {
+				return err
+			}
+			n.Content = append([]*yaml.Node{scalar("kind"), scalar(KindWorkflow)}, n.Content...)
+			items.Content = append(items.Content, n)
+		}
+		root = mapping("apiVersion", scalar(APIVersion), "kind", scalar("List"), "items", items)
 	}
 	var buf bytes.Buffer
 	enc := yaml.NewEncoder(&buf)

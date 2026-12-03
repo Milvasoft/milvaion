@@ -143,6 +143,48 @@ public class SchedulingDispatchTests(ServicesWebApplicationFactory factory, ITes
     }
 
     [Fact]
+    public async Task Dispatch_ShouldKeepTheLogsOfTheCycle_WhenAScheduledJobIsGoneFromTheDatabase()
+    {
+        // A job that the database no longer has but the schedule and the job cache still do, as after a delete that
+        // reached only the database. Its occurrence fails the insert, which is then repeated without it.
+        await InitializeAsync();
+
+        var due = MinuteFloor(DateTime.UtcNow);
+        var calendar = new ExclusionCalendar { Id = Guid.CreateVersion7(), Name = $"Today {Guid.NewGuid():N}", Dates = [DateOnly.FromDateTime(due)] };
+
+        var dbContext = GetDbContext();
+        await dbContext.ExclusionCalendars.AddAsync(calendar);
+        await dbContext.SaveChangesAsync();
+
+        var gone = await SeedAsync(due);
+        var skipped = await SeedAsync(due, calendarIds: [calendar.Id]);
+        var dispatched = await SeedAsync(due, cron: null);
+
+        await GetDbContext().ScheduledJobs.Where(j => j.Id == gone.Id).ExecuteDeleteAsync();
+
+        var dispatcher = CreateDispatcher();
+        await dispatcher.StartAsync(CancellationToken.None);
+
+        var skippedOccurrence = (await WaitForOccurrencesAsync(skipped.Id)).Single();
+        var dispatchedOccurrence = (await WaitForOccurrencesAsync(dispatched.Id)).Single();
+
+        List<JobOccurrenceLog> logs = [];
+
+        await WaitForConditionAsync(async () =>
+        {
+            logs = await GetDbContext().JobOccurrenceLogs.AsNoTracking().Where(l => l.OccurrenceId == skippedOccurrence.Id || l.OccurrenceId == dispatchedOccurrence.Id).ToListAsync();
+            return logs.Any(l => l.OccurrenceId == skippedOccurrence.Id) && logs.Any(l => l.OccurrenceId == dispatchedOccurrence.Id);
+        }, TimeSpan.FromSeconds(10), TimeSpan.FromMilliseconds(200));
+
+        await dispatcher.StopAsync(CancellationToken.None);
+
+        logs.Should().Contain(l => l.OccurrenceId == skippedOccurrence.Id && l.Message.Contains("excluded by calendar"));
+        logs.Should().Contain(l => l.OccurrenceId == dispatchedOccurrence.Id && l.Category == "Dispatcher");
+        (await GetDbContext().ScheduledJobs.AsNoTracking().FirstAsync(j => j.Id == dispatched.Id)).CompletedAt.Should().NotBeNull("the one-time job was dispatched");
+        (await _serviceProvider.GetRequiredService<ISchedulerStore>().GetScheduledTimeAsync(gone.Id)).Should().BeNull("the job is gone");
+    }
+
+    [Fact]
     public async Task Dispatch_ShouldSkipMissedRuns_WithSkipPolicy()
     {
         await InitializeAsync();

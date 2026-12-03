@@ -89,7 +89,7 @@ func (p *milvaionProvider) Configure(ctx context.Context, req provider.Configure
 }
 
 func (p *milvaionProvider) Resources(context.Context) []func() resource.Resource {
-	return []func() resource.Resource{newJobResource}
+	return []func() resource.Resource{newJobResource, newWorkflowResource}
 }
 
 func (p *milvaionProvider) DataSources(context.Context) []func() datasource.DataSource {
