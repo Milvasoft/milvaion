@@ -17,6 +17,7 @@ using Milvaion.Application.Features.Workflows.RerunWorkflow;
 using Milvaion.Application.Features.Workflows.RestoreWorkflow;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
 using Milvaion.Application.Features.Workflows.UpdateWorkflow;
+using Milvaion.Application.Features.Workflows.Approvals;
 using Milvaion.Application.Features.Workflows.WorkflowEvents;
 using Milvaion.Application.Features.Workflows.WorkflowTriggers;
 using Milvaion.Application.Utils.Attributes;
@@ -154,6 +155,20 @@ public class WorkflowsController(IMediator mediator) : ControllerBase
     [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
     [HttpPost("events")]
     public Task<Response<int>> SendWorkflowEventAsync(SendWorkflowEventCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// The approvals of the project that wait for the caller: those it holds an approver role of.
+    /// </summary>
+    [Auth]
+    [HttpPatch("approvals")]
+    public Task<Response<List<WorkflowApprovalDto>>> GetWorkflowApprovalsAsync(GetWorkflowApprovalsQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Approves or rejects as the signed-in user, who must hold one of the approval's approver roles.
+    /// </summary>
+    [Auth]
+    [HttpPost("approvals/respond")]
+    public Task<Response<bool>> RespondToWorkflowApprovalAsync(RespondToWorkflowApprovalCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
     /// Lists the webhook triggers of a workflow.

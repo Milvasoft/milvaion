@@ -94,6 +94,12 @@ public sealed class WorkflowRunPlanner
     /// <summary>Output port of a WaitForEvent node that got its event.</summary>
     public const string ReceivedPort = "received";
 
+    /// <summary>Output port of an Approval node that was approved.</summary>
+    public const string ApprovedPort = "approved";
+
+    /// <summary>Output port of an Approval node that was rejected.</summary>
+    public const string RejectedPort = "rejected";
+
     /// <summary>Output port of a node that waited too long.</summary>
     public const string TimeoutPort = "timeout";
 
@@ -291,7 +297,7 @@ public sealed class WorkflowRunPlanner
                 case WorkflowNodeType.Merge:
                     return Completed(OutPort, at);
 
-                case WorkflowNodeType.WaitForEvent:
+                case WorkflowNodeType.WaitForEvent or WorkflowNodeType.Approval:
                     _plan.Waiting[step.Id] = at;
 
                     if (ReadTimeoutSeconds(step.Config) is int timeout)

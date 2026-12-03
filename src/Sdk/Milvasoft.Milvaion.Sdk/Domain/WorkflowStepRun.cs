@@ -39,6 +39,11 @@ public class WorkflowStepRun : CreationAuditableEntity<Guid>, IProjectScoped
     public string StepKey { get; set; }
 
     /// <summary>
+    /// Type of the node.
+    /// </summary>
+    public WorkflowNodeType NodeType { get; set; }
+
+    /// <summary>
     /// Iteration of the step: 0, or the item of a ForEach and the turn of an Agent.
     /// </summary>
     public int Iteration { get; set; }

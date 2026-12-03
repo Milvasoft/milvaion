@@ -2131,6 +2131,16 @@
             Sends an event to the WaitForEvent steps of the project that wait for it. Returns how many got it.
             </summary>
         </member>
+        <member name="M:Milvaion.Api.Controllers.WorkflowsController.GetWorkflowApprovalsAsync(Milvaion.Application.Features.Workflows.Approvals.GetWorkflowApprovalsQuery,System.Threading.CancellationToken)">
+            <summary>
+            The approvals of the project that wait for the caller: those it holds an approver role of.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkflowsController.RespondToWorkflowApprovalAsync(Milvaion.Application.Features.Workflows.Approvals.RespondToWorkflowApprovalCommand,System.Threading.CancellationToken)">
+            <summary>
+            Approves or rejects as the signed-in user, who must hold one of the approval's approver roles.
+            </summary>
+        </member>
         <member name="M:Milvaion.Api.Controllers.WorkflowsController.GetWorkflowTriggersAsync(Milvaion.Application.Features.Workflows.WorkflowTriggers.GetWorkflowTriggersQuery,System.Threading.CancellationToken)">
             <summary>
             Lists the webhook triggers of a workflow.
@@ -3636,6 +3646,18 @@
             <inheritdoc />
         </member>
         <member name="M:Milvaion.Api.Migrations._20261203010546_AddWorkflowEvents.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261203013009_AddWorkflowApprovals">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203013009_AddWorkflowApprovals.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203013009_AddWorkflowApprovals.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203013009_AddWorkflowApprovals.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

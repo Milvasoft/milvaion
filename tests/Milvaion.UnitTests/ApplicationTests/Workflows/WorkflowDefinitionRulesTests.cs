@@ -84,6 +84,8 @@ public class WorkflowDefinitionRulesTests
     [InlineData(WorkflowNodeType.Delay, "{\"until\":\"{{ steps.load.result.at }}\"}")]
     [InlineData(WorkflowNodeType.WaitForEvent, "{\"eventName\":\"order.paid\"}")]
     [InlineData(WorkflowNodeType.WaitForEvent, "{\"eventName\":\"order.paid\",\"correlation\":\"{{ steps.load.result.id }}\",\"timeoutSeconds\":3600}")]
+    [InlineData(WorkflowNodeType.Approval, "{\"title\":\"Pay {{ steps.load.result.total }}\",\"approverRoles\":[\"finance\"]}")]
+    [InlineData(WorkflowNodeType.Approval, "{\"title\":\"t\",\"message\":\"m\",\"allowLinkDecision\":true,\"channels\":[\"ops\"],\"timeoutSeconds\":60,\"form\":{\"type\":\"object\"}}")]
     public void Node_Valid_ShouldPass(WorkflowNodeType type, string config) => ValidateNode(type, config).Should().BeEmpty();
 
     [Theory]
@@ -111,6 +113,13 @@ public class WorkflowDefinitionRulesTests
     [InlineData(WorkflowNodeType.WaitForEvent, "{\"eventName\":\"e\",\"correlation\":\"{{ steps.nope.result }}\"}", "Config.correlation: ")]
     [InlineData(WorkflowNodeType.WaitForEvent, "{\"eventName\":\"e\",\"timeoutSeconds\":0}", "Config.timeoutSeconds: ")]
     [InlineData(WorkflowNodeType.WaitForEvent, "{\"eventName\":\"e\",\"timeoutSeconds\":\"5\"}", "Config.timeoutSeconds: ")]
+    [InlineData(WorkflowNodeType.Approval, null, "Config.title: ")]
+    [InlineData(WorkflowNodeType.Approval, "{\"title\":\"t\"}", "Config.approverRoles: ")]
+    [InlineData(WorkflowNodeType.Approval, "{\"title\":\"t\",\"approverRoles\":\"finance\"}", "Config.approverRoles: ")]
+    [InlineData(WorkflowNodeType.Approval, "{\"title\":\"t\",\"approverRoles\":[\"a\"],\"allowLinkDecision\":\"yes\"}", "Config.allowLinkDecision: ")]
+    [InlineData(WorkflowNodeType.Approval, "{\"title\":\"t\",\"approverRoles\":[\"a\"],\"form\":{\"type\":\"thing\"}}", "Config.form: ")]
+    [InlineData(WorkflowNodeType.Approval, "{\"title\":\"t\",\"approverRoles\":[\"a\"],\"channels\":[5]}", "Config.channels: ")]
+    [InlineData(WorkflowNodeType.Approval, "{\"title\":\"{{ steps.nope.result }}\",\"approverRoles\":[\"a\"]}", "Config.title: ")]
     public void Node_Invalid_ShouldNameTheField(WorkflowNodeType type, string config, string field)
         => ValidateNode(type, config).Should().ContainSingle().Which.Should().StartWith($"Step 'Node', {field}");
 
@@ -129,6 +138,10 @@ public class WorkflowDefinitionRulesTests
     [InlineData(WorkflowNodeType.WaitForEvent, "received", true)]
     [InlineData(WorkflowNodeType.WaitForEvent, "timeout", true)]
     [InlineData(WorkflowNodeType.WaitForEvent, "out", false)]
+    [InlineData(WorkflowNodeType.Approval, "approved", true)]
+    [InlineData(WorkflowNodeType.Approval, "rejected", true)]
+    [InlineData(WorkflowNodeType.Approval, "timeout", true)]
+    [InlineData(WorkflowNodeType.Approval, "received", false)]
     public void Port_ShouldExistOnTheSource(WorkflowNodeType type, string port, bool valid)
     {
         var config = type switch
@@ -137,6 +150,7 @@ public class WorkflowDefinitionRulesTests
             WorkflowNodeType.Switch => "{\"cases\":[{\"port\":\"a\",\"expression\":\"{{ true }}\"}]}",
             WorkflowNodeType.Delay => "{\"seconds\":1}",
             WorkflowNodeType.WaitForEvent => "{\"eventName\":\"e\"}",
+            WorkflowNodeType.Approval => "{\"title\":\"t\",\"approverRoles\":[\"a\"]}",
             _ => null,
         };
 

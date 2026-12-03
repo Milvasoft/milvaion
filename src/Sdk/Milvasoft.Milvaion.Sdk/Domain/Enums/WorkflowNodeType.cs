@@ -34,4 +34,9 @@ public enum WorkflowNodeType
     /// Waits for an event (<c>POST /workflows/events</c>) with its name and correlation, or until its timeout.
     /// </summary>
     WaitForEvent,
+
+    /// <summary>
+    /// Waits for people to approve or reject, in Milvaion or through links sent to notification channels, or until its timeout.
+    /// </summary>
+    Approval,
 }

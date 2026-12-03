@@ -49,6 +49,7 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
     public DbSet<Workflow> Workflows { get; set; }
     public DbSet<WorkflowRun> WorkflowRuns { get; set; }
     public DbSet<WorkflowStepRun> WorkflowStepRuns { get; set; }
+    public DbSet<WorkflowApprovalToken> WorkflowApprovalTokens { get; set; }
     public DbSet<MetricReport> MetricReports { get; set; }
     public DbSet<MilvaionApiKey> ApiKeys { get; set; }
     public DbSet<MilvaionApiKeyPermissionRelation> ApiKeyPermissionRelations { get; set; }
