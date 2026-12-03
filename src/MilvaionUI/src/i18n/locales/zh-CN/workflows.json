@@ -1,0 +1,547 @@
+{
+  "listSeparator": "，",
+  "runStatus": {
+    "pending": "等待中",
+    "running": "运行中",
+    "completed": "已完成",
+    "failed": "失败",
+    "cancelled": "已取消",
+    "partial": "部分完成",
+    "unknown": "未知"
+  },
+  "stepStatus": {
+    "pending": "等待中",
+    "running": "运行中",
+    "completed": "已完成",
+    "failed": "失败",
+    "skipped": "已跳过",
+    "cancelled": "已取消",
+    "delayed": "已延迟",
+    "awaitingApproval": "待审批",
+    "waiting": "等待中",
+    "awaitingDecision": "待决定"
+  },
+  "runCounts": {
+    "pending_other": "{{count}} 个等待中",
+    "running_other": "{{count}} 个运行中",
+    "completed_other": "{{count}} 个已完成",
+    "failed_other": "{{count}} 个失败",
+    "cancelled_other": "{{count}} 个已取消",
+    "partial_other": "{{count}} 个部分完成",
+    "unknown_other": "{{count}} 个未知"
+  },
+  "failureStrategy": {
+    "stopOnFirstFailure": "首次失败即停止",
+    "continueOnFailure": "失败后继续",
+    "retryThenStop": "重试后停止",
+    "retryThenContinue": "重试后继续"
+  },
+  "nextRun": {
+    "manual": "手动",
+    "paused": "已暂停",
+    "invalidSchedule": "调度无效",
+    "notWithin_other": "{{count}} 天内无",
+    "dueNow": "即将运行"
+  },
+  "list": {
+    "title": "工作流",
+    "titleWithCount": "工作流（{{total}}）",
+    "viewCards": "卡片",
+    "viewTable": "表格",
+    "create": "创建工作流",
+    "loadFailed": "无法加载工作流",
+    "emptyTitle": "暂无工作流",
+    "emptyText": "创建第一个工作流，将任务串联起来。",
+    "noDescription": "无描述",
+    "steps_other": "{{count}} 个步骤",
+    "average": "平均",
+    "nextRun": "下次运行",
+    "columns": {
+      "workflow": "工作流",
+      "steps": "步骤",
+      "schedule": "调度",
+      "lastRuns": "最近运行",
+      "onFailure": "失败时"
+    },
+    "manual": "手动",
+    "empty": "未找到工作流。",
+    "runWorkflow": "运行工作流",
+    "viewWorkflow": "查看工作流",
+    "deleteWorkflow": "删除工作流",
+    "footerNoun": "个工作流",
+    "loadingMore": "正在加载更多…",
+    "allLoaded": "已加载全部 {{total}} 个工作流。"
+  },
+  "delete": {
+    "confirm": "确定要删除工作流“{{name}}”吗？此操作无法撤销。",
+    "title": "删除工作流",
+    "failed": "无法删除工作流。",
+    "failedRetry": "无法删除工作流，请重试。",
+    "done": "工作流已删除"
+  },
+  "triggerResult": {
+    "scheduled": "工作流已调度到 {{date}}",
+    "triggered": "工作流已触发",
+    "runId": "运行 ID",
+    "goToRun": "前往运行"
+  },
+  "detail": {
+    "notFound": "未找到工作流",
+    "back": "返回工作流列表",
+    "versionHistoryTitle": "查看版本历史",
+    "draft": "草稿",
+    "draftTitle": "存在未发布的草稿。新的运行使用已发布的版本。",
+    "runWorkflow": "运行工作流",
+    "sections": {
+      "configuration": "配置",
+      "dag": "工作流 DAG",
+      "webhooks": "Webhook 触发器",
+      "steps": "步骤（{{total}}）",
+      "recentRuns": "最近运行"
+    },
+    "config": {
+      "description": "描述",
+      "failureStrategy": "失败策略",
+      "maxStepRetries": "步骤最大重试次数",
+      "maxRetryAfter": "最大 Retry-After",
+      "timeout": "超时",
+      "noTimeout": "无超时",
+      "steps": "步骤",
+      "timeZone": "时区",
+      "overlap": "重叠",
+      "overlapTitle": "当活动运行数已达上限时，到期的运行如何处理",
+      "overlapAllow": "允许",
+      "overlapSkip": "超过 {{max}} 个活动运行时跳过",
+      "overlapQueue": "超过 {{max}} 个活动运行时排队",
+      "deadline": "截止时间",
+      "scheduleInput": "调度输入",
+      "schedule": "调度",
+      "manualOnly": "仅手动触发"
+    },
+    "stepsTable": {
+      "step": "步骤",
+      "job": "任务",
+      "runsAfter": "前置步骤",
+      "delay": "延迟",
+      "virtualNode": "虚拟节点",
+      "root": "根"
+    },
+    "runs": {
+      "loading": "正在加载运行...",
+      "empty": "暂无运行。点击“运行工作流”开始第一次执行。",
+      "run": "运行",
+      "openRun": "打开运行 {{id}}",
+      "subRunTitle": "此运行由另一个运行的子工作流步骤启动。打开那个运行。",
+      "subRunOf": "{{id}}… 的子运行",
+      "noReason": "未记录原因",
+      "scheduledTitle": "已调度的运行，尚未开始",
+      "reschedule": "重新调度运行",
+      "view": "查看运行",
+      "pageInfo": "第 {{page}} / {{pages}} 页（共 {{total}} 次运行）"
+    },
+    "compare": {
+      "title": "版本 {{from}} → 版本 {{to}}",
+      "failed": "无法比较版本。"
+    },
+    "restore": {
+      "confirm": "版本 {{version}} 的步骤、连接、输入架构和备注将复制到草稿中。在草稿发布之前，新的运行仍使用版本 {{current}}。",
+      "confirmReplace": "版本 {{version}} 的步骤、连接、输入架构和备注将复制到草稿中，并替换现有草稿。在草稿发布之前，新的运行仍使用版本 {{current}}。",
+      "title": "恢复到草稿",
+      "action": "恢复",
+      "failed": "无法恢复该版本。"
+    },
+    "versions": {
+      "title": "版本历史",
+      "empty": "没有以前的版本。版本历史在首次更新后开始记录。",
+      "compare": "比较",
+      "compareTitle": "与已发布版本的差异",
+      "restoreTitle": "将此版本复制到草稿",
+      "basicInfo": "基本信息",
+      "name": "名称：",
+      "description": "描述：",
+      "tags": "标签：",
+      "failureStrategy": "失败策略：",
+      "maxStepRetries": "步骤最大重试次数：",
+      "timeout": "超时：",
+      "schedule": "调度：",
+      "lastScheduled": "上次调度：",
+      "key": "键：",
+      "delay": "延迟：{{value}} 秒",
+      "dataConfiguration": "配置",
+      "dataInput": "输入",
+      "dataPolicy": "策略",
+      "dataLabel": "{{label}}：",
+      "noSteps": "无步骤",
+      "metadata": "元数据",
+      "createdBy": "创建者：",
+      "lastModifiedBy": "最后修改者：",
+      "modifiedAt": "修改时间：",
+      "parseFailed": "无法解析版本 {{number}}"
+    }
+  },
+  "run": {
+    "notFound": "未找到工作流运行",
+    "back": "返回工作流",
+    "defaultTitle": "工作流运行",
+    "live": "实时",
+    "liveTitle": "正在接收实时更新",
+    "cancelRun": "取消运行",
+    "runAgain": "再次运行",
+    "realtime": "实时更新已启用",
+    "unnamedStep": "未命名步骤",
+    "cancel": {
+      "confirm": "确定要取消此工作流运行吗？运行中的步骤将被取消，等待中的步骤将被跳过。",
+      "title": "取消工作流运行",
+      "keepRunning": "继续运行",
+      "done": "工作流运行已取消",
+      "failed": "无法取消工作流运行",
+      "failedRetry": "无法取消工作流运行，请重试。"
+    },
+    "info": {
+      "runId": "运行 ID",
+      "copyTitle": "{{id}}（点击复制）",
+      "triggeredBy": "触发原因",
+      "notRecorded": "未记录",
+      "scheduledFor": "计划时间",
+      "started": "开始",
+      "ended": "结束",
+      "version": "版本",
+      "rerunOf": "重新运行自",
+      "input": "输入"
+    },
+    "tabs": {
+      "timeline": "时间线",
+      "logs": "日志"
+    },
+    "inspector": {
+      "openChildRun": "打开其运行",
+      "openChildRunTitle": "此步骤启动的运行",
+      "sendEventTitle": "发送此步骤等待的事件",
+      "runAgainFromHere": "从此处重新运行",
+      "runAgainFromHereTitle": "从此步骤开始重新运行",
+      "keptResult": "保留的结果",
+      "keptResultTitle": "此步骤未重新运行，其结果来自之前的运行",
+      "occurrence": "执行",
+      "clearSelection": "清除选择"
+    },
+    "toast": {
+      "agentApproved": "已批准：调用将执行。",
+      "agentRefused": "已拒绝：智能体会收到通知，并在没有此调用的情况下继续。",
+      "approved": "已批准。运行将从 approved 端口继续。",
+      "rejected": "已拒绝。运行将从 rejected 端口继续。",
+      "eventReceived_other": "{{count}} 个等待中的步骤收到了事件。"
+    },
+    "logs": {
+      "selectStep": "选择一个步骤以查看其日志。",
+      "didNotRun": "此步骤未运行。",
+      "noJob": "此步骤不运行任务，因此没有日志。",
+      "loading": "正在加载日志…",
+      "loadFailed": "无法加载日志",
+      "empty": "此步骤没有记录日志。"
+    },
+    "stepRuns": {
+      "title": "步骤运行（{{total}}）",
+      "retries": "重试",
+      "openExecutionFor": "打开 {{name}} 的执行",
+      "event": "事件 {{name}}",
+      "itemsEnded": "{{total}} 项中已结束 {{done}} 项",
+      "itemsEndedFailed": "{{total}} 项中已结束 {{done}} 项，{{failed}} 项失败",
+      "startedRun": "已启动运行 {{id}}…",
+      "approval": "审批",
+      "openExecution": "打开执行"
+    },
+    "wait": {
+      "event": "事件",
+      "correlation": "关联键",
+      "any": "任意",
+      "waitingSince": "开始等待",
+      "waitedFrom": "开始等待",
+      "timesOut": "超时时间",
+      "outcome": "结果",
+      "outcomeAt": "{{outcome}}，{{date}}",
+      "noPayload": "该事件没有负载。"
+    }
+  },
+  "events": {
+    "span": {
+      "s": "{{s}} 秒",
+      "min": "{{min}} 分钟",
+      "h": "{{h}} 小时",
+      "hMin": "{{h}} 小时 {{min}} 分钟",
+      "d": "{{d}} 天",
+      "dH": "{{d}} 天 {{h}} 小时"
+    },
+    "noTimeoutEvent": "无超时：一直等待事件，直到运行结束。",
+    "noTimeoutAnswer": "无超时：一直等待答复，直到运行结束。",
+    "takesTimeoutEvent": "若 {{span}} 内未收到事件，将从超时端口继续。",
+    "takesTimeoutAnswer": "若 {{span}} 内未收到答复，将从超时端口继续。",
+    "timeoutPassed": "已超时，将在下次检查时从超时端口继续。",
+    "received": "已收到事件",
+    "timedOut": "已超时",
+    "errors": {
+      "nameRequired": "请输入事件名称。",
+      "nameTooLong": "事件名称最多 100 个字符。",
+      "correlationTooLong": "关联键最多 200 个字符。",
+      "payloadNotJson": "负载不是 JSON：{{error}}"
+    }
+  },
+  "approvals": {
+    "formNotObject": "必须是 JSON 对象。",
+    "commentTooLong": "评论最多 2000 个字符。",
+    "fillForm": "请填写表单后再批准。",
+    "byLink": "链接",
+    "byLinkFrom": "来自 {{channel}} 的链接",
+    "byLinkFromAddress": "来自 {{channel}} 的链接（{{address}}）",
+    "byLinkAddress": "链接（{{address}}）",
+    "byUser": "用户",
+    "panel": {
+      "asks": "请求内容",
+      "asWritten": "（按工作流中的原样）",
+      "approvers": "审批人",
+      "noRole": "无角色",
+      "rolesAndLink": "{{roles}}，以及持有链接的任何人（无需登录）",
+      "noRoleAndLink": "无角色；持有链接的任何人（无需登录）",
+      "channels": "渠道",
+      "sentTo": "发送至",
+      "notSent": "尚未发送到任何渠道；可以在 Milvaion 中答复。",
+      "askedAt": "请求时间",
+      "answer": "答复",
+      "approved": "<b>已批准</b>",
+      "approvedBy": "<b>已批准</b>（{{by}}）",
+      "approvedByAt": "<b>已批准</b>（{{by}}，{{date}}）",
+      "approvedAt": "<b>已批准</b>（{{date}}）",
+      "rejected": "<b>已拒绝</b>",
+      "rejectedBy": "<b>已拒绝</b>（{{by}}）",
+      "rejectedByAt": "<b>已拒绝</b>（{{by}}，{{date}}）",
+      "rejectedAt": "<b>已拒绝</b>（{{date}}）",
+      "comment": "评论",
+      "timedOut": "无：已超时",
+      "timedOutAt": "无：已超时（{{date}}）",
+      "onlyRoles": "只有拥有审批人角色（{{roles}}）的用户才能答复。你在此项目中没有该角色。",
+      "throughLinks": "通过发送到其渠道的链接进行答复。"
+    }
+  },
+  "agents": {
+    "problems": {
+      "noConnection": "需要一个 AI 连接。",
+      "noInstructions": "需要指令。",
+      "instructionsTooLong": "指令最多 {{max}} 个字符。",
+      "instructionsExpressions": "指令中不能包含表达式：请将数据放入输入中。",
+      "limit": "{{field}} 必须在 {{min}} 到 {{max}} 之间。",
+      "toolName": "工具 {{number}} 需要一个由 1 到 64 个字母、数字、'_' 和 '-' 组成的名称。",
+      "toolJob": "工具“{{name}}”需要一个任务。",
+      "toolWorkflow": "工具“{{name}}”需要一个工作流。",
+      "mcpUrl": "MCP 服务器“{{name}}”需要一个不含用户名和表达式的网址。",
+      "mcpTools": "需要选择智能体可在 MCP 服务器“{{name}}”上使用的工具。",
+      "mcpToolName": "无法使用“{{name}}”：加上服务器名称后最多 64 个字母、数字、'_' 和 '-'。",
+      "unknownKind": "包含未知类型的工具（工具 {{number}}）。",
+      "tooManyTools": "最多只能有 {{max}} 个工具。",
+      "duplicateName": "工具名称“{{name}}”被使用了多次。",
+      "unknownDecision": "请求对“{{name}}”做决定，但没有该工具。"
+    },
+    "status": {
+      "AwaitingApproval": "等待决定",
+      "Running": "运行中",
+      "Waiting": "等待其任务或运行",
+      "Done": "完成",
+      "Failed": "失败",
+      "Refused": "已拒绝"
+    },
+    "panel": {
+      "notStarted": "智能体尚未开始。",
+      "nothingYet": "尚无记录。",
+      "tokens": "{{tokens}} token",
+      "modelTurns_other": "{{count}} 轮模型对话",
+      "toolCalls_other": "{{count}} 次工具调用",
+      "waitingDecision_other": "{{count}} 个等待决定",
+      "started": "已开始",
+      "startedWithTools_other": "已开始，使用 {{count}} 个工具：{{tools}}",
+      "model": "模型",
+      "tokensInOut": "输入 {{input}} · 输出 {{output}}",
+      "calls": "调用",
+      "turnFailed": "此轮失败。",
+      "refusedBy": "由 {{name}} 拒绝",
+      "approvedBy": "由 {{name}} 批准",
+      "arguments": "参数",
+      "result": "结果",
+      "approving": "正在批准…",
+      "approveCall": "批准调用",
+      "refusing": "正在拒绝…",
+      "refuse": "拒绝",
+      "refusedNote": "被拒绝的调用会告知模型，模型将在没有它的情况下继续。",
+      "waitsForSomeone": "等待有权触发工作流的人批准或拒绝。",
+      "decisionFailed": "未能记录该决定。"
+    }
+  },
+  "subWorkflows": {
+    "aWorkflow": "某个工作流",
+    "labelVersion": "{{name}} · v{{version}}",
+    "labelPublished": "{{name}} · 已发布",
+    "items": {
+      "hint": "一个返回列表的表达式，最多 1000 项。",
+      "notList": "在上次运行中，此表达式返回 {{type}} 而不是列表：步骤将失败。",
+      "empty": "在上次运行中，此表达式返回空列表：步骤将立即从 done 继续。",
+      "gives_other": "在上次运行中，此表达式返回 {{count}} 项。第一项：{{first}}",
+      "givesTooMany": "在上次运行中，此表达式返回 {{total}} 项，超过 ForEach 可接受的 1000 项。第一项：{{first}}",
+      "cannotEvaluate": "无法计算该表达式。",
+      "evaluating": "正在基于上次运行计算…",
+      "default": "在步骤开始时计算；最多 1000 项的列表。"
+    }
+  },
+  "subRun": {
+    "parent": {
+      "byStep": "由 <navlink>{{run}}</navlink> 的步骤 <b>{{step}}</b> 启动",
+      "byAStep": "由 <navlink>{{run}}</navlink> 的某个步骤启动",
+      "runOf": "{{workflow}} 的一次运行",
+      "runId": "运行 {{id}}…",
+      "depth": "深度 {{depth}} 层",
+      "cancelNote": "。取消那个运行也会取消此运行。"
+    },
+    "runs": "运行",
+    "theWorkflow": "该工作流",
+    "versionN": "版本 {{version}}",
+    "versionPublished": "步骤开始时已发布的版本",
+    "atATime": "每次 {{concurrency}} 个",
+    "run": "运行",
+    "notStarted": "尚未开始",
+    "noneStarted": "未启动任何运行",
+    "outcomeError": "运行未成功；步骤走了 error",
+    "outcomeSuccess": "运行已完成；步骤走了 success",
+    "items": "项目",
+    "listEmpty": "列表为空",
+    "progress": "{{total}} 项中已结束 {{done}} 项：{{succeeded}} 项完成，{{failed}} 项失败",
+    "progressRunning": "{{running}} 项运行中",
+    "progressPending": "{{pending}} 项等待中",
+    "itemsEnded": "已结束的项目",
+    "item": "项目",
+    "indexTitle": "表达式中的索引为 {{index}}",
+    "running": "运行中"
+  },
+  "timeline": {
+    "noneStarted": "尚无步骤开始。",
+    "startedAt": "开始于 {{date}}",
+    "retries_other": "重试 {{count}} 次；条形表示最后一次尝试"
+  },
+  "rerun": {
+    "title": "再次运行",
+    "titleFrom": "从 {{step}} 再次运行",
+    "textFrom": "新的运行从 {{step}} 开始。已完成或已跳过的步骤会保留其结果，除非它们依赖于该步骤或某个未完成的步骤。",
+    "text": "新的运行将使用相同的输入和步骤数据开始。",
+    "version": "版本",
+    "originalVersion": "版本 {{version}}（此运行所用）",
+    "publishedVersion": "已发布的版本",
+    "reason": "原因",
+    "reasonDefault": "重新运行",
+    "reasonFrom": "从 {{step}} 重新运行",
+    "failed": "无法重新启动运行。",
+    "starting": "正在启动…"
+  },
+  "reschedule": {
+    "title": "重新调度运行",
+    "runAt": "运行时间",
+    "localTime": "你的本地时间（{{zone}}）。",
+    "pastTime": "请选择一个将来的时间。",
+    "failed": "无法重新调度运行。",
+    "saving": "正在重新调度…",
+    "action": "重新调度"
+  },
+  "sendEvent": {
+    "title": "发送事件",
+    "intro": "此项目中等待该事件和关联键的每个步骤都会收到它，不限于此运行。没有步骤等待的事件将被丢弃。",
+    "eventName": "事件名称",
+    "anyCorrelation": "该步骤等待任意关联键",
+    "payload": "负载（JSON）",
+    "payloadHint": "作为步骤的结果，可在后续步骤中读取。留空则不发送。",
+    "failed": "无法发送事件。",
+    "sending": "正在发送…",
+    "send": "发送"
+  },
+  "strip": {
+    "loading": "正在加载最近的运行",
+    "loadFailed": "无法加载运行",
+    "none": "暂无运行",
+    "label": "最近 {{total}} 次运行：{{summary}}",
+    "runLabel": "运行：{{status}}",
+    "noAverage": "最近的运行中没有已完成的",
+    "averageTitle": "最近 {{total}} 次运行中 {{completed}} 次已完成运行的平均值"
+  },
+  "diff": {
+    "none": "无",
+    "empty": "没有差异。",
+    "settings": "设置",
+    "steps": "步骤",
+    "connections": "连接",
+    "becomes": "变为",
+    "change": {
+      "added": "已添加",
+      "removed": "已删除",
+      "changed": "已更改"
+    },
+    "summary": {
+      "none": "没有差异",
+      "settingsChanged_other": "{{count}} 项设置已更改",
+      "steps": {
+        "added_other": "{{count}} 个步骤已添加",
+        "removed_other": "{{count}} 个步骤已删除",
+        "changed_other": "{{count}} 个步骤已更改",
+        "other_other": "{{count}} 个步骤：{{change}}"
+      },
+      "connections": {
+        "added_other": "{{count}} 个连接已添加",
+        "removed_other": "{{count}} 个连接已删除",
+        "changed_other": "{{count}} 个连接已更改",
+        "other_other": "{{count}} 个连接：{{change}}"
+      }
+    }
+  },
+  "triggers": {
+    "addressTitle": "Webhook 地址",
+    "warning": "请立即复制：它只显示这一次。地址本身就是凭据，持有它的任何人都可以启动工作流。",
+    "signedHint": "请求必须使用触发器的机密进行签名：",
+    "callHint": "调用方式如下：",
+    "loadFailed": "无法加载触发器。",
+    "saveFailed": "无法保存触发器。",
+    "changeFailed": "无法更改触发器。",
+    "rotateConfirm": "“{{name}}”将获得新地址，旧地址会立即失效。",
+    "rotateTitle": "新的 Webhook 地址",
+    "rotateAction": "生成新地址",
+    "rotateFailed": "无法更新地址。",
+    "deleteConfirm": "“{{name}}”将被删除，其地址将失效。",
+    "deleteTitle": "删除触发器",
+    "deleteFailed": "无法删除触发器。",
+    "intro": "向触发器地址发送带 JSON 正文的 POST 请求即可启动一次运行；正文即为运行的输入。",
+    "add": "添加 Webhook",
+    "columns": {
+      "trigger": "触发器",
+      "signed": "签名",
+      "waits": "等待",
+      "limit": "限制",
+      "lastCall": "上次调用"
+    },
+    "secretTitle": "机密 {{name}}",
+    "perMinute": "{{rate}}/分钟",
+    "newAddress": "新地址",
+    "empty": "没有 Webhook 触发器。",
+    "editTitle": "编辑 Webhook 触发器",
+    "addTitle": "添加 Webhook 触发器",
+    "name": "名称 *",
+    "secret": "签名机密",
+    "secretNone": "无：知道地址的任何人都可以调用",
+    "secretPlaceholder": "此项目中某个机密的名称",
+    "secretHint": "使用机密时，每个请求都会携带其时间戳和正文的 HMAC-SHA256 签名。",
+    "wait": "等待运行（秒）",
+    "waitPlaceholder": "立即响应",
+    "rate": "每分钟请求数",
+    "addressOnce": "地址会在保存后显示一次。",
+    "errors": {
+      "nameRequired": "需要名称。",
+      "nameTooLong": "名称最多 100 个字符。",
+      "wait": "等待响应的时间为 1 到 60 秒，或不等待。",
+      "rate": "速率限制必须为每分钟 1 到 10000 个请求。"
+    }
+  },
+  "canvas": {
+    "items_other": "{{count}} 项",
+    "noSteps": "此工作流还没有步骤"
+  }
+}

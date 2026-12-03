@@ -1,5 +1,7 @@
 /** Helpers for the webhook triggers of a workflow. */
 
+import { t } from '../../i18n'
+
 const basePath = () => (window.__MILVAION_CONFIG__?.basePath ?? import.meta.env.VITE_BASE_PATH ?? '').replace(/\/$/, '')
 
 /**
@@ -19,16 +21,16 @@ export function webhookUrl(path, origin = window.location.origin, base = basePat
 export function triggerPayload(form) {
   const name = form.name.trim()
 
-  if (!name) return { error: 'A name is needed.' }
-  if (name.length > 100) return { error: 'The name may have at most 100 characters.' }
+  if (!name) return { error: t('workflows:triggers.errors.nameRequired') }
+  if (name.length > 100) return { error: t('workflows:triggers.errors.nameTooLong') }
 
   const wait = form.responseTimeoutSeconds === '' ? null : Number(form.responseTimeoutSeconds)
 
-  if (wait !== null && !(Number.isInteger(wait) && wait >= 1 && wait <= 60)) return { error: 'The answer can be waited for 1 to 60 seconds, or not at all.' }
+  if (wait !== null && !(Number.isInteger(wait) && wait >= 1 && wait <= 60)) return { error: t('workflows:triggers.errors.wait') }
 
   const rate = Number(form.rateLimitPerMinute)
 
-  if (!(Number.isInteger(rate) && rate >= 1 && rate <= 10000)) return { error: 'The rate limit must be 1 to 10000 requests a minute.' }
+  if (!(Number.isInteger(rate) && rate >= 1 && rate <= 10000)) return { error: t('workflows:triggers.errors.rate') }
 
   return { value: { name, secretName: form.secretName.trim() || null, responseTimeoutSeconds: wait, rateLimitPerMinute: rate } }
 }

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import workflowService from '../../services/workflowService'
 import Icon from '../../components/Icon'
 import Modal from '../../components/Modal'
@@ -19,20 +20,19 @@ import { TableFooter } from '../../components/TableParts'
 import { triggerResultModal } from '../../components/TriggerResult'
 import ViewToggle from '../../components/ViewToggle'
 
-const failureStrategyLabels = {
-  0: 'Stop on First Failure',
-  1: 'Continue on Failure',
-  2: 'Retry then Stop',
-  3: 'Retry then Continue'
-}
+const FAILURE_STRATEGIES = { 0: 'stopOnFirstFailure', 1: 'continueOnFailure', 2: 'retryThenStop', 3: 'retryThenContinue' }
 
 function NextRun({ next }) {
+  const { t } = useTranslation('workflows')
+
   if (next.text) return <span className="mv-table-dim">{next.text}</span>
 
-  return <span title={formatDate(next.at)}>{next.at <= new Date() ? 'Due now' : formatRelativeTime(next.at)}</span>
+  return <span title={formatDate(next.at)}>{next.at <= new Date() ? t('nextRun.dueNow') : formatRelativeTime(next.at)}</span>
 }
 
 function WorkflowList() {
+  const { t } = useTranslation('workflows')
+  const failureStrategyLabel = (strategy) => FAILURE_STRATEGIES[strategy] ? t(`failureStrategy.${FAILURE_STRATEGIES[strategy]}`) : undefined
   const [workflows, setWorkflows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -72,12 +72,12 @@ function WorkflowList() {
       setWorkflows(items)
       setTotalCount(total)
     } catch (err) {
-      setError('Failed to load workflows')
+      setError(t('list.loadFailed'))
       console.error(err)
     } finally {
       setLoading(false)
     }
-  }, [page, pageSize])
+  }, [page, pageSize, t])
 
   const cardPageSize = 20
 
@@ -94,13 +94,13 @@ function WorkflowList() {
       setTotalCount(total)
       setCardHasMore(targetPage * cardPageSize < total)
     } catch (err) {
-      setError('Failed to load workflows')
+      setError(t('list.loadFailed'))
       console.error(err)
     } finally {
       setLoading(false)
       setLoadingMore(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     if (viewMode === 'table') loadWorkflows()
@@ -149,10 +149,10 @@ function WorkflowList() {
 
   const handleDelete = async (workflow) => {
     const confirmed = await showConfirm(
-      `Are you sure you want to delete workflow "${workflow.name}"? This action cannot be undone.`,
-      'Delete Workflow',
-      'Delete',
-      'Cancel'
+      t('delete.confirm', { name: workflow.name }),
+      t('delete.title'),
+      t('common:actions.delete'),
+      t('common:actions.cancel')
     )
 
     if (!confirmed) return
@@ -161,7 +161,7 @@ function WorkflowList() {
       const response = await workflowService.delete(workflow.id)
 
       if (response?.isSuccess === false) {
-        const message = response.messages?.[0]?.message || 'Failed to delete workflow.'
+        const message = response.messages?.[0]?.message || t('delete.failed')
         await showError(message)
         return
       }
@@ -174,9 +174,9 @@ function WorkflowList() {
         reload()
       }
 
-      await showSuccess('Workflow deleted successfully')
+      await showSuccess(t('delete.done'))
     } catch (err) {
-      await showError('Failed to delete workflow. Please try again.')
+      await showError(t('delete.failedRetry'))
       console.error(err)
     }
   }
@@ -187,7 +187,7 @@ function WorkflowList() {
         <div className="page-header">
           <div className="page-title">
             <Icon name="account_tree" size={28} />
-            <h1>Workflows</h1>
+            <h1>{t('list.title')}</h1>
           </div>
         </div>
         <SkeletonGrid cards={6} lines={3} />
@@ -200,20 +200,20 @@ function WorkflowList() {
       <div className="page-header">
         <div className="page-title">
           <Icon name="account_tree" size={28} />
-          <h1>Workflows ({totalCount || workflows.length})</h1>
+          <h1>{t('list.titleWithCount', { total: totalCount || workflows.length })}</h1>
         </div>
         <div className="page-header-actions">
           <ViewToggle
             value={viewMode}
             onChange={toggleViewMode}
             options={[
-              { value: 'card', icon: 'view_list', label: 'Cards' },
-              { value: 'table', icon: 'table_rows', label: 'Table' },
+              { value: 'card', icon: 'view_list', label: t('list.viewCards') },
+              { value: 'table', icon: 'table_rows', label: t('list.viewTable') },
             ]}
           />
           <Link to="/workflows/new/builder" className="create-workflow-btn">
             <Icon name="add" size={18} />
-            Create Workflow
+            {t('list.create')}
           </Link>
         </div>
       </div>
@@ -225,9 +225,9 @@ function WorkflowList() {
         {visibleWorkflows.length === 0 && !loading ? (
           <div className="empty-state">
             <Icon name="account_tree" size={48} />
-            <h3>No workflows yet</h3>
-            <p>Create your first workflow to chain jobs together.</p>
-            <Link to="/workflows/new/builder" className="create-workflow-btn">Create Workflow</Link>
+            <h3>{t('list.emptyTitle')}</h3>
+            <p>{t('list.emptyText')}</p>
+            <Link to="/workflows/new/builder" className="create-workflow-btn">{t('list.create')}</Link>
           </div>
         ) : (
           visibleWorkflows.map(workflow => (
@@ -238,13 +238,13 @@ function WorkflowList() {
                   {workflow.name}
                 </Link>
                 <span className={`badge ${workflow.isActive ? 'badge-success' : 'badge-muted'}`}>
-                  {workflow.isActive ? 'Active' : 'Inactive'}
+                  {workflow.isActive ? t('common:values.active') : t('common:values.inactive')}
                 </span>
               </div>
-              <p className="workflow-description">{workflow.description || 'No description'}</p>
+              <p className="workflow-description">{workflow.description || t('list.noDescription')}</p>
               <div className="workflow-meta">
-                <span><Icon name="layers" size={14} /> {workflow.stepCount} steps</span>
-                <span><Icon name="shield" size={14} /> {failureStrategyLabels[workflow.failureStrategy]}</span>
+                <span><Icon name="layers" size={14} /> {t('list.steps', { count: workflow.stepCount })}</span>
+                <span><Icon name="shield" size={14} /> {failureStrategyLabel(workflow.failureStrategy)}</span>
                 <span><Icon name="tag" size={14} /> v{workflow.version}</span>
                 {workflow.cronExpression && (
                   <span className="workflow-cron-badge" title={workflow.cronExpression}>
@@ -254,8 +254,8 @@ function WorkflowList() {
               </div>
               <div className="wfl-runs">
                 <WorkflowRunStrip workflowId={workflow.id} summary={summaryOf(workflow)} />
-                <span className="wfl-fact"><label>Average</label><AverageDuration summary={summaryOf(workflow)} /></span>
-                <span className="wfl-fact"><label>Next run</label><NextRun next={nextRunOf(workflow)} /></span>
+                <span className="wfl-fact"><label>{t('list.average')}</label><AverageDuration summary={summaryOf(workflow)} /></span>
+                <span className="wfl-fact"><label>{t('list.nextRun')}</label><NextRun next={nextRunOf(workflow)} /></span>
               </div>
               {workflow.tags && (
                 <div className="workflow-tags">
@@ -266,10 +266,10 @@ function WorkflowList() {
               )}
               <div className="workflow-actions">
                 <button className="wf-action-btn wf-action-primary" onClick={(e) => { e.stopPropagation(); handleTrigger(workflow) }} disabled={!workflow.isActive}>
-                  <Icon name="play_arrow" size={16} /> Run
+                  <Icon name="play_arrow" size={16} /> {t('common:actions.run')}
                 </button>
                 <Link to={`/workflows/${workflow.id}`} className="wf-action-btn wf-action-secondary" onClick={(e) => e.stopPropagation()}>
-                  <Icon name="visibility" size={16} /> View
+                  <Icon name="visibility" size={16} /> {t('common:actions.view')}
                 </Link>
                 <button className="wf-action-btn wf-action-danger" onClick={(e) => { e.stopPropagation(); handleDelete(workflow) }}>
                   <Icon name="delete" size={16} />
@@ -285,21 +285,21 @@ function WorkflowList() {
           <table className="mv-table">
             <thead>
               <tr>
-                <th className="mv-col-tight">Status</th>
-                <th>Workflow</th>
-                <th className="mv-col-tight">Steps</th>
-                <th>Schedule</th>
-                <th className="mv-col-tight">Last runs</th>
-                <th className="mv-col-tight">Average</th>
-                <th className="mv-col-tight">Next run</th>
-                <th className="mv-col-tight">On failure</th>
-                <th className="mv-table-actions">Actions</th>
+                <th className="mv-col-tight">{t('common:fields.status')}</th>
+                <th>{t('list.columns.workflow')}</th>
+                <th className="mv-col-tight">{t('list.columns.steps')}</th>
+                <th>{t('list.columns.schedule')}</th>
+                <th className="mv-col-tight">{t('list.columns.lastRuns')}</th>
+                <th className="mv-col-tight">{t('list.average')}</th>
+                <th className="mv-col-tight">{t('list.nextRun')}</th>
+                <th className="mv-col-tight">{t('list.columns.onFailure')}</th>
+                <th className="mv-table-actions">{t('common:fields.actions')}</th>
               </tr>
             </thead>
             <tbody>
               {visibleWorkflows.length === 0 && !loading ? (
                 <tr>
-                  <td colSpan={9} className="mv-table-empty">No workflows found.</td>
+                  <td colSpan={9} className="mv-table-empty">{t('list.empty')}</td>
                 </tr>
               ) : (
                 visibleWorkflows.map(workflow => (
@@ -311,7 +311,7 @@ function WorkflowList() {
                     <td className="mv-col-tight">
                       <span className={'mv-status tone-' + (workflow.isActive ? 'success' : 'idle')}>
                         <Icon name={workflow.isActive ? 'check_circle' : 'cancel'} size={14} />
-                        {workflow.isActive ? 'Active' : 'Inactive'}
+                        {workflow.isActive ? t('common:values.active') : t('common:values.inactive')}
                       </span>
                     </td>
                     <td>
@@ -327,33 +327,33 @@ function WorkflowList() {
                     <td>
                       {workflow.cronExpression
                         ? <CronDisplay expression={workflow.cronExpression} showTooltip={false} />
-                        : <span className="mv-table-dim">Manual</span>}
+                        : <span className="mv-table-dim">{t('list.manual')}</span>}
                     </td>
                     <td className="mv-col-tight"><WorkflowRunStrip workflowId={workflow.id} summary={summaryOf(workflow)} /></td>
                     <td className="mv-col-tight"><AverageDuration summary={summaryOf(workflow)} /></td>
                     <td className="mv-col-tight"><NextRun next={nextRunOf(workflow)} /></td>
                     <td className="mv-col-tight">
-                      <span className="mv-table-dim">{failureStrategyLabels[workflow.failureStrategy]}</span>
+                      <span className="mv-table-dim">{failureStrategyLabel(workflow.failureStrategy)}</span>
                     </td>
                     <td className="mv-table-actions">
                       <TableActions>
                         <ActionButton
                           intent="primary"
                           icon="play_arrow"
-                          title="Run workflow"
+                          title={t('list.runWorkflow')}
                           onClick={() => handleTrigger(workflow)}
                           disabled={!workflow.isActive}
                         />
                         <ActionButton
                           intent="edit"
                           icon="visibility"
-                          title="View workflow"
+                          title={t('list.viewWorkflow')}
                           to={`/workflows/${workflow.id}`}
                         />
                         <ActionButton
                           intent="danger"
                           icon="delete"
-                          title="Delete workflow"
+                          title={t('list.deleteWorkflow')}
                           onClick={() => handleDelete(workflow)}
                         />
                       </TableActions>
@@ -366,7 +366,7 @@ function WorkflowList() {
           </div>
 
           {visibleWorkflows.length > 0 && (
-            <TableFooter totalCount={totalCount} noun="workflows">
+            <TableFooter totalCount={totalCount} noun={t('list.footerNoun')}>
               <Pagination
                 page={page}
                 pageSize={pageSize}
@@ -387,9 +387,9 @@ function WorkflowList() {
       {viewMode === 'card' && (
         <>
           <div ref={sentinelRef} className="wf-scroll-sentinel" />
-          {loadingMore && <div className="wf-loading-more">Loading more…</div>}
+          {loadingMore && <div className="wf-loading-more">{t('list.loadingMore')}</div>}
           {!cardHasMore && visibleWorkflows.length > 0 && (
-            <div className="wf-loading-more">All {totalCount} workflows loaded.</div>
+            <div className="wf-loading-more">{t('list.allLoaded', { total: totalCount })}</div>
           )}
         </>
       )}
@@ -412,10 +412,10 @@ function WorkflowList() {
                raise a dialog on top of it, so the dialog reported an id for a page the
                user was already looking at. Now the dialog leads and the button decides. */
             showModal(triggerResultModal({
-              title: executeAt ? `Workflow scheduled for ${formatDate(executeAt)}` : 'Workflow triggered',
-              label: 'Run ID',
+              title: executeAt ? t('triggerResult.scheduled', { date: formatDate(executeAt) }) : t('triggerResult.triggered'),
+              label: t('triggerResult.runId'),
               id: runId,
-              goToLabel: 'Go to run',
+              goToLabel: t('triggerResult.goToRun'),
               to: `/workflows/${workflowId}/runs/${runId}`,
               navigate,
             }))
