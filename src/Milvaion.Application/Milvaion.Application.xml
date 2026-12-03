@@ -4837,6 +4837,17 @@
             The projects a channel can be limited to.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelListDto.ConfiguredChannels">
+            <summary>
+            The channels of the configuration file, read-only. Only for a caller who may see the global channels, since they
+            carry the messages of every project. Empty for everybody else.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelListDto.IsProduction">
+            <summary>
+            True when Milvaion runs in production, where configuration channels limited to production send.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Dtos.NotificationChannelDtos.NotificationChannelProjectDto">
             <summary>
             A project a channel can be limited to.
@@ -4904,6 +4915,30 @@
             <summary>
             Maps a channel, leaving the secrets out.
             </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.NotificationChannelDtos.ConfiguredNotificationChannelDto">
+            <summary>
+            A channel from the configuration file (<c>MilvaionConfig:Alerting:Channels</c>). Read-only in the panel. Holds names
+            only: webhook addresses, passwords and tokens are never part of it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.ConfiguredNotificationChannelDto.Name">
+            <summary>Name, which is also its type and the value alert rules use: Email, Slack, Teams, GoogleChat, Crewhall or InternalNotification.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.ConfiguredNotificationChannelDto.Enabled">
+            <summary>Whether it is switched on in the configuration.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.ConfiguredNotificationChannelDto.SendOnlyInProduction">
+            <summary>Whether it sends only when Milvaion runs in production.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.ConfiguredNotificationChannelDto.DefaultTarget">
+            <summary>The default space, channel or chat name, or the sender name of e-mail. Never an address with a key.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.ConfiguredNotificationChannelDto.AlwaysOn">
+            <summary>True for the dashboard notifications, which show every enabled alert whatever the rules say.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.NotificationChannelDtos.ConfiguredNotificationChannelDto.UsedByAlerts">
+            <summary>Names of the enabled alerts whose rules route to it.</summary>
         </member>
         <member name="T:Milvaion.Application.Dtos.NotificationDtos.GoogleChat.GoogleChatThread">
             <summary>
@@ -13138,6 +13173,19 @@
         <member name="M:Milvaion.Application.Features.MetricReports.GetMetricReportSummaryList.GetMetricReportSummaryListQueryValidator.#ctor">
             <inheritdoc />
         </member>
+        <member name="T:Milvaion.Application.Features.NotificationChannels.ConfiguredNotificationChannels">
+            <summary>
+            Describes the channels of the configuration file for the panel, without their secrets.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.NotificationChannels.ConfiguredNotificationChannels.Describe(Milvaion.Application.Utils.Models.Options.AlertingOptions,Milvaion.Application.Interfaces.IAlertNotifier)">
+            <summary>
+            The configuration channels in a fixed order, with the enabled alerts that route to each. The values are taken one by
+            one, so a secret added to the options later is not returned by accident.
+            </summary>
+            <param name="options">The alerting options.</param>
+            <param name="notifier">Resolves which alerts are enabled and where they go. Without it no alert is listed as a user.</param>
+        </member>
         <member name="T:Milvaion.Application.Features.NotificationChannels.DeleteNotificationChannelCommand">
             <summary>
             Deletes a channel. Alert rules that still name it skip it.
@@ -13161,7 +13209,8 @@
         </member>
         <member name="T:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQuery">
             <summary>
-            Lists the channels added in the panel that the caller may manage. Secrets are never returned.
+            Lists the channels added in the panel that the caller may manage, and for a caller who may see the global channels the
+            read-only ones of the configuration file. Secrets are never returned.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQueryHandler">
@@ -13169,7 +13218,7 @@
             Handles <see cref="T:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQuery"/>.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQueryHandler.#ctor(Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Project},Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess)">
+        <member name="M:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQueryHandler.#ctor(Milvaion.Application.Interfaces.INotificationChannelRegistry,Milvaion.Application.Interfaces.Secrets.ISecretCipher,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvaion.Domain.Project},Milvaion.Application.Features.NotificationChannels.NotificationChannelAccess,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.AlertingOptions},Milvaion.Application.Interfaces.IAlertNotifier)">
             <summary>
             Handles <see cref="T:Milvaion.Application.Features.NotificationChannels.GetNotificationChannelListQuery"/>.
             </summary>
