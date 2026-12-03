@@ -1,4 +1,4 @@
-using Asp.Versioning;
+﻿using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,6 +11,7 @@ using Milvaion.Application.Dtos.AccountDtos.InternalNotifications.GetAccountNoti
 using Milvaion.Application.Dtos.AccountDtos.InternalNotifications.MarkNotificationsAsSeen;
 using Milvaion.Application.Features.Account.AccountDetail;
 using Milvaion.Application.Features.Account.ChangePassword;
+using Milvaion.Application.Features.Account.UpdateLanguage;
 using Milvaion.Application.Features.Account.Login;
 using Milvaion.Application.Features.Account.Logout;
 using Milvaion.Application.Features.Account.RefreshLogin;
@@ -72,6 +73,16 @@ public class AccountController(IMediator mediator) : ControllerBase
     [Auth]
     [HttpPut("password/change")]
     public Task<Response> ChangePasswordAsync(ChangePasswordCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Saves the panel language of the signed-in user (en-US, tr-TR, ja-JP or zh-CN).
+    /// </summary>
+    /// <param name="request"></param>
+    /// <param name="cancellation"></param>
+    /// <returns></returns>
+    [Auth]
+    [HttpPut("language")]
+    public Task<Response> UpdateLanguageAsync(UpdateAccountLanguageCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
     /// User can access his/her account information through this endpoint. If the logged in user and the sent id information do not match, the request will fail.
