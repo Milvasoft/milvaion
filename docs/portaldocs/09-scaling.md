@@ -318,7 +318,7 @@ spec:
   triggers:
     - type: rabbitmq
       metadata:
-        queueName: jobs.sendemail.wildcard
+        queueName: scheduled_jobs_queue.sendemail.wildcard
         host: amqp://guest:guest@rabbitmq:5672/
         mode: QueueLength
         value: "100"

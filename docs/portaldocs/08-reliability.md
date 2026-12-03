@@ -130,8 +130,8 @@ Each retry includes metadata in RabbitMQ headers:
 
 ```
 x-retry-count: 3
-x-max-retries: 5
-x-original-correlation-id: abc-123
+MaxRetries: 5
+CorrelationId: abc-123
 ```
 
 ---
@@ -151,7 +151,7 @@ Jobs that fail after all retry attempts are moved to a **Dead Letter Queue** for
 ```
 Job fails after MaxRetries
         ↓
-Worker publishes to DLQ exchange (milvaion.dlx)
+Worker publishes to DLQ exchange (dlx_scheduled_jobs, routing key failed_jobs)
         ↓
 FailedOccurrenceHandler consumes from DLQ queue
         ↓
@@ -168,7 +168,8 @@ Visible in Dashboard → Failed Executions
 
 **API**:
 ```bash
-curl http://localhost:5000/api/v1/failed-occurrences
+curl -X PATCH http://localhost:5000/api/v1/jobs/occurrences/failed \
+  -H "X-ApiKey: $MILVAION_API_KEY" -H "Content-Type: application/json" -d '{}'
 ```
 
 ### Resolving Failed Jobs
@@ -176,9 +177,11 @@ curl http://localhost:5000/api/v1/failed-occurrences
 Mark as resolved with notes:
 
 ```bash
-curl -X PUT http://localhost:5000/api/v1/failed-occurrences/{id} \
-  -H "Content-Type: application/json" \
+curl -X PUT http://localhost:5000/api/v1/jobs/occurrences/occurrence/failed \
+  -H "X-ApiKey: $MILVAION_API_KEY" -H "Content-Type: application/json" \
   -d '{
+    "idList": ["FAILED_OCCURRENCE_ID"],
+    "resolved": { "value": true, "isUpdated": true },
     "resolutionNote": { "value": "Fixed data and requeued manually", "isUpdated": true },
     "resolutionAction": { "value": "Manually resolved", "isUpdated": true }
   }'
@@ -222,10 +225,10 @@ The `ZombieOccurrenceDetector` background service:
 ```json
 {
   "MilvaionConfig": {
-    "ZombieDetector": {
+    "ZombieOccurrenceDetector": {
       "Enabled": true,
-      "IntervalMinutes": 5,
-      "ThresholdMinutes": 10
+      "CheckIntervalSeconds": 300,
+      "ZombieTimeoutMinutes": 10
     }
   }
 }
@@ -370,9 +373,7 @@ Log warning, send notification
     "JobAutoDisable": {
       "Enabled": true,
       "ConsecutiveFailureThreshold": 5,
-      "FailureWindowMinutes": 60,
-      "AutoReEnableAfterCooldown": false,
-      "AutoReEnableCooldownMinutes": 30
+      "FailureWindowMinutes": 60
     }
   }
 }
@@ -484,7 +485,7 @@ Background sync service checks every 30s
         ↓
 RabbitMQ available ? Replay queued messages
         ↓
-Clear synced records after 7 days
+Clear synced records after RecordRetentionDays (1 by default)
 ```
 
 ---

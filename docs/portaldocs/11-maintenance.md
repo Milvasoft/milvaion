@@ -22,7 +22,7 @@ Without cleanup, the `JobOccurrences` table grows continuously:
 
 Each occurrence stores:
 - Status and timestamps
-- JSONB logs (can be several KB each)
+- Logs (in the separate `JobOccurrenceLogs` table, can be several KB each)
 - Exception details
 - Status change history
 
@@ -30,114 +30,49 @@ Each occurrence stores:
 
 ## Automated Cleanup Jobs
 
-Milvaion includes built-in cleanup jobs that run automatically.
+Cleanup is done by the [Maintenance Worker](17-maintenance-worker.md). Deploy it and create a job for each of its cleanup jobs, with the schedule you want (six-field cron, seconds first). Its settings are in the `MaintenanceConfig` section of the worker.
 
-### OccurrenceCleanerJob
+| Job | Cleans | Settings | Code defaults |
+|-----|--------|----------|---------------|
+| `OccurrenceRetentionJob` | `JobOccurrences` | `OccurrenceRetention` | Completed 30 days, Failed 90, Cancelled 30, TimedOut 60 |
+| `FailedOccurrenceCleanupJob` | `FailedOccurrences` | `FailedOccurrenceRetention` | 180 days |
+| `OccurrenceArchiveJob` | Moves old occurrences to archive tables | `OccurrenceArchive` | After 90 days |
+| `ActivityLogCleanupJob` | Audit log | `ActivityLogRetention` | 60 days |
+| `NotificationCleanupJob` | In-app notifications | `NotificationRetention` | Seen 30 days, unseen 60 |
+| `WorkflowRunRetentionJob` | Workflow runs | `WorkflowRunRetention` | Completed 30 days, Failed 90, Cancelled 30, PartiallyCompleted 60 |
+| `DatabaseMaintenanceJob` | VACUUM / ANALYZE | `DatabaseMaintenance` | |
+| `RedisCleanupJob` | Orphaned Redis keys and stale locks | `RedisCleanup` | |
 
-**Purpose:** Cleans old execution records from `JobOccurrences`
-
-**Schedule:** Every Sunday at 04:00 AM UTC (`0 4 * * 0`)
-
-**Default Retention:**
-| Status | Retention |
-|--------|-----------|
-| Completed | 30 days |
-| Failed | 90 days |
-| Cancelled | 30 days |
-| TimedOut | 90 days |
-| Skipped | 30 days |
-
-### ActivityLogCleanerJob
-
-**Purpose:** Cleans old audit logs
-
-**Schedule:** Every 30 days at 02:00 AM UTC
-
-**Retention:** 60 days
-
-### NotificationCleanerJob
-
-**Purpose:** Cleans expired in-app notifications
-
-**Schedule:** Every 5 days at 03:00 AM UTC
-
-**Retention:**
-- Seen notifications: 30 days
-- Unseen notifications: 60 days
+The worker's shipped `appsettings.json` sets 30 days for every occurrence status; the code defaults above apply when a setting is left out.
 
 ---
 
 ## Customizing Retention
 
-### Option 1: Modify SQL Scripts
+Change the settings of the maintenance worker, for example with environment variables:
 
-Edit `src/Milvaion.Api/StaticFiles/SQL/occurrence_cleanup.sql`:
-
-```sql
-DO $$
-DECLARE
-    success_retention_days INTEGER := 7;   -- Changed from 30
-    failed_retention_days INTEGER := 30;   -- Changed from 90
-    cancelled_retention_days INTEGER := 7; -- Changed from 30
-BEGIN
-    -- Delete successful occurrences
-    DELETE FROM "JobOccurrences"
-    WHERE "Status" = 2 -- Completed
-      AND ("EndTime" IS NOT NULL 
-           AND "EndTime" < NOW() - (success_retention_days || ' days')::INTERVAL);
-    
-    -- Delete failed occurrences
-    DELETE FROM "JobOccurrences"
-    WHERE "Status" = 3 -- Failed
-      AND ("EndTime" IS NOT NULL 
-           AND "EndTime" < NOW() - (failed_retention_days || ' days')::INTERVAL);
-    
-    -- Delete cancelled occurrences
-    DELETE FROM "JobOccurrences"
-    WHERE "Status" = 4 -- Cancelled
-      AND ("EndTime" IS NOT NULL 
-           AND "EndTime" < NOW() - (cancelled_retention_days || ' days')::INTERVAL);
-    
-    -- Reclaim disk space
-    VACUUM ANALYZE "JobOccurrences";
-END $$;
+```bash
+MaintenanceConfig__OccurrenceRetention__CompletedRetentionDays=7
+MaintenanceConfig__OccurrenceRetention__FailedRetentionDays=30
+MaintenanceConfig__OccurrenceRetention__CancelledRetentionDays=7
 ```
 
-### Option 2: Change Schedule Frequency
-
-For high-volume systems, run cleanup more frequently:
-
-```csharp
-// In InfraServiceCollectionExtensions.cs
-services.AddMilvaCronJob<OccurrenceCleanerJob>(c =>
-{
-    c.TimeZoneInfo = TimeZoneInfo.Utc;
-    c.CronExpression = @"0 4 * * *"; // Daily at 4 AM (instead of weekly)
-    c.CronFormat = CronFormat.Standard;
-});
-```
-
-**Recommended schedules:**
+and run the job more often on a busy installation:
 
 | Execution Volume | Schedule | Cron |
 |------------------|----------|------|
-| < 100K/month | Monthly | `0 4 1 * *` |
-| 100K - 1M/month | Weekly | `0 4 * * 0` |
-| 1M - 10M/month | Daily | `0 4 * * *` |
-| > 10M/month | Twice daily | `0 4,16 * * *` |
+| < 100K/month | Monthly | `0 0 4 1 * *` |
+| 100K - 1M/month | Weekly | `0 0 4 * * 0` |
+| 1M - 10M/month | Daily | `0 0 4 * * *` |
+| > 10M/month | Twice daily | `0 0 4,16 * * *` |
 
 ---
 
 ## Manual Cleanup
 
-### Using API (Safe)
+### Using the Dashboard (Safe)
 
-Trigger cleanup manually:
-
-```bash
-# This calls the cleanup job
-curl -X POST http://localhost:5000/api/v1/admin/maintenance/cleanup
-```
+Trigger the maintenance worker's job (for example `OccurrenceRetentionJob`) from its job page, or with `POST /api/v1/jobs/job/trigger`.
 
 ### Using SQL (Direct)
 
@@ -336,23 +271,26 @@ ORDER BY idx_scan DESC;
 
 ## Storage Optimization
 
-### JSONB Compression
+### Log Size
 
-Logs are stored as JSONB. For large log payloads:
+Logs are rows of the `JobOccurrenceLogs` table, one per line. To see how much they take:
 
 ```sql
--- Check average log size per occurrence
-SELECT 
-    AVG(pg_column_size("Logs")) as avg_log_bytes,
-    MAX(pg_column_size("Logs")) as max_log_bytes
-FROM "JobOccurrences"
-WHERE "Logs" IS NOT NULL;
+-- Log volume per occurrence
+SELECT
+    AVG(per_occurrence.bytes) as avg_log_bytes,
+    MAX(per_occurrence.bytes) as max_log_bytes
+FROM (
+    SELECT "OccurrenceId", SUM(pg_column_size("Message") + COALESCE(pg_column_size("Data"), 0)) as bytes
+    FROM "JobOccurrenceLogs"
+    GROUP BY "OccurrenceId"
+) per_occurrence;
 ```
 
-If logs are too large (>10KB average), consider:
+If logs are too large (>10KB average per occurrence), consider:
 1. Reducing log verbosity in jobs
 2. Truncating long messages
-3. Moving logs to separate table/storage
+3. Shorter retention for completed occurrences
 
 ### Vacuum and Analyze
 
@@ -461,8 +399,8 @@ pg_dump -h localhost -U milvaion \
 
 | Task | Frequency | Method |
 |------|-----------|--------|
-| Occurrence cleanup | Weekly (auto) | OccurrenceCleanerJob |
-| Activity log cleanup | Monthly (auto) | ActivityLogCleanerJob |
+| Occurrence cleanup | Weekly | Maintenance worker, OccurrenceRetentionJob |
+| Activity log cleanup | Monthly | Maintenance worker, ActivityLogCleanupJob |
 | VACUUM ANALYZE | Weekly | pg_cron or manually |
 | Check table sizes | Weekly | Monitoring query |
 | Index maintenance | Monthly | REINDEX if needed |
