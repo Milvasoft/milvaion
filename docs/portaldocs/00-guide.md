@@ -51,6 +51,7 @@ Welcome to the official Milvaion documentation. This documentation will help you
 | [Api Keys](24-api-keys.md) | Credentials for CI pipelines, scripts and MCP clients |
 | [MCP Server](25-mcp-server.md) | Connect Claude Code, Cursor or Copilot and ask about your jobs |
 | [Projects](41-projects.md) | Several teams in one installation: members, project roles, archiving, moving jobs and workflows |
+| [Importing](42-importing.md) | Move jobs and workflows from n8n, Kestra, crontab, Kubernetes CronJobs, Hangfire, Quartz.NET and Temporal |
 
 
 ## Quick Links
@@ -66,6 +67,7 @@ Welcome to the official Milvaion documentation. This documentation will help you
 - **Workflows →** See [Workflows](20-workflows.md)
 - **Using it from an AI assistant →** See [MCP Server](25-mcp-server.md)
 - **CI or script access →** See [Api Keys](24-api-keys.md)
+- **Coming from another scheduler →** See [Importing](42-importing.md)
 
 ## Reading Order
 

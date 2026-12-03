@@ -177,6 +177,7 @@ Milvaion uses a code-first permission system. Permissions are defined in `Permis
 | `AiAssistantManagement` | Use | The AI assistant |
 | `AiEvalManagement` | List, Create, Update, Delete, Run | AI evaluations |
 | `ConnectorManagement` | List, Create, Update, Delete | Connectors and their connections |
+| `ImportManagement` | List, Plan, Apply | [Imports](42-importing.md) from other schedulers (apply also needs job and workflow create) |
 | `WorkerGateway` | Connect | Workers that connect over HTTP with an API key |
 
 ### API Endpoints
