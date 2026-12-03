@@ -14,6 +14,7 @@ import { TableEmpty, TableToolbar, TableSearch, TableFooter } from '../../compon
 import '../UserManagement/RoleList.css'
 import '../Secrets/SecretList.css'
 import './AiConnectionList.css'
+import { PageHeader } from '../Settings/SettingsHubParts'
 
 const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/
 
@@ -233,19 +234,14 @@ function AiConnectionList() {
     <div className="page role-list secret-list ai-connection-list">
       <Modal {...modalProps} />
 
-      <div className="page-header">
-        <h1>
-          <Icon name="smart_toy" size={28} />
-          <span>AI Connections</span>
-          <span>({connections.length})</span>
-        </h1>
+      <PageHeader icon="smart_toy" title="AI Connections" count={connections.length}>
         {canChooseSecretTarget && (
           <button className="create-btn" onClick={openCreate}>
             <Icon name="add" size={18} />
             <span>Create Connection</span>
           </button>
         )}
-      </div>
+      </PageHeader>
 
       <div className="secret-banner">
         <Icon name="info" size={20} />

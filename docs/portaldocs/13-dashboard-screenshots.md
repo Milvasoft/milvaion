@@ -254,9 +254,21 @@ Track all system activities and user actions.
 
 ## Settings
 
+Everything that configures Milvaion is under **Settings** in the sidebar: a list of sections on the left, the chosen one on the right. You see only the sections your permissions open.
+
+| Group | Sections |
+|---|---|
+| General | Branding, Configuration (read only) |
+| Notifications | Notification channels (where alerts can go), Alert rules (which alert goes where) |
+| AI | AI connections, AI budgets |
+| Integrations | Connectors, Secrets |
+| Access | Single sign-on, Users, Roles, API keys, Activity log |
+
+The AI usage report and AI evaluations stay in the sidebar. Old addresses such as `/users` or `/notification-channels` lead to the new sections.
+
 ### System Configuration
 
-View and manage system settings.
+View the configuration the server runs with, under **Settings → Configuration**.
 
 ![Settings](./images/settings.png)
 
@@ -269,6 +281,8 @@ View and manage system settings.
 ---
 
 ## User Management
+
+Users, roles and API keys are under **Settings → Access**.
 
 ### Users List
 

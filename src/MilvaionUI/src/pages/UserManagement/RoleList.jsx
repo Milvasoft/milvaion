@@ -11,6 +11,7 @@ import Pagination from '../../components/Pagination'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { TableToolbar, TableSearch, TableFooter } from '../../components/TableParts'
 import './RoleList.css'
+import { PageHeader } from '../Settings/SettingsHubParts'
 
 // Maps the ExternalProvider enum (number or name) to a label and whether the role is externally managed.
 function providerMeta(p) {
@@ -265,17 +266,12 @@ function RoleList() {
     <div className="page role-list">
       <Modal {...modalProps} />
 
-      <div className="page-header">
-        <h1>
-          <Icon name="shield" size={28} />
-          <span>Roles</span>
-          <span>({totalCount})</span>
-        </h1>
+      <PageHeader icon="shield" title="Roles" count={totalCount}>
         <button className="create-btn" onClick={handleCreate}>
           <Icon name="add" size={18} />
           <span>Create Role</span>
         </button>
-      </div>
+      </PageHeader>
 
       {roles.length === 0 ? (
         <div className="empty-state-card">

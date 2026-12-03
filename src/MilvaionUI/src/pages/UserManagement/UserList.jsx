@@ -11,6 +11,7 @@ import Pagination from '../../components/Pagination'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { TableToolbar, TableSearch, TableFooter } from '../../components/TableParts'
 import './UserList.css'
+import { PageHeader } from '../Settings/SettingsHubParts'
 
 // Notification (AlertType) options for the multi-select, mirroring Milvaion.Domain.Enums.AlertType.
 // Values are the numeric enum members the API stores/accepts; "All" (0) means every alert type.
@@ -312,17 +313,12 @@ function UserList() {
     <div className="page user-list-page">
       <Modal {...modalProps} />
 
-      <div className="page-header">
-        <h1>
-          <Icon name="group" size={28} />
-          <span>Users</span>
-          <span>({totalCount})</span>
-        </h1>
+      <PageHeader icon="group" title="Users" count={totalCount}>
         <button className="create-btn" onClick={handleCreate}>
           <Icon name="person_add" size={18} />
           <span>Create User</span>
         </button>
-      </div>
+      </PageHeader>
 
       {users.length === 0 ? (
         <div className="empty-state-card">

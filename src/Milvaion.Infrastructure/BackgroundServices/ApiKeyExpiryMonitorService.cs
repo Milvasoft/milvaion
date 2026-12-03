@@ -120,7 +120,7 @@ public class ApiKeyExpiryMonitorService(IServiceScopeFactory scopeFactory,
         Message = expired ? $"API key '{key.Name}' expired on {key.ExpiresAt:yyyy-MM-dd}." : $"API key '{key.Name}' expires on {key.ExpiresAt:yyyy-MM-dd}.",
         Severity = expired ? AlertSeverity.Warning : AlertSeverity.Info,
         Source = "ApiKeyExpiryMonitor",
-        ActionLink = "/api-keys",
+        ActionLink = "/settings/api-keys",
         ProjectId = key.ProjectId,
         AdditionalData = new { key.Id, key.Name, key.ExpiresAt }
     };

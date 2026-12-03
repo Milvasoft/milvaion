@@ -68,7 +68,7 @@ public class AiBudgetGuard(IServiceScopeFactory scopeFactory, IAlertNotifier ale
                 Source = nameof(AiBudgetGuard),
                 ProjectId = budget.ProjectId,
                 ThreadKey = $"ai-budget-{budget.Id}",
-                ActionLink = "/ai-usage",
+                ActionLink = "/settings/ai-budgets",
                 AdditionalData = new { budget.Id, budget.Name, spent, budget.Limit }
             });
         }

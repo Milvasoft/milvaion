@@ -21,6 +21,7 @@ import '../UserManagement/RoleList.css'
 import '../Secrets/SecretList.css'
 import '../AiConnections/AiConnectionList.css'
 import './ConnectorList.css'
+import { PageHeader } from '../Settings/SettingsHubParts'
 
 const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/
 const KEY_PATTERN = /^[a-z0-9][a-z0-9._-]{0,99}$/
@@ -258,12 +259,7 @@ function ConnectorList() {
     <div className="page role-list secret-list ai-connection-list connector-list">
       <Modal {...modalProps} />
 
-      <div className="page-header">
-        <h1>
-          <Icon name="extension" size={28} />
-          <span>Connectors</span>
-          <span>({catalog.length})</span>
-        </h1>
+      <PageHeader icon="extension" title="Connectors" count={catalog.length}>
         {canChooseSecretTarget && (
           <div className="connector-header-actions">
             <button className="create-btn is-secondary" onClick={() => { setImportData({ key: '', name: '', document: '', url: '' }); setImportError(''); setShowImport(true) }}>
@@ -276,7 +272,7 @@ function ConnectorList() {
             </button>
           </div>
         )}
-      </div>
+      </PageHeader>
 
       <div className="secret-banner">
         <Icon name="info" size={20} />

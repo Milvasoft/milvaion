@@ -104,10 +104,10 @@ Each channel has common options:
 
 ## Channels in the Panel
 
-Channels can also be added in the panel, under **Admin → Notification Channels**, without a restart: e-mail (SMTP), Slack, Teams, Telegram, Google Chat, Crewhall, a generic webhook, and e-mail through Notifike. Notifike is never required.
+Channels can also be added in the panel, under **Settings → Notification channels**, without a restart: e-mail (SMTP), Slack, Teams, Telegram, Google Chat, Crewhall, a generic webhook, and e-mail through Notifike. Notifike is never required.
 
 - The channels in the configuration file keep working as described below. A panel channel cannot use one of their names (`Email`, `Slack`, `Teams`, `GoogleChat`, `Crewhall`, `InternalNotification`).
-- Alert rules pick panel channels by name on the **Settings** page. A rule that names a deleted or renamed channel skips it.
+- A channel is only a destination. Which alert goes to which channel is set under **Settings → Alert rules**, where rules pick panel channels by name. A rule that names a deleted or renamed channel skips it.
 - The server needs the encryption key of [database secrets](./30-secret-references.md). Webhook addresses, passwords, tokens and keys are stored encrypted and never shown again; leave a field empty to keep the stored value. The SMTP password and the Notifike key have to be entered again when their server changes.
 - **Send test message** sends a fixed text through a saved channel, enabled or not. It needs the update permission, times out after 15 seconds, does not follow redirects and reports only whether it worked.
 - A panel channel sends in every environment while it is enabled; `SendOnlyInProduction` does not apply to it.
