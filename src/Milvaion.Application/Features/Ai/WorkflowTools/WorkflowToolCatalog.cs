@@ -12,31 +12,11 @@ using System.Text.RegularExpressions;
 namespace Milvaion.Application.Features.Ai.WorkflowTools;
 
 /// <summary>
-/// Whether a workflow is offered as a tool. The workflow engine decides it from the workflow; until then none is.
-/// </summary>
-public interface IWorkflowToolSwitch
-{
-    /// <summary>
-    /// Whether <paramref name="workflow"/> is a tool.
-    /// </summary>
-    bool IsExposed(Workflow workflow);
-}
-
-/// <summary>
-/// Offers no workflow as a tool.
-/// </summary>
-public sealed class NoWorkflowTools : IWorkflowToolSwitch
-{
-    /// <inheritdoc/>
-    public bool IsExposed(Workflow workflow) => false;
-}
-
-/// <summary>
-/// The workflows of the current project that are tools: for the MCP server and the assistant. Calling one starts a run with
+/// The workflows of the current project that are tools (<see cref="Workflow.ExposeAsTool"/>): for the MCP server and the assistant. Calling one starts a run with
 /// the arguments as its input, as the caller and through the normal trigger, so its input schema, permission and project
 /// apply.
 /// </summary>
-public partial class WorkflowToolCatalog(IMilvaionDbContextAccessor dbContextAccessor, IWorkflowToolSwitch toolSwitch, IMediator mediator, IHttpContextAccessor httpContextAccessor, IProjectContext projectContext)
+public partial class WorkflowToolCatalog(IMilvaionDbContextAccessor dbContextAccessor, IMediator mediator, IHttpContextAccessor httpContextAccessor, IProjectContext projectContext)
 {
     /// <summary>Start of the name of every workflow tool.</summary>
     public const string Prefix = "workflow_";
@@ -107,9 +87,9 @@ public partial class WorkflowToolCatalog(IMilvaionDbContextAccessor dbContextAcc
             return _tools = [];
 
         var projectId = projectContext.ProjectId;
-        var workflows = await dbContextAccessor.GetDbContext().Set<Workflow>().AsNoTracking().Where(w => w.IsActive && w.ProjectId == projectId).OrderBy(w => w.Name).ToListAsync(cancellationToken);
+        var workflows = await dbContextAccessor.GetDbContext().Set<Workflow>().AsNoTracking().Where(w => w.IsActive && w.ExposeAsTool && w.ProjectId == projectId).OrderBy(w => w.Name).ToListAsync(cancellationToken);
 
-        return _tools = [.. workflows.Where(toolSwitch.IsExposed).Take(_maxTools).Select(w => (new AssistantTool(NameOf(w), Describe(w), Schema(w), IsReadOnly: false), w.Id))];
+        return _tools = [.. workflows.Take(_maxTools).Select(w => (new AssistantTool(NameOf(w), Describe(w), Schema(w), IsReadOnly: false), w.Id))];
     }
 
     private static string Describe(Workflow workflow)

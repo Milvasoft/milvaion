@@ -44,7 +44,7 @@ function formatDuration(ms) {
  * rozeti hiç göstermemek, adımı tanım ekranındaki gibi durumsuz gösterirdi.
  */
  
-export function RunStatusBadge({ run, waiting = false, approval = false }) {
+export function RunStatusBadge({ run, waiting = false, label = 'Waiting' }) {
   if (!run) {
     return (
       <span className="wfb-node-badge wfb-node-badge--idle">
@@ -57,7 +57,7 @@ export function RunStatusBadge({ run, waiting = false, approval = false }) {
   if (waiting) {
     return (
       <span className="wfb-node-badge wfb-node-badge--waiting">
-        <Icon name={approval ? 'pending_actions' : 'notifications_paused'} size={11} /> {approval ? 'Awaiting approval' : 'Waiting'}
+        <Icon name={label === 'Waiting' ? 'notifications_paused' : 'pending_actions'} size={11} /> {label}
       </span>
     )
   }
@@ -87,13 +87,21 @@ export function RunMetaRow({ run }) {
   const itemsEnded = items ? items.filter(i => [2, 3, 4, 5].includes(i.status)).length : 0
   const itemsFailed = items ? items.filter(i => i.status === 3 || i.status === 5).length : 0
 
-  if (!duration && !hasRetries && !run.error && !wakeAt && !port && !items) return null
+  const tokens = run.agent?.tokens > 0 ? run.agent.tokens : null
+
+  if (!duration && !hasRetries && !run.error && !wakeAt && !port && !items && !tokens) return null
 
   return (
     <div className="wfb-node-meta">
       {duration && (
         <span className="wfb-node-tag">
           <Icon name="timer" size={11} /> {duration}
+        </span>
+      )}
+
+      {tokens && (
+        <span className="wfb-node-tag" title={`${tokens} tokens`}>
+          <Icon name="token" size={11} /> {tokens >= 1000 ? `${(tokens / 1000).toFixed(1)}k` : tokens}
         </span>
       )}
 

@@ -1,4 +1,6 @@
 using FluentValidation;
+using Microsoft.AspNetCore.Http;
+using Milvaion.Application.Features.Ai.Connections;
 using Milvaion.Application.Dtos.WorkflowDtos;
 using Milvaion.Application.Features.Secrets;
 using Milvasoft.Components.CQRS.Command;
@@ -155,7 +157,8 @@ public class GetWorkflowTriggersQueryHandler(IMilvaionRepositoryBase<WorkflowTri
 [UserActivityTrack(UserActivity.CreateWorkflowTrigger)]
 public record CreateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<WorkflowTrigger> TriggerRepository,
                                                   IMilvaionRepositoryBase<Workflow> WorkflowRepository,
-                                                  IMilvaionRepositoryBase<ProjectSecret> SecretRepository) : IInterceptable, ICommandHandler<CreateWorkflowTriggerCommand, WorkflowTriggerTokenDto>
+                                                  IMilvaionRepositoryBase<ProjectSecret> SecretRepository,
+                                                  IHttpContextAccessor HttpContextAccessor) : IInterceptable, ICommandHandler<CreateWorkflowTriggerCommand, WorkflowTriggerTokenDto>
 {
     /// <inheritdoc/>
     public async Task<Response<WorkflowTriggerTokenDto>> Handle(CreateWorkflowTriggerCommand request, CancellationToken cancellationToken)
@@ -166,6 +169,10 @@ public record CreateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
             return Response<WorkflowTriggerTokenDto>.Error(default, "Workflow not found.");
 
         var secretName = WorkflowTriggerSecret.Normalize(request.SecretName);
+
+        // Before the secret is looked up, so the answer does not tell which secrets exist.
+        if (secretName != null && !HttpContextAccessor.CanChooseSecretTarget())
+            return Response<WorkflowTriggerTokenDto>.Error(default, WorkflowTriggerSecret.MissingPermissionMessage);
 
         if (!await SecretRepository.ExistsAsync(secretName, cancellationToken))
             return Response<WorkflowTriggerTokenDto>.Error(default, WorkflowTriggerSecret.NotFoundMessage);
@@ -195,7 +202,8 @@ public record CreateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
 /// </summary>
 [UserActivityTrack(UserActivity.UpdateWorkflowTrigger)]
 public record UpdateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<WorkflowTrigger> TriggerRepository,
-                                                  IMilvaionRepositoryBase<ProjectSecret> SecretRepository) : IInterceptable, ICommandHandler<UpdateWorkflowTriggerCommand, bool>
+                                                  IMilvaionRepositoryBase<ProjectSecret> SecretRepository,
+                                                  IHttpContextAccessor HttpContextAccessor) : IInterceptable, ICommandHandler<UpdateWorkflowTriggerCommand, bool>
 {
     /// <inheritdoc/>
     public async Task<Response<bool>> Handle(UpdateWorkflowTriggerCommand request, CancellationToken cancellationToken)
@@ -207,10 +215,17 @@ public record UpdateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
 
         if (request.SecretName.IsUpdated)
         {
-            trigger.SecretName = WorkflowTriggerSecret.Normalize(request.SecretName.Value);
+            var secretName = WorkflowTriggerSecret.Normalize(request.SecretName.Value);
 
-            if (!await SecretRepository.ExistsAsync(trigger.SecretName, cancellationToken))
+            // Removing the signature check is a change of the secret too. Checked before anything is changed on the
+            // tracked row and before the secret is looked up.
+            if (secretName != trigger.SecretName && !HttpContextAccessor.CanChooseSecretTarget())
+                return Response<bool>.Error(false, WorkflowTriggerSecret.MissingPermissionMessage);
+
+            if (!await SecretRepository.ExistsAsync(secretName, cancellationToken))
                 return Response<bool>.Error(false, WorkflowTriggerSecret.NotFoundMessage);
+
+            trigger.SecretName = secretName;
         }
 
         if (request.Name.IsUpdated)
@@ -281,6 +296,11 @@ public record DeleteWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
 internal static class WorkflowTriggerSecret
 {
     public const string NotFoundMessage = "The project has no secret with that name.";
+
+    /// <summary>
+    /// A trigger's secret decides who can start the workflow, as a connection's decides where a secret goes.
+    /// </summary>
+    public const string MissingPermissionMessage = $"The '{AiConnectionSecretAccess.RequiredPermission}' permission is required to choose, change or remove the secret of a trigger.";
 
     /// <summary>
     /// Secret names are stored in lower case.

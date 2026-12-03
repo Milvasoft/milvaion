@@ -28,7 +28,8 @@ const buildUpdatePayload = (workflowId, workflowData) => {
     'overlapPolicy',
     'maxConcurrentRuns',
     'deadlineSeconds',
-    'scheduleInput'
+    'scheduleInput',
+    'exposeAsTool'
   ]
 
   for (const field of fields) {
@@ -130,6 +131,9 @@ export const workflowService = {
 
   respondToApproval: async ({ approvalId, approved, comment = null, form = null }) =>
     api.post('/workflows/approvals/respond', { approvalId, approved, comment, form }),
+
+  // Approve or refuse a tool call of an Agent step that waits for a decision.
+  decideAgentCall: async ({ stepRunId, index, approve }) => api.post('/workflows/agents/decisions', { stepRunId, index, approve }),
 
   getTriggers: async (workflowId) => api.get('/workflows/workflow/triggers', { params: { workflowId } }),
 

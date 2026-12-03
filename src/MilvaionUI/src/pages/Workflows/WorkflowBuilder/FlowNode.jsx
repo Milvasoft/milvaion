@@ -48,6 +48,14 @@ function bodyOf(step, jobName, incomingCount, subWorkflowName) {
     case NODE_TYPE.subWorkflow:
       return config.workflowId ? { text: subWorkflowLabel(config, subWorkflowName), strong: true } : { problem: 'No workflow selected' }
 
+    case NODE_TYPE.agent: {
+      if (!config.connection) return { problem: 'No AI connection' }
+
+      const tools = Array.isArray(config.tools) ? config.tools.length : 0
+
+      return { text: `${config.connection}${config.model ? ` · ${config.model}` : ''} · ${tools} tool${tools === 1 ? '' : 's'}`, strong: true }
+    }
+
     case NODE_TYPE.forEach: {
       if (!config.workflowId) return { problem: 'No workflow selected' }
       if (typeof config.items !== 'string' || !config.items.trim()) return { problem: 'No list' }
@@ -91,7 +99,7 @@ function FlowNode({ id, data, selected }) {
   const type = nodeTypeOf(step.nodeType)
   const isTask = step.nodeType === NODE_TYPE.task
   // Waiting for an event or an answer: running for the engine, but nothing runs.
-  const waiting = isWaitingNode(run, step.nodeType)
+  const waiting = isWaitingNode(run, step.nodeType) || run?.agent?.awaitingApproval?.length > 0
 
   // Builder tüm işleri zaten yüklediği için haritadan okuyor. Detay ve run ekranları
   // yalnızca ilgili adımların işlerini biliyor, orada isim adımın üzerinden geliyor.
@@ -132,7 +140,7 @@ function FlowNode({ id, data, selected }) {
 
         {/* The API reports no outcome for nodes without a job; a run must not call them idle. */}
         {readOnly
-          ? inRun && (run || isTask) && <RunStatusBadge run={run} waiting={waiting} approval={step.nodeType === NODE_TYPE.approval} />
+          ? inRun && (run || isTask) && <RunStatusBadge run={run} waiting={waiting} label={step.nodeType === NODE_TYPE.approval ? 'Awaiting approval' : step.nodeType === NODE_TYPE.agent ? 'Awaiting decision' : 'Waiting'} />
           : (
             <button
               className="wfb-node-delete nodrag"

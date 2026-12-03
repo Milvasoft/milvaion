@@ -11,6 +11,7 @@ import DraftInput from './DraftInput'
 import { SwitchEditor, MergeEditor, DelayEditor, WaitForEventEditor, PolicyEditor } from './nodeEditors'
 import ApprovalEditor from './ApprovalEditor'
 import SubWorkflowEditor from './SubWorkflowEditor'
+import AgentEditor from './AgentEditor'
 import { parseResult } from './useSampleRun'
 import { NODE_TYPE, isValidKey, runsWorkflow, upstreamTasks } from './workflowDoc'
 import StepConnections from './StepConnections'
@@ -326,6 +327,10 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
           />
         )}
 
+        {step.nodeType === NODE_TYPE.agent && (
+          <AgentEditor step={step} jobs={jobs} workflowId={workflowId} onChange={changes => onChange({ ...step, ...changes })} context={previewContext} />
+        )}
+
         {step.nodeType === NODE_TYPE.approval && (
           <ApprovalEditor step={step} onChange={config => update('config', config)} context={previewContext} />
         )}
@@ -375,6 +380,8 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
             ? <span className="wfb-data-note">The payload of the event it receives; nothing when it times out.</span>
             : step.nodeType === NODE_TYPE.subWorkflow
             ? <span className="wfb-data-note">The results of the last steps of the run it starts, by their keys. On error, the error of that run.</span>
+            : step.nodeType === NODE_TYPE.agent
+            ? <span className="wfb-data-note">The model&apos;s answer: text, and json when the answer is JSON. On error, why it stopped.</span>
             : step.nodeType === NODE_TYPE.forEach
             ? <span className="wfb-data-note">A list with the result of every item&apos;s run, in the order of the items: the results of its last steps by key, or null for an item that failed.</span>
             : step.nodeType === NODE_TYPE.approval

@@ -11,6 +11,8 @@ import SendEventDialog from './SendEventDialog'
 import { WAIT_FOR_EVENT, isWaitingForEvent, wakeDescription, waitOutcome } from './workflowEvents'
 import { APPROVAL, approvalsByStepKey, isWaitingNode } from './approvals'
 import RunApprovalPanel from './RunApprovalPanel'
+import AgentRunPanel from './AgentRunPanel'
+import { AGENT } from './agents'
 import { ForEachPanel, ParentRunBanner, SubRunPanel } from './SubRunParts'
 import { FOR_EACH, SUB_WORKFLOW, iterationProgress, runPath } from './subWorkflows'
 import { notifyApprovalsChanged } from '../Approvals/approvalCount'
@@ -54,10 +56,11 @@ function waitsForEngine(run) {
 }
 
 /** The status of a step run in words: a node that waits for an event or an answer is not "running". */
+const agentWaits = (stepRun) => stepRun?.agent?.awaitingApproval?.length > 0
 const stepStatusLabel = (stepRun, nodeType) => isWaitingNode(stepRun, nodeType)
   ? (nodeType === APPROVAL ? 'Awaiting approval' : 'Waiting')
-  : stepStatusLabels[stepRun.status]
-const stepStatusColor = (stepRun, nodeType) => isWaitingNode(stepRun, nodeType) ? 'waiting' : stepStatusColors[stepRun.status]
+  : agentWaits(stepRun) ? 'Awaiting decision' : stepStatusLabels[stepRun.status]
+const stepStatusColor = (stepRun, nodeType) => isWaitingNode(stepRun, nodeType) || agentWaits(stepRun) ? 'waiting' : stepStatusColors[stepRun.status]
 
 /** The event a WaitForEvent node waits for, or got, and when it goes on by itself. */
 function WaitDetails({ stepRun }) {
@@ -603,6 +606,16 @@ function WorkflowRunDetail() {
                 {selectedRun && selectedStep?.nodeType === SUB_WORKFLOW && <SubRunPanel step={selectedStep} stepRun={selectedRun} />}
 
                 {selectedRun && selectedStep?.nodeType === FOR_EACH && <ForEachPanel step={selectedStep} stepRun={selectedRun} />}
+
+                {selectedRun && selectedStep?.nodeType === AGENT && (
+                  <AgentRunPanel
+                    stepRun={selectedRun}
+                    onDecided={async approve => {
+                      await showSuccess(approve ? 'Approved: the call runs.' : 'Refused: the agent is told and goes on without it.')
+                      reloadSoon()
+                    }}
+                  />
+                )}
 
                 {selectedRun && selectedStep?.nodeType === APPROVAL && (
                   <RunApprovalPanel
