@@ -7837,6 +7837,11 @@
             What an Approval step asks, as it was sent, and where it went. Null for other steps.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.Iterations">
+            <summary>
+            The items of a ForEach step, in their order: each ran the workflow once. Empty for other steps.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.ReusedFromOccurrenceId">
             <summary>
             The occurrence whose result this step of a rerun keeps.
@@ -7911,6 +7916,41 @@
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepApprovalDeliveryDto.SentAt">
             <summary>
             When, UTC.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepIterationDto">
+            <summary>
+            An item of a ForEach step.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepIterationDto.Iteration">
+            <summary>
+            Number of the item, from 1.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepIterationDto.Status">
+            <summary>
+            Running while its run is active; Completed or Failed when it ended.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepIterationDto.ChildRunId">
+            <summary>
+            The run of the item; null when it could not start.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepIterationDto.Error">
+            <summary>
+            Why it failed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepIterationDto.StartedAt">
+            <summary>
+            When it started.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepIterationDto.EndedAt">
+            <summary>
+            When it ended.
             </summary>
         </member>
         <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto">
@@ -22654,10 +22694,89 @@
             <param name="steps">Data of a step by its key; null for a key that does not exist.</param>
             <param name="input">Input of the run as JSON; null when it has none.</param>
         </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowExpressionContext.WithItem(System.String,System.Int32)">
+            <summary>
+            The same context with an item of a ForEach: expressions read it as <c>item</c>, and its position (from 0) as <c>index</c>.
+            </summary>
+            <param name="item">The item as JSON.</param>
+            <param name="index">Its position in the list, from 0.</param>
+        </member>
         <member name="M:Milvaion.Application.Workflows.WorkflowExpressionContext.For(Milvaion.Application.Workflows.Expressions.ExpressionTemplate)">
             <summary>
             The context for a template, with the steps it refers to.
             </summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowForEachRequest">
+            <summary>
+            What a ForEach node runs, as it is stored in its step run when it starts: the input of the run of every item.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowForEachRequest.Items">
+            <summary>The input of the run of each item, in the order of the items.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Workflows.WorkflowForEachRequest.Concurrency">
+            <summary>How many runs of items may be active at once.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowForEach">
+            <summary>
+            ForEach nodes: a run of a workflow for every item of a list. Each item is a step run of the node with the item's
+            number (from 1) as its iteration; the step run of iteration 0 is the node itself.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowForEach.MaxItems">
+            <summary>Most items a ForEach node takes.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowForEach.MaxConcurrency">
+            <summary>Most runs of items that may be active at once.</summary>
+        </member>
+        <member name="F:Milvaion.Application.Workflows.WorkflowForEach.DefaultConcurrency">
+            <summary>Runs of items active at once when the node does not say.</summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowForEach.Validate(System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            Checks the configuration of a ForEach node.
+            </summary>
+            <exception cref="T:System.FormatException">The configuration is malformed.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowForEach.ReadConcurrency(System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            How many runs of items may be active at once.
+            </summary>
+            <exception cref="T:System.FormatException">The value is not a whole number from 1 to <see cref="F:Milvaion.Application.Workflows.WorkflowForEach.MaxConcurrency"/>.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowForEach.CreateRequest(System.Text.Json.Nodes.JsonObject,System.Text.Json.Nodes.JsonNode,Milvaion.Application.Workflows.WorkflowExpressionContext,System.DateTime)">
+            <summary>
+            Evaluates the items and the input of the run of each item. The input of a step without one is the item itself
+            when it is an object, and <c>{ "item": item }</c> otherwise.
+            </summary>
+            <exception cref="T:System.FormatException">The items or an input cannot be evaluated, or the items are not a list.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowForEach.Serialize(Milvaion.Application.Workflows.WorkflowForEachRequest)">
+            <summary>
+            The stored form of a request.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowForEach.Read(System.String)">
+            <summary>
+            A stored request; null when it cannot be read.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowForEach.GetNext(Milvaion.Application.Workflows.WorkflowForEachRequest,System.Collections.Generic.IReadOnlyCollection{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun})">
+            <summary>
+            The items to start now: the next ones, as many as the concurrency leaves room for.
+            </summary>
+            <param name="request">What the node runs.</param>
+            <param name="iterations">The step runs of the items started so far.</param>
+            <returns>Iteration numbers (from 1) with the input of their run.</returns>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowForEach.Settle(Milvaion.Application.Workflows.WorkflowForEachRequest,System.Collections.Generic.IReadOnlyCollection{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun})">
+            <summary>
+            The outcome of the node when every item has ended, or null while some have not.
+            </summary>
+            <remarks>
+            The result is the list of the results of the items' runs, in the order of the items; an item whose run failed has
+            null. One failed item fails the node, which then takes its <c>error</c> port with the same result.
+            </remarks>
         </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowGraph">
             <summary>

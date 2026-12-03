@@ -217,6 +217,11 @@ public class WorkflowStepRunDto
     public WorkflowStepApprovalDto Approval { get; set; }
 
     /// <summary>
+    /// The items of a ForEach step, in their order: each ran the workflow once. Empty for other steps.
+    /// </summary>
+    public List<WorkflowStepIterationDto> Iterations { get; set; } = [];
+
+    /// <summary>
     /// The occurrence whose result this step of a rerun keeps.
     /// </summary>
     public Guid? ReusedFromOccurrenceId { get; set; }
@@ -293,4 +298,40 @@ public class WorkflowStepApprovalDeliveryDto
     /// When, UTC.
     /// </summary>
     public DateTime SentAt { get; set; }
+}
+
+/// <summary>
+/// An item of a ForEach step.
+/// </summary>
+public class WorkflowStepIterationDto
+{
+    /// <summary>
+    /// Number of the item, from 1.
+    /// </summary>
+    public int Iteration { get; set; }
+
+    /// <summary>
+    /// Running while its run is active; Completed or Failed when it ended.
+    /// </summary>
+    public WorkflowStepStatus Status { get; set; }
+
+    /// <summary>
+    /// The run of the item; null when it could not start.
+    /// </summary>
+    public Guid? ChildRunId { get; set; }
+
+    /// <summary>
+    /// Why it failed.
+    /// </summary>
+    public string Error { get; set; }
+
+    /// <summary>
+    /// When it started.
+    /// </summary>
+    public DateTime? StartedAt { get; set; }
+
+    /// <summary>
+    /// When it ended.
+    /// </summary>
+    public DateTime? EndedAt { get; set; }
 }
