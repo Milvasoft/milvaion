@@ -2,6 +2,7 @@
 using Milvaion.Api.Services;
 using Milvaion.Application.Features.Ai.WorkflowTools;
 using Milvaion.Application.Interfaces.Ai;
+using Milvaion.Application.Utils;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using System.Text.Json;
@@ -33,7 +34,7 @@ public static class McpExtensions
             options.ServerInfo = new()
             {
                 Name = "milvaion",
-                Version = typeof(McpExtensions).Assembly.GetName().Version?.ToString() ?? "1.0.0"
+                Version = MilvaionVersion.Current
             };
 
             options.ServerInstructions =

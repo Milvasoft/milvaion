@@ -6,7 +6,10 @@
 		<GenerateDocumentationFile>True</GenerateDocumentationFile>
 		<DocumentationFile>..\Milvaion.Domain\Milvaion.Domain.xml</DocumentationFile>
 		<Configurations>Debug;Release;TemplateTest</Configurations>
+		<MilvaionVersionFile>$(MSBuildProjectDirectory)/../Milvaion.Api/VERSION</MilvaionVersionFile>
 	</PropertyGroup>
+
+	<Import Project="../Milvaion.Version.props" />
 
 
 	<PropertyGroup Condition="'$(Configuration)' == 'Debug'">

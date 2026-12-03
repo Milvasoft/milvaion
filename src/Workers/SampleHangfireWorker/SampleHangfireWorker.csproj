@@ -8,6 +8,8 @@
     <UserSecretsId>dotnet-SampleHangfireWorker-$(MSBuildProjectName)</UserSecretsId>
   </PropertyGroup>
 
+  <Import Project="../../Milvaion.Version.props" />
+
   <ItemGroup>
     <PackageReference Include="Hangfire.AspNetCore" Version="1.*" />
     <PackageReference Include="Hangfire.InMemory" Version="1.*" />

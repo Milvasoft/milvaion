@@ -8,6 +8,8 @@
     <UserSecretsId>dotnet-SqlWorker-$(MSBuildProjectName)</UserSecretsId>
   </PropertyGroup>
 
+  <Import Project="../../Milvaion.Version.props" />
+
   <ItemGroup>
     <PackageReference Include="Dapper" Version="2.1.100" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
