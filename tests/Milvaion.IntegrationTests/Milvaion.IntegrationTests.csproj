@@ -53,6 +53,9 @@
 	  <Compile Include="..\..\src\Workers\MilvaionMaintenanceWorker\Options\MaintenanceOptions.cs" Link="BackgroundServices\Linked\MaintenanceOptions.cs" />
 	  <Compile Include="..\..\src\Workers\MilvaionMaintenanceWorker\Jobs\OccurrenceArchiveJob.cs" Link="BackgroundServices\Linked\OccurrenceArchiveJob.cs" />
 	  <Compile Include="..\..\src\Workers\MilvaionMaintenanceWorker\Jobs\OccurrenceRetentionJob.cs" Link="BackgroundServices\Linked\OccurrenceRetentionJob.cs" />
+	  <Compile Include="..\..\src\Workers\SqlWorker\Options\SqlWorkerOptions.cs" Link="WorkerSdk\Linked\SqlWorkerOptions.cs" />
+	  <Compile Include="..\..\src\Workers\SqlWorker\Jobs\SqlJobData.cs" Link="WorkerSdk\Linked\SqlJobData.cs" />
+	  <Compile Include="..\..\src\Workers\SqlWorker\Services\SqlStatementGuard.cs" Link="WorkerSdk\Linked\SqlStatementGuard.cs" />
 	  <Compile Include="..\Shared\FakeAiClient.cs" Link="TestBase\Linked\FakeAiClient.cs" />
 	  <ProjectReference Include="..\..\src\Milvaion.Api\Milvaion.Api.csproj" />
 	  <ProjectReference Include="..\..\src\Sdk\Milvasoft.Milvaion.Sdk.Worker\Milvasoft.Milvaion.Sdk.Worker.csproj" />

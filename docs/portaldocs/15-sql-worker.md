@@ -106,6 +106,22 @@ Configure database connections in the worker's `appsettings.json`:
 | `ConnectionString` | string | ✅ | - | Database connection string |
 | `Provider` | enum | ✅ | - | Database provider: `SqlServer`, `PostgreSql`, `MySql` |
 | `DefaultTimeoutSeconds` | number | - | `30` | Default command timeout for this connection |
+| `ReadOnly` | bool | - | `false` | Only single read statements; see [Read-only connections](#read-only-connections) |
+| `AllowStoredProcedures` | bool | - | `true` | Whether jobs may call stored procedures on this connection |
+| `MaxRowsHardLimit` | number | - | `0` | Most rows a Reader job can return, whatever its own `MaxRows` says (0 = no limit) |
+| `MaxResultBytes` | number | - | `0` | Approximate limit on a Reader job's result as JSON (0 = no limit) |
+
+#### Read-only connections
+
+Anyone who can create a job for the SQL Worker can run any SQL the connection's database user may run. `ReadOnly: true` narrows that, in three layers:
+
+1. **The database user (the real boundary).** Give a read-only connection a database user that can only read: on PostgreSQL a role with `SELECT` grants only (or `pg_read_all_data`), on SQL Server a login in `db_datareader` and nothing else, on MySQL a user with `SELECT` only. Never use a superuser, `sa`, `root` or the owner of the schema. The worker cannot check this for you.
+2. **The database refuses writes.** On PostgreSQL the session opens with `default_transaction_read_only=on`, is set read-only, and the query runs in a `READ ONLY` transaction. On MySQL the session is read-only and the query runs in `START TRANSACTION READ ONLY`. SQL Server has no read-only transaction: the query runs in a transaction that is always rolled back, which undoes data changes, and `BACKUP`, `RESTORE`, `KILL` and `RECONFIGURE` refuse to run inside it. The connection also declares `ApplicationIntent=ReadOnly`, which sends it to a readable secondary of an availability group when there is one. Every read-only job is rolled back at the end; nothing it does is ever committed.
+3. **A text check (defence in depth).** The query must be a single `SELECT`, `WITH`, `VALUES` or `SHOW` statement. Statements and functions that write or reach outside the transaction are refused (`INSERT`, `UPDATE`, `DELETE`, `INTO`, `COMMIT`, `EXEC`, on SQL Server also `BACKUP`, `DBCC`, `KILL`, `SET`, `OPENQUERY`, `OPENROWSET` and others, on PostgreSQL `dblink*`, `lo_export`, `set_config`, `pg_terminate_backend` and others, on MySQL executable comments `/*! */`). Stored procedures and `NonQuery` jobs are refused. Strings, comments, `E'...'` and `$tag$...$tag$` are read the way the database reads them, and SQL that reads differently depending on whether a backslash escapes a quote is refused.
+
+A column whose unquoted name is one of the refused words (for example a SQL Server column named `Set`) has to be quoted: `[Set]`, `"set"` or `` `set` ``.
+
+Do not give the SQL Worker a connection to Milvaion's own database. Anyone who can create a job would then read or change Milvaion's users, roles and secrets.
 
 ### Job Data Schema
 
