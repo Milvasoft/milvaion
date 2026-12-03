@@ -78,7 +78,7 @@ services:
       retries: 20
 
   api:
-    image: milvasoft/milvaion-api:${MILVAION_VERSION:-2.1.0}
+    image: milvasoft/milvaion-api:${MILVAION_VERSION:-2.2.0}
     entrypoint: ["sh", "-c", "set -a; . /run/milvaion/api.env; set +a; exec dotnet Milvaion.Api.dll"]
     environment:
       ASPNETCORE_ENVIRONMENT: Production
