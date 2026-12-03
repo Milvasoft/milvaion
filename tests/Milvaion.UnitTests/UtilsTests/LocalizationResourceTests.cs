@@ -80,6 +80,15 @@ public partial class LocalizationResourceTests
         seed.Take(2).Select(l => l.Code).Should().Equal("tr-TR", "en-US");
     }
 
+    [Fact]
+    public void ImportMessages_ShouldBeTheEnglishTextsOfTheirKeys()
+    {
+        var english = Read("en-US");
+
+        foreach (var (key, text) in Milvaion.Application.Importing.ImportMessages.English)
+            english.Should().ContainKey(key).WhoseValue.Should().Be(text, $"{key} is translated from the resx, and its English text is used outside the API");
+    }
+
     private static string Placeholders(string text) => string.Join(",", PlaceholderRegex().Matches(text).Select(m => m.Value).Order());
 
     [GeneratedRegex(@"\{\w+(:[^}]*)?\}")]

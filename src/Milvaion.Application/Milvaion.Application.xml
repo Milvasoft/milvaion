@@ -12608,7 +12608,7 @@
             Plans an import.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Imports.PlanImportCommandHandler.#ctor(Milvaion.Application.Interfaces.IImportStore)">
+        <member name="M:Milvaion.Application.Features.Imports.PlanImportCommandHandler.#ctor(Milvaion.Application.Interfaces.IImportStore,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <summary>
             Plans an import.
             </summary>
@@ -12624,7 +12624,7 @@
             No [Log]: the log interceptor writes the request, and the files may hold credentials.
             </remarks>
         </member>
-        <member name="M:Milvaion.Application.Features.Imports.ApplyImportCommandHandler.#ctor(Milvaion.Application.Interfaces.IImportStore,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+        <member name="M:Milvaion.Application.Features.Imports.ApplyImportCommandHandler.#ctor(Milvaion.Application.Interfaces.IImportStore,Microsoft.AspNetCore.Http.IHttpContextAccessor,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <summary>
             Plans an import again with the current state of the project, then applies the selected items.
             </summary>
@@ -12645,7 +12645,7 @@
             Builds the zip of generated files.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.Imports.GetImportFilesCommandHandler.#ctor(Milvaion.Application.Interfaces.IImportStore)">
+        <member name="M:Milvaion.Application.Features.Imports.GetImportFilesCommandHandler.#ctor(Milvaion.Application.Interfaces.IImportStore,Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <summary>
             Builds the zip of generated files.
             </summary>
@@ -12665,6 +12665,21 @@
         </member>
         <member name="M:Milvaion.Application.Features.Imports.GetImportedItemsQueryHandler.Handle(Milvaion.Application.Features.Imports.GetImportedItemsQuery,System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Imports.ImportLocalization">
+            <summary>
+            Import messages in the language of the request.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Imports.ImportLocalization.Translate(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer,System.String,System.Object[])">
+            <summary>
+            The message of a key with its values, translated; English when the resources lack the key.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Imports.ImportLocalization.Translate(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer,Milvaion.Application.Importing.ImportException)">
+            <summary>
+            The message of an import error, translated.
+            </summary>
         </member>
         <member name="T:Milvaion.Application.Features.InternalNotifications.CreateInternalNotification.CreateInternalNotificationCommand">
             <summary>
@@ -18137,6 +18152,36 @@
         <member name="P:Milvaion.Application.Importing.StubJob.Description">
             <summary>What the job was.</summary>
         </member>
+        <member name="T:Milvaion.Application.Importing.ImportMessages">
+            <summary>
+            The messages an import answers with when it cannot go on: resx keys, with their English text. The API translates
+            them into the language of the request; outside the API (tests, tools) the English text is the message.
+            </summary>
+            <remarks>
+            The notes of plan items are data of the plan (they are reported per item and stored in nothing that is translated
+            later) and stay English.
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Application.Importing.ImportMessages.English">
+            <summary>
+            English text of every key, with <c>{0}</c>-style placeholders. The en-US resx holds the same texts.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Importing.ImportMessages.Error(System.String,System.Object[])">
+            <summary>
+            An exception for a message.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Importing.ImportMessages.Format(System.String,System.Object[])">
+            <summary>
+            The English text of a message.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Importing.ImportMessages.FileName(System.String)">
+            <summary>
+            How a file is named in messages: by its name, never its content.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Importing.ImportSource">
             <summary>
             The tools Milvaion imports jobs and workflows from.
@@ -18709,10 +18754,16 @@
             An import that cannot be read at all. The message is shown to the user and never holds file content.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Importing.ImportException.#ctor(System.String)">
+        <member name="M:Milvaion.Application.Importing.ImportException.#ctor(System.String,System.String,System.Object[])">
             <summary>
             An import that cannot be read at all. The message is shown to the user and never holds file content.
             </summary>
+        </member>
+        <member name="P:Milvaion.Application.Importing.ImportException.Key">
+            <summary>The resx key of the message; see <see cref="T:Milvaion.Application.Importing.ImportMessages"/>.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Importing.ImportException.Args">
+            <summary>The values of its placeholders.</summary>
         </member>
         <member name="T:Milvaion.Application.Importing.ImportLimits">
             <summary>
