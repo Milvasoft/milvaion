@@ -74,23 +74,22 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
     protected override string ServiceName => "JobDispatcher";
 
     /// <summary>
-    /// The occurrences whose dispatch is due to be tried again.
+    /// The occurrences whose dispatch is due to be tried again, the longest due first. Not a compiled query: one is bound
+    /// to the model it was compiled against, and EF caches this one anyway.
     /// </summary>
-    internal static IAsyncEnumerable<JobOccurrence> ReadDispatchRetriesAsync(MilvaionDbContext context, DateTime now, int maxRetries) => _getRetryOccurrencesCompiled(context, now, maxRetries);
+    internal static IAsyncEnumerable<JobOccurrence> ReadDispatchRetriesAsync(MilvaionDbContext context, DateTime now, int maxRetries)
+        => context.JobOccurrences
+                  .AsNoTracking()
+                  .Where(o => o.Status == JobOccurrenceStatus.Queued
+                           && o.NextDispatchRetryAt != null
+                           && o.NextDispatchRetryAt <= now
+                           && o.DispatchRetryCount < maxRetries)
+                  .OrderBy(o => o.NextDispatchRetryAt)
+                  .Select(JobOccurrence.Projections.RetryFailed)
+                  .Take(1000)
+                  .AsAsyncEnumerable();
 
     // Compiled queries for non-Contains queries only
-    private static readonly Func<MilvaionDbContext, DateTime, int, IAsyncEnumerable<JobOccurrence>> _getRetryOccurrencesCompiled =
-        EF.CompileAsyncQuery((MilvaionDbContext context, DateTime now, int maxRetries) =>
-            context.JobOccurrences
-                   .AsNoTracking()
-                   .Where(o => o.Status == JobOccurrenceStatus.Queued
-                            && o.NextDispatchRetryAt != null
-                            && o.NextDispatchRetryAt <= now
-                            && o.DispatchRetryCount < maxRetries)
-                   .OrderBy(o => o.NextDispatchRetryAt)
-                   .Select(JobOccurrence.Projections.RetryFailed)
-                   .Take(1000));
-
     private static readonly Func<MilvaionDbContext, IAsyncEnumerable<ScheduledJob>> _getAllActiveJobsCompiled =
         EF.CompileAsyncQuery((MilvaionDbContext context) =>
             context.ScheduledJobs

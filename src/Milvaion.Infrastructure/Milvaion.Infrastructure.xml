@@ -359,7 +359,8 @@
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.ReadDispatchRetriesAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.DateTime,System.Int32)">
             <summary>
-            The occurrences whose dispatch is due to be tried again.
+            The occurrences whose dispatch is due to be tried again, the longest due first. Not a compiled query: one is bound
+            to the model it was compiled against, and EF caches this one anyway.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.StartAsync(System.Threading.CancellationToken)">
