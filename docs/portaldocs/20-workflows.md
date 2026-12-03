@@ -389,6 +389,10 @@ A run is never worked on by two instances at once. An instance that stops gives 
 
 Each step and node of a run has a step run (`WorkflowStepRuns`): status, port, attempt, times, error and the occurrence of a Task step. Clients get `WorkflowRunUpdated` over SignalR (`/hubs/jobs`) for every change: `{ runId, workflowId, status, stepKey, stepStatus }`, where `stepKey` is null for a change of the run itself. A connection gets the runs of its project; `SubscribeToWorkflowRun(runId)` and `UnsubscribeFromWorkflowRun(runId)` follow one run.
 
+### Large Outputs
+
+A node's output (an event payload, an answer, the results of a Sub-workflow or ForEach) larger than 256 KB is kept in the payload store instead of its step run, which then holds a reference (`db:<id>`). Expressions, the run page and the API read it as if it were in the step run. The store is a table in the database, and its rows are deleted with their run.
+
 ### Step Lifecycle
 
 ```

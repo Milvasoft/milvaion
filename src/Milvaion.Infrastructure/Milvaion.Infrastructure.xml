@@ -913,7 +913,7 @@
             Processes all active workflow runs.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ProcessClaimedRunsAsync(Microsoft.Extensions.DependencyInjection.AsyncServiceScope,Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.DateTime,System.Collections.Generic.Dictionary{System.Guid,System.Nullable{System.DateTime}},System.Collections.Generic.List{System.Guid},System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ProcessClaimedRunsAsync(Microsoft.Extensions.DependencyInjection.AsyncServiceScope,Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.DateTime,System.Collections.Generic.Dictionary{System.Guid,System.Nullable{System.DateTime}},System.Collections.Generic.List{System.Guid},System.Collections.Generic.List{System.Guid},Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.PayloadAccess,System.Threading.CancellationToken)">
             <summary>
             Works on claimed runs: decides what each can do, writes it in one transaction while the claims are held, and
             publishes the steps after the commit.
@@ -1036,6 +1036,21 @@
             What the nodes that start to wait in this pass wait for. The correlation is evaluated once, when the wait starts.
             </summary>
         </member>
+        <member name="T:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.PayloadAccess">
+            <summary>
+            The payload store, and the outputs read from it for the runs of a pass, by reference.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.PayloadAccess.#ctor(Milvaion.Application.Interfaces.Workflows.IWorkflowPayloadStore,System.Collections.Generic.Dictionary{System.String,System.String})">
+            <summary>
+            The payload store, and the outputs read from it for the runs of a pass, by reference.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.LoadPayloadsAsync(Milvaion.Application.Interfaces.Workflows.IWorkflowPayloadStore,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Threading.CancellationToken)">
+            <summary>
+            Reads the outputs of the step runs that are in the payload store into them.
+            </summary>
+        </member>
         <member name="F:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.MaxRunDepth">
             <summary>
             Deepest nesting of runs started by steps.
@@ -1073,7 +1088,7 @@
             whose run cannot be started fails alone.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CompleteParentStepsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},System.DateTime,System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.CompleteParentStepsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.PayloadAccess,System.DateTime,System.Threading.CancellationToken)">
             <summary>
             Gives the outcome of child runs that ended in this pass to the steps that started them.
             </summary>
@@ -1089,6 +1104,12 @@
             Recorded outcomes of the nodes without a job.
             </summary>
         </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.SettleForEach(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun,Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun)">
+            <summary>
+            The outcome of a waiting ForEach whose items have all ended, which it takes now, so what follows it is planned in
+            this pass. Null for any other step run.
+            </summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.GetLostClaimsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Threading.CancellationToken)">
             <summary>
             Locks the claimed runs for the transaction and returns those whose claim this instance does not hold any more.
@@ -1099,7 +1120,7 @@
             Runs started in this pass that would go over the limit of their workflow, counted under a lock of the workflow.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.SaveStepRunsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},System.Threading.CancellationToken)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.SaveStepRunsAsync(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.PayloadAccess,System.Threading.CancellationToken)">
             <summary>
             Records the state of every step and node of the runs, in the caller's transaction.
             </summary>
@@ -5922,6 +5943,22 @@
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowEngineSignal.WakeAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Workflows.WorkflowPayloadStore">
+            <summary>
+            The payload store in the database: a row per output, deleted with its run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowPayloadStore.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext)">
+            <summary>
+            The payload store in the database: a row per output, deleted with its run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowPayloadStore.SaveAsync(System.Int32,System.Guid,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowPayloadStore.LoadAsync(System.Collections.Generic.IEnumerable{System.String},System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="T:Milvaion.Infrastructure.Telemetry.BackgroundServiceMetrics">

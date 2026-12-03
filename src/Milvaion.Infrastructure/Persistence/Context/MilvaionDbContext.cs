@@ -50,6 +50,7 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
     public DbSet<WorkflowRun> WorkflowRuns { get; set; }
     public DbSet<WorkflowStepRun> WorkflowStepRuns { get; set; }
     public DbSet<WorkflowApprovalToken> WorkflowApprovalTokens { get; set; }
+    public DbSet<WorkflowPayload> WorkflowPayloads { get; set; }
     public DbSet<MetricReport> MetricReports { get; set; }
     public DbSet<MilvaionApiKey> ApiKeys { get; set; }
     public DbSet<MilvaionApiKeyPermissionRelation> ApiKeyPermissionRelations { get; set; }
@@ -148,6 +149,8 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
         modelBuilder.Entity<Workflow>().Property(x => x.Id).ValueGeneratedNever();
         modelBuilder.Entity<WorkflowRun>().Property(x => x.Id).ValueGeneratedNever();
         modelBuilder.Entity<WorkflowStepRun>().Property(x => x.Id).ValueGeneratedNever();
+        modelBuilder.Entity<WorkflowPayload>().Property(x => x.Id).ValueGeneratedNever();
+        modelBuilder.Entity<WorkflowPayload>().HasOne(p => p.Run).WithMany().HasForeignKey(p => p.RunId).OnDelete(DeleteBehavior.Cascade);
 
         // What the engine instances claim. Small, because only runs that wait for the engine have a value.
         modelBuilder.Entity<WorkflowRun>().HasIndex(r => r.NextEvaluationAt).HasFilter("\"NextEvaluationAt\" IS NOT NULL");
