@@ -22,9 +22,9 @@ You can configure several providers, and several accounts of the same provider, 
 
 ## AI Connections
 
-The **AI Connections** page of the dashboard keeps the providers of a project. Jobs use a connection by name, and the worker needs no provider settings of its own.
+The **Settings → AI connections** page of the dashboard keeps the providers of a project. Jobs use a connection by name, and the worker needs no provider settings of its own.
 
-1. Put the provider's key on the **Secrets** page.
+1. Put the provider's key on the **Settings → Secrets** page.
 2. Create a connection: name, provider (`Anthropic`, `OpenAI`, `OpenAICompatible` or `Gemini`), default model and the name of that secret. An `OpenAICompatible` connection needs a base URL and may have no key.
 3. Name it in the job data: `"connection": "claude"`.
 
@@ -53,7 +53,7 @@ The **AI Usage** page shows calls, tokens and cost of the current project: in to
 
 ## Budgets
 
-A budget limits what the AI calls of a project, or of one of its workflows, cost per day or month (calendar periods in UTC). One alert (`AiBudgetReached`) is sent per period when the limit is reached.
+A budget limits what the AI calls of a project, or of one of its workflows, cost per day or month (calendar periods in UTC). Budgets are managed under **Settings → AI budgets**, which also shows what each has spent in its current period. One alert (`AiBudgetReached`) is sent per period when the limit is reached.
 
 | Action | Effect |
 |--------|--------|

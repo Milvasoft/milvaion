@@ -70,7 +70,7 @@ Providers are consulted in the order listed in `MilvaionConfig:Secrets:Providers
 
 ### Dashboard secrets (`db`)
 
-The **Secrets** page of the dashboard keeps secrets in Milvaion's own database. Anyone with the `SecretManagement` permissions can add, change and delete them without touching the server.
+The **Settings → Secrets** page of the dashboard keeps secrets in Milvaion's own database. Anyone with the `SecretManagement` permissions can add, change and delete them without touching the server.
 
 - **Per project.** A secret belongs to the project it was created in. Only jobs of that project can resolve it; a job of another project gets a "not found" error, as if it did not exist.
 - **Write-only.** The value is entered once and never shown again, by the dashboard, the API or the MCP tools. To change it, type a new value. The page shows the reference to copy (`{{secret:name}}`) and who changed the secret last.
@@ -190,7 +190,7 @@ Masking is a safety net, not a guarantee. It only knows values this API instance
 
 ## Dashboard
 
-Secrets of the `db` provider are managed on the **Secrets** page (see [Dashboard secrets](#dashboard-secrets-db)). References are shown as references. In the job data viewer each one appears as a chip with a lock icon, and the toolbar says how many the document contains. Hovering over a reference explains that it is resolved only at dispatch.
+Secrets of the `db` provider are managed on the **Settings → Secrets** page (see [Dashboard secrets](#dashboard-secrets-db)). References are shown as references. In the job data viewer each one appears as a chip with a lock icon, and the toolbar says how many the document contains. Hovering over a reference explains that it is resolved only at dispatch.
 
 ## Settings reference
 

@@ -110,7 +110,7 @@ There are two ways to configure providers:
 
 | | In the panel | In configuration files |
 |---|---|---|
-| Where | **User Management → Single Sign-On** | `MilvaionConfig:Authentication` |
+| Where | **Settings → Single sign-on** | `MilvaionConfig:Authentication` |
 | Takes effect | Immediately, on every instance | After a restart |
 | How many | Any number of OIDC providers, one enabled LDAP directory | One OIDC provider and one LDAP directory |
 | Secrets | Encrypted in the database, never shown again | In the configuration |

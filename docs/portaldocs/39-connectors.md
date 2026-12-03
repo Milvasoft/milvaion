@@ -15,7 +15,7 @@ Built in: **Slack, Microsoft Teams, Telegram, Google Chat, Google Sheets, GitHub
 
 ## Connections
 
-A connection tells a connector where to go and which secrets to send. Create one on the **Connectors** page.
+A connection tells a connector where to go and which secrets to send. Create one on the **Settings → Connectors** page.
 
 - A connection belongs to a project. Jobs of that project use it by name.
 - Credentials are kept in [project secrets](30-secret-references.md#dashboard-secrets-db). The connection holds their names only.
@@ -59,7 +59,7 @@ Whoever can create or trigger jobs in a project can use its connections with any
 
 ## Testing an action
 
-On the **Connectors** page, the play button of a connection runs one action with the input you type, and shows the status and the result. The test sends the real request. It runs on the HTTP worker as an occurrence of the job **Connector tests**, which the page creates in the project the first time. That job never runs on its own. A test needs `ConnectorManagement.Update` and `ScheduledJobManagement.Trigger`, and an active HTTP worker.
+On the **Settings → Connectors** page, the play button of a connection runs one action with the input you type, and shows the status and the result. The test sends the real request. It runs on the HTTP worker as an occurrence of the job **Connector tests**, which the page creates in the project the first time. That job never runs on its own. A test needs `ConnectorManagement.Update` and `ScheduledJobManagement.Trigger`, and an active HTTP worker.
 
 The page also shows the job data that makes the same call, ready for a job or a workflow step.
 

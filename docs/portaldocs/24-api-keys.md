@@ -15,7 +15,7 @@ Keys carry the same permissions as users, drawn from the same catalog. A key is 
 
 ## Creating a Key
 
-Go to **User Management → Api Keys → Create Api Key**.
+Go to **Settings → API keys → Create Api Key**.
 
 | Field | Notes |
 |-------|-------|
@@ -109,7 +109,7 @@ MilvaionConfig__ApiKey__Secret=...
 
 ## Auditing
 
-Key creation, update, revocation and deletion are recorded as user activities, visible under **User Management → Activity Logs**.
+Key creation, update, revocation and deletion are recorded as user activities, visible under **Settings → Activity log**.
 
 Each key also tracks **Last Used**, written at most once every few minutes to avoid a database write per request. Treat it as "used recently", not as a precise access log.
 

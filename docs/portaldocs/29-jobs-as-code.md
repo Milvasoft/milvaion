@@ -24,7 +24,7 @@ Pick one tool per job or workflow. If the CLI and Terraform both manage the same
 
 ## The Api Key
 
-Create a key under **User Management → Api Keys** with these permissions:
+Create a key under **Settings → API keys** with these permissions:
 
 | Use | Permissions |
 |-----|-------------|
