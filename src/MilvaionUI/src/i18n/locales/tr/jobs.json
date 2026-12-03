@@ -280,5 +280,37 @@
     "queue": "<b>Kuyruğa al:</b> Çalıştırma oluştur ve önceki çalıştırmanın bitmesini bekle",
     "autoDisable": "<b>Otomatik devre dışı bırakma:</b> Kaynak israfını önlemek için art arda hatalardan sonra işi otomatik olarak devre dışı bırakır. Yöneticiye bildirim gönderilir.",
     "tags": "<b>Etiketler:</b> Panoda işleri düzenlemek ve filtrelemek için etiket kullanın"
+  },
+  "bulk": {
+    "selectAll": "Bu sayfadaki tüm jobları seç",
+    "selectJob": "{{name}} seç",
+    "externalNotSelectable": "Harici joblar kendi zamanlayıcılarında açılıp kapatılır",
+    "selected_one": "{{count}} job seçildi",
+    "selected_other": "{{count}} job seçildi",
+    "enableSelected": "Etkinleştir",
+    "disableSelected": "Devre dışı bırak",
+    "clear": "Seçimi temizle",
+    "allJobs": "Tüm joblar",
+    "enableAll": "Tümünü etkinleştir",
+    "disableAll": "Tümünü devre dışı bırak",
+    "disableTag": "\"{{tag}}\" etiketini devre dışı bırak",
+    "working": "Uygulanıyor...",
+    "confirmTitleDisable": "Jobları devre dışı bırak",
+    "confirmTitleEnable": "Jobları etkinleştir",
+    "confirm": {
+      "disableSelected": "Seçili {{count}} job devre dışı bırakılsın mı? Hemen gönderilmez olurlar. Çalışmakta olanlar tamamlanır.",
+      "enableSelected": "Seçili {{count}} job etkinleştirilsin mi? Tekrarlayan joblar bir sonraki zamanlarında devam eder.",
+      "disableAll": "Bu projenin tüm jobları devre dışı bırakılsın mı? Joblar yeniden etkinleştirilene kadar hiçbir şey gönderilmez. Harici joblar etkilenmez.",
+      "enableAll": "Bu projenin tüm jobları etkinleştirilsin mi? Tekrarlayan joblar bir sonraki zamanlarında devam eder.",
+      "disableTag": "\"{{tag}}\" etiketli tüm joblar devre dışı bırakılsın mı?",
+      "enableTag": "\"{{tag}}\" etiketli tüm joblar etkinleştirilsin mi?",
+      "disableWorker": "\"{{worker}}\" worker'ının tüm jobları devre dışı bırakılsın mı?",
+      "enableWorker": "\"{{worker}}\" worker'ının tüm jobları etkinleştirilsin mi?"
+    },
+    "result": {
+      "disabled": "{{count}} job devre dışı bırakıldı. {{unchanged}} zaten devre dışıydı, {{external}} harici joba dokunulmadı.",
+      "enabled": "{{count}} job etkinleştirildi. {{unchanged}} zaten etkindi, {{external}} harici joba dokunulmadı."
+    },
+    "failed": "Joblar değiştirilemedi. Lütfen tekrar deneyin."
   }
 }

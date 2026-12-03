@@ -23,6 +23,10 @@ import { t as translate } from '../../i18n'
 import { useWorkerCoverage } from '../../hooks/useWorkerCoverage'
 import { unservedReason } from '../../utils/workerCoverage'
 import { UnservedWorkerBadge } from '../../components/UnservedWorkerBadge'
+import {
+  isSelectable, toggleSelected, allOnPageSelected, toggleAllOnPage, pruneSelection,
+  buildBulkRequest, confirmText, resultText,
+} from './bulkActive'
 
 // Values of JobOccurrenceStatus, as the API numbers them.
 const LAST_STATUS_OPTIONS = [
@@ -428,6 +432,52 @@ function JobList() {
    * in the list and leave the user unable to tell which one they had actually hit.
    */
   const [deletingId, setDeletingId] = useState(null)
+
+  // Bulk enable / disable. Selection lives in the table view; it is pruned whenever the listed jobs change.
+  const [selectedIds, setSelectedIds] = useState(() => new Set())
+  const [bulkBusy, setBulkBusy] = useState(false)
+
+  useEffect(() => {
+    setSelectedIds(prev => pruneSelection(prev, jobs))
+  }, [jobs])
+
+  const handleBulk = async ({ isActive, scope }) => {
+    const request = buildBulkRequest({ isActive, scope, ids: [...selectedIds], tag: filterTag })
+    if (!request) return
+
+    const question = confirmText({ isActive, scope, count: selectedIds.size, tag: filterTag })
+    const confirmed = await showConfirm(
+      t(question.key, question.values),
+      t(isActive ? 'bulk.confirmTitleEnable' : 'bulk.confirmTitleDisable'),
+      isActive ? t('bulk.enableSelected') : t('bulk.disableSelected'),
+      t('common:actions.cancel')
+    )
+    if (!confirmed) return
+
+    setBulkBusy(true)
+    try {
+      const response = await jobService.setActiveBulk(request)
+      if (response?.isSuccess === false) {
+        await showError(response.messages?.[0]?.message || t('bulk.failed'))
+        return
+      }
+      setSelectedIds(new Set())
+      if (viewMode === 'list') {
+        setCardPage(1)
+        setCardJobs([])
+        await loadCardJobs(1, false)
+      } else {
+        await loadJobs()
+      }
+      const done = resultText(response?.data, isActive)
+      await showSuccess(t(done.key, done.values))
+    } catch (err) {
+      await showError(getApiErrorMessage(err, t('bulk.failed')))
+      console.error(err)
+    } finally {
+      setBulkBusy(false)
+    }
+  }
 
   const handleDelete = async (id) => {
     const confirmed = await showConfirm(
@@ -934,10 +984,58 @@ function JobList() {
             </div>
           ) : (
             <div className="mv-table-card">
+              <div className="job-bulk-bar" role="toolbar" aria-label={t('bulk.allJobs')}>
+                {selectedIds.size > 0 ? (
+                  <>
+                    <span className="job-bulk-count">{t('bulk.selected', { count: selectedIds.size })}</span>
+                    <button type="button" className="job-bulk-btn" disabled={bulkBusy}
+                      onClick={() => handleBulk({ isActive: true, scope: 'selected' })}>
+                      <Icon name="play_circle" size={16} />{t('bulk.enableSelected')}
+                    </button>
+                    <button type="button" className="job-bulk-btn is-danger" disabled={bulkBusy}
+                      onClick={() => handleBulk({ isActive: false, scope: 'selected' })}>
+                      <Icon name="pause_circle" size={16} />{t('bulk.disableSelected')}
+                    </button>
+                    <button type="button" className="job-bulk-btn is-quiet" disabled={bulkBusy}
+                      onClick={() => setSelectedIds(new Set())}>
+                      {t('bulk.clear')}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <span className="job-bulk-count">{t('bulk.allJobs')}</span>
+                    {filterTag && (
+                      <button type="button" className="job-bulk-btn is-danger" disabled={bulkBusy}
+                        onClick={() => handleBulk({ isActive: false, scope: 'tag' })}>
+                        <Icon name="label_off" size={16} />{t('bulk.disableTag', { tag: filterTag })}
+                      </button>
+                    )}
+                    <button type="button" className="job-bulk-btn" disabled={bulkBusy}
+                      onClick={() => handleBulk({ isActive: true, scope: 'all' })}>
+                      <Icon name="play_circle" size={16} />{t('bulk.enableAll')}
+                    </button>
+                    <button type="button" className="job-bulk-btn is-danger" disabled={bulkBusy}
+                      onClick={() => handleBulk({ isActive: false, scope: 'all' })}>
+                      <Icon name="pause_circle" size={16} />{t('bulk.disableAll')}
+                    </button>
+                  </>
+                )}
+                {bulkBusy && <span className="job-bulk-count">{t('bulk.working')}</span>}
+              </div>
               <div className="mv-table-scroll">
               <table className="mv-table">
                 <thead>
                   <tr>
+                    <th className="mv-col-tight job-select-cell">
+                      <input
+                        type="checkbox"
+                        aria-label={t('bulk.selectAll')}
+                        title={t('bulk.selectAll')}
+                        checked={allOnPageSelected(selectedIds, jobs)}
+                        disabled={!jobs.some(isSelectable)}
+                        onChange={() => setSelectedIds(prev => toggleAllOnPage(prev, jobs))}
+                      />
+                    </th>
                     <th className="mv-col-tight">{t('common:fields.status')}</th>
                     <th>{t('list.columns.job')}</th>
                     <th>{t('filters.schedule')}</th>
@@ -956,6 +1054,16 @@ function JobList() {
                       className={'mv-table-row is-clickable' + (job.isActive && !job.completedAt ? '' : ' tone-idle')}
                       onClick={() => navigate(`/jobs/${job.id}`)}
                     >
+                      <td className="mv-col-tight job-select-cell" onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          aria-label={t('bulk.selectJob', { name: job.displayName || job.name })}
+                          title={isSelectable(job) ? t('bulk.selectJob', { name: job.displayName || job.name }) : t('bulk.externalNotSelectable')}
+                          checked={selectedIds.has(job.id)}
+                          disabled={!isSelectable(job)}
+                          onChange={() => setSelectedIds(prev => toggleSelected(prev, job.id))}
+                        />
+                      </td>
                       <td className="mv-col-tight">
                         <span className={'mv-status tone-' + (job.isActive ? 'success' : 'idle')}>
                           <Icon name={job.isActive ? 'check_circle' : 'cancel'} size={14} />

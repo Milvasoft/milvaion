@@ -134,6 +134,11 @@ export const jobService = {
     return api.put('/jobs/job', { jobId: id, isActive })
   },
 
+  // Switches many jobs on or off: { isActive, jobIds } | { isActive, tag } | { isActive, workerId } | { isActive, all: true }
+  setActiveBulk: async (body) => {
+    return api.put('/jobs/active', body)
+  },
+
   // Upcoming runs for both jobs and workflows, read from the live schedule
   getUpcoming: async (params = {}) => {
     const query = {

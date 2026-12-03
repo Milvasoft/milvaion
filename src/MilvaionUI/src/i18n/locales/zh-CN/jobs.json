@@ -273,5 +273,36 @@
     "queue": "<b>排队：</b>创建执行并等待上一次执行完成",
     "autoDisable": "<b>自动禁用：</b>连续失败后自动禁用任务，避免浪费资源，并会通知管理员。",
     "tags": "<b>标签：</b>使用标签在仪表板中整理和筛选任务"
+  },
+  "bulk": {
+    "selectAll": "选择本页所有作业",
+    "selectJob": "选择 {{name}}",
+    "externalNotSelectable": "外部作业需在其自身的调度器中启用或停用",
+    "selected_other": "已选择 {{count}} 个作业",
+    "enableSelected": "启用",
+    "disableSelected": "停用",
+    "clear": "清除选择",
+    "allJobs": "所有作业",
+    "enableAll": "全部启用",
+    "disableAll": "全部停用",
+    "disableTag": "停用标签“{{tag}}”",
+    "working": "正在应用...",
+    "confirmTitleDisable": "停用作业",
+    "confirmTitleEnable": "启用作业",
+    "confirm": {
+      "disableSelected": "停用所选的 {{count}} 个作业？它们将立即停止分发，正在运行的执行会完成。",
+      "enableSelected": "启用所选的 {{count}} 个作业？周期作业将在下一个计划时间恢复。",
+      "disableAll": "停用此项目的所有作业？在重新启用之前不会分发任何作业。外部作业不受影响。",
+      "enableAll": "启用此项目的所有作业？周期作业将在下一个计划时间恢复。",
+      "disableTag": "停用所有带有标签“{{tag}}”的作业？",
+      "enableTag": "启用所有带有标签“{{tag}}”的作业？",
+      "disableWorker": "停用 Worker“{{worker}}”的所有作业？",
+      "enableWorker": "启用 Worker“{{worker}}”的所有作业？"
+    },
+    "result": {
+      "disabled": "已停用 {{count}} 个作业。{{unchanged}} 个原本已停用，{{external}} 个外部作业未改动。",
+      "enabled": "已启用 {{count}} 个作业。{{unchanged}} 个原本已启用，{{external}} 个外部作业未改动。"
+    },
+    "failed": "无法切换作业，请重试。"
   }
 }
