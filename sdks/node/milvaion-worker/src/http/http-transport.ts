@@ -71,7 +71,7 @@ export class HttpTransport implements WorkerTransport {
     this.cancellations = cancellations;
     this.hooks = hooks;
     this.logger = options.logger;
-    this.client = new WorkerGatewayClient(options.http, options.workerId, options.logger);
+    this.client = new WorkerGatewayClient(options.http, options.workerId, options.logger, options.instanceId);
     this.output = {
       retryDelay: 'broker',
       publishStatus: message => this.publishStatus(message),
@@ -342,12 +342,15 @@ export class HttpTransport implements WorkerTransport {
         lastRenewal = Date.now();
 
         for (let start = 0; start < held.length; start += MaxRenewalsPerRequest) {
-          const chunk = held.slice(start, start + MaxRenewalsPerRequest);
+          // The lease ids as sent: a job delivered again meanwhile runs under a new lease that this answer does not cover.
+          const chunk = held.slice(start, start + MaxRenewalsPerRequest).map(h => ({ held: h, leaseId: h.job.leaseId }));
 
           try {
-            const renewed = await this.client.renew(chunk.map(h => ({ id: h.job.id, leaseId: h.job.leaseId })), signal);
+            const { renewed, lost } = await this.client.renew(chunk.map(c => ({ id: c.held.job.id, leaseId: c.leaseId })), signal);
 
-            if (renewed < chunk.filter(h => !h.settled && this.held.has(h.job.id)).length)
+            if (lost.length > 0)
+              this.leasesLost(chunk, new Set(lost));
+            else if (renewed < chunk.filter(c => !c.held.settled && this.held.has(c.held.job.id)).length)
               this.logger.warn('Lost the lease of a running job. The API delivers it again.');
           } catch (error) {
             if (signal.aborted)
@@ -362,6 +365,21 @@ export class HttpTransport implements WorkerTransport {
       }
     } catch {
       // Closed.
+    }
+  }
+
+  /**
+   * Another instance took over these leases (the API fences them by holder). The runs here stop the way a cancellation
+   * does, but report nothing and settle nothing: the API refuses both, and the new holder reports the job.
+   */
+  private leasesLost(chunk: Array<{ held: HeldJob; leaseId: string }>, lost: Set<number>): void {
+    for (const { held, leaseId } of chunk) {
+      if (!lost.has(held.job.id) || held.settled || this.held.get(held.job.id) !== held || held.job.leaseId !== leaseId)
+        continue;
+
+      held.settled = true;
+      this.logger.warn(`Lost the lease of job message ${held.job.id} (occurrence ${held.job.occurrenceId}) to another instance. Cancelling its run.`);
+      this.cancellations.abort(held.job.occurrenceId, 'leaseLost', 'Another worker instance took over the lease of this job.');
     }
   }
 

@@ -406,12 +406,21 @@ export class JobProcessor {
 
     const why = reason instanceof JobAbortedError ? reason.kind : 'cancelled';
 
-    this.logger.warn(`${name} did not stop when it was ${why === 'timeout' ? 'timed out' : why === 'shutdown' ? 'interrupted by shutdown' : 'cancelled'}. It keeps running in the background and its outcome is ignored.`);
+    const when = { timeout: 'it was timed out', shutdown: 'it was interrupted by shutdown', leaseLost: 'its lease was lost', cancelled: 'it was cancelled' }[why];
+
+    this.logger.warn(`${name} did not stop when ${when}. It keeps running in the background and its outcome is ignored.`);
   }
 
   private async finishAborted(delivery: Delivery, run: JobRun, outcome: Extract<Outcome, { kind: 'aborted' }>,
     timing: { startTime: Date; endTime: Date; durationMs: number; timeoutSeconds: number }): Promise<void> {
     const { startTime, endTime, durationMs, timeoutSeconds } = timing;
+
+    if (outcome.reason === 'leaseLost') {
+      // Another instance holds the job now and reports it: this run reports nothing and settles nothing.
+      run.log('Warning', 'Job execution was stopped: another worker instance took over its lease.', { Reason: outcome.message });
+      await run.flushLogs();
+      return;
+    }
 
     if (outcome.reason === 'shutdown') {
       // Nobody cancelled this job; it goes back to the queue and runs again.

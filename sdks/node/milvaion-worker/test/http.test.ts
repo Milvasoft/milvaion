@@ -318,6 +318,7 @@ describe('HTTP transport', () => {
     const lease = gateway.to('lease')[0]!;
 
     assert.equal(lease.body.workerId, 'node-http-worker');
+    assert.equal(lease.body.instanceId, 'node-http-worker-abcd1234');
     assert.equal(lease.body.waitSeconds, 1);
     assert.ok(lease.body.maxJobs >= 1 && lease.body.maxJobs <= 20);
     assert.deepEqual(lease.body.excludedJobTypes, []);
@@ -474,6 +475,72 @@ describe('HTTP transport', () => {
     assert.equal(runs, 1, 'the body ran once');
     assert.equal(gateway.to('settle').length, 1);
     assert.deepEqual(gateway.to('settle')[0]!.body, { workerId: 'node-http-worker', id, leaseId: newLeaseId, settlement: 0 });
+  });
+
+  it('cancels a job whose lease another instance took over, without settling it or sending its final status', async () => {
+    let started = false;
+    const { gateway, logger, worker } = await startWorker(() => {
+      started = true;
+
+      // Ignores its signal: it is abandoned as well.
+      return new Promise(() => {});
+    });
+
+    gateway.leaseSeconds = 3;
+    gateway.handlers.set('renew', request => ({ body: { renewed: 0, lost: request.body.leases.map((l: { id: number }) => l.id) } }));
+
+    const id = gateway.enqueue({});
+
+    await gateway.waitFor(() => started && gateway.to('renew').length >= 1, 4000);
+    await gateway.waitFor(() => worker.runningJobs === 0);
+
+    assert.ok(logger.lines.some(line => line.includes(`Lost the lease of job message ${id} (occurrence ${OccurrenceId}) to another instance. Cancelling its run.`)), logger.lines.join('\n'));
+    assert.equal(gateway.to('settle').length, 0, 'nothing is settled under a lost lease');
+    assert.deepEqual(gateway.statuses(), [S.Running], 'no final status for a run whose lease was lost');
+  });
+
+  it('does not cancel a job when the lease named lost was already replaced by a new delivery', async () => {
+    let runs = 0;
+    let release!: () => void;
+    const { gateway, logger, worker } = await startWorker(ctx => {
+      runs++;
+
+      return new Promise<void>((resolve, reject) => {
+        release = resolve;
+        ctx.signal.addEventListener('abort', () => reject(ctx.signal.reason), { once: true });
+      });
+    });
+    const newLeaseId = '00000000-0000-0000-0000-0000000000bb';
+    let first = true;
+
+    gateway.leaseSeconds = 3;
+
+    const id = gateway.enqueue({});
+
+    // The first renew is answered only after the job was delivered again under a new lease: the old lease is lost.
+    gateway.handlers.set('renew', async request => {
+      if (!first)
+        return undefined;
+
+      first = false;
+      gateway.enqueue({}, { id, leaseId: newLeaseId, redelivered: true });
+      await gateway.waitFor(() => logger.lines.some(line => line.includes('was delivered again while it still runs here')));
+
+      return { body: { renewed: 0, lost: request.body.leases.map((l: { id: number }) => l.id) } };
+    });
+
+    await gateway.waitFor(() => gateway.to('renew').length >= 2, 6000);
+
+    assert.ok(!logger.lines.some(line => line.includes('to another instance')), logger.lines.join('\n'));
+    assert.equal(gateway.to('renew').at(-1)!.body.leases[0].leaseId, newLeaseId);
+
+    release();
+    await gateway.waitFor(() => gateway.to('settle').length === 1);
+    await gateway.waitFor(() => worker.runningJobs === 0);
+
+    assert.equal(runs, 1);
+    assert.deepEqual(gateway.to('settle')[0]!.body, { workerId: 'node-http-worker', id, leaseId: newLeaseId, settlement: 0 });
+    assert.deepEqual(gateway.statuses(), [S.Running, S.Completed]);
   });
 
   it('leaves job types at their limit out of the lease request', async () => {

@@ -32,6 +32,18 @@ export class CancellationRegistry {
     return true;
   }
 
+  /** Aborts one job for another reason than a user cancellation. Returns false when it is not running here. */
+  abort(occurrenceId: string, kind: AbortKind, message: string): boolean {
+    const controller = this.running.get(occurrenceId.toLowerCase());
+
+    if (!controller)
+      return false;
+
+    controller.abort(new JobAbortedError(kind, message));
+
+    return true;
+  }
+
   abortAll(kind: AbortKind, message: string): void {
     for (const controller of this.running.values())
       controller.abort(new JobAbortedError(kind, message));
