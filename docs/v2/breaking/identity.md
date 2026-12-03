@@ -5,6 +5,7 @@
 - **External users can be locked.** `lockout` in `PUT /users/user` used to be ignored for them. It now keeps them out until it is removed. `GET /users/user` gains `isLocked`.
 - **Live connections end with the provider.** The hub connections of external users are closed when their provider is disabled or removed, or when they are locked.
 - The migration adds the `Connectors` and `ConnectorConnections` tables and the `ConnectorManagement` permissions, which are project permissions. Connector jobs need the 2.0 HTTP worker; `grant_type=refresh_token` of that worker now sends the refresh token (`Credential`). `UserActivity` gains the connector activities.
+- Choosing, changing or removing the `secretName` of a workflow trigger needs `SecretManagement.Update` besides the workflow permissions.
 - **OIDC tokens without a subject are rejected** with 401. Before, they were accepted without any Milvaion permissions being resolved, and kept the role claims in the token.
 - **Custom code that implements `ILdapAuthenticator`** receives the LDAP options as the first argument.
 - `GET /settings/public` gains `oidcProviders` and `ldap.name`. The `oidc` object stays and holds the first enabled provider.

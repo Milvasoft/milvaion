@@ -409,6 +409,76 @@ public class ProjectIsolationTests(ProjectsWebApplicationFactory factory, ITestO
         (await GetDbContext().JobOccurrences.CountAsync(o => o.JobId == _alpha.JobId)).Should().Be(1);
     }
 
+    [Fact]
+    public async Task TriggerSecret_NeedsTheSecretPermission()
+    {
+        var db = GetDbContext();
+
+        foreach (var (id, permission) in new[] { (900, PermissionCatalog.WorkflowManagement.Update), (901, PermissionCatalog.WorkflowManagement.Trigger) })
+            db.Permissions.Add(new Permission { Id = id, Name = permission.Split('.')[1], NormalizedName = permission.Split('.')[1].MilvaNormalize(), Description = permission, PermissionGroup = permission.Split('.')[0], PermissionGroupDescription = permission });
+
+        db.Secrets.Add(new ProjectSecret { Id = Guid.CreateVersion7(), ProjectId = _beta.ProjectId, Name = "hook-key", EncryptedValue = "v1.AAAA", KeyId = "0000000000000000" });
+        await db.SaveChangesAsync();
+
+        // Frank may manage and trigger workflows in beta, but not secrets.
+        await SeedConnectionManagerInBetaAsync("frank", nameof(PermissionCatalog.ConnectorManagement), 900, 901);
+
+        var frank = await LoginInProjectAsync("frank", _betaSlug);
+        var trigger = await GetDbContext().WorkflowTriggers.AsNoTracking().SingleAsync(t => t.ProjectId == _beta.ProjectId);
+
+        object SecretUpdate(string secretName) => new { TriggerId = trigger.Id, SecretName = new { Value = secretName, IsUpdated = true } };
+
+        var refused = new[]
+        {
+            await frank.PostAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers", new { WorkflowId = _beta.WorkflowId, Name = "signed", SecretName = "hook-key" }),
+            await frank.PostAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers", new { WorkflowId = _beta.WorkflowId, Name = "probe", SecretName = "no-such-secret" }),
+            await frank.PutAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers", SecretUpdate("hook-key")),
+        };
+
+        foreach (var response in refused)
+        {
+            (await IsSuccessAsync(response)).Should().BeFalse();
+            (await response.Content.ReadAsStringAsync()).Should().Contain(PermissionCatalog.SecretManagement.Update, "the answer must not tell whether the secret exists");
+        }
+
+        (await GetDbContext().WorkflowTriggers.AnyAsync(t => t.Name == "signed" || t.Name == "probe")).Should().BeFalse();
+        (await GetDbContext().WorkflowTriggers.SingleAsync(t => t.Id == trigger.Id)).SecretName.Should().BeNull();
+
+        // Without a secret, and with the secret left as it is, frank needs no more.
+        (await IsSuccessAsync(await frank.PostAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers", new { WorkflowId = _beta.WorkflowId, Name = "plain" }))).Should().BeTrue();
+        (await IsSuccessAsync(await frank.PutAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers", SecretUpdate(null)))).Should().BeTrue();
+
+        // Grace holds the secret permission, so she may choose it; then frank may neither change nor remove it.
+        await SeedSecretManagerAsync(900, 901);
+        var admin = await LoginInProjectAsync("grace", _betaSlug);
+
+        (await IsSuccessAsync(await admin.PutAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers", SecretUpdate("hook-key")))).Should().BeTrue();
+        (await IsSuccessAsync(await frank.PutAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers", SecretUpdate(null)))).Should().BeFalse("removing the signature check changes the secret too");
+        (await IsSuccessAsync(await frank.PutAsJsonAsync($"{_baseUrl}/workflows/workflow/triggers", new { TriggerId = trigger.Id, Name = new { Value = "renamed", IsUpdated = true } }))).Should().BeTrue();
+        (await GetDbContext().WorkflowTriggers.SingleAsync(t => t.Id == trigger.Id)).SecretName.Should().Be("hook-key");
+    }
+
+    /// <summary>
+    /// Grace may manage and trigger workflows and manage secrets in beta.
+    /// </summary>
+    private async Task SeedSecretManagerAsync(params int[] extraPermissionIds)
+    {
+        var db = GetDbContext();
+        var secretUpdate = _readPermissions.Select((permission, index) => (permission, id: 300 + index)).Single(p => p.permission == PermissionCatalog.SecretManagement.Update).id;
+
+        var role = new Role { Name = "Beta Secret Manager", Scope = RoleScope.Project, CreationDate = DateTime.UtcNow, CreatorUserName = GlobalConstant.SystemUsername, RolePermissionRelations = [.. extraPermissionIds.Append(secretUpdate).Select(id => new RolePermissionRelation { PermissionId = id })] };
+        var user = new User { UserName = "grace", NormalizedUserName = "GRACE", Email = "grace@milvasoft.com", NormalizedEmail = "GRACE@MILVASOFT.COM", Name = "grace", Surname = "User", CreationDate = DateTime.UtcNow, CreatorUserName = GlobalConstant.SystemUsername, EmailConfirmed = true };
+
+        _serviceProvider.GetRequiredService<IMilvaUserManager<User, int>>().SetPasswordHash(user, "defaultpass");
+
+        db.Roles.Add(role);
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+
+        db.ProjectMemberships.Add(new ProjectMembership { ProjectId = _beta.ProjectId, UserId = user.Id, RoleId = role.Id, CreationDate = DateTime.UtcNow });
+        await db.SaveChangesAsync();
+    }
+
     [Theory]
     [InlineData("bob", "beta")]
     [InlineData("alice", "default")]
