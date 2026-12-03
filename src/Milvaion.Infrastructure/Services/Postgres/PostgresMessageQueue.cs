@@ -90,6 +90,23 @@ public class PostgresMessageQueue(NpgsqlDataSource dataSource, IOptions<Postgres
             ("correlationId", correlationId), ("priority", (short)priority), ("channel", ChannelName)) != null;
 
     /// <summary>
+    /// Stores several messages without headers in one statement and notifies the consumers once.
+    /// </summary>
+    /// <returns>How many were stored: 0 if the queue was never declared.</returns>
+    public async Task<int> PublishManyAsync(string queue, byte[][] bodies, CancellationToken cancellationToken)
+        => bodies.Length == 0 ? 0 : await dataSource.ScalarAsync<int>("""
+            WITH inserted AS (
+                INSERT INTO "TransportMessages" ("Queue", "Body", "Headers", "Priority")
+                SELECT q."Name", b.body, '{}'::jsonb, 0
+                FROM "TransportQueues" q, unnest(@bodies::bytea[]) WITH ORDINALITY AS b(body, position)
+                WHERE q."Name" = @queue
+                ORDER BY b.position
+                RETURNING 1),
+            counted AS (SELECT count(*)::int AS n FROM inserted)
+            SELECT n, CASE WHEN n > 0 THEN pg_notify(@channel, @queue) END FROM counted
+            """, cancellationToken, ("queue", queue), ("bodies", bodies), ("channel", ChannelName));
+
+    /// <summary>
     /// Leases up to <paramref name="limit"/> messages, highest priority first. Concurrent callers never get the same message.
     /// </summary>
     /// <param name="queue">Queue name.</param>

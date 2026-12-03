@@ -57,6 +57,11 @@ public class LogPublisher(WorkerOptions options, ILoggerFactory loggerFactory, I
     // The batch whose publish failed and could not be persisted. Accessed under _flushLock.
     private List<WorkerLogMessage> _unpublishedBatch;
 
+    // Logs buffered so far, and logs sent, stored locally or dropped so far. The buffer is first in, first out, so a flush is
+    // done once the second has caught up with what the first was when it started.
+    private long _buffered;
+    private long _handled;
+
     public Task PublishLogAsync(Guid occurrenceId,
                                 string workerId,
                                 OccurrenceLog log,
@@ -111,11 +116,15 @@ public class LogPublisher(WorkerOptions options, ILoggerFactory loggerFactory, I
     /// </summary>
     public async Task FlushAsync(CancellationToken cancellationToken = default)
     {
-        // One flush sends at most one batch. Bounded by what is buffered now, so concurrent producers cannot keep this looping.
-        var remainingFlushes = _logBuffer.Count / (_batchSize * 2) + 1;
+        // Only what is buffered now, so concurrent producers cannot keep this looping. A caller whose logs went out with
+        // another caller's batch returns without a request of its own: callers waiting behind each other for a round trip
+        // each limited the throughput of the whole worker.
+        var target = Interlocked.Read(ref _buffered);
 
-        while (remainingFlushes-- > 0 && await FlushLogsAsync(cancellationToken))
+        while (Interlocked.Read(ref _handled) < target)
         {
+            if (!await FlushLogsAsync(cancellationToken, target))
+                return;
         }
     }
 
@@ -123,13 +132,17 @@ public class LogPublisher(WorkerOptions options, ILoggerFactory loggerFactory, I
     /// Flushes one batch of buffered logs to RabbitMQ as a single message.
     /// </summary>
     /// <returns><see langword="true"/> if a batch was published; <see langword="false"/> if there was nothing to send or it went to the local store.</returns>
-    private async Task<bool> FlushLogsAsync(CancellationToken cancellationToken)
+    private async Task<bool> FlushLogsAsync(CancellationToken cancellationToken, long target = long.MaxValue)
     {
         // Wait for lock instead of skipping (prevent log loss)
         await _flushLock.WaitAsync(cancellationToken);
 
         try
         {
+            // Sent by whoever held the lock before.
+            if (Interlocked.Read(ref _handled) >= target)
+                return true;
+
             var batch = _unpublishedBatch ?? DequeueBatch();
 
             if (batch.IsNullOrEmpty())
@@ -151,14 +164,20 @@ public class LogPublisher(WorkerOptions options, ILoggerFactory loggerFactory, I
 
                 _unpublishedBatch = null;
 
+                Interlocked.Add(ref _handled, batch.Count);
+
                 _logger.Debug("Flushed {Count} logs to RabbitMQ as single batch message", batch.Count);
 
                 return true;
             }
             catch (Exception ex)
             {
+                var count = batch.Count;
+
                 if (await TryStoreLocallyAsync(batch))
                 {
+                    Interlocked.Add(ref _handled, count);
+
                     _logger?.Warning(ex, "Failed to flush logs batch. Stored {Count} logs locally for later sync.", batch.Count);
                     _unpublishedBatch = null;
 
@@ -212,6 +231,8 @@ public class LogPublisher(WorkerOptions options, ILoggerFactory loggerFactory, I
             // Already stored entries are not retried, they would be delivered twice.
             batch.RemoveRange(0, stored);
 
+            Interlocked.Add(ref _handled, stored);
+
             return false;
         }
     }
@@ -220,6 +241,8 @@ public class LogPublisher(WorkerOptions options, ILoggerFactory loggerFactory, I
     {
         if (_logBuffer.Count >= _maxBufferedLogs && _logBuffer.TryDequeue(out _))
         {
+            Interlocked.Increment(ref _handled);
+
             var dropped = Interlocked.Increment(ref _droppedLogs);
 
             if (dropped == 1 || dropped % 1000 == 0)
@@ -227,6 +250,8 @@ public class LogPublisher(WorkerOptions options, ILoggerFactory loggerFactory, I
         }
 
         _logBuffer.Enqueue(message);
+
+        Interlocked.Increment(ref _buffered);
     }
 
     private void EnsureFlushTimer()

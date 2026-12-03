@@ -22,7 +22,8 @@ module Milvaion
       instance_id: nil,
       logger: nil,
       transport: "rabbitmq",
-      kafka: nil
+      kafka: nil,
+      http: nil
     }.freeze
 
     # worker_id:              identifies the worker application. Use the same value on every replica.
@@ -39,9 +40,11 @@ module Milvaion
     # version:                shown in the dashboard.
     # instance_id:            overrides the generated "{worker_id}-{8 hex}" id. Must be unique per process.
     # logger:                 a Logger. Defaults to one that writes to $stdout at INFO.
-    # transport:              "rabbitmq" (default) or "kafka". The API and every worker of a deployment must use the same one.
+    # transport:              "rabbitmq" (default), "kafka" or "http". The API and every worker of a deployment must use the same
+    #                         broker; "http" talks to the API's worker gateway (PostgreSQL-only mode) instead of a broker.
     # kafka:                  Kafka settings (a Hash, see Milvaion::Kafka::Settings::KEYS). Only used when transport is "kafka".
-    attr_reader :transport, :kafka, :worker_id, :rabbitmq_url, :queue_type, :redis_url, :redis_key_prefix, :max_parallel_jobs,
+    # http:                   worker gateway settings (a Hash, see Milvaion::Gateway::Settings::KEYS). Only used when transport is "http".
+    attr_reader :transport, :kafka, :http, :worker_id, :rabbitmq_url, :queue_type, :redis_url, :redis_key_prefix, :max_parallel_jobs,
                 :execution_timeout, :heartbeat_interval, :job_heartbeat_interval, :shutdown_timeout,
                 :startup_timeout, :version, :instance_id, :logger
 
@@ -74,14 +77,22 @@ module Milvaion
 
       @transport = (values[:transport] || "rabbitmq").to_s.strip.downcase
       @transport = "rabbitmq" if @transport.empty?
-      raise ArgumentError, %(transport must be "rabbitmq" or "kafka", got #{values[:transport].inspect}) unless %w[rabbitmq kafka].include?(@transport)
+      unless %w[rabbitmq kafka http].include?(@transport)
+        raise ArgumentError, %(transport must be "rabbitmq", "kafka" or "http", got #{values[:transport].inspect})
+      end
 
       # Validated here, so a bad setting fails before anything connects.
       @kafka = kafka? ? Kafka::Settings.new(values[:kafka], @max_parallel_jobs) : nil
+      @http = http? ? Gateway::Settings.new(values[:http]) : nil
     end
 
     def kafka?
       transport == "kafka"
+    end
+
+    # The worker gateway transport: no broker and no Redis.
+    def http?
+      transport == "http"
     end
 
     def cancellation_channel
@@ -102,8 +113,9 @@ module Milvaion
     # Reads MILVAION_WORKER_ID, MILVAION_RABBITMQ_URL, MILVAION_RABBITMQ_QUEUE_TYPE, MILVAION_REDIS_URL
     # ("false" disables Redis), MILVAION_REDIS_KEY_PREFIX, MILVAION_MAX_PARALLEL_JOBS,
     # MILVAION_EXECUTION_TIMEOUT_SECONDS and MILVAION_HEARTBEAT_INTERVAL_SECONDS, and the transport
-    # from MILVAION_TRANSPORT and the MILVAION_KAFKA_* variables (see Milvaion::Kafka.options_from_env).
-    # Keyword arguments win over the environment; a kafka: Hash wins key by key.
+    # from MILVAION_TRANSPORT, the MILVAION_KAFKA_* variables (see Milvaion::Kafka.options_from_env) and the
+    # worker gateway variables (see Milvaion::Gateway.options_from_env).
+    # Keyword arguments win over the environment; a kafka: or http: Hash wins key by key.
     def self.from_env(env = ENV, **overrides)
       values = {}
 
@@ -133,7 +145,11 @@ module Milvaion
       kafka = kafka.merge(overrides[:kafka].to_h.transform_keys(&:to_sym)) if overrides[:kafka]
       values[:kafka] = kafka unless kafka.empty?
 
-      values.merge!(overrides.except(:kafka))
+      http = Gateway.options_from_env(env)
+      http = http.merge(overrides[:http].to_h.transform_keys(&:to_sym)) if overrides[:http]
+      values[:http] = http unless http.empty?
+
+      values.merge!(overrides.except(:kafka, :http))
       values[:worker_id] ||= ""
 
       new(**values)

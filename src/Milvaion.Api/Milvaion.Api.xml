@@ -1992,6 +1992,11 @@
             Receives a status update.
             </summary>
         </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerGatewayController.StatusBatchAsync(System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.JobStatusUpdateMessage},System.Threading.CancellationToken)">
+            <summary>
+            Receives several status updates of one worker.
+            </summary>
+        </member>
         <member name="M:Milvaion.Api.Controllers.WorkerGatewayController.LogsAsync(System.String,Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkerLogBatchMessage,System.Threading.CancellationToken)">
             <summary>
             Receives occurrence logs.

@@ -39,7 +39,8 @@ internal sealed class HttpJobDelivery(GatewayJob job) : JobDelivery
 /// </remarks>
 public sealed class HttpJobConsumer : JobConsumer
 {
-    private const int _maxJobsPerRequest = 20;
+    // The gateway hands out at most 100 per request.
+    private const int _maxJobsPerRequest = 100;
 
     private static readonly TimeSpan _errorDelay = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan _minimumPollTime = TimeSpan.FromSeconds(1);

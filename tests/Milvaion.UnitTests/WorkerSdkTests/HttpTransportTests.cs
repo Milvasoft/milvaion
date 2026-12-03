@@ -36,6 +36,8 @@ public class HttpTransportTests
 
         public ConcurrentQueue<HttpStatusCode> Failures { get; } = new();
 
+        public TimeSpan Delay { get; set; }
+
         public List<GatewaySettleRequest> Settlements => [.. Requests.Where(r => r.Path.EndsWith("/settle")).Select(r => JsonSerializer.Deserialize<GatewaySettleRequest>(r.Body, GatewayJson.Options))];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -44,6 +46,9 @@ public class HttpTransportTests
             var path = request.RequestUri.AbsolutePath;
 
             Requests.Enqueue((path, request.Headers.GetValues("X-ApiKey").Single(), body));
+
+            if (Delay > TimeSpan.Zero)
+                await Task.Delay(Delay, cancellationToken);
 
             if (Failures.TryDequeue(out var failure))
                 return new HttpResponseMessage(failure) { Content = new StringContent("""{"message":"failed"}""") };
@@ -131,6 +136,8 @@ public class HttpTransportTests
         var gateway = new FakeGateway();
         var options = Options();
 
+        options.RegenerateInstanceId();
+
         await using var provider = new ServiceCollection().AddLogging().AddSingleton<JobExecutor>().AddSingleton<WorkerJobTracker>().BuildServiceProvider();
 
         var logger = NullLoggerFactory.Instance.CreateMilvaLogger<HttpTransportTests>();
@@ -142,7 +149,9 @@ public class HttpTransportTests
 
         gateway.Requests.Should().NotContain(r => r.Path.EndsWith("/lease"), "the gateway answers 403 to a worker that has not registered");
 
-        await client.PublishAsync(WorkerConstant.Queues.WorkerRegistration, "{}"u8.ToArray(), CancellationToken.None);
+        // Through another client, as the registration publisher has its own.
+        using (var publisher = new WorkerGatewayClient(options, logger, gateway))
+            await publisher.PublishAsync(WorkerConstant.Queues.WorkerRegistration, "{}"u8.ToArray(), CancellationToken.None);
 
         for (var i = 0; i < 50 && !gateway.Requests.Any(r => r.Path.EndsWith("/lease")); i++)
             await Task.Delay(100);
@@ -245,7 +254,7 @@ public class HttpTransportTests
     [Theory]
     [InlineData(WorkerConstant.Queues.WorkerRegistration, "register")]
     [InlineData(WorkerConstant.Queues.WorkerHeartbeat, "heartbeat")]
-    [InlineData(WorkerConstant.Queues.StatusUpdates, "status")]
+    [InlineData(WorkerConstant.Queues.StatusUpdates, "status/batch")]
     [InlineData(WorkerConstant.Queues.WorkerLogs, "logs")]
     public async Task Client_ShouldMapQueuesToEndpoints(string queue, string endpoint)
     {
@@ -255,6 +264,37 @@ public class HttpTransportTests
         await client.PublishAsync(queue, "{}"u8.ToArray(), CancellationToken.None);
 
         gateway.Requests.Single().Path.Should().Be($"/base/api/v1/worker-gateway/{endpoint}");
+    }
+
+    [Fact]
+    public async Task Client_ShouldSendConcurrentStatusUpdatesTogether()
+    {
+        var gateway = new FakeGateway { Delay = TimeSpan.FromMilliseconds(200) };
+        using var client = new WorkerGatewayClient(Options(), null, gateway);
+
+        await Task.WhenAll(Enumerable.Range(0, 40).Select(i => client.PublishAsync(WorkerConstant.Queues.StatusUpdates, Encoding.UTF8.GetBytes($$"""{"Number":{{i}}}"""), CancellationToken.None)));
+
+        var batches = gateway.Requests.Where(r => r.Path.EndsWith("/status/batch")).Select(r => JsonDocument.Parse(r.Body).RootElement).ToList();
+
+        batches.Should().HaveCountLessThanOrEqualTo(3, "updates that wait while a batch is on its way go out with the next one");
+        batches.SelectMany(b => b.EnumerateArray()).Select(e => e.GetProperty("Number").GetInt32()).Should().BeEquivalentTo(Enumerable.Range(0, 40));
+    }
+
+    [Fact]
+    public async Task Client_ShouldFailEveryStatusUpdateOfARefusedBatch()
+    {
+        var gateway = new FakeGateway();
+
+        for (var i = 0; i < 3; i++)
+            gateway.Failures.Enqueue(HttpStatusCode.ServiceUnavailable);
+
+        using var client = new WorkerGatewayClient(Options(), null, gateway);
+
+        var act = () => client.PublishAsync(WorkerConstant.Queues.StatusUpdates, "{}"u8.ToArray(), CancellationToken.None);
+
+        // The caller stores it locally and sends it later.
+        await act.Should().ThrowAsync<WorkerGatewayException>();
+        (await client.PublishAsync(WorkerConstant.Queues.StatusUpdates, "{}"u8.ToArray(), CancellationToken.None).ContinueWith(t => t.IsCompletedSuccessfully)).Should().BeTrue();
     }
 
     [Theory]

@@ -9,6 +9,7 @@ require_relative "worker/version"
 require_relative "protocol"
 require_relative "errors"
 require_relative "kafka"
+require_relative "gateway"
 require_relative "options"
 require_relative "context"
 require_relative "log_buffer"
@@ -18,6 +19,7 @@ require_relative "metrics"
 require_relative "job"
 require_relative "cancellation_listener"
 require_relative "kafka_transport"
+require_relative "http_transport"
 
 module Milvaion
   # A Milvaion worker. Register jobs with #job, then call #run (blocking) or #start / #stop.
@@ -132,8 +134,8 @@ module Milvaion
       end
     end
 
-    # Connects, registers this instance and starts consuming. Raises if the broker or Redis cannot be
-    # reached within startup_timeout.
+    # Connects, registers this instance and starts consuming. Raises if the broker or Redis (or, on the
+    # http transport, the API's worker gateway) cannot be reached within startup_timeout.
     def start
       # Before anything else, so a missing rdkafka gem fails with a clear message.
       KafkaTransport.load_rdkafka! if options.kafka?
@@ -150,6 +152,9 @@ module Milvaion
       if options.kafka?
         @kafka = KafkaTransport.new(options, -> { register })
         @publisher = @kafka
+      elsif options.http?
+        @http = HttpTransport.new(options, -> { register }, @jobs, @cancellations)
+        @publisher = @http
       end
 
       @logs = LogBuffer.new(->(batch) { send_logs(batch) }, logger).start
@@ -158,7 +163,10 @@ module Milvaion
       @pool = ThreadPool.new(options.max_parallel_jobs, logger).start
 
       begin
-        if options.redis_url
+        # On the http transport cancellations come from the worker gateway; Redis is not used.
+        if options.http?
+          logger.info("Cancellations are received from the worker gateway; Redis is not used.")
+        elsif options.redis_url
           @listener = CancellationListener.new(options.redis_url, options.cancellation_channel, @cancellations, logger)
           @listener.start(options.startup_timeout)
         else
@@ -167,6 +175,8 @@ module Milvaion
 
         if @kafka
           @kafka.start(@processor, @pool)
+        elsif @http
+          @http.start(@processor, @pool)
         else
           connect
         end
@@ -430,6 +440,7 @@ module Milvaion
       end
       @consumers.clear
       @kafka&.stop_consuming
+      @http&.stop_consuming
 
       # Deliveries waiting for a pool thread have not started: give them straight back.
       @pool.close.each do |delivery|
@@ -448,6 +459,8 @@ module Milvaion
 
       # Kafka: commit what has finished and leave the group.
       @kafka&.drained
+      # http: stop renewing leases and asking for cancellations.
+      @http&.drained
 
       @heartbeat_mutex.synchronize do
         @heartbeat_stopped = true
@@ -473,6 +486,7 @@ module Milvaion
       @logs&.close
       @publisher.detach
       @kafka&.close
+      @http&.close
       @pool&.close
       @pool&.join(5)
 

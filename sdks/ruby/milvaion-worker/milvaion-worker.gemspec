@@ -8,7 +8,8 @@ Gem::Specification.new do |spec|
   spec.summary = "Ruby worker SDK for the Milvaion distributed job scheduler."
   spec.description = "Run Milvaion jobs in Ruby: registration, heartbeats, live logs, retries with " \
                      "exponential backoff, dead lettering, timeouts, cancellation and graceful shutdown " \
-                     "over RabbitMQ (or Apache Kafka with the rdkafka gem) and Redis."
+                     "over RabbitMQ (or Apache Kafka with the rdkafka gem) and Redis, or over HTTP through " \
+                     "the API's worker gateway in PostgreSQL-only mode."
   spec.homepage = "https://github.com/Milvasoft/milvaion"
   spec.license = "LicenseRef-FSL-1.1-ALv2"
   spec.required_ruby_version = ">= 3.1"

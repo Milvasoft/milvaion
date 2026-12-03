@@ -23,6 +23,7 @@ public class WorkerGatewayController(IServiceProvider serviceProvider) : Control
 {
     private const int _maxLogs = 1000;
     private const int _maxIds = 1000;
+    private const int _maxStatuses = 1000;
 
     // Registered only with the PostgreSQL transport.
     private readonly WorkerGatewayService _gateway = serviceProvider.GetService<WorkerGatewayService>();
@@ -125,6 +126,24 @@ public class WorkerGatewayController(IServiceProvider serviceProvider) : Control
     public async Task<IActionResult> StatusAsync([FromBody] JobStatusUpdateMessage request, CancellationToken cancellationToken)
         => await RefuseAsync(request.WorkerId, cancellationToken)
            ?? Json(new GatewayAcceptedResponse { Accepted = await _gateway.StatusAsync(_caller, request, cancellationToken) });
+
+    /// <summary>
+    /// Receives several status updates of one worker.
+    /// </summary>
+    [HttpPost("status/batch")]
+    public async Task<IActionResult> StatusBatchAsync([FromBody] List<JobStatusUpdateMessage> request, CancellationToken cancellationToken)
+    {
+        if (request is null || request.Count is 0 or > _maxStatuses || request.Any(m => m is null))
+            return Error(StatusCodes.Status400BadRequest, $"Between 1 and {_maxStatuses} status updates are allowed.");
+
+        var workerIds = request.Select(m => m.WorkerId).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        if (workerIds.Count != 1)
+            return Error(StatusCodes.Status400BadRequest, "The status updates of one request must be of one worker.");
+
+        return await RefuseAsync(workerIds[0], cancellationToken)
+               ?? Json(new GatewayAcceptedResponse { Accepted = await _gateway.StatusesAsync(_caller, workerIds[0], request, cancellationToken) });
+    }
 
     /// <summary>
     /// Receives occurrence logs.
