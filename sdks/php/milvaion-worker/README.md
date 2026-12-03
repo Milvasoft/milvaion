@@ -160,6 +160,7 @@ For containers, `WorkerOptions::fromEnv()` reads the following variables. Named 
 ## Reliability
 
 - **Reconnects.** If RabbitMQ goes away, the worker reconnects, redeclares its queues and registers again. The Redis listener reconnects on its own.
+- **Forgotten by the scheduler.** Over RabbitMQ nothing answers a heartbeat. At most every `max(10, heartbeatInterval)` seconds the worker checks in Redis that the API still knows it (its worker and instance keys) and registers again when it does not, for example after Redis lost its data. Without a Redis connection the check is skipped.
 - **At-least-once delivery.** A message is acknowledged only after its outcome has been reported, so a crash makes the job run again. Make handlers idempotent; `$ctx->occurrenceId` helps with that.
 - **Graceful shutdown.** On SIGTERM or SIGINT the worker does the following in order:
   1. Stops taking new jobs.
@@ -262,6 +263,7 @@ How it works over HTTP:
 - **Registration.** The instance registers on every start and sends its heartbeat every `heartbeatInterval`. If the API cannot be reached, `run()` tries again until `startupTimeout`; a refused key fails at once. When heartbeats get through again after a failure, the instance registers again.
 - **Leasing.** The worker process asks for one job at a time with a long poll (`leaseWait`, shortened so heartbeats stay on time). While the job runs, its lease is renewed every third of its lifetime. A worker that dies stops renewing and the API delivers the job again.
 - **Outcomes.** A finished, cancelled or timed out job is acknowledged. A failed job with retries left is handed back with the backoff delay (`baseRetryDelay × 2^n`); the API waits it out, so it holds no worker process meanwhile. A job that fails for good is dead-lettered. A `409` means the lease was lost: the worker stops renewing it, does not crash, and the job runs again.
+- **Lease taken over.** Leases are held by the instance that asked for them. When a renewal says another instance has taken over a running job's lease (the API was out of reach longer than a lease), the worker stops its run without reporting or settling it: the other instance does that.
 - **Status updates and logs.** Every status update is one `POST status`. Logs are sent in batches of at most 1000 entries.
 - **Cancellation.** While a job runs, the worker asks the API every `cancellationPollInterval` whether it was cancelled. PHP runs one thing at a time, so it does not keep a long poll open for this. Without `ext-pcntl` this happens when the job calls its context, as with the other transports.
 - **Errors.** Requests that fail are tried again after a delay; they do not end the worker. Redirects are not followed, so the key is never sent to another address.

@@ -55,6 +55,8 @@ final class Worker
     private ?AMQPStreamConnection $connection = null;
     private ?AMQPChannel $consumeChannel = null;
     private ?RedisSubscriber $redis = null;
+    private ?RedisKeyChecker $redisKeys = null;
+    private ?RegistrationCheck $registrationCheck = null;
     private bool $started = false;
     private float $nextHeartbeat = 0;
     private readonly bool $signals;
@@ -177,6 +179,17 @@ final class Worker
         }
 
         $this->connect($this->options->startupTimeout);
+
+        if ($this->redis !== null && $this->options->redisUrl !== null) {
+            // Over RabbitMQ nothing answers a heartbeat: Redis tells whether the scheduler still knows this worker.
+            $this->redisKeys = new RedisKeyChecker($this->options->redisUrl, 2, $this->logger);
+            $this->registrationCheck = new RegistrationCheck(
+                $this->options,
+                fn (array $keys): ?bool => $this->redis !== null && $this->redis->connected() && $this->redisKeys !== null ? $this->redisKeys->allExist($keys) : null,
+                fn () => $this->register(),
+                $this->logger,
+            );
+        }
 
         $this->installSignals();
 
@@ -524,6 +537,10 @@ final class Worker
             return;
         }
 
+        if (!$stopping) {
+            $this->registrationCheck?->afterHeartbeat();
+        }
+
         // On Kafka and HTTP there is no reconnect to register again after: once heartbeats get
         // through again, register, since the API may have dropped the instance meanwhile.
         if ($this->heartbeatFailed && ($this->kafka !== null || $this->http !== null) && !$stopping) {
@@ -559,6 +576,7 @@ final class Worker
         }
 
         $this->redis?->close();
+        $this->redisKeys?->close();
         $this->closeConnection();
         $this->logger->info("Worker instance {$this->options->instanceId} stopped.");
     }
