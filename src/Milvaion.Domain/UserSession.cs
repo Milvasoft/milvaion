@@ -3,6 +3,8 @@ using Milvasoft.Attributes.Annotations;
 using Milvasoft.Core.EntityBases.Concrete.Auditing;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq.Expressions;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Milvaion.Domain;
 
@@ -20,12 +22,12 @@ public class UserSession : AuditableEntity<long>
     public string UserName { get; set; }
 
     /// <summary>
-    /// Gets or sets the access token.
+    /// SHA-256 hash (lower case hex) of the access token. The token itself is never stored, see <see cref="HashToken"/>.
     /// </summary>
     public string AccessToken { get; set; }
 
     /// <summary>
-    /// Gets or sets the refresh token.
+    /// SHA-256 hash (lower case hex) of the refresh token. The token itself is never stored, see <see cref="HashToken"/>.
     /// </summary>
     public string RefreshToken { get; set; }
 
@@ -54,6 +56,20 @@ public class UserSession : AuditableEntity<long>
     /// Navigation property of user relation.
     /// </summary>
     public virtual User User { get; set; }
+
+    /// <summary>
+    /// Hashes a session token for storage and lookup. A database read must not hand out working tokens.
+    /// </summary>
+    /// <param name="token"></param>
+    /// <returns>SHA-256 of the UTF-8 bytes as lower case hex, or null for an empty token.</returns>
+    public static string HashToken(string token) => string.IsNullOrEmpty(token) ? null : Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    /// <summary>
+    /// Whether <paramref name="token"/> is the token whose hash is <paramref name="storedHash"/>. False when either is empty.
+    /// </summary>
+    /// <param name="storedHash"></param>
+    /// <param name="token"></param>
+    public static bool TokenMatches(string storedHash, string token) => !string.IsNullOrEmpty(storedHash) && storedHash == HashToken(token);
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
     public static class Conditions

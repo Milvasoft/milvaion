@@ -38,11 +38,13 @@ public record RefreshLoginCommandHandler(IMilvaionRepositoryBase<User> UserRepos
                 return Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
         }
 
-        var relatedSession = user.Sessions.Find(s => s.RefreshToken == request.RefreshToken && s.DeviceId == request.DeviceId);
+        var refreshTokenHash = UserSession.HashToken(request.RefreshToken);
+
+        var relatedSession = user.Sessions.Find(s => refreshTokenHash != null && s.RefreshToken == refreshTokenHash && s.DeviceId == request.DeviceId);
 
         var currentToken = _httpContextAccessor.GetTokenFromHeader();
 
-        if (relatedSession == null || relatedSession.AccessToken != currentToken)
+        if (relatedSession == null || !UserSession.TokenMatches(relatedSession.AccessToken, currentToken))
             return Response<LoginResponseDto>.Error(null, MessageKey.Unauthorized);
 
         if (relatedSession.ExpiryDate < DateTime.UtcNow)
