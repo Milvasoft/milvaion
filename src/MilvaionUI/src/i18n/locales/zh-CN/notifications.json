@@ -85,7 +85,7 @@
     "unusedHint": "已启用，但没有已启用的告警规则路由到它，因此不会发送任何内容。请在告警规则中选择它。",
     "alwaysOn": "所有已启用的告警",
     "alwaysOnHint": "无论告警规则如何设置，仪表板通知始终开启。",
-    "moreAlerts": "另外 {{count}} 个",
+    "usedByCount_other": "{{count}} 个告警",
     "types": {
       "email": "电子邮件 (SMTP)",
       "dashboard": "仪表板通知"

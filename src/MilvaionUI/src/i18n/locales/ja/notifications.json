@@ -85,7 +85,7 @@
     "unusedHint": "有効ですが、有効なアラートルールがこのチャネルに送っていないため何も送信しません。アラートルールで選択してください。",
     "alwaysOn": "有効なすべてのアラート",
     "alwaysOnHint": "ダッシュボード通知は、アラートルールに関係なく常に有効です。",
-    "moreAlerts": "他 {{count}} 件",
+    "usedByCount_other": "{{count}} 件のアラート",
     "types": {
       "email": "メール (SMTP)",
       "dashboard": "ダッシュボード通知"

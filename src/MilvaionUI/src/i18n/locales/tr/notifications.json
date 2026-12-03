@@ -86,7 +86,8 @@
     "unusedHint": "Açık, ama hiçbir açık uyarı kuralı buraya yönlenmiyor, bu yüzden bir şey göndermiyor. Uyarı kurallarından seçin.",
     "alwaysOn": "Tüm açık uyarılar",
     "alwaysOnHint": "Pano bildirimleri, uyarı kuralları ne derse desin her zaman açıktır.",
-    "moreAlerts": "+{{count}} daha",
+    "usedByCount_one": "{{count}} uyarı",
+    "usedByCount_other": "{{count}} uyarı",
     "types": {
       "email": "E-posta (SMTP)",
       "dashboard": "Pano bildirimleri"

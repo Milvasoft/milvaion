@@ -11,7 +11,7 @@ const LABELS = {
   InternalNotification: { labelKey: 'configured.types.dashboard' },
 }
 
-/** How many alert names a row shows before it folds the rest into "+N". */
+/** How many alert names a row lists before it shows a count instead. */
 export const VISIBLE_ALERTS = 3
 
 /**
@@ -43,9 +43,9 @@ export function configuredTypeLabel(name, t) {
   return entry.labelKey ? t(entry.labelKey) : entry.label
 }
 
-/** The alert names a row shows, and how many are left out. */
+/** The alert names a row lists in full; a longer list shows as a count, with the names in its tooltip. */
 export function visibleAlerts(usedBy, max = VISIBLE_ALERTS) {
-  return { shown: usedBy.slice(0, max), hidden: Math.max(usedBy.length - max, 0) }
+  return usedBy.length <= max ? { names: usedBy, count: null } : { names: [], count: usedBy.length }
 }
 
 /**

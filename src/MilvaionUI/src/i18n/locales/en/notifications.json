@@ -86,7 +86,8 @@
     "unusedHint": "Enabled, but no enabled alert rule routes to it, so it sends nothing. Pick it under Alert rules.",
     "alwaysOn": "Every enabled alert",
     "alwaysOnHint": "Dashboard notifications are always on, whatever the alert rules say.",
-    "moreAlerts": "+{{count}} more",
+    "usedByCount_one": "{{count}} alert",
+    "usedByCount_other": "{{count}} alerts",
     "types": {
       "email": "E-mail (SMTP)",
       "dashboard": "Dashboard notifications"

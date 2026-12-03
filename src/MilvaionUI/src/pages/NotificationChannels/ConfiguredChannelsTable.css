@@ -33,3 +33,7 @@
 .configured-channels a.ds-badge {
   text-decoration: none;
 }
+
+.configured-channels .ds-badge {
+  white-space: nowrap;
+}

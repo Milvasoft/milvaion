@@ -60,9 +60,9 @@ describe('configuration channels', () => {
     expect(emptyMessage(configuredChannelRows(list({ configuredChannels: [{ name: 'Slack', enabled: false }] })))).toEqual({ key: 'empty' })
   })
 
-  it('folds long alert lists', () => {
-    expect(visibleAlerts(['a', 'b', 'c', 'd', 'e'])).toEqual({ shown: ['a', 'b', 'c'], hidden: 2 })
-    expect(visibleAlerts(['a'])).toEqual({ shown: ['a'], hidden: 0 })
+  it('lists a few alerts by name and counts a long list', () => {
+    expect(visibleAlerts(['a', 'b', 'c'])).toEqual({ names: ['a', 'b', 'c'], count: null })
+    expect(visibleAlerts(['a', 'b', 'c', 'd', 'e'])).toEqual({ names: [], count: 5 })
   })
 
   it('labels the types with product names or translated keys', () => {

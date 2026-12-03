@@ -27,12 +27,11 @@ function ConfiguredChannelsTable({ rows }) {
 
     if (row.usedBy.length === 0) return <span className="mv-table-muted">-</span>
 
-    const { shown, hidden } = visibleAlerts(row.usedBy)
+    const { names, count } = visibleAlerts(row.usedBy)
 
     return (
       <span className="configured-channel-rules" title={row.usedBy.map(alertName).join(', ')}>
-        {shown.map(alertName).join(', ')}
-        {hidden > 0 && <span className="mv-table-muted"> {t('configured.moreAlerts', { count: hidden })}</span>}
+        {count == null ? names.map(alertName).join(', ') : t('configured.usedByCount', { count })}
       </span>
     )
   }
