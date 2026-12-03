@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { PermanentJobError, RetryAfterError } from '../src/errors.ts';
 import { JobOccurrenceStatus as S } from '../src/protocol.ts';
-import { delivery, JobId, OccurrenceId, setup } from './helpers.ts';
+import { delivery, JobId, OccurrenceId, recordingLogger, setup } from './helpers.ts';
 
 describe('JobProcessor', () => {
   it('reports Running then Completed with the result and acks', async () => {
@@ -181,6 +181,40 @@ describe('JobProcessor', () => {
     assert.deepEqual(d.settled, ['ack']);
     assert.deepEqual(publisher.statuses(), [S.Running, S.TimedOut]);
     assert.match(publisher.to('job_status_updates_queue').at(-1)!.body.exception, /exceeded maximum timeout of 0.05 seconds/);
+  });
+
+  it('abandons a body that ignores its timeout and only logs its late outcome', async () => {
+    const logger = recordingLogger();
+    let finishLate!: (error: Error) => void;
+    const { processor, publisher, consumer } = setup({
+      TestJob: () => new Promise((_, reject) => { finishLate = reject; }),
+    }, {}, logger);
+    const d = delivery({ executionTimeoutSeconds: 0.05 });
+
+    await processor.handle(d, consumer);
+
+    assert.deepEqual(d.settled, ['ack']);
+    assert.deepEqual(publisher.statuses(), [S.Running, S.TimedOut]);
+    assert.ok(logger.lines.some(line => line.startsWith('warn: ') && /did not stop.*background/.test(line)), logger.lines.join('\n'));
+
+    finishLate(new Error('late failure'));
+    await waitFor(() => logger.lines.some(line => line.includes('late failure')));
+
+    assert.deepEqual(d.settled, ['ack']);
+    assert.deepEqual(publisher.statuses(), [S.Running, S.TimedOut]);
+  });
+
+  it('does not call a body that stops on its signal abandoned', async () => {
+    const logger = recordingLogger();
+    const { processor, publisher, consumer } = setup({
+      TestJob: ctx => new Promise((_, reject) => ctx.signal.addEventListener('abort', () => reject(ctx.signal.reason), { once: true })),
+    }, {}, logger);
+    const d = delivery({ executionTimeoutSeconds: 0.05 });
+
+    await processor.handle(d, consumer);
+
+    assert.deepEqual(publisher.statuses(), [S.Running, S.TimedOut]);
+    assert.ok(!logger.lines.some(line => /did not stop/.test(line)), logger.lines.join('\n'));
   });
 
   it('cancels a running job when asked', async () => {

@@ -7,6 +7,16 @@ import { queueNameForPattern } from '../src/routing.ts';
 
 export const silentLogger: Logger = { debug() {}, info() {}, warn() {}, error() {} };
 
+/** Collects what the SDK logs, one line per call, prefixed with the level. */
+export function recordingLogger(): Logger & { lines: string[] } {
+  const lines: string[] = [];
+  const at = (level: string) => (message: string, ...args: unknown[]) => {
+    lines.push([`${level}: ${message}`, ...args.map(arg => (arg instanceof Error ? `${arg.message} ${arg.stack}` : String(arg)))].join(' '));
+  };
+
+  return { lines, debug: at('debug'), info: at('info'), warn: at('warn'), error: at('error') };
+}
+
 export interface Published {
   exchange: string;
   routingKey: string;
@@ -71,8 +81,8 @@ export function delivery(job: Record<string, unknown>, headers: Record<string, u
   };
 }
 
-export function setup(handlers: Record<string, JobHandler>, jobOptions: JobOptions = {}) {
-  const options = resolveWorkerOptions({ workerId: 'node-worker', redis: false, logger: silentLogger, jobHeartbeatIntervalSeconds: 0, instanceId: 'node-worker-abcd1234' });
+export function setup(handlers: Record<string, JobHandler>, jobOptions: JobOptions = {}, logger: Logger = silentLogger) {
+  const options = resolveWorkerOptions({ workerId: 'node-worker', redis: false, logger, jobHeartbeatIntervalSeconds: 0, instanceId: 'node-worker-abcd1234' });
   const publisher = new FakePublisher();
   const logs = new LogBuffer(batch => publisher.sendToQueue('worker_logs_queue', batch), silentLogger, { flushIntervalMs: 5 });
   const cancellations = new CancellationRegistry();
