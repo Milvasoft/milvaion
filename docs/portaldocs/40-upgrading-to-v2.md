@@ -66,7 +66,7 @@ Two new compose files come with 2.0: `deploy/compose/all-in-one.yml` (API, every
 **Helm**: the API image defaults to the chart's `appVersion`, and each built-in worker has its own `workers.<name>.image.tag`. Upgrade to the chart release that ships 2.0, or set the tags yourself:
 
 ```bash
-helm upgrade milvaion milvaion/milvaion -n milvaion --reuse-values \
+helm upgrade milvaion oci://ghcr.io/milvasoft/charts/milvaion -n milvaion --reuse-values \
   --set api.replicaCount=1 --set api.autoscaling.enabled=false
 # when the API is ready, restore your replica count or autoscaling
 ```

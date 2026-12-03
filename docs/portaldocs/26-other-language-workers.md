@@ -280,7 +280,7 @@ Jobs run on a thread pool sized by `max_parallel_jobs`. Ruby cannot stop a threa
 
 ## Configuration
 
-Every SDK takes its options in code, or reads them from the same environment variables:
+Every SDK takes its options in code, or reads them from these environment variables (the exceptions are noted):
 
 | Variable | Meaning |
 |---|---|
@@ -289,7 +289,7 @@ Every SDK takes its options in code, or reads them from the same environment var
 | `MILVAION_RABBITMQ_QUEUE_TYPE` | `classic` or `quorum`. Must match the API's `MilvaionConfig:RabbitMQ:QueueType`. |
 | `MILVAION_REDIS_URL` | Redis URL for cancellation requests. `false` disables cancellation. |
 | `MILVAION_REDIS_KEY_PREFIX` | Must match the API's `MilvaionConfig:Redis:KeyPrefix` |
-| `MILVAION_MAX_PARALLEL_JOBS` | Capacity reported for the instance |
+| `MILVAION_MAX_PARALLEL_JOBS` | Capacity reported for the instance. Not in PHP, whose worker runs one job at a time. |
 | `MILVAION_EXECUTION_TIMEOUT_SECONDS` | Default job timeout |
 | `MILVAION_HEARTBEAT_INTERVAL_SECONDS` | Heartbeat interval |
 
@@ -303,9 +303,9 @@ Every SDK on this page can also run on Apache Kafka instead of RabbitMQ, when th
 | `MILVAION_KAFKA_BOOTSTRAP_SERVERS` | Comma separated `host:port` list. Default `localhost:9092`. |
 | `MILVAION_KAFKA_TOPIC_PREFIX` | Must match the API's `MilvaionConfig:Kafka:TopicPrefix` |
 | `MILVAION_KAFKA_SASL_MECHANISM`, `MILVAION_KAFKA_SASL_USERNAME`, `MILVAION_KAFKA_SASL_PASSWORD` | SASL: `plain`, `scram-sha-256` or `scram-sha-512` |
-| `MILVAION_KAFKA_TLS`, `MILVAION_KAFKA_TLS_CA_FILE`, `MILVAION_KAFKA_TLS_CERT_FILE`, `MILVAION_KAFKA_TLS_KEY_FILE` | TLS and mutual TLS |
+| `MILVAION_KAFKA_TLS`, `MILVAION_KAFKA_TLS_CA_FILE`, `MILVAION_KAFKA_TLS_CERT_FILE`, `MILVAION_KAFKA_TLS_KEY_FILE` | TLS and mutual TLS. Node.js reads `MILVAION_KAFKA_SSL` (on or off) instead; Java reads `MILVAION_KAFKA_SECURITY_PROTOCOL` and the `MILVAION_KAFKA_SSL_TRUSTSTORE_*` / `MILVAION_KAFKA_SSL_KEYSTORE_*` variables, see its README. |
 | `MILVAION_KAFKA_AUTO_CREATE_TOPICS` | `false` stops the worker from creating its topics |
-| `MILVAION_KAFKA_PARTITIONS`, `MILVAION_KAFKA_REPLICATION_FACTOR` | Partitions and replication of the topics the worker creates. Default `12` and `-1` (the broker's default). |
+| `MILVAION_KAFKA_NUM_PARTITIONS` (or `MILVAION_KAFKA_PARTITIONS`, not in Node.js), `MILVAION_KAFKA_REPLICATION_FACTOR` | Partitions and replication of the topics the worker creates. Default `12` and `-1` (the broker's default). |
 | `MILVAION_KAFKA_MAX_IN_FLIGHT_PER_PARTITION` | Jobs of one partition that may run at the same time. Default: the instance's parallel job limit. |
 
 In Python, PHP, Rust and Ruby the Kafka client is optional, so add it first (see [Using Kafka](34-using-kafka.md)). Cancellation still goes through Redis. Everything else about Kafka is described in [Using Kafka](34-using-kafka.md).

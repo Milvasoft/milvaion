@@ -123,7 +123,7 @@ The worker's own providers are the fallback for jobs without a connection.
 
 | Property | Description |
 |----------|-------------|
-| `Type` | `Anthropic`, `OpenAI` or `Gemini` |
+| `Type` | `Anthropic`, `OpenAI`, `OpenAICompatible` or `Gemini` |
 | `ApiKey` | The provider's API key. Set it through an environment variable such as `AiConfig__Providers__Claude__ApiKey`, not in the file. |
 | `BaseUrl` | Optional endpoint override (proxy, OpenAI-compatible service, local model) |
 | `DefaultModel` | Model used when the job does not name one |
@@ -188,27 +188,26 @@ With `responseFormat: "Json"` the worker asks the model for a single JSON object
 
 ## Using It in a Workflow
 
-[Data mappings](./20-workflows.md#data-mappings) pass values between steps. Two patterns cover most cases.
+A step's input is merged into the job's data, and expressions in it read earlier steps' results (see [Workflows](./20-workflows.md)). Two patterns cover most cases.
 
-**Feed an earlier step's output into the prompt.** Keep the prompt in the AI job's data with a placeholder, and map the earlier step's output into `variables`:
-
-```
-Step 1 (HTTP: fetch yesterday's orders) → result: { "body": "[...]" }
-Step 2 (AI) job data: { "prompt": "Summarize these orders for the sales team:\n{{orders}}" }
-
-Mapping on Step 2:
-  step1Id:body → variables.orders
-```
-
-**Feed the answer into the next step.** Map `Text`, or a field of `Json`:
+**Feed an earlier step's output into the prompt.** Keep the prompt in the AI job's data with a placeholder, and fill `variables` from the earlier step:
 
 ```
-Step 2 (AI, responseFormat Json) → result: { "Json": { "subject": "...", "body": "..." } }
-Step 3 (Email)
+Step fetch (HTTP: fetch yesterday's orders) → result: { "body": "[...]" }
+Step summarize (AI) job data: { "prompt": "Summarize these orders for the sales team:\n{{orders}}" }
 
-Mapping on Step 3:
-  step2Id:json.subject → subject
-  step2Id:json.body    → body
+Input of summarize:
+  { "variables": { "orders": "{{ steps.fetch.result.body }}" } }
+```
+
+**Feed the answer into the next step.** Read `Text`, or a field of `Json`:
+
+```
+Step summarize (AI, responseFormat Json) → result: { "Json": { "subject": "...", "body": "..." } }
+Step mail (Email)
+
+Input of mail:
+  { "subject": "{{ steps.summarize.result.Json.subject }}", "body": "{{ steps.summarize.result.Json.body }}" }
 ```
 
 ## Retries and Errors

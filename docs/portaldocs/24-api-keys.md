@@ -116,5 +116,5 @@ Each key also tracks **Last Used**, written at most once every few minutes to av
 ## Next Steps
 
 - **[MCP Server](./25-mcp-server.md)** — point an AI coding assistant at Milvaion using a read-only key
-- **[Enterprise Features](./22-enterprise-features.md)** — roles, permissions and activity tracking
+- **[Enterprise Features](./20-enterprise-features.md)** — roles, permissions and activity tracking
 - **[Security](./12-security.md)** — hardening guidance for the whole deployment
