@@ -110,6 +110,8 @@ public class SettingsProvider(IServiceScopeFactory scopeFactory, ISignalBus sign
             {
                 var document = row.Document ?? CreateDefault();
 
+                document.Projects ??= new ProjectsSettings();
+
                 if (document.Notifications?.Rules is not { Count: > 0 })
                     document.Notifications = CreateDefault().Notifications;
 

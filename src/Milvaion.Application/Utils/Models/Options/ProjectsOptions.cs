@@ -11,11 +11,15 @@ public class ProjectsOptions
     public const string SectionKey = "MilvaionConfig:Projects";
 
     /// <summary>
-    /// When false (the default) every request runs in the Default project, the project header is ignored and
-    /// permissions come from roles exactly as before projects existed. When true the API resolves the project of each
-    /// request and evaluates project permissions per project.
+    /// When false every request runs in the Default project, the project header is ignored and permissions come from
+    /// roles exactly as before projects existed. When true the API resolves the project of each request and evaluates
+    /// project permissions per project.
     /// </summary>
-    public bool Enabled { get; set; }
+    /// <remarks>
+    /// Optional. When set it wins over the switch in Settings, which then shows it read-only. When not set (the default)
+    /// the switch in Settings decides, and it is off until a super admin turns it on. See <c>IProjectsFeature</c>.
+    /// </remarks>
+    public bool? Enabled { get; set; }
 
     /// <summary>
     /// When true and projects are enabled, a request authenticated as a user must name its project in the

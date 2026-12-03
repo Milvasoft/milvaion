@@ -27,7 +27,10 @@ public class UpdateSettingsCommandHandler(ISettingsProvider settingsProvider) : 
                 Title = request.Branding?.Title ?? current.Branding?.Title,
                 Subtitle = request.Branding?.Subtitle ?? current.Branding?.Subtitle
             },
-            Notifications = request.Notifications ?? current.Notifications
+            Notifications = request.Notifications ?? current.Notifications,
+
+            // Changed only through the projects switch, which needs a super admin.
+            Projects = current.Projects
         };
 
         await _settingsProvider.UpdateAsync(updated, cancellationToken);

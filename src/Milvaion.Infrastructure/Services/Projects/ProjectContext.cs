@@ -18,13 +18,14 @@ namespace Milvaion.Infrastructure.Services.Projects;
 /// <item>Otherwise: <see cref="ProjectScopeKind.Unresolved"/>, which matches no rows.</item>
 /// </list>
 /// </remarks>
-public sealed class ProjectContext(IHttpContextAccessor httpContextAccessor, IOptionsMonitor<ProjectsOptions> options) : IProjectContext
+public sealed class ProjectContext(IHttpContextAccessor httpContextAccessor, IOptionsMonitor<ProjectsOptions> options, IProjectsFeature feature = null) : IProjectContext
 {
     private static readonly AsyncLocal<int> _systemDepth = new();
     private static readonly AsyncLocal<int?> _projectOverride = new();
 
     private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
     private readonly IOptionsMonitor<ProjectsOptions> _options = options;
+    private readonly IProjectsFeature _feature = feature;
 
     /// <inheritdoc/>
     public ProjectScopeKind Kind
@@ -59,9 +60,16 @@ public sealed class ProjectContext(IHttpContextAccessor httpContextAccessor, IOp
         {
             var kind = Kind;
 
-            return kind == ProjectScopeKind.System || (kind == ProjectScopeKind.Resolved && !_options.CurrentValue.Enabled);
+            if (kind == ProjectScopeKind.System)
+                return true;
+
+            // While projects are off every request runs in the Default project. Its rows are all there is only as long
+            // as no other project exists; once one does (it was switched off again), the filter keeps their rows hidden.
+            return kind == ProjectScopeKind.Resolved && !IsEnabled && (_feature?.OnlyDefaultProjectExists ?? true);
         }
     }
+
+    private bool IsEnabled => _feature?.Enabled ?? _options.CurrentValue.Enabled ?? false;
 
     /// <inheritdoc/>
     public IDisposable EnterSystemScope()

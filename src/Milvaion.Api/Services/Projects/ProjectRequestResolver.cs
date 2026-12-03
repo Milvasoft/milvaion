@@ -30,10 +30,11 @@ public sealed record ProjectRequestOutcome(ProjectResolution Resolution, bool Ke
 /// in other projects only the membership's role counts. This is decision 1 of the design.</item>
 /// </list>
 /// </remarks>
-public sealed class ProjectRequestResolver(IProjectDirectory directory, IOptionsMonitor<ProjectsOptions> options)
+public sealed class ProjectRequestResolver(IProjectDirectory directory, IOptionsMonitor<ProjectsOptions> options, IProjectsFeature feature = null)
 {
     private readonly IProjectDirectory _directory = directory;
     private readonly IOptionsMonitor<ProjectsOptions> _options = options;
+    private readonly IProjectsFeature _feature = feature;
 
     /// <summary>
     /// The Default project resolution, used while projects are disabled and for anonymous requests.
@@ -53,7 +54,7 @@ public sealed class ProjectRequestResolver(IProjectDirectory directory, IOptions
     {
         var options = _options.CurrentValue;
 
-        if (!options.Enabled)
+        if (!(_feature?.Enabled ?? options.Enabled ?? false))
             return DisabledOutcome;
 
         var requestedSlug = GetRequestedSlug(httpContext);

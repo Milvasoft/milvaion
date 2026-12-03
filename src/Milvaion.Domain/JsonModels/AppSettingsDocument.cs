@@ -30,6 +30,22 @@ public class AppSettingsDocument
     /// Slack/Email/... are configured) stays in appsettings and is display-only.
     /// </summary>
     public NotificationSettings Notifications { get; set; } = new();
+
+    /// <summary>
+    /// The runtime switch for projects. <c>MilvaionConfig:Projects:Enabled</c>, when set, wins over it.
+    /// </summary>
+    public ProjectsSettings Projects { get; set; } = new();
+}
+
+/// <summary>
+/// Runtime settings of projects.
+/// </summary>
+public class ProjectsSettings
+{
+    /// <summary>
+    /// Whether projects are on, unless <c>MilvaionConfig:Projects:Enabled</c> is set.
+    /// </summary>
+    public bool Enabled { get; set; }
 }
 
 /// <summary>
