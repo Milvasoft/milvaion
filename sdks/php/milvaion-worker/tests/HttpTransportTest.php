@@ -34,6 +34,8 @@ final class FakeGatewayHttp implements HttpClient
     public array $statuses = [];
     /** @var list<string> Occurrences the cancellations endpoint reports as cancelled. */
     public array $cancelled = [];
+    /** @var list<int> Message ids a renew answer reports as lost (taken over by another instance). */
+    public array $lost = [];
     /** @var array<string, \Closure(): void> Runs when a request reaches the endpoint, before it is answered. */
     public array $hooks = [];
     /** Stops the worker after a few empty lease answers, so a test cannot hang. */
@@ -73,7 +75,10 @@ final class FakeGatewayHttp implements HttpClient
         }
 
         if ($name === 'renew') {
-            return new HttpResponse(200, (string) json_encode(['renewed' => count(is_array($decoded) ? ($decoded['leases'] ?? []) : [])]));
+            $leases = is_array($decoded) && is_array($decoded['leases'] ?? null) ? $decoded['leases'] : [];
+            $lost = array_values(array_intersect($this->lost, array_column($leases, 'id')));
+
+            return new HttpResponse(200, (string) json_encode(['renewed' => count($leases) - count($lost), 'lost' => $this->lost]));
         }
 
         if ($name === 'cancellations') {
@@ -243,6 +248,7 @@ final class HttpTransportTest extends TestCase
 
         $lease = $gateway->bodies('lease')[0];
         $this->assertSame('php-http-worker', $lease['workerId']);
+        $this->assertSame('php-http-worker-abcd1234', $lease['instanceId'], 'the API fences leases by instance');
         $this->assertSame(1, $lease['maxJobs']);
         $this->assertSame([], $lease['excludedJobTypes']);
         $this->assertGreaterThanOrEqual(0, $lease['waitSeconds']);
@@ -448,6 +454,85 @@ final class HttpTransportTest extends TestCase
         $this->assertTrue($this->logger->contains('Lost the lease of job message 42'));
         // The outcome is still reported; the gateway decides whether it counts.
         $this->assertSame(GatewayClient::SETTLE_ACK, self::onlySettle($gateway)['settlement']);
+    }
+
+    public function testLeaseLostToAnotherInstanceCancelsTheRunWithoutSettling(): void
+    {
+        $gateway = new FakeGatewayHttp();
+        $gateway->leaseSeconds = 1;
+        $gateway->jobs[] = self::job();
+        $gateway->lost = [42];
+
+        $worker = $this->worker($gateway, ['SdkHttpJob' => function (JobContext $ctx): string {
+            // Without ext-pcntl the job must call its context for the cancel to take effect.
+            for ($i = 0; $i < 600; $i++) {
+                $ctx->throwIfAborted();
+                usleep(50_000);
+            }
+
+            return 'not cancelled';
+        }]);
+
+        $started = microtime(true);
+        $worker->run();
+
+        $this->assertLessThan(15, microtime(true) - $started, 'the job was stopped early');
+        $this->assertNotEmpty($gateway->bodies('renew'));
+        $this->assertTrue($this->logger->contains('Lost the lease of job message 42 (occurrence ' . self::OCCURRENCE_ID . ') to another instance. Cancelling its run.'));
+        // The other instance reports and settles the job: nothing from this one, not even a requeue.
+        $this->assertSame([], $gateway->bodies('settle'));
+        $this->assertSame([1], $gateway->statusUpdates(), 'only Running, no final status');
+        $this->assertCount(1, $gateway->bodies('renew'), 'a lost lease is not renewed again');
+    }
+
+    public function testLostIdOfAnotherMessageDoesNotCancelTheRun(): void
+    {
+        $gateway = new FakeGatewayHttp();
+        $gateway->leaseSeconds = 1;
+        $gateway->jobs[] = self::job();
+        $gateway->lost = [999];
+
+        $worker = $this->worker($gateway, ['SdkHttpJob' => function (JobContext $ctx): string {
+            $until = microtime(true) + 1.5;
+
+            while (microtime(true) < $until) {
+                $ctx->throwIfAborted();
+                usleep(50_000);
+            }
+
+            return 'done';
+        }]);
+
+        $worker->run();
+
+        $this->assertNotEmpty($gateway->bodies('renew'));
+        $this->assertFalse($this->logger->contains('to another instance'));
+        $settle = self::onlySettle($gateway);
+        $this->assertSame(GatewayClient::SETTLE_ACK, $settle['settlement']);
+        $this->assertSame(self::LEASE_ID, $settle['leaseId']);
+        $this->assertSame([1, 2], $gateway->statusUpdates());
+    }
+
+    public function testRenewAnswerIsReadWithOrWithoutTheLostList(): void
+    {
+        $http = new class () implements HttpClient {
+            public string $answer = '';
+
+            public function request(string $method, string $url, array $headers, ?string $body, float $timeout): HttpResponse
+            {
+                return new HttpResponse(200, $this->answer);
+            }
+        };
+
+        $client = new GatewayClient(new HttpOptions(self::BASE_URL, self::API_KEY), 'w', $http, new NullLogger());
+        $leases = [['id' => 42, 'leaseId' => self::LEASE_ID]];
+
+        // Older APIs answer without the lost list.
+        $http->answer = '{"renewed":1}';
+        $this->assertSame(['renewed' => 1, 'lost' => []], $client->renew($leases));
+
+        $http->answer = '{"Renewed":0,"Lost":[42,"43","x"]}';
+        $this->assertSame(['renewed' => 0, 'lost' => [42, 43]], $client->renew($leases));
     }
 
     public function testShutdownReturnsTheRunningJobToTheQueue(): void

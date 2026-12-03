@@ -77,7 +77,7 @@ final class Worker
             $this->publisher = $kafkaPublisher = new KafkaPublisher($topics, $options->instanceId);
             $this->amqp = null;
         } elseif ($options->usesHttp()) {
-            $client = new GatewayClient($options->http, $options->workerId, $httpClient ?? new StreamHttpClient(), $this->logger);
+            $client = new GatewayClient($options->http, $options->workerId, $httpClient ?? new StreamHttpClient(), $this->logger, $options->instanceId);
             $this->publisher = $http = new HttpTransport($options, $client, $this->cancellations, $this->logger);
             $this->amqp = null;
         } else {

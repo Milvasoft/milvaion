@@ -35,6 +35,7 @@ final class GatewayClient
         private readonly string $workerId,
         private readonly HttpClient $http,
         private readonly LoggerInterface $logger,
+        private readonly ?string $instanceId = null,
     ) {
     }
 
@@ -75,27 +76,43 @@ final class GatewayClient
     public function lease(int $maxJobs, array $excludedJobTypes = [], ?int $waitSeconds = null): array
     {
         $wait = max(0, min(HttpOptions::MAX_WAIT_SECONDS, $waitSeconds ?? $this->options->leaseWait));
-
-        return $this->postJson('lease', [
+        $body = [
             'workerId' => $this->workerId,
             'maxJobs' => $maxJobs,
             'waitSeconds' => $wait,
             'excludedJobTypes' => $excludedJobTypes,
-        ], $wait);
+        ];
+
+        // The API records the instance as the holder of the leases, and refuses settlements and
+        // status updates of another instance once the lease has moved on.
+        if ($this->instanceId !== null) {
+            $body['instanceId'] = $this->instanceId;
+        }
+
+        return $this->postJson('lease', $body, $wait);
     }
 
     /**
-     * Renews leases. Throws GatewayException with status 409 when a lease is not held any more.
+     * Renews leases. Older APIs throw GatewayException with status 409 when a lease is not held any more.
      *
      * @param list<array{id: int, leaseId: string}> $leases
-     * @return int How many leases were renewed.
+     * @return array{renewed: int, lost: list<int>} How many leases were renewed, and the message ids
+     *         whose lease is not held any more (another instance may have taken them over).
      */
-    public function renew(array $leases): int
+    public function renew(array $leases): array
     {
         $answer = $this->postJson('renew', ['workerId' => $this->workerId, 'leases' => $leases], 0);
         $renewed = self::property($answer, 'renewed');
+        $lost = self::property($answer, 'lost');
+        $ids = [];
 
-        return is_numeric($renewed) ? (int) $renewed : 0;
+        foreach (is_array($lost) ? $lost : [] as $id) {
+            if (is_numeric($id)) {
+                $ids[] = (int) $id;
+            }
+        }
+
+        return ['renewed' => is_numeric($renewed) ? (int) $renewed : 0, 'lost' => $ids];
     }
 
     /**

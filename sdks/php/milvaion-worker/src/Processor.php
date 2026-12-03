@@ -477,6 +477,15 @@ final class Processor
             return;
         }
 
+        if ($reason === AbortReason::LeaseLost) {
+            // Another instance holds the job now and reports it: no final status and no settlement
+            // (the gateway would refuse both).
+            $run->log('Warning', 'Job execution was stopped: its lease was taken over by another worker instance', ['Reason' => $message]);
+            $run->flushLogs();
+
+            return;
+        }
+
         if ($reason === AbortReason::TimedOut) {
             $seconds = self::seconds($timeout);
             $run->log('Error', "Job execution exceeded timeout limit of {$seconds} seconds", null, 'UserDefined');
