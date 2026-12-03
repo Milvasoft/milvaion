@@ -543,6 +543,9 @@
   <data name="Query" xml:space="preserve">
     <value>Query</value>
   </data>
+  <data name="ExternalIdentityManaged" xml:space="preserve">
+    <value>This account is managed by an external identity provider. Change the password there.</value>
+  </data>
   <data name="WrongPassword" xml:space="preserve">
     <value>Old password is wrong!</value>
   </data>

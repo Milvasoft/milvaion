@@ -1,0 +1,1328 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Successful" xml:space="preserve">
+    <value>処理が完了しました。</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>エラーが発生しました。</value>
+  </data>
+  <data name="User.ExistWithSameUsername" xml:space="preserve">
+    <value>同じユーザー名のユーザーが既に存在します。</value>
+  </data>
+  <data name="Role.NotFound" xml:space="preserve">
+    <value>ロールが見つかりません。</value>
+  </data>
+  <data name="Global.Email" xml:space="preserve">
+    <value>メールアドレス</value>
+  </data>
+  <data name="Global.UserName" xml:space="preserve">
+    <value>ユーザー名</value>
+  </data>
+  <data name="Global.Name" xml:space="preserve">
+    <value>名前</value>
+  </data>
+  <data name="UserDetailDto.RoleIdList" xml:space="preserve">
+    <value>ロール</value>
+  </data>
+  <data name="Global.Surname" xml:space="preserve">
+    <value>姓</value>
+  </data>
+  <data name="Global.Id" xml:space="preserve">
+    <value>ID</value>
+  </data>
+  <data name="User.NotFound" xml:space="preserve">
+    <value>ユーザーが見つかりません。</value>
+  </data>
+  <data name="Unkown" xml:space="preserve">
+    <value>不明</value>
+  </data>
+  <data name="InvalidParameterException" xml:space="preserve">
+    <value>送信されたパラメーターをご確認ください。</value>
+  </data>
+  <data name="Forbidden" xml:space="preserve">
+    <value>この操作を行う権限がありません。</value>
+  </data>
+  <data name="Unauthorized" xml:space="preserve">
+    <value>認証情報が無効です。</value>
+  </data>
+  <data name="RoleDetailDto.Permissions" xml:space="preserve">
+    <value>権限</value>
+  </data>
+  <data name="RoleDetailDto.Users" xml:space="preserve">
+    <value>ユーザー</value>
+  </data>
+  <data name="WrongPaginationParamsException" xml:space="preserve">
+    <value>指定されたページ番号は存在しません。</value>
+  </data>
+  <data name="WrongRequestedItemCountException" xml:space="preserve">
+    <value>1 ページあたりの表示件数に有効な値を入力してください。</value>
+  </data>
+  <data name="SessionTimeout" xml:space="preserve">
+    <value>セッションの有効期限が切れました。もう一度ログインしてください。</value>
+  </data>
+  <data name="PostgreBasedException" xml:space="preserve">
+    <value>処理中にエラーが発生しました。操作内容をご確認のうえ、もう一度お試しください。</value>
+  </data>
+  <data name="UnhandledException" xml:space="preserve">
+    <value>予期しないエラーが発生しました。しばらくしてからもう一度お試しください。問題が解決しない場合は、管理者にお問い合わせください。</value>
+  </data>
+  <data name="DefaultValueCannotModify" xml:space="preserve">
+    <value>システムの既定データは更新または削除できません。</value>
+  </data>
+  <data name="CannotBeEmpty" xml:space="preserve">
+    <value>{0}は必須です。</value>
+  </data>
+  <data name="Global.DisplayName" xml:space="preserve">
+    <value>表示名</value>
+  </data>
+  <data name="Global.Password" xml:space="preserve">
+    <value>パスワード</value>
+  </data>
+  <data name="Global.Role" xml:space="preserve">
+    <value>ロール</value>
+  </data>
+  <data name="Global.User" xml:space="preserve">
+    <value>ユーザー</value>
+  </data>
+  <data name="PleaseSendCorrect" xml:space="preserve">
+    <value>正しい{0}を送信してください。</value>
+  </data>
+  <data name="PossibleUIError" xml:space="preserve">
+    <value>エラーが発生しました。もう一度お試しください。問題が解決しない場合は、管理者にお問い合わせください。</value>
+  </data>
+  <data name="Page.NotFound" xml:space="preserve">
+    <value>ページが見つかりません。</value>
+  </data>
+  <data name="Global.Page" xml:space="preserve">
+    <value>ページ</value>
+  </data>
+  <data name="Global.UserType" xml:space="preserve">
+    <value>ユーザー種別</value>
+  </data>
+  <data name="ActivityLogListDto.Description" xml:space="preserve">
+    <value>アクティビティ</value>
+  </data>
+  <data name="ActivityLogListDto.ActivityDate" xml:space="preserve">
+    <value>日付</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>はい</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>いいえ</value>
+  </data>
+  <data name="Exists" xml:space="preserve">
+    <value>あり</value>
+  </data>
+  <data name="NotExists" xml:space="preserve">
+    <value>なし</value>
+  </data>
+  <data name="UserType.AppUser" xml:space="preserve">
+    <value>アプリユーザー</value>
+  </data>
+  <data name="UserType.Manager" xml:space="preserve">
+    <value>管理者</value>
+  </data>
+  <data name="UserActivity.CreateUser" xml:space="preserve">
+    <value>ユーザー作成</value>
+  </data>
+  <data name="UserActivity.UpdateUser" xml:space="preserve">
+    <value>ユーザー更新</value>
+  </data>
+  <data name="UserActivity.DeleteUser" xml:space="preserve">
+    <value>ユーザー削除</value>
+  </data>
+  <data name="UserActivity.CreateRole" xml:space="preserve">
+    <value>ロール作成</value>
+  </data>
+  <data name="UserActivity.DeleteRole" xml:space="preserve">
+    <value>ロール削除</value>
+  </data>
+  <data name="UserActivity.UpdateRole" xml:space="preserve">
+    <value>ロール更新</value>
+  </data>
+  <data name="ActivityLogListDto.Activity" xml:space="preserve">
+    <value>アクティビティ</value>
+  </data>
+  <data name="PostgreDuplicateDataException" xml:space="preserve">
+    <value>同じレコードを重複して追加することはできません。</value>
+  </data>
+  <data name="Hours" xml:space="preserve">
+    <value>{0} 時間</value>
+  </data>
+  <data name="Minutes" xml:space="preserve">
+    <value>{0} 分</value>
+  </data>
+  <data name="Seconds" xml:space="preserve">
+    <value>{0} 秒</value>
+  </data>
+  <data name="Locked" xml:space="preserve">
+    <value>ログインに繰り返し失敗したため、アカウントがロックされました。{0}後にもう一度お試しください。</value>
+  </data>
+  <data name="LockWarning" xml:space="preserve">
+    <value>無効な試行が {0} 回続くと、セッションがロックされます。</value>
+  </data>
+  <data name="IdentityDefaultError" xml:space="preserve">
+    <value>不明なエラーが発生しました。</value>
+  </data>
+  <data name="IdentityDuplicateEmail" xml:space="preserve">
+    <value>このメールアドレスは別のユーザーが使用しています。</value>
+  </data>
+  <data name="IdentityDuplicateUsername" xml:space="preserve">
+    <value>このユーザー名は別のユーザーが使用しています。</value>
+  </data>
+  <data name="IdentityInvalidEmail" xml:space="preserve">
+    <value>メールアドレスが無効です。</value>
+  </data>
+  <data name="IdentityInvalidToken" xml:space="preserve">
+    <value>認証情報が無効です。</value>
+  </data>
+  <data name="IdentityInvalidUsername" xml:space="preserve">
+    <value>ユーザー名が無効です。</value>
+  </data>
+  <data name="IdentityPasswordMismatch" xml:space="preserve">
+    <value>パスワードが正しくありません。</value>
+  </data>
+  <data name="IdentityPasswordRequiresDigit" xml:space="preserve">
+    <value>パスワードには数字を 1 文字以上含めてください。</value>
+  </data>
+  <data name="IdentityPasswordRequiresLower" xml:space="preserve">
+    <value>パスワードには小文字を 1 文字以上含めてください。</value>
+  </data>
+  <data name="IdentityPasswordRequiresNonAlphanumeric" xml:space="preserve">
+    <value>パスワードには英数字以外の文字を 1 文字以上含めてください。</value>
+  </data>
+  <data name="IdentityPasswordRequiresUniqueChars" xml:space="preserve">
+    <value>パスワードには記号を 1 文字以上含めてください。</value>
+  </data>
+  <data name="IdentityPasswordRequiresUpper" xml:space="preserve">
+    <value>パスワードには大文字を 1 文字以上含めてください。</value>
+  </data>
+  <data name="IdentityPasswordTooShort" xml:space="preserve">
+    <value>パスワードが短すぎます。</value>
+  </data>
+  <data name="IdentityUserLockoutNotEnabled" xml:space="preserve">
+    <value>このユーザーではロックアウトが有効になっていません。</value>
+  </data>
+  <data name="PG.App" xml:space="preserve">
+    <value>アプリケーション全体の権限</value>
+  </data>
+  <data name="PG.UserManagement" xml:space="preserve">
+    <value>ユーザー管理の権限</value>
+  </data>
+  <data name="PG.RoleManagement" xml:space="preserve">
+    <value>ロール管理の権限</value>
+  </data>
+  <data name="PG.PermissionManagement" xml:space="preserve">
+    <value>権限管理の権限</value>
+  </data>
+  <data name="PG.SuperAdmin" xml:space="preserve">
+    <value>システム全体へのアクセスを許可します。</value>
+  </data>
+  <data name="PG.List" xml:space="preserve">
+    <value>{0}の一覧表示権限</value>
+  </data>
+  <data name="PG.Detail" xml:space="preserve">
+    <value>{0}の詳細表示権限</value>
+  </data>
+  <data name="PG.Create" xml:space="preserve">
+    <value>{0}の作成権限</value>
+  </data>
+  <data name="PG.Update" xml:space="preserve">
+    <value>{0}の更新権限</value>
+  </data>
+  <data name="PG.Delete" xml:space="preserve">
+    <value>{0}の削除権限</value>
+  </data>
+  <data name="UserManagement" xml:space="preserve">
+    <value>ユーザー</value>
+  </data>
+  <data name="RoleManagement" xml:space="preserve">
+    <value>ロール</value>
+  </data>
+  <data name="PermissionManagement" xml:space="preserve">
+    <value>権限</value>
+  </data>
+  <data name="ActivityLogManagement" xml:space="preserve">
+    <value>アクティビティログ</value>
+  </data>
+  <data name="UI.UserManagement" xml:space="preserve">
+    <value>ユーザー</value>
+  </data>
+  <data name="UI.RoleManagement" xml:space="preserve">
+    <value>ロール</value>
+  </data>
+  <data name="UI.ActivityLogManagement" xml:space="preserve">
+    <value>アクティビティログ</value>
+  </data>
+  <data name="UI.Table.Refresh" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="UI.Table.Filter" xml:space="preserve">
+    <value>フィルター</value>
+  </data>
+  <data name="UI.Table.Aggregation" xml:space="preserve">
+    <value>集計</value>
+  </data>
+  <data name="UI.Table.Columns" xml:space="preserve">
+    <value>列</value>
+  </data>
+  <data name="UI.Table.Density" xml:space="preserve">
+    <value>表示密度</value>
+  </data>
+  <data name="UI.Table.Export" xml:space="preserve">
+    <value>エクスポート</value>
+  </data>
+  <data name="UI.RoleManagement.Detail" xml:space="preserve">
+    <value>ロールの詳細</value>
+  </data>
+  <data name="UI.RoleManagement.Create" xml:space="preserve">
+    <value>ロールの作成</value>
+  </data>
+  <data name="UI.UserManagement.Detail" xml:space="preserve">
+    <value>ユーザーの詳細</value>
+  </data>
+  <data name="UI.UserManagement.Create" xml:space="preserve">
+    <value>ユーザーの作成</value>
+  </data>
+  <data name="UI.UserProfile" xml:space="preserve">
+    <value>ユーザープロフィール</value>
+  </data>
+  <data name="UI.Span.LoginTitle" xml:space="preserve">
+    <value>アカウントにログイン</value>
+  </data>
+  <data name="UI.Button.Login" xml:space="preserve">
+    <value>ログイン</value>
+  </data>
+  <data name="UI.Input.Username" xml:space="preserve">
+    <value>ユーザー名</value>
+  </data>
+  <data name="UI.Input.Password" xml:space="preserve">
+    <value>パスワード</value>
+  </data>
+  <data name="UI.Button.AddNew" xml:space="preserve">
+    <value>新規追加</value>
+  </data>
+  <data name="UI.Table.Size" xml:space="preserve">
+    <value>サイズ</value>
+  </data>
+  <data name="UI.Table.Actions" xml:space="preserve">
+    <value>操作</value>
+  </data>
+  <data name="UI.Button.Save" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="UI.Table.AddFilter" xml:space="preserve">
+    <value>フィルターを追加</value>
+  </data>
+  <data name="UI.Table.Reset" xml:space="preserve">
+    <value>リセット</value>
+  </data>
+  <data name="UI.Table.Apply" xml:space="preserve">
+    <value>適用</value>
+  </data>
+  <data name="UI.Hint.SearchColumns" xml:space="preserve">
+    <value>列を検索</value>
+  </data>
+  <data name="UI.Table.ExportAsCsv" xml:space="preserve">
+    <value>CSV としてエクスポート</value>
+  </data>
+  <data name="UI.Table.ExportAsPdf" xml:space="preserve">
+    <value>PDF としてエクスポート</value>
+  </data>
+  <data name="UI.Table.Column" xml:space="preserve">
+    <value>列</value>
+  </data>
+  <data name="UI.Table.Operator" xml:space="preserve">
+    <value>演算子</value>
+  </data>
+  <data name="UI.Table.Value" xml:space="preserve">
+    <value>値</value>
+  </data>
+  <data name="UI.Table.Type" xml:space="preserve">
+    <value>種類</value>
+  </data>
+  <data name="UI.Hint.EnterRoleName" xml:space="preserve">
+    <value>ロール名を入力してください</value>
+  </data>
+  <data name="Global.Namespace" xml:space="preserve">
+    <value>名前空間</value>
+  </data>
+  <data name="Resource Group" xml:space="preserve">
+    <value>リソースグループ</value>
+  </data>
+  <data name="Global.Content" xml:space="preserve">
+    <value>コンテンツ</value>
+  </data>
+  <data name="Global.Media" xml:space="preserve">
+    <value>メディア</value>
+  </data>
+  <data name="Global.Language" xml:space="preserve">
+    <value>言語</value>
+  </data>
+  <data name="NamespaceNotFound" xml:space="preserve">
+    <value>名前空間が見つかりません。</value>
+  </data>
+  <data name="ResourceGroupNotFound" xml:space="preserve">
+    <value>リソースグループが見つかりません。</value>
+  </data>
+  <data name="MediaNotFound" xml:space="preserve">
+    <value>メディアが見つかりません。</value>
+  </data>
+  <data name="ContentNotFound" xml:space="preserve">
+    <value>コンテンツが見つかりません。</value>
+  </data>
+  <data name="SlugExplaniton" xml:space="preserve">
+    <value>変更不可の一意な名前です。レコードの追加時に「名前」フィールドから自動生成されます。</value>
+  </data>
+  <data name="Global.Slug" xml:space="preserve">
+    <value>スラッグ</value>
+  </data>
+  <data name="Global.Key" xml:space="preserve">
+    <value>キー</value>
+  </data>
+  <data name="Global.Value" xml:space="preserve">
+    <value>値</value>
+  </data>
+  <data name="Global.KeyAlias" xml:space="preserve">
+    <value>キーの別名</value>
+  </data>
+  <data name="ContentListDto.LanguageId" xml:space="preserve">
+    <value>言語</value>
+  </data>
+  <data name="Global.NamespaceSlug" xml:space="preserve">
+    <value>名前空間のスラッグ</value>
+  </data>
+  <data name="Global.ResourceGroupSlug" xml:space="preserve">
+    <value>リソースグループのスラッグ</value>
+  </data>
+  <data name="LanguageDto.Code" xml:space="preserve">
+    <value>ISO コード</value>
+  </data>
+  <data name="LanguageDto.Supported" xml:space="preserve">
+    <value>サポート対象</value>
+  </data>
+  <data name="LanguageDto.IsDefault" xml:space="preserve">
+    <value>既定</value>
+  </data>
+  <data name="OnlyImageFilesAccepted" xml:space="preserve">
+    <value>.jpeg および .png 形式のファイルのみアップロードできます。</value>
+  </data>
+  <data name="UnsupportedMediaType" xml:space="preserve">
+    <value>ファイルのアップロード中にエラーが発生しました。管理者にお問い合わせください。</value>
+  </data>
+  <data name="FileSizeMustLowerThan" xml:space="preserve">
+    <value>ファイルサイズは 1MB 未満にしてください。</value>
+  </data>
+  <data name="FileShouldBeUploaded" xml:space="preserve">
+    <value>ファイルをアップロードしてください。</value>
+  </data>
+  <data name="Global.Order" xml:space="preserve">
+    <value>表示順</value>
+  </data>
+  <data name="QueryType" xml:space="preserve">
+    <value>クエリの種類</value>
+  </data>
+  <data name="Query" xml:space="preserve">
+    <value>クエリ</value>
+  </data>
+  <data name="ExternalIdentityManaged" xml:space="preserve">
+    <value>このアカウントは外部の ID プロバイダーで管理されています。パスワードはそちらで変更してください。</value>
+  </data>
+  <data name="WrongPassword" xml:space="preserve">
+    <value>現在のパスワードが正しくありません。</value>
+  </data>
+  <data name="UserName" xml:space="preserve">
+    <value>ユーザー名</value>
+  </data>
+  <data name="NewPassword" xml:space="preserve">
+    <value>新しいパスワード</value>
+  </data>
+  <data name="OldPassword" xml:space="preserve">
+    <value>現在のパスワード</value>
+  </data>
+  <data name="InvalidUrlAddress" xml:space="preserve">
+    <value>有効な URL を入力してください。例：https://www.milvasoft.com</value>
+  </data>
+  <data name="Translations" xml:space="preserve">
+    <value>翻訳</value>
+  </data>
+  <data name="MaxLengthReached" xml:space="preserve">
+    <value>{0}は {1} 文字以内で入力してください。</value>
+  </data>
+  <data name="InvalidPhoneNumber" xml:space="preserve">
+    <value>電話番号が無効です。</value>
+  </data>
+  <data name="Global.NameSurname" xml:space="preserve">
+    <value>氏名</value>
+  </data>
+  <data name="NoDataToExport" xml:space="preserve">
+    <value>エクスポートするデータがありません。</value>
+  </data>
+  <data name="ExportType.User" xml:space="preserve">
+    <value>ユーザー</value>
+  </data>
+  <data name="Global.PhoneNumber" xml:space="preserve">
+    <value>電話番号</value>
+  </data>
+  <data name="PhoneNumber" xml:space="preserve">
+    <value>電話番号</value>
+  </data>
+  <data name="Global.Message" xml:space="preserve">
+    <value>メッセージ</value>
+  </data>
+  <data name="ExpenseRevenueNotFound" xml:space="preserve">
+    <value>収支が見つかりません。</value>
+  </data>
+  <data name="ExpenseRevenue" xml:space="preserve">
+    <value>収支</value>
+  </data>
+  <data name="ContactForm" xml:space="preserve">
+    <value>お問い合わせフォーム</value>
+  </data>
+  <data name="SiteSetting" xml:space="preserve">
+    <value>サイト設定</value>
+  </data>
+  <data name="FileValidationFailed" xml:space="preserve">
+    <value>ファイルの形式またはサイズが無効です。許可されている形式とサイズのファイルのみアップロードしてください。
+
+アップロードできるファイル形式：
+- 画像：.jpeg、.jpg、.png
+- ドキュメント：.pdf
+
+最大ファイルサイズ：
+- 画像：10 MB
+- ドキュメント：30 MB</value>
+  </data>
+  <data name="Global.PublicSiteOrder" xml:space="preserve">
+    <value>公開サイトでの表示順</value>
+  </data>
+  <data name="Global.Published" xml:space="preserve">
+    <value>公開済み</value>
+  </data>
+  <data name="Global.CreationDate" xml:space="preserve">
+    <value>作成日</value>
+  </data>
+  <data name="ProductFilesNotFound" xml:space="preserve">
+    <value>削除するファイルが見つかりません。</value>
+  </data>
+  <data name="Global.ResourceGroup" xml:space="preserve">
+    <value>リソースグループ</value>
+  </data>
+  <data name="Global.Description" xml:space="preserve">
+    <value>説明</value>
+  </data>
+  <data name="Global.Product" xml:space="preserve">
+    <value>製品</value>
+  </data>
+  <data name="ProductNotFound" xml:space="preserve">
+    <value>製品が見つかりません。</value>
+  </data>
+  <data name="Global.Category" xml:space="preserve">
+    <value>製品カテゴリ</value>
+  </data>
+  <data name="CategoryNotFound" xml:space="preserve">
+    <value>カテゴリが見つかりません。</value>
+  </data>
+  <data name="Global.AdditionalInformations" xml:space="preserve">
+    <value>追加情報</value>
+  </data>
+  <data name="Global.MetaTag" xml:space="preserve">
+    <value>メタタグ</value>
+  </data>
+  <data name="SiteSettingNotFound" xml:space="preserve">
+    <value>サイト設定が見つかりません。</value>
+  </data>
+  <data name="ContactFormNotFound" xml:space="preserve">
+    <value>お問い合わせフォームが見つかりません。</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>パスワード</value>
+  </data>
+  <data name="UI.ProductManagement" xml:space="preserve">
+    <value>製品</value>
+  </data>
+  <data name="UI.CategoryManagement" xml:space="preserve">
+    <value>製品カテゴリ</value>
+  </data>
+  <data name="UI.ExpenseRevenueManagement" xml:space="preserve">
+    <value>収支</value>
+  </data>
+  <data name="UI.ContentManagement" xml:space="preserve">
+    <value>コンテンツ</value>
+  </data>
+  <data name="Global.LanguageName" xml:space="preserve">
+    <value>言語</value>
+  </data>
+  <data name="Global.IsExpense" xml:space="preserve">
+    <value>支出</value>
+  </data>
+  <data name="Global.Amount" xml:space="preserve">
+    <value>金額</value>
+  </data>
+  <data name="Global.Featured" xml:space="preserve">
+    <value>おすすめ</value>
+  </data>
+  <data name="UI.NamespaceManagement" xml:space="preserve">
+    <value>名前空間</value>
+  </data>
+  <data name="UI.ResourceGroupManagement" xml:space="preserve">
+    <value>リソースグループ</value>
+  </data>
+  <data name="UI.ContactFormManagement" xml:space="preserve">
+    <value>お問い合わせフォーム</value>
+  </data>
+  <data name="Global.Seen" xml:space="preserve">
+    <value>既読</value>
+  </data>
+  <data name="UI.LanguageManagement" xml:space="preserve">
+    <value>言語</value>
+  </data>
+  <data name="Global.Date" xml:space="preserve">
+    <value>日付</value>
+  </data>
+  <data name="PG.ContentManagement" xml:space="preserve">
+    <value>コンテンツ管理の権限</value>
+  </data>
+  <data name="PG.NamespaceManagement" xml:space="preserve">
+    <value>名前空間管理の権限</value>
+  </data>
+  <data name="PG.ResourceGroupManagement" xml:space="preserve">
+    <value>リソースグループ管理の権限</value>
+  </data>
+  <data name="PG.ActivityLogManagement" xml:space="preserve">
+    <value>アクティビティログ管理の権限</value>
+  </data>
+  <data name="PG.LanguageManagement" xml:space="preserve">
+    <value>言語管理の権限</value>
+  </data>
+  <data name="PG.ContactFormManagement" xml:space="preserve">
+    <value>お問い合わせフォーム管理の権限</value>
+  </data>
+  <data name="PG.ExpenseRevenueManagement" xml:space="preserve">
+    <value>収支管理の権限</value>
+  </data>
+  <data name="PG.ProductManagement" xml:space="preserve">
+    <value>製品管理の権限</value>
+  </data>
+  <data name="PG.CategoryManagement" xml:space="preserve">
+    <value>カテゴリ管理の権限</value>
+  </data>
+  <data name="PG.SiteSettingsManagement" xml:space="preserve">
+    <value>サイト設定管理の権限</value>
+  </data>
+  <data name="UserActivity.UpdateSiteSettings" xml:space="preserve">
+    <value>サイト設定の更新</value>
+  </data>
+  <data name="UserActivity.DeleteContactForm" xml:space="preserve">
+    <value>お問い合わせフォームの削除</value>
+  </data>
+  <data name="UserActivity.UpdateContactForm" xml:space="preserve">
+    <value>お問い合わせフォームの更新</value>
+  </data>
+  <data name="UserActivity.UpdateLanguages" xml:space="preserve">
+    <value>言語の更新</value>
+  </data>
+  <data name="ContentManagement" xml:space="preserve">
+    <value>コンテンツ</value>
+  </data>
+  <data name="NamespaceManagement" xml:space="preserve">
+    <value>名前空間</value>
+  </data>
+  <data name="ResourceGroupManagement" xml:space="preserve">
+    <value>リソースグループ</value>
+  </data>
+  <data name="LanguageManagement" xml:space="preserve">
+    <value>言語</value>
+  </data>
+  <data name="ContactFormManagement" xml:space="preserve">
+    <value>お問い合わせフォーム</value>
+  </data>
+  <data name="ExpenseRevenueManagement" xml:space="preserve">
+    <value>収支</value>
+  </data>
+  <data name="ProductManagement" xml:space="preserve">
+    <value>製品</value>
+  </data>
+  <data name="CategoryManagement" xml:space="preserve">
+    <value>カテゴリ</value>
+  </data>
+  <data name="SiteSettingsManagement" xml:space="preserve">
+    <value>サイト設定</value>
+  </data>
+  <data name="InternalNotificationNotFound" xml:space="preserve">
+    <value>通知が見つかりません。</value>
+  </data>
+  <data name="Global.InternalNotification" xml:space="preserve">
+    <value>通知</value>
+  </data>
+  <data name="UserActivityCreateMessage" xml:space="preserve">
+    <value>{0}の作成</value>
+  </data>
+  <data name="UserActivityUpdateMessage" xml:space="preserve">
+    <value>{0}の更新</value>
+  </data>
+  <data name="UserActivityDeleteMessage" xml:space="preserve">
+    <value>{0}の削除</value>
+  </data>
+  <data name="Global.Job" xml:space="preserve">
+  <value>ジョブ</value>
+</data>
+  <data name="Global.JobType" xml:space="preserve">
+  <value>ジョブの種類</value>
+</data>
+  <data name="CronOrExecuteAtRequired" xml:space="preserve">
+  <value>CronExpression または ExecuteAt のいずれかを指定してください。</value>
+</data>
+  <data name="InvalidCronExpression" xml:space="preserve">
+  <value>cron 式の形式が無効か、今後の実行予定がありません。</value>
+</data>
+  <data name="ExecuteAtMustBeInFuture" xml:space="preserve">
+  <value>ExecuteAt には未来の日時を指定してください。</value>
+</data>
+  <data name="InvalidJobData" xml:space="preserve">
+  <value>JobData は有効な JSON である必要があります。</value>
+</data>
+  <data name="Global.ScheduledJob" xml:space="preserve">
+    <value>ジョブ</value>
+  </data>
+  <data name="Global.Worker" xml:space="preserve">
+    <value>ワーカー</value>
+  </data>
+  <data name="Global.FailedOccurrence" xml:space="preserve">
+    <value>失敗した実行</value>
+  </data>
+  <data name="Global.Occurrence" xml:space="preserve">
+    <value>実行</value>
+  </data>
+  <data name="JobNotFound" xml:space="preserve">
+    <value>ジョブが見つかりません。</value>
+  </data>
+  <data name="JobType" xml:space="preserve">
+    <value>ジョブの種類</value>
+  </data>
+  <data name="WorkerNotFound" xml:space="preserve">
+    <value>ワーカーが見つかりません。</value>
+  </data>
+  <data name="WorkerId" xml:space="preserve">
+    <value>ワーカー</value>
+  </data>
+  <data name="OccurrenceId" xml:space="preserve">
+    <value>実行</value>
+  </data>
+  <data name="FailedOccurrenceNotFound" xml:space="preserve">
+    <value>失敗した実行が見つかりません。</value>
+  </data>
+  <data name="JobId" xml:space="preserve">
+    <value>ジョブ</value>
+  </data>
+  <data name="ExternalJobCannotBeModified" xml:space="preserve">
+    <value>外部ジョブは変更できません。</value>
+  </data>
+  <data name="ExternalJobCannotBeTriggered" xml:space="preserve">
+    <value>外部ジョブはトリガーできません。</value>
+  </data>
+  <data name="ExternalJobCannotBeCancelled" xml:space="preserve">
+    <value>外部ジョブはキャンセルできません。</value>
+  </data>
+  <data name="AlertChannelType" xml:space="preserve">
+    <value>アラートチャネル</value>
+  </data>
+  <data name="AlertChannelType.GoogleChat" xml:space="preserve">
+    <value>Google Chat</value>
+  </data>
+  <data name="AlertChannelType.Slack" xml:space="preserve">
+    <value>Slack</value>
+  </data>
+  <data name="AlertChannelType.Teams" xml:space="preserve">
+    <value>Teams</value>
+  </data>
+  <data name="AlertChannelType.Email" xml:space="preserve">
+    <value>メール</value>
+  </data>
+  <data name="AlertChannelType.InternalNotification" xml:space="preserve">
+    <value>アプリ内通知</value>
+  </data>
+  <data name="AlertChannelType.Crewhall" xml:space="preserve">
+    <value>Crewhall</value>
+  </data>
+  <data name="QueueHealthStatus" xml:space="preserve">
+    <value>キューの状態</value>
+  </data>
+  <data name="QueueHealthStatus.Healthy" xml:space="preserve">
+    <value>正常</value>
+  </data>
+  <data name="QueueHealthStatus.Warning" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="QueueHealthStatus.Critical" xml:space="preserve">
+    <value>重大</value>
+  </data>
+  <data name="QueueHealthStatus.Unavailable" xml:space="preserve">
+    <value>利用不可</value>
+  </data>
+  <data name="SystemHealth" xml:space="preserve">
+    <value>システムの状態</value>
+  </data>
+  <data name="SystemHealth.Healthy" xml:space="preserve">
+    <value>正常</value>
+  </data>
+  <data name="SystemHealth.Warning" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="SystemHealth.Critical" xml:space="preserve">
+    <value>重大</value>
+  </data>
+  <data name="SystemHealth.Degraded" xml:space="preserve">
+    <value>低下</value>
+  </data>
+  <data name="ExportType" xml:space="preserve">
+    <value>エクスポートの種類</value>
+  </data>
+  <data name="AlertSeverity" xml:space="preserve">
+    <value>アラートの重大度</value>
+  </data>
+  <data name="AlertSeverity.Info" xml:space="preserve">
+    <value>情報</value>
+  </data>
+  <data name="AlertSeverity.Warning" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="AlertSeverity.Error" xml:space="preserve">
+    <value>エラー</value>
+  </data>
+  <data name="AlertSeverity.Critical" xml:space="preserve">
+    <value>重大</value>
+  </data>
+  <data name="AlertType" xml:space="preserve">
+    <value>アラートの種類</value>
+  </data>
+  <data name="AlertType.All" xml:space="preserve">
+    <value>すべて</value>
+  </data>
+  <data name="AlertType.JobDispatcherMemoryUsageCritical" xml:space="preserve">
+    <value>ジョブディスパッチャーのメモリ使用量が危険水準</value>
+  </data>
+  <data name="AlertType.DatabaseConnectionFailed" xml:space="preserve">
+    <value>データベース接続の失敗</value>
+  </data>
+  <data name="AlertType.ZombieOccurrenceDetected" xml:space="preserve">
+    <value>ゾンビ実行の検出</value>
+  </data>
+  <data name="AlertType.JobAutoDisabled" xml:space="preserve">
+    <value>ジョブの自動無効化</value>
+  </data>
+  <data name="AlertType.QueueDepthCritical" xml:space="preserve">
+    <value>キューの滞留が危険水準</value>
+  </data>
+  <data name="AlertType.WorkerDisconnected" xml:space="preserve">
+    <value>ワーカーの切断</value>
+  </data>
+  <data name="AlertType.RedisConnectionFailed" xml:space="preserve">
+    <value>Redis 接続の失敗</value>
+  </data>
+  <data name="AlertType.RabbitMQConnectionFailed" xml:space="preserve">
+    <value>RabbitMQ 接続の失敗</value>
+  </data>
+  <data name="AlertType.JobExecutionFailed" xml:space="preserve">
+    <value>ジョブ実行の失敗</value>
+  </data>
+  <data name="AlertType.UnknownException" xml:space="preserve">
+    <value>不明な例外</value>
+  </data>
+  <data name="AlertType.FailedOccurrenceReceived" xml:space="preserve">
+    <value>失敗した実行の受信</value>
+  </data>
+  <data name="AlertType.ServiceDegraded" xml:space="preserve">
+    <value>サービスの機能低下</value>
+  </data>
+  <data name="AlertType.MemoryLeakDetected" xml:space="preserve">
+    <value>メモリリークの検出</value>
+  </data>
+  <data name="NotificationEntity" xml:space="preserve">
+    <value>通知の対象</value>
+  </data>
+  <data name="NotificationEntity.None" xml:space="preserve">
+    <value>なし</value>
+  </data>
+  <data name="UserType" xml:space="preserve">
+    <value>ユーザー種別</value>
+  </data>
+  <data name="PG.InternalNotificationManagement" xml:space="preserve">
+    <value>アプリ内通知管理の権限</value>
+  </data>
+  <data name="PG.ScheduledJobManagement" xml:space="preserve">
+    <value>ジョブ管理の権限</value>
+  </data>
+  <data name="PG.WorkerManagement" xml:space="preserve">
+    <value>ワーカー管理の権限</value>
+  </data>
+  <data name="PG.SystemAdministration" xml:space="preserve">
+    <value>システム管理の権限</value>
+  </data>
+  <data name="PG.FailedOccurrenceManagement" xml:space="preserve">
+    <value>失敗した実行の管理権限</value>
+  </data>
+  <data name="Global.ActivityLog" xml:space="preserve">
+    <value>アクティビティログ</value>
+  </data>
+  <data name="Global.Permission" xml:space="preserve">
+    <value>権限</value>
+  </data>
+  <data name="Global.RolePermissionRelation" xml:space="preserve">
+    <value>権限の割り当て</value>
+  </data>
+  <data name="Global.UserRoleRelation" xml:space="preserve">
+    <value>ロールの割り当て</value>
+  </data>
+  <data name="Global.UserSession" xml:space="preserve">
+    <value>ユーザーセッション</value>
+  </data>
+  <data name="Global.UserSessionHistory" xml:space="preserve">
+    <value>セッション履歴</value>
+  </data>
+  <data name="Global.MigrationHistory" xml:space="preserve">
+    <value>マイグレーション履歴</value>
+  </data>
+  <data name="Global.EfMigrationHistory" xml:space="preserve">
+    <value>マイグレーション履歴</value>
+  </data>
+  <data name="Global.MenuGroup" xml:space="preserve">
+    <value>メニューグループ</value>
+  </data>
+  <data name="Global.MenuItem" xml:space="preserve">
+    <value>メニュー項目</value>
+  </data>
+  <data name="Global.PageAction" xml:space="preserve">
+    <value>ページ操作</value>
+  </data>
+  <data name="ScheduledJobManagement" xml:space="preserve">
+    <value>ジョブ</value>
+  </data>
+  <data name="WorkerManagement" xml:space="preserve">
+    <value>ワーカー</value>
+  </data>
+  <data name="SystemAdministration" xml:space="preserve">
+    <value>管理操作</value>
+  </data>
+  <data name="FailedOccurrenceManagement" xml:space="preserve">
+    <value>失敗した実行</value>
+  </data>
+  <data name="InternalNotificationManagement" xml:space="preserve">
+    <value>アプリ内通知</value>
+  </data>
+  <data name="PG.Cancel" xml:space="preserve">
+    <value>ジョブのキャンセル</value>
+  </data>
+  <data name="PG.Trigger" xml:space="preserve">
+    <value>ジョブの手動トリガー</value>
+  </data>
+  <data name="CancelJobOccurrence" xml:space="preserve">
+    <value>ジョブ実行のキャンセル</value>
+  </data>
+  <data name="TriggerScheduledJob" xml:space="preserve">
+    <value>ジョブのトリガー</value>
+  </data>
+  <data name="RescheduleWorkflowRun" xml:space="preserve">
+    <value>ワークフロー実行の再スケジュール</value>
+  </data>
+  <data name="CancelWorkflowRun" xml:space="preserve">
+    <value>ワークフロー実行のキャンセル</value>
+  </data>
+  <data name="TriggerWorkflow" xml:space="preserve">
+    <value>ワークフローのトリガー</value>
+  </data>
+  <data name="Global.Workflow" xml:space="preserve">
+    <value>ワークフロー</value>
+  </data>
+  <data name="Global.WorkflowRun" xml:space="preserve">
+    <value>ワークフロー実行</value>
+  </data>
+  <data name="Global.ApiKey" xml:space="preserve">
+    <value>API キー</value>
+  </data>
+  <data name="ApiKeyNotFound" xml:space="preserve">
+    <value>API キーが見つかりません。</value>
+  </data>
+  <data name="ApiKeyAlreadyRevoked" xml:space="preserve">
+    <value>この API キーは既に失効しています。</value>
+  </data>
+  <data name="ApiKeySuperAdminNotAllowed" xml:space="preserve">
+    <value>API キーに App.SuperAdmin 権限を付与することはできません。代わりに、キーに必要な個別の権限を付与してください。</value>
+  </data>
+  <data name="ApiKey" xml:space="preserve">
+    <value>API キー</value>
+  </data>
+  <data name="PG.WorkflowManagement" xml:space="preserve">
+    <value>ワークフロー管理の権限</value>
+  </data>
+  <data name="PG.ApiKeyManagement" xml:space="preserve">
+    <value>API キー管理の権限</value>
+  </data>
+  <data name="Global.MilvaionApiKey" xml:space="preserve">
+    <value>API キー</value>
+  </data>
+  <data name="PG.ExclusionCalendarManagement" xml:space="preserve">
+    <value>除外カレンダー管理の権限</value>
+  </data>
+  <data name="Global.ExclusionCalendar" xml:space="preserve">
+    <value>除外カレンダー</value>
+  </data>
+  <data name="Global.MilvaionApiKeyPermissionRelation" xml:space="preserve">
+    <value>API キーと権限の割り当て</value>
+  </data>
+  <data name="ProjectNotFound" xml:space="preserve">
+    <value>リクエストで指定されたプロジェクトは存在しません。</value>
+  </data>
+  <data name="ProjectNotMember" xml:space="preserve">
+    <value>このプロジェクトのメンバーではありません。</value>
+  </data>
+  <data name="ProjectApiKeyMismatch" xml:space="preserve">
+    <value>この API キーは別のプロジェクトに属しています。</value>
+  </data>
+  <data name="ProjectRequired" xml:space="preserve">
+    <value>X-Milvaion-Project ヘッダーでリクエストのプロジェクトを指定してください。</value>
+  </data>
+  <data name="ProjectArchived" xml:space="preserve">
+    <value>このプロジェクトはアーカイブ済みのため、読み取り専用です。</value>
+  </data>
+  <data name="RoleScope" xml:space="preserve">
+    <value>ロールのスコープ</value>
+  </data>
+  <data name="RoleScope.Instance" xml:space="preserve">
+    <value>インスタンス</value>
+  </data>
+  <data name="RoleScope.Project" xml:space="preserve">
+    <value>プロジェクト</value>
+  </data>
+  <data name="Global.Project" xml:space="preserve">
+    <value>プロジェクト</value>
+  </data>
+  <data name="Global.ProjectMembership" xml:space="preserve">
+    <value>プロジェクトメンバーシップ</value>
+  </data>
+  <data name="PG.SecretManagement" xml:space="preserve">
+    <value>シークレット管理の権限</value>
+  </data>
+  <data name="Global.ProjectSecret" xml:space="preserve">
+    <value>シークレット</value>
+  </data>
+  <data name="IdentityProviderNotFound" xml:space="preserve">
+    <value>ID プロバイダーが見つかりません。</value>
+  </data>
+  <data name="IdentityProviderNameTaken" xml:space="preserve">
+    <value>同じ名前の ID プロバイダーが既に存在します。</value>
+  </data>
+  <data name="IdentityProviderInvalidName" xml:space="preserve">
+    <value>名前には英字、数字、スペース、「.」、「-」、「_」を使用でき、英字または数字で始まる 100 文字以内にする必要があります。</value>
+  </data>
+  <data name="IdentityProviderInvalidType" xml:space="preserve">
+    <value>プロバイダーの種類は OIDC または LDAP である必要があります。</value>
+  </data>
+  <data name="IdentityProviderSettingsRequired" xml:space="preserve">
+    <value>プロバイダーの設定がありません。</value>
+  </data>
+  <data name="IdentityProviderInvalidAuthority" xml:space="preserve">
+    <value>Authority とメタデータアドレスは絶対 HTTPS アドレスである必要があります。HTTP は、HTTPS が必須でない場合にのみ使用できます。</value>
+  </data>
+  <data name="IdentityProviderClientIdRequired" xml:space="preserve">
+    <value>クライアント ID は必須です。</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapHost" xml:space="preserve">
+    <value>LDAP ホストには、スキームやパスを含まない単一のホスト名またはアドレスを指定してください。</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapPort" xml:space="preserve">
+    <value>ポートは 1～65535 の範囲で指定してください。</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapFormat" xml:space="preserve">
+    <value>ユーザー DN の形式とユーザー検索フィルターには、ユーザー名の位置に {0} を含める必要があります。</value>
+  </data>
+  <data name="IdentityProviderInvalidRoleMapping" xml:space="preserve">
+    <value>各ロールマッピングには、重複しないプロバイダー側のロールと、1 つ以上のローカルロールが必要です。</value>
+  </data>
+  <data name="IdentityProviderUnknownLocalRole" xml:space="preserve">
+    <value>「{0}」という名前のローカルロールはありません。</value>
+  </data>
+  <data name="IdentityProviderEncryptionKeyMissing" xml:space="preserve">
+    <value>サーバーに暗号化キーが設定されていないため、ID プロバイダーを保存できません（MilvaionConfig:Secrets:Database:EncryptionKey）。</value>
+  </data>
+  <data name="IdentityProviderBindPasswordRequired" xml:space="preserve">
+    <value>バインドパスワードを再入力してください。保存済みのパスワードは別のサーバーには送信されません。</value>
+  </data>
+  <data name="IdentityProviderIssuerInUse" xml:space="preserve">
+    <value>有効な別のプロバイダーが既にこの発行者（issuer）を受け入れています。</value>
+  </data>
+  <data name="IdentityProviderIssuerIsLocal" xml:space="preserve">
+    <value>この発行者（issuer）は Milvaion 自身のトークンで使用されています。</value>
+  </data>
+  <data name="IdentityProviderLdapAlreadyEnabled" xml:space="preserve">
+    <value>別の LDAP プロバイダーが既に有効になっています。先にそのプロバイダーを無効にするか、設定済みのプロバイダーを置き換える場合は同じ名前を指定してください。</value>
+  </data>
+  <data name="PG.IdentityProviderManagement" xml:space="preserve">
+    <value>ID プロバイダーの権限</value>
+  </data>
+  <data name="Global.IdentityProvider" xml:space="preserve">
+    <value>ID プロバイダー</value>
+  </data>
+  <data name="TestIdentityProvider" xml:space="preserve">
+    <value>ID プロバイダーのテスト</value>
+  </data>
+  <data name="IdentityProviderTest.Success" xml:space="preserve">
+    <value>プロバイダーは正常に動作しています。</value>
+  </data>
+  <data name="IdentityProviderTest.Unreachable" xml:space="preserve">
+    <value>プロバイダーから有効な応答がありませんでした。アドレスと、サーバーからそのアドレスに到達できるかをご確認ください。</value>
+  </data>
+  <data name="IdentityProviderTest.InvalidMetadata" xml:space="preserve">
+    <value>このアドレスは有効な OIDC ディスカバリードキュメントを提供していません。</value>
+  </data>
+  <data name="IdentityProviderTest.IssuerMismatch" xml:space="preserve">
+    <value>プロバイダーが返した発行者（issuer）は、この設定では受け入れられません。Authority を完全に一致させるか、有効な発行者に追加してください。</value>
+  </data>
+  <data name="IdentityProviderTest.KeysUnavailable" xml:space="preserve">
+    <value>プロバイダーの署名キーを読み取れませんでした。</value>
+  </data>
+  <data name="IdentityProviderTest.BindRefused" xml:space="preserve">
+    <value>ディレクトリがサービスアカウントを拒否しました。</value>
+  </data>
+  <data name="IdentityProviderTest.SearchBaseUnavailable" xml:space="preserve">
+    <value>ディレクトリは応答しましたが、検索ベースを読み取れませんでした。</value>
+  </data>
+  <data name="IdentityProviderTest.ReachableOnly" xml:space="preserve">
+    <value>ディレクトリは応答しました。サービスアカウントがないため、これ以上は確認できません。</value>
+  </data>
+  <data name="IdentityProviderTest.SettingsUnreadable" xml:space="preserve">
+    <value>保存されている設定を、構成済みのキーで復号できません。プロバイダーをもう一度保存してください。</value>
+  </data>
+  <data name="IdentityProviderAudienceRequired" xml:space="preserve">
+    <value>オーディエンスは必須です。通常はクライアント ID を指定します。</value>
+  </data>
+  <data name="NotificationChannelNotFound" xml:space="preserve">
+    <value>通知チャネルが見つかりません。</value>
+  </data>
+  <data name="NotificationChannelNameTaken" xml:space="preserve">
+    <value>同じ名前の通知チャネルが既に存在します。</value>
+  </data>
+  <data name="NotificationChannelNameReserved" xml:space="preserve">
+    <value>この名前は構成ファイルで定義されたチャネルで使用されています。別の名前を指定してください。</value>
+  </data>
+  <data name="NotificationChannelInvalidName" xml:space="preserve">
+    <value>名前には英字、数字、スペース、「.」、「-」、「_」を使用でき、英字または数字で始まる 100 文字以内にする必要があります。</value>
+  </data>
+  <data name="NotificationChannelInvalidType" xml:space="preserve">
+    <value>不明なチャネルの種類です。</value>
+  </data>
+  <data name="NotificationChannelSettingsRequired" xml:space="preserve">
+    <value>チャネルの設定がありません。</value>
+  </data>
+  <data name="NotificationChannelInvalidWebhook" xml:space="preserve">
+    <value>webhook アドレスは絶対 HTTPS アドレスである必要があります。汎用 webhook では HTTP も使用できます。</value>
+  </data>
+  <data name="NotificationChannelInvalidTelegram" xml:space="preserve">
+    <value>有効なボットトークンとチャット ID（数値、または公開チャンネルの @名前）が必要です。</value>
+  </data>
+  <data name="NotificationChannelInvalidEmail" xml:space="preserve">
+    <value>SMTP ホスト、ポート、送信元アドレス、および 1 件以上の有効な宛先が必要です。</value>
+  </data>
+  <data name="NotificationChannelInvalidNotifike" xml:space="preserve">
+    <value>HTTPS のベースアドレス、API キー、および 1 件以上の有効な宛先が必要です。アドレスを変更した場合は、API キーを再入力してください。</value>
+  </data>
+  <data name="NotificationChannelPasswordRequired" xml:space="preserve">
+    <value>SMTP パスワードを再入力してください。保存済みのパスワードは別のサーバーには送信されません。</value>
+  </data>
+  <data name="NotificationChannelProjectNotFound" xml:space="preserve">
+    <value>プロジェクトが見つかりません。</value>
+  </data>
+  <data name="NotificationChannelEncryptionKeyMissing" xml:space="preserve">
+    <value>サーバーに暗号化キーが設定されていないため、通知チャネルを保存できません（MilvaionConfig:Secrets:Database:EncryptionKey）。</value>
+  </data>
+  <data name="PG.NotificationChannelManagement" xml:space="preserve">
+    <value>通知チャネルの権限</value>
+  </data>
+  <data name="Global.NotificationChannel" xml:space="preserve">
+    <value>通知チャネル</value>
+  </data>
+  <data name="TestNotificationChannel" xml:space="preserve">
+    <value>通知チャネルのテスト</value>
+  </data>
+  <data name="NotificationChannelTest.Sent" xml:space="preserve">
+    <value>テストメッセージを送信しました。</value>
+  </data>
+  <data name="NotificationChannelTest.Failed" xml:space="preserve">
+    <value>テストメッセージを送信できませんでした。設定と、サーバーからそのアドレスに到達できるかをご確認ください。</value>
+  </data>
+  <data name="NotificationChannelTest.SettingsUnreadable" xml:space="preserve">
+    <value>保存されている設定を、構成済みのキーで復号できません。チャネルをもう一度保存してください。</value>
+  </data>
+  <data name="ApprovalLinkUnusable" xml:space="preserve">
+    <value>このリンクは使用できません（有効期限切れまたは使用済みです）。</value>
+  </data>
+  <data name="ApprovalLinkNotAllowed" xml:space="preserve">
+    <value>この承認に回答できるロールが割り当てられていません。</value>
+  </data>
+  <data name="ApprovalLinkSignInRequired" xml:space="preserve">
+    <value>この承認に回答するにはサインインしてください。</value>
+  </data>
+  <data name="NotificationChannelProjectNotAllowed" xml:space="preserve">
+    <value>追加できるのは現在のプロジェクトのチャネルのみです。グローバルチャネルの追加にはスーパー管理者の権限が必要です。</value>
+  </data>
+  <data name="IdentityProviderInvalidIssuers" xml:space="preserve">
+    <value>有効な発行者（issuer）はそれぞれ絶対 URL である必要があります。</value>
+  </data>
+  <data name="PG.AiConnectionManagement" xml:space="preserve">
+    <value>AI 接続管理の権限</value>
+  </data>
+  <data name="Global.AiConnection" xml:space="preserve">
+    <value>AI 接続</value>
+  </data>
+  <data name="PG.ConnectorManagement" xml:space="preserve">
+    <value>コネクタの権限</value>
+  </data>
+  <data name="Global.Connector" xml:space="preserve">
+    <value>コネクタ</value>
+  </data>
+  <data name="Global.ConnectorConnection" xml:space="preserve">
+    <value>コネクタ接続</value>
+  </data>
+  <data name="PG.AiBudgetManagement" xml:space="preserve">
+    <value>AI 使用量と予算の権限</value>
+  </data>
+  <data name="Global.AiBudget" xml:space="preserve">
+    <value>AI 予算</value>
+  </data>
+  <data name="PG.AiAssistantManagement" xml:space="preserve">
+    <value>AI アシスタントの権限</value>
+  </data>
+  <data name="Global.AiUsage" xml:space="preserve">
+    <value>AI 使用量</value>
+  </data>
+  <data name="PG.WorkerGateway" xml:space="preserve">
+    <value>ワーカーゲートウェイの権限</value>
+  </data>
+  <data name="PG.AiEvalManagement" xml:space="preserve">
+    <value>AI 評価の権限</value>
+  </data>
+  <data name="InvalidCredentials" xml:space="preserve">
+    <value>ユーザー名またはパスワードが正しくありません。</value>
+  </data>
+  <data name="SetupTokenInvalid" xml:space="preserve">
+    <value>セットアップトークンが正しくないか、既に使用されています。</value>
+  </data>
+</root>

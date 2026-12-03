@@ -543,6 +543,9 @@
   <data name="Query" xml:space="preserve">
     <value>Sorgu</value>
   </data>
+  <data name="ExternalIdentityManaged" xml:space="preserve">
+    <value>Bu hesap harici bir kimlik sağlayıcı tarafından yönetiliyor. Parolayı orada değiştirin.</value>
+  </data>
   <data name="WrongPassword" xml:space="preserve">
     <value>Eski şifrenizi yanlış girdiniz!</value>
   </data>
