@@ -38,7 +38,7 @@ use Psr\Log\LoggerInterface;
 final class Worker
 {
     /** Version of this SDK, reported to the dashboard. */
-    public const SDK_VERSION = '1.3.0';
+    public const SDK_VERSION = '1.3.1';
 
     private readonly LoggerInterface $logger;
     /** @var array<string, ResolvedJob> */
