@@ -13,6 +13,7 @@
     "channel": "渠道"
   },
   "empty": "暂无通知渠道。",
+  "emptyWithConfigured_other": "尚未在面板中添加渠道。告警仍通过配置文件中 {{count}} 个已启用的渠道发送，见下方列表。",
   "settingsUnreadable": "设置无法读取",
   "sendTest": "发送测试消息",
   "noun": "个渠道",
@@ -67,5 +68,27 @@
     "test": "测试失败。",
     "delete": "无法删除该渠道。",
     "save": "无法保存该渠道。"
+  },
+  "configured": {
+    "title": "来自配置文件",
+    "description": "在 appsettings 或环境变量的 <code>MilvaionConfig:Alerting:Channels</code> 下设置。它们与面板渠道一起工作，无法在此处更改。",
+    "badge": "来自配置，只读",
+    "badgeHint": "请在配置文件中或通过 MilvaionConfig__Alerting__Channels__{{name}}__* 环境变量修改，然后重启 API。",
+    "columns": {
+      "target": "默认目标",
+      "rules": "告警规则"
+    },
+    "productionOnly": "仅生产环境",
+    "productionOnlyHint": "仅在 Milvaion 运行于生产环境时发送。",
+    "idleHere": "此处不发送：当前不是生产环境。",
+    "unused": "未被任何告警规则使用",
+    "unusedHint": "已启用，但没有已启用的告警规则路由到它，因此不会发送任何内容。请在告警规则中选择它。",
+    "alwaysOn": "所有已启用的告警",
+    "alwaysOnHint": "无论告警规则如何设置，仪表板通知始终开启。",
+    "usedByCount_other": "{{count}} 个告警",
+    "types": {
+      "email": "电子邮件 (SMTP)",
+      "dashboard": "仪表板通知"
+    }
   }
 }

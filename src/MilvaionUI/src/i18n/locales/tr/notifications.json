@@ -13,6 +13,8 @@
     "channel": "Kanal"
   },
   "empty": "Henüz bildirim kanalı yok.",
+  "emptyWithConfigured_one": "Panelden eklenmiş kanal yok. Uyarılar yine de yapılandırma dosyasındaki {{count}} açık kanaldan gidiyor; aşağıda listeleniyor.",
+  "emptyWithConfigured_other": "Panelden eklenmiş kanal yok. Uyarılar yine de yapılandırma dosyasındaki {{count}} açık kanaldan gidiyor; aşağıda listeleniyor.",
   "settingsUnreadable": "Ayarlar okunamıyor",
   "sendTest": "Test mesajı gönder",
   "noun": "kanal",
@@ -67,5 +69,28 @@
     "test": "Test başarısız oldu.",
     "delete": "Kanal silinemedi.",
     "save": "Kanal kaydedilemedi."
+  },
+  "configured": {
+    "title": "Yapılandırma dosyasından",
+    "description": "appsettings ya da ortam değişkenlerinde <code>MilvaionConfig:Alerting:Channels</code> altında tanımlanır. Panel kanallarıyla birlikte çalışır, burada değiştirilemez.",
+    "badge": "Yapılandırmadan, salt okunur",
+    "badgeHint": "Yapılandırma dosyasında ya da MilvaionConfig__Alerting__Channels__{{name}}__* ortam değişkenleriyle değiştirin, sonra API'yi yeniden başlatın.",
+    "columns": {
+      "target": "Varsayılan hedef",
+      "rules": "Uyarı kuralları"
+    },
+    "productionOnly": "Yalnızca üretimde",
+    "productionOnlyHint": "Yalnızca Milvaion üretimde çalışırken gönderir.",
+    "idleHere": "Burada göndermiyor: bu ortam üretim değil.",
+    "unused": "Hiçbir uyarı kuralı kullanmıyor",
+    "unusedHint": "Açık, ama hiçbir açık uyarı kuralı buraya yönlenmiyor, bu yüzden bir şey göndermiyor. Uyarı kurallarından seçin.",
+    "alwaysOn": "Tüm açık uyarılar",
+    "alwaysOnHint": "Pano bildirimleri, uyarı kuralları ne derse desin her zaman açıktır.",
+    "usedByCount_one": "{{count}} uyarı",
+    "usedByCount_other": "{{count}} uyarı",
+    "types": {
+      "email": "E-posta (SMTP)",
+      "dashboard": "Pano bildirimleri"
+    }
   }
 }

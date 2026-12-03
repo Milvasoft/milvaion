@@ -24,6 +24,17 @@ public class NotificationChannelListDto
     /// The projects a channel can be limited to.
     /// </summary>
     public List<NotificationChannelProjectDto> Projects { get; set; } = [];
+
+    /// <summary>
+    /// The channels of the configuration file, read-only. Only for a caller who may see the global channels, since they
+    /// carry the messages of every project. Empty for everybody else.
+    /// </summary>
+    public List<ConfiguredNotificationChannelDto> ConfiguredChannels { get; set; } = [];
+
+    /// <summary>
+    /// True when Milvaion runs in production, where configuration channels limited to production send.
+    /// </summary>
+    public bool IsProduction { get; set; }
 }
 
 /// <summary>
@@ -118,4 +129,29 @@ public class NotificationChannelDto
         ("smtpPassword", settings.SmtpPassword),
         ("apiKey", settings.ApiKey)
     ];
+}
+
+/// <summary>
+/// A channel from the configuration file (<c>MilvaionConfig:Alerting:Channels</c>). Read-only in the panel. Holds names
+/// only: webhook addresses, passwords and tokens are never part of it.
+/// </summary>
+public class ConfiguredNotificationChannelDto
+{
+    /// <summary>Name, which is also its type and the value alert rules use: Email, Slack, Teams, GoogleChat, Crewhall or InternalNotification.</summary>
+    public string Name { get; set; }
+
+    /// <summary>Whether it is switched on in the configuration.</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>Whether it sends only when Milvaion runs in production.</summary>
+    public bool SendOnlyInProduction { get; set; }
+
+    /// <summary>The default space, channel or chat name, or the sender name of e-mail. Never an address with a key.</summary>
+    public string DefaultTarget { get; set; }
+
+    /// <summary>True for the dashboard notifications, which show every enabled alert whatever the rules say.</summary>
+    public bool AlwaysOn { get; set; }
+
+    /// <summary>Names of the enabled alerts whose rules route to it.</summary>
+    public List<string> UsedByAlerts { get; set; } = [];
 }

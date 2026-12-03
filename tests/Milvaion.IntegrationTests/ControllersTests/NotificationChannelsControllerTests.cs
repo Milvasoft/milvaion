@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Milvaion.Application.Dtos.NotificationChannelDtos;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Application.Utils.PermissionManager;
@@ -70,6 +71,29 @@ public class NotificationChannelsControllerTests(CustomWebApplicationFactory fac
 
         await admin.DeleteAsync($"{_baseUrl}/channel?channelId={id}");
         (await Registry.GetAllAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task List_ShouldShowConfigurationChannelsReadOnlyToWhoMaySeeGlobalChannels()
+    {
+        var admin = await ArrangeAsync();
+
+        var list = (await admin.GetFromJsonAsync<Response<NotificationChannelListDto>>(_baseUrl)).Data;
+
+        list.ConfiguredChannels.Select(c => c.Name).Should().Equal("Email", "Slack", "Teams", "GoogleChat", "Crewhall", "InternalNotification");
+        list.ConfiguredChannels.Single(c => c.Name == "InternalNotification").AlwaysOn.Should().BeTrue();
+        list.ConfiguredChannels.Should().OnlyContain(c => c.Name == "InternalNotification" || !c.Enabled);
+
+        // Only names leave the server, never the settings that hold the keys.
+        var body = await admin.GetStringAsync(_baseUrl);
+        var configured = body[body.IndexOf("\"configuredChannels\"", StringComparison.Ordinal)..];
+        configured.Should().NotContainAny("webhookUrl", "senderPassword", "senderEmail", "smtpHost", "chats", "spaces");
+
+        // Like the global channels, they carry every project's messages.
+        await SeedUserWithPermissionsAsync("channelviewer", permissions: PermissionCatalog.NotificationChannelManagement.List);
+        var viewer = await _factory.CreateClient().LoginAsync("channelviewer");
+
+        (await viewer.GetFromJsonAsync<Response<NotificationChannelListDto>>(_baseUrl)).Data.ConfiguredChannels.Should().BeEmpty();
     }
 
     [Fact]

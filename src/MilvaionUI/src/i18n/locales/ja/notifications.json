@@ -13,6 +13,7 @@
     "channel": "チャネル"
   },
   "empty": "通知チャネルはまだありません。",
+  "emptyWithConfigured_other": "パネルで追加したチャネルはまだありません。アラートは設定ファイルの有効な {{count}} 件のチャネルから引き続き送信されます（下記参照）。",
   "settingsUnreadable": "設定を読み取れません",
   "sendTest": "テストメッセージを送信",
   "noun": "件のチャネル",
@@ -67,5 +68,27 @@
     "test": "テストに失敗しました。",
     "delete": "チャネルを削除できませんでした。",
     "save": "チャネルを保存できませんでした。"
+  },
+  "configured": {
+    "title": "設定ファイルから",
+    "description": "appsettings または環境変数の <code>MilvaionConfig:Alerting:Channels</code> で設定します。パネルのチャネルと併用され、ここでは変更できません。",
+    "badge": "設定ファイル由来・読み取り専用",
+    "badgeHint": "設定ファイル、または MilvaionConfig__Alerting__Channels__{{name}}__* 環境変数で変更し、API を再起動してください。",
+    "columns": {
+      "target": "既定の送信先",
+      "rules": "アラートルール"
+    },
+    "productionOnly": "本番のみ",
+    "productionOnlyHint": "Milvaion が本番環境で動作しているときだけ送信します。",
+    "idleHere": "ここでは送信しません：本番環境ではありません。",
+    "unused": "どのアラートルールにも使われていません",
+    "unusedHint": "有効ですが、有効なアラートルールがこのチャネルに送っていないため何も送信しません。アラートルールで選択してください。",
+    "alwaysOn": "有効なすべてのアラート",
+    "alwaysOnHint": "ダッシュボード通知は、アラートルールに関係なく常に有効です。",
+    "usedByCount_other": "{{count}} 件のアラート",
+    "types": {
+      "email": "メール (SMTP)",
+      "dashboard": "ダッシュボード通知"
+    }
   }
 }

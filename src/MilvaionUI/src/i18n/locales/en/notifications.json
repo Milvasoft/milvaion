@@ -13,6 +13,8 @@
     "channel": "Channel"
   },
   "empty": "No notification channels yet.",
+  "emptyWithConfigured_one": "No channels added in the panel yet. Alerts still go out through {{count}} enabled channel from the configuration file, listed below.",
+  "emptyWithConfigured_other": "No channels added in the panel yet. Alerts still go out through {{count}} enabled channels from the configuration file, listed below.",
   "settingsUnreadable": "Settings unreadable",
   "sendTest": "Send test message",
   "noun": "channels",
@@ -67,5 +69,28 @@
     "test": "The test failed.",
     "delete": "Failed to delete the channel.",
     "save": "Failed to save the channel."
+  },
+  "configured": {
+    "title": "From the configuration file",
+    "description": "Set in appsettings or environment variables under <code>MilvaionConfig:Alerting:Channels</code>. They work alongside the panel channels and cannot be changed here.",
+    "badge": "From configuration, read-only",
+    "badgeHint": "Change it in the configuration file or with MilvaionConfig__Alerting__Channels__{{name}}__* environment variables, then restart the API.",
+    "columns": {
+      "target": "Default target",
+      "rules": "Alert rules"
+    },
+    "productionOnly": "Production only",
+    "productionOnlyHint": "Sends only when Milvaion runs in production.",
+    "idleHere": "Not sending here: this is not production.",
+    "unused": "Not used by any alert rule",
+    "unusedHint": "Enabled, but no enabled alert rule routes to it, so it sends nothing. Pick it under Alert rules.",
+    "alwaysOn": "Every enabled alert",
+    "alwaysOnHint": "Dashboard notifications are always on, whatever the alert rules say.",
+    "usedByCount_one": "{{count}} alert",
+    "usedByCount_other": "{{count}} alerts",
+    "types": {
+      "email": "E-mail (SMTP)",
+      "dashboard": "Dashboard notifications"
+    }
   }
 }
