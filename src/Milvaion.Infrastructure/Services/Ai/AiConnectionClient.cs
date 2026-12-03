@@ -21,11 +21,20 @@ public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver
     public async Task<AiCompletion> CompleteAsync(AiConnection connection, AiCompletionRequest request, AiCallContext context, CancellationToken cancellationToken = default)
     {
         var config = await PrepareAsync(connection, context, cancellationToken);
-        var completion = await client.CompleteAsync(config, request, cancellationToken);
+        AiCompletion completion = null;
 
-        await RecordAsync(connection, request, completion, context);
+        try
+        {
+            completion = await client.CompleteAsync(config, request, cancellationToken);
 
-        return completion;
+            return completion;
+        }
+        finally
+        {
+            // A call that was sent and then given up on may still have been charged.
+            if (completion != null || cancellationToken.IsCancellationRequested)
+                await RecordAsync(connection, request, completion, context);
+        }
     }
 
     /// <inheritdoc/>
@@ -47,8 +56,8 @@ public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver
         }
         finally
         {
-            if (completion != null || answered)
-                await RecordAsync(connection, request, completion ?? new AiCompletion(), context);
+            if (completion != null || answered || cancellationToken.IsCancellationRequested)
+                await RecordAsync(connection, request, completion, context);
         }
     }
 
@@ -79,7 +88,30 @@ public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver
         }
     }
 
-    private static AiUsage ToUsage(AiConnection connection, AiCompletionRequest request, AiCompletion completion, AiCallContext context) => new()
+    /// <summary>
+    /// The usage of a call. Without token counts the cost is unknown, and an estimate on the high side counts for budgets:
+    /// every output token allowed when the answer was broken off, about three characters a token otherwise.
+    /// </summary>
+    internal static AiUsage ToUsage(AiConnection connection, AiCompletionRequest request, AiCompletion completion, AiCallContext context)
+    {
+        var usage = Usage(connection, request, completion ?? new AiCompletion(), context);
+
+        if (completion?.InputTokens is { } && completion.OutputTokens is { } && AiUsageRecorder.Sanitize(usage).Cost != null)
+            return usage;
+
+        var sent = (request.SystemPrompt?.Length ?? 0)
+                   + (request.Prompt?.Length ?? 0)
+                   + (request.Messages ?? []).Sum(m => (m.Text?.Length ?? 0) + m.ToolCalls.Sum(c => c.Arguments?.Length ?? 0) + m.ToolResults.Sum(r => r.Content?.Length ?? 0) + (m.ProviderContent?.Json.Length ?? 0))
+                   + request.Tools.Sum(t => t.Description?.Length + t.InputSchema?.Length ?? 0);
+
+        var written = completion == null ? request.MaxTokens : ((completion.Text?.Length ?? 0) + completion.ToolCalls.Sum(c => c.Arguments?.Length ?? 0) + (completion.ProviderContent?.Json.Length ?? 0)) / 3 + 1;
+
+        usage.EstimatedCost = AiCost.Calculate(AiCost.Plausible(completion?.InputTokens) ?? sent / 3 + 1, AiCost.Plausible(completion?.OutputTokens) ?? Math.Max(written, 1), connection.InputPricePerMillion, connection.OutputPricePerMillion);
+
+        return usage;
+    }
+
+    private static AiUsage Usage(AiConnection connection, AiCompletionRequest request, AiCompletion completion, AiCallContext context) => new()
     {
         Id = Guid.CreateVersion7(),
         ProjectId = connection.ProjectId,

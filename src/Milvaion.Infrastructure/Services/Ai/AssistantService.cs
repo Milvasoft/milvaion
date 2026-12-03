@@ -39,7 +39,8 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
 
     private readonly AssistantOptions _options = options.Value;
     private readonly IMilvaLogger _logger = loggerFactory.CreateMilvaLogger<AssistantService>();
-    private readonly Dictionary<string, AssistantTool> _tools = tools.Tools.ToDictionary(t => t.Name, StringComparer.Ordinal);
+    // Read when a request starts work: which workflows are tools can change.
+    private Dictionary<string, AssistantTool> _tools = [];
 
     private string UserName => httpContextAccessor.HttpContext?.User?.Identity?.Name;
 
@@ -104,6 +105,10 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             throw new AssistantException($"The message may be at most {_options.MaxMessageLength} characters.");
 
         run.Connection = await GetConnectionAsync(run, request.ConnectionId, cancellationToken);
+
+        // A secret pasted by the user goes no further than the ones in tool results.
+        await masking.LearnAsync(projectContext.ProjectId, text, cancellationToken);
+        text = masking.Mask(text);
 
         if (request.ConversationId is { } conversationId)
             run.Conversation = await Conversations(run.Db, userId).FirstOrDefaultAsync(c => c.Id == conversationId, cancellationToken) ?? throw new AssistantException("Conversation not found.");
@@ -268,7 +273,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         {
             SystemPrompt = AssistantPrompt.Build(UserName, projectContext.ProjectSlug, DateTime.UtcNow),
             Messages = await BuildMessagesAsync(run, cancellationToken),
-            Tools = [.. tools.Tools.Select(t => new AiToolDefinition(t.Name, t.Description, t.InputSchema))],
+            Tools = [.. _tools.Values.Select(t => new AiToolDefinition(t.Name, t.Description, t.InputSchema))],
             MaxTokens = _options.MaxOutputTokens
         };
 
@@ -635,6 +640,8 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         {
             if (projectContext.Kind != ProjectScopeKind.Resolved)
                 throw new AssistantException("Select a project first.");
+
+            _tools = (await tools.ListAsync(cancellationToken)).ToDictionary(t => t.Name, StringComparer.Ordinal);
 
             await work(new Run { Db = Db(scope), Events = events }, cancellationToken);
         }

@@ -35,11 +35,14 @@ public class AgentMcpClientTests
 
             return $"you said {text}";
         }
+
+        [ModelContextProtocol.Server.McpServerTool(Name = "flood"), Description("Answers with a lot.")]
+        public static string Flood(int kilobytes) => new('x', kilobytes * 1024);
     }
 
-    private sealed class Factory(bool allowPrivate) : IHttpClientFactory
+    private sealed class Factory(bool allowPrivate) : IHttpMessageHandlerFactory
     {
-        public HttpClient CreateClient(string name) => new(OutboundAddressGuard.CreateHandler(allowPrivate));
+        public HttpMessageHandler CreateHandler(string name) => OutboundAddressGuard.CreateHandler(allowPrivate);
     }
 
     private static async Task<WebApplication> StartServerAsync(string redirectTo = null)
@@ -63,12 +66,14 @@ public class AgentMcpClientTests
         return app;
     }
 
-    private static AgentMcpClient Client(bool allowPrivate, params string[] allowed)
+    private static AgentMcpClient Client(bool allowPrivate, params string[] allowed) => Client(allowPrivate, 4 * 1024 * 1024, allowed);
+
+    private static AgentMcpClient Client(bool allowPrivate, long maxBytes, params string[] allowed)
     {
         var resolver = new Mock<ISecretResolver>();
         resolver.Setup(r => r.ResolveAsync(It.IsAny<string>(), 7, It.IsAny<CancellationToken>())).ReturnsAsync((string text, int _, CancellationToken _) => text.Replace("{{secret:wiki}}", "s3cret\\\"x"));
 
-        return new AgentMcpClient(new Factory(allowPrivate), resolver.Object, Options.Create(new AgentOptions { AllowedMcpServers = [.. allowed], McpTimeoutSeconds = 20 }));
+        return new AgentMcpClient(new Factory(allowPrivate), resolver.Object, Options.Create(new AgentOptions { AllowedMcpServers = [.. allowed], McpTimeoutSeconds = 20, MaxMcpAnswerBytes = maxBytes }));
     }
 
     private static AgentToolConfig Server(string url) => new() { Kind = AgentToolKind.Mcp, Name = "wiki", Url = url, McpTools = ["echo"], Headers = new Dictionary<string, string> { ["Authorization"] = "Bearer {{secret:wiki}}" } };
@@ -81,11 +86,25 @@ public class AgentMcpClientTests
         var client = Client(allowPrivate: true, url);
 
         var tools = await client.ListToolsAsync(Server(url), 7);
-        tools.Should().ContainSingle().Which.Should().Match<AgentTool>(t => t.Name == "echo" && t.Description == "Repeats the text." && t.InputSchema.Contains("text"));
+        tools.Should().ContainSingle(t => t.Name == "echo").Which.Should().Match<AgentTool>(t => t.Name == "echo" && t.Description == "Repeats the text." && t.InputSchema.Contains("text"));
 
         (await client.CallAsync(Server(url), "echo", """{"text":"hi"}""", 7)).Should().Be(new AssistantToolResult("you said hi", false));
         _authorization.Should().Be("Bearer s3cret\"x");
         (await client.CallAsync(Server(url), "echo", "{}", 7)).IsError.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task LargeAnswers_ShouldBeStoppedWhileTheyAreReceived()
+    {
+        await using var app = await StartServerAsync();
+        var url = $"{app.Urls.First()}/mcp";
+        var server = Server(url) with { McpTools = ["flood"] };
+
+        (await Client(true, 256 * 1024, url).CallAsync(server, "flood", """{"kilobytes":100}""", 7)).Content.Length.Should().Be(100 * 1024);
+
+        var act = () => Client(true, 256 * 1024, url).CallAsync(server, "flood", """{"kilobytes":10000}""", 7);
+
+        await act.Should().ThrowAsync<AgentMcpException>();
     }
 
     [Fact]

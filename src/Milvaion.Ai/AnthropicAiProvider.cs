@@ -11,7 +11,7 @@ namespace Milvaion.Ai;
 /// <summary>
 /// Claude through the official Anthropic SDK (Messages API).
 /// </summary>
-public class AnthropicAiProvider : IAiProvider
+public class AnthropicAiProvider(IHttpClientFactory httpClientFactory) : IAiProvider
 {
     /// <summary>
     /// Model used when neither job data nor configuration names one.
@@ -229,9 +229,9 @@ public class AnthropicAiProvider : IAiProvider
 
     private static string NormalizeStopReason(string stopReason) => stopReason == "end_turn" ? "end" : stopReason;
 
-    private static AnthropicClient CreateClient((string ApiKey, string BaseUrl, int Timeout) key) => string.IsNullOrWhiteSpace(key.BaseUrl)
-        ? new AnthropicClient { ApiKey = key.ApiKey, Timeout = TimeSpan.FromSeconds(key.Timeout) }
-        : new AnthropicClient { ApiKey = key.ApiKey, Timeout = TimeSpan.FromSeconds(key.Timeout), BaseUrl = key.BaseUrl };
+    private AnthropicClient CreateClient((string ApiKey, string BaseUrl, int Timeout) key) => string.IsNullOrWhiteSpace(key.BaseUrl)
+        ? new AnthropicClient { ApiKey = key.ApiKey, Timeout = TimeSpan.FromSeconds(key.Timeout), HttpClient = httpClientFactory.CreateClient(AiServiceCollectionExtensions.HttpClientName) }
+        : new AnthropicClient { ApiKey = key.ApiKey, Timeout = TimeSpan.FromSeconds(key.Timeout), BaseUrl = key.BaseUrl, HttpClient = httpClientFactory.CreateClient(AiServiceCollectionExtensions.HttpClientName) };
 
     private static Effort? ParseEffort(string effort) => effort?.Trim().ToLowerInvariant() switch
     {

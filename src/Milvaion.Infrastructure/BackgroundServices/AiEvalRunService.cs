@@ -28,6 +28,9 @@ public class AiEvalRunService(IServiceScopeFactory scopeFactory, IAiConnectionCl
     private const int _parallelCalls = 4;
     private const int _judgeMaxTokens = 2048;
 
+    /// <summary>Characters of an answer that are kept. Metrics see all of it.</summary>
+    public const int MaxStoredOutput = 20_000;
+
     private static readonly TimeSpan _renewInterval = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan _pollInterval = TimeSpan.FromSeconds(5);
 
@@ -75,7 +78,9 @@ public class AiEvalRunService(IServiceScopeFactory scopeFactory, IAiConnectionCl
             var runs = Runs(Db(scope));
 
             var id = await runs.Where(r => r.Status == AiEvalRunStatus.Queued || (r.Status == AiEvalRunStatus.Running && r.HeldUntil < DateTime.UtcNow))
-                               .OrderBy(r => r.CreatedAt)
+                               // A project whose run is already being worked on waits behind the others.
+                               .OrderBy(r => runs.Any(o => o.ProjectId == r.ProjectId && o.Id != r.Id && o.Status == AiEvalRunStatus.Running && o.HeldUntil > DateTime.UtcNow))
+                               .ThenBy(r => r.CreatedAt)
                                .Select(r => (Guid?)r.Id)
                                .FirstOrDefaultAsync(stoppingToken);
 
@@ -224,9 +229,9 @@ public class AiEvalRunService(IServiceScopeFactory scopeFactory, IAiConnectionCl
             result.DurationMs = (int)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             result.Output = Storable(masking.Mask(completion.Text));
             result.Model = AiUsageRecorder.Limit(completion.Model ?? request.Model ?? connection.DefaultModel, 200);
-            result.InputTokens = completion.InputTokens;
-            result.OutputTokens = completion.OutputTokens;
-            result.Cost = AiCost.Calculate(completion.InputTokens, completion.OutputTokens, connection.InputPricePerMillion, connection.OutputPricePerMillion);
+            result.InputTokens = AiCost.Plausible(completion.InputTokens);
+            result.OutputTokens = AiCost.Plausible(completion.OutputTokens);
+            result.Cost = AiCost.Calculate(result.InputTokens, result.OutputTokens, connection.InputPricePerMillion, connection.OutputPricePerMillion);
         }
         catch (Exception ex) when (IsCallError(ex, cancellationToken))
         {
@@ -238,6 +243,9 @@ public class AiEvalRunService(IServiceScopeFactory scopeFactory, IAiConnectionCl
             result.Scores.Add(metric.Type == AiEvalMetricType.Judge ? await JudgeAsync(run, metric, item, result.Output, connections, masking, cancellationToken) : AiEvalMetrics.Score(metric, item, result.Output));
 
         result.Passed = result.Scores.TrueForAll(s => s.Passed);
+
+        if (result.Output?.Length > MaxStoredOutput)
+            result.Output = $"{result.Output[..MaxStoredOutput]}\n[cut off: {result.Output.Length - MaxStoredOutput} more characters]";
 
         return result;
     }

@@ -1,6 +1,11 @@
 ﻿using Milvaion.Api.Mcp;
 using Milvaion.Api.Services;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Milvaion.Application.Features.Ai.WorkflowTools;
 using Milvaion.Application.Interfaces.Ai;
+using ModelContextProtocol;
+using ModelContextProtocol.Protocol;
+using System.Text.Json;
 
 namespace Milvaion.Api.AppStartup;
 
@@ -22,6 +27,8 @@ public static class McpExtensions
         services.AddHttpContextAccessor();
         services.AddScoped<McpPermissionGuard>();
         services.AddScoped<IAssistantTools, AssistantTools>();
+        services.AddScoped<WorkflowToolCatalog>();
+        services.TryAddSingleton<IWorkflowToolSwitch, NoWorkflowTools>();
 
         services.AddMcpServer(options =>
         {
@@ -60,10 +67,39 @@ public static class McpExtensions
         // so tool discovery either finds nothing or fails outright, and the failure surfaces as the host never
         // being built.
         .WithToolsFromAssembly(typeof(McpExtensions).Assembly)
+        // Workflows that are tools, per project and caller. Never read-only.
+        .WithListToolsHandler(async (context, cancellationToken) => new ListToolsResult
+        {
+            Tools = [.. (await Catalog(context.Services).ListAsync(cancellationToken)).Select(t => new Tool
+            {
+                Name = t.Name,
+                Description = t.Description,
+                InputSchema = JsonDocument.Parse(t.InputSchema).RootElement.Clone(),
+                Annotations = new ToolAnnotations { ReadOnlyHint = false, DestructiveHint = true, OpenWorldHint = true }
+            })]
+        })
+        .WithCallToolHandler(async (context, cancellationToken) =>
+        {
+            var name = context.Params?.Name ?? string.Empty;
+
+            if (!name.StartsWith(WorkflowToolCatalog.Prefix, StringComparison.Ordinal))
+                throw new McpException($"Unknown tool: '{name}'");
+
+            var arguments = context.Params.Arguments == null ? "{}" : JsonSerializer.Serialize(context.Params.Arguments);
+            var result = await Catalog(context.Services).CallAsync(name, arguments, cancellationToken);
+
+            return new CallToolResult { Content = [new TextContentBlock { Text = result.Content }], IsError = result.IsError };
+        })
         .WithPromptsFromAssembly(typeof(McpExtensions).Assembly);
 
         return services;
     }
+
+    /// <summary>
+    /// The catalog of the HTTP request, where the caller and the project are known.
+    /// </summary>
+    private static WorkflowToolCatalog Catalog(IServiceProvider services)
+        => (services?.GetService<IHttpContextAccessor>()?.HttpContext?.RequestServices ?? throw new McpException("The request is not known.")).GetRequiredService<WorkflowToolCatalog>();
 
     /// <summary>
     /// Maps the MCP endpoint.

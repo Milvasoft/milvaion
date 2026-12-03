@@ -36,7 +36,8 @@ public class SecretMasker(IOptionsMonitor<SecretsOptions> options, TimeProvider 
 
         // Serializers escape differently: most write \" and \\, System.Text.Json's default encoder writes " and
         // also escapes <, >, & and non-ASCII. Both forms are remembered.
-        foreach (var escaped in new[] { SecretResolver.EscapeForJsonString(value), JsonEncodedText.Encode(value).ToString() })
+        // A JSON document kept as a string in another one, such as job data or a result in an API answer, is escaped twice.
+        foreach (var escaped in Escaped(value).SelectMany(once => Escaped(once).Prepend(once)).Distinct(StringComparer.Ordinal))
         {
             if (escaped != value)
                 _values[escaped] = (reference, now);
@@ -60,6 +61,8 @@ public class SecretMasker(IOptionsMonitor<SecretsOptions> options, TimeProvider 
 
         return text;
     }
+
+    private static string[] Escaped(string value) => [SecretResolver.EscapeForJsonString(value), JsonEncodedText.Encode(value).ToString()];
 
     /// <summary>
     /// Number of remembered values (raw and escaped forms both count).

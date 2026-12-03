@@ -89,7 +89,7 @@ public class AiBudgetGuard(IServiceScopeFactory scopeFactory, IAlertNotifier ale
         var spent = await dbContext.AiUsages
                                    .IgnoreQueryFilters([MilvaionDbContext.ProjectFilterName])
                                    .Where(u => u.ProjectId == budget.ProjectId && u.CreatedAt >= periodStart && (budget.WorkflowId == null || u.WorkflowId == budget.WorkflowId))
-                                   .SumAsync(u => u.Cost, cancellationToken);
+                                   .SumAsync(u => u.Cost ?? u.EstimatedCost, cancellationToken);
 
         return (spent ?? 0m, periodStart);
     }
