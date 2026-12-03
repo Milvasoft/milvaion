@@ -17,6 +17,12 @@ public interface IWorkflowEngineSignal
     Task RunsChangedAsync(IReadOnlyCollection<Guid> runIds, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Jobs that agents of these runs started have ended: their Agent nodes go on. Agents start their jobs with the id of
+    /// their run as the correlation id of the occurrence.
+    /// </summary>
+    Task AgentWorkEndedAsync(IReadOnlyCollection<Guid> runIds, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    /// <summary>
     /// Marks a run for the engine and wakes it.
     /// </summary>
     Task RunChangedAsync(Guid runId, CancellationToken cancellationToken = default) => RunsChangedAsync([runId], cancellationToken);

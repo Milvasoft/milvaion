@@ -8,6 +8,7 @@ using Milvaion.Application.Features.Workflows.Agents;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
 using Milvaion.Application.Features.Workflows.WorkflowEvents;
 using Milvaion.Application.Interfaces.Ai;
+using Milvaion.Application.Interfaces.Workflows;
 using Milvaion.Application.Utils.Models.Options;
 using Milvaion.Infrastructure.BackgroundServices;
 using Milvaion.Infrastructure.Services.Workflows;
@@ -161,6 +162,38 @@ public class WorkflowAgentTests(ServicesWebApplicationFactory factory, ITestOutp
         var started = await GetDbContext().WorkflowRuns.AsNoTracking().SingleAsync(r => r.Id == key);
         started.ParentRunId.Should().Be(parentRunId);
         started.ParentStepId.Should().Be(agent);
+    }
+
+    [Fact]
+    public async Task AgentJob_ThatEnds_ShouldWakeTheAgent()
+    {
+        await InitializeAsync();
+
+        var (parent, agent, _) = await SeedAgentWorkflowAsync();
+        var runId = await TriggerAsync(parent, new JsonObject { ["order"] = "o-3" });
+        var job = await SeedScheduledJobAsync($"AgentJob_{Guid.CreateVersion7():N}");
+        var work = new WorkflowAgentWork(_serviceProvider.GetRequiredService<IServiceScopeFactory>());
+
+        (await work.DescribeAsync(AgentToolKind.Job, job.Id, job.ProjectId)).Should().NotBeNull();
+
+        // The agent waits for its job.
+        var head = new WorkflowStepRun { Id = Guid.CreateVersion7(), ProjectId = parent.ProjectId, RunId = runId, StepId = agent, StepKey = "agent", NodeType = WorkflowNodeType.Agent, Status = WorkflowStepStatus.Running, StartedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
+        var db = GetDbContext();
+        db.WorkflowStepRuns.Add(head);
+        await db.SaveChangesAsync();
+
+        var key = Guid.CreateVersion7();
+        await work.StartAsync(new AgentWorkRequest { Key = key, Kind = AgentToolKind.Job, Id = job.Id, Arguments = """{"n":1}""", Run = new AgentRun { ProjectId = parent.ProjectId, WorkflowRunId = runId, WorkflowStepId = agent, StepRunId = head.Id } });
+
+        var occurrence = await GetDbContext().JobOccurrences.AsNoTracking().SingleAsync(o => o.Id == key);
+        occurrence.CorrelationId.Should().Be(runId, "the status tracker finds the agent by it");
+        occurrence.WorkflowRunId.Should().BeNull("it is not a step of the run");
+
+        (await GetDbContext().WorkflowStepRuns.AsNoTracking().SingleAsync(s => s.Id == head.Id)).WakeAt.Should().BeNull();
+
+        await _serviceProvider.GetRequiredService<IWorkflowEngineSignal>().AgentWorkEndedAsync([occurrence.CorrelationId]);
+
+        (await GetDbContext().WorkflowStepRuns.AsNoTracking().SingleAsync(s => s.Id == head.Id)).WakeAt.Should().NotBeNull();
     }
 
     private async Task<Workflow> SeedToolWorkflowAsync()
