@@ -15,12 +15,16 @@ const (
 	EnvURL    = "MILVAION_URL"
 	EnvAPIKey = "MILVAION_API_KEY"
 	EnvConfig = "MILVAION_CONFIG"
+	// EnvProject names the project (its slug) the commands are meant for.
+	EnvProject = "MILVAION_PROJECT"
 )
 
 // Config is what `milvaion login` saves.
 type Config struct {
 	URL    string `yaml:"url"`
 	APIKey string `yaml:"apiKey"`
+	// Project is the slug of the project the commands are meant for. Empty means the api key's own project.
+	Project string `yaml:"project,omitempty"`
 }
 
 // Path returns the config file location: $MILVAION_CONFIG, or milvaion/config.yaml
@@ -88,6 +92,9 @@ func Resolve(flagURL, flagKey string) (Config, error) {
 	}
 	if v := os.Getenv(EnvAPIKey); v != "" {
 		c.APIKey = v
+	}
+	if v := os.Getenv(EnvProject); v != "" {
+		c.Project = v
 	}
 	if flagURL != "" {
 		c.URL = flagURL

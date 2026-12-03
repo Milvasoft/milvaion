@@ -17,7 +17,7 @@ import (
 	"github.com/Milvasoft/milvaion/tools/milvaion-cli/pkg/client"
 )
 
-// DefaultManagedTag marks jobs created by apply, so --prune only deletes those.
+// DefaultManagedTag marks jobs and workflows created by apply, so --prune only deletes those.
 const DefaultManagedTag = "managed-by:milvaion-cli"
 
 // exitError carries a specific exit code.
@@ -26,8 +26,8 @@ type exitError struct{ code int }
 func (e exitError) Error() string { return fmt.Sprintf("exit %d", e.code) }
 
 type app struct {
-	url, apiKey string
-	out, errOut io.Writer
+	url, apiKey, project string
+	out, errOut          io.Writer
 	// newClient is replaced in tests.
 	newClient func(url, key string) *client.Client
 }
@@ -43,7 +43,12 @@ func (a *app) client() (*client.Client, error) {
 	if cfg.APIKey == "" {
 		return nil, errors.New("no api key: run `milvaion login`, set MILVAION_API_KEY, or pass --api-key")
 	}
-	return a.newClient(cfg.URL, cfg.APIKey), nil
+	c := a.newClient(cfg.URL, cfg.APIKey)
+	c.Project = cfg.Project
+	if a.project != "" {
+		c.Project = a.project
+	}
+	return c, nil
 }
 
 // NewRootCommand builds the command tree. It is exported for tests.
@@ -74,6 +79,8 @@ The URL and api key can also come from MILVAION_URL and MILVAION_API_KEY.`,
 	root.SetErr(errOut)
 	root.PersistentFlags().StringVar(&a.url, "url", "", "Milvaion URL (overrides MILVAION_URL and the saved login)")
 	root.PersistentFlags().StringVar(&a.apiKey, "api-key", "", "api key (overrides MILVAION_API_KEY and the saved login)")
+	root.PersistentFlags().StringVar(&a.project, "project", "",
+		"slug of the project the command is meant for (overrides MILVAION_PROJECT); the API refuses it when the api key belongs to another project")
 
 	root.AddCommand(
 		newLoginCommand(a),

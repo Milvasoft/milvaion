@@ -1,4 +1,4 @@
-// Package fakeapi is an in-memory stand-in for the Milvaion job and worker
+// Package fakeapi is an in-memory stand-in for the Milvaion job, worker and workflow
 // endpoints, for unit tests of the CLI and the Terraform provider. It mirrors
 // the request and response shapes of the real API closely enough to exercise
 // the client, not the scheduler's behaviour.
@@ -25,6 +25,11 @@ type Server struct {
 	nextID  int
 	Jobs    map[string]map[string]any
 	Workers []map[string]any
+	// Workflows and Triggers are keyed by id.
+	Workflows map[string]map[string]any
+	Triggers  map[string]map[string]any
+	// Project is the X-Milvaion-Project header of the last request.
+	Project string
 	// Requests counts calls per "METHOD path".
 	Requests map[string]int
 }
@@ -32,8 +37,10 @@ type Server struct {
 // New starts a fake API with one active worker, "test-worker", that runs TestJob and OtherJob.
 func New() *Server {
 	s := &Server{
-		Jobs:     map[string]map[string]any{},
-		Requests: map[string]int{},
+		Jobs:      map[string]map[string]any{},
+		Workflows: map[string]map[string]any{},
+		Triggers:  map[string]map[string]any{},
+		Requests:  map[string]int{},
 		Workers: []map[string]any{{
 			"workerId": "test-worker", "displayName": "Test worker", "status": "Active", "version": "1.2.3",
 			"jobNames": []string{"TestJob", "OtherJob"}, "currentJobs": 0,
@@ -61,6 +68,7 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	defer s.mu.Unlock()
 	path := strings.TrimPrefix(r.URL.Path, "/api/v1")
 	s.Requests[r.Method+" "+path]++
+	s.Project = r.Header.Get("X-Milvaion-Project")
 	if r.Header.Get("X-ApiKey") != APIKey {
 		w.WriteHeader(http.StatusUnauthorized)
 		return
@@ -68,6 +76,9 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	var body map[string]any
 	if r.Body != nil {
 		_ = json.NewDecoder(r.Body).Decode(&body)
+	}
+	if s.handleWorkflow(w, r, r.Method+" "+path, body) {
+		return
 	}
 	switch r.Method + " " + path {
 	case "PATCH /jobs":
@@ -148,8 +159,7 @@ func (s *Server) createJob(w http.ResponseWriter, b map[string]any) {
 		fail(w, "Worker "+wid+" not found")
 		return
 	}
-	s.nextID++
-	id := fmt.Sprintf("00000000-0000-0000-0000-%012d", s.nextID)
+	id := s.newID()
 	jobData := b["jobData"]
 	if jobData == nil {
 		jobData = "{}"

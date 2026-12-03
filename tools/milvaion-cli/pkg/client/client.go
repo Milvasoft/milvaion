@@ -18,6 +18,9 @@ import (
 	"time"
 )
 
+// ProjectHeader names the project a request is meant for.
+const ProjectHeader = "X-Milvaion-Project"
+
 // DefaultUserAgent identifies the client in API access logs.
 const DefaultUserAgent = "milvaion-cli"
 
@@ -29,6 +32,9 @@ type Client struct {
 	APIKey string
 	// UserAgent is sent with every request.
 	UserAgent string
+	// Project, when set, is sent in the X-Milvaion-Project header. An api key always works in its own project;
+	// naming another one makes the API refuse the request, so a wrong key cannot change the wrong project.
+	Project string
 	// HTTP is the underlying client. A client with a 60 second timeout is used when nil.
 	HTTP *http.Client
 }
@@ -80,7 +86,11 @@ func (e *APIError) Error() string {
 	case http.StatusUnauthorized:
 		return "unauthorized (401): the api key is missing, invalid, expired or revoked"
 	case http.StatusForbidden:
-		return "forbidden (403): the api key lacks the permission this command needs" + suffix(msg)
+		if msg != "" {
+			// The API says why, for example that the key belongs to another project than --project names.
+			return "forbidden (403): " + msg
+		}
+		return "forbidden (403): the api key lacks the permission this command needs"
 	}
 	if e.HTTPStatus >= 300 || e.HTTPStatus < 200 {
 		return fmt.Sprintf("milvaion api returned HTTP %d%s", e.HTTPStatus, suffix(msg))
@@ -134,6 +144,9 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 	}
 	if c.APIKey != "" {
 		req.Header.Set("X-ApiKey", c.APIKey)
+	}
+	if c.Project != "" {
+		req.Header.Set(ProjectHeader, c.Project)
 	}
 	ua := c.UserAgent
 	if ua == "" {

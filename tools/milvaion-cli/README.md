@@ -1,10 +1,10 @@
 # milvaion CLI
 
-Manage [Milvaion](https://github.com/Milvasoft/milvaion) jobs from the command line and from YAML files kept in Git.
+Manage [Milvaion](https://github.com/Milvasoft/milvaion) jobs and workflows from the command line and from YAML files kept in Git.
 
 ```bash
 milvaion login --url https://milvaion.example.com --api-key "$KEY"
-milvaion export > jobs.yaml          # bring existing jobs under version control
+milvaion export --kind all > milvaion.yaml   # bring existing jobs and workflows under version control
 milvaion diff -f jobs.yaml           # what would change
 milvaion apply -f jobs.yaml --prune  # make the server match the file
 milvaion trigger nightly-report --follow
@@ -16,10 +16,10 @@ User guide: [Jobs as Code](../../docs/portaldocs/29-jobs-as-code.md).
 
 | Command | What it does |
 |---------|--------------|
-| `login` | Check and save the URL and api key. `MILVAION_URL` / `MILVAION_API_KEY` override it. |
-| `apply -f FILE` | Create or update jobs to match the files. `--prune` deletes managed jobs missing from them. `--allow-replace` permits delete-and-recreate for fields the API cannot change in place. |
+| `login` | Check and save the URL and api key. `MILVAION_URL` / `MILVAION_API_KEY` override it. `--project` / `MILVAION_PROJECT` name the project every command is meant for. |
+| `apply -f FILE` | Create or update jobs, then workflows, to match the files. `--dry-run` only prints the plan. `--prune` deletes managed workflows and jobs missing from them. `--allow-replace` permits delete-and-recreate for job fields the API cannot change in place. `--force` overwrites workflows changed on the server since the last apply. `--trigger-tokens-file` saves the tokens of new webhook triggers. |
 | `diff -f FILE` | Show what `apply` would do. `--exit-code` exits 2 when there are changes. |
-| `export` | Write current jobs as `milvaion/v1` YAML. |
+| `export` | Write current jobs (`--kind workflow` or `all` for workflows) as `milvaion/v1` YAML. |
 | `get jobs\|workers\|occurrences` | List things. `-o table\|json\|yaml`. |
 | `trigger JOB` | Run a job now. `--follow` streams its logs. |
 | `logs OCCURRENCE` | Show an occurrence's logs. `--job NAME` for the newest run, `-f` to follow. |
@@ -39,7 +39,9 @@ spec:
   jobData: {format: pdf}
 ```
 
-The schema lives in [`pkg/spec/fields.go`](pkg/spec/fields.go) as a table with one entry per field. Each entry names the YAML key and the matching properties of the create command, the update command and the job detail response. When the API gains a job field, add one entry:
+Workflows are `kind: Workflow` documents; a `kind: List` can mix both (`items` name their `kind`). Steps reference jobs by display name and each other by `key`, so a file holds no server id and can be applied to any environment. See [Workflows as Code](../../docs/portaldocs/29-jobs-as-code.md#workflows-as-code).
+
+The job schema lives in [`pkg/spec/fields.go`](pkg/spec/fields.go) as a table with one entry per field. Each entry names the YAML key and the matching properties of the create command, the update command and the job detail response. When the API gains a job field, add one entry:
 
 ```go
 {Name: "timeZone", Kind: KString, Create: "timeZone", Update: "timeZone", Detail: "timeZone",
@@ -52,8 +54,8 @@ Parsing, validation, diffing, `apply`, `export` and `milvaion schema` all pick i
 
 | Path | Contents |
 |------|----------|
-| `pkg/client` | REST client for the jobs, occurrences and workers endpoints. The Terraform provider uses it too. |
-| `pkg/spec` | The `milvaion/v1` schema, normalisation and the plan `apply` and `diff` act on. |
+| `pkg/client` | REST client for the jobs, occurrences, workers and workflows endpoints. The Terraform provider uses it too. |
+| `pkg/spec` | The `milvaion/v1` schema, normalisation and the plan `apply` and `diff` act on. `workflow*.go` hold the workflow kind: parsing, the canonical form, the plan with its conflict rules, and applying one workflow, which `milvaion_workflow` reuses. |
 | `pkg/fakeapi` | In-memory fake of the API for unit tests. |
 | `internal/cmd` | The commands. |
 

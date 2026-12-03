@@ -1,8 +1,9 @@
 # Terraform Provider for Milvaion
 
-Manage [Milvaion](https://github.com/Milvasoft/milvaion) scheduled jobs with Terraform.
+Manage [Milvaion](https://github.com/Milvasoft/milvaion) scheduled jobs and workflows with Terraform.
 
 - Resource `milvaion_job`: create, update, delete and import jobs.
+- Resource `milvaion_workflow`: a workflow from the same `kind: Workflow` YAML the milvaion CLI uses, with conflict detection and the tokens of the webhook triggers it creates.
 - Data source `milvaion_job`: look a job up by id or name.
 - Data source `milvaion_worker`: read a registered worker and the job types it offers.
 
@@ -32,7 +33,7 @@ go test ./...       # unit tests: run Terraform against an in-memory fake API
 go build .
 ```
 
-The unit tests need a `terraform` binary. If none is on `PATH`, terraform-plugin-testing downloads one.
+The unit tests need a `terraform` binary. If none is on `PATH`, terraform-plugin-testing downloads one. The `milvaion_workflow` tests in `resource_workflow_test.go` call the resource directly and need no binary (`go test -run TestWorkflow ./internal/provider`); with `MILVAION_E2E=1` and the `MILVAION_ACC_*` variables below, `TestWorkflowResourceRealAPI` runs them against a real Milvaion.
 
 ### Acceptance Tests
 
