@@ -1334,4 +1334,13 @@ Maximum file size:
   <data name="SetupTokenInvalid" xml:space="preserve">
     <value>The setup token is wrong or was already used.</value>
   </data>
+  <data name="BulkJobFilterRequired" xml:space="preserve">
+    <value>Choose the jobs: send jobIds, a tag, a worker id, or all.</value>
+  </data>
+  <data name="BulkJobAllWithFilter" xml:space="preserve">
+    <value>"all" cannot be combined with jobIds, a tag or a worker id.</value>
+  </data>
+  <data name="BulkJobTooManyIds" xml:space="preserve">
+    <value>Send at most 10,000 job ids at once.</value>
+  </data>
 </root>

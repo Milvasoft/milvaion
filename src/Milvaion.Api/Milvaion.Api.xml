@@ -1507,6 +1507,15 @@
             <param name="cancellation"></param>
             <returns></returns>
         </member>
+        <member name="M:Milvaion.Api.Controllers.JobsController.SetJobsActiveAsync(Milvaion.Application.Features.ScheduledJobs.SetScheduledJobsActive.SetScheduledJobsActiveCommand,System.Threading.CancellationToken)">
+            <summary>
+            Switches many jobs on or off at once: the selected ones (jobIds), the ones with a tag, the ones of a worker, or all
+            jobs of the current project. External jobs are left alone. Recorded once in the activity log.
+            </summary>
+            <param name="request"></param>
+            <param name="cancellation"></param>
+            <returns>How many jobs matched, changed, and were skipped as external.</returns>
+        </member>
         <member name="M:Milvaion.Api.Controllers.JobsController.GetJobOccurrencesAsync(Milvaion.Application.Features.ScheduledJobs.GetJobOccurenceList.GetJobOccurrenceListQuery,System.Threading.CancellationToken)">
             <summary>
             Gets job occurrences.

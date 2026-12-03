@@ -1334,4 +1334,13 @@ Maksimum dosya boyutu:
   <data name="SetupTokenInvalid" xml:space="preserve">
     <value>Kurulum anahtarı yanlış veya daha önce kullanılmış.</value>
   </data>
+  <data name="BulkJobFilterRequired" xml:space="preserve">
+    <value>Jobları seçin: jobIds, bir etiket, bir worker id ya da all gönderin.</value>
+  </data>
+  <data name="BulkJobAllWithFilter" xml:space="preserve">
+    <value>"all" jobIds, etiket veya worker id ile birlikte kullanılamaz.</value>
+  </data>
+  <data name="BulkJobTooManyIds" xml:space="preserve">
+    <value>Tek seferde en fazla 10.000 job id gönderin.</value>
+  </data>
 </root>

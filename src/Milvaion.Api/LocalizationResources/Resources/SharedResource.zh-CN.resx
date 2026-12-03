@@ -1334,4 +1334,13 @@
   <data name="SetupTokenInvalid" xml:space="preserve">
     <value>设置令牌错误或已被使用。</value>
   </data>
+  <data name="BulkJobFilterRequired" xml:space="preserve">
+    <value>请选择作业：发送 jobIds、标签、Worker ID 或 all。</value>
+  </data>
+  <data name="BulkJobAllWithFilter" xml:space="preserve">
+    <value>"all" 不能与 jobIds、标签或 Worker ID 同时使用。</value>
+  </data>
+  <data name="BulkJobTooManyIds" xml:space="preserve">
+    <value>一次最多发送 10,000 个作业 ID。</value>
+  </data>
 </root>

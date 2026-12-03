@@ -180,6 +180,9 @@ public static partial class PermissionCatalog
 
         [Description("Scheduled Job trigger permission")]
         public const string Trigger = "ScheduledJobManagement.Trigger";
+
+        [Description("Switch many scheduled jobs on or off at once (selected, by tag, by worker or all)")]
+        public const string BulkSetActive = "ScheduledJobManagement.BulkSetActive";
     }
 
     [Description("Exclusion Calendar Management")]

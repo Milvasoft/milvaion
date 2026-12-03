@@ -1334,4 +1334,13 @@
   <data name="SetupTokenInvalid" xml:space="preserve">
     <value>セットアップトークンが正しくないか、既に使用されています。</value>
   </data>
+  <data name="BulkJobFilterRequired" xml:space="preserve">
+    <value>対象のジョブを指定してください: jobIds、タグ、ワーカー ID、または all を送信します。</value>
+  </data>
+  <data name="BulkJobAllWithFilter" xml:space="preserve">
+    <value>"all" は jobIds、タグ、ワーカー ID と同時に指定できません。</value>
+  </data>
+  <data name="BulkJobTooManyIds" xml:space="preserve">
+    <value>一度に送信できるジョブ ID は最大 10,000 件です。</value>
+  </data>
 </root>
