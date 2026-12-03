@@ -468,6 +468,35 @@ async fn times_out_even_if_handler_ignores_cancellation() {
         .starts_with("Job execution exceeded maximum timeout of 0.05 seconds"));
 }
 
+// A body that blocks its thread without ever awaiting cannot be dropped, so it is left running; the
+// occurrence still ends TimedOut at its timeout and the late result is ignored.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn times_out_a_handler_that_blocks_its_thread() {
+    let h = harness(
+        "BlockingJob",
+        JobOptions::new().execution_timeout(Duration::from_millis(100)),
+        handler(|_| async {
+            std::thread::sleep(Duration::from_millis(1500));
+            Ok(json!("late result"))
+        }),
+    );
+    let settled = Settled::default();
+    let started = std::time::Instant::now();
+
+    h.run(delivery("BlockingJob", None, None, &settled)).await;
+
+    assert!(started.elapsed() < Duration::from_millis(1000), "waited for the body: {:?}", started.elapsed());
+    assert_eq!(settled.get(), vec!["ack"]);
+    assert_eq!(h.publisher.final_status().unwrap()["status"], 5);
+
+    // The body returns later; its result changes nothing.
+    tokio::time::sleep(Duration::from_millis(2000)).await;
+    assert_eq!(settled.get(), vec!["ack"]);
+    let finals: Vec<Value> = h.publisher.statuses().into_iter().filter(|s| s["status"] != 1).collect();
+    assert_eq!(finals.len(), 1, "{finals:?}");
+    assert_eq!(finals[0]["status"], 5);
+}
+
 #[tokio::test]
 async fn job_timeout_from_the_dashboard_wins() {
     let h = harness(

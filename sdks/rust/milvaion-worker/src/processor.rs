@@ -18,6 +18,9 @@ use tokio_util::sync::CancellationToken;
 /// permanent failure by it.
 const PERMANENT_PREFIX: &str = "[PERMANENT FAILURE] ";
 
+/// How long a stopped handler has to reach an await before it counts as abandoned.
+const ABANDON_GRACE: Duration = Duration::from_secs(1);
+
 /// A registered handler: takes the context, returns the result serialized to JSON.
 pub(crate) type Handler = Arc<dyn Fn(JobContext) -> BoxFuture<'static, Result<Value, JobError>> + Send + Sync>;
 
@@ -334,8 +337,41 @@ impl Processor {
         };
 
         // The occurrence settles as soon as the job is stopped; the handler is dropped at its next await.
-        if matches!(outcome, Outcome::Aborted(_)) {
+        // A handler that blocks its thread without awaiting cannot be dropped: it is left running, and
+        // whatever it returns later is only logged.
+        if let Outcome::Aborted(reason) = &outcome {
             task.abort();
+
+            let job = run.job.id.clone();
+            let occurrence = run.occurrence_id.clone();
+            let reason = reason.to_string();
+
+            tokio::spawn(async move {
+                let joined = match tokio::time::timeout(ABANDON_GRACE, &mut task).await {
+                    Ok(joined) => joined,
+                    Err(_) => {
+                        tracing::warn!(
+                            job = %job,
+                            %occurrence,
+                            %reason,
+                            "the job did not stop when asked; it is left running in the background and its result will be ignored"
+                        );
+                        task.await
+                    }
+                };
+
+                match joined {
+                    // Dropped at an await, as it should be.
+                    Err(error) if error.is_cancelled() => {}
+                    Err(_) => tracing::warn!(job = %job, %occurrence, "a stopped job panicked; the panic is ignored"),
+                    Ok(Ok(_)) => {
+                        tracing::warn!(job = %job, %occurrence, "a stopped job returned a result; it is ignored")
+                    }
+                    Ok(Err(error)) => {
+                        tracing::warn!(job = %job, %occurrence, %error, "a stopped job failed; the error is ignored")
+                    }
+                }
+            });
         }
 
         outcome
