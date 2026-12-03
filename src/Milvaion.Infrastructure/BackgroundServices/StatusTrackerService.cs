@@ -341,6 +341,22 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
             }
         }
 
+        // Jobs that agents started: the agents go on with their result.
+        var agentRunIds = occurrences.Where(o => o.WorkflowRunId == null && _finalStatuses.Contains(o.Status)).Select(o => o.CorrelationId).Distinct().ToList();
+
+        if (agentRunIds.Count > 0 && scope.ServiceProvider.GetService<IWorkflowEngineSignal>() is { } agentSignal)
+        {
+            try
+            {
+                await agentSignal.AgentWorkEndedAsync(agentRunIds, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The agents look at their jobs again after a few seconds anyway.
+                _logger.Warning(ex, "Could not wake the agents of {Count} runs", agentRunIds.Count);
+            }
+        }
+
         // Process circuit breaker updates for jobs
         if (updateResult.CircuitBreakerUpdates.Count > 0 && _autoDisableOptions.Enabled)
             await ProcessCircuitBreakerUpdatesAsync(dbContext, updateResult.CircuitBreakerUpdates, cancellationToken);

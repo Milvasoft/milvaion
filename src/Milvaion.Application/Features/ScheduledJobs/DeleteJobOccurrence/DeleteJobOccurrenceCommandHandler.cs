@@ -12,7 +12,7 @@ namespace Milvaion.Application.Features.ScheduledJobs.DeleteJobOccurrence;
 /// </summary>
 [Log]
 [UserActivityTrack(UserActivity.DeleteJobOccurrence)]
-public record DeleteJobOccurrenceCommandHandler(IMilvaionRepositoryBase<JobOccurrence> OccurrenceRepository) : IInterceptable, ICommandHandler<DeleteJobOccurrenceCommand, List<Guid>>
+public record DeleteJobOccurrenceCommandHandler(IMilvaionRepositoryBase<JobOccurrence> OccurrenceRepository, Interfaces.Coordination.IStatsStore StatsStore = null) : IInterceptable, ICommandHandler<DeleteJobOccurrenceCommand, List<Guid>>
 {
     private readonly IMilvaionRepositoryBase<JobOccurrence> _occurrenceRepository = OccurrenceRepository;
 
@@ -31,6 +31,15 @@ public record DeleteJobOccurrenceCommandHandler(IMilvaionRepositoryBase<JobOccur
             return Response<List<Guid>>.Error(default, "Job occurrence not found");
 
         await _occurrenceRepository.DeleteAsync(canBeDeletedOccurrences, cancellationToken: cancellationToken);
+
+        // The counters the lists and the dashboard read stay those of the rows that exist.
+        if (StatsStore != null)
+        {
+            await StatsStore.DecrementTotalOccurrencesAsync(canBeDeletedOccurrences.Count, CancellationToken.None);
+
+            foreach (var group in canBeDeletedOccurrences.GroupBy(o => o.Status))
+                await StatsStore.DecrementStatusCounterAsync(group.Key, group.Count(), CancellationToken.None);
+        }
 
         // Return deleted job IDs
         var response = Response<List<Guid>>.Success([.. canBeDeletedOccurrences.Select(o => o.Id)], $"Deletion successful for {canBeDeletedOccurrences.Count} executions.");

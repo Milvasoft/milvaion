@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Milvaion.Application.Dtos.FailedOccurrenceDtos;
@@ -751,6 +751,56 @@ public class JobsControllerTests(CustomWebApplicationFactory factory, ITestOutpu
         result.IsSuccess.Should().BeTrue();
         result.Data.Should().HaveCount(5);
         result.TotalDataCount.Should().Be(10);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task GetJobOccurrencesCursor_ShouldCountWhatItLists_AlsoAfterADeletion(bool filterByJob, bool deleteOne)
+    {
+        await SeedRootUserAndSuperAdminRoleAsync();
+        var job = await SeedSingleScheduledJobAsync("CountedJob", "Six occurrences");
+        var other = await SeedSingleScheduledJobAsync("OtherJob", "One occurrence");
+        var occurrences = new List<JobOccurrence>();
+
+        for (var i = 0; i < 6; i++)
+            occurrences.Add(await SeedSingleJobOccurrenceAsync(job.Id, i < 2 ? JobOccurrenceStatus.Failed : JobOccurrenceStatus.Completed));
+
+        await SeedSingleJobOccurrenceAsync(other.Id, JobOccurrenceStatus.Failed);
+
+        await _serviceProvider.GetRequiredService<IStatsStore>().SyncCountersFromDatabaseAsync(_serviceProvider.GetRequiredService<MilvaionDbContext>());
+
+        var client = await _factory.CreateClient().LoginAsync();
+
+        if (deleteOne)
+        {
+            var delete = new HttpRequestMessage(HttpMethod.Delete, $"{_baseUrl}/occurrences/occurrence") { Content = JsonContent.Create(new { occurrenceIdList = new[] { occurrences[0].Id } }) };
+            (await client.SendAsync(delete)).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        var criterias = new System.Text.Json.Nodes.JsonArray();
+
+        if (filterByJob)
+            criterias.Add(new System.Text.Json.Nodes.JsonObject { ["filterBy"] = "JobId", ["value"] = job.Id.ToString(), ["type"] = 5 });
+
+        var request = new System.Text.Json.Nodes.JsonObject
+        {
+            ["rowCount"] = 10,
+            ["sorting"] = new System.Text.Json.Nodes.JsonObject { ["sortBy"] = "CreatedAt", ["type"] = 1 },
+            ["filtering"] = new System.Text.Json.Nodes.JsonObject { ["criterias"] = criterias },
+        };
+
+        var answer = System.Text.Json.Nodes.JsonNode.Parse(await (await client.PatchAsJsonAsync($"{_baseUrl}/occurrences", request)).Content.ReadAsStringAsync())!;
+        var rows = answer["data"]!.AsArray().Count;
+
+        rows.Should().Be(filterByJob ? 6 : deleteOne ? 6 : 7);
+
+        // A count, when there is one, is that of the rows.
+        if (answer["totalDataCount"] is { } total)
+            ((int)total).Should().Be(rows);
+        else
+            filterByJob.Should().BeTrue("only a filtered cursor list goes without a count");
     }
 
     #endregion

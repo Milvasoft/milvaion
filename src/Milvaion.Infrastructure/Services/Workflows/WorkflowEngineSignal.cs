@@ -45,6 +45,28 @@ public sealed class WorkflowEngineSignal(IServiceScopeFactory scopeFactory, ISig
     }
 
     /// <inheritdoc/>
+    public async Task AgentWorkEndedAsync(IReadOnlyCollection<Guid> runIds, CancellationToken cancellationToken = default)
+    {
+        if (runIds == null || runIds.Count == 0)
+            return;
+
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<MilvaionDbContext>();
+        var now = DateTime.UtcNow;
+        var ids = runIds.Distinct().ToArray();
+
+        // Step runs locked in the order of their ids, like an engine pass locks them.
+        await dbContext.Database.ExecuteSqlAsync($"""
+            UPDATE "WorkflowStepRuns" s SET "WakeAt" = {now}
+            FROM (SELECT "Id" FROM "WorkflowStepRuns"
+                  WHERE "RunId" = ANY({ids}) AND "NodeType" = {(int)WorkflowNodeType.Agent} AND "Iteration" = 0 AND "Status" = {(int)WorkflowStepStatus.Running}
+                  ORDER BY "Id"
+                  FOR NO KEY UPDATE) agents
+            WHERE s."Id" = agents."Id"
+            """, cancellationToken);
+    }
+
+    /// <inheritdoc/>
     public async Task WakeAsync(CancellationToken cancellationToken = default)
     {
         try

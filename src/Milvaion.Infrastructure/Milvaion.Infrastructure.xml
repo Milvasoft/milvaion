@@ -4442,6 +4442,9 @@
         <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.IncrementTotalOccurrencesAsync(System.Int32,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.DecrementTotalOccurrencesAsync(System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.PostgresStatsStore.IncrementStatusCounterAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
@@ -5285,6 +5288,9 @@
         <member name="M:Milvaion.Infrastructure.Services.Redis.RedisStatsService.IncrementTotalOccurrencesAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Redis.RedisStatsService.DecrementTotalOccurrencesAsync(System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="M:Milvaion.Infrastructure.Services.Redis.RedisStatsService.IncrementTotalOccurrencesAsync(System.Int32,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
@@ -5964,6 +5970,14 @@
         <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowAgentWork.GetAsync(System.Guid,System.Int32,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowAgentWork.BuildJobData(System.String,Milvaion.Application.Interfaces.Ai.AgentWorkRequest)">
+            <summary>
+            The job's data with the model's arguments: merged over it like a step's input, never evaluated. The arguments may
+            add fields, but may change a field the job's data has only when the tool's input schema names it: the model must
+            not be able to redirect the job, for example the address of an HTTP job.
+            </summary>
+            <returns>The data, or why the call is not run.</returns>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Workflows.WorkflowApprovalStore">
             <summary>
             The approvals of Approval nodes: their step runs, and the tokens that were used to answer them.
@@ -6017,6 +6031,9 @@
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowEngineSignal.RunsChangedAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowEngineSignal.AgentWorkEndedAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowEngineSignal.WakeAsync(System.Threading.CancellationToken)">

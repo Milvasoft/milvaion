@@ -13362,7 +13362,7 @@
             Handles the deletion of a job occurrence.
             </summary>
         </member>
-        <member name="M:Milvaion.Application.Features.ScheduledJobs.DeleteJobOccurrence.DeleteJobOccurrenceCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence})">
+        <member name="M:Milvaion.Application.Features.ScheduledJobs.DeleteJobOccurrence.DeleteJobOccurrenceCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},Milvaion.Application.Interfaces.Coordination.IStatsStore)">
             <summary>
             Handles the deletion of a job occurrence.
             </summary>
@@ -17525,6 +17525,11 @@
             <param name="count">Number to increment by</param>
             <param name="cancellationToken">Cancellation token</param>
         </member>
+        <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.DecrementTotalOccurrencesAsync(System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Decrements the total occurrences counter by the given count, for occurrences that were deleted. It does not go below 0.
+            </summary>
+        </member>
         <member name="M:Milvaion.Application.Interfaces.Coordination.IStatsStore.IncrementStatusCounterAsync(Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus,System.Threading.CancellationToken)">
             <summary>
             Increments status-specific counter atomically.
@@ -19382,6 +19387,12 @@
         <member name="M:Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal.RunsChangedAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)">
             <summary>
             Marks runs for the engine and wakes it. Runs that have finished are left alone.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal.AgentWorkEndedAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Jobs that agents of these runs started have ended: their Agent nodes go on. Agents start their jobs with the id of
+            their run as the correlation id of the occurrence.
             </summary>
         </member>
         <member name="M:Milvaion.Application.Interfaces.Workflows.IWorkflowEngineSignal.RunChangedAsync(System.Guid,System.Threading.CancellationToken)">
@@ -23438,6 +23449,13 @@
             Parses one template.
             </summary>
             <exception cref="T:System.FormatException">The template is malformed. The message says where.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowTemplates.MergeData(System.String,System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            Merges data over the job's data the way a step's input is merged: objects are merged, everything else is replaced.
+            Nothing in the data is evaluated.
+            </summary>
+            <exception cref="T:System.FormatException">The job data is not a JSON object.</exception>
         </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowUpgrader">
             <summary>

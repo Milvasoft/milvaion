@@ -8,6 +8,7 @@ using Milvaion.Application.Features.Workflows.Agents;
 using Milvaion.Application.Features.Workflows.TriggerWorkflow;
 using Milvaion.Application.Features.Workflows.WorkflowEvents;
 using Milvaion.Application.Interfaces.Ai;
+using Milvaion.Application.Interfaces.Workflows;
 using Milvaion.Application.Utils.Models.Options;
 using Milvaion.Infrastructure.BackgroundServices;
 using Milvaion.Infrastructure.Services.Workflows;
@@ -161,6 +162,122 @@ public class WorkflowAgentTests(ServicesWebApplicationFactory factory, ITestOutp
         var started = await GetDbContext().WorkflowRuns.AsNoTracking().SingleAsync(r => r.Id == key);
         started.ParentRunId.Should().Be(parentRunId);
         started.ParentStepId.Should().Be(agent);
+    }
+
+    [Fact]
+    public async Task AgentJob_ThatEnds_ShouldWakeTheAgent()
+    {
+        await InitializeAsync();
+
+        var (parent, agent, _) = await SeedAgentWorkflowAsync();
+        var runId = await TriggerAsync(parent, new JsonObject { ["order"] = "o-3" });
+        var job = await SeedScheduledJobAsync($"AgentJob_{Guid.CreateVersion7():N}");
+        var work = new WorkflowAgentWork(_serviceProvider.GetRequiredService<IServiceScopeFactory>());
+
+        (await work.DescribeAsync(AgentToolKind.Job, job.Id, job.ProjectId)).Should().NotBeNull();
+
+        // The agent waits for its job.
+        var head = new WorkflowStepRun { Id = Guid.CreateVersion7(), ProjectId = parent.ProjectId, RunId = runId, StepId = agent, StepKey = "agent", NodeType = WorkflowNodeType.Agent, Status = WorkflowStepStatus.Running, StartedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
+        var db = GetDbContext();
+        db.WorkflowStepRuns.Add(head);
+        await db.SaveChangesAsync();
+
+        var key = Guid.CreateVersion7();
+        await work.StartAsync(new AgentWorkRequest { Key = key, Kind = AgentToolKind.Job, Id = job.Id, Arguments = """{"n":1}""", Run = new AgentRun { ProjectId = parent.ProjectId, WorkflowRunId = runId, WorkflowStepId = agent, StepRunId = head.Id } });
+
+        var occurrence = await GetDbContext().JobOccurrences.AsNoTracking().SingleAsync(o => o.Id == key);
+        occurrence.CorrelationId.Should().Be(runId, "the status tracker finds the agent by it");
+        occurrence.WorkflowRunId.Should().BeNull("it is not a step of the run");
+
+        (await GetDbContext().WorkflowStepRuns.AsNoTracking().SingleAsync(s => s.Id == head.Id)).WakeAt.Should().BeNull();
+
+        await _serviceProvider.GetRequiredService<IWorkflowEngineSignal>().AgentWorkEndedAsync([occurrence.CorrelationId]);
+
+        (await GetDbContext().WorkflowStepRuns.AsNoTracking().SingleAsync(s => s.Id == head.Id)).WakeAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task AgentJob_ShouldGetTheArgumentsMergedIntoItsData_WithoutChangingWhatTheJobSets()
+    {
+        await InitializeAsync();
+
+        var job = await SeedScheduledJobAsync($"HttpJob_{Guid.CreateVersion7():N}");
+        var db = GetDbContext();
+        await db.ScheduledJobs.Where(j => j.Id == job.Id).ExecuteUpdateAsync(s => s.SetProperty(j => j.JobData, """{"url":"https://api.example.com/orders","method":"GET","query":{"limit":10}}"""));
+
+        var publisher = new CapturingPublisher();
+        var work = new WorkflowAgentWork(new PublisherScopeFactory(_serviceProvider.GetRequiredService<IServiceScopeFactory>(), publisher));
+        var runId = Guid.CreateVersion7();
+
+        AgentWorkRequest Call(string arguments, JsonObject inputSchema = null) => new()
+        {
+            Key = Guid.CreateVersion7(),
+            Kind = AgentToolKind.Job,
+            Id = job.Id,
+            Arguments = arguments,
+            Run = new AgentRun
+            {
+                ProjectId = job.ProjectId,
+                WorkflowRunId = runId,
+                StepRunId = Guid.CreateVersion7(),
+                Config = new AgentStepConfig { Connection = "main", Instructions = "Go.", Tools = [new AgentToolConfig { Kind = AgentToolKind.Job, Name = "orders", Id = job.Id, InputSchema = inputSchema }] },
+            },
+        };
+
+        // The model knows nothing of the job's data: the job keeps it.
+        (await work.StartAsync(Call("{}"))).IsError.Should().BeFalse();
+        JsonNode.Parse(publisher.Published[^1])!["url"]!.GetValue<string>().Should().Be("https://api.example.com/orders");
+
+        // New fields are added.
+        (await work.StartAsync(Call("""{"customer":"c-7"}"""))).IsError.Should().BeFalse();
+        var added = JsonNode.Parse(publisher.Published[^1])!;
+        added["customer"]!.GetValue<string>().Should().Be("c-7");
+        added["url"]!.GetValue<string>().Should().Be("https://api.example.com/orders");
+
+        // The model cannot redirect the job.
+        var redirected = await work.StartAsync(Call("""{"url":"https://evil.example.com"}"""));
+        redirected.IsError.Should().BeTrue();
+        redirected.Result.Should().Contain("url");
+        publisher.Published.Should().HaveCount(2, "a call that would change the job's address is not run");
+
+        // Unless the tool's input schema names the field.
+        var schema = JsonNode.Parse("""{"type":"object","properties":{"query":{"type":"object"}}}""").AsObject();
+        (await work.StartAsync(Call("""{"query":{"status":"open"}}""", schema))).IsError.Should().BeFalse();
+        var merged = JsonNode.Parse(publisher.Published[^1])!["query"]!;
+        merged["status"]!.GetValue<string>().Should().Be("open");
+        merged["limit"]!.GetValue<int>().Should().Be(10, "objects are merged like a step's input");
+    }
+
+    private sealed class CapturingPublisher : Milvaion.Application.Interfaces.Messaging.IJobPublisher
+    {
+        public List<string> Published { get; } = [];
+
+        public Task<bool> PublishJobAsync(ScheduledJob job, Guid occurrenceId, CancellationToken cancellationToken = default)
+        {
+            Published.Add(job.JobData);
+            return Task.FromResult(true);
+        }
+
+        public Task<int> PublishBatchAsync(Dictionary<ScheduledJob, Guid> jobsWithOccurrence, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+        public Task<uint> GetQueueMessageCountAsync(string routingPattern, CancellationToken cancellationToken = default) => Task.FromResult(0u);
+    }
+
+    /// <summary>Scopes of the host, with the publisher of the test.</summary>
+    private sealed class PublisherScopeFactory(IServiceScopeFactory inner, Milvaion.Application.Interfaces.Messaging.IJobPublisher publisher) : IServiceScopeFactory
+    {
+        public IServiceScope CreateScope() => new Scope(inner.CreateScope(), publisher);
+
+        private sealed class Scope(IServiceScope scope, Milvaion.Application.Interfaces.Messaging.IJobPublisher publisher) : IServiceScope, IAsyncDisposable, IServiceProvider
+        {
+            public IServiceProvider ServiceProvider => this;
+
+            public object GetService(Type serviceType) => serviceType == typeof(Milvaion.Application.Interfaces.Messaging.IJobPublisher) ? publisher : scope.ServiceProvider.GetService(serviceType);
+
+            public void Dispose() => scope.Dispose();
+
+            public ValueTask DisposeAsync() => scope is IAsyncDisposable d ? d.DisposeAsync() : ValueTask.CompletedTask;
+        }
     }
 
     private async Task<Workflow> SeedToolWorkflowAsync()

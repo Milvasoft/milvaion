@@ -168,6 +168,21 @@ public class ZombieOccurrenceDetectorService(IServiceProvider serviceProvider,
             }
         }
 
+        // Jobs that agents started: the agents go on with the failure.
+        var agentRunIds = allProblematicOccurrences.Where(o => o.WorkflowRunId == null).Select(o => o.CorrelationId).Distinct().ToList();
+
+        if (agentRunIds.Count > 0 && _serviceProvider.GetService<IWorkflowEngineSignal>() is { } agentSignal)
+        {
+            try
+            {
+                await agentSignal.AgentWorkEndedAsync(agentRunIds, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.Warning(ex, "Could not wake the agents of {Count} runs", agentRunIds.Count);
+            }
+        }
+
         await UpdateStatusCountersAsync(JobOccurrenceStatus.Queued, zombieQueued.Count, cancellationToken);
         await UpdateStatusCountersAsync(JobOccurrenceStatus.Running, lostRunning.Count, cancellationToken);
 
