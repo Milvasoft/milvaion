@@ -100,7 +100,8 @@ public sealed class ImportStore(MilvaionDbContext dbContext,
 
             await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-            run.Records = await dbContext.ImportedItems.Where(i => i.Source == run.SourceName).ToListAsync(cancellationToken);
+            // The context does not track by default; what apply changes has to be tracked.
+            run.Records = await dbContext.ImportedItems.AsTracking().Where(i => i.Source == run.SourceName).ToListAsync(cancellationToken);
 
             foreach (var item in ordered)
                 await ApplyItemAsync(run, item, cancellationToken);
@@ -204,7 +205,7 @@ public sealed class ImportStore(MilvaionDbContext dbContext,
         hash ??= ImportNames.Hash(spec);
 
         var record = Record(run, kind, spec.OriginalId);
-        var job = record == null ? null : await dbContext.ScheduledJobs.FirstOrDefaultAsync(j => j.Id == record.EntityId, cancellationToken);
+        var job = record == null ? null : await dbContext.ScheduledJobs.AsTracking().FirstOrDefaultAsync(j => j.Id == record.EntityId, cancellationToken);
 
         if (job != null)
         {
@@ -302,7 +303,7 @@ public sealed class ImportStore(MilvaionDbContext dbContext,
         hash ??= ImportNames.Hash(spec);
 
         var record = Record(run, _workflowKind, spec.OriginalId);
-        var workflow = record == null ? null : await dbContext.Workflows.FirstOrDefaultAsync(w => w.Id == record.EntityId, cancellationToken);
+        var workflow = record == null ? null : await dbContext.Workflows.AsTracking().FirstOrDefaultAsync(w => w.Id == record.EntityId, cancellationToken);
 
         if (workflow != null)
         {
