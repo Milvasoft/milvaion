@@ -17,6 +17,12 @@
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
 }
 
+/* The auto-refresh pill sits left of the button instead of under it, centred on the same line. */
+.main-content:has(~ .as-open) .auto-refresh-indicator {
+  right: calc(1.25rem + 48px + 0.75rem);
+  bottom: calc(1.25rem + 6px);
+}
+
 /* The builder fills the window, so there the map moves out of the button's way. */
 .main-content:has(~ .as-open) .wfb-page .react-flow__minimap {
   margin-bottom: 64px;
