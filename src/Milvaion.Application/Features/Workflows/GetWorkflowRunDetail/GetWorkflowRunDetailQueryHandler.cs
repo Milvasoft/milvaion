@@ -112,11 +112,20 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
             }
         }
 
-        var iterations = stepRunRepository == null || !stepRuns.Exists(s => s.NodeType == WorkflowNodeType.ForEach)
+        var iterations = stepRunRepository == null || !stepRuns.Exists(s => s.NodeType is WorkflowNodeType.ForEach or WorkflowNodeType.Agent)
             ? []
             : (await stepRunRepository.GetAllAsync(s => s.RunId == run.Id && s.Iteration > 0,
-                                                   projection: s => new WorkflowStepRun { StepId = s.StepId, Iteration = s.Iteration, Status = s.Status, ChildRunId = s.ChildRunId, Error = s.Error, StartedAt = s.StartedAt, EndedAt = s.EndedAt },
+                                                   projection: s => new WorkflowStepRun { StepId = s.StepId, NodeType = s.NodeType, Iteration = s.Iteration, Status = s.Status, ChildRunId = s.ChildRunId, Error = s.Error, StartedAt = s.StartedAt, EndedAt = s.EndedAt, Output = s.NodeType == WorkflowNodeType.Agent ? s.Output : null, PayloadRef = s.NodeType == WorkflowNodeType.Agent ? s.PayloadRef : null },
                                                    cancellationToken: cancellationToken)).ToList();
+
+        // The iterations of agents are read in full; large ones are in the payload store.
+        if (payloadStore != null && iterations.Exists(i => i.PayloadRef != null))
+        {
+            var loaded = await payloadStore.LoadAsync(iterations.Where(i => i.PayloadRef != null).Select(i => i.PayloadRef), cancellationToken);
+
+            foreach (var stored in iterations.Where(i => i.PayloadRef != null))
+                stored.Output = loaded.GetValueOrDefault(stored.PayloadRef);
+        }
 
         foreach (var (stepId, node) in WorkflowRunNodes.Get(run, definition, stepOccurrences ?? [], stepRuns))
         {
@@ -138,7 +147,10 @@ public class GetWorkflowRunDetailQueryHandler(IMilvaionRepositoryBase<WorkflowRu
                 Correlation = recorded?.Correlation,
                 WakeAt = recorded?.WakeAt,
                 ChildRunId = recorded?.ChildRunId,
-                Iterations = [.. iterations.Where(i => i.StepId == stepId).OrderBy(i => i.Iteration).Select(i => new WorkflowStepIterationDto { Iteration = i.Iteration, Status = i.Status, ChildRunId = i.ChildRunId, Error = i.Error, StartedAt = i.StartedAt, EndedAt = i.EndedAt })],
+                Iterations = step.NodeType == WorkflowNodeType.ForEach
+                    ? [.. iterations.Where(i => i.StepId == stepId).OrderBy(i => i.Iteration).Select(i => new WorkflowStepIterationDto { Iteration = i.Iteration, Status = i.Status, ChildRunId = i.ChildRunId, Error = i.Error, StartedAt = i.StartedAt, EndedAt = i.EndedAt })]
+                    : [],
+                Agent = step.NodeType == WorkflowNodeType.Agent ? WorkflowAgentStepDto.Create(recorded, iterations.Where(i => i.StepId == stepId).OrderBy(i => i.Iteration)) : null,
                 Approval = step.NodeType == WorkflowNodeType.Approval && WorkflowApprovals.Read(recorded?.Input) is { } asked
                     ? new WorkflowStepApprovalDto
                     {

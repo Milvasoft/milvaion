@@ -58,7 +58,7 @@ public sealed class WorkflowRunPlan
     public Dictionary<Guid, string> Skipped { get; } = [];
 
     /// <summary>
-    /// Failed steps (Task, SubWorkflow, ForEach) whose <c>error</c> port is connected.
+    /// Failed steps (Task, SubWorkflow, ForEach, Agent) whose <c>error</c> port is connected.
     /// </summary>
     public HashSet<Guid> HandledFailures { get; } = [];
 
@@ -301,7 +301,7 @@ public sealed class WorkflowRunPlanner
                 case WorkflowNodeType.Merge:
                     return Completed(OutPort, at);
 
-                case WorkflowNodeType.WaitForEvent or WorkflowNodeType.Approval or WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach:
+                case WorkflowNodeType.WaitForEvent or WorkflowNodeType.Approval or WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent:
                     _plan.Waiting[step.Id] = at;
 
                     // A run started by a step has the timeout of its own workflow.
@@ -405,7 +405,7 @@ public sealed class WorkflowRunPlanner
         }
     }
 
-    private bool HasErrorEdge(Guid stepId) => _steps[stepId].NodeType is WorkflowNodeType.Task or WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach && _outgoing[stepId].Any(e => e.SourcePort == ErrorPort);
+    private bool HasErrorEdge(Guid stepId) => _steps[stepId].NodeType is WorkflowNodeType.Task or WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent && _outgoing[stepId].Any(e => e.SourcePort == ErrorPort);
 
     #endregion
 

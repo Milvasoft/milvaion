@@ -2204,6 +2204,11 @@
             Approves or rejects as the signed-in user, who must hold one of the approval's approver roles.
             </summary>
         </member>
+        <member name="M:Milvaion.Api.Controllers.WorkflowsController.DecideAgentCallAsync(Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommand,System.Threading.CancellationToken)">
+            <summary>
+            Lets a tool call of an Agent node that waits for an approval run, or refuses it.
+            </summary>
+        </member>
         <member name="M:Milvaion.Api.Controllers.WorkflowsController.GetWorkflowTriggersAsync(Milvaion.Application.Features.Workflows.WorkflowTriggers.GetWorkflowTriggersQuery,System.Threading.CancellationToken)">
             <summary>
             Lists the webhook triggers of a workflow.
@@ -3781,6 +3786,18 @@
             <inheritdoc />
         </member>
         <member name="M:Milvaion.Api.Migrations._20261203052433_AddWorkflowExposeAsTool.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261203052945_AddAgentSteps">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203052945_AddAgentSteps.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203052945_AddAgentSteps.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261203052945_AddAgentSteps.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

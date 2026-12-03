@@ -49,4 +49,9 @@ public enum WorkflowNodeType
     /// Runs another workflow and waits for it.
     /// </summary>
     SubWorkflow,
+
+    /// <summary>
+    /// An AI agent: a model that uses jobs, workflows and tools of MCP servers until it answers.
+    /// </summary>
+    Agent,
 }

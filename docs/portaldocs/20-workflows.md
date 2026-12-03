@@ -39,6 +39,7 @@ Every step in a workflow is one of these node types:
 | **Approval** | Waits for people to approve or reject, or until its timeout. Does not run a job. |
 | **SubWorkflow** | Runs another workflow of the project and waits for that run. Does not run a job itself. |
 | **ForEach** | Runs another workflow of the project once for every item of a list, some at a time, and waits for all of them. |
+| **Agent** | An AI agent: a model that uses jobs, workflows and tools of MCP servers until it answers. |
 
 > **Condition**, **Switch**, **Merge** and **Delay** are *virtual nodes* — they control flow without dispatching any job.
 
@@ -63,6 +64,7 @@ Condition ──── true  ────► Step B
 | Approval | `approved`, `rejected`, `timeout` |
 | SubWorkflow | `success`, `error` |
 | ForEach | `done`, `error` |
+| Agent | `success`, `error` |
 
 An edge without a port follows `success` on a Task or a SubWorkflow, and any outcome of the other nodes. A port that does not exist is rejected on save.
 
@@ -320,6 +322,34 @@ The step's **Input** is the input of the run of each item, and reads the item as
 In the builder, **For each** is under *Actions*. Its panel picks the workflow and version like a Sub-workflow, and has **Items** (one expression; against the last run it says how many items it gives and shows the first), **At a time** (the concurrency) and the input of each run. In that input the field picker offers `item` (with the fields of the first item of the last run), `index`, the run input and the steps before; the previews read the first item as `item` and 0 as `index`. The card shows the workflow, the version and how many at a time.
 
 On the run page the card shows how many items ended and failed (`4/10 · 1 failed`). Selecting the step shows a progress bar and every item with its status, a link to its run, how long it took and its error; the page checks the run every few seconds while items run. In the step list the row says how many items ended.
+
+---
+
+## Agent Nodes
+
+```json
+{
+  "connection": "main",
+  "model": "",
+  "instructions": "Check the orders in the input and refund the duplicates.",
+  "tools": [
+    { "kind": "Job", "name": "refund", "id": "0193a0b0-0000-7000-8000-000000000002" },
+    { "kind": "Workflow", "name": "lookup", "id": "0193a0b0-0000-7000-8000-000000000003" },
+    { "kind": "Mcp", "name": "crm", "url": "https://mcp.example.com", "mcpTools": ["find_customer"], "headers": { "Authorization": "{{secret:crm}}" } }
+  ],
+  "maxTurns": 10,
+  "maxTokens": 100000,
+  "approveTools": ["refund"]
+}
+```
+
+The configuration is checked when the workflow is saved. The instructions take no expressions: what earlier steps produced goes into the step's **Input**, which is evaluated once, when the node starts, and given to the model as data. `approveTools` names the tools whose calls wait for a decision; without it every call waits, `[]` lets every call run.
+
+- The engine starts the node; the agent service (one instance at a time per node) runs it. Every model call and every tool call is stored as a step run of the node, with its index + 1 as its iteration, before the next one is made, so a restart goes on from the last one.
+- A job tool starts an occurrence of the job with the model's arguments as its data; a workflow tool starts a run of the workflow (a child run, ended with the node's run) with the arguments as its input. A call started again finds what it started.
+- A call that waits for a decision stays until someone with the permission to trigger workflows decides: `POST /api/v1/workflows/agents/decisions` `{ stepRunId, index, approve }`. A call is decided once.
+- When the agent answers, the node takes `success` and `steps.<key>.result` is `{ text }` (with `json` when the answer is JSON). When it fails, it takes `error`. A failure that may pass (the provider is down) is tried again later, up to 5 times.
+- The run detail shows, on the step run of the node, `agent: { stepRunId, iterations: [{ index, kind, status, model, text, toolCalls, toolName, arguments, result, decidedBy, inputTokens, outputTokens }], awaitingApproval: [index], tokens }`.
 
 ---
 

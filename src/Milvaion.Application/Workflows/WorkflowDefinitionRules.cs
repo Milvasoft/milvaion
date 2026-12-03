@@ -42,7 +42,7 @@ public static class WorkflowDefinitionRules
 
             Check(step, () => ValidateConfig(step, upstreamKeys, edgeList.Count(e => e.TargetTempId == step.TempId)));
 
-            if (step.NodeType is WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach)
+            if (step.NodeType is WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent)
                 Check(step, () => ValidateInput(step.Input, upstreamKeys));
 
             if (step.NodeType == WorkflowNodeType.Task)
@@ -118,6 +118,11 @@ public static class WorkflowDefinitionRules
             case WorkflowNodeType.ForEach:
                 WorkflowForEach.Validate(step.Config);
                 break;
+
+            case WorkflowNodeType.Agent:
+                // No expressions in the configuration: data belongs in the input, and header values may refer to secrets.
+                WorkflowAgents.ReadConfig(step.Config);
+                return;
 
             case WorkflowNodeType.SubWorkflow:
                 ReadWorkflowReference(step.Config);
@@ -335,7 +340,7 @@ public static class WorkflowDefinitionRules
             WorkflowNodeType.Switch => [.. (step.Config?["cases"] as JsonArray ?? []).Select(c => ReadText((c as JsonObject)?["port"])), WorkflowRunPlanner.DefaultPort],
             WorkflowNodeType.WaitForEvent => [WorkflowRunPlanner.ReceivedPort, WorkflowRunPlanner.TimeoutPort],
             WorkflowNodeType.Approval => [WorkflowRunPlanner.ApprovedPort, WorkflowRunPlanner.RejectedPort, WorkflowRunPlanner.TimeoutPort],
-            WorkflowNodeType.SubWorkflow => [WorkflowRunPlanner.SuccessPort, WorkflowRunPlanner.ErrorPort],
+            WorkflowNodeType.SubWorkflow or WorkflowNodeType.Agent => [WorkflowRunPlanner.SuccessPort, WorkflowRunPlanner.ErrorPort],
             WorkflowNodeType.ForEach => [WorkflowRunPlanner.DonePort, WorkflowRunPlanner.ErrorPort],
             _ => [WorkflowRunPlanner.OutPort],
         };

@@ -13,5 +13,6 @@ public static class SchedulerTableNames
     public const string WorkflowStepRuns = nameof(WorkflowStepRuns);
     public const string WorkflowApprovalTokens = nameof(WorkflowApprovalTokens);
     public const string WorkflowPayloads = nameof(WorkflowPayloads);
+    public const string WorkflowAgentDecisions = nameof(WorkflowAgentDecisions);
     public const string MetricReports = nameof(MetricReports);
 }

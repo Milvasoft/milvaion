@@ -7852,6 +7852,11 @@
             The items of a ForEach step, in their order: each ran the workflow once. Empty for other steps.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.Agent">
+            <summary>
+            What the agent of an Agent step did: its turns and tool calls. Null for other steps.
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowStepRunDto.ReusedFromOccurrenceId">
             <summary>
             The occurrence whose result this step of a rerun keeps.
@@ -7962,6 +7967,83 @@
             <summary>
             When it ended.
             </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentStepDto">
+            <summary>
+            What the agent of an Agent step did.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentStepDto.StepRunId">
+            <summary>
+            The step run of the step, to decide on its calls with.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentStepDto.Iterations">
+            <summary>
+            The iterations in order: the tools it read, every model call and every tool call.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentStepDto.AwaitingApproval">
+            <summary>
+            Indexes of the tool calls that wait for a decision.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentStepDto.Tokens">
+            <summary>
+            Tokens of all model calls, in and out.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentStepDto.Create(Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun,System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun})">
+            <summary>
+            Builds it from the step run of the step and those of its iterations.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentIterationDto">
+            <summary>
+            An iteration of an agent. What the provider returned beyond the text is not shown.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentIterationDto.Index">
+            <summary>Its index.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentIterationDto.Kind">
+            <summary>Start (the tools were read), Model or Tool.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentIterationDto.Status">
+            <summary>AwaitingApproval, Running, Waiting, Done, Failed or Refused.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentIterationDto.Model">
+            <summary>The model of a model call.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentIterationDto.Text">
+            <summary>What the model said.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentIterationDto.StopReason">
+            <summary>Why the model stopped.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentIterationDto.ToolCalls">
+            <summary>The tools a model call asked for.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentIterationDto.Tools">
+            <summary>The tools the agent may use, on the first iteration.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentIterationDto.ToolName">
+            <summary>The tool of a tool call.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentIterationDto.Arguments">
+            <summary>The arguments of a tool call, as the model gave them.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentIterationDto.Result">
+            <summary>The result of a tool call.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentIterationDto.DecidedBy">
+            <summary>Who let the call run or refused it.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentIterationDto.InputTokens">
+            <summary>Tokens in.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Dtos.WorkflowDtos.WorkflowAgentIterationDto.OutputTokens">
+            <summary>Tokens out.</summary>
         </member>
         <member name="T:Milvaion.Application.Dtos.WorkflowDtos.WorkflowRunListDto">
             <summary>
@@ -14809,6 +14891,43 @@
         </member>
         <member name="M:Milvaion.Application.Features.Workers.GetWorkerList.GetWorkerListQueryValidator.#ctor">
             <inheritdoc cref="T:Milvaion.Application.Features.Workers.GetWorkerList.GetWorkerListQueryValidator"/>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommand">
+            <summary>
+            Lets a tool call of an Agent node that waits for an approval run, or refuses it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommand.StepRunId">
+            <summary>The step run of the Agent node.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommand.Index">
+            <summary>Index of the call's iteration.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommand.Approve">
+            <summary>Whether the call may run.</summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommandValidator">
+            <summary>
+            Validates <see cref="T:Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommandValidator.#ctor">
+            <summary>
+            Creates the rules.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommandHandler">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommand"/>. A call is decided once; the agent goes on with it on its next turn.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommandHandler.#ctor(Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowStepRun},Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.WorkflowAgentDecision},Microsoft.AspNetCore.Http.IHttpContextAccessor,Milvaion.Application.Interfaces.Workflows.IWorkflowPayloadStore)">
+            <summary>
+            Handles <see cref="T:Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommand"/>. A call is decided once; the agent goes on with it on its next turn.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommandHandler.Handle(Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
         </member>
         <member name="T:Milvaion.Application.Features.Workflows.Approvals.GetWorkflowApprovalsQuery">
             <summary>
@@ -22588,6 +22707,43 @@
             <param name="stepOccurrences">The run's step occurrences.</param>
             <exception cref="T:System.FormatException">A mapping is malformed or its value cannot be read.</exception>
         </member>
+        <member name="T:Milvaion.Application.Workflows.WorkflowAgents">
+            <summary>
+            Agent nodes. The configuration of the node is an <see cref="T:Milvaion.Application.Features.Ai.Agents.AgentStepConfig"/>; the node's step run (iteration 0)
+            is the step, and every iteration of the agent is a step run of the node with iteration <c>index + 1</c>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowAgents.ReadConfig(System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            The configuration of an Agent node.
+            </summary>
+            <exception cref="T:System.FormatException">It cannot be read, or <see cref="M:Milvaion.Application.Features.Ai.Agents.AgentStepConfig.Check"/> finds problems.</exception>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowAgents.TryReadConfig(System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            The configuration of a node that was saved, or null when it cannot be read any more.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowAgents.Serialize(Milvaion.Application.Features.Ai.Agents.AgentIteration)">
+            <summary>
+            An iteration as it is stored in its step run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowAgents.ReadIteration(System.String)">
+            <summary>
+            A stored iteration; null when it cannot be read.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowAgents.StatusOf(Milvaion.Application.Features.Ai.Agents.AgentIteration)">
+            <summary>
+            The status of the step run of an iteration.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Workflows.WorkflowAgents.ResultOf(System.String)">
+            <summary>
+            The result of an agent that answered: <c>{ "text": … }</c>, and <c>json</c> with the answer when it is JSON.
+            </summary>
+        </member>
         <member name="T:Milvaion.Application.Workflows.WorkflowApprovalRequest">
             <summary>
             What an Approval node asks, as it is stored in its step run when it starts to wait.
@@ -23015,7 +23171,7 @@
         </member>
         <member name="P:Milvaion.Application.Workflows.WorkflowRunPlan.HandledFailures">
             <summary>
-            Failed steps (Task, SubWorkflow, ForEach) whose <c>error</c> port is connected.
+            Failed steps (Task, SubWorkflow, ForEach, Agent) whose <c>error</c> port is connected.
             </summary>
         </member>
         <member name="P:Milvaion.Application.Workflows.WorkflowRunPlan.WaitingUntil">
