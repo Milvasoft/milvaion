@@ -89,11 +89,16 @@ public class NotificationChannelsControllerTests(CustomWebApplicationFactory fac
         var configured = body[body.IndexOf("\"configuredChannels\"", StringComparison.Ordinal)..];
         configured.Should().NotContainAny("webhookUrl", "senderPassword", "senderEmail", "smtpHost", "chats", "spaces");
 
-        // Like the global channels, they carry every project's messages.
+        // Read-only and secret-free, so a caller who may only list channels sees them too, with no secret field either.
         await SeedUserWithPermissionsAsync("channelviewer", permissions: PermissionCatalog.NotificationChannelManagement.List);
         var viewer = await _factory.CreateClient().LoginAsync("channelviewer");
 
-        (await viewer.GetFromJsonAsync<Response<NotificationChannelListDto>>(_baseUrl)).Data.ConfiguredChannels.Should().BeEmpty();
+        (await viewer.GetFromJsonAsync<Response<NotificationChannelListDto>>(_baseUrl)).Data.ConfiguredChannels.Select(c => c.Name)
+            .Should().Equal("Email", "Slack", "Teams", "GoogleChat", "Crewhall", "InternalNotification");
+
+        var viewerBody = await viewer.GetStringAsync(_baseUrl);
+        viewerBody[viewerBody.IndexOf("\"configuredChannels\"", StringComparison.Ordinal)..]
+            .Should().NotContainAny("webhookUrl", "senderPassword", "senderEmail", "smtpHost", "chats", "spaces");
     }
 
     [Fact]

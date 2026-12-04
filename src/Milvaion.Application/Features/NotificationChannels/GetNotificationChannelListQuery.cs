@@ -34,8 +34,9 @@ public class GetNotificationChannelListQueryHandler(INotificationChannelRegistry
             Channels = [.. channels.Where(c => access.Allows(c.ProjectId)).Select(NotificationChannelDto.From)],
             Projects = [.. projects.OrderBy(p => p.Name).Select(p => new NotificationChannelProjectDto(p.Id, p.Name))],
 
-            // They carry the messages of every project, like the global channels, so they are shown to the same callers.
-            ConfiguredChannels = access.Allows(null) ? ConfiguredNotificationChannels.Describe(alertingOptions.Value, alertNotifier) : [],
+            // Read-only and without secrets (names, switches, targets and the alerts that use them), so everyone who may list
+            // channels sees them: otherwise the page looks empty while alerts do go out.
+            ConfiguredChannels = ConfiguredNotificationChannels.Describe(alertingOptions.Value, alertNotifier),
             IsProduction = MilvaionExtensions.IsCurrentEnvProduction()
         });
     }
