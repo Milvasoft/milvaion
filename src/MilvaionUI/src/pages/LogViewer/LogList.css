@@ -117,7 +117,8 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
-  overflow: hidden;
+  /* clip, not hidden: hidden makes a scroll container and stops the day divider from sticking */
+  overflow: clip;
 }
 
 .log-row {
@@ -130,6 +131,7 @@
 
 .log-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 0.75rem;
   width: 100%;
@@ -157,7 +159,23 @@
 .log-time {
   color: var(--text-muted);
   flex: 0 0 auto;
+  min-width: 5.5em;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Day divider in the flat list; stays at the top while that day's lines scroll past */
+.log-day {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0.45rem 0.85rem;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .log-level {
@@ -197,7 +215,9 @@
 }
 
 .log-msg {
-  flex: 1 1 auto;
+  /* Never squeezed to a few letters per line: below 16rem it moves to a line of its own. */
+  flex: 1 1 16rem;
+  min-width: 0;
   color: var(--text-primary);
   word-break: break-word;
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
+import { Fragment, useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import logService from '../../services/logService'
@@ -7,9 +7,9 @@ import Icon from '../../components/Icon'
 import JobSelect from '../../components/JobSelect'
 import { SkeletonTable } from '../../components/Skeleton'
 import { TableToolbar, TableSearch, SegmentedFilter, Spacer } from '../../components/TableParts'
-import { formatTime, formatDateTime, formatRelativeTime } from '../../utils/dateUtils'
+import { formatRelativeTime } from '../../utils/dateUtils'
 import { getApiErrorMessage } from '../../utils/errorUtils'
-import { t as translate } from '../../i18n'
+import { t as translate, intlLocale } from '../../i18n'
 import './LogList.css'
 
 /*
@@ -48,6 +48,58 @@ const levelRank = (level) => {
 }
 
 const shortId = (id) => (id ? String(id).slice(0, 8) : '')
+
+/*
+ * Log timestamps. A line from today shows only its time; an older line also shows its day, so a
+ * time is never mistaken for today. The flat list also gets a divider at the start of each day.
+ */
+const toDate = (value) => {
+  if (!value) return null
+  const date = value instanceof Date ? value : new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
+
+const daysAgo = (date) => Math.round((startOfDay(new Date()) - startOfDay(date)) / 86400000)
+
+const dayKey = (value) => {
+  const date = toDate(value)
+  return date ? `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}` : ''
+}
+
+const capitalize = (text) => (text ? text.charAt(0).toLocaleUpperCase(intlLocale()) + text.slice(1) : text)
+
+const fmt = (date, options) => new Intl.DateTimeFormat(intlLocale(), options).format(date)
+
+/** "14:05:12" today, "3 Dec 14:05:12" on another day this year, "3 Dec 2025 14:05:12" before that. */
+const formatLineStamp = (value) => {
+  const date = toDate(value)
+  if (!date) return '—'
+  const time = fmt(date, { hour: 'numeric', minute: '2-digit', second: '2-digit' })
+  if (daysAgo(date) === 0) return time
+  const sameYear = date.getFullYear() === new Date().getFullYear()
+  return `${fmt(date, sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })} ${time}`
+}
+
+/** Full date and time with seconds, for tooltips. */
+const formatFullStamp = (value) => {
+  const date = toDate(value)
+  return date ? fmt(date, { dateStyle: 'full', timeStyle: 'medium' }) : ''
+}
+
+/** "Today · Friday, December 4, 2026", "Yesterday · …", or just the date for older days. */
+const formatDayLabel = (value) => {
+  const date = toDate(value)
+  if (!date) return ''
+  const full = fmt(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const ago = daysAgo(date)
+  if (ago === 0 || ago === 1) {
+    const relative = new Intl.RelativeTimeFormat(intlLocale(), { numeric: 'auto' }).format(-ago, 'day')
+    return `${capitalize(relative)} · ${full}`
+  }
+  return full
+}
 
 const byTimestampDesc = (a, b) => {
   const d = new Date(b.timestamp) - new Date(a.timestamp)
@@ -223,7 +275,7 @@ function LogList() {
           className="log-line"
           onClick={() => keys.length > 0 && toggleExpand(line.id)}
         >
-          <span className="log-time" title={formatDateTime(line.timestamp)}>{formatTime(line.timestamp)}</span>
+          <span className="log-time" title={formatFullStamp(line.timestamp)}>{formatLineStamp(line.timestamp)}</span>
           <span className={`log-level tone-${tone}`}>
             <span className="log-dot" />
             {line.level || t('line.noLevel')}
@@ -268,7 +320,7 @@ function LogList() {
         </h1>
         <div className="log-header-actions">
           {lastRefresh && (
-            <span className="log-updated" title={formatDateTime(lastRefresh)}>
+            <span className="log-updated" title={formatFullStamp(lastRefresh)}>
               {refreshing ? t('common:state.updating') : t('header.updated', { time: formatRelativeTime(lastRefresh) })}
             </span>
           )}
@@ -352,14 +404,25 @@ function LogList() {
                       {t('group.lines', { count: group.lines.length })}
                     </span>
                     <Spacer />
-                    <span className="log-group-time" title={formatDateTime(group.latest)}>{formatRelativeTime(group.latest)}</span>
+                    <span className="log-group-time" title={formatFullStamp(group.latest)}>
+                      {formatLineStamp(group.latest)} · {formatRelativeTime(group.latest)}
+                    </span>
                   </button>
                   {!collapsed && <div className="log-group-body">{group.lines.map(renderLine)}</div>}
                 </div>
               )
             })
           ) : (
-            logs.map(renderLine)
+            logs.map((line, index) => {
+              const day = dayKey(line.timestamp)
+              const newDay = index === 0 || day !== dayKey(logs[index - 1].timestamp)
+              return newDay ? (
+                <Fragment key={`day-${line.id}`}>
+                  <div className="log-day">{formatDayLabel(line.timestamp)}</div>
+                  {renderLine(line)}
+                </Fragment>
+              ) : renderLine(line)
+            })
           )}
 
           {hasMore ? (

@@ -23,6 +23,11 @@ try
         WebRootPath = GlobalConstant.WWWRoot
     });
 
+    // Milvasoft 12 only lets clients filter, sort and look up properties marked [Filterable(true)] unless this is
+    // false. Milvaion's lists filter and sort by plain entity properties, so keep them usable; sensitive properties
+    // (password/secret names, encrypted or masked ones) are still refused by the library.
+    Milvasoft.Components.Rest.Request.RequestQueryOptions.RequireExplicitOptIn = false;
+
     if (builder.Environment.IsDevelopment())
         MissingResxKeyFinder.FindAndPrintToConsole();
 
