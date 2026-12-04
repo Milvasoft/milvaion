@@ -80,8 +80,28 @@ public sealed class MilvaionClient(string baseUrl) : IDisposable
     public async Task<Guid> TriggerAsync(Guid jobId)
         => await SendAsync<Guid>(HttpMethod.Post, "jobs/job/trigger", new { jobId, reason = "chaos suite" });
 
+    /// <summary>
+    /// Deletes a job. The API refuses while an occurrence of the job is queued or running, which for a recurring job
+    /// is only a moment, so that answer is retried for a while.
+    /// </summary>
     public async Task DeleteJobAsync(Guid jobId)
-        => await SendAsync<Guid>(HttpMethod.Delete, $"jobs/job?jobId={jobId}", null);
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+
+        while (true)
+        {
+            try
+            {
+                await SendAsync<Guid>(HttpMethod.Delete, $"jobs/job?jobId={jobId}", null);
+
+                return;
+            }
+            catch (HttpRequestException ex) when (ex.Message.Contains("running or queued", StringComparison.OrdinalIgnoreCase) && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(250);
+            }
+        }
+    }
 
     public async Task<Guid> CreateWorkflowAsync(object command)
         => await SendAsync<Guid>(HttpMethod.Post, "workflows/workflow", command);
