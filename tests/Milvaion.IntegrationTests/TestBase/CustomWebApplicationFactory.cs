@@ -207,10 +207,21 @@ public class CustomWebApplicationFactory : WebApplicationFactory<IApiMarker>, IA
             await _dbContainer.ExecScriptAsync(ResetAutoIncrementQuery);
             await EnsureDefaultProjectAsync();
 
-            // Ids start again after the reset, so in-memory caches keyed by them (project memberships, project lookups and
-            // counts) would answer with the previous test's data.
+            // Ids start again after the reset, so in-memory caches keyed by them (project memberships and project lookups) would
+            // answer with the previous test's data.
             (Services.GetService<Microsoft.Extensions.Caching.Memory.IMemoryCache>() as Microsoft.Extensions.Caching.Memory.MemoryCache)?.Clear();
-            (Services.GetService<Milvaion.Application.Interfaces.IProjectsFeature>() as Milvaion.Infrastructure.Services.Projects.ProjectsFeature)?.InvalidateProjectCount();
+
+            // Only the Default project exists now. The project count is recounted in the background, and until then the project
+            // filter is on, which hides rows that tests insert without a project, so wait for the count.
+            var projects = Services.GetService<Milvaion.Application.Interfaces.IProjectsFeature>();
+
+            if (projects != null)
+            {
+                projects.InvalidateProjectCount();
+
+                for (var waited = 0; waited < 5000 && !projects.OnlyDefaultProjectExists; waited += 20)
+                    await Task.Delay(20);
+            }
         }
     }
 
