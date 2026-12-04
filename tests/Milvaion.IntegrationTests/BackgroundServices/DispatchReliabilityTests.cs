@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using System.Reflection;
 using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.RabbitMQ;
 using Milvaion.Application.Interfaces.Coordination;
@@ -170,9 +171,9 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
         (await GetDbContext().ScheduledJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id)).CompletedAt.Should().NotBeNull();
     }
 
-    private JobDispatcherService CreateDispatcher(IRabbitMQPublisher publisher = null) => new(
+    private JobDispatcherService CreateDispatcher(IRabbitMQPublisher publisher = null, ISchedulerStore scheduler = null) => new(
         _serviceProvider,
-        _serviceProvider.GetRequiredService<ISchedulerStore>(),
+        scheduler ?? _serviceProvider.GetRequiredService<ISchedulerStore>(),
         _serviceProvider.GetRequiredService<ILockService>(),
         _serviceProvider.GetRequiredService<IWorkerStore>(),
         _serviceProvider.GetRequiredService<IStatsStore>(),
@@ -226,6 +227,104 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
         var count = await GetDbContext().JobOccurrences.AsNoTracking().CountAsync(o => o.JobId == job.Id, cts.Token);
 
         count.Should().Be(1);
+    }
+
+    /// <summary>
+    /// A scheduler store that, once, holds back the due list of its dispatcher until another dispatcher has sent the slot
+    /// in that list and moved the job on. The held-back dispatcher then reads the job's next slot as its score.
+    /// </summary>
+    public class DueListHeldBackScheduler : DispatchProxy
+    {
+        public ISchedulerStore Inner { get; set; }
+        public Func<List<Guid>, Task> BeforeDueListReturns { get; set; }
+
+        protected override object Invoke(MethodInfo targetMethod, object[] args)
+        {
+            object result;
+
+            try
+            {
+                result = targetMethod.Invoke(Inner, args);
+            }
+            catch (TargetInvocationException ex) when (ex.InnerException is not null)
+            {
+                throw ex.InnerException;
+            }
+
+            return targetMethod.Name == nameof(ISchedulerStore.GetDueJobsAsync) ? HoldBackAsync((Task<List<Guid>>)result) : result;
+        }
+
+        private async Task<List<Guid>> HoldBackAsync(Task<List<Guid>> dueList)
+        {
+            var ids = await dueList;
+            var gate = BeforeDueListReturns;
+
+            if (gate is not null && ids.Count > 0)
+            {
+                BeforeDueListReturns = null;
+                await gate(ids);
+            }
+
+            return ids;
+        }
+    }
+
+    [Fact]
+    public async Task SecondDispatcher_ShouldNotFireTheNextSlot_WhenTheFirstAdvancedTheJobBetweenItsReads()
+    {
+        // Arrange
+        await InitializeAsync();
+
+        // Due now, next run a year away: a second occurrence can only be the next slot fired early.
+        var job = await SeedScheduledJobAsync($"NextSlotRaceJob_{Guid.CreateVersion7():N}", cronExpression: "0 0 0 1 1 *", executeAt: DateTime.UtcNow.AddMinutes(-1));
+
+        var scheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
+        var locks = _serviceProvider.GetRequiredService<ILockService>();
+
+        await scheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
+        await scheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+
+        var first = CreateDispatcher();
+
+        var heldBack = DispatchProxy.Create<ISchedulerStore, DueListHeldBackScheduler>();
+        var proxy = (DueListHeldBackScheduler)(object)heldBack;
+
+        proxy.Inner = scheduler;
+        proxy.BeforeDueListReturns = async ids =>
+        {
+            if (!ids.Contains(job.Id))
+                return;
+
+            // The first dispatcher sends the slot this list was read for, moves the job on and lets go of its lock.
+            await first.StartAsync(cts.Token);
+
+            await WaitForConditionAsync(async () => await scheduler.GetScheduledTimeAsync(job.Id, cts.Token) > DateTime.UtcNow && !await locks.IsLockedAsync(job.Id, cts.Token),
+                                        TimeSpan.FromSeconds(15),
+                                        TimeSpan.FromMilliseconds(50),
+                                        cts.Token);
+
+            await first.StopAsync(cts.Token);
+        };
+
+        var second = CreateDispatcher(scheduler: heldBack);
+
+        // Act
+        await second.StartAsync(cts.Token);
+
+        await WaitForConditionAsync(() => Task.FromResult(proxy.BeforeDueListReturns is null), TimeSpan.FromSeconds(15), TimeSpan.FromMilliseconds(100), cts.Token);
+
+        // Further polls must not add anything either.
+        await Task.Delay(TimeSpan.FromSeconds(3), cts.Token);
+
+        await second.StopAsync(cts.Token);
+
+        // Assert
+        var occurrences = await GetDbContext().JobOccurrences.AsNoTracking().Where(o => o.JobId == job.Id).ToListAsync(cts.Token);
+
+        occurrences.Should().ContainSingle("the second dispatcher read the job's next slot, which is a year away");
+        (await scheduler.GetScheduledTimeAsync(job.Id, cts.Token)).Should().BeAfter(DateTime.UtcNow.AddDays(1), "the job stays on its next slot");
     }
 
     [Fact]

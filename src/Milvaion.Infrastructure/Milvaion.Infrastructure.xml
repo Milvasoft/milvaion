@@ -454,11 +454,17 @@
             Counts skipped occurrences on the dashboard counters.
             </summary>
         </member>
-        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.IsStillDueUnderLock(System.Collections.Generic.Dictionary{System.Guid,System.Nullable{System.DateTime}},Milvasoft.Milvaion.Sdk.Domain.ScheduledJob)">
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.IsStillDueUnderLock(System.Collections.Generic.Dictionary{System.Guid,System.Nullable{System.DateTime}},Milvasoft.Milvaion.Sdk.Domain.ScheduledJob,System.DateTime)">
             <summary>
-            A job is still claimable only while its score is the one this cycle read as due.
+            A job is still claimable only while its score is the one this cycle read and that score is due.
             A missing score (removed, or Redis unavailable) means the job must not be dispatched in this cycle.
             </summary>
+            <remarks>
+            Equality alone is not enough. The due list and the job's score are two reads: when another instance
+            dispatches the job between them, this cycle reads the already advanced score as the job's slot, and
+            that score is still unchanged under the lock. Without the due check the next slot then fired at once,
+            a few milliseconds after the one the other instance had just sent.
+            </remarks>
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.JobDispatcherService.PersistOccurrencesAsync(Microsoft.Extensions.DependencyInjection.AsyncServiceScope,Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.Interfaces.IMilvaionRepositoryBase{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Milvaion.Sdk.Domain.ScheduledJob},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JobOccurrence},System.Threading.CancellationToken)">
             <summary>

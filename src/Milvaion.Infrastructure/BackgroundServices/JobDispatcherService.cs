@@ -625,7 +625,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             if (!lockResults.TryGetValue(job.Id, out var hasLock) || !hasLock)
                 continue;
 
-            if (!IsStillDueUnderLock(scoresUnderLock, job))
+            if (!IsStillDueUnderLock(scoresUnderLock, job, DateTime.UtcNow))
             {
                 _logger.Debug("Job {JobId} was already handled by another instance. Skipping.", job.Id);
                 continue;
@@ -797,11 +797,17 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
     }
 
     /// <summary>
-    /// A job is still claimable only while its score is the one this cycle read as due.
+    /// A job is still claimable only while its score is the one this cycle read and that score is due.
     /// A missing score (removed, or Redis unavailable) means the job must not be dispatched in this cycle.
     /// </summary>
-    private static bool IsStillDueUnderLock(Dictionary<Guid, DateTime?> scoresUnderLock, ScheduledJob job)
-        => scoresUnderLock.TryGetValue(job.Id, out var score) && score.HasValue && score.Value == job.ExecuteAt;
+    /// <remarks>
+    /// Equality alone is not enough. The due list and the job's score are two reads: when another instance
+    /// dispatches the job between them, this cycle reads the already advanced score as the job's slot, and
+    /// that score is still unchanged under the lock. Without the due check the next slot then fired at once,
+    /// a few milliseconds after the one the other instance had just sent.
+    /// </remarks>
+    internal static bool IsStillDueUnderLock(Dictionary<Guid, DateTime?> scoresUnderLock, ScheduledJob job, DateTime nowUtc)
+        => scoresUnderLock.TryGetValue(job.Id, out var score) && score.HasValue && score.Value == job.ExecuteAt && score.Value <= nowUtc;
 
     /// <summary>
     /// Persists occurrences to database and publishes events.
