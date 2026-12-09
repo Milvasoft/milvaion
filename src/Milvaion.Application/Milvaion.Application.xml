@@ -26446,6 +26446,73 @@
             True when <paramref name="utc"/> fell inside the outage, after the last poll and up to the first poll back.
             </summary>
         </member>
+        <member name="T:Milvaion.Application.Utils.Scheduling.RestartAlertRules">
+            <summary>
+            Keeps a restart from turning into a flood of alerts.
+            </summary>
+            <remarks>
+            When the API or a worker host restarts, every worker instance stops heartbeating at once and every job due in
+            the gap is overdue at once. Alerting each of them separately told the same story dozens of times (and once per
+            recipient). A worker that is back with a new instance is not disconnected, and jobs missed together are one
+            event: these rules decide both.
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Scheduling.RestartAlertRules.DisconnectGrace">
+            <summary>
+            How long a dead worker instance waits for a replacement before it is reported as disconnected.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Scheduling.RestartAlertRules.MisfireSummaryThreshold">
+            <summary>
+            From this many misfires found in one scan they are reported as a single summary alert.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Application.Utils.Scheduling.RestartAlertRules.MisfireSummaryMaxNames">
+            <summary>
+            How many job names a misfire summary lists before it says "and N more".
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Scheduling.RestartAlertRules.HasLiveReplacement(Milvasoft.Milvaion.Sdk.Models.CachedWorker,System.String,System.DateTime,System.Double)">
+            <summary>
+            Whether <paramref name="worker"/> has a live instance other than <paramref name="deadInstanceId"/>: one whose
+            last heartbeat is within <paramref name="heartbeatTimeoutSeconds"/> of <paramref name="now"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Scheduling.RestartAlertRules.BuildMisfireAlerts(System.Collections.Generic.IReadOnlyList{Milvaion.Application.Utils.Scheduling.RestartAlertRules.Misfire},System.DateTime)">
+            <summary>
+            The alerts for the misfires one scan found: one per job when there are few, otherwise one summary per project.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Application.Utils.Scheduling.RestartAlertRules.Misfire">
+            <summary>
+            One overdue run found by the misfire monitor.
+            </summary>
+            <param name="JobId">The job.</param>
+            <param name="DisplayName">Its display name, or its id when it has none.</param>
+            <param name="ProjectId">Its project.</param>
+            <param name="ScheduledAt">When it should have run, UTC.</param>
+        </member>
+        <member name="M:Milvaion.Application.Utils.Scheduling.RestartAlertRules.Misfire.#ctor(System.Guid,System.String,System.Nullable{System.Int32},System.DateTime)">
+            <summary>
+            One overdue run found by the misfire monitor.
+            </summary>
+            <param name="JobId">The job.</param>
+            <param name="DisplayName">Its display name, or its id when it has none.</param>
+            <param name="ProjectId">Its project.</param>
+            <param name="ScheduledAt">When it should have run, UTC.</param>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Scheduling.RestartAlertRules.Misfire.JobId">
+            <summary>The job.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Scheduling.RestartAlertRules.Misfire.DisplayName">
+            <summary>Its display name, or its id when it has none.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Scheduling.RestartAlertRules.Misfire.ProjectId">
+            <summary>Its project.</summary>
+        </member>
+        <member name="P:Milvaion.Application.Utils.Scheduling.RestartAlertRules.Misfire.ScheduledAt">
+            <summary>When it should have run, UTC.</summary>
+        </member>
         <member name="T:Milvaion.Application.Utils.Scheduling.RunDecisionKind">
             <summary>
             What the dispatcher does with a due run.
