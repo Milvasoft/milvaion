@@ -7,6 +7,7 @@ using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Messaging;
 using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Constants;
+using Milvaion.Application.Utils.Scheduling;
 using Milvaion.Infrastructure.BackgroundServices.Base;
 using Milvaion.Infrastructure.Extensions;
 using Milvaion.Infrastructure.Persistence.Context;
@@ -17,6 +18,7 @@ using Milvasoft.Milvaion.Sdk.Utils;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.Json;
+
 
 namespace Milvaion.Infrastructure.BackgroundServices;
 
@@ -427,8 +429,66 @@ public class WorkerAutoDiscoveryService(IWorkerStore redisWorkerService,
     }
 
     /// <summary>
+    /// Dead instances waiting for a replacement before they are reported, by instance id.
+    /// </summary>
+    private readonly ConcurrentDictionary<string, PendingDisconnect> _pendingDisconnects = new();
+
+    /// <summary>
+    /// A dead worker instance that was cleaned up but not reported yet.
+    /// </summary>
+    private sealed record PendingDisconnect(string WorkerId, string InstanceId, DateTime LastHeartbeat, DateTime DetectedAt);
+
+    /// <summary>
+    /// Reports the dead instances whose worker did not come back within <see cref="RestartAlertRules.DisconnectGrace"/>,
+    /// and drops, without an alert, those whose worker is running again under a new instance (a restart).
+    /// </summary>
+    private void FlushPendingDisconnects(List<CachedWorker> workers, DateTime now)
+    {
+        foreach (var (instanceId, pending) in _pendingDisconnects)
+        {
+            var worker = workers?.FirstOrDefault(w => w.WorkerId == pending.WorkerId);
+            var heartbeatTimeoutSeconds = worker?.Metadata?.HeartbeatInterval > 0 ? worker.Metadata.HeartbeatInterval * 3 : 60;
+
+            if (RestartAlertRules.HasLiveReplacement(worker, instanceId, now, heartbeatTimeoutSeconds))
+            {
+                _pendingDisconnects.TryRemove(instanceId, out _);
+                _logger.Information("Worker {WorkerId} is back under a new instance; instance {InstanceId} is not reported as disconnected", pending.WorkerId, instanceId);
+                continue;
+            }
+
+            if (now - pending.DetectedAt < RestartAlertRules.DisconnectGrace)
+                continue;
+
+            _pendingDisconnects.TryRemove(instanceId, out _);
+
+            var secondsSinceLastHeartbeat = (now - pending.LastHeartbeat).TotalSeconds;
+
+            _alertNotifier.SendFireAndForget(AlertType.WorkerDisconnected, new AlertPayload
+            {
+                Title = "Worker Disconnected",
+                Message = $"Worker instance '{instanceId}' (worker: {pending.WorkerId}) disconnected and has not come back. Last heartbeat was {secondsSinceLastHeartbeat:F0}s ago.",
+                Severity = AlertSeverity.Warning,
+                Source = nameof(WorkerAutoDiscoveryService),
+                ThreadKey = $"worker-disconnected-{instanceId}",
+                ActionLink = "/workers",
+
+                // Workers do not declare a project yet; they all belong to the Default one.
+                ProjectId = ProjectDefaults.DefaultProjectId,
+                AdditionalData = new
+                {
+                    pending.WorkerId,
+                    InstanceId = instanceId,
+                    pending.LastHeartbeat,
+                    SecondsSinceLastHeartbeat = secondsSinceLastHeartbeat
+                }
+            });
+        }
+    }
+
+    /// <summary>
     /// Background task that detects dead worker instances (no heartbeat) and cleans up their consumer counts.
-    /// Runs every 30 seconds to detect workers that haven't sent heartbeat for 60+ seconds.
+    /// Runs every 30 seconds to detect workers that haven't sent heartbeat for 60+ seconds. A dead instance is reported only
+    /// if its worker has not come back under a new instance within <see cref="RestartAlertRules.DisconnectGrace"/>.
     /// </summary>
     private async Task CleanupZombieWorkersAsync(CancellationToken stoppingToken)
     {
@@ -466,28 +526,14 @@ public class WorkerAutoDiscoveryService(IWorkerStore redisWorkerService,
                             {
                                 _logger.Information("Cleaned up dead worker instance: {InstanceId}", deadInstance.InstanceId);
 
-                                _alertNotifier.SendFireAndForget(AlertType.WorkerDisconnected, new AlertPayload
-                                {
-                                    Title = "Worker Disconnected",
-                                    Message = $"Worker instance '{deadInstance.InstanceId}' (worker: {worker.WorkerId}) disconnected. Last heartbeat was {(now - deadInstance.LastHeartbeat).TotalSeconds:F0}s ago.",
-                                    Severity = AlertSeverity.Warning,
-                                    Source = nameof(WorkerAutoDiscoveryService),
-                                    ThreadKey = $"worker-disconnected-{deadInstance.InstanceId}",
-                                    ActionLink = "/workers",
-
-                                    // Workers do not declare a project yet; they all belong to the Default one.
-                                    ProjectId = ProjectDefaults.DefaultProjectId,
-                                    AdditionalData = new
-                                    {
-                                        worker.WorkerId,
-                                        deadInstance.InstanceId,
-                                        deadInstance.LastHeartbeat,
-                                        SecondsSinceLastHeartbeat = (now - deadInstance.LastHeartbeat).TotalSeconds
-                                    }
-                                });
+                                // Not alerted yet: a restarting worker comes back with a new instance within moments.
+                                _pendingDisconnects[deadInstance.InstanceId] = new PendingDisconnect(worker.WorkerId, deadInstance.InstanceId, deadInstance.LastHeartbeat, now);
                             }
                         }
                     }
+
+                    // After the scan, so an instance found dead now is dropped at once if its replacement is already up.
+                    FlushPendingDisconnects(workers, DateTime.UtcNow);
                 }
                 catch (OperationCanceledException)
                 {

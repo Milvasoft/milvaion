@@ -140,7 +140,7 @@ Milvaion supports the following built-in alert types:
 | 3 | `ZombieOccurrenceDetected` | Job stuck in running state | Warning |
 | 4 | `JobAutoDisabled` | Job disabled after consecutive failures | Warning |
 | 5 | `QueueDepthCritical` | Message queue depth exceeded threshold | Critical |
-| 6 | `WorkerDisconnected` | Worker unexpectedly disconnected | Warning |
+| 6 | `WorkerDisconnected` | Worker instance stopped heartbeating and the worker did not come back under a new instance within 60 seconds (a restart is not reported) | Warning |
 | 7 | `RedisConnectionFailed` | Redis connection lost | Critical |
 | 8 | `RabbitMQConnectionFailed` | RabbitMQ connection lost | Critical |
 | 9 | `JobExecutionFailed` | Job execution failed | Error |
@@ -150,7 +150,7 @@ Milvaion supports the following built-in alert types:
 | 13 | `MemoryLeakDetected` | A possible memory leak in a background service | - |
 | 14 | `ApiKeyExpiring` | An API key is close to its expiry date | - |
 | 15 | `ApiKeyExpired` | An API key has expired | - |
-| 16 | `JobMisfired` | A job was dispatched later than its misfire grace window allows | - |
+| 16 | `JobMisfired` | A job was dispatched later than its misfire grace window allows. Three or more misfires found together (for example after a restart) arrive as one summary per project | - |
 | 17 | `AiBudgetReached` | An AI budget reached its limit for the period | - |
 | 18 | `WorkflowDeadlineMissed` | A workflow run did not finish within its workflow's deadline | - |
 

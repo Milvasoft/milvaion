@@ -20,7 +20,8 @@ namespace Milvaion.Infrastructure.BackgroundServices;
 /// was never dispatched on time - the dispatcher was down, stalled, or could not place it. That
 /// is the misfire.
 ///
-/// De-duplicated through the shared key-value store per (job, scheduled slot), so one missed run alerts once. This is a
+/// De-duplicated through the shared key-value store per (job, scheduled slot), so one missed run alerts once, and
+/// several misfires found in one scan are sent as one summary (<see cref="RestartAlertRules"/>). This is a
 /// separate, silent monitor rather than a hook in the dispatcher's hot path: it never touches the
 /// dispatch flow, is not part of any monitoring/metrics registry, and swallows its own failures.
 /// </summary>
@@ -102,6 +103,8 @@ public class JobMisfireMonitorService(IServiceScopeFactory scopeFactory,
             .Select(j => new { j.Id, j.DisplayName, j.ProjectId })
             .ToDictionaryAsync(j => j.Id, cancellationToken);
 
+        var misfires = new List<RestartAlertRules.Misfire>();
+
         foreach (var (jobId, scheduledAt) in overdue)
         {
             var scheduledEpoch = new DateTimeOffset(scheduledAt, TimeSpan.Zero).ToUnixTimeSeconds();
@@ -113,18 +116,12 @@ public class JobMisfireMonitorService(IServiceScopeFactory scopeFactory,
 
             names.TryGetValue(jobId, out var name);
             var display = string.IsNullOrWhiteSpace(name?.DisplayName) ? jobId.ToString() : name.DisplayName;
-            var lateSeconds = (int)(now - scheduledAt).TotalSeconds;
 
-            _alertNotifier.SendFireAndForget(AlertType.JobMisfired, new AlertPayload
-            {
-                Title = "Job misfired",
-                Message = $"Job '{display}' missed its scheduled run at {scheduledAt:yyyy-MM-dd HH:mm:ss} UTC (late by {lateSeconds}s).",
-                Severity = AlertSeverity.Warning,
-                Source = "JobMisfireMonitor",
-                ActionLink = $"/jobs/{jobId}",
-                ProjectId = name?.ProjectId,
-                AdditionalData = new { jobId, scheduledAt, lateSeconds }
-            });
+            misfires.Add(new RestartAlertRules.Misfire(jobId, display, name?.ProjectId, scheduledAt));
         }
+
+        // A few misfires alert one by one; many at once (a restart, a worker host down) become one summary.
+        foreach (var alert in RestartAlertRules.BuildMisfireAlerts(misfires, now))
+            _alertNotifier.SendFireAndForget(AlertType.JobMisfired, alert);
     }
 }
