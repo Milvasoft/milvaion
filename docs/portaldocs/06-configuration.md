@@ -235,7 +235,7 @@ Delivery is at least once. Dead job messages go to the failed occurrence queue; 
 | Setting | Default | Description |
 |---------|---------|-------------|
 | `Enabled` | `true` | Enable/disable job dispatching |
-| `PollingIntervalSeconds` | `10` | How often to check for due jobs. The shipped `appsettings.json` sets `1`. |
+| `PollingIntervalSeconds` | `10` | How often to check for due jobs. The shipped `appsettings.json` sets `1`. Every run can start up to this late, and a job scheduled more often than this runs at most once per poll, so keep it at 1-5 seconds. |
 | `BatchSize` | `100` | Max jobs to dispatch per poll |
 | `LockTtlSeconds` | `600` | Distributed lock TTL (10 min) |
 | `EnableStartupRecovery` | `true` | Whether to perform zombie job recovery on startup. Default: true. |

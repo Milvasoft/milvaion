@@ -73,4 +73,11 @@ public class RestartAlertRulesTests
     [Fact]
     public void BuildMisfireAlerts_ShouldSendNothing_WhenNothingMissed()
         => RestartAlertRules.BuildMisfireAlerts([], _now).Should().BeEmpty();
+
+    [Theory]
+    [InlineData(1, 61)]
+    [InlineData(60, 120)]
+    [InlineData(0, 60)]
+    public void OutageGap_ShouldAllowOneOrdinaryPollingSleepOnTopOfTheGrace(int pollingSeconds, int expectedSeconds)
+        => MisfireRules.OutageGap(TimeSpan.FromSeconds(pollingSeconds)).Should().Be(TimeSpan.FromSeconds(expectedSeconds));
 }

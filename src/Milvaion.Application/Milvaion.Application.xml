@@ -26421,6 +26421,16 @@
             The latest scheduled time that is a misfire at <paramref name="nowUtc"/>.
             </summary>
         </member>
+        <member name="M:Milvaion.Application.Utils.Scheduling.MisfireRules.OutageGap(System.TimeSpan)">
+            <summary>
+            How long the dispatcher may go without polling before the gap counts as an outage.
+            </summary>
+            <remarks>
+            The dispatcher sleeps <paramref name="pollingInterval"/> between polls, so that much silence is normal. With the
+            grace alone, a polling interval near or above it made every ordinary sleep an "outage", and runs that were only
+            late because of the slow polling were reported as missed while the scheduler was down.
+            </remarks>
+        </member>
         <member name="T:Milvaion.Application.Utils.Scheduling.DispatcherOutage">
             <summary>
             A period in which no dispatcher was polling - the scheduler was down, restarting or paused by the emergency stop.

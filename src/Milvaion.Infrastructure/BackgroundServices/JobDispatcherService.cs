@@ -125,6 +125,10 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
     {
         _logger.Information("Job dispatcher polling started. Interval: {Interval}s, Batch Size: {BatchSize}", _options.PollingIntervalSeconds, _options.BatchSize);
 
+        // Every run can be this late: a job due every 15 seconds polled once a minute runs once a minute.
+        if (_options.PollingIntervalSeconds >= 30)
+            _logger.Warning("Job dispatcher polls only every {Interval}s, so runs start up to that late and jobs scheduled more often run at most once per poll. 1-5s is recommended.", _options.PollingIntervalSeconds);
+
         var consecutiveFailures = 0;
         const int maxConsecutiveFailures = 5;
         const int backoffSeconds = 30;
@@ -270,7 +274,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
         // 0. Heartbeat. Done before anything else - including the early return below - so that only a real gap in
         //    polling, not an idle cycle, is ever recorded as an outage.
-        var outage = await _redisScheduler.RecordDispatcherPollAsync(DateTime.UtcNow, MisfireRules.Grace, cancellationToken);
+        var outage = await _redisScheduler.RecordDispatcherPollAsync(DateTime.UtcNow, MisfireRules.OutageGap(TimeSpan.FromSeconds(_options.PollingIntervalSeconds)), cancellationToken);
 
         // 1. Get due jobs from Redis ZSET
         var dueJobIds = await GetDueJobIdsFromRedisAsync(cancellationToken);

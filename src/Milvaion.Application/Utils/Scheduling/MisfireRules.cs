@@ -26,6 +26,16 @@ public static class MisfireRules
     /// The latest scheduled time that is a misfire at <paramref name="nowUtc"/>.
     /// </summary>
     public static DateTime MisfireCutoff(DateTime nowUtc) => nowUtc - Grace;
+
+    /// <summary>
+    /// How long the dispatcher may go without polling before the gap counts as an outage.
+    /// </summary>
+    /// <remarks>
+    /// The dispatcher sleeps <paramref name="pollingInterval"/> between polls, so that much silence is normal. With the
+    /// grace alone, a polling interval near or above it made every ordinary sleep an "outage", and runs that were only
+    /// late because of the slow polling were reported as missed while the scheduler was down.
+    /// </remarks>
+    public static TimeSpan OutageGap(TimeSpan pollingInterval) => Grace + (pollingInterval > TimeSpan.Zero ? pollingInterval : TimeSpan.Zero);
 }
 
 /// <summary>
