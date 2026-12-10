@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { intlLocale } from '../../i18n'
 import workflowService from '../../services/workflowService'
@@ -8,7 +8,9 @@ import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import WorkflowCanvas from './WorkflowCanvas'
 import CronDisplay from '../../components/CronDisplay'
+import JsonView from '../../components/JsonView'
 import { formatDate, formatDurationMs } from '../../utils/dateUtils'
+import { formatNumber, formatPercent } from '../../i18n/format'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
 import AuditInfoCard from '../../components/AuditInfoCard'
@@ -18,24 +20,69 @@ import { isScheduledForLater } from './runSchedule'
 import { runPath } from './subWorkflows'
 import TriggerWorkflowModal from '../../components/TriggerWorkflowModal'
 import { triggerResultModal } from '../../components/TriggerResult'
-import CollapsibleSection from '../../components/CollapsibleSection'
 import WorkflowTriggers from './WorkflowTriggers'
 import WorkflowDiffView from './WorkflowDiffView'
+import VersionHistory from './VersionHistory'
+import WorkflowRunStrip, { AverageDuration } from './WorkflowRunStrip'
+import useWorkflowListStats from './useWorkflowListStats'
+import { nextRun } from './workflowListStats'
+import { jobsOfSteps, newestRun, parseVersions, rateTone, slowestStep, successOf } from './workflowView'
+import { RelativeTime, RunStatusBadge, StatTile } from './WorkflowViewParts'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import './WorkflowDetail.css'
+import './WorkflowView.css'
 import { SkeletonDetail } from '../../components/Skeleton'
 
-const workflowStatusColors = { 0: 'pending', 1: 'running', 2: 'completed', 3: 'failed', 4: 'cancelled', 5: 'partial' }
 const FAILURE_STRATEGIES = { 0: 'stopOnFirstFailure', 1: 'continueOnFailure' }
 const OVERLAP_POLICIES = ['overlapAllow', 'overlapSkip', 'overlapQueue']
+const TABS = ['overview', 'runs', 'triggers', 'steps', 'versions', 'settings']
+const REFRESH_SECONDS = 15
+const OVERVIEW_RUNS = 6
+const OVERVIEW_VERSIONS = 3
+
+/** A run in a table row: its short id, the run that started it, and why it started. */
+function RunCell({ run }) {
+  const { t } = useTranslation('workflows')
+
+  return (
+    <>
+      <span className="wv-cell-primary">
+        <code className="wv-mono">{run.id.substring(0, 8)}</code>
+        {run.parentRunId && (
+          <Link
+            to={runPath(null, run.parentRunId)}
+            className="wfd-subrun-tag"
+            onClick={e => e.stopPropagation()}
+            title={t('detail.runs.subRunTitle')}
+          >
+            <Icon name="subdirectory_arrow_right" size={13} /> {t('detail.runs.subRunOf', { id: run.parentRunId.substring(0, 8) })}
+          </Link>
+        )}
+      </span>
+      <span className="wv-cell-sub">{run.triggerReason || t('detail.runs.noReason')}</span>
+    </>
+  )
+}
+
+/** When a run started, or when it is scheduled to. */
+function RunStart({ run }) {
+  const { t } = useTranslation('workflows')
+
+  if (run.startTime) return <span title={formatDate(run.startTime)}>{formatDate(run.startTime)}</span>
+  if (run.scheduledAt) return <span className="wv-dim" title={t('detail.runs.scheduledTitle')}><Icon name="schedule" size={12} /> {formatDate(run.scheduledAt)}</span>
+
+  return <span className="wv-dim">—</span>
+}
 
 function WorkflowDetail() {
   const { t } = useTranslation('workflows')
+  const { t: tv } = useTranslation('workflowView')
   const failureStrategyLabel = (strategy) => FAILURE_STRATEGIES[strategy] ? t(`failureStrategy.${FAILURE_STRATEGIES[strategy]}`) : undefined
-  const statusLabel = (status) => workflowStatusColors[status] ? t(`runStatus.${workflowStatusColors[status]}`) : undefined
   const seconds = (value) => t('common:time.units.sDecimal', { value })
   const { id } = useParams()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tab = TABS.includes(searchParams.get('tab')) ? searchParams.get('tab') : 'overview'
   const [workflow, setWorkflow] = useState(null)
   const [runs, setRuns] = useState([])
   const [loading, setLoading] = useState(true)
@@ -44,8 +91,6 @@ function WorkflowDetail() {
   const [lastRefreshTime, setLastRefreshTime] = useState(null)
   const [currentPage, setCurrentPage] = useState(1)
   const [totalRunsCount, setTotalRunsCount] = useState(0)
-  const [showVersionHistory, setShowVersionHistory] = useState(false)
-  const [expandedVersions, setExpandedVersions] = useState({})
   const runsPerPage = 20
   const { modalProps, showConfirm, showSuccess, showError, showModal } = useModal()
   const isInitialLoadRef = useRef(true)
@@ -53,12 +98,22 @@ function WorkflowDetail() {
   const [showTriggerModal, setShowTriggerModal] = useState(false)
   const [rescheduleTarget, setRescheduleTarget] = useState(null)
 
-  const toggleVersionExpand = (index) => {
-    setExpandedVersions(prev => ({
-      ...prev,
-      [index]: !prev[index]
-    }))
-  }
+  // The newest run with its steps: colours the flow and names the slowest step.
+  const [latestRun, setLatestRun] = useState(null)
+
+  const setTab = (next) => setSearchParams(prev => {
+    const params = new URLSearchParams(prev)
+
+    if (next === 'overview') params.delete('tab')
+    else params.set('tab', next)
+
+    return params
+  }, { replace: true })
+
+  // The last runs and the next one, as the list shows them; read for this workflow alone.
+  const statTargets = useMemo(() => [{ id }], [id])
+  const { stats, upcoming, refresh: refreshStats } = useWorkflowListStats(statTargets)
+  const summary = stats.get(id)
 
   const loadWorkflow = useCallback(async (showLoading = false) => {
     try {
@@ -125,10 +180,31 @@ function WorkflowDetail() {
     const interval = setInterval(() => {
       loadWorkflow(false) // Don't show loading spinner during auto-refresh
       loadRuns()
-    }, 15000)
+      refreshStats(id)
+    }, REFRESH_SECONDS * 1000)
     return () => clearInterval(interval)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoRefresh, id])
+
+  // Read again whenever the newest run changes, or its status does.
+  const newest = newestRun(summary)
+  const newestKey = newest ? `${newest.id}:${newest.status}` : null
+
+  useEffect(() => {
+    if (!newest) {
+      setLatestRun(null)
+      return
+    }
+
+    let active = true
+
+    workflowService.getRunDetail(newest.id)
+      .then(response => { if (active && response?.isSuccess) setLatestRun(response.data) })
+      .catch(() => { /* the flow is drawn without colours */ })
+
+    return () => { active = false }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newestKey])
 
   const handleTrigger = () => setShowTriggerModal(true)
 
@@ -154,7 +230,6 @@ function WorkflowDetail() {
 
     try {
       await workflowService.restore(id, version)
-      setShowVersionHistory(false)
       navigate(`/workflows/${id}/builder`)
     } catch (err) {
       await showError(getApiErrorMessage(err, t('detail.restore.failed')))
@@ -194,333 +269,480 @@ function WorkflowDetail() {
     return <div className="workflow-detail-error">{t('detail.notFound')}</div>
   }
 
+  const steps = workflow.steps || []
+  const edges = workflow.edges || []
+  const versions = parseVersions(workflow.workflowVersions).filter(v => v.version)
+  const success = successOf(summary?.runs)
+  const next = nextRun(workflow, summary?.scheduled, upcoming)
+  const slowest = slowestStep(latestRun)
+  const jobs = jobsOfSteps(steps)
+  const tags = workflow.tags ? workflow.tags.split(',').map(tag => tag.trim()).filter(Boolean) : []
+  const overlap = t(`detail.config.${OVERLAP_POLICIES[workflow.overlapPolicy] ?? 'overlapAllow'}`, { max: workflow.maxConcurrentRuns ?? 1 })
+
+  const tabCount = { runs: totalRunsCount, steps: steps.length, versions: versions.length + 1 }
+
+  const openRun = (run) => navigate(`/workflows/${id}/runs/${run.id}`)
+
+  const runRows = (list, { withActions }) => list.map(run => (
+    // The whole row opens the run. It is reachable by keyboard too, or something the mouse can
+    // do here could not be done with the keyboard; the View link at the end stays for that reason.
+    <tr
+      key={run.id}
+      className="is-clickable"
+      onClick={() => openRun(run)}
+      onKeyDown={e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          openRun(run)
+        }
+      }}
+      tabIndex={0}
+      role="link"
+      aria-label={t('detail.runs.openRun', { id: run.id.substring(0, 8) })}
+    >
+      <td><RunCell run={run} /></td>
+      <td className="is-tight"><RunStatusBadge status={run.status} /></td>
+      <td className="is-tight"><RunStart run={run} /></td>
+      <td className="is-tight">{run.durationMs ? formatDurationMs(run.durationMs) : <span className="wv-dim">—</span>}</td>
+      <td className="is-tight wv-mono wv-dim">v{run.workflowVersion}</td>
+      {withActions && (
+        // The row already opens the run, but the link itself is what middle click and
+        // "open in new tab" need.
+        <td className="is-actions" onClick={e => e.stopPropagation()}>
+          <TableActions>
+            {isScheduledForLater(run) && (
+              <ActionButton
+                intent="edit"
+                icon="schedule"
+                title={t('detail.runs.reschedule')}
+                onClick={() => setRescheduleTarget(run)}
+              />
+            )}
+            <ActionButton
+              intent="primary"
+              icon="visibility"
+              title={t('detail.runs.view')}
+              to={`/workflows/${id}/runs/${run.id}`}
+            />
+          </TableActions>
+        </td>
+      )}
+    </tr>
+  ))
+
+  const runsHead = (withActions) => (
+    <thead>
+      <tr>
+        <th>{t('detail.runs.run')}</th>
+        <th className="is-tight">{t('common:fields.status')}</th>
+        <th className="is-tight">{t('common:fields.startedAt')}</th>
+        <th className="is-tight">{t('common:fields.duration')}</th>
+        <th className="is-tight">{t('run.info.version')}</th>
+        {withActions && <th className="is-actions">{t('common:fields.actions')}</th>}
+      </tr>
+    </thead>
+  )
+
+  const scheduleCard = (
+    <div className="wv-card">
+      <div className="wv-card-h">
+        <h3>{t('detail.config.schedule')}</h3>
+        <button type="button" className="wv-link" onClick={() => setTab('triggers')}>{tv('detail.manageTriggers')} →</button>
+      </div>
+      <div className="wv-card-b">
+        {workflow.cronExpression ? (
+          <>
+            <div className="wv-cron-human"><CronDisplay expression={workflow.cronExpression} showTooltip={false} /></div>
+            <div className="wv-mono wv-dim">{workflow.cronExpression} · {workflow.timeZoneId || 'UTC'}</div>
+          </>
+        ) : (
+          <div className="wv-muted">{t('detail.config.manualOnly')}</div>
+        )}
+        <div className="wv-divider" />
+        <dl className="wv-kv wv-kv--narrow">
+          <dt>{t('list.nextRun')}</dt>
+          <dd>{next.at ? <span title={formatDate(next.at)}>{formatDate(next.at)}</span> : <span className="wv-muted">{next.text}</span>}</dd>
+          <dt>{t('detail.config.overlap')}</dt>
+          <dd title={t('detail.config.overlapTitle')}>{overlap}</dd>
+          <dt>{tv('detail.webhooks')}</dt>
+          <dd><button type="button" className="wv-link" onClick={() => setTab('triggers')}>{tv('detail.webhooksOpen')}</button></dd>
+        </dl>
+      </div>
+    </div>
+  )
+
   return (
-    <div className="page workflow-detail-page">
+    <div className="page wv-page workflow-detail-page">
       {/* Header */}
-      <div className="dtl-header">
-        <div className="dtl-header-left">
-          <Link to="/workflows" className="dtl-back" title={t('detail.back')}>
-            <Icon name="arrow_back" size={24} />
-          </Link>
-          <div className="dtl-title">
-            <h1>
-              <Icon name="account_tree" size={28} />
-              {workflow.name}
-              <span className={`dtl-badge ${workflow.isActive ? 'dtl-badge--success' : 'dtl-badge--muted'}`}>
-                {workflow.isActive ? t('common:values.active') : t('common:values.inactive')}
+      <div className="wv-header">
+        <Link to="/workflows" className="wv-back" title={t('detail.back')}>
+          <Icon name="arrow_back" size={20} />
+        </Link>
+        <div className="wv-ico"><Icon name="account_tree" size={22} /></div>
+        <div className="wv-title">
+          <h1>
+            <span className="wv-name">{workflow.name}</span>
+            <span className={`wv-badge ${workflow.isActive ? 'is-good' : ''}`}>
+              <span className="wv-dot" />
+              {workflow.isActive ? t('common:values.active') : t('common:values.inactive')}
+            </span>
+            <button type="button" className="wv-badge is-accent" onClick={() => setTab('versions')} title={t('detail.versionHistoryTitle')}>
+              v{workflow.version}
+            </button>
+            {workflow.draft && (
+              <Link to={`/workflows/${id}/builder`} className="wv-badge is-accent is-dashed" title={t('detail.draftTitle')}>{t('detail.draft')}</Link>
+            )}
+            {workflow.exposeAsTool && <span className="wv-badge is-violet" title={tv('list.toolTitle')}>{tv('list.tool')}</span>}
+          </h1>
+          <div className="wv-meta">
+            {workflow.description && (
+              <span className="wv-meta-desc" title={workflow.description}>
+                {workflow.description.length > 300 ? `${workflow.description.substring(0, 300)}...` : workflow.description}
               </span>
-              <button
-                className="wfd-version-badge clickable"
-                onClick={() => setShowVersionHistory(true)}
-                title={t('detail.versionHistoryTitle')}
-              >
-                v{workflow.version}
-              </button>
-              {workflow.draft && (
-                <Link to={`/workflows/${id}/builder`} className="wfd-draft-badge" title={t('detail.draftTitle')}>{t('detail.draft')}</Link>
-              )}
-            </h1>
+            )}
+            <span><Icon name="layers" size={14} /> {t('list.steps', { count: steps.length })}</span>
+            <span><Icon name="shield" size={14} /> {failureStrategyLabel(workflow.failureStrategy)}</span>
+            {tags.length > 0 && <span>{tags.map(tag => <span key={tag} className="wv-tag">{tag}</span>)}</span>}
           </div>
         </div>
-        <div className="dtl-actions">
+        <div className="wv-actions">
           <AutoRefreshIndicator
             enabled={autoRefresh}
             onToggle={() => setAutoRefresh(p => !p)}
             lastRefreshTime={lastRefreshTime}
-            intervalSeconds={15}
+            intervalSeconds={REFRESH_SECONDS}
           />
           <Link to={`/workflows/${id}/builder`} className="dtl-btn dtl-btn--secondary">
-            <Icon name="edit" size={18} /> {t('common:actions.edit')}
+            <Icon name="edit" size={18} /> {tv('detail.openEditor')}
           </Link>
           <button className="dtl-btn dtl-btn--primary" onClick={handleTrigger} disabled={!workflow.isActive}>
             <Icon name="play_arrow" size={18} /> {t('detail.runWorkflow')}
           </button>
-          <button className="dtl-btn dtl-btn--danger" onClick={handleDelete}>
-            <Icon name="delete" size={18} /> {t('common:actions.delete')}
+          <button className="dtl-btn dtl-btn--danger wv-icon-btn" onClick={handleDelete} title={t('common:actions.delete')} aria-label={t('common:actions.delete')}>
+            <Icon name="delete" size={18} />
           </button>
           <AuditInfoCard auditInfo={workflow.auditInfo} />
         </div>
       </div>
 
-      {/* Configuration */}
-      <CollapsibleSection
-        className="workflow-config-section"
-        storageKey="milvaion.workflowDetail.configOpen"
-        icon="tune"
-        title={t('detail.sections.configuration')}
-      >
-        <div className="info-card">
-          <label>{t('detail.config.description')}</label>
-          <span title={workflow.description || t('list.noDescription')}>
-            {workflow.description
-              ? (workflow.description.length > 300
-                ? `${workflow.description.substring(0, 300)}...`
-                : workflow.description)
-              : t('list.noDescription')}
-          </span>
-        </div>
+      {/* Stats */}
+      <div className="wv-stats">
+        <StatTile
+          label={tv('stats.success')}
+          value={success.rate != null ? formatPercent(success.rate) : '—'}
+          sub={success.finished > 0 ? tv('stats.successSub', { completed: success.completed, finished: success.finished }) : t('strip.none')}
+          tone={rateTone(success.rate) === 'idle' ? undefined : rateTone(success.rate)}
+        />
+        <StatTile
+          label={t('list.average')}
+          value={<AverageDuration summary={summary} />}
+          sub={summary?.averagedOver ? tv('stats.averageSub', { count: summary.averagedOver }) : t('strip.noAverage')}
+        />
+        <StatTile
+          label={t('list.nextRun')}
+          small
+          value={next.at ? <RelativeTime value={next.at} /> : next.text}
+          sub={next.at ? formatDate(next.at) : (workflow.cronExpression ? workflow.timeZoneId || 'UTC' : t('list.manual'))}
+        />
+        <StatTile
+          label={tv('stats.lastRun')}
+          small
+          value={newest ? <Link to={`/workflows/${id}/runs/${newest.id}`}><RunStatusBadge status={newest.status} /></Link> : '—'}
+          sub={newest ? <RelativeTime value={newest.startTime} /> : t('strip.none')}
+        />
+        <StatTile
+          label={tv('stats.slowestStep')}
+          small
+          value={slowest ? slowest.stepName : '—'}
+          title={slowest ? slowest.stepName : undefined}
+          sub={slowest
+            ? (slowest.share != null
+              ? tv('stats.slowestSub', { duration: formatDurationMs(slowest.durationMs), share: formatPercent(slowest.share, 0) })
+              : formatDurationMs(slowest.durationMs))
+            : tv('stats.slowestNone')}
+        />
+      </div>
 
-        <div className="workflow-info-grid">
-          <div className="info-card">
-            <label>{t('detail.config.failureStrategy')}</label>
-            <span>{failureStrategyLabel(workflow.failureStrategy)}</span>
-          </div>
-          <div className="info-card">
-            <label>{t('detail.config.maxStepRetries')}</label>
-            <span>{workflow.maxStepRetries}</span>
-          </div>
-          <div className="info-card">
-            <label>{t('detail.config.maxRetryAfter')}</label>
-            <span>{workflow.maxRetryAfter ?? 10}</span>
-          </div>
-          <div className="info-card">
-            <label>{t('detail.config.timeout')}</label>
-            <span>{workflow.timeoutSeconds ? seconds(workflow.timeoutSeconds) : t('detail.config.noTimeout')}</span>
-          </div>
-          <div className="info-card">
-            <label>{t('detail.config.steps')}</label>
-            <span>{workflow.steps?.length || 0}</span>
-          </div>
-          <div className="info-card">
-            <label>{t('detail.config.timeZone')}</label>
-            <span>{workflow.timeZoneId || 'UTC'}</span>
-          </div>
-          <div className="info-card">
-            <label>{t('detail.config.overlap')}</label>
-            <span title={t('detail.config.overlapTitle')}>
-              {t(`detail.config.${OVERLAP_POLICIES[workflow.overlapPolicy] ?? 'overlapAllow'}`, { max: workflow.maxConcurrentRuns ?? 1 })}
-            </span>
-          </div>
-          <div className="info-card">
-            <label>{t('detail.config.deadline')}</label>
-            <span>{workflow.deadlineSeconds ? seconds(workflow.deadlineSeconds) : t('common:state.none')}</span>
-          </div>
-          {workflow.scheduleInput != null && (
-            <div className="info-card">
-              <label>{t('detail.config.scheduleInput')}</label>
-              <code title={JSON.stringify(workflow.scheduleInput, null, 2)}>{JSON.stringify(workflow.scheduleInput)}</code>
-            </div>
-          )}
-          <div className="info-card">
-            <label>{t('detail.config.schedule')}</label>
-            <span>
-              {workflow.cronExpression ? (
-                <CronDisplay expression={workflow.cronExpression} showTooltip={true} />
-              ) : (
-                <span className="text-muted">{t('detail.config.manualOnly')}</span>
-              )}
-            </span>
-          </div>
-        </div>
-      </CollapsibleSection>
+      {/* Tabs */}
+      <div className="wv-tabs" role="tablist">
+        {TABS.map(key => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>
+            {tv(`detail.tabs.${key}`)}
+            {tabCount[key] > 0 && <span className="wv-n">{formatNumber(tabCount[key])}</span>}
+          </button>
+        ))}
+      </div>
 
-      {/* DAG Visualization */}
-      <CollapsibleSection
-        className="workflow-dag-section"
-        storageKey="milvaion.workflowDetail.dagOpen"
-        icon="schema"
-        title={t('detail.sections.dag')}
-      >
-        <WorkflowCanvas steps={workflow.steps || []} edges={workflow.edges || []} notes={workflow.notes} />
-      </CollapsibleSection>
-
-      {/* Webhook triggers */}
-      <CollapsibleSection
-        className="workflow-triggers-section"
-        storageKey="milvaion.workflowDetail.triggersOpen"
-        icon="webhook"
-        title={t('detail.sections.webhooks')}
-      >
-        <WorkflowTriggers workflowId={id} showConfirm={showConfirm} showError={showError} />
-      </CollapsibleSection>
-
-      {/* Steps */}
-      <CollapsibleSection
-        className="workflow-steps-section"
-        storageKey="milvaion.workflowDetail.stepsOpen"
-        icon="list"
-        title={t('detail.sections.steps', { total: workflow.steps?.length || 0 })}
-      >
-        <div className="table-container mv-table-wrap">
-          <table className="mv-table">
-            <thead>
-              <tr>
-                <th className="mv-col-tight">#</th>
-                <th>{t('detail.stepsTable.step')}</th>
-                <th>{t('detail.stepsTable.job')}</th>
-                <th>{t('detail.stepsTable.runsAfter')}</th>
-                <th className="mv-col-tight">{t('detail.stepsTable.delay')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(workflow.steps || []).map((step) => {
-                const incomingEdges = (workflow.edges || []).filter(e => e.targetStepId === step.id)
-                const dependencies = incomingEdges.map(e => {
-                  const sourceStep = workflow.steps?.find(s => s.id === e.sourceStepId)
-                  return sourceStep ? sourceStep.stepName : e.sourceStepId
-                }).join(', ')
-
-                return (
-                  <tr key={step.id} className="mv-table-row">
-                    <td className="mv-col-tight">{step.order}</td>
-                    <td>
-                      {/* Under the name: most steps are tasks, so a whole column would be
-                          mostly the same word. */}
-                      <span className="mv-table-primary">{step.stepName}</span>
-                      <span className="mv-table-muted">
-                        {[step.key, step.nodeType !== 0 && nodeTypeOf(step.nodeType).label.toLocaleLowerCase(intlLocale())].filter(Boolean).join(' · ')}
-                      </span>
-                    </td>
-                    <td>
-                      {step.jobId ? (
-                        <Link to={`/jobs/${step.jobId}`} className="mv-table-primary">
-                          {step.jobDisplayName || step.jobId}
-                        </Link>
-                      ) : (
-                        <span className="mv-table-dim">{t('detail.stepsTable.virtualNode')}</span>
-                      )}
-                    </td>
-                    <td>
-                      {dependencies || <span className="mv-table-dim">{t('detail.stepsTable.root')}</span>}
-                    </td>
-                    <td className="mv-col-tight">
-                      {step.delaySeconds > 0
-                        ? seconds(step.delaySeconds)
-                        : <span className="mv-table-dim">—</span>}
-                    </td>
-                  </tr>
+      {tab === 'overview' && (
+        <div className="wv-grid">
+          <div className="wv-col">
+            <div className="wv-card wv-flow">
+              <div className="wv-card-h">
+                <h3>{tv('detail.flow')}</h3>
+                <span className="wv-card-note">
+                  {latestRun
+                    ? <>{tv('detail.flowColoured')} · <Link to={`/workflows/${id}/runs/${latestRun.id}`} className="wv-mono">{latestRun.id.substring(0, 8)}</Link></>
+                    : tv('detail.flowReadOnly')}
+                </span>
+              </div>
+              {steps.length > 0
+                ? (
+                  <WorkflowCanvas
+                    steps={steps}
+                    edges={edges}
+                    notes={workflow.notes}
+                    // The run is only for colours, and only while it ran this version's steps.
+                    stepRuns={latestRun?.workflowVersion === workflow.version ? latestRun.stepRuns ?? [] : []}
+                    height={380}
+                  />
                 )
-              })}
-            </tbody>
-          </table>
-        </div>
-      </CollapsibleSection>
+                : <div className="wv-empty">{tv('detail.noSteps')}</div>}
+            </div>
 
-      {/* Runs Section */}
-      <CollapsibleSection
-        className="workflow-runs-section"
-        storageKey="milvaion.workflowDetail.runsOpen"
-        icon="history"
-        title={t('detail.sections.recentRuns')}
-      >
-        {runsLoading ? (
-          <div className="loading-text">{t('detail.runs.loading')}</div>
-        ) : runs.length === 0 ? (
-          <div className="empty-runs">{t('detail.runs.empty')}</div>
-        ) : (
-          <>
-            <div className="table-container mv-table-wrap">
-              <table className="mv-table">
-                <thead>
-                  <tr>
-                    <th>{t('detail.runs.run')}</th>
-                    <th className="mv-col-tight">{t('common:fields.status')}</th>
-                    <th className="mv-col-tight">{t('common:fields.startedAt')}</th>
-                    <th className="mv-col-tight">{t('common:fields.duration')}</th>
-                    <th className="mv-table-actions">{t('common:fields.actions')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {runs.map(run => (
-                    // Satırın tamamı tıklanabilir. Klavye için de erişilebilir olması gerekiyor,
-                    // yoksa fareyle yapılabilen bir şey klavyeyle yapılamaz hale gelir; satır
-                    // sonundaki View bağlantısı da bu yüzden duruyor.
-                    <tr
-                      key={run.id}
-                      className="mv-table-row is-clickable"
-                      onClick={() => navigate(`/workflows/${id}/runs/${run.id}`)}
-                      onKeyDown={e => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault()
-                          navigate(`/workflows/${id}/runs/${run.id}`)
-                        }
-                      }}
-                      tabIndex={0}
-                      role="link"
-                      aria-label={t('detail.runs.openRun', { id: run.id.substring(0, 8) })}
-                    >
+            <div className="wv-card">
+              <div className="wv-card-h">
+                <h3>{tv('detail.recentRuns')}</h3>
+                <button type="button" className="wv-link" onClick={() => setTab('runs')}>{t('common:actions.viewAll')} →</button>
+              </div>
+              <div className="wv-card-b">
+                <WorkflowRunStrip workflowId={id} summary={summary} size="lg" />
+              </div>
+              {runs.length === 0
+                ? <div className="wv-empty">{runsLoading ? t('detail.runs.loading') : t('detail.runs.empty')}</div>
+                : (
+                  <div className="wv-table-scroll">
+                    <table className="wv-table">
+                      {runsHead(false)}
+                      <tbody>{runRows(runs.slice(0, OVERVIEW_RUNS), { withActions: false })}</tbody>
+                    </table>
+                  </div>
+                )}
+            </div>
+          </div>
+
+          <div className="wv-col">
+            {scheduleCard}
+
+            <div className="wv-card">
+              <div className="wv-card-h">
+                <h3>{tv('detail.jobs')}</h3>
+                <span className="wv-card-note">{tv('detail.jobsCount', { count: jobs.length })}</span>
+              </div>
+              <div className="wv-card-b">
+                {jobs.length === 0
+                  ? <div className="wv-muted">{tv('detail.noJobs')}</div>
+                  : jobs.map(job => (
+                    <div key={job.jobId} className="wv-row">
+                      <Link to={`/jobs/${job.jobId}`} className="wv-link">{job.name}</Link>
+                      <span className="wv-dim">{tv('detail.jobSteps', { count: job.steps })}</span>
+                    </div>
+                  ))}
+              </div>
+            </div>
+
+            <div className="wv-card">
+              <div className="wv-card-h">
+                <h3>{tv('detail.tabs.versions')}</h3>
+                <button type="button" className="wv-link" onClick={() => setTab('versions')}>{t('common:actions.viewAll')} →</button>
+              </div>
+              <div className="wv-card-b">
+                <div className="wv-version">
+                  <span className="wv-version-n">v{workflow.version}</span>
+                  <div className="wv-version-b">
+                    <div>{tv('detail.published')}</div>
+                    <div className="wv-dim">
+                      {[workflow.auditInfo?.lastModifierUserName || workflow.auditInfo?.creatorUserName, workflow.auditInfo?.lastModificationDate || workflow.auditInfo?.creationDate ? formatDate(workflow.auditInfo.lastModificationDate || workflow.auditInfo.creationDate) : null].filter(Boolean).join(' · ')}
+                    </div>
+                  </div>
+                  <span className="wv-badge is-good">{tv('detail.live')}</span>
+                </div>
+                {workflow.draft && (
+                  <div className="wv-version">
+                    <span className="wv-version-n">—</span>
+                    <div className="wv-version-b">
+                      <Link to={`/workflows/${id}/builder`} className="wv-link">{t('detail.draft')}</Link>
+                      <div className="wv-dim">{t('detail.draftTitle')}</div>
+                    </div>
+                  </div>
+                )}
+                {versions.slice(0, OVERVIEW_VERSIONS).map(({ index, version }) => (
+                  <div key={index} className="wv-version">
+                    <span className="wv-version-n">v{version.version}</span>
+                    <div className="wv-version-b">
+                      <div>{version.creatorUserName || t('common:state.unknown')}</div>
+                      <div className="wv-dim">{formatDate(version.creationDate)}</div>
+                    </div>
+                    <button type="button" className="wv-link" onClick={() => compareVersion(version.version)} title={t('detail.versions.compareTitle')}>{t('detail.versions.compare')}</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'runs' && (
+        <div className="wv-card">
+          {runsLoading && runs.length === 0 ? (
+            <div className="wv-empty">{t('detail.runs.loading')}</div>
+          ) : runs.length === 0 ? (
+            <div className="wv-empty">{t('detail.runs.empty')}</div>
+          ) : (
+            <>
+              <div className="wv-table-scroll">
+                <table className="wv-table">
+                  {runsHead(true)}
+                  <tbody>{runRows(runs, { withActions: true })}</tbody>
+                </table>
+              </div>
+              {totalRunsCount > runsPerPage && (
+                <div className="wv-pager">
+                  <button
+                    className="dtl-btn dtl-btn--secondary dtl-btn--sm"
+                    onClick={() => loadRuns(currentPage - 1)}
+                    disabled={currentPage === 1 || runsLoading}
+                  >
+                    <Icon name="chevron_left" size={16} /> {t('common:actions.previous')}
+                  </button>
+                  <span>
+                    {t('detail.runs.pageInfo', { page: currentPage, pages: Math.ceil(totalRunsCount / runsPerPage), total: totalRunsCount })}
+                  </span>
+                  <button
+                    className="dtl-btn dtl-btn--secondary dtl-btn--sm"
+                    onClick={() => loadRuns(currentPage + 1)}
+                    disabled={currentPage >= Math.ceil(totalRunsCount / runsPerPage) || runsLoading}
+                  >
+                    {t('common:actions.next')} <Icon name="chevron_right" size={16} />
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {tab === 'triggers' && (
+        <div className="wv-grid">
+          <div className="wv-card">
+            <div className="wv-card-h"><h3><Icon name="webhook" size={16} /> {t('detail.sections.webhooks')}</h3></div>
+            <div className="wv-card-b">
+              <WorkflowTriggers workflowId={id} showConfirm={showConfirm} showError={showError} />
+            </div>
+          </div>
+          <div className="wv-col">{scheduleCard}</div>
+        </div>
+      )}
+
+      {tab === 'steps' && (
+        <div className="wv-card">
+          <div className="wv-table-scroll">
+            <table className="wv-table">
+              <thead>
+                <tr>
+                  <th className="is-tight">#</th>
+                  <th>{t('detail.stepsTable.step')}</th>
+                  <th>{t('detail.stepsTable.job')}</th>
+                  <th>{t('detail.stepsTable.runsAfter')}</th>
+                  <th className="is-tight">{t('detail.stepsTable.delay')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {steps.map((step) => {
+                  const dependencies = edges.filter(e => e.targetStepId === step.id).map(e => {
+                    const sourceStep = steps.find(s => s.id === e.sourceStepId)
+                    return sourceStep ? sourceStep.stepName : e.sourceStepId
+                  }).join(', ')
+
+                  return (
+                    <tr key={step.id}>
+                      <td className="is-tight wv-dim">{step.order}</td>
                       <td>
-                        {/* Why the run started sits under its id - it explains that run
-                            rather than being something you scan a column of. */}
-                        <code className="mv-table-code">{run.id.substring(0, 8)}…</code>
-                        {run.parentRunId && (
-                          <Link
-                            to={runPath(null, run.parentRunId)}
-                            className="wfd-subrun-tag"
-                            onClick={e => e.stopPropagation()}
-                            title={t('detail.runs.subRunTitle')}
-                          >
-                            <Icon name="subdirectory_arrow_right" size={13} /> {t('detail.runs.subRunOf', { id: run.parentRunId.substring(0, 8) })}
-                          </Link>
-                        )}
-                        <span className="mv-table-muted">{run.triggerReason || t('detail.runs.noReason')}</span>
-                      </td>
-                      <td className="mv-col-tight">
-                        <span className={`status-badge status-${workflowStatusColors[run.status]}`}>
-                          {statusLabel(run.status)}
+                        {/* Under the name: most steps are tasks, so a whole column would be
+                            mostly the same word. */}
+                        <span className="wv-cell-primary">{step.stepName}</span>
+                        <span className="wv-cell-sub">
+                          {[step.key, step.nodeType !== 0 && nodeTypeOf(step.nodeType).label.toLocaleLowerCase(intlLocale())].filter(Boolean).join(' · ')}
                         </span>
                       </td>
-                      <td className="mv-col-tight">
-                        {run.startTime
-                          ? <span title={formatDate(run.startTime)}>{formatDate(run.startTime)}</span>
-                          : run.scheduledAt
-                            ? <span className="mv-table-muted" title={t('detail.runs.scheduledTitle')}>⏰ {formatDate(run.scheduledAt)}</span>
-                            : <span className="mv-table-dim">—</span>}
+                      <td>
+                        {step.jobId
+                          ? <Link to={`/jobs/${step.jobId}`} className="wv-link">{step.jobDisplayName || step.jobId}</Link>
+                          : <span className="wv-dim">{t('detail.stepsTable.virtualNode')}</span>}
                       </td>
-                      <td className="mv-col-tight">
-                        {run.durationMs
-                          ? <span className="mv-duration-text">{formatDurationMs(run.durationMs)}</span>
-                          : <span className="mv-table-dim">—</span>}
-                      </td>
-                      {/* Satır zaten gidiyor, ama bağlantının kendisi orta tıklama ve
-                          "yeni sekmede aç" için gerekli. */}
-                      <td className="mv-table-actions" onClick={e => e.stopPropagation()}>
-                        <TableActions>
-                          {isScheduledForLater(run) && (
-                            <ActionButton
-                              intent="edit"
-                              icon="schedule"
-                              title={t('detail.runs.reschedule')}
-                              onClick={() => setRescheduleTarget(run)}
-                            />
-                          )}
-                          <ActionButton
-                            intent="primary"
-                            icon="visibility"
-                            title={t('detail.runs.view')}
-                            to={`/workflows/${id}/runs/${run.id}`}
-                          />
-                        </TableActions>
-                      </td>
+                      <td>{dependencies || <span className="wv-dim">{t('detail.stepsTable.root')}</span>}</td>
+                      <td className="is-tight">{step.delaySeconds > 0 ? seconds(step.delaySeconds) : <span className="wv-dim">—</span>}</td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {tab === 'versions' && (
+        <div className="wv-card">
+          <div className="wv-card-h">
+            <h3><Icon name="history" size={16} /> {t('detail.versions.title')}</h3>
+            <span className="wv-card-note">{tv('detail.publishedVersion', { version: workflow.version })}</span>
+          </div>
+          <div className="wv-card-b">
+            <VersionHistory versions={workflow.workflowVersions} onCompare={compareVersion} onRestore={restoreVersion} />
+          </div>
+        </div>
+      )}
+
+      {tab === 'settings' && (
+        <div className="wv-grid">
+          <div className="wv-card">
+            <div className="wv-card-h"><h3><Icon name="tune" size={16} /> {t('detail.sections.configuration')}</h3></div>
+            <div className="wv-card-b">
+              <dl className="wv-kv">
+                <dt>{t('detail.config.description')}</dt>
+                <dd>{workflow.description || <span className="wv-dim">{t('list.noDescription')}</span>}</dd>
+                <dt>{t('detail.config.failureStrategy')}</dt>
+                <dd>{failureStrategyLabel(workflow.failureStrategy)}</dd>
+                <dt>{t('detail.config.maxStepRetries')}</dt>
+                <dd>{workflow.maxStepRetries}</dd>
+                <dt>{t('detail.config.maxRetryAfter')}</dt>
+                <dd>{workflow.maxRetryAfter ?? 10}</dd>
+                <dt>{t('detail.config.timeout')}</dt>
+                <dd>{workflow.timeoutSeconds ? seconds(workflow.timeoutSeconds) : t('detail.config.noTimeout')}</dd>
+                <dt>{t('detail.config.deadline')}</dt>
+                <dd>{workflow.deadlineSeconds ? seconds(workflow.deadlineSeconds) : t('common:state.none')}</dd>
+                <dt>{t('detail.config.steps')}</dt>
+                <dd>{steps.length}</dd>
+                <dt>{t('detail.config.schedule')}</dt>
+                <dd>{workflow.cronExpression ? <CronDisplay expression={workflow.cronExpression} showTooltip={true} /> : <span className="wv-dim">{t('detail.config.manualOnly')}</span>}</dd>
+                <dt>{t('detail.config.timeZone')}</dt>
+                <dd>{workflow.timeZoneId || 'UTC'}</dd>
+                <dt>{t('detail.config.overlap')}</dt>
+                <dd title={t('detail.config.overlapTitle')}>{overlap}</dd>
+                <dt>{tv('list.tool')}</dt>
+                <dd>{workflow.exposeAsTool ? t('common:values.yes') : t('common:values.no')}</dd>
+              </dl>
             </div>
-            {totalRunsCount > runsPerPage && (
-              <div className="pagination">
-                <button
-                  className="dtl-btn dtl-btn--secondary dtl-btn--sm"
-                  onClick={() => loadRuns(currentPage - 1)}
-                  disabled={currentPage === 1 || runsLoading}
-                >
-                  <Icon name="chevron_left" size={16} /> {t('common:actions.previous')}
-                </button>
-                <span className="pagination-info">
-                  {t('detail.runs.pageInfo', { page: currentPage, pages: Math.ceil(totalRunsCount / runsPerPage), total: totalRunsCount })}
-                </span>
-                <button
-                  className="dtl-btn dtl-btn--secondary dtl-btn--sm"
-                  onClick={() => loadRuns(currentPage + 1)}
-                  disabled={currentPage >= Math.ceil(totalRunsCount / runsPerPage) || runsLoading}
-                >
-                  {t('common:actions.next')} <Icon name="chevron_right" size={16} />
-                </button>
+          </div>
+          <div className="wv-col">
+            <div className="wv-card">
+              <div className="wv-card-h"><h3>{tv('detail.inputSchema')}</h3></div>
+              <div className="wv-card-b">
+                {workflow.inputSchema
+                  ? <JsonView data={workflow.inputSchema} name="inputSchema" maxHeight={360} collapsible />
+                  : <div className="wv-muted">{tv('detail.noInputSchema')}</div>}
+              </div>
+            </div>
+            {workflow.scheduleInput != null && (
+              <div className="wv-card">
+                <div className="wv-card-h"><h3>{t('detail.config.scheduleInput')}</h3></div>
+                <div className="wv-card-b">
+                  <JsonView data={workflow.scheduleInput} name="scheduleInput" maxHeight={240} collapsible />
+                </div>
               </div>
             )}
-          </>
-        )}
-      </CollapsibleSection>
+          </div>
+        </div>
+      )}
 
       {rescheduleTarget && (
         <RescheduleRunModal
@@ -562,205 +784,9 @@ function WorkflowDetail() {
             }))
 
             loadRuns(1)
+            refreshStats(id)
           }}
         />
-      )}
-
-      {/* Version History Modal */}
-      {showVersionHistory && (
-        <div className="modal-overlay" onClick={() => setShowVersionHistory(false)}>
-          <div className="modal-content version-history-modal" onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2><Icon name="history" size={22} /> {t('detail.versions.title')}</h2>
-              <button className="modal-close-btn" onClick={() => setShowVersionHistory(false)} aria-label={t('common:actions.close')}>
-                <Icon name="close" size={20} />
-              </button>
-            </div>
-            <div className="modal-body">
-              {!workflow.workflowVersions || workflow.workflowVersions.length === 0 ? (
-                <div className="empty-state">
-                  <Icon name="info" size={24} />
-                  <p>{t('detail.versions.empty')}</p>
-                </div>
-              ) : (
-                <div className="version-history-list">
-                  {workflow.workflowVersions.map((versionJson, index) => {
-                    try {
-                      // Check if already parsed or needs parsing
-                      const version = typeof versionJson === 'string' ? JSON.parse(versionJson) : versionJson
-                      const isExpanded = expandedVersions[index] ?? false
-                      return (
-                        <div key={index} className="version-card">
-                          <div className="version-header" onClick={() => toggleVersionExpand(index)}>
-                            <div className="version-header-left">
-                              <span className="version-number">v{version.version}</span>
-                              <span className={`version-badge ${version.isActive ? 'version-badge-active' : 'version-badge-inactive'}`}>
-                                {version.isActive ? t('common:values.active') : t('common:values.inactive')}
-                              </span>
-                            </div>
-                            <div className="version-header-right">
-                              <div className="version-actions" onClick={e => e.stopPropagation()}>
-                                <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => compareVersion(version.version)} title={t('detail.versions.compareTitle')}>
-                                  <Icon name="difference" size={14} /> {t('detail.versions.compare')}
-                                </button>
-                                <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => restoreVersion(version.version)} title={t('detail.versions.restoreTitle')}>
-                                  <Icon name="restore" size={14} /> {t('detail.restore.action')}
-                                </button>
-                              </div>
-                              <span className="version-date">{formatDate(version.creationDate)}</span>
-                              <Icon name={isExpanded ? 'expand_less' : 'expand_more'} size={24} />
-                            </div>
-                          </div>
-
-                          {isExpanded && (
-                            <div className="version-content">
-                              {/* Basic Info */}
-                              <div className="version-section">
-                                <h4><Icon name="info" size={16} /> {t('detail.versions.basicInfo')}</h4>
-                                <div className="version-details">
-                                  {version.name && (
-                                    <div className="version-row">
-                                      <strong>{t('detail.versions.name')}</strong> <span>{version.name}</span>
-                                    </div>
-                                  )}
-                                  {version.description && (
-                                    <div className="version-row">
-                                      <strong>{t('detail.versions.description')}</strong> <span>{version.description}</span>
-                                    </div>
-                                  )}
-                                  {version.tags && (
-                                    <div className="version-row">
-                                      <strong>{t('detail.versions.tags')}</strong>
-                                      <span className="version-tags">
-                                        {version.tags.split(',').map((tag, i) => (
-                                          <span key={i} className="version-tag">{tag.trim()}</span>
-                                        ))}
-                                      </span>
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* Configuration */}
-                              <div className="version-section">
-                                <h4><Icon name="settings" size={16} /> {t('detail.sections.configuration')}</h4>
-                                <div className="version-details">
-                                  <div className="version-row">
-                                    <strong>{t('detail.versions.failureStrategy')}</strong> <span>{failureStrategyLabel(version.failureStrategy)}</span>
-                                  </div>
-                                  <div className="version-row">
-                                    <strong>{t('detail.versions.maxStepRetries')}</strong> <span>{version.maxStepRetries}</span>
-                                  </div>
-                                  <div className="version-row">
-                                    <strong>{t('detail.versions.timeout')}</strong> <span>{version.timeoutSeconds ? seconds(version.timeoutSeconds) : t('detail.config.noTimeout')}</span>
-                                  </div>
-                                  {version.cronExpression && (
-                                    <div className="version-row">
-                                      <strong>{t('detail.versions.schedule')}</strong> <span className="version-cron">{version.cronExpression}</span>
-                                    </div>
-                                  )}
-                                  {version.lastScheduledRunAt && (
-                                    <div className="version-row">
-                                      <strong>{t('detail.versions.lastScheduled')}</strong> <span>{formatDate(version.lastScheduledRunAt)}</span>
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* Steps */}
-                              <div className="version-section">
-                                <h4><Icon name="account_tree" size={16} /> {t('detail.sections.steps', { total: version.steps?.length || 0 })}</h4>
-                                {version.steps && version.steps.length > 0 ? (
-                                  <div className="version-steps-list">
-                                    {version.steps.sort((a, b) => a.order - b.order).map((step, i) => (
-                                      <div key={i} className="version-step">
-                                        <div className="version-step-header">
-                                          <span className="version-step-order">#{step.order}</span>
-                                          <strong>{step.stepName}</strong>
-                                          {step.jobName && (
-                                            <span className="version-step-job">
-                                              <Icon name="work" size={14} />
-                                              {step.jobName}
-                                              {step.jobVersion && (
-                                                <span className="job-version-badge">v{step.jobVersion}</span>
-                                              )}
-                                            </span>
-                                          )}
-                                        </div>
-                                        <div className="version-step-details">
-                                          {step.key && (
-                                            <div className="version-step-row">
-                                              <Icon name="key" size={14} />
-                                              <span>{t('detail.versions.key')} <code className="inline-code">{step.key}</code></span>
-                                            </div>
-                                          )}
-                                          {step.delaySeconds > 0 && (
-                                            <div className="version-step-row">
-                                              <Icon name="schedule" size={14} />
-                                              <span>{t('detail.versions.delay', { value: step.delaySeconds })}</span>
-                                            </div>
-                                          )}
-                                          {[[t('detail.versions.dataConfiguration'), step.config], [t('detail.versions.dataInput'), step.input], [t('detail.versions.dataPolicy'), step.policy]]
-                                            .filter(([, value]) => value != null)
-                                            .map(([label, value]) => (
-                                              <div key={label} className="version-step-row version-step-data">
-                                                <Icon name="data_object" size={14} />
-                                                <div className="version-data-content">
-                                                  <strong>{t('detail.versions.dataLabel', { label })}</strong>
-                                                  <pre className="version-json">{JSON.stringify(value, null, 2)}</pre>
-                                                </div>
-                                              </div>
-                                            ))}
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                ) : (
-                                  <div className="version-empty">{t('detail.versions.noSteps')}</div>
-                                )}
-                              </div>
-
-                              {/* Metadata */}
-                              <div className="version-section version-metadata">
-                                <h4><Icon name="person" size={16} /> {t('detail.versions.metadata')}</h4>
-                                <div className="version-details">
-                                  <div className="version-row">
-                                    <strong>{t('detail.versions.createdBy')}</strong> <span>{version.creatorUserName || t('common:state.unknown')}</span>
-                                  </div>
-                                  {version.lastModifierUserName && (
-                                    <>
-                                      <div className="version-row">
-                                        <strong>{t('detail.versions.lastModifiedBy')}</strong> <span>{version.lastModifierUserName}</span>
-                                      </div>
-                                      {version.lastModificationDate && (
-                                        <div className="version-row">
-                                          <strong>{t('detail.versions.modifiedAt')}</strong> <span>{formatDate(version.lastModificationDate)}</span>
-                                        </div>
-                                      )}
-                                    </>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )
-                    } catch (err) {
-                      console.error(`Failed to parse version ${index + 1}:`, err)
-                      console.error('Raw version JSON:', versionJson)
-                      return (
-                        <div key={index} className="version-card error">
-                          <Icon name="error" size={18} />
-                          <span>{t('detail.versions.parseFailed', { number: index + 1 })}</span>
-                        </div>
-                      )
-                    }
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
       )}
 
       <Modal {...modalProps} />

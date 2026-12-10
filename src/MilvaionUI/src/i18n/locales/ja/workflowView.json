@@ -1,0 +1,92 @@
+{
+  "list": {
+    "total_other": "{{count}} 件のワークフロー",
+    "runningNow_other": "{{count}} 件が実行中",
+    "failingNow_other": "{{count}} 件が直近の実行で失敗",
+    "searchPlaceholder": "名前またはタグで検索…",
+    "filterLabel": "状態で絞り込み",
+    "filterTitle": "件数はこのページに読み込まれたワークフローのものです",
+    "filters": {
+      "all": "すべて",
+      "active": "有効",
+      "failing": "失敗中",
+      "inactive": "無効"
+    },
+    "columns": {
+      "success": "成功率",
+      "lastRuns_other": "直近 {{count}} 回の実行",
+      "lastRun": "最終実行"
+    },
+    "successTitle": "終了した直近 {{finished}} 回のうち {{completed}} 回が完了",
+    "draft": "下書き",
+    "draftTitle": "未公開の変更があります",
+    "tool": "ツール",
+    "toolTitle": "AI アシスタントからツールとして呼び出せます"
+  },
+  "stats": {
+    "success": "成功率（直近の実行）",
+    "successSub": "{{completed}}/{{finished}} 完了",
+    "averageSub_other": "完了した {{count}} 回の平均",
+    "lastRun": "最終実行",
+    "slowestStep": "最も遅いステップ（最終実行）",
+    "slowestSub": "{{duration}} · 実行時間の {{share}}",
+    "slowestNone": "計測済みのステップはまだありません"
+  },
+  "detail": {
+    "tabs": {
+      "overview": "概要",
+      "runs": "実行",
+      "triggers": "トリガー",
+      "steps": "ステップ",
+      "versions": "バージョン",
+      "settings": "設定"
+    },
+    "openEditor": "エディターで開く",
+    "flow": "フロー",
+    "flowReadOnly": "読み取り専用プレビュー",
+    "flowColoured": "読み取り専用・最終実行で色分け",
+    "noSteps": "このワークフローにはまだステップがありません。",
+    "recentRuns": "最近の実行",
+    "manageTriggers": "トリガー",
+    "webhooks": "Webhook",
+    "webhooksOpen": "Webhook トリガーを表示",
+    "jobs": "使用しているジョブ",
+    "jobsCount_other": "{{count}} 件のジョブ",
+    "jobSteps_other": "{{count}} ステップで使用",
+    "noJobs": "ジョブを実行するステップはありません。すべて組み込みノードです。",
+    "published": "公開中のバージョン",
+    "live": "公開中",
+    "publishedVersion": "v{{version}} が公開中です。以前のバージョンは以下のとおりです。",
+    "inputSchema": "入力スキーマ",
+    "noInputSchema": "このワークフローは入力を定義していません。"
+  },
+  "run": {
+    "steps": "ステップ",
+    "viewLabel": "ステップの表示方法",
+    "views": {
+      "gantt": "ガント",
+      "flow": "フロー",
+      "list": "リスト"
+    },
+    "stepsDone": "{{done}}/{{total}} ステップ",
+    "retries_other": "{{count}} 回再試行",
+    "now": "現在",
+    "otherStatus": "スキップ・キャンセル・保留",
+    "span": "全体 {{duration}}",
+    "panelLabel": "選択中のステップ",
+    "panelTitle": "ステップの詳細",
+    "port": "選ばれた出力",
+    "loopNote": "{{total}} 件中 {{done}} 件が終了しました。各項目はステップの下に表示されます。",
+    "output": "出力"
+  },
+  "items": {
+    "title": "ループ項目 · {{step}}",
+    "filterLabel": "項目を絞り込み",
+    "filters": {
+      "all": "すべて",
+      "failed": "失敗",
+      "running": "実行中"
+    },
+    "noneMatch": "この条件に一致する項目はありません。"
+  }
+}

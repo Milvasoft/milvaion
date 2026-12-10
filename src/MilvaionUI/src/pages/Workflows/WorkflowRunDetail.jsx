@@ -24,13 +24,15 @@ import RunTimeline from './RunTimeline'
 import WorkflowCanvas from './WorkflowCanvas'
 import { useModal } from '../../hooks/useModal'
 import JsonView from '../../components/JsonView'
-import CollapsibleSection from '../../components/CollapsibleSection'
-import { formatDate, formatDurationMs } from '../../utils/dateUtils'
+import { formatDate, formatDurationMs, parseApiInstant } from '../../utils/dateUtils'
+import { formatTimeIntl } from '../../i18n/format'
 import TableActions, { ActionButton } from '../../components/TableActions'
+import { RUN_TONE, STEP_TONE, stepProgress } from './workflowView'
+import { RunStatusBadge, StepStatusBadge } from './WorkflowViewParts'
 import './WorkflowRunDetail.css'
+import './WorkflowView.css'
 import { SkeletonDetail } from '../../components/Skeleton'
 
-const workflowStatusColors = { 0: 'pending', 1: 'running', 2: 'completed', 3: 'failed', 4: 'cancelled', 5: 'partial' }
 const stepStatusColors = { 0: 'pending', 1: 'running', 2: 'completed', 3: 'failed', 4: 'skipped', 5: 'cancelled', 6: 'delayed' }
 
 /** The statuses of step runs in words, by status. */
@@ -48,6 +50,10 @@ const STEP_RUNNING = 1
 // often as a safety net.
 const SAFETY_RELOAD_MS = 30000
 const TICK_MS = 5000
+
+const VIEWS = ['gantt', 'flow', 'list']
+const VIEW_KEY = 'milvaion.workflowRun.view'
+const RUN_ICON = { good: 'check_circle', bad: 'error', warn: 'warning', run: 'sync', idle: 'schedule' }
 
 /**
  * The engine's own decisions (a condition taken, a step skipped or delayed, an event received,
@@ -101,8 +107,19 @@ function WaitDetails({ stepRun }) {
   )
 }
 
+/** The step a run is most likely opened for: the first that failed, then one that waits, then one running. */
+function stepToShow(run, nodeTypeById) {
+  const stepRuns = [...(run.stepRuns ?? [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+  const pick = stepRuns.find(s => s.status === 3)
+    ?? stepRuns.find(s => isWaitingNode(s, nodeTypeById.get(s.workflowStepId)) || agentWaits(s))
+    ?? stepRuns.find(s => s.status === STEP_RUNNING)
+
+  return pick ? (run.steps ?? []).find(s => s.id === pick.workflowStepId) ?? null : null
+}
+
 function WorkflowRunDetail() {
   const { t } = useTranslation('workflows')
+  const { t: tv } = useTranslation('workflowView')
   const { id, runId } = useParams()
   const navigate = useNavigate()
   const [run, setRun] = useState(null)
@@ -118,11 +135,14 @@ function WorkflowRunDetail() {
   // The approvals of this run that the user may answer, by step key.
   const [approvals, setApprovals] = useState(new Map())
 
-  // DAG'da seçili adım ve o adımın logları. Bir adım patladığında logu görmek için
-  // ayrı bir sayfaya gitmek gerekiyordu; asıl aranan şey oysa bu gereksiz bir sıçrama.
+  // How the steps are drawn: on a time axis, as the flow, or as a table.
+  const [view, setView] = useState(() => VIEWS.includes(localStorage.getItem(VIEW_KEY)) ? localStorage.getItem(VIEW_KEY) : 'gantt')
+
+  // The selected step and its logs. Seeing the log of a step that broke used to mean going to
+  // another page, a needless jump when that is what one came for.
   const [selectedStep, setSelectedStep] = useState(null)
-  const [panelTab, setPanelTab] = useState('timeline')
   const [stepLogs, setStepLogs] = useState({ loading: false, lines: [], error: null })
+  const autoSelectedRef = useRef(null)
 
   const runRef = useRef(null)
   const loadSeqRef = useRef(0)
@@ -130,6 +150,11 @@ function WorkflowRunDetail() {
   const lastLoadRef = useRef(0)
   const reloadTimerRef = useRef(null)
   const { modalProps, showConfirm, showSuccess, showError } = useModal()
+
+  const changeView = (next) => {
+    setView(next)
+    localStorage.setItem(VIEW_KEY, next)
+  }
 
   const handleCancelRun = async () => {
     const confirmed = await showConfirm(
@@ -158,7 +183,6 @@ function WorkflowRunDetail() {
 
   const handleStepClick = useCallback((step) => {
     setSelectedStep(step)
-    setPanelTab('logs')
   }, [])
 
   // Read from the run every time, so the panel follows the step while it runs.
@@ -252,6 +276,17 @@ function WorkflowRunDetail() {
 
   // Another run: its own approvals.
   useEffect(() => { setApprovals(new Map()) }, [loadedRunId])
+
+  // A run opens on the step it is most likely opened for, once; after that the choice is the user's.
+  useEffect(() => {
+    if (!run || autoSelectedRef.current === run.id) return
+
+    autoSelectedRef.current = run.id
+
+    const step = stepToShow(run, new Map((run.steps ?? []).map(s => [s.id, s.nodeType])))
+
+    if (step) setSelectedStep(step)
+  }, [run])
 
   useEffect(() => {
     if (!loadedRunId || waitingApprovals === 0) return
@@ -380,30 +415,79 @@ function WorkflowRunDetail() {
     }
   }
 
+  const colorOf = (stepRun) => stepStatusColor(stepRun, nodeTypeById.get(stepRun.workflowStepId))
+  const labelOf = (stepRun) => stepStatusLabel(stepRun, nodeTypeById.get(stepRun.workflowStepId))
+  const runTone = RUN_TONE[run.status] ?? 'idle'
+  const progress = stepProgress(run.stepRuns)
+  const sortedStepRuns = [...(run.stepRuns || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+
+  // Steps that wait for an event; the header sends one to the first of them.
+  const waitingForEvent = sortedStepRuns.filter(isWaitingForEvent)
+
+  // The loop whose items are listed: the selected one, or the first of the run.
+  const loopStep = selectedStep?.nodeType === FOR_EACH && selectedRun
+    ? selectedStep
+    : (run.steps ?? []).filter(s => s.nodeType === FOR_EACH).sort((a, b) => a.order - b.order).find(s => run.stepRuns?.some(r => r.workflowStepId === s.id)) ?? null
+  const loopRun = loopStep ? run.stepRuns.find(r => r.workflowStepId === loopStep.id) : null
+
+  // How many steps are in each colour, for the panel while no step is selected.
+  const colorCounts = sortedStepRuns.reduce((counts, step) => {
+    const color = colorOf(step)
+    counts.set(color, (counts.get(color) ?? 0) + 1)
+    return counts
+  }, new Map())
+
+  const selectStep = (workflowStepId) => setSelectedStep(run.steps?.find(s => s.id === workflowStepId) ?? null)
+
   return (
-    <div className="page wfr-page">
+    <div className="page wv-page wfr-page">
       {/* Header */}
-      <div className="dtl-header">
-        <div className="dtl-header-left">
-          <Link to={`/workflows/${id}`} className="dtl-back" title={t('run.back')}>
-            <Icon name="arrow_back" size={24} />
-          </Link>
-          <div className="dtl-title">
-            <h1>
-              <Icon name="play_circle" size={28} />
-              {run.workflowName || t('run.defaultTitle')}
-              <span className={`wfr-status-badge wfr-status-${workflowStatusColors[run.status]}`}>
-                {workflowStatusColors[run.status] ? t(`runStatus.${workflowStatusColors[run.status]}`) : undefined}
+      <div className="wv-header">
+        <Link to={`/workflows/${id}`} className="wv-back" title={t('run.back')}>
+          <Icon name="arrow_back" size={20} />
+        </Link>
+        <div className={`wv-ico is-${runTone}`}><Icon name={RUN_ICON[runTone]} size={22} /></div>
+        <div className="wv-title">
+          <h1>
+            <span className="wv-name">{run.workflowName || t('run.defaultTitle')}</span>
+            <RunStatusBadge status={run.status}>
+              {progress.total > 0 && !isFinal && <span> · {tv('run.stepsDone', { done: progress.done, total: progress.total })}</span>}
+            </RunStatusBadge>
+            {signalRActive && (
+              <span className="wv-badge is-good" title={t('run.liveTitle')}>
+                <Icon name="sensors" size={13} /> {t('run.live')}
               </span>
-              {signalRActive && (
-                <span className="wfr-live-badge" title={t('run.liveTitle')}>
-                  <Icon name="sensors" size={14} /> {t('run.live')}
-                </span>
-              )}
-            </h1>
+            )}
+          </h1>
+          <div className="wv-meta">
+            <span>
+              <button type="button" className="wv-copy" title={t('run.info.copyTitle', { id: run.id })} onClick={() => copyRunId(run.id)}>
+                <code className="wv-mono">{run.id?.substring(0, 8)}</code>
+                <Icon name={copiedId ? 'check' : 'content_copy'} size={13} />
+              </button>
+            </span>
+            <span><Link to={`/workflows/${id}?tab=versions`} className="wv-link">v{run.workflowVersion}</Link></span>
+            <span>{t('run.info.triggeredBy')} <b>{run.triggerReason || t('run.info.notRecorded')}</b></span>
+            {run.scheduledAt && <span>{t('run.info.scheduledFor')} <b>{formatDate(run.scheduledAt)}</b></span>}
+            <span>{t('run.info.started')} <b>{run.startTime ? formatDate(run.startTime) : '—'}</b></span>
+            {run.endTime && <span>{t('run.info.ended')} <b>{formatDate(run.endTime)}</b></span>}
+            {run.durationMs ? <span>{t('common:fields.duration')} <b>{formatDurationMs(run.durationMs)}</b></span> : null}
+            {run.rerunOfRunId && (
+              <span>{t('run.info.rerunOf')} <Link to={`/workflows/${id}/runs/${run.rerunOfRunId}`} className="wv-mono">{run.rerunOfRunId.substring(0, 8)}</Link></span>
+            )}
+            {run.input != null && (
+              <span title={JSON.stringify(run.input, null, 2)}>
+                {t('run.info.input')} <code className="wv-mono wv-input">{JSON.stringify(run.input)}</code>
+              </span>
+            )}
           </div>
         </div>
-        <div className="dtl-actions">
+        <div className="wv-actions">
+          {canSendEvents && waitingForEvent.length > 0 && (
+            <button className="dtl-btn dtl-btn--secondary" onClick={() => setEventFor(waitingForEvent[0])} title={t('run.inspector.sendEventTitle')}>
+              <Icon name="send" size={18} /> {t('sendEvent.title')}
+            </button>
+          )}
           {isScheduledForLater(run) && (
             <button className="dtl-btn dtl-btn--secondary" onClick={() => setRescheduling(true)}>
               <Icon name="schedule" size={18} /> {t('reschedule.action')}
@@ -419,200 +503,265 @@ function WorkflowRunDetail() {
               <Icon name="replay" size={18} /> {t('run.runAgain')}
             </button>
           )}
-          <button className="dtl-btn dtl-btn--secondary" onClick={() => loadRun(false)}>
-            <Icon name="refresh" size={18} /> {t('common:actions.refresh')}
+          <button className="dtl-btn dtl-btn--secondary wv-icon-btn" onClick={() => loadRun(false)} title={t('common:actions.refresh')} aria-label={t('common:actions.refresh')}>
+            <Icon name="refresh" size={18} />
           </button>
         </div>
       </div>
 
-      {/*
-       * One horizontal band of facts, spanning the page.
-       *
-       * Two things were being said twice and both have gone. Status was a badge beside the
-       * title and a card of its own; the workflow name was the title and a third fact under
-       * it. What is left is what the header could not already tell you, spread across the
-       * width instead of crowded into the left third with the rest of the row empty.
-       *
-       * Run id leads, because it is the value that gets pasted into a query or a ticket -
-       * shown short, copied whole.
-       */}
       {run.parentRunId && <ParentRunBanner run={run} />}
 
-      <div className="wfr-info-grid">
-        <div className="wfr-info-card">
-          <label>{t('run.info.runId')}</label>
-          <button
-            type="button"
-            className="wfr-copy-id"
-            title={t('run.info.copyTitle', { id: run.id })}
-            onClick={() => copyRunId(run.id)}
-          >
-            <code>{run.id?.substring(0, 8)}…</code>
-            <Icon name={copiedId ? 'check' : 'content_copy'} size={13} />
-          </button>
+      {run.error && (
+        <div className="wv-callout is-bad wv-run-error" role="alert">
+          <Icon name="error" size={16} />
+          <div><b>{t('common:fields.error')}</b><br />{run.error}</div>
         </div>
-        <div className="wfr-info-card">
-          <label>{t('run.info.triggeredBy')}</label>
-          <span>{run.triggerReason || t('run.info.notRecorded')}</span>
-        </div>
-        {run.scheduledAt && (
-          <div className="wfr-info-card">
-            <label>{t('run.info.scheduledFor')}</label>
-            <span>{formatDate(run.scheduledAt)}</span>
-          </div>
-        )}
-        <div className="wfr-info-card">
-          <label>{t('run.info.started')}</label>
-          <span>{run.startTime ? formatDate(run.startTime) : '—'}</span>
-        </div>
-        <div className="wfr-info-card">
-          <label>{t('run.info.ended')}</label>
-          <span>{run.endTime ? formatDate(run.endTime) : '—'}</span>
-        </div>
-        <div className="wfr-info-card">
-          <label>{t('common:fields.duration')}</label>
-          <span>{run.durationMs ? formatDurationMs(run.durationMs) : '—'}</span>
-        </div>
-        <div className="wfr-info-card">
-          <label>{t('run.info.version')}</label>
-          <span>v{run.workflowVersion}</span>
-        </div>
-        {run.rerunOfRunId && (
-          <div className="wfr-info-card">
-            <label>{t('run.info.rerunOf')}</label>
-            <Link to={`/workflows/${id}/runs/${run.rerunOfRunId}`}><code>{run.rerunOfRunId.substring(0, 8)}…</code></Link>
-          </div>
-        )}
-        {run.input != null && (
-          <div className="wfr-info-card wfr-info-input">
-            <label>{t('run.info.input')}</label>
-            <code title={JSON.stringify(run.input, null, 2)}>{JSON.stringify(run.input)}</code>
-          </div>
-        )}
-        {run.error && (
-          <div className="wfr-info-card wfr-info-error">
-            <label>{t('common:fields.error')}</label>
-            <span>{run.error}</span>
-          </div>
-        )}
-      </div>
+      )}
 
-      {/* DAG Visualization */}
-      {run.steps && run.steps.length > 0 && (
-        <CollapsibleSection
-          className="wfr-dag-section"
-          storageKey="milvaion.workflowRun.dagOpen"
-          icon="schema"
-          title={t('detail.sections.dag')}
-          actions={signalRActive && (
-            <span className="wfr-dag-live-indicator">
-              <Icon name="sensors" size={16} /> {t('run.realtime')}
-            </span>
-          )}
-        >
-          <WorkflowCanvas
-            steps={run.steps || []}
-            edges={run.edges || []}
-            stepRuns={run.stepRuns || []}
-            selectedStepId={selectedStep?.id ?? null}
-            onStepClick={handleStepClick}
-            height={480}
-          />
-
-          <div className="wfr-step-inspector">
-            <div className="wfr-step-inspector-header">
-              <div className="wfr-step-inspector-title">
-                <div className="wfr-panel-tabs" role="tablist">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={panelTab === 'timeline'}
-                    className={panelTab === 'timeline' ? 'is-active' : ''}
-                    onClick={() => setPanelTab('timeline')}
-                  >
-                    <Icon name="view_timeline" size={15} /> {t('run.tabs.timeline')}
+      <div className="wv-run-grid">
+        <div className="wv-col">
+          {/* Steps: on a time axis, as the flow, or as a table */}
+          <div className="wv-card">
+            <div className="wv-card-h">
+              <h3>{tv('run.steps')}</h3>
+              <div className="wv-seg" role="group" aria-label={tv('run.viewLabel')}>
+                {VIEWS.map(key => (
+                  <button key={key} type="button" className={view === key ? 'on' : ''} aria-pressed={view === key} onClick={() => changeView(key)}>
+                    {tv(`run.views.${key}`)}
                   </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={panelTab === 'logs'}
-                    className={panelTab === 'logs' ? 'is-active' : ''}
-                    onClick={() => setPanelTab('logs')}
-                  >
-                    <Icon name="terminal" size={15} /> {t('run.tabs.logs')}
-                  </button>
-                </div>
-                {selectedStep && <strong>{selectedStep.stepName || t('run.unnamedStep')}</strong>}
-                {selectedRun && (
-                  <span className={`wfr-status-badge wfr-status-${stepStatusColor(selectedRun, selectedStep?.nodeType)}`}>
-                    {stepStatusLabel(selectedRun, selectedStep?.nodeType)}
-                  </span>
-                )}
+                ))}
               </div>
-
-              {selectedStep && (
-                <div className="wfr-step-inspector-actions">
-                  {selectedRun?.childRunId && (
-                    <Link to={runPath(selectedStep.config?.workflowId, selectedRun.childRunId)} className="dtl-btn dtl-btn--secondary dtl-btn--sm" title={t('run.inspector.openChildRunTitle')}>
-                      <Icon name="account_tree" size={14} /> {t('run.inspector.openChildRun')}
-                    </Link>
-                  )}
-                  {canSendEvents && isWaitingForEvent(selectedRun) && (
-                    <button className="dtl-btn dtl-btn--primary dtl-btn--sm" onClick={() => setEventFor(selectedRun)} title={t('run.inspector.sendEventTitle')}>
-                      <Icon name="send" size={14} /> {t('sendEvent.title')}
-                    </button>
-                  )}
-                  {FINAL_RUN_STATUS.has(run.status) && (
-                    <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => setRerun({ fromStep: selectedStep })} title={t('run.inspector.runAgainFromHereTitle')}>
-                      <Icon name="replay" size={14} /> {t('run.inspector.runAgainFromHere')}
-                    </button>
-                  )}
-                  {selectedRun?.reusedFromOccurrenceId && (
-                    <Link to={`/occurrences/${selectedRun.reusedFromOccurrenceId}`} className="dtl-btn dtl-btn--secondary dtl-btn--sm" title={t('run.inspector.keptResultTitle')}>
-                      <Icon name="history" size={14} /> {t('run.inspector.keptResult')}
-                    </Link>
-                  )}
-                  {selectedRun?.occurrenceId && !selectedRun?.reusedFromOccurrenceId && (
-                    <Link
-                      to={`/occurrences/${selectedRun.occurrenceId}`}
-                      className="dtl-btn dtl-btn--secondary dtl-btn--sm"
-                    >
-                      <Icon name="open_in_new" size={14} /> {t('run.inspector.occurrence')}
-                    </Link>
-                  )}
-                  <button
-                    className="wfr-step-inspector-close"
-                    onClick={() => setSelectedStep(null)}
-                    title={t('run.inspector.clearSelection')}
-                    aria-label={t('run.inspector.clearSelection')}
-                  >
-                    <Icon name="close" size={16} />
-                  </button>
-                </div>
-              )}
             </div>
 
-            {panelTab === 'timeline' ? (
+            {view === 'gantt' && (
               <RunTimeline
                 run={run}
-                statusLabels={stepStatusLabels()}
-                statusColors={stepStatusColors}
+                colorOf={colorOf}
+                labelOf={labelOf}
                 selectedStepId={selectedStep?.id ?? null}
-                onSelect={stepId => setSelectedStep(run.steps.find(s => s.id === stepId) ?? null)}
+                onSelect={selectStep}
               />
+            )}
+
+            {view === 'flow' && (
+              run.steps?.length > 0
+                ? (
+                  <div className="wv-flow">
+                    <WorkflowCanvas
+                      steps={run.steps || []}
+                      edges={run.edges || []}
+                      stepRuns={run.stepRuns || []}
+                      selectedStepId={selectedStep?.id ?? null}
+                      onStepClick={handleStepClick}
+                      height={480}
+                    />
+                  </div>
+                )
+                : <div className="wv-empty">{tv('detail.noSteps')}</div>
+            )}
+
+            {view === 'list' && (
+              <div className="wv-table-scroll">
+                <table className="wv-table">
+                  <thead>
+                    <tr>
+                      <th className="is-tight">#</th>
+                      <th>{t('detail.stepsTable.step')}</th>
+                      <th className="is-tight">{t('common:fields.status')}</th>
+                      <th className="is-tight">{t('common:fields.startedAt')}</th>
+                      <th className="is-tight">{t('common:fields.duration')}</th>
+                      <th className="is-tight">{t('run.stepRuns.retries')}</th>
+                      <th>{t('common:fields.error')}</th>
+                      <th className="is-actions">{t('common:fields.actions')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sortedStepRuns.map(step => (
+                      // The row opens the step in the panel beside the table; the link at the end
+                      // goes to the execution behind it, where there is one.
+                      <tr
+                        key={step.id}
+                        className={'is-clickable' + (step.workflowStepId === selectedStep?.id ? ' is-selected' : '')}
+                        onClick={() => selectStep(step.workflowStepId)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault()
+                            selectStep(step.workflowStepId)
+                          }
+                        }}
+                        tabIndex={0}
+                        aria-label={step.stepName}
+                      >
+                        <td className="is-tight wv-dim">{step.order ?? '-'}</td>
+                        <td>
+                          {/* The job runs the step, so it belongs with its name rather than in a
+                              column of its own. */}
+                          <span className="wv-cell-primary">{step.stepName}</span>
+                          {hasJob(step) ? (
+                            <Link to={`/jobs/${step.jobId}`} className="wv-cell-sub" onClick={(e) => e.stopPropagation()}>
+                              {step.jobDisplayName || step.jobId.substring(0, 8)}
+                            </Link>
+                          ) : step.eventName ? (
+                            <span className="wv-cell-sub">{t('run.stepRuns.event', { name: step.eventName })}{step.port ? ` · ${step.port}` : ''}</span>
+                          ) : step.iterations?.length > 0 ? (
+                            <span className="wv-cell-sub">
+                              {(p => t(p.failed ? 'run.stepRuns.itemsEndedFailed' : 'run.stepRuns.itemsEnded', { done: p.done, total: p.total, failed: p.failed }))(iterationProgress(step.iterations))}
+                            </span>
+                          ) : step.childRunId ? (
+                            <Link to={runPath(stepById.get(step.workflowStepId)?.config?.workflowId, step.childRunId)} className="wv-cell-sub" onClick={e => e.stopPropagation()}>
+                              {t('run.stepRuns.startedRun', { id: step.childRunId.substring(0, 8) })}
+                            </Link>
+                          ) : nodeTypeById.get(step.workflowStepId) === APPROVAL && (
+                            <span className="wv-cell-sub">{t('run.stepRuns.approval')}{step.port ? ` · ${step.port}` : ''}</span>
+                          )}
+                        </td>
+                        <td className="is-tight"><StepStatusBadge color={colorOf(step)} label={labelOf(step)} /></td>
+                        <td className="is-tight">{step.startTime ? formatDate(step.startTime) : <span className="wv-dim">—</span>}</td>
+                        <td className="is-tight">{step.durationMs ? formatDurationMs(step.durationMs) : <span className="wv-dim">—</span>}</td>
+                        <td className="is-tight">{step.retryCount > 0 ? step.retryCount : <span className="wv-dim">—</span>}</td>
+                        <td className="wv-error-cell" title={step.error || undefined}>{step.error || <span className="wv-dim">—</span>}</td>
+                        <td className="is-actions" onClick={(e) => e.stopPropagation()}>
+                          {step.occurrenceId ? (
+                            <TableActions>
+                              <ActionButton
+                                intent="primary"
+                                icon="open_in_new"
+                                title={t('run.stepRuns.openExecution')}
+                                to={`/occurrences/${step.occurrenceId}`}
+                              />
+                            </TableActions>
+                          ) : <span className="wv-dim">—</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Items of a ForEach step */}
+          {loopStep && loopRun && (
+            <div className="wv-card wv-foreach">
+              <div className="wv-card-h">
+                <h3><Icon name="repeat" size={16} /> {tv('items.title', { step: loopStep.stepName || t('run.unnamedStep') })}</h3>
+                <StepStatusBadge color={colorOf(loopRun)} label={labelOf(loopRun)} />
+              </div>
+              <ForEachPanel step={loopStep} stepRun={loopRun} />
+            </div>
+          )}
+        </div>
+
+        {/* The selected step */}
+        <aside className="wv-card wv-aside" aria-label={tv('run.panelLabel')}>
+          <div className="wv-card-h">
+            <h3>{selectedStep ? (selectedStep.stepName || t('run.unnamedStep')) : tv('run.panelTitle')}</h3>
+            {selectedStep && (
+              <span className="wv-actions">
+                {selectedRun && <StepStatusBadge color={colorOf(selectedRun)} label={labelOf(selectedRun)} />}
+                <button
+                  type="button"
+                  className="wv-close"
+                  onClick={() => setSelectedStep(null)}
+                  title={t('run.inspector.clearSelection')}
+                  aria-label={t('run.inspector.clearSelection')}
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              </span>
+            )}
+          </div>
+
+          <div className="wv-card-b">
+            {!selectedStep ? (
+              <>
+                <div className="wv-muted">{t('run.logs.selectStep')}</div>
+                {colorCounts.size > 0 && (
+                  <div className="wv-counts">
+                    {[...colorCounts].map(([color, count]) => (
+                      <span key={color} className={`wv-badge is-${STEP_TONE[color] ?? 'idle'}`}>
+                        {count} · {t(`stepStatus.${color}`)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </>
             ) : (
               <>
-                {selectedRun?.error && (
-                  <div className="wfr-step-inspector-error">{selectedRun.error}</div>
+                {(selectedRun?.childRunId || (canSendEvents && isWaitingForEvent(selectedRun)) || FINAL_RUN_STATUS.has(run.status) || selectedRun?.occurrenceId) && (
+                  <div className="wv-aside-actions">
+                    {selectedRun?.childRunId && (
+                      <Link to={runPath(selectedStep.config?.workflowId, selectedRun.childRunId)} className="dtl-btn dtl-btn--secondary dtl-btn--sm" title={t('run.inspector.openChildRunTitle')}>
+                        <Icon name="account_tree" size={14} /> {t('run.inspector.openChildRun')}
+                      </Link>
+                    )}
+                    {canSendEvents && isWaitingForEvent(selectedRun) && (
+                      <button className="dtl-btn dtl-btn--primary dtl-btn--sm" onClick={() => setEventFor(selectedRun)} title={t('run.inspector.sendEventTitle')}>
+                        <Icon name="send" size={14} /> {t('sendEvent.title')}
+                      </button>
+                    )}
+                    {FINAL_RUN_STATUS.has(run.status) && (
+                      <button className="dtl-btn dtl-btn--secondary dtl-btn--sm" onClick={() => setRerun({ fromStep: selectedStep })} title={t('run.inspector.runAgainFromHereTitle')}>
+                        <Icon name="replay" size={14} /> {t('run.inspector.runAgainFromHere')}
+                      </button>
+                    )}
+                    {selectedRun?.reusedFromOccurrenceId && (
+                      <Link to={`/occurrences/${selectedRun.reusedFromOccurrenceId}`} className="dtl-btn dtl-btn--secondary dtl-btn--sm" title={t('run.inspector.keptResultTitle')}>
+                        <Icon name="history" size={14} /> {t('run.inspector.keptResult')}
+                      </Link>
+                    )}
+                    {selectedRun?.occurrenceId && !selectedRun?.reusedFromOccurrenceId && (
+                      <Link to={`/occurrences/${selectedRun.occurrenceId}`} className="dtl-btn dtl-btn--secondary dtl-btn--sm">
+                        <Icon name="open_in_new" size={14} /> {t('run.inspector.occurrence')}
+                      </Link>
+                    )}
+                  </div>
                 )}
 
-                {selectedRun && selectedStep?.nodeType === WAIT_FOR_EVENT && selectedRun.eventName && <WaitDetails stepRun={selectedRun} />}
+                {selectedRun ? (
+                  <dl className="wv-kv wv-kv--narrow">
+                    <dt>{t('run.info.started')}</dt>
+                    <dd>{selectedRun.startTime ? formatDate(selectedRun.startTime) : '—'}</dd>
+                    <dt>{t('common:fields.duration')}</dt>
+                    <dd>{selectedRun.durationMs ? formatDurationMs(selectedRun.durationMs) : '—'}</dd>
+                    {selectedRun.retryCount > 0 && (
+                      <>
+                        <dt>{t('run.stepRuns.retries')}</dt>
+                        <dd>{selectedRun.retryCount}</dd>
+                      </>
+                    )}
+                    {hasJob(selectedRun) && (
+                      <>
+                        <dt>{t('detail.stepsTable.job')}</dt>
+                        <dd><Link to={`/jobs/${selectedRun.jobId}`} className="wv-link">{selectedRun.jobDisplayName || selectedRun.jobId.substring(0, 8)}</Link></dd>
+                      </>
+                    )}
+                    {selectedRun.port && (
+                      <>
+                        <dt>{tv('run.port')}</dt>
+                        <dd className="wv-mono">{selectedRun.port}</dd>
+                      </>
+                    )}
+                  </dl>
+                ) : (
+                  <div className="wv-muted">{t('run.logs.didNotRun')}</div>
+                )}
 
-                {selectedRun && selectedStep?.nodeType === SUB_WORKFLOW && <SubRunPanel step={selectedStep} stepRun={selectedRun} />}
+                {selectedRun?.error && (
+                  <div className="wv-callout is-bad"><div>{selectedRun.error}</div></div>
+                )}
 
-                {selectedRun && selectedStep?.nodeType === FOR_EACH && <ForEachPanel step={selectedStep} stepRun={selectedRun} />}
+                {selectedRun && selectedStep.nodeType === WAIT_FOR_EVENT && selectedRun.eventName && <WaitDetails stepRun={selectedRun} />}
 
-                {selectedRun && selectedStep?.nodeType === AGENT && (
+                {selectedRun && selectedStep.nodeType === SUB_WORKFLOW && <SubRunPanel step={selectedStep} stepRun={selectedRun} />}
+
+                {selectedRun && selectedStep.nodeType === FOR_EACH && (
+                  <div className="wv-muted">
+                    {(p => tv('run.loopNote', { done: p.done, total: p.total }))(iterationProgress(selectedRun.iterations))}
+                  </div>
+                )}
+
+                {selectedRun && selectedStep.nodeType === AGENT && (
                   <AgentRunPanel
                     stepRun={selectedRun}
                     onDecided={async approve => {
@@ -622,7 +771,7 @@ function WorkflowRunDetail() {
                   />
                 )}
 
-                {selectedRun && selectedStep?.nodeType === APPROVAL && (
+                {selectedRun && selectedStep.nodeType === APPROVAL && (
                   <RunApprovalPanel
                     step={selectedStep}
                     stepRun={selectedRun}
@@ -635,151 +784,40 @@ function WorkflowRunDetail() {
                   />
                 )}
 
-                <div className="wfr-step-inspector-logs">
-                  {!selectedStep
-                    ? <span className="wfr-step-inspector-empty">{t('run.logs.selectStep')}</span>
-                    : !selectedRun
-                      ? <span className="wfr-step-inspector-empty">{t('run.logs.didNotRun')}</span>
-                      : !selectedRun.occurrenceId
-                        ? <span className="wfr-step-inspector-empty">{t('run.logs.noJob')}</span>
-                      : stepLogs.loading
-                        ? <span className="wfr-step-inspector-empty">{t('run.logs.loading')}</span>
-                        : stepLogs.error
-                          ? <span className="wfr-step-inspector-empty">{stepLogs.error}</span>
-                          : stepLogs.lines.length === 0
-                            ? <span className="wfr-step-inspector-empty">{t('run.logs.empty')}</span>
-                            : stepLogs.lines.map((line, index) => (
-                              <div key={line.id ?? index} className={`wfr-log-line wfr-log-line--${(line.level || 'information').toLowerCase()}`}>
-                                <span className="wfr-log-time">{line.timestamp ? formatDate(line.timestamp) : ''}</span>
-                                <span className="wfr-log-level">{line.level}</span>
-                                <span className="wfr-log-message">{line.message}</span>
-                              </div>
-                            ))}
-                </div>
+                {selectedRun && (
+                  <div>
+                    <div className="wv-label">{t('run.tabs.logs')}</div>
+                    <div className="wv-console">
+                      {!selectedRun.occurrenceId
+                        ? <div className="wv-empty">{t('run.logs.noJob')}</div>
+                        : stepLogs.loading
+                          ? <div className="wv-empty">{t('run.logs.loading')}</div>
+                          : stepLogs.error
+                            ? <div className="wv-empty">{stepLogs.error}</div>
+                            : stepLogs.lines.length === 0
+                              ? <div className="wv-empty">{t('run.logs.empty')}</div>
+                              : stepLogs.lines.map((line, index) => (
+                                <div key={line.id ?? index} className={`wfr-log-line wfr-log-line--${(line.level || 'information').toLowerCase()}`}>
+                                  <span className="wfr-log-time" title={line.timestamp ? formatDate(line.timestamp) : undefined}>{line.timestamp ? formatTimeIntl(parseApiInstant(line.timestamp)) : ''}</span>
+                                  <span className="wfr-log-level">{line.level}</span>
+                                  <span className="wfr-log-message">{line.message}</span>
+                                </div>
+                              ))}
+                    </div>
+                  </div>
+                )}
 
                 {selectedRun?.outputData && (
-                  <div className="wfr-step-inspector-output">
+                  <div>
+                    <div className="wv-label">{tv('run.output')}</div>
                     <JsonView key={selectedRun.id} data={selectedRun.outputData} name="output" maxHeight={360} collapsible />
                   </div>
                 )}
               </>
             )}
           </div>
-        </CollapsibleSection>
-      )}
-
-      {/* Step Runs */}
-      <CollapsibleSection
-        className="wfr-steps-section"
-        storageKey="milvaion.workflowRun.stepRunsOpen"
-        icon="layers"
-        title={t('run.stepRuns.title', { total: run.stepRuns?.length || 0 })}
-      >
-        <div className="wfr-table-container mv-table-wrap">
-          <table className="mv-table">
-            <thead>
-              <tr>
-                <th className="mv-col-tight">#</th>
-                <th>{t('detail.stepsTable.step')}</th>
-                <th className="mv-col-tight">{t('common:fields.status')}</th>
-                <th className="mv-col-tight">{t('common:fields.startedAt')}</th>
-                <th className="mv-col-tight">{t('common:fields.duration')}</th>
-                <th className="mv-col-tight">{t('run.stepRuns.retries')}</th>
-                <th>{t('common:fields.error')}</th>
-                <th className="mv-table-actions">{t('common:fields.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...(run.stepRuns || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map(step => (
-                /*
-                 * The row opens the execution behind the step - the thing anyone reading
-                 * this table is on their way to. Only when there is one: a step that was
-                 * skipped, or that never got as far as being dispatched, has no
-                 * occurrence, and a row that looks clickable and does nothing is worse
-                 * than one that plainly is not.
-                 */
-                <tr
-                  key={step.id}
-                  className={'mv-table-row' + (step.occurrenceId ? ' is-clickable' : '')}
-                  onClick={step.occurrenceId ? () => navigate(`/occurrences/${step.occurrenceId}`) : undefined}
-                  onKeyDown={step.occurrenceId ? (e) => {
-                    // Keyboard parity: what the mouse can do here, Enter and Space can too.
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault()
-                      navigate(`/occurrences/${step.occurrenceId}`)
-                    }
-                  } : undefined}
-                  tabIndex={step.occurrenceId ? 0 : undefined}
-                  role={step.occurrenceId ? 'link' : undefined}
-                  aria-label={step.occurrenceId ? t('run.stepRuns.openExecutionFor', { name: step.stepName }) : undefined}
-                >
-                  <td className="mv-col-tight">{step.order ?? '-'}</td>
-                  <td>
-                    {/* The job runs the step, so it belongs with its name rather than in
-                        a column of its own. The row goes to the execution, this link goes
-                        to the job definition - two destinations, so the inner one stops
-                        the row handler. */}
-                    <span className="mv-table-primary">{step.stepName}</span>
-                    {hasJob(step) ? (
-                      <Link
-                        to={`/jobs/${step.jobId}`}
-                        className="mv-table-muted"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {step.jobDisplayName || step.jobId.substring(0, 8)}
-                      </Link>
-                    ) : step.eventName ? (
-                      <span className="mv-table-muted">{t('run.stepRuns.event', { name: step.eventName })}{step.port ? ` · ${step.port}` : ''}</span>
-                    ) : step.iterations?.length > 0 ? (
-                      <span className="mv-table-muted">
-                        {(p => t(p.failed ? 'run.stepRuns.itemsEndedFailed' : 'run.stepRuns.itemsEnded', { done: p.done, total: p.total, failed: p.failed }))(iterationProgress(step.iterations))}
-                      </span>
-                    ) : step.childRunId ? (
-                      <Link to={runPath(stepById.get(step.workflowStepId)?.config?.workflowId, step.childRunId)} className="mv-table-muted" onClick={e => e.stopPropagation()}>
-                        {t('run.stepRuns.startedRun', { id: step.childRunId.substring(0, 8) })}
-                      </Link>
-                    ) : nodeTypeById.get(step.workflowStepId) === APPROVAL && (
-                      <span className="mv-table-muted">{t('run.stepRuns.approval')}{step.port ? ` · ${step.port}` : ''}</span>
-                    )}
-                  </td>
-                  <td className="mv-col-tight">
-                    <span className={`wfr-status-badge wfr-status-${stepStatusColor(step, nodeTypeById.get(step.workflowStepId))}`}>
-                      {stepStatusLabel(step, nodeTypeById.get(step.workflowStepId))}
-                    </span>
-                  </td>
-                  <td className="mv-col-tight">
-                    {step.startTime ? formatDate(step.startTime) : <span className="mv-table-dim">—</span>}
-                  </td>
-                  <td className="mv-col-tight">
-                    {step.durationMs
-                      ? <span className="mv-duration-text">{formatDurationMs(step.durationMs)}</span>
-                      : <span className="mv-table-dim">—</span>}
-                  </td>
-                  <td className="mv-col-tight">
-                    {step.retryCount > 0 ? step.retryCount : <span className="mv-table-dim">—</span>}
-                  </td>
-                  <td className="wfr-error-cell">{step.error || <span className="mv-table-dim">—</span>}</td>
-                  {/* The row already navigates. This stays because it is a real link:
-                      middle click and "open in new tab" work here and cannot work on a
-                      row handler. */}
-                  <td className="mv-table-actions" onClick={(e) => e.stopPropagation()}>
-                    {step.occurrenceId ? (
-                      <TableActions>
-                        <ActionButton
-                          intent="primary"
-                          icon="open_in_new"
-                          title={t('run.stepRuns.openExecution')}
-                          to={`/occurrences/${step.occurrenceId}`}
-                        />
-                      </TableActions>
-                    ) : <span className="mv-table-dim">—</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </CollapsibleSection>
+        </aside>
+      </div>
 
       {rerun && (
         <RerunDialog

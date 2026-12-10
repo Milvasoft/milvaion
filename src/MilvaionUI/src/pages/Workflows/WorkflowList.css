@@ -1,320 +1,35 @@
-.workflow-list-page {
-  padding: 0;
-}
+/*
+ * Workflow list, 2026-12 layout. The shared parts (header, badges, table, run strip) are in WorkflowView.css.
+ */
 
-.workflow-list-page .page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
+.wv-list-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.wv-wfcard { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--border-color); border-radius: 12px; background: rgba(255,255,255,.02); cursor: pointer; min-width: 0; transition: border-color .15s, background .15s; }
+.wv-wfcard:hover { border-color: var(--border-light); background: rgba(255,255,255,.035); }
+.wv-wfcard.is-failing { border-color: rgba(239,68,68,.35); }
+.wv-wfcard.is-inactive { opacity: .75; }
+.wv-wfcard-h { display: flex; align-items: flex-start; gap: 10px; }
+.wv-wfcard-h .wv-cell-primary { font-size: .95rem; }
+.wv-wfcard-desc { margin: 0; font-size: .8rem; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wv-wfcard-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.wv-fact { min-width: 0; }
+.wv-fact-l { display: block; font-size: .68rem; color: var(--text-muted); }
+.wv-fact-v { display: block; font-size: .82rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wv-wfcard-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+.wv-wfcard-foot .wv-actions { margin-left: auto; }
+.wv-list-more { text-align: center; padding: 14px; font-size: .78rem; color: var(--text-muted); }
+.wv-sentinel { height: 1px; }
+.wv-list-empty { display: grid; justify-items: center; gap: 8px; padding: 48px 16px; text-align: center; color: var(--text-secondary); }
+.wv-list-empty h3 { margin: 0; color: var(--text-primary); font-size: 1rem; }
+.wv-list-empty p { margin: 0; font-size: .85rem; }
+.wv-rate { font-variant-numeric: tabular-nums; font-weight: 500; }
+.wv-lastrun { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: .75rem; color: var(--text-muted); }
 
-/* Ortak tanım styles/page.css içinde. */
 
-.workflow-list-page .page-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
+@media (max-width: 720px) { .wv-wfcard-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .wv-wfcard { transition: none; } }
 
-.workflow-list-page .page-title h1 {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-
-.create-workflow-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1.125rem;
-  background: var(--accent-gradient);
-  color: white;
-  border-radius: var(--radius-md);
-  text-decoration: none;
-  font-weight: 500;
-  font-size: var(--text-sm);
-  transition: opacity var(--transition-base), box-shadow var(--transition-base);
-  white-space: nowrap;
-  border: 1px solid transparent;
-}
-
-.create-workflow-btn:hover {
-  opacity: 0.9;
-  box-shadow: 0 0 0 3px var(--accent-glow);
-  color: white;
-}
-
-.count-badge {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 2px 10px;
-  border-radius: 12px;
-}
-
-.workflow-list-loading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 40px;
-  justify-content: center;
-  color: var(--text-secondary);
-}
-
-.workflow-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-  gap: 16px;
-  margin-top: 16px;
-}
-
-.workflow-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: 1.25rem;
-  transition: box-shadow var(--transition-base), border-color var(--transition-base), transform var(--transition-base);
-  display: flex;
-  flex-direction: column;
-  cursor: pointer;
-}
-
-.workflow-card:hover {
-  box-shadow: var(--shadow-md);
-  border-color: var(--accent-color);
-}
-
-.workflow-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-.workflow-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  text-decoration: none;
-}
-
-.workflow-name:hover {
-  color: var(--primary-color);
-}
-
-.workflow-description {
-  color: var(--text-secondary);
-  font-size: 13px;
-  margin-bottom: 12px;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.workflow-meta {
-  display: flex;
-  gap: 16px;
-  font-size: 12px;
-  color: var(--text-muted);
-  margin-bottom: 10px;
-}
-
-.workflow-meta span {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.workflow-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 12px;
-}
-
-.tag-chip {
-  background: var(--bg-secondary);
-  color: var(--text-secondary);
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-size: 11px;
-}
-
-.workflow-actions {
-  display: flex;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-color);
-  margin-top: auto;
-}
-
-.wf-action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  background: var(--bg-secondary);
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  text-decoration: none;
-  transition: all 0.2s;
-}
-
-.wf-action-btn:hover {
-  border-color: var(--text-muted);
-  color: var(--text-primary);
-}
-
-.wf-action-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.wf-action-primary {
-  background: var(--accent-color);
-  border-color: var(--accent-color);
-  color: white;
-}
-
-.wf-action-primary:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-  color: white;
-}
-
-.wf-action-secondary {
-  background: transparent;
-}
-
-.wf-action-danger {
-  color: var(--error-color);
-  border-color: transparent;
-  background: transparent;
-}
-
-.wf-action-danger:hover {
-  background: rgba(239, 68, 68, 0.1);
-  border-color: var(--error-color);
-  color: var(--error-color);
-}
-
-.empty-state {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 60px 20px;
-  color: var(--text-secondary);
-  text-align: center;
-}
-
-.empty-state h3 {
-  margin: 0;
-  color: var(--text-primary);
-}
-
-.empty-state p {
-  margin: 0;
-}
-
-/* Görünüm değiştirici ortak `components/ViewToggle` bileşeninde. */
-
-/* Tablo görünümü ortak `styles/table.css` kullanıyor; buradaki kopya kaldırıldı. */
-
-/* ── Sonsuz kaydırma ───────────────────────────────────────────────────────── */
-
-/* Görünmez tetikleyici: kaydırma bu öğeye yaklaşınca bir sonraki sayfa isteniyor. */
-.wf-scroll-sentinel {
-  height: 1px;
-}
-
-.wf-loading-more {
-  padding: 1rem;
-  text-align: center;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-@media (max-width: 900px) {
-  .wf-table th:nth-child(5),
-  .wf-table td:nth-child(5),
-  .wf-table th:nth-child(6),
-  .wf-table td:nth-child(6) {
-    display: none;
-  }
-}
-
-/* ── Last runs ─────────────────────────────────────────────────────────────── */
-.wfl-runs {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  margin-bottom: 12px;
-}
-
-.wfl-strip {
-  display: inline-flex;
-  align-items: stretch;
-  gap: 2px;
-  width: 158px;
-  height: 22px;
-}
-
-.wfl-strip--loading {
-  border-radius: 3px;
-  background: var(--bg-secondary);
-}
-
-.wfl-strip-note {
-  display: inline-block;
-  width: 158px;
-  font-size: 12px;
-  line-height: 22px;
-  color: var(--text-muted);
-}
-
-.wfl-bar {
-  flex: 1;
-  border-radius: 2px;
-  background: var(--wfl-bar, #94a3b8);
-}
-
-a.wfl-bar:hover {
-  outline: 2px solid color-mix(in srgb, var(--wfl-bar, #94a3b8) 45%, transparent);
-}
-
-.wfl-bar--none      { background: var(--border-color); opacity: 0.5; }
-.wfl-bar--pending   { --wfl-bar: #94a3b8; }
-.wfl-bar--running   { --wfl-bar: #3b82f6; }
-.wfl-bar--completed { --wfl-bar: #22c55e; }
-.wfl-bar--failed    { --wfl-bar: #ef4444; }
-.wfl-bar--cancelled { --wfl-bar: #6b7280; }
-.wfl-bar--partial   { --wfl-bar: #14b8a6; }
-
-.wfl-fact {
-  display: flex;
-  flex-direction: column;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.wfl-fact > label {
-  font-size: 11px;
-  color: var(--text-muted);
-}
+/* The first column carries the description; cap it so the table fits without sideways scrolling. */
+.wv-table tbody td:first-child { max-width: 220px; }
+.wv-table th, .wv-table td { padding-left: 10px; padding-right: 10px; }
+.wv-table tbody td:first-child .wv-cell-primary,
+.wv-table tbody td:first-child .wv-cell-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

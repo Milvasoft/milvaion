@@ -1,0 +1,92 @@
+{
+  "list": {
+    "total_other": "{{count}} 个工作流",
+    "runningNow_other": "{{count}} 个正在运行",
+    "failingNow_other": "{{count}} 个最近一次运行失败",
+    "searchPlaceholder": "按名称或标签搜索…",
+    "filterLabel": "按状态筛选",
+    "filterTitle": "数量仅统计本页已加载的工作流",
+    "filters": {
+      "all": "全部",
+      "active": "已启用",
+      "failing": "有问题",
+      "inactive": "已停用"
+    },
+    "columns": {
+      "success": "成功率",
+      "lastRuns_other": "最近 {{count}} 次运行",
+      "lastRun": "最近一次运行"
+    },
+    "successTitle": "最近结束的 {{finished}} 次运行中有 {{completed}} 次完成",
+    "draft": "草稿",
+    "draftTitle": "有未发布的更改",
+    "tool": "工具",
+    "toolTitle": "可被 AI 助手作为工具调用"
+  },
+  "stats": {
+    "success": "成功率（最近运行）",
+    "successSub": "{{completed}}/{{finished}} 已完成",
+    "averageSub_other": "基于 {{count}} 次已完成运行",
+    "lastRun": "最近一次运行",
+    "slowestStep": "最慢步骤（最近一次运行）",
+    "slowestSub": "{{duration}} · 占运行时长 {{share}}",
+    "slowestNone": "尚无计时的步骤"
+  },
+  "detail": {
+    "tabs": {
+      "overview": "概览",
+      "runs": "运行",
+      "triggers": "触发器",
+      "steps": "步骤",
+      "versions": "版本",
+      "settings": "设置"
+    },
+    "openEditor": "在编辑器中打开",
+    "flow": "流程",
+    "flowReadOnly": "只读预览",
+    "flowColoured": "只读，按最近一次运行着色",
+    "noSteps": "此工作流还没有步骤。",
+    "recentRuns": "最近运行",
+    "manageTriggers": "触发器",
+    "webhooks": "Webhook",
+    "webhooksOpen": "查看 Webhook 触发器",
+    "jobs": "使用的作业",
+    "jobsCount_other": "{{count}} 个作业",
+    "jobSteps_other": "用于 {{count}} 个步骤",
+    "noJobs": "没有步骤运行作业，所有步骤都是内置节点。",
+    "published": "已发布版本",
+    "live": "已上线",
+    "publishedVersion": "v{{version}} 已发布，以下为早期版本。",
+    "inputSchema": "输入架构",
+    "noInputSchema": "此工作流未声明输入。"
+  },
+  "run": {
+    "steps": "步骤",
+    "viewLabel": "步骤的显示方式",
+    "views": {
+      "gantt": "甘特图",
+      "flow": "流程",
+      "list": "列表"
+    },
+    "stepsDone": "{{done}}/{{total}} 个步骤",
+    "retries_other": "重试 {{count}} 次",
+    "now": "现在",
+    "otherStatus": "已跳过、已取消、待处理",
+    "span": "总跨度 {{duration}}",
+    "panelLabel": "所选步骤",
+    "panelTitle": "步骤详情",
+    "port": "选择的输出",
+    "loopNote": "{{total}} 个项目中已结束 {{done}} 个，项目列在步骤下方。",
+    "output": "输出"
+  },
+  "items": {
+    "title": "循环项目 · {{step}}",
+    "filterLabel": "筛选项目",
+    "filters": {
+      "all": "全部",
+      "failed": "失败",
+      "running": "运行中"
+    },
+    "noneMatch": "没有符合此筛选条件的项目。"
+  }
+}

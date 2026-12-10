@@ -1,0 +1,108 @@
+{
+  "list": {
+    "total_one": "{{count}} workflow",
+    "total_many": "{{count}} de workflows",
+    "total_other": "{{count}} workflows",
+    "runningNow_one": "{{count}} en cours",
+    "runningNow_many": "{{count}} en cours",
+    "runningNow_other": "{{count}} en cours",
+    "failingNow_one": "{{count}} en échec à la dernière exécution",
+    "failingNow_many": "{{count}} en échec à la dernière exécution",
+    "failingNow_other": "{{count}} en échec à la dernière exécution",
+    "searchPlaceholder": "Rechercher par nom ou étiquette…",
+    "filterLabel": "Filtrer par état",
+    "filterTitle": "Les nombres portent sur les workflows chargés sur cette page",
+    "filters": {
+      "all": "Tous",
+      "active": "Actifs",
+      "failing": "En échec",
+      "inactive": "Inactifs"
+    },
+    "columns": {
+      "success": "Réussite",
+      "lastRuns_one": "{{count}} dernière exécution",
+      "lastRuns_many": "{{count}} dernières exécutions",
+      "lastRuns_other": "{{count}} dernières exécutions",
+      "lastRun": "Dernière exécution"
+    },
+    "successTitle": "{{completed}} des {{finished}} dernières exécutions terminées ont réussi",
+    "draft": "Brouillon",
+    "draftTitle": "Contient des modifications non publiées",
+    "tool": "Outil",
+    "toolTitle": "Peut être appelé comme outil par les assistants IA"
+  },
+  "stats": {
+    "success": "Réussite, exécutions récentes",
+    "successSub": "{{completed}}/{{finished}} réussies",
+    "averageSub_one": "sur {{count}} exécution réussie",
+    "averageSub_many": "sur {{count}} exécutions réussies",
+    "averageSub_other": "sur {{count}} exécutions réussies",
+    "lastRun": "Dernière exécution",
+    "slowestStep": "Étape la plus lente, dernière exécution",
+    "slowestSub": "{{duration}} · {{share}} de l’exécution",
+    "slowestNone": "aucune étape chronométrée pour l’instant"
+  },
+  "detail": {
+    "tabs": {
+      "overview": "Vue d’ensemble",
+      "runs": "Exécutions",
+      "triggers": "Déclencheurs",
+      "steps": "Étapes",
+      "versions": "Versions",
+      "settings": "Paramètres"
+    },
+    "openEditor": "Ouvrir dans l’éditeur",
+    "flow": "Flux",
+    "flowReadOnly": "aperçu en lecture seule",
+    "flowColoured": "lecture seule, colorée selon la dernière exécution",
+    "noSteps": "Ce workflow n’a pas encore d’étapes.",
+    "recentRuns": "Exécutions récentes",
+    "manageTriggers": "Déclencheurs",
+    "webhooks": "Webhooks",
+    "webhooksOpen": "Voir les déclencheurs webhook",
+    "jobs": "Jobs utilisés",
+    "jobsCount_one": "{{count}} job",
+    "jobsCount_many": "{{count}} de jobs",
+    "jobsCount_other": "{{count}} jobs",
+    "jobSteps_one": "dans {{count}} étape",
+    "jobSteps_many": "dans {{count}} d’étapes",
+    "jobSteps_other": "dans {{count}} étapes",
+    "noJobs": "Aucune étape n’exécute de job ; toutes sont des nœuds intégrés.",
+    "published": "Version publiée",
+    "live": "En ligne",
+    "publishedVersion": "La v{{version}} est publiée ; les versions précédentes sont ci-dessous.",
+    "inputSchema": "Schéma d’entrée",
+    "noInputSchema": "Ce workflow ne déclare aucune entrée."
+  },
+  "run": {
+    "steps": "Étapes",
+    "viewLabel": "Affichage des étapes",
+    "views": {
+      "gantt": "Gantt",
+      "flow": "Flux",
+      "list": "Liste"
+    },
+    "stepsDone": "{{done}}/{{total}} étapes",
+    "retries_one": "{{count}} nouvel essai",
+    "retries_many": "{{count}} de nouveaux essais",
+    "retries_other": "{{count}} nouveaux essais",
+    "now": "maintenant",
+    "otherStatus": "Ignorée, annulée, en attente",
+    "span": "Durée totale {{duration}}",
+    "panelLabel": "Étape sélectionnée",
+    "panelTitle": "Détails de l’étape",
+    "port": "Sortie prise",
+    "loopNote": "{{done}} éléments sur {{total}} sont terminés ; ils sont listés sous les étapes.",
+    "output": "Sortie"
+  },
+  "items": {
+    "title": "Éléments de la boucle · {{step}}",
+    "filterLabel": "Filtrer les éléments",
+    "filters": {
+      "all": "Tous",
+      "failed": "En échec",
+      "running": "En cours"
+    },
+    "noneMatch": "Aucun élément ne correspond à ce filtre."
+  }
+}

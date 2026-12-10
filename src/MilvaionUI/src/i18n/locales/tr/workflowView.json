@@ -1,0 +1,100 @@
+{
+  "list": {
+    "total_one": "{{count}} akış",
+    "total_other": "{{count}} akış",
+    "runningNow_one": "şu an {{count}} çalışıyor",
+    "runningNow_other": "şu an {{count}} çalışıyor",
+    "failingNow_one": "{{count}} akışın son çalıştırması başarısız",
+    "failingNow_other": "{{count}} akışın son çalıştırması başarısız",
+    "searchPlaceholder": "Ada veya etikete göre ara…",
+    "filterLabel": "Duruma göre süz",
+    "filterTitle": "Sayılar bu sayfada yüklenen akışlara göre",
+    "filters": {
+      "all": "Tümü",
+      "active": "Etkin",
+      "failing": "Sorunlu",
+      "inactive": "Pasif"
+    },
+    "columns": {
+      "success": "Başarı",
+      "lastRuns_one": "Son {{count}} çalıştırma",
+      "lastRuns_other": "Son {{count}} çalıştırma",
+      "lastRun": "Son çalıştırma"
+    },
+    "successTitle": "Biten son {{finished}} çalıştırmanın {{completed}} tanesi tamamlandı",
+    "draft": "Taslak",
+    "draftTitle": "Yayımlanmamış değişiklikleri var",
+    "tool": "Araç",
+    "toolTitle": "Yapay zekâ asistanları araç olarak çağırabilir"
+  },
+  "stats": {
+    "success": "Başarı, son çalıştırmalar",
+    "successSub": "{{completed}}/{{finished}} tamamlandı",
+    "averageSub_one": "{{count}} tamamlanan çalıştırmadan",
+    "averageSub_other": "{{count}} tamamlanan çalıştırmadan",
+    "lastRun": "Son çalıştırma",
+    "slowestStep": "En yavaş adım, son çalıştırma",
+    "slowestSub": "{{duration}} · çalıştırmanın {{share}} kadarı",
+    "slowestNone": "henüz süresi ölçülen adım yok"
+  },
+  "detail": {
+    "tabs": {
+      "overview": "Genel bakış",
+      "runs": "Çalıştırmalar",
+      "triggers": "Tetikleyiciler",
+      "steps": "Adımlar",
+      "versions": "Sürümler",
+      "settings": "Ayarlar"
+    },
+    "openEditor": "Editörde aç",
+    "flow": "Akış",
+    "flowReadOnly": "salt okunur önizleme",
+    "flowColoured": "salt okunur, son çalıştırmaya göre renkli",
+    "noSteps": "Bu akışta henüz adım yok.",
+    "recentRuns": "Son çalıştırmalar",
+    "manageTriggers": "Tetikleyiciler",
+    "webhooks": "Webhook'lar",
+    "webhooksOpen": "Webhook tetikleyicilerini göster",
+    "jobs": "Kullandığı işler",
+    "jobsCount_one": "{{count}} iş",
+    "jobsCount_other": "{{count}} iş",
+    "jobSteps_one": "{{count}} adımda",
+    "jobSteps_other": "{{count}} adımda",
+    "noJobs": "Hiçbir adım iş çalıştırmıyor; hepsi yerleşik düğüm.",
+    "published": "Yayındaki sürüm",
+    "live": "Yayında",
+    "publishedVersion": "v{{version}} yayında; önceki sürümler aşağıda.",
+    "inputSchema": "Girdi şeması",
+    "noInputSchema": "Bu akış bir girdi tanımlamıyor."
+  },
+  "run": {
+    "steps": "Adımlar",
+    "viewLabel": "Adımların gösterimi",
+    "views": {
+      "gantt": "Gantt",
+      "flow": "Akış",
+      "list": "Liste"
+    },
+    "stepsDone": "{{done}}/{{total}} adım",
+    "retries_one": "{{count}} yeniden deneme",
+    "retries_other": "{{count}} yeniden deneme",
+    "now": "şimdi",
+    "otherStatus": "Atlandı, iptal, bekliyor",
+    "span": "Toplam {{duration}}",
+    "panelLabel": "Seçili adım",
+    "panelTitle": "Adım ayrıntısı",
+    "port": "İzlenen çıkış",
+    "loopNote": "{{total}} öğeden {{done}} tanesi bitti; öğeler adımların altında listeleniyor.",
+    "output": "Çıktı"
+  },
+  "items": {
+    "title": "Döngü öğeleri · {{step}}",
+    "filterLabel": "Öğeleri süz",
+    "filters": {
+      "all": "Tümü",
+      "failed": "Hatalı",
+      "running": "Çalışıyor"
+    },
+    "noneMatch": "Bu filtreye uyan öğe yok."
+  }
+}

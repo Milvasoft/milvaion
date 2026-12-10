@@ -1,0 +1,100 @@
+{
+  "list": {
+    "total_one": "{{count}} workflow",
+    "total_other": "{{count}} workflows",
+    "runningNow_one": "{{count}} running now",
+    "runningNow_other": "{{count}} running now",
+    "failingNow_one": "{{count}} failed on its last run",
+    "failingNow_other": "{{count}} failed on their last run",
+    "searchPlaceholder": "Search by name or tag…",
+    "filterLabel": "Filter by state",
+    "filterTitle": "Counts are of the workflows loaded on this page",
+    "filters": {
+      "all": "All",
+      "active": "Active",
+      "failing": "Failing",
+      "inactive": "Inactive"
+    },
+    "columns": {
+      "success": "Success",
+      "lastRuns_one": "Last {{count}} run",
+      "lastRuns_other": "Last {{count}} runs",
+      "lastRun": "Last run"
+    },
+    "successTitle": "{{completed}} of the last {{finished}} finished runs completed",
+    "draft": "Draft",
+    "draftTitle": "Has unpublished changes",
+    "tool": "Tool",
+    "toolTitle": "Callable as a tool by AI assistants"
+  },
+  "stats": {
+    "success": "Success, recent runs",
+    "successSub": "{{completed}}/{{finished}} completed",
+    "averageSub_one": "over {{count}} completed run",
+    "averageSub_other": "over {{count}} completed runs",
+    "lastRun": "Last run",
+    "slowestStep": "Slowest step, last run",
+    "slowestSub": "{{duration}} · {{share}} of the run",
+    "slowestNone": "no timed step yet"
+  },
+  "detail": {
+    "tabs": {
+      "overview": "Overview",
+      "runs": "Runs",
+      "triggers": "Triggers",
+      "steps": "Steps",
+      "versions": "Versions",
+      "settings": "Settings"
+    },
+    "openEditor": "Open in editor",
+    "flow": "Flow",
+    "flowReadOnly": "read-only preview",
+    "flowColoured": "read-only, coloured by the last run",
+    "noSteps": "This workflow has no steps yet.",
+    "recentRuns": "Recent runs",
+    "manageTriggers": "Triggers",
+    "webhooks": "Webhooks",
+    "webhooksOpen": "Show webhook triggers",
+    "jobs": "Jobs it uses",
+    "jobsCount_one": "{{count}} job",
+    "jobsCount_other": "{{count}} jobs",
+    "jobSteps_one": "in {{count}} step",
+    "jobSteps_other": "in {{count}} steps",
+    "noJobs": "No step runs a job; every step is a built-in node.",
+    "published": "Published version",
+    "live": "Live",
+    "publishedVersion": "v{{version}} is published; earlier versions are below.",
+    "inputSchema": "Input schema",
+    "noInputSchema": "This workflow declares no input."
+  },
+  "run": {
+    "steps": "Steps",
+    "viewLabel": "How the steps are shown",
+    "views": {
+      "gantt": "Gantt",
+      "flow": "Flow",
+      "list": "List"
+    },
+    "stepsDone": "{{done}}/{{total}} steps",
+    "retries_one": "{{count}} retry",
+    "retries_other": "{{count}} retries",
+    "now": "now",
+    "otherStatus": "Skipped, cancelled, pending",
+    "span": "Span {{duration}}",
+    "panelLabel": "Selected step",
+    "panelTitle": "Step details",
+    "port": "Port taken",
+    "loopNote": "{{done}} of {{total}} items have ended; they are listed under the steps.",
+    "output": "Output"
+  },
+  "items": {
+    "title": "Loop items · {{step}}",
+    "filterLabel": "Filter items",
+    "filters": {
+      "all": "All",
+      "failed": "Failed",
+      "running": "Running"
+    },
+    "noneMatch": "No item matches this filter."
+  }
+}

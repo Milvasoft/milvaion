@@ -91,14 +91,22 @@ SubRunPanel.propTypes = { step: PropTypes.object.isRequired, stepRun: PropTypes.
 
 const iterationColor = { 0: 'pending', 1: 'running', 2: 'completed', 3: 'failed', 4: 'skipped', 5: 'cancelled', 6: 'delayed' }
 
+// The statuses each item filter lists; the same split iterationProgress counts by.
+const ITEM_FILTERS = { failed: [3, 5], running: [1] }
+
 /** A ForEach step in a run: how far it got, and every item with its run. */
 export function ForEachPanel({ step, stepRun }) {
   const { t } = useTranslation('workflows')
+  const { t: tv } = useTranslation('workflowView')
   const config = step.config ?? {}
   const workflow = useWorkflow(config.workflowId || null)
   const iterations = [...(stepRun.iterations ?? [])].sort((a, b) => a.iteration - b.iteration)
   const progress = iterationProgress(iterations)
   const percent = progress.total ? Math.round((progress.done / progress.total) * 100) : 0
+  // Which items the table lists: all, those that failed, or those running now.
+  const [filter, setFilter] = useState('all')
+  const filters = { all: progress.total, failed: progress.failed, running: progress.running }
+  const shown = filter === 'all' ? iterations : iterations.filter(item => ITEM_FILTERS[filter].includes(item.status))
 
   return (
     <div className="wfr-foreach">
@@ -130,6 +138,18 @@ export function ForEachPanel({ step, stepRun }) {
       )}
 
       {iterations.length > 0 && (
+        <div className="wv-seg" role="group" aria-label={tv('items.filterLabel')}>
+          {Object.entries(filters).map(([key, count]) => (
+            <button key={key} type="button" className={filter === key ? 'on' : ''} aria-pressed={filter === key} onClick={() => setFilter(key)}>
+              {tv(`items.filters.${key}`)} <span className="wv-seg-n">{count}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {iterations.length > 0 && shown.length === 0 && <div className="wv-empty">{tv('items.noneMatch')}</div>}
+
+      {shown.length > 0 && (
         <div className="wfr-foreach-list mv-table-wrap">
           <table className="mv-table">
             <thead>
@@ -142,7 +162,7 @@ export function ForEachPanel({ step, stepRun }) {
               </tr>
             </thead>
             <tbody>
-              {iterations.map(item => (
+              {shown.map(item => (
                 <tr key={item.iteration}>
                   <td className="mv-col-tight" title={t('subRun.indexTitle', { index: item.iteration - 1 })}>#{item.iteration}</td>
                   <td className="mv-col-tight">
