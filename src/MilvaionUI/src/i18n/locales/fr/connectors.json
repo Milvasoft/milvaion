@@ -1,0 +1,103 @@
+{
+  "title": "Connecteurs",
+  "createConnection": "Créer une connexion",
+  "loadFailed": "Impossible de charger les connecteurs",
+  "infoBanner": "Les actions d'un connecteur s'exécutent sur le worker HTTP. Une connexion indique où vont les requêtes et quels secrets de ce projet elles envoient ; une tâche l'utilise avec <code>{{example}}</code> dans ses données de tâche.",
+  "connections": {
+    "title": "Connexions",
+    "noun_one": "connexion",
+    "noun_many": "connexions",
+    "noun_other": "connexions",
+    "inSecret": "Dans un secret",
+    "testAction": "Tester une action (envoie la requête via le worker HTTP)",
+    "empty": {
+      "title": "Aucune connexion pour le moment",
+      "text": "Enregistrez les identifiants sur la page Secrets, puis créez une connexion à partir d'un des connecteurs ci-dessous."
+    },
+    "columns": {
+      "connection": "Connexion",
+      "connector": "Connecteur",
+      "address": "Adresse",
+      "secrets": "Secrets"
+    }
+  },
+  "catalog": {
+    "title": "Catalogue",
+    "builtIn": "Intégré",
+    "actions_one": "{{count}} action",
+    "actions_many": "{{count}} actions",
+    "actions_other": "{{count}} actions",
+    "key": "Clé",
+    "versions": "versions {{versions}}",
+    "input": "Entrée",
+    "output": "Sortie"
+  },
+  "deleteConnection": {
+    "title": "Supprimer la connexion",
+    "confirm": "« {{name}} » sera supprimée définitivement. Les tâches qui l'utilisent échoueront avant d'être envoyées à un worker. Les secrets qu'elle désigne sont conservés.",
+    "failed": "Impossible de supprimer la connexion."
+  },
+  "deleteConnector": {
+    "action": "Supprimer le connecteur",
+    "title": "Supprimer le connecteur",
+    "confirm": "Toutes les versions de « {{name}} » seront supprimées. Les tâches qui l'utilisent échoueront.",
+    "failed": "Impossible de supprimer le connecteur."
+  },
+  "form": {
+    "editTitle": "Modifier la connexion",
+    "update": "Mettre à jour la connexion",
+    "created": "Connexion créée",
+    "updated": "Connexion mise à jour",
+    "namePlaceholder": "ex. equipe-slack",
+    "nameLocked": "Le nom ne peut pas changer, car des tâches s'y réfèrent.",
+    "nameHint": "Les tâches l'utilisent sous ce nom.",
+    "chooseConnector": "Choisissez un connecteur",
+    "descriptionPlaceholder": "À quoi sert cette connexion ?",
+    "baseUrl": "URL de base",
+    "baseUrlHint": "Les secrets de la connexion sont envoyés à cette adresse. Les redirections ne sont pas suivies.",
+    "authentication": "Authentification",
+    "chooseSecret": "Choisissez un secret",
+    "secretNamePlaceholder": "Nom du secret",
+    "secretHint": "Le nom d'un secret de ce projet, et non la valeur elle-même.",
+    "needsSecretPermission": "Modifier l'adresse, l'authentification, les paramètres ou les secrets nécessite la permission <code>{{permission}}</code>.",
+    "disabledHint": "Les tâches qui utilisent une connexion désactivée échouent avant d'être envoyées à un worker.",
+    "errors": {
+      "namePattern": "Le nom peut contenir des lettres, des chiffres, « . », « - » et « _ », et doit commencer par une lettre ou un chiffre.",
+      "chooseConnector": "Choisissez un connecteur.",
+      "settingRequired": "{{field}} est obligatoire.",
+      "secretRequired": "Choisissez le secret qui contient {{field}}.",
+      "saveFailed": "Impossible d'enregistrer la connexion."
+    }
+  },
+  "import": {
+    "title": "Importer OpenAPI",
+    "importing": "Importation...",
+    "success": "Importé en tant que version {{version}}.",
+    "keyPlaceholder": "ex. facturation",
+    "keyHint": "Une importation sous une clé existante ajoute une version.",
+    "namePlaceholder": "Le titre du document",
+    "file": "Document OpenAPI 3 (JSON ou YAML, jusqu'à 5 Mo)",
+    "url": "Ou son adresse",
+    "urlHint": "Seules les adresses publiques sont lues, et les redirections ne sont pas suivies. Les références doivent pointer vers l'intérieur du document.",
+    "errors": {
+      "tooLarge": "Le document dépasse 5 Mo.",
+      "keyPattern": "La clé peut contenir des lettres minuscules, des chiffres, « . », « - » et « _ ».",
+      "noSource": "Choisissez un fichier ou indiquez l'adresse du document.",
+      "failed": "Le document n'a pas pu être importé."
+    }
+  },
+  "tester": {
+    "title": "Tester {{name}}",
+    "action": "Action",
+    "inputHint": "Vérifié selon le schéma d'entrée de l'action. Les références à des secrets ne sont pas acceptées ici.",
+    "inputSchema": "Schéma d'entrée",
+    "jobData": "Données de la tâche pour cet appel",
+    "openOccurrence": "Ouvrir l'exécution",
+    "note": "La requête est envoyée par le worker HTTP, comme une exécution de la tâche « {{job}} ».",
+    "running": "Exécution...",
+    "errors": {
+      "notObject": "L'entrée doit être un objet JSON.",
+      "runFailed": "L'action n'a pas pu être exécutée."
+    }
+  }
+}

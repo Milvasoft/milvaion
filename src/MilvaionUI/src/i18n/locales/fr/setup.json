@@ -1,0 +1,45 @@
+{
+  "title": "Configurer Milvaion",
+  "steps": {
+    "administrator": "Administrateur",
+    "basics": "Informations de base",
+    "nextSteps": "Étapes suivantes"
+  },
+  "admin": {
+    "token": "Jeton de configuration",
+    "tokenHint": "Il se trouve dans le journal du conteneur de l'API : <code>docker compose logs api</code>",
+    "password": "Mot de passe de <code>rootuser</code>",
+    "repeat": "Répétez le mot de passe",
+    "continue": "Continuer"
+  },
+  "basics": {
+    "title": "Titre",
+    "subtitle": "Sous-titre",
+    "finish": "Terminer la configuration"
+  },
+  "next": {
+    "intro": "L'administrateur est prêt. Les éléments suivants sont facultatifs et peuvent être configurés plus tard :",
+    "toDashboard": "Accéder au tableau de bord",
+    "links": {
+      "sso": {
+        "title": "Authentification unique",
+        "text": "Fournisseurs OIDC et LDAP / Active Directory"
+      },
+      "notificationChannels": {
+        "title": "Canaux de notification",
+        "text": "E-mail, Slack, Teams, webhooks et autres"
+      },
+      "aiConnections": {
+        "title": "Connexions IA",
+        "text": "Modèles pour les tâches IA et l'assistant"
+      }
+    }
+  },
+  "errors": {
+    "tokenRequired": "Saisissez le jeton de configuration",
+    "passwordRequired": "Saisissez un mot de passe",
+    "passwordMismatch": "Les mots de passe ne correspondent pas",
+    "tooManyAttempts": "Trop de tentatives. Réessayez dans une minute.",
+    "failed": "La configuration n'a pas pu être terminée."
+  }
+}

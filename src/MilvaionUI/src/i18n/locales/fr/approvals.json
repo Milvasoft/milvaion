@@ -1,0 +1,39 @@
+{
+  "inbox": {
+    "title": "Approbations",
+    "intro": "Étapes d'approbation des exécutions de workflow de ce projet pour lesquelles vous détenez un rôle d'approbateur. Une approbation n'obtient qu'une seule réponse, celle de la première personne qui répond.",
+    "loadFailed": "Les approbations n'ont pas pu être chargées.",
+    "answeredApproved": "Approuvée : {{title}}. <navlink>Ouvrir l'exécution</navlink>",
+    "answeredRejected": "Refusée : {{title}}. <navlink>Ouvrir l'exécution</navlink>",
+    "empty": "Rien n'attend votre réponse.",
+    "workflow": "Workflow",
+    "timeLeft": "Temps restant : {{span}}",
+    "timesOutNow": "expire maintenant",
+    "timesOutAt": "Expire le {{date}}",
+    "waitingSince": "En attente depuis",
+    "approverRoles": "Rôles d'approbateur"
+  },
+  "decision": {
+    "form": "Formulaire à approuver",
+    "comment": "Commentaire",
+    "commentPlaceholder": "Facultatif ; il figure dans le résultat de l'étape",
+    "approve": "Approuver",
+    "approving": "Approbation…",
+    "reject": "Refuser",
+    "rejecting": "Refus…",
+    "notRecorded": "La réponse n'a pas été enregistrée."
+  },
+  "link": {
+    "title": "Approbation",
+    "unusable": "Ce lien ne peut pas (ou plus) être utilisé.",
+    "approved": "Approuvée",
+    "rejected": "Refusée",
+    "recorded": "Votre réponse a été enregistrée. Vous pouvez fermer cette page.",
+    "signInPrompt": "Connectez-vous pour voir cette approbation et y répondre.",
+    "signIn": "Se connecter",
+    "answeringAs": "Vous répondez en tant que {{name}}.",
+    "answeringAsSignedIn": "Vous répondez en tant qu'utilisateur connecté.",
+    "expires": "Expire le {{date}}.",
+    "requiresForm": "L'approbation nécessite un formulaire. Approuvez-la dans Milvaion ; vous pouvez la refuser ici."
+  }
+}

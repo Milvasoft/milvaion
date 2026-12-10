@@ -1,0 +1,162 @@
+{
+  "dashboard": {
+    "title": "Rapports",
+    "description": "Rapports de métriques et de performance",
+    "noData": "Aucune donnée disponible",
+    "notGenerated": "Rapport pas encore généré"
+  },
+  "cleanup": {
+    "button": "Nettoyer",
+    "title": "Nettoyer les anciens rapports",
+    "message": "Supprimer les rapports de métriques plus anciens que le nombre de jours indiqué.",
+    "retentionDays": "Durée de conservation (jours)",
+    "deleted_one": "{{count}} rapport supprimé avec succès.",
+    "deleted_many": "{{count}} rapports supprimés avec succès.",
+    "deleted_other": "{{count}} rapports supprimés avec succès.",
+    "failed": "Échec de la suppression des anciens rapports"
+  },
+  "types": {
+    "FailureRateTrend": { "name": "Tendance du taux d'échec", "summary": "Évolution du taux d'erreur dans le temps" },
+    "PercentileDurations": { "name": "Durées P50 / P95 / P99", "summary": "Distribution des durées par percentile" },
+    "TopSlowJobs": { "name": "Tâches les plus lentes", "summary": "Durée moyenne par nom de tâche" },
+    "WorkerThroughput": { "name": "Débit des workers", "summary": "Nombre de tâches traitées par chaque worker" },
+    "WorkerUtilizationTrend": { "name": "Tendance d'utilisation des workers", "summary": "Capacité comparée au taux d'utilisation réel" },
+    "CronScheduleVsActual": { "name": "Planification cron et réel", "summary": "Heures d'exécution planifiées et réelles" },
+    "JobHealthScore": { "name": "Score de santé des tâches", "summary": "Taux de succès de chaque tâche" },
+    "WorkflowSuccessRate": { "name": "Taux de succès des workflows", "summary": "Taux de succès et d'échec de chaque workflow" },
+    "WorkflowStepBottleneck": { "name": "Goulot d'étranglement des étapes", "summary": "Analyse des performances par étape pour chaque workflow" },
+    "WorkflowDurationTrend": { "name": "Tendance de durée des workflows", "summary": "Durée d'exécution des workflows dans le temps" }
+  },
+  "period": {
+    "Daily": "Quotidien",
+    "Weekly": "Hebdomadaire",
+    "Monthly": "Mensuel",
+    "Custom": "Personnalisé"
+  },
+  "detail": {
+    "fetchFailed": "Échec du chargement des rapports",
+    "deleteFailed": "Échec de la suppression du rapport",
+    "deleteTitle": "Supprimer le rapport",
+    "deleteConfirm": "Voulez-vous vraiment supprimer ce rapport de métriques ?",
+    "emptyTitle": "Aucun rapport disponible",
+    "emptyHint": "Les rapports apparaîtront ici une fois générés par ReporterWorker"
+  },
+  "na": "N/A",
+  "stats": {
+    "totalJobsAnalyzed": "Tâches analysées au total",
+    "timePoints": "Points temporels",
+    "average": "{{value}} moy."
+  },
+  "axis": {
+    "durationSeconds": "Durée (secondes)"
+  },
+  "failureRate": {
+    "avgRate": "Taux d'échec moyen",
+    "peakRate": "Taux d'échec maximal",
+    "threshold": "Seuil",
+    "dataPoints": "Points de données",
+    "axis": "Taux d'échec (%)",
+    "series": "Taux d'échec"
+  },
+  "topSlow": {
+    "slowestJob": "Tâche la plus lente",
+    "totalExecutions": "Exécutions totales",
+    "axis": "Durée moyenne (secondes)",
+    "series": "Durée moyenne (s)",
+    "tooltip": "Durée moy.",
+    "tooltipLabel_one": "{{name}} ({{count}} exécution)",
+    "tooltipLabel_many": "{{name}} ({{count}} exécutions)",
+    "tooltipLabel_other": "{{name}} ({{count}} exécutions)"
+  },
+  "throughput": {
+    "totalWorkers": "Workers au total",
+    "totalJobsProcessed": "Tâches traitées au total",
+    "axis": "Nombre de tâches",
+    "tooltipLabel": "{{worker}} - Moy. : {{duration}}",
+    "success": "Succès",
+    "failed": "Échecs"
+  },
+  "utilization": {
+    "description": "Capacité comparée au taux d'utilisation réel (série temporelle)",
+    "workersTracked": "Workers suivis",
+    "axis": "Utilisation (%)",
+    "series": "Utilisation"
+  },
+  "cron": {
+    "description": "Écart entre l'heure d'exécution planifiée et l'heure réelle",
+    "avgDeviation": "Écart moyen",
+    "maxDeviation": "Écart maximal",
+    "onTimeJobs": "Tâches à l'heure (<10 s)",
+    "columns": {
+      "jobName": "Nom de la tâche",
+      "scheduledTime": "Heure planifiée",
+      "actualTime": "Heure réelle",
+      "deviation": "Écart"
+    },
+    "chart": {
+      "jobIndex": "Index de la tâche",
+      "deviationShort": "Écart (s)",
+      "deviationSeconds": "Écart (secondes)",
+      "jobFallback": "Tâche {{index}}"
+    }
+  },
+  "jobHealth": {
+    "description": "Taux de succès des N dernières exécutions de chaque tâche",
+    "labels": {
+      "excellent": "Excellent",
+      "good": "Bon",
+      "fair": "Moyen",
+      "poor": "Faible"
+    },
+    "cards": {
+      "all": "Total des tâches",
+      "healthy": "Tâches saines (>95 %)",
+      "warning": "Tâches en alerte (80-95 %)",
+      "critical": "Tâches critiques (<80 %)"
+    },
+    "search": "Rechercher des tâches...",
+    "minSuccessRate": "Taux de succès minimal : <b>{{value}}</b>",
+    "noMatch": "Aucune tâche ne correspond aux filtres",
+    "noMatchHint": "Essayez de modifier la recherche, le curseur ou le filtre par carte",
+    "stats": {
+      "success": "Succès :",
+      "failed": "Échecs :",
+      "total": "Total :"
+    }
+  },
+  "workflowSuccess": {
+    "labels": {
+      "healthy": "Sain",
+      "warning": "Avertissement",
+      "critical": "Critique"
+    },
+    "cards": {
+      "all": "Total des workflows",
+      "healthy": "Sains (>95 %)",
+      "warning": "En alerte (80-95 %)",
+      "critical": "Critiques (<80 %)"
+    },
+    "search": "Rechercher des workflows...",
+    "noMatch": "Aucun workflow ne correspond aux filtres",
+    "stats": {
+      "completed": "Terminés :",
+      "partial": "Partiels :",
+      "failed": "Échoués :",
+      "avgDuration": "Durée moy. :"
+    }
+  },
+  "bottleneck": {
+    "noData": "Aucune donnée d'étape de workflow",
+    "workflow": "Workflow :",
+    "bottleneckStep": "Étape goulot d'étranglement",
+    "totalSteps": "Étapes au total",
+    "totalFailures": "Échecs au total",
+    "totalRetries": "Nouvelles tentatives au total",
+    "tooltipLabel": "{{name}} ({{runs}} exécutions, {{failures}} échecs, {{retries}} nouvelles tentatives)",
+    "avgSeries": "Durée moyenne (s)",
+    "maxSeries": "Durée maximale (s)"
+  },
+  "durationTrend": {
+    "workflowsTracked": "Workflows suivis"
+  }
+}

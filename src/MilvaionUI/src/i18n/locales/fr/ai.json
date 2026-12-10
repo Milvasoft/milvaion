@@ -1,0 +1,299 @@
+{
+  "connections": {
+    "title": "Connexions IA",
+    "create": "Créer une connexion",
+    "update": "Mettre à jour la connexion",
+    "banner": "Connectez vos propres fournisseurs d'IA. La clé API est conservée dans un secret de ce projet : une connexion ne fait que désigner ce secret. Les tâches IA utilisent une connexion via <code>{{example}}</code> dans leurs données de tâche.",
+    "providers": {
+      "openAiCompatible": "Compatible OpenAI"
+    },
+    "empty": {
+      "title": "Aucune connexion IA pour le moment",
+      "text": "Enregistrez la clé du fournisseur sur la page Secrets, puis créez une connexion qui l'utilise.",
+      "action": "Créer votre première connexion"
+    },
+    "search": "Rechercher des connexions…",
+    "noMatch": "Aucune connexion ne correspond à la recherche.",
+    "noun": "connexions",
+    "columns": {
+      "connection": "Connexion",
+      "provider": "Fournisseur",
+      "defaultModel": "Modèle par défaut",
+      "secret": "Secret"
+    },
+    "privateAllowed": "adresse privée autorisée",
+    "testTitle": "Tester (envoie une courte requête au fournisseur)",
+    "form": {
+      "createTitle": "Créer une connexion IA",
+      "editTitle": "Modifier la connexion IA",
+      "namePlaceholder": "ex. claude",
+      "nameHintEdit": "Le nom ne peut pas changer, car les tâches le référencent.",
+      "nameHintNew": "Les tâches l'utilisent sous ce nom. Les noms ne sont pas sensibles à la casse.",
+      "provider": "Fournisseur",
+      "descriptionPlaceholder": "À quoi sert cette connexion ?",
+      "secret": "Secret de la clé API",
+      "noKey": "Aucune clé",
+      "chooseSecret": "Choisir un secret",
+      "secretPlaceholder": "Nom du secret",
+      "secretHint": "Le nom d'un secret de ce projet, et non la clé elle-même. Ajoutez d'abord la clé sur la page Secrets.",
+      "baseUrl": "URL de base",
+      "baseUrlPlaceholder": "Vide : utilise l'adresse du fournisseur",
+      "baseUrlHint": "La clé API est envoyée à cette adresse.",
+      "allowPrivate": "Autoriser une adresse privée",
+      "allowPrivateHint": "Pour un serveur de votre réseau, comme Ollama. Les adresses link-local restent bloquées. Toute modification de l'URL de base par un utilisateur non administrateur désactive cette option.",
+      "privateAllowedByAdmin": "Un administrateur a autorisé une adresse privée pour cette connexion. La modification de son fournisseur ou de son URL de base désactive cette autorisation.",
+      "needsPermission": "La modification du fournisseur, de l'URL de base ou du secret nécessite la permission <code>{{permission}}</code>.",
+      "defaultModel": "Modèle par défaut",
+      "defaultModelPlaceholder": "ex. claude-opus-5-5",
+      "otherModels": "Autres modèles",
+      "otherModelsPlaceholder": "Un par ligne",
+      "inputPrice": "Prix d'entrée par million de tokens",
+      "outputPrice": "Prix de sortie par million de tokens",
+      "enabledHint": "Les tâches qui utilisent une connexion désactivée échouent avant d'être envoyées à un worker."
+    },
+    "validation": {
+      "name": "Le nom peut contenir des lettres, des chiffres, '.', '-' et '_', et doit commencer par une lettre ou un chiffre.",
+      "defaultModel": "Le modèle par défaut est obligatoire.",
+      "secret": "Choisissez le secret qui contient la clé API.",
+      "baseUrl": "L'URL de base est obligatoire pour une connexion compatible OpenAI."
+    },
+    "delete": {
+      "title": "Supprimer la connexion IA",
+      "message": "« {{name}} » sera supprimée définitivement. Les tâches qui l'utilisent reviendront à la configuration du worker portant ce nom, ou échoueront. Le secret qui contient sa clé est conservé."
+    },
+    "toast": {
+      "testSucceeded": "{{model}} a répondu en {{duration}} ms ({{input}} tokens d'entrée, {{output}} tokens de sortie).",
+      "created": "Connexion IA créée",
+      "updated": "Connexion IA mise à jour",
+      "deleted": "Connexion IA supprimée"
+    },
+    "errors": {
+      "load": "Échec du chargement des connexions IA",
+      "test": "La connexion n'a pas pu être testée.",
+      "noAnswer": "Le fournisseur n'a pas répondu.",
+      "delete": "Échec de la suppression de la connexion IA.",
+      "save": "Échec de l'enregistrement de la connexion IA."
+    }
+  },
+  "metrics": {
+    "contains": "Contient",
+    "containsValue": "Texte (vide : le texte attendu du cas)",
+    "regex": "Expression régulière",
+    "pattern": "Motif",
+    "length": "Longueur",
+    "jsonSchema": "Schéma JSON",
+    "schema": "Schéma",
+    "judge": "Juge",
+    "criteria": "Critères"
+  },
+  "evals": {
+    "title": "Évaluations IA",
+    "createDataset": "Créer un jeu de données",
+    "columns": {
+      "dataset": "Jeu de données",
+      "cases": "Cas",
+      "metrics": "Métriques",
+      "lastRun": "Dernière exécution"
+    },
+    "empty": "Aucun jeu de données. Créez-en un avec quelques entrées et ce que doit satisfaire une bonne réponse.",
+    "ofTotal": "{{value}} sur {{total}}",
+    "form": {
+      "createTitle": "Créer un jeu de données",
+      "editTitle": "Modifier le jeu de données",
+      "save": "Enregistrer le jeu de données",
+      "cases": "Cas",
+      "caseName": "Nom du cas {{number}}",
+      "caseNumber": "Cas {{number}}",
+      "removeCase": "Supprimer le cas {{number}}",
+      "input": "Entrée",
+      "expected": "Attendu",
+      "addCase": "Ajouter un cas",
+      "metrics": "Métriques",
+      "metricsHint": "Une réponse réussit lorsque toutes les métriques réussissent.",
+      "metric": "Métrique {{number}}",
+      "removeMetric": "Supprimer la métrique {{number}}",
+      "shortest": "Le plus court",
+      "longest": "Le plus long",
+      "ignoreCase": "Ignorer les majuscules et minuscules",
+      "aiConnection": "Connexion IA",
+      "choose": "Choisir",
+      "model": "Modèle",
+      "modelPlaceholder": "Par défaut de la connexion",
+      "lowestRating": "Note minimale pour réussir",
+      "judgeHint": "Le juge lit la réponse et peut se laisser convaincre par elle d'attribuer une bonne note. Ne l'utilisez pas comme seule métrique pour des entrées que vous ne contrôlez pas.",
+      "addMetric": "Ajouter une métrique"
+    },
+    "delete": {
+      "title": "Supprimer le jeu de données",
+      "message": "Le jeu de données « {{name}} » et ses exécutions seront supprimés. L'usage enregistré est conservé."
+    },
+    "toast": {
+      "created": "Jeu de données créé",
+      "updated": "Jeu de données mis à jour",
+      "deleted": "Jeu de données supprimé"
+    },
+    "errors": {
+      "loadDatasets": "Échec du chargement des jeux de données",
+      "loadDataset": "Échec du chargement du jeu de données.",
+      "delete": "Échec de la suppression du jeu de données.",
+      "save": "Échec de l'enregistrement du jeu de données."
+    },
+    "status": {
+      "queued": "En file d'attente",
+      "running": "En cours",
+      "completed": "Terminée",
+      "failed": "Échouée",
+      "cancelled": "Annulée"
+    },
+    "dataset": {
+      "fallbackName": "Jeu de données",
+      "back": "Retour aux jeux de données",
+      "newRun": "Nouvelle exécution",
+      "columns": {
+        "run": "Exécution",
+        "answers": "Réponses"
+      },
+      "noRuns": "Aucune exécution.",
+      "answers": "Réponses",
+      "case": "Cas",
+      "prompts": "Prompts",
+      "deletedConnection": "Connexion supprimée"
+    },
+    "answer": {
+      "notYet": "Pas encore",
+      "passed": "Réussie",
+      "notPassed": "Échouée",
+      "scorePassed": "réussi",
+      "scoreNotPassed": "échoué",
+      "score": "{{metric}} : {{result}}",
+      "scoreRated": "{{metric}} {{rating}}/5 : {{result}}"
+    },
+    "compare": {
+      "passed": "Réussies",
+      "averageRating": "Note moyenne",
+      "failedCalls": "Appels échoués",
+      "costWithoutJudges": "Coût sans juges",
+      "costUnknown": "{{cost}} ({{unknown}} inconnus)",
+      "averageDuration": "Durée moyenne",
+      "seconds": "{{value}} s"
+    },
+    "run": {
+      "defaultName": "Exécution {{number}}",
+      "variantName": "Variante {{number}}",
+      "variantNameLabel": "Nom de la variante {{number}}",
+      "removeVariant": "Supprimer la variante {{number}}",
+      "outputTokens": "Tokens de sortie",
+      "systemPrompt": "Prompt système",
+      "prompt": "Prompt * ({{token}} correspond à l'entrée du cas)",
+      "addVariant": "Ajouter une variante",
+      "calls_one": "{{count}} appel. Il compte dans l'usage et est soumis aux budgets.",
+      "calls_many": "{{count}} appels. Ils comptent dans l'usage et sont soumis aux budgets.",
+      "calls_other": "{{count}} appels. Ils comptent dans l'usage et sont soumis aux budgets.",
+      "starting": "Démarrage…",
+      "start": "Démarrer",
+      "chooseConnection": "Choisissez une connexion IA pour chaque variante.",
+      "startFailed": "L'exécution n'a pas pu être démarrée."
+    },
+    "deleteRun": {
+      "title": "Supprimer l'exécution",
+      "message": "L'exécution « {{name}} » et ses réponses seront supprimées. L'usage enregistré est conservé."
+    },
+    "runErrors": {
+      "load": "Échec du chargement des exécutions",
+      "delete": "Échec de la suppression de l'exécution.",
+      "cancel": "Échec de l'annulation de l'exécution."
+    }
+  },
+  "usage": {
+    "title": "Usage IA",
+    "timeRange": "Période",
+    "ranges": {
+      "last24h": "24 dernières heures",
+      "last7d": "7 derniers jours",
+      "last30d": "30 derniers jours",
+      "last90d": "90 derniers jours"
+    },
+    "totals": {
+      "projectCost": "Coût du projet",
+      "calls": "Appels",
+      "unknownCostCalls": "Appels au coût inconnu",
+      "inputTokens": "Tokens d'entrée",
+      "outputTokens": "Tokens de sortie"
+    },
+    "budgetsLink": "Les limites de dépenses se définissent dans <navlink>Paramètres → Budgets IA</navlink>.",
+    "columns": {
+      "calls": "Appels",
+      "inputTokens": "Tokens d'entrée",
+      "outputTokens": "Tokens de sortie",
+      "cost": "Coût"
+    },
+    "costUnknown": "{{unknown}} appels sur {{calls}} au coût inconnu",
+    "byConnection": "Par connexion",
+    "byWorkflow": "Par workflow",
+    "latestRuns": "Dernières exécutions de workflow",
+    "emptyConnections": "Aucun appel IA sur cette période.",
+    "emptyWorkflows": "Aucun appel IA provenant de workflows sur cette période.",
+    "emptyRuns": "Aucun appel IA provenant d'exécutions de workflow sur cette période.",
+    "workerConfiguration": "Configuration du worker",
+    "deletedWorkflow": "Workflow supprimé",
+    "errors": {
+      "load": "Échec du chargement de l'usage IA"
+    }
+  },
+  "budgets": {
+    "title": "Budgets IA",
+    "create": "Créer un budget",
+    "update": "Mettre à jour le budget",
+    "columns": {
+      "budget": "Budget",
+      "covers": "Couvre",
+      "spent": "Dépensé",
+      "action": "Action"
+    },
+    "periods": {
+      "daily": "Quotidien",
+      "monthly": "Mensuel"
+    },
+    "actions": {
+      "warn": "Avertir",
+      "stop": "Arrêter"
+    },
+    "empty": "Aucun budget.",
+    "disabled": "désactivé",
+    "wholeProject": "Projet entier",
+    "spentOf": "{{spent}} sur {{limit}}",
+    "callsUnknown": "{{calls}} appels au coût inconnu",
+    "form": {
+      "createTitle": "Créer un budget IA",
+      "editTitle": "Modifier le budget IA",
+      "covers": "Couvre",
+      "limit": "Limite",
+      "limitHint": "Dans la devise utilisée pour les prix des connexions.",
+      "period": "Période",
+      "periodHint": "Périodes calendaires en UTC.",
+      "whenReached": "Lorsque la limite est atteinte",
+      "warnOption": "Avertir : envoyer une alerte",
+      "stopOption": "Arrêter : envoyer une alerte et refuser les nouveaux appels",
+      "stopHint": "Les appels déjà en file d'attente ou en cours se poursuivent, la limite peut donc être dépassée. Les appels sans prix connu sont refusés.",
+      "warnHint": "Les appels se poursuivent après l'alerte."
+    },
+    "validation": {
+      "name": "Le nom est obligatoire.",
+      "limit": "La limite doit être supérieure à zéro."
+    },
+    "delete": {
+      "title": "Supprimer le budget IA",
+      "message": "Le budget « {{name}} » sera supprimé. L'usage enregistré est conservé."
+    },
+    "toast": {
+      "created": "Budget IA créé",
+      "updated": "Budget IA mis à jour",
+      "deleted": "Budget IA supprimé"
+    },
+    "errors": {
+      "load": "Échec du chargement des budgets IA",
+      "delete": "Échec de la suppression du budget.",
+      "save": "Échec de l'enregistrement du budget."
+    }
+  }
+}

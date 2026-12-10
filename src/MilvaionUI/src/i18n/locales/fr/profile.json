@@ -1,0 +1,34 @@
+{
+  "title": "Profil",
+  "loadFailed": "Échec du chargement du profil",
+  "account": "Informations du compte",
+  "username": "Nom d'utilisateur",
+  "email": "E-mail",
+  "name": "Prénom",
+  "surname": "Nom",
+  "managedBy": "Géré par",
+  "providers": {
+    "local": "Local",
+    "oidc": "SSO (OIDC)",
+    "ldap": "LDAP / Active Directory"
+  },
+  "language": "Langue",
+  "languageHint": "L'interface et les messages de l'API utilisent cette langue. Elle est enregistrée dans votre profil.",
+  "password": {
+    "title": "Modifier le mot de passe",
+    "external": "Votre mot de passe est géré par votre fournisseur d'identité ({{provider}}). Modifiez-le là-bas.",
+    "current": "Mot de passe actuel",
+    "currentPlaceholder": "Saisissez le mot de passe actuel",
+    "new": "Nouveau mot de passe",
+    "newPlaceholder": "Saisissez le nouveau mot de passe",
+    "confirm": "Confirmer le nouveau mot de passe",
+    "confirmPlaceholder": "Ressaisissez le nouveau mot de passe",
+    "currentRequired": "Le mot de passe actuel est requis",
+    "newRequired": "Le nouveau mot de passe est requis",
+    "mismatch": "Les mots de passe ne correspondent pas",
+    "failed": "Échec de la modification du mot de passe.",
+    "changed": "Mot de passe modifié avec succès",
+    "changing": "Modification en cours…",
+    "change": "Modifier le mot de passe"
+  }
+}

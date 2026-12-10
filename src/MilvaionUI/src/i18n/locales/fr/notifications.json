@@ -1,0 +1,98 @@
+{
+  "title": "Canaux de notification",
+  "add": "Ajouter un canal",
+  "update": "Mettre à jour le canal",
+  "noEncryptionKey": "Le serveur n'a pas de clé de chiffrement",
+  "encryptionWarning": "Les canaux ne peuvent pas être enregistrés sur ce serveur : il n'a pas de clé de chiffrement. Définissez <code>{{variable}}</code> avec la valeur base64 de 32 octets aléatoires (par exemple <code>{{command}}</code>) sur l'API, puis redémarrez-la.",
+  "banner": "Un canal est une destination. Il n'envoie rien par lui-même : les <navlink>Règles d'alerte</navlink> choisissent quelle alerte va vers quel canal, parmi ceux-ci et ceux du fichier de configuration. Les notifications du tableau de bord sont toujours activées.",
+  "types": {
+    "email": "E-mail (SMTP)",
+    "notifike": "Notifike (e-mail)"
+  },
+  "columns": {
+    "channel": "Canal"
+  },
+  "empty": "Aucun canal de notification pour le moment.",
+  "emptyWithConfigured_one": "Aucun canal ajouté dans le panneau pour le moment. Les alertes sont tout de même envoyées via {{count}} canal activé du fichier de configuration, listé ci-dessous.",
+  "emptyWithConfigured_many": "Aucun canal ajouté dans le panneau pour le moment. Les alertes sont tout de même envoyées via {{count}} canaux activés du fichier de configuration, listés ci-dessous.",
+  "emptyWithConfigured_other": "Aucun canal ajouté dans le panneau pour le moment. Les alertes sont tout de même envoyées via {{count}} canaux activés du fichier de configuration, listés ci-dessous.",
+  "settingsUnreadable": "Paramètres illisibles",
+  "sendTest": "Envoyer un message de test",
+  "noun": "canaux",
+  "projectFallback": "Projet {{id}}",
+  "form": {
+    "editTitle": "Modifier le canal",
+    "namePlaceholder": "ex. Équipe ops",
+    "nameHint": "Les règles d'alerte le désignent par son nom : le renommer les affecte donc.",
+    "project": "Projet",
+    "allProjects": "Tous les projets",
+    "projectHint": "Un canal d'un projet reçoit toutes les alertes activées de ce projet, et rien d'autre. Les règles d'alerte ne peuvent pas le choisir. Non modifiable après la création.",
+    "keepCurrent": "Laissez vide pour conserver la valeur actuelle",
+    "secretHint": "Stocké chiffré. Il ne peut plus être affiché après l'enregistrement.",
+    "smtpHost": "Hôte SMTP",
+    "port": "Port",
+    "user": "Utilisateur",
+    "userHint": "Vide : utilise l'adresse de l'expéditeur.",
+    "passwordHint": "Stocké chiffré. Saisissez-le à nouveau si l'hôte, le port ou le paramètre SSL change.",
+    "from": "Adresse de l'expéditeur",
+    "displayName": "Nom de l'expéditeur",
+    "useSsl": "Utiliser SSL/TLS",
+    "recipients": "Destinataires",
+    "recipientsHint": "Séparés par des virgules.",
+    "botToken": "Jeton du bot",
+    "chatId": "Identifiant du chat",
+    "chatIdPlaceholder": "-1001234567890 ou @canal",
+    "chatIdHint": "Ajoutez d'abord le bot au chat.",
+    "address": "Adresse",
+    "apiKey": "Clé API",
+    "apiKeyHint": "Stockée chiffrée. Saisissez-la à nouveau si l'adresse change.",
+    "signingSecret": "Secret de signature",
+    "signingSecretHint": "Facultatif. Les requêtes portent alors une signature HMAC-SHA256.",
+    "webhookAddress": "Adresse du webhook",
+    "webhookHint": "Elle contient la clé : elle est donc stockée chiffrée et ne peut plus être affichée après l'enregistrement."
+  },
+  "test": {
+    "title": "Envoyer un message de test",
+    "message": "Un message de test sera envoyé à « {{name}} ».",
+    "send": "Envoyer"
+  },
+  "delete": {
+    "title": "Supprimer le canal",
+    "message": "« {{name}} » sera supprimé définitivement. Les règles d'alerte qui l'utilisent l'ignoreront."
+  },
+  "toast": {
+    "created": "Canal créé",
+    "updated": "Canal mis à jour",
+    "deleted": "Canal supprimé"
+  },
+  "errors": {
+    "load": "Impossible de charger les canaux de notification",
+    "test": "Le test a échoué.",
+    "delete": "Impossible de supprimer le canal.",
+    "save": "Impossible d'enregistrer le canal."
+  },
+  "configured": {
+    "title": "Depuis le fichier de configuration",
+    "description": "Défini dans appsettings ou les variables d'environnement sous <code>MilvaionConfig:Alerting:Channels</code>. Ils fonctionnent avec les canaux du panneau et ne peuvent pas être modifiés ici.",
+    "badge": "Depuis la configuration, lecture seule",
+    "badgeHint": "Modifiez-le dans le fichier de configuration ou avec les variables d'environnement MilvaionConfig__Alerting__Channels__{{name}}__*, puis redémarrez l'API.",
+    "columns": {
+      "target": "Destination par défaut",
+      "rules": "Règles d'alerte"
+    },
+    "productionOnly": "Production uniquement",
+    "productionOnlyHint": "N'envoie que lorsque Milvaion tourne en production.",
+    "idleHere": "Aucun envoi ici : ce n'est pas la production.",
+    "unused": "Utilisé par aucune règle d'alerte",
+    "unusedHint": "Activé, mais aucune règle d'alerte activée ne le route, donc il n'envoie rien. Choisissez-le dans Règles d'alerte.",
+    "alwaysOn": "Toutes les alertes activées",
+    "alwaysOnHint": "Les notifications du tableau de bord sont toujours activées, quelles que soient les règles d'alerte.",
+    "usedByCount_one": "{{count}} alerte",
+    "usedByCount_many": "{{count}} alertes",
+    "usedByCount_other": "{{count}} alertes",
+    "types": {
+      "email": "E-mail (SMTP)",
+      "dashboard": "Notifications du tableau de bord"
+    }
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "hub": {
+    "title": "Paramètres",
+    "sectionsNav": "Sections des paramètres",
+    "sectionPicker": "Section des paramètres"
+  },
+  "groups": {
+    "general": "Général",
+    "notifications": "Notifications",
+    "ai": "IA",
+    "integrations": "Intégrations",
+    "tools": "Outils",
+    "access": "Accès"
+  },
+  "sections": {
+    "branding": {
+      "label": "Image de marque",
+      "description": "Le nom affiché dans l'onglet du navigateur, la barre latérale et la page de connexion."
+    },
+    "configuration": {
+      "label": "Configuration",
+      "description": "Paramètres avec lesquels ce serveur fonctionne, lus depuis ses fichiers de configuration. Lecture seule."
+    },
+    "notificationChannels": {
+      "label": "Canaux de notification",
+      "description": "Destinations des alertes : e-mail, Slack, Teams, webhooks et autres. Les règles d'alerte choisissent parmi elles."
+    },
+    "alertRules": {
+      "label": "Règles d'alerte",
+      "description": "Alertes activées, et canaux vers lesquels chacune est envoyée."
+    },
+    "aiConnections": {
+      "label": "Connexions IA",
+      "description": "Les fournisseurs d'IA appelés par les tâches IA et l'assistant, chacun avec sa clé dans un secret."
+    },
+    "aiBudgets": {
+      "label": "Budgets IA",
+      "description": "Plafonds de dépenses pour les appels IA, pour l'ensemble du projet ou pour un seul workflow."
+    },
+    "connectors": {
+      "label": "Connecteurs",
+      "description": "Actions HTTP prêtes à l'emploi d'autres services, et les connexions que les tâches utilisent pour les appeler."
+    },
+    "secrets": {
+      "label": "Secrets",
+      "description": "Valeurs chiffrées auxquelles les tâches, connexions et canaux se réfèrent par leur nom."
+    },
+    "projects": {
+      "label": "Projets",
+      "description": "Équipes qui partagent cette installation, chacune avec ses propres tâches, workflows et clés. Membres, archivage et déplacement de travaux d'un projet à l'autre."
+    },
+    "singleSignOn": {
+      "label": "Authentification unique",
+      "description": "Fournisseurs OIDC et LDAP avec lesquels les utilisateurs peuvent se connecter, et les rôles qu'ils apportent."
+    },
+    "users": {
+      "label": "Utilisateurs",
+      "description": "Les personnes qui peuvent se connecter, et leurs rôles."
+    },
+    "roles": {
+      "label": "Rôles",
+      "description": "Ensembles de permissions accordées aux utilisateurs."
+    },
+    "apiKeys": {
+      "label": "Clés API",
+      "description": "Clés pour les pipelines CI, les scripts et les clients MCP qui appellent Milvaion sans se connecter."
+    },
+    "activityLogs": {
+      "label": "Journal d'activité",
+      "description": "Qui a modifié quoi, et quand."
+    },
+    "import": {
+      "label": "Importer",
+      "description": "Reprenez des tâches et des workflows à partir des planifications n8n, Kestra, crontab, Kubernetes CronJobs, Hangfire, Quartz.NET et Temporal."
+    }
+  },
+  "alertRules": {
+    "loadFailed": "Impossible de charger les règles d'alerte",
+    "saveFailed": "Impossible d'enregistrer les règles d'alerte",
+    "saved": "Enregistré. Les modifications sont appliquées à l'exécution, sur toutes les instances.",
+    "readOnly": "Vous pouvez voir les règles mais pas les modifier : cela nécessite la permission SystemAdministration.Update.",
+    "channels": {
+      "title": "Canaux",
+      "subtitle": "Les destinations vers lesquelles une alerte peut être envoyée.",
+      "manage": "Gérer les canaux",
+      "statusLabel": "Statut du canal",
+      "onProductionOnly": "Activé (production uniquement)",
+      "notConfigured": "Non configuré",
+      "hint": "Les canaux proviennent de Canaux de notification et du fichier de configuration. Les notifications du tableau de bord sont toujours activées. Une règle qui choisit un canal désactivé n'envoie rien vers ce canal tant qu'il n'est pas réactivé."
+    },
+    "rules": {
+      "title": "Règles",
+      "subtitle": "Activez ou désactivez chaque alerte, et choisissez les canaux vers lesquels elle est envoyée.",
+      "channelOff": "{{channel}} n'est pas activé"
+    }
+  },
+  "alertTypes": {
+    "JobDispatcherMemoryUsageCritical": "Utilisation mémoire critique du dispatcher de tâches",
+    "DatabaseConnectionFailed": "Échec de la connexion à la base de données",
+    "ZombieOccurrenceDetected": "Exécution zombie détectée",
+    "JobAutoDisabled": "Tâche désactivée automatiquement",
+    "QueueDepthCritical": "Profondeur critique de la file d'attente",
+    "WorkerDisconnected": "Worker déconnecté",
+    "RedisConnectionFailed": "Échec de la connexion à Redis",
+    "RabbitMQConnectionFailed": "Échec de la connexion à RabbitMQ",
+    "JobExecutionFailed": "Échec de l'exécution de la tâche",
+    "UnknownException": "Exception inconnue",
+    "FailedOccurrenceReceived": "Exécution échouée reçue",
+    "ServiceDegraded": "Service dégradé",
+    "MemoryLeakDetected": "Fuite de mémoire détectée",
+    "ApiKeyExpiring": "Clé API bientôt expirée",
+    "ApiKeyExpired": "Clé API expirée",
+    "JobMisfired": "Exécution de tâche manquée",
+    "AiBudgetReached": "Budget IA atteint",
+    "WorkflowDeadlineMissed": "Échéance de workflow dépassée"
+  },
+  "branding": {
+    "loadFailed": "Impossible de charger l'image de marque",
+    "saveFailed": "Impossible d'enregistrer l'image de marque",
+    "saved": "Enregistré. Les panneaux ouverts ailleurs affichent le nouveau nom après un rechargement.",
+    "readOnly": "Vous pouvez voir l'image de marque mais pas la modifier : cela nécessite la permission SystemAdministration.Update.",
+    "name": {
+      "title": "Nom",
+      "subtitle": "Laissez un champ vide pour utiliser la valeur par défaut affichée."
+    },
+    "fields": {
+      "title": "Titre",
+      "subtitle": "Sous-titre"
+    },
+    "preview": {
+      "title": "Aperçu",
+      "subtitle": "Tel qu'il apparaît sur la page de connexion. Le logo et le favicon sont des fichiers définis dans la configuration, et non ici."
+    }
+  }
+}

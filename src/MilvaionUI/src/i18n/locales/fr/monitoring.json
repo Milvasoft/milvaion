@@ -1,0 +1,187 @@
+{
+  "title": "Supervision",
+  "health": {
+    "Healthy": "Sain",
+    "Warning": "Avertissement",
+    "Degraded": "Dégradé",
+    "Critical": "Critique",
+    "Unknown": "Inconnu"
+  },
+  "verdict": {
+    "allHealthy": "Tous les systèmes sont sains",
+    "allGood": "Dispatcher en marche, files d'attente dans leur capacité, Redis répond.",
+    "system": {
+      "Healthy": "Système sain",
+      "Warning": "Avertissement système",
+      "Degraded": "Système dégradé",
+      "Critical": "Système critique",
+      "Unknown": "État du système inconnu"
+    },
+    "reasons": {
+      "dispatcherStopped": "Le dispatcher est arrêté. Aucune nouvelle tâche n'est distribuée.",
+      "queuesAtCapacity_one": "{{count}} file d'attente a atteint sa capacité maximale.",
+      "queuesAtCapacity_many": "{{count}} files d'attente ont atteint leur capacité maximale.",
+      "queuesAtCapacity_other": "{{count}} files d'attente ont atteint leur capacité maximale.",
+      "redisFailing": "Redis échoue assez souvent pour mettre le disjoncteur en danger.",
+      "queuesStarved_one": "{{count}} file d'attente contient des messages sans consommateur.",
+      "queuesStarved_many": "{{count}} files d'attente contiennent des messages sans consommateur.",
+      "queuesStarved_other": "{{count}} files d'attente contiennent des messages sans consommateur."
+    }
+  },
+  "dispatcher": {
+    "emergencyStop": "Arrêt d'urgence",
+    "resume": "Reprendre la distribution",
+    "resuming": "Reprise…",
+    "requestFailed": "La requête a échoué.",
+    "stopTitle": "Arrêter le dispatcher",
+    "stopBody": "Plus rien ne sera distribué tant que quelqu'un ne l'aura pas repris. Les tâches déjà confiées à un worker continuent de s'exécuter.",
+    "reason": "Motif",
+    "reasonPlaceholder": "File qui se remplit, déploiement d'un correctif, …",
+    "stop": "Arrêter la distribution",
+    "stopping": "Arrêt…"
+  },
+  "signals": {
+    "queueDepth": "Profondeur de la file",
+    "queueDepthHint": "Nombre total de messages en attente dans toutes les files.",
+    "consumerLag": "Retard des consommateurs",
+    "consumerLagHint": "Enregistrements non encore validés par leur groupe de consommateurs, tous topics confondus.",
+    "activeJobs": "Tâches actives",
+    "activeJobsHint": "Tâches actuellement éligibles à la distribution.",
+    "redisSuccess": "Succès Redis",
+    "redisSuccessHint": "Part des opérations Redis réussies au cours de la dernière heure.",
+    "consumers": "Consommateurs",
+    "consumersHint": "Workers rattachés à toutes les files."
+  },
+  "queues": {
+    "queues": "Files d'attente",
+    "topics": "Topics",
+    "total_one": "{{count}} au total",
+    "total_many": "{{count}} au total",
+    "total_other": "{{count}} au total",
+    "columns": {
+      "queue": "File d'attente",
+      "topic": "Topic",
+      "depth": "Profondeur",
+      "lag": "Retard",
+      "consumers": "Consommateurs"
+    },
+    "noQueues": "Aucune file d'attente signalée.",
+    "noTopics": "Aucun topic signalé.",
+    "noConsumer": "aucun consommateur rattaché"
+  },
+  "breaker": {
+    "title": "Disjoncteur Redis",
+    "states": {
+      "Closed": "Fermé",
+      "Open": "Ouvert",
+      "HalfOpen": "Semi-ouvert"
+    },
+    "noReport": "Aucun rapport pour le moment.",
+    "operations": "Opérations",
+    "failures": "Échecs",
+    "lastFailure": "Dernier échec",
+    "noneRecorded": "aucun enregistré"
+  },
+  "inventory": {
+    "jobs": "<b>{{value}}</b> tâches",
+    "active": "<b>{{value}}</b> actives",
+    "inactive": "<b>{{value}}</b> inactives",
+    "recurring": "<b>{{value}}</b> récurrentes",
+    "oneTime": "<b>{{value}}</b> ponctuelles"
+  },
+  "sections": {
+    "database": "Base de données",
+    "memory": "Mémoire des services en arrière-plan"
+  },
+  "database": {
+    "na": "N/A",
+    "bytes": "{{value}} {{unit}}",
+    "totalSize": "Taille totale de la base de données",
+    "wasted": "{{value}} gaspillés",
+    "errors": {
+      "tables": "Échec du chargement des tailles de tables",
+      "indexes": "Échec du chargement de l'efficacité des index",
+      "cache": "Échec du chargement du taux de succès du cache",
+      "bloat": "Échec du chargement du gonflement des tables"
+    },
+    "status": {
+      "excellent": "Excellent",
+      "good": "Bon",
+      "normal": "Normal",
+      "warning": "Avertissement",
+      "poor": "Faible",
+      "critical": "Critique",
+      "unused": "Inutilisé",
+      "rarelyUsed": "Peu utilisé"
+    },
+    "cache": {
+      "title": "Taux de succès du cache",
+      "loading": "Chargement des statistiques du cache...",
+      "overall": "Succès global du cache",
+      "index": "Succès du cache des index",
+      "table": "Succès du cache des tables",
+      "cacheReads": "Lectures en cache : {{value}}",
+      "diskReads": "Lectures disque : {{value}}"
+    },
+    "indexes": {
+      "title": "Efficacité des index",
+      "loading": "Chargement des statistiques des index...",
+      "scans_one": "{{value}} analyse",
+      "scans_many": "{{value}} analyses",
+      "scans_other": "{{value}} analyses",
+      "efficient": "{{value}} efficaces"
+    },
+    "bloat": {
+      "title": "Détection du gonflement des tables",
+      "loading": "Chargement des statistiques de gonflement...",
+      "bloat": "Gonflement :",
+      "wasted": "Gaspillage :",
+      "deadTuples": "Lignes mortes :",
+      "lastVacuum": "Dernier VACUUM : {{value}}",
+      "lastAnalyze": "Dernier ANALYZE : {{value}}"
+    },
+    "tables": {
+      "title": "Plus grosses tables",
+      "loading": "Chargement des tailles de tables...",
+      "ofTotal": "{{value}} du total"
+    }
+  },
+  "memory": {
+    "na": "N/A",
+    "loading": "Chargement des statistiques mémoire...",
+    "loadFailed": "Échec du chargement des statistiques mémoire",
+    "empty": "Aucune statistique mémoire disponible",
+    "uptime": "{{first}} {{second}}",
+    "megabytes": "{{value}} Mo",
+    "gigabytes": "{{value}} Go",
+    "megabytesPerSecond": "{{value}} Mo/s",
+    "managed": "Mémoire gérée",
+    "process": "Mémoire du processus",
+    "runningServices": "Services en cours d'exécution",
+    "potentialLeaks": "Fuites potentielles",
+    "gcTitle": "Statistiques du ramasse-miettes",
+    "gen": "Gén. {{value}}",
+    "serviceDetails": "Détails des services",
+    "running": "En cours",
+    "stopped": "Arrêté",
+    "allocated": "Alloué",
+    "allocRate": "Débit d'allocation",
+    "recentAlloc": "Allocation récente",
+    "uptimeLabel": "Durée de fonctionnement",
+    "share": "Part des allocations",
+    "leakDetected": "Fuite de mémoire potentielle détectée !",
+    "noServices": "Aucun service en arrière-plan n'est actuellement enregistré",
+    "lastUpdated": "Dernière mise à jour : {{value}}",
+    "legend": {
+      "title": "Que signifient ces valeurs ?",
+      "managed": "<b>Mémoire gérée</b> — Tas géré total actuellement détenu par l'ensemble de l'application (tous les services partagent un seul tas du GC ; cette valeur concerne tout le processus, et non un service).",
+      "process": "<b>Mémoire du processus</b> — Mémoire physique totale (working set) du processus de l'API, y compris la mémoire native. Valeur également propre à l'ensemble du processus.",
+      "allocated": "<b>Alloué</b> — Mémoire cumulée allouée par ce service depuis son démarrage. C'est un compteur cumulatif qui ne fait qu'augmenter ; ce n'est <em>pas</em> la mémoire actuellement détenue. Une valeur élevée ici est normale.",
+      "allocRate": "<b>Débit d'allocation</b> — Débit d'allocation actuel (Mo par seconde) mesuré sur le dernier intervalle de contrôle. Comme la plupart des allocations sont de courte durée et récupérées par le GC, cette valeur peut légitimement dépasser la mémoire du processus.",
+      "recentAlloc": "<b>Allocation récente</b> — Mémoire allouée par ce service pendant le dernier intervalle de contrôle. Utile pour repérer les pics d'activité soudains.",
+      "share": "<b>Part des allocations</b> — Part de ce service dans le total des allocations de tous les services, qui indique quel service génère le plus de pression sur le GC.",
+      "gc": "<b>GC Gen 0/1/2</b> — Nombre de collectes du ramasse-miettes par génération (à l'échelle du processus). Des collectes fréquentes de Gen 2 peuvent indiquer une forte pression mémoire.",
+      "note": "Une véritable fuite de mémoire se traduit par une <b>Mémoire du processus</b> qui augmente régulièrement et par un nombre non nul de <b>Fuites potentielles</b> — et non par une grande valeur cumulée d'Alloué."
+    }
+  }
+}

@@ -9,7 +9,7 @@ namespace Milvaion.Application.Utils.Constants;
 /// <remarks>
 /// The library seed (<see cref="LanguagesSeed"/>) lists fifteen languages, has Turkish as the default and Chinese under the
 /// obsolete "zh-CHS" code. Milvaion keeps its order, so the ids of existing rows do not move, and corrects it: English is the
-/// default, the four languages that have translations are the supported ones, and Chinese is "zh-CN".
+/// default, the languages that have translations are the supported ones, and Chinese is "zh-CN".
 /// </remarks>
 public static class SupportedLanguages
 {
@@ -22,7 +22,7 @@ public static class SupportedLanguages
     /// <summary>
     /// Supported culture codes, default first.
     /// </summary>
-    public static IReadOnlyList<string> Codes { get; } = ["en-US", "tr-TR", "ja-JP", "zh-CN"];
+    public static IReadOnlyList<string> Codes { get; } = ["en-US", "tr-TR", "ja-JP", "zh-CN", "fr-FR"];
 
     /// <summary>
     /// The obsolete code of Simplified Chinese in the library seed.
@@ -35,6 +35,7 @@ public static class SupportedLanguages
         ["tr-TR"] = "Türkçe",
         ["ja-JP"] = "日本語",
         ["zh-CN"] = "简体中文",
+        ["fr-FR"] = "Français",
     };
 
     /// <summary>

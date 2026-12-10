@@ -1,0 +1,8 @@
+{
+  "title": "Étiquettes des tâches",
+  "subtitle": "Cliquez sur une étiquette pour afficher les tâches associées",
+  "empty": "Aucune étiquette trouvée. Les étiquettes apparaîtront ici lorsque vous les ajouterez aux tâches.",
+  "errors": {
+    "load": "Échec du chargement des étiquettes"
+  }
+}

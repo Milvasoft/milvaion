@@ -1,0 +1,241 @@
+{
+  "providers": {
+    "local": "Local",
+    "oidc": "SSO (OIDC)",
+    "ldap": "LDAP / Active Directory"
+  },
+  "users": {
+    "title": "Utilisateurs",
+    "create": "Créer un utilisateur",
+    "loadFailed": "Échec du chargement des utilisateurs",
+    "loadDetailFailed": "Échec du chargement des détails de l'utilisateur",
+    "searchPlaceholder": "Rechercher par nom d'utilisateur…",
+    "noNameSet": "aucun nom défini",
+    "noun_one": "utilisateur",
+    "noun_many": "utilisateurs",
+    "noun_other": "utilisateurs",
+    "columns": {
+      "user": "Utilisateur"
+    },
+    "empty": {
+      "title": "Aucun utilisateur trouvé",
+      "noMatch": "Aucun utilisateur ne correspond à votre recherche.",
+      "getStarted": "Commencez par créer votre premier utilisateur.",
+      "createFirst": "Créer votre premier utilisateur"
+    },
+    "delete": {
+      "title": "Supprimer l'utilisateur",
+      "confirm": "Voulez-vous vraiment supprimer cet utilisateur ? Cette action est irréversible.",
+      "failed": "Échec de la suppression de l'utilisateur.",
+      "failedRetry": "Échec de la suppression de l'utilisateur. Veuillez réessayer.",
+      "success": "Utilisateur supprimé avec succès"
+    },
+    "form": {
+      "createTitle": "Créer un utilisateur",
+      "editTitle": "Modifier l'utilisateur",
+      "update": "Mettre à jour l'utilisateur",
+      "created": "Utilisateur créé avec succès",
+      "updated": "Utilisateur mis à jour avec succès",
+      "externalNotice": "Cet utilisateur est géré par {{provider}}. L'identité, le mot de passe et les rôles y sont définis ; seuls les préférences de notification et le verrouillage sont modifiables ici.",
+      "locked": "Verrouillé : impossible de se connecter tant qu'il n'est pas déverrouillé",
+      "userName": "Nom d'utilisateur",
+      "userNamePlaceholder": "ex. jeandupont",
+      "emailPlaceholder": "ex. jean@example.com",
+      "name": "Prénom",
+      "namePlaceholder": "Prénom",
+      "surname": "Nom",
+      "surnamePlaceholder": "Nom de famille",
+      "newPassword": "Nouveau mot de passe",
+      "keepPassword": "Laisser vide pour conserver le mot de passe actuel",
+      "passwordPlaceholder": "Saisissez le mot de passe",
+      "confirmPassword": "Confirmer le mot de passe",
+      "confirmNewPassword": "Confirmer le nouveau mot de passe",
+      "confirmPasswordPlaceholder": "Ressaisissez le mot de passe",
+      "roles": "Rôles",
+      "selectedCount_one": "({{count}} sélectionné)",
+      "selectedCount_many": "({{count}} sélectionnés)",
+      "selectedCount_other": "({{count}} sélectionnés)",
+      "loadingRoles": "Chargement des rôles...",
+      "noRoles": "Aucun rôle disponible",
+      "notifications": "Notifications",
+      "notificationsHint": "Types d'alertes reçus par cet utilisateur. Sélectionner « Tous » couvre chaque type.",
+      "errors": {
+        "userNameRequired": "Le nom d'utilisateur est obligatoire",
+        "passwordRequired": "Le mot de passe est obligatoire",
+        "passwordMismatch": "Les mots de passe ne correspondent pas",
+        "updateFailed": "Échec de la mise à jour de l'utilisateur.",
+        "createFailed": "Échec de la création de l'utilisateur."
+      }
+    }
+  },
+  "roles": {
+    "title": "Rôles",
+    "create": "Créer un rôle",
+    "loadFailed": "Échec du chargement des rôles",
+    "loadDetailFailed": "Échec du chargement des détails du rôle",
+    "searchPlaceholder": "Rechercher par nom de rôle…",
+    "noun_one": "rôle",
+    "noun_many": "rôles",
+    "noun_other": "rôles",
+    "columns": {
+      "role": "Rôle",
+      "scope": "Portée"
+    },
+    "scopes": {
+      "instance": "Instance",
+      "project": "Projet"
+    },
+    "empty": {
+      "title": "Aucun rôle trouvé",
+      "noMatch": "Aucun rôle ne correspond à votre recherche.",
+      "getStarted": "Commencez par créer votre premier rôle.",
+      "createFirst": "Créer votre premier rôle"
+    },
+    "delete": {
+      "title": "Supprimer le rôle",
+      "confirm": "Voulez-vous vraiment supprimer ce rôle ? Cette action est irréversible.",
+      "failed": "Échec de la suppression du rôle.",
+      "failedRetry": "Échec de la suppression du rôle. Veuillez réessayer.",
+      "success": "Rôle supprimé avec succès"
+    },
+    "form": {
+      "createTitle": "Créer un rôle",
+      "editTitle": "Modifier le rôle",
+      "update": "Mettre à jour le rôle",
+      "created": "Rôle créé avec succès",
+      "updated": "Rôle mis à jour avec succès",
+      "externalNotice": "Ce rôle est géré par {{provider}}. Son nom reflète le groupe du fournisseur ; seules ses permissions sont modifiables ici.",
+      "name": "Nom du rôle",
+      "namePlaceholder": "ex. Éditeur, Lecteur",
+      "scopeInstance": "Instance : attribué directement aux utilisateurs",
+      "scopeProject": "Projet : attribué aux membres d'un projet",
+      "scopeProjectHint": "Ne contient que des permissions de projet, et s'applique dans les projets où il est attribué à un membre.",
+      "scopeInstanceHint": "Attribué aux utilisateurs dans Utilisateurs. Ses permissions de projet s'appliquent au projet par défaut.",
+      "scopeLocked": "La portée ne peut pas être modifiée.",
+      "permissions": "Permissions",
+      "loadingPermissions": "Chargement des permissions...",
+      "searchPermissions": "Rechercher des permissions...",
+      "noPermissions": "Aucune permission trouvée",
+      "errors": {
+        "nameRequired": "Le nom du rôle est obligatoire",
+        "updateFailed": "Échec de la mise à jour du rôle.",
+        "createFailed": "Échec de la création du rôle."
+      }
+    }
+  },
+  "apiKeys": {
+    "title": "Clés API",
+    "create": "Créer une clé API",
+    "loadFailed": "Échec du chargement des clés API",
+    "loadDetailFailed": "Échec du chargement des détails de la clé API",
+    "searchPlaceholder": "Rechercher par nom de clé API…",
+    "neverUsed": "jamais utilisée",
+    "noun_one": "clé API",
+    "noun_many": "clés API",
+    "noun_other": "clés API",
+    "columns": {
+      "key": "Clé",
+      "expires": "Expire le",
+      "lastUsed": "Dernière utilisation"
+    },
+    "status": {
+      "revoked": "Révoquée",
+      "expired": "Expirée"
+    },
+    "expiry": {
+      "days_one": "{{count}} jour",
+      "days_many": "{{count}} jours",
+      "days_other": "{{count}} jours",
+      "oneYear": "1 an",
+      "never": "N'expire jamais"
+    },
+    "empty": {
+      "title": "Aucune clé API trouvée",
+      "noMatch": "Aucune clé API ne correspond à votre recherche.",
+      "getStarted": "Les clés API permettent aux pipelines CI, aux scripts et aux clients MCP d'appeler Milvaion sans connexion interactive.",
+      "createFirst": "Créer votre première clé API"
+    },
+    "revoke": {
+      "action": "Révoquer",
+      "title": "Révoquer la clé API",
+      "confirm": "« {{name}} » cessera de fonctionner immédiatement, et tout ce qui l'utilise commencera à échouer. L'enregistrement est conservé dans le journal d'audit.",
+      "failed": "Échec de la révocation de la clé API.",
+      "failedRetry": "Échec de la révocation de la clé API. Veuillez réessayer.",
+      "success": "Clé API révoquée"
+    },
+    "delete": {
+      "title": "Supprimer la clé API",
+      "confirm": "La suppression efface la clé et son journal d'audit. Préférez la révocation si vous pourriez devoir expliquer plus tard à quoi servait cette clé.",
+      "failed": "Échec de la suppression de la clé API.",
+      "failedRetry": "Échec de la suppression de la clé API. Veuillez réessayer.",
+      "success": "Clé API supprimée avec succès"
+    },
+    "form": {
+      "createTitle": "Créer une clé API",
+      "editTitle": "Modifier la clé API",
+      "update": "Mettre à jour la clé API",
+      "updated": "Clé API mise à jour avec succès",
+      "project": "Projet",
+      "projectHint": "La clé ne fonctionne que dans ce projet, avec les permissions ci-dessous, que vous devez détenir dans ce projet. Un worker qui se connecte via la passerelle de workers reçoit les tâches de ce projet. Elle ne pourra pas être déplacée vers un autre projet plus tard.",
+      "projectFixed": "{{project}} : une clé reste dans le projet où elle a été créée.",
+      "namePlaceholder": "ex. pipeline CI, Claude Code - Bugra",
+      "descriptionPlaceholder": "À quoi sert cette clé ?",
+      "expiryHint": "L'expiration est fixée à la création. Pour la modifier, créez une nouvelle clé et révoquez celle-ci.",
+      "permissionsHint": "N'accordez que ce dont cette clé a besoin. Pour une intégration en lecture seule, choisissez uniquement les permissions Liste et Détail.",
+      "errors": {
+        "nameRequired": "Le nom de la clé API est obligatoire",
+        "updateFailed": "Échec de la mise à jour de la clé API.",
+        "createFailed": "Échec de la création de la clé API."
+      }
+    },
+    "reveal": {
+      "title": "Copiez votre clé API maintenant",
+      "warning": "C'est la seule fois où la clé est affichée. Elle n'est stockée nulle part : si vous la perdez, vous devrez en créer une nouvelle.",
+      "nameInProject": "{{name}} · projet {{project}}",
+      "howTo": "Mode d'emploi",
+      "howToHint": "Envoyez la clé dans l'en-tête de requête X-ApiKey.",
+      "done": "Je l'ai copiée"
+    }
+  },
+  "activity": {
+    "title": "Journaux d'activité",
+    "loadFailed": "Échec du chargement des journaux d'activité",
+    "noun_one": "enregistrement d'activité",
+    "noun_many": "enregistrements d'activité",
+    "noun_other": "enregistrements d'activité",
+    "unknown": "Activité {{code}}",
+    "columns": {
+      "activity": "Activité",
+      "when": "Quand"
+    },
+    "empty": {
+      "title": "Aucun journal d'activité",
+      "noMatch": "Aucun journal ne correspond à votre recherche.",
+      "none": "Aucune activité utilisateur n'a encore été enregistrée."
+    },
+    "types": {
+      "createUser": "Créer un utilisateur",
+      "updateUser": "Modifier un utilisateur",
+      "deleteUser": "Supprimer un utilisateur",
+      "createRole": "Créer un rôle",
+      "updateRole": "Modifier un rôle",
+      "deleteRole": "Supprimer un rôle",
+      "createNamespace": "Créer un espace de noms",
+      "updateNamespace": "Modifier un espace de noms",
+      "deleteNamespace": "Supprimer un espace de noms",
+      "createResourceGroup": "Créer un groupe de ressources",
+      "updateResourceGroup": "Modifier un groupe de ressources",
+      "deleteResourceGroup": "Supprimer un groupe de ressources",
+      "createContent": "Créer un contenu",
+      "updateContent": "Modifier un contenu",
+      "deleteContent": "Supprimer un contenu",
+      "updateLanguages": "Modifier les langues",
+      "createScheduledJob": "Créer une tâche planifiée",
+      "updateScheduledJob": "Modifier une tâche planifiée",
+      "deleteScheduledJob": "Supprimer une tâche planifiée",
+      "updateFailedOccurrence": "Modifier une exécution échouée",
+      "deleteFailedOccurrence": "Supprimer une exécution échouée",
+      "deleteJobOccurrence": "Supprimer une exécution de tâche"
+    }
+  }
+}

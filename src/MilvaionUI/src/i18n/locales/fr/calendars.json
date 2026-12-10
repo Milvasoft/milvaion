@@ -1,0 +1,63 @@
+{
+  "list": {
+    "title": "Calendriers d'exclusion",
+    "create": "Créer un calendrier",
+    "emptyTitle": "Aucun calendrier pour l'instant",
+    "emptyText": "Un calendrier liste les jours pendant lesquels les tâches ne doivent pas s'exécuter : jours fériés, fenêtres de maintenance, week-ends. Les tâches qui le référencent ignorent ces jours et enregistrent l'exécution comme ignorée.",
+    "createFirst": "Créer votre premier calendrier",
+    "search": "Rechercher des calendriers…",
+    "columns": {
+      "calendar": "Calendrier",
+      "excludes": "Exclut"
+    },
+    "footerNoun": "calendriers",
+    "weekdaySeparator": ", ",
+    "dates_one": "{{count}} date",
+    "dates_many": "{{count}} dates",
+    "dates_other": "{{count}} dates",
+    "ranges_one": "{{count}} plage",
+    "ranges_many": "{{count}} plages",
+    "ranges_other": "{{count}} plages"
+  },
+  "form": {
+    "createTitle": "Créer un calendrier",
+    "editTitle": "Modifier le calendrier",
+    "update": "Mettre à jour le calendrier",
+    "name": "Nom *",
+    "namePlaceholder": "ex. : Jours fériés 2027",
+    "descriptionPlaceholder": "À quoi sert ce calendrier ?",
+    "weekdays": "Jours de la semaine",
+    "weekdaysHint": "Chaque semaine, les tâches utilisant ce calendrier ne s'exécutent pas ces jours-là.",
+    "dates": "Dates",
+    "date": "Date",
+    "removeDate": "Retirer {{date}}",
+    "dateRanges": "Plages de dates",
+    "rangeStart": "Début de la plage",
+    "rangeEnd": "Fin de la plage",
+    "rangeLabel": "Libellé (facultatif)",
+    "removeRange": "Retirer la plage",
+    "datesHint": "Les dates sont des jours calendaires. Chaque tâche les compare à la date locale de son exécution, dans son propre fuseau horaire.",
+    "usedBy": "Utilisé par",
+    "errors": {
+      "rangeIncomplete": "Une plage nécessite une date de début et une date de fin.",
+      "rangeOrder": "Une plage doit se terminer à sa date de début ou après.",
+      "nameRequired": "Le nom du calendrier est obligatoire.",
+      "empty": "Ajoutez au moins une date exclue, une plage de dates ou un jour de la semaine."
+    }
+  },
+  "delete": {
+    "title": "Supprimer le calendrier",
+    "message": "« {{name}} » va être supprimé. Un calendrier encore utilisé par une tâche ne peut pas être supprimé : retirez-le d'abord de ces tâches."
+  },
+  "toast": {
+    "created": "Calendrier créé",
+    "updated": "Calendrier mis à jour",
+    "deleted": "Calendrier supprimé"
+  },
+  "errors": {
+    "loadList": "Échec du chargement des calendriers",
+    "load": "Échec du chargement du calendrier",
+    "save": "Échec de l'enregistrement du calendrier.",
+    "delete": "Échec de la suppression du calendrier."
+  }
+}

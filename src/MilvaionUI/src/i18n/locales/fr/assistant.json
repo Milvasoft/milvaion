@@ -1,0 +1,58 @@
+{
+  "title": "Assistant",
+  "open": "Ouvrir l'assistant",
+  "newConversation": "Nouvelle conversation",
+  "conversations": "Conversations",
+  "noConversations": "Aucune conversation dans ce projet.",
+  "deleteConversation": "Supprimer {{title}}",
+  "intro": "Posez vos questions sur les tâches, les exécutions, les journaux et les workflows de ce projet. Ce que vous écrivez et les données consultées sont envoyés à la connexion IA que vous choisissez. Toute action qui modifie quelque chose vous est présentée avant son exécution.",
+  "starts": {
+    "draftJob": {
+      "label": "Rédiger une tâche",
+      "text": "Crée une tâche qui "
+    },
+    "draftWorkflow": {
+      "label": "Rédiger un workflow",
+      "text": "Crée un workflow qui "
+    },
+    "failedToday": {
+      "label": "Qu'est-ce qui a échoué aujourd'hui ?",
+      "text": "Quelles tâches ont échoué aujourd'hui, et pourquoi ?"
+    }
+  },
+  "working": "En cours…",
+  "stopped": "Arrêté.",
+  "noConnection": "Ce projet n'a aucune connexion IA activée.",
+  "connection": "Connexion IA",
+  "placeholder": "Écrivez un message",
+  "message": "Message",
+  "send": "Envoyer",
+  "doneNotes": {
+    "maxTokens": "La réponse a été coupée à la limite de jetons.",
+    "turns": "L'assistant a atteint sa limite d'étapes. Écrivez pour qu'il poursuive."
+  },
+  "toolStatus": {
+    "queued": "<b>{{tool}}</b> en file d'attente",
+    "waitsForYou": "<b>{{tool}}</b> attend votre validation",
+    "running": "<b>{{tool}}</b> en cours",
+    "done": "<b>{{tool}}</b> terminé",
+    "failed": "<b>{{tool}}</b> échoué",
+    "refused": "<b>{{tool}}</b> refusé",
+    "notRun": "<b>{{tool}}</b> non exécuté"
+  },
+  "confirm": {
+    "label": "Confirmer {{tool}}",
+    "title": "L'assistant veut exécuter <b>{{tool}}</b>",
+    "noChanges": "Cela ne modifierait rien.",
+    "arguments": "Arguments exacts",
+    "warning": "Exactement ceci s'exécute, une seule fois, avec vos droits. La demande peut provenir d'un texte présent dans une tâche ou un journal : vérifiez-la.",
+    "refuse": "Refuser",
+    "run": "Exécuter"
+  },
+  "errors": {
+    "notAllowed": "Vous n'êtes pas autorisé à utiliser l'assistant.",
+    "failed": "L'assistant a échoué.",
+    "openFailed": "La conversation n'a pas pu être ouverte.",
+    "deleteFailed": "La conversation n'a pas pu être supprimée."
+  }
+}

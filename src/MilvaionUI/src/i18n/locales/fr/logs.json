@@ -1,0 +1,47 @@
+{
+  "title": "Journaux",
+  "levels": {
+    "info": "Info",
+    "warning": "Avertissement",
+    "error": "Erreur"
+  },
+  "header": {
+    "updated": "Mis à jour {{time}}",
+    "pause": "Suspendre les mises à jour en direct",
+    "resume": "Reprendre les mises à jour en direct",
+    "live": "En direct",
+    "paused": "En pause"
+  },
+  "filters": {
+    "allJobs": "Toutes les tâches",
+    "level": "Niveau",
+    "search": "Rechercher un message…",
+    "group": "Regrouper par exécution",
+    "groupTitle": "Regrouper les lignes par exécution",
+    "showData": "Afficher les données",
+    "showDataTitle": "Inclure les valeurs des champs structurés"
+  },
+  "line": {
+    "noLevel": "Journal",
+    "dataHint": "Activez « Afficher les données » pour charger les valeurs des champs."
+  },
+  "group": {
+    "unknownJob": "Tâche inconnue",
+    "lines_one": "{{count}} ligne",
+    "lines_many": "{{count}} lignes",
+    "lines_other": "{{count}} lignes"
+  },
+  "empty": {
+    "loadFailedTitle": "Impossible de charger les journaux",
+    "title": "Aucune ligne de journal",
+    "filtered": "Aucun journal ne correspond aux filtres actuels.",
+    "text": "Rien n'a encore été journalisé. De nouvelles lignes apparaîtront ici à mesure que les tâches s'exécutent."
+  },
+  "more": {
+    "loadOlder": "Charger les journaux plus anciens",
+    "end": "— fin des journaux —"
+  },
+  "errors": {
+    "load": "Échec du chargement des journaux"
+  }
+}

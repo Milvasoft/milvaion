@@ -1,0 +1,193 @@
+{
+  "loadFailed": "Échec du chargement de la configuration",
+  "sectionsNav": "Sections",
+  "identity": {
+    "apiHost": "Hôte de l'API",
+    "apiHostHint": "Machine ou conteneur qui exécute l'API. Dans un déploiement en conteneur, il s'agit de l'identifiant du conteneur.",
+    "cpuDetail": "Utilisation CPU du processus",
+    "memory": "Mémoire",
+    "memoryDetail": "{{used}} Mo utilisés sur {{total}} Mo · processus {{process}} Mo",
+    "disk": "Disque",
+    "diskDetail": "{{free}} Go libres sur {{total}} Go"
+  },
+  "switches": {
+    "allOn": "Tous les services et intégrations de cette page sont activés.",
+    "offCount_one": "{{count}} désactivé :",
+    "offCount_many": "{{count}} désactivés :",
+    "offCount_other": "{{count}} désactivés :",
+    "separator": ", ",
+    "jobDispatcher": "Dispatcher de tâches",
+    "startupRecovery": "Reprise au démarrage",
+    "jobAutoDisable": "Désactivation automatique des tâches",
+    "workerAutoDiscovery": "Découverte automatique des workers",
+    "zombieDetector": "Détecteur de zombies",
+    "logCollector": "Collecteur de journaux",
+    "statusTracker": "Suivi des statuts",
+    "failedOccurrenceHandler": "Gestionnaire des exécutions échouées",
+    "externalJobTracker": "Suivi des tâches externes",
+    "workflowEngine": "Moteur de workflows",
+    "seq": "Seq",
+    "openTelemetry": "OpenTelemetry"
+  },
+  "search": {
+    "placeholder": "Rechercher dans tous les paramètres — essayez « lot », « délai », « file »…",
+    "label": "Rechercher dans les paramètres",
+    "clear": "Effacer la recherche",
+    "hits_one": "{{count}} paramètre",
+    "hits_many": "{{count}} paramètres",
+    "hits_other": "{{count}} paramètres",
+    "noHits": "Aucun résultat pour « {{query}} »."
+  },
+  "uptime": {
+    "daysHours": "{{days}} {{hours}}",
+    "hoursMinutes": "{{hours}} {{minutes}}"
+  },
+  "units": {
+    "s": "{{value}} s",
+    "ms": "{{value}} ms",
+    "min": "{{value}} min",
+    "failures": "{{value}} échecs",
+    "lines": "{{value}} lignes",
+    "messages": "{{value}} messages"
+  },
+  "values": {
+    "on": "Activé",
+    "off": "Désactivé",
+    "yes": "Oui",
+    "no": "Non",
+    "alertTypesEnabled": "{{enabled}} sur {{total}} activés",
+    "enabledTarget": "Activé · {{target}}",
+    "none": "(aucun)",
+    "brokerDefault": "Valeur par défaut du broker"
+  },
+  "sections": {
+    "dispatch": {
+      "title": "Distribution",
+      "note": "Fréquence à laquelle le dispatcher recherche les tâches à exécuter, et nombre de tâches qu'il prend à chaque fois."
+    },
+    "autoDisable": {
+      "title": "Désactivation automatique",
+      "noteReEnable": "Une tâche qui échoue {{failures}} fois de suite dans un délai de {{window}} minutes est désactivée automatiquement, puis réactivée après {{cooldown}} minutes.",
+      "noteStaysOff": "Une tâche qui échoue {{failures}} fois de suite dans un délai de {{window}} minutes est désactivée automatiquement, et le reste jusqu'à ce que quelqu'un la réactive depuis la page des tâches."
+    },
+    "services": {
+      "title": "Services en arrière-plan",
+      "note": "Services qui s'exécutent dans le processus de l'API. Une tâche qui n'est jamais distribuée, ou des journaux qui arrivent en retard, viennent généralement de l'un de ces services désactivé ou qui interroge trop lentement."
+    },
+    "alerting": {
+      "title": "Alertes",
+      "note": "Statut des canaux uniquement. Les URL des webhooks et les identifiants SMTP ne sont volontairement pas affichés ici."
+    },
+    "observability": {
+      "title": "Observabilité"
+    },
+    "database": {
+      "title": "Base de données"
+    },
+    "redis": {
+      "note": "Redis contient la planification en cours. Le préfixe de clé permet de distinguer un déploiement d'un autre lorsqu'ils partagent une même instance."
+    },
+    "runtime": {
+      "title": "Exécution"
+    }
+  },
+  "groups": {
+    "workerAutoDiscovery": "Découverte automatique des workers",
+    "zombieOccurrenceDetector": "Détecteur d'exécutions zombies",
+    "logCollector": "Collecteur de journaux",
+    "statusTracker": "Suivi des statuts",
+    "failedOccurrenceHandler": "Gestionnaire des exécutions échouées",
+    "externalJobTracker": "Suivi des tâches externes",
+    "workflowEngine": "Moteur de workflows",
+    "seq": "Seq",
+    "opentelemetry": "OpenTelemetry",
+    "connection": "Connexion",
+    "topology": "Topologie",
+    "depthThresholds": "Seuils de profondeur",
+    "queues": "Files d'attente",
+    "topics": "Topics",
+    "lagThresholds": "Seuils de retard",
+    "channels": "Canaux"
+  },
+  "labels": {
+    "dispatcher": "Dispatcher",
+    "pollingInterval": "Intervalle d'interrogation",
+    "batchSize": "Taille du lot",
+    "lockTTL": "TTL du verrou",
+    "startupRecovery": "Reprise au démarrage",
+    "autoDisable": "Désactivation automatique",
+    "failureThreshold": "Seuil d'échecs",
+    "failureWindow": "Fenêtre d'échecs",
+    "reEnableAfterCooldown": "Réactivation après le délai de repos",
+    "cooldown": "Délai de repos",
+    "service": "Service",
+    "checkInterval": "Intervalle de contrôle",
+    "zombieTimeout": "Délai avant zombie",
+    "batchInterval": "Intervalle des lots",
+    "executionLogLimit": "Limite des journaux d'exécution",
+    "registrationBatchSize": "Taille du lot d'enregistrement",
+    "occurrenceBatchSize": "Taille du lot d'exécutions",
+    "appUrl": "URL de l'application",
+    "defaultChannel": "Canal par défaut",
+    "productionOnly": "Production uniquement",
+    "alertTypes": "Types d'alertes",
+    "export": "Export",
+    "uri": "URI",
+    "exportPath": "Chemin d'export",
+    "environment": "Environnement",
+    "job": "Tâche",
+    "instance": "Instance",
+    "provider": "Fournisseur",
+    "database": "Base de données",
+    "host": "Hôte",
+    "connection": "Connexion",
+    "keyPrefix": "Préfixe de clé",
+    "connectTimeout": "Délai de connexion",
+    "syncTimeout": "Délai de synchronisation",
+    "defaultLockTTL": "TTL de verrou par défaut",
+    "port": "Port",
+    "virtualHost": "Virtual host",
+    "connectionTimeout": "Délai de connexion",
+    "heartbeat": "Heartbeat",
+    "automaticRecovery": "Reprise automatique",
+    "networkRecoveryInterval": "Intervalle de reprise réseau",
+    "durable": "Durable",
+    "autoDelete": "Suppression automatique",
+    "exchange": "Exchange",
+    "deadLetterExchange": "Exchange des messages morts",
+    "warningAt": "Avertissement à",
+    "criticalAt": "Critique à",
+    "scheduledJobs": "Tâches planifiées",
+    "workerLogs": "Journaux des workers",
+    "workerHeartbeat": "Heartbeat des workers",
+    "workerRegistration": "Enregistrement des workers",
+    "statusUpdates": "Mises à jour de statut",
+    "failedOccurrences": "Exécutions échouées",
+    "bootstrapServers": "Serveurs d'amorçage",
+    "securityProtocol": "Protocole de sécurité",
+    "saslMechanism": "Mécanisme SASL",
+    "topicPrefix": "Préfixe de topic",
+    "autoCreateTopics": "Création automatique des topics",
+    "partitions": "Partitions",
+    "replicationFactor": "Facteur de réplication",
+    "apiConsumerGroup": "Groupe de consommateurs de l'API",
+    "workerJobTopics": "Topics des tâches des workers",
+    "topic": "Topic",
+    "version": "Version",
+    "started": "Démarré",
+    "uptime": "Durée de fonctionnement",
+    "apiKeyVersion": "Version de la clé API"
+  },
+  "hints": {
+    "pollingInterval": "Durée d'attente du dispatcher entre deux recherches de tâches à exécuter.",
+    "batchSize": "Tâches réservées à chaque passage.",
+    "lockTtl": "Durée pendant laquelle une réservation est conservée avant qu'une autre instance puisse prendre la tâche.",
+    "zombieTimeout": "Une exécution sans heartbeat pendant cette durée est considérée comme morte.",
+    "executionLogLimit": "Nombre de lignes conservées par exécution. Les lignes plus anciennes sont supprimées.",
+    "appUrl": "Sert à construire les liens dans les alertes sortantes.",
+    "durable": "Les files survivent au redémarrage du broker.",
+    "autoDelete": "Les files sont supprimées lorsque le dernier consommateur se déconnecte.",
+    "autoCreateTopics": "Les topics manquants sont créés au démarrage.",
+    "partitions": "Partitions des topics créés automatiquement. Limite le nombre d'instances pouvant partager un topic."
+  }
+}

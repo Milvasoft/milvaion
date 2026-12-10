@@ -75,7 +75,7 @@ public class AccountController(IMediator mediator) : ControllerBase
     public Task<Response> ChangePasswordAsync(ChangePasswordCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
-    /// Saves the panel language of the signed-in user (en-US, tr-TR, ja-JP or zh-CN).
+    /// Saves the panel language of the signed-in user (en-US, tr-TR, ja-JP, zh-CN or fr-FR).
     /// </summary>
     /// <param name="request"></param>
     /// <param name="cancellation"></param>

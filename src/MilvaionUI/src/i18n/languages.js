@@ -10,6 +10,7 @@ export const LANGUAGES = [
   { code: 'tr', api: 'tr-TR', intl: 'tr-TR', cron: 'tr', label: 'Türkçe' },
   { code: 'ja', api: 'ja-JP', intl: 'ja-JP', cron: 'ja', label: '日本語' },
   { code: 'zh-CN', api: 'zh-CN', intl: 'zh-CN', cron: 'zh_CN', label: '简体中文' },
+  { code: 'fr', api: 'fr-FR', intl: 'fr-FR', cron: 'fr', label: 'Français' },
 ]
 
 export const DEFAULT_LANGUAGE = 'en'

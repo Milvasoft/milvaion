@@ -2,6 +2,7 @@ import cronstrue from 'cronstrue'
 import 'cronstrue/locales/tr'
 import 'cronstrue/locales/ja'
 import 'cronstrue/locales/zh_CN'
+import 'cronstrue/locales/fr'
 import { currentLanguage, intlLocale } from './index'
 import { languageInfo } from './languages'
 

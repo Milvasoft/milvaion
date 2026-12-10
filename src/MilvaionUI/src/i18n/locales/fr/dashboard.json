@@ -1,0 +1,70 @@
+{
+  "title": "Tableau de bord",
+  "period": {
+    "title": "7 derniers jours",
+    "inline": "les 7 derniers jours"
+  },
+  "outcomes": {
+    "completed": "Terminée",
+    "failed": "Échouée",
+    "timedOut": "Expirée",
+    "cancelled": "Annulée",
+    "running": "En cours",
+    "queued": "En file d'attente",
+    "empty": "Aucune exécution sur cette période.",
+    "ariaLabel": "Résultats des exécutions",
+    "segmentTitle": "{{label}} : {{value}} ({{share}})",
+    "segmentAria": "{{label}}, {{value}}"
+  },
+  "health": {
+    "failing_one": "{{failing}} contrôle d'intégrité sur {{count}} non opérationnel",
+    "failing_many": "{{failing}} contrôles d'intégrité sur {{count}} non opérationnels",
+    "failing_other": "{{failing}} contrôles d'intégrité sur {{count}} non opérationnels",
+    "allPassing_one": "{{count}} contrôle d'intégrité réussi",
+    "allPassing_many": "Les {{count}} contrôles d'intégrité sont réussis",
+    "allPassing_other": "Les {{count}} contrôles d'intégrité sont réussis",
+    "none": "Aucun contrôle d'intégrité signalé",
+    "allResponding": "La base de données, le cache et le broker de messages répondent.",
+    "status": {
+      "Healthy": "Opérationnel",
+      "Degraded": "Dégradé",
+      "Unhealthy": "Non opérationnel",
+      "Unknown": "Inconnu"
+    }
+  },
+  "rate": {
+    "label_one": "réussie sur {{total}} exécution · {{period}}",
+    "label_many": "réussies sur {{total}} exécutions · {{period}}",
+    "label_other": "réussies sur {{total}} exécutions · {{period}}"
+  },
+  "tiles": {
+    "throughput": {
+      "label": "Débit",
+      "perSecond": "{{value}} par seconde",
+      "peak": "pic de {{value}}/min sur la dernière heure",
+      "foot": "exécutions par minute"
+    },
+    "duration": {
+      "label": "Durée moyenne",
+      "foot": "par exécution"
+    },
+    "capacity": {
+      "label": "Capacité des workers",
+      "scope": "actuelle",
+      "slots": "{{used}} emplacements sur {{total}}",
+      "workers": "{{workers}} workers, {{instances}} instances"
+    },
+    "total": {
+      "label": "Total des exécutions",
+      "scope": "depuis le début",
+      "foot": "depuis la première exécution"
+    }
+  },
+  "checks": {
+    "title": "Contrôles d'intégrité"
+  },
+  "units": {
+    "us": "{{value}} µs",
+    "minutesSeconds": "{{minutes}} {{seconds}}"
+  }
+}

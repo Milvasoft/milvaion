@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "next": "Prochaine :"
+  },
+  "stats": {
+    "lastRun": "Dernière exécution",
+    "noVersions": "aucune version antérieure"
+  },
+  "strip": {
+    "title": "{{count}} dernières exécutions",
+    "other": "Autre",
+    "now": "maintenant"
+  },
+  "tabs": {
+    "overview": "Vue d'ensemble",
+    "runs": "Exécutions"
+  },
+  "cards": {
+    "jobData": "Données de la tâche",
+    "noJobData": "Cette tâche n'envoie aucune donnée.",
+    "recent": "Exécutions récentes",
+    "viewAll": "Tout voir",
+    "schedule": "Planification",
+    "reliability": "Fiabilité",
+    "worker": "Worker",
+    "allWorkers": "Workers"
+  },
+  "schedule": {
+    "nextRuns": "Prochaines exécutions"
+  },
+  "columns": {
+    "started": "Début",
+    "duration": "Durée"
+  },
+  "reliability": {
+    "autoDisable": "après {{threshold}} échecs en {{minutes}} min",
+    "failuresNow": "{{count}} échecs actuellement"
+  }
+}

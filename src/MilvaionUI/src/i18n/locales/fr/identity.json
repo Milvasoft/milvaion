@@ -1,0 +1,105 @@
+{
+  "title": "Authentification unique",
+  "add": "Ajouter un fournisseur",
+  "loadFailed": "Impossible de charger les fournisseurs d'identité",
+  "noEncryptionKey": "Le serveur n'a pas de clé de chiffrement",
+  "encryptionBanner": "Les fournisseurs ne peuvent pas être enregistrés sur ce serveur : il n'a pas de clé de chiffrement. Définissez <code>{{setting}}</code> avec la valeur base64 de 32 octets aléatoires (par exemple <code>{{command}}</code>) sur l'API, puis redémarrez-la.",
+  "infoBanner": "Un fournisseur détermine qui peut se connecter : seul un super administrateur peut donc en modifier un. Les modifications sont appliquées immédiatement, sans redémarrage. La connexion par mot de passe des utilisateurs locaux, y compris l'utilisateur root, fonctionne toujours.",
+  "empty": "Aucun fournisseur d'identité. Les utilisateurs se connectent avec leur mot de passe.",
+  "noun_one": "fournisseur",
+  "noun_many": "fournisseurs",
+  "noun_other": "fournisseurs",
+  "columns": {
+    "provider": "Fournisseur"
+  },
+  "types": {
+    "ldap": "LDAP / AD"
+  },
+  "badges": {
+    "configFile": "Fichier de configuration",
+    "replaced": "Remplacé",
+    "unreadable": "Paramètres illisibles"
+  },
+  "test": {
+    "failed": "Le test a échoué."
+  },
+  "delete": {
+    "title": "Supprimer le fournisseur",
+    "confirm": "« {{name}} » sera supprimé définitivement. Ses utilisateurs sont conservés, mais ne pourront plus se connecter par son intermédiaire.",
+    "success": "Fournisseur supprimé",
+    "failed": "Impossible de supprimer le fournisseur."
+  },
+  "form": {
+    "viewTitle": "Fournisseur",
+    "editTitle": "Modifier le fournisseur",
+    "update": "Mettre à jour le fournisseur",
+    "created": "Fournisseur créé",
+    "updated": "Fournisseur mis à jour",
+    "saveFailed": "Impossible d'enregistrer le fournisseur.",
+    "readOnlyNotice": "Ce fournisseur provient du fichier de configuration. Pour le modifier ici, ajoutez un fournisseur nommé <code>{{name}}</code> : il remplacera celui-ci.",
+    "providerType": "Type de fournisseur",
+    "nameHint": "Affiché sur la page de connexion.",
+    "namePlaceholderOidc": "ex. Keycloak",
+    "namePlaceholderLdap": "ex. Active Directory",
+    "enableHint": "Enregistrez-le désactivé, lancez le test, puis activez-le.",
+    "keepValue": "Laissez vide pour conserver la valeur actuelle",
+    "oidc": {
+      "authority": "Autorité",
+      "authorityHint": "Adresse de l'émetteur, exactement telle que la fournit le fournisseur.",
+      "clientId": "Identifiant client",
+      "audience": "Audience",
+      "audienceHint": "Généralement l'identifiant client. Les jetons émis pour d'autres applications sont refusés.",
+      "audienceMissing": "Sans audience, les jetons émis pour d'autres applications sont également acceptés.",
+      "clientSecret": "Secret client",
+      "clientSecretPlaceholder": "Inutile pour un client public",
+      "clientSecretHint": "Stocké chiffré. Il ne peut plus être affiché après l'enregistrement.",
+      "metadataAddress": "Adresse des métadonnées",
+      "metadataAddressHint": "À renseigner lorsque le serveur atteint le fournisseur à une autre adresse que le navigateur.",
+      "validIssuers": "Émetteurs valides",
+      "validIssuersHint": "Valeurs d'émetteur supplémentaires, séparées par des virgules.",
+      "nameClaim": "Revendication du nom",
+      "subjectClaim": "Revendication du sujet",
+      "rolesClaim": "Revendication des rôles",
+      "rolePrefix": "Préfixe de rôle",
+      "rolePrefixHint": "Seuls les rôles commençant par ce préfixe sont utilisés.",
+      "requireHttps": "Exiger HTTPS",
+      "endProviderSession": "Se déconnecter aussi chez le fournisseur",
+      "endProviderSessionOn": "Se déconnecter de Milvaion met aussi fin à la session chez le fournisseur, qui renvoie alors à la page de connexion.",
+      "endProviderSessionOff": "Les utilisateurs restent connectés chez le fournisseur : leur prochaine connexion ne demande donc aucun mot de passe.",
+      "redirectUri": "URI de redirection :",
+      "postLogoutRedirectUri": "URI de redirection après déconnexion :"
+    },
+    "ldap": {
+      "host": "Hôte",
+      "port": "Port",
+      "useSsl": "Utiliser SSL (LDAPS)",
+      "noSslWarning": "Sans SSL, les mots de passe transitent sur le réseau non chiffrés.",
+      "baseDn": "Base de recherche",
+      "userDnFormat": "Format du DN utilisateur",
+      "userDnFormatHint": "{0} correspond au nom d'utilisateur.",
+      "bindDn": "Compte de service",
+      "bindPassword": "Mot de passe du compte de service",
+      "bindPasswordHint": "Stocké chiffré. Saisissez-le à nouveau si l'hôte, le port ou le paramètre SSL change.",
+      "userSearchFilter": "Filtre de recherche des utilisateurs",
+      "groupMemberAttribute": "Attribut de groupe",
+      "groupPrefix": "Préfixe de groupe",
+      "groupPrefixHint": "Seuls les groupes commençant par ce préfixe sont utilisés."
+    }
+  },
+  "mappings": {
+    "title": "Correspondances de rôles",
+    "hint": "Accorde des rôles locaux, ou des appartenances à un projet avec un rôle de projet, aux détenteurs d'un rôle ou d'un groupe du fournisseur. Les rôles sans correspondance apparaissent sur la page Rôles sans aucune permission tant que vous ne leur en attribuez pas. Les appartenances issues d'une correspondance sont remplacées à chaque connexion.",
+    "providerRole": "Rôle du fournisseur",
+    "addLocalRole": "Ajouter un rôle local…",
+    "project": "Projet",
+    "projectPlaceholder": "Projet…",
+    "everyProject": "Tous les projets (*)",
+    "projectRole": "Rôle de projet",
+    "projectRolePlaceholder": "Rôle de projet…",
+    "addMembership": "Ajouter une appartenance",
+    "removeMembership": "Retirer l'appartenance au projet {{project}}",
+    "removeRole": "Retirer {{role}}",
+    "remove": "Retirer la correspondance",
+    "add": "Ajouter la correspondance"
+  }
+}

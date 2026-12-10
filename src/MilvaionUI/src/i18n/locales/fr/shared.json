@@ -1,0 +1,140 @@
+{
+  "occurrenceStatus": {
+    "queued": "En file d'attente",
+    "running": "En cours",
+    "completed": "Terminée",
+    "failed": "Échoué",
+    "cancelled": "Annulée",
+    "timedOut": "Délai dépassé",
+    "unknown": "Inconnu",
+    "skipped": "Ignorée",
+    "waiting": "En attente"
+  },
+  "failureTypes": {
+    "unknown": "Inconnu",
+    "maxRetriesExceeded": "Nombre maximal de nouvelles tentatives dépassé",
+    "timeout": "Délai dépassé",
+    "workerCrash": "Plantage du worker",
+    "invalidJobData": "Données de tâche invalides",
+    "externalDependencyFailure": "Échec d'une dépendance externe",
+    "unhandledException": "Exception non gérée",
+    "cancelled": "Annulé",
+    "zombieDetection": "Détection de zombie"
+  },
+  "errors": {
+    "unexpected": "Une erreur inattendue s'est produite.",
+    "notAuthorized": "Vous n'êtes pas autorisé à effectuer cette action."
+  },
+  "runInput": {
+    "required": "Obligatoire.",
+    "number": "Un nombre est attendu.",
+    "integer": "Un nombre entier est attendu.",
+    "json": "Ce n'est pas du JSON."
+  },
+  "missedRunPolicies": {
+    "skip": {
+      "label": "Ignorer",
+      "description": "Les exécutions manquées ne sont pas effectuées ; une occurrence ignorée est enregistrée et la tâche reprend à sa prochaine échéance."
+    },
+    "runOnce": {
+      "label": "Exécuter une fois",
+      "description": "Une seule exécution de rattrapage remplace toutes les exécutions manquées."
+    },
+    "runAll": {
+      "label": "Tout exécuter",
+      "description": "Chaque exécution manquée est effectuée, l'une après l'autre, jusqu'au maximum."
+    }
+  },
+  "weekdays": {
+    "long": {
+      "0": "Dimanche",
+      "1": "Lundi",
+      "2": "Mardi",
+      "3": "Mercredi",
+      "4": "Jeudi",
+      "5": "Vendredi",
+      "6": "Samedi"
+    },
+    "short": {
+      "0": "Dim",
+      "1": "Lun",
+      "2": "Mar",
+      "3": "Mer",
+      "4": "Jeu",
+      "5": "Ven",
+      "6": "Sam"
+    }
+  },
+  "months": {
+    "1": "Janvier",
+    "2": "Février",
+    "3": "Mars",
+    "4": "Avril",
+    "5": "Mai",
+    "6": "Juin",
+    "7": "Juillet",
+    "8": "Août",
+    "9": "Septembre",
+    "10": "Octobre",
+    "11": "Novembre",
+    "12": "Décembre"
+  },
+  "cron": {
+    "frequencies": {
+      "seconds": "Secondes",
+      "minutes": "Minutes",
+      "hourly": "Toutes les heures",
+      "daily": "Quotidienne",
+      "weekly": "Hebdomadaire",
+      "monthly": "Mensuelle",
+      "yearly": "Annuelle"
+    },
+    "nth": {
+      "first": "Premier",
+      "second": "Deuxième",
+      "third": "Troisième",
+      "fourth": "Quatrième",
+      "last": "Dernier"
+    },
+    "validation": {
+      "noWeekday": "Sélectionnez au moins un jour de la semaine.",
+      "noWeekdayFiltered": "Sélectionnez au moins un jour de la semaine, ou désactivez le filtre de jours.",
+      "hourOrder": "L'heure de début doit être antérieure ou égale à l'heure de fin.",
+      "dayNeverExists": "{{month}} n'a jamais {{day}} jours : cette tâche ne s'exécuterait donc jamais."
+    },
+    "warnings": {
+      "shortMonthsSkipped": "Les mois de moins de {{day}} jours sont ignorés. Utilisez « dernier jour » pour exécuter la tâche à la fin de chaque mois.",
+      "leapDay": "Le 29 février n'existe que les années bissextiles : cette tâche ne s'exécute donc qu'environ tous les quatre ans.",
+      "fourthNotLast": "Un mois peut compter un cinquième jour de la semaine correspondant ; « Quatrième » choisit toujours le quatrième, jamais le dernier."
+    }
+  },
+  "modal": {
+    "ok": "OK",
+    "title": "Fenêtre modale",
+    "alert": "Alerte",
+    "success": "Succès",
+    "error": "Erreur",
+    "warning": "Avertissement"
+  },
+  "trigger": {
+    "succeeded": "Tâche déclenchée",
+    "forceSucceeded": "Déclenchement forcé réussi",
+    "occurrenceId": "ID de l'exécution",
+    "goToOccurrence": "Aller à l'exécution",
+    "customData": "Des données de tâche personnalisées ont été utilisées pour cette exécution.",
+    "bypassed": "Les contrôles de la politique de concurrence ont été ignorés.",
+    "failed": "Échec du déclenchement de la tâche",
+    "failedTitle": "❌ Échec du déclenchement",
+    "policyTitle": "⚠️ Violation de la politique de concurrence",
+    "forceQuestion": "Voulez-vous FORCER le déclenchement de cette tâche ?",
+    "forceExplanation": "Cela ignorera les contrôles de la politique de concurrence et démarrera la tâche immédiatement.",
+    "force": "Forcer le déclenchement"
+  },
+  "auth": {
+    "loginFailed": "Échec de la connexion",
+    "loginNetworkError": "Erreur réseau lors de la connexion"
+  },
+  "branding": {
+    "defaultSubtitle": "Planificateur de tâches et moteur de workflows"
+  }
+}

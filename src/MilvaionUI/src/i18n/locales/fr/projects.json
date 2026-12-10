@@ -1,0 +1,151 @@
+{
+  "title": "Projets",
+  "noun": "projets",
+  "moveJobs": "Déplacer les tâches",
+  "newProject": "Nouveau projet",
+  "youAre": "vous êtes {{role}}",
+  "columns": {
+    "project": "Projet",
+    "members": "Membres",
+    "jobs": "Tâches",
+    "workflows": "Workflows"
+  },
+  "defaultMembers": "tous + {{members}}",
+  "defaultMembersTitle": "Toute personne ayant un rôle travaille dans le projet Default ; les membres y ajoutent un rôle de projet",
+  "chips": {
+    "default": "Default",
+    "archived": "Archivé"
+  },
+  "membersAction": "Membres",
+  "source": {
+    "off": "Désactivé jusqu'à ce qu'un super administrateur l'active ici.",
+    "on": "Activé ici par un super administrateur.",
+    "config": "Défini par MilvaionConfig:Projects:Enabled dans la configuration, qui prime sur ce commutateur."
+  },
+  "feature": {
+    "on": "Les projets sont activés",
+    "off": "Les projets sont désactivés",
+    "hiddenNote": "Les projets autres que Default conservent leurs données lorsque les projets sont désactivés, et sont masqués pour tout le monde.",
+    "turnOn": "Activer",
+    "turnOff": "Désactiver",
+    "turnOnTitle": "Activer les projets",
+    "turnOffTitle": "Désactiver les projets",
+    "turnOnMessage": "Chaque requête s'exécutera dans un projet. Les utilisateurs continuent de travailler dans le projet Default avec leurs rôles ; les autres projets sont accessibles via leurs adhésions.",
+    "turnOffMessage": "Tout le monde ne travaillera plus que dans le projet Default. Les autres projets conservent leurs données, mais personne ne les voit tant que les projets ne sont pas réactivés, et leurs planifications continuent de s'exécuter."
+  },
+  "archive": {
+    "archive": "Archiver",
+    "restore": "Restaurer",
+    "archiveTitle": "Archiver le projet",
+    "restoreTitle": "Restaurer le projet",
+    "archiveMessage": "« {{name}} » passe en lecture seule et ses planifications sont suspendues. Les exécutions en cours se terminent. Vous pourrez le restaurer plus tard.",
+    "restoreMessage": "« {{name}} » redevient modifiable et ses planifications reprennent ; la politique d'exécution manquée de chaque tâche détermine ce qu'il advient des exécutions manquées."
+  },
+  "toast": {
+    "created": "Projet créé",
+    "updated": "Projet mis à jour",
+    "deleted": "Projet supprimé",
+    "archived": "Projet archivé",
+    "restored": "Projet restauré"
+  },
+  "errors": {
+    "load": "Échec du chargement des projets",
+    "toggle": "Échec de la modification du commutateur",
+    "change": "Échec du changement de projet",
+    "save": "Échec de l'enregistrement du projet",
+    "loadOne": "Échec du chargement du projet",
+    "delete": "Échec de la suppression du projet",
+    "loadMembers": "Échec du chargement des membres",
+    "changeRefused": "La modification a été refusée",
+    "moveRefused": "Le déplacement a été refusé",
+    "loadJobs": "Échec du chargement des tâches du projet source",
+    "refused": "La requête a été refusée."
+  },
+  "form": {
+    "editTitle": "Modifier {{name}}",
+    "create": "Créer le projet",
+    "namePlaceholder": "ex. Retail",
+    "slug": "Slug",
+    "slugHintNew": "Les clients nomment le projet avec ce slug, dans l'en-tête <code>{{header}}</code>. Il ne pourra plus être modifié ensuite.",
+    "slugHintEdit": "Le slug ne change jamais : les clients et les clés s'y réfèrent.",
+    "descriptionPlaceholder": "Qui travaille ici, et sur quoi",
+    "color": "Couleur",
+    "previewName": "Projet",
+    "nameRequired": "Le nom est obligatoire.",
+    "slugInvalid": "Le slug doit comporter de 2 à 40 lettres minuscules, chiffres et tirets, et commencer et finir par une lettre ou un chiffre."
+  },
+  "delete": {
+    "title": "Supprimer {{name}}",
+    "deleteProject": "Supprimer le projet",
+    "deleteWithData": "Supprimer le projet et ses données",
+    "counting": "Comptage de ce que contient le projet…",
+    "emptyText": "Ce projet ne contient rien. Le supprimer retire aussi ses adhésions.",
+    "danger": "Tout ce qui se trouve dans ce projet est supprimé avec lui. Cette action est irréversible. Pour conserver des tâches ou des workflows, déplacez-les d'abord vers un autre projet.",
+    "usage": {
+      "jobs": "<b>{{value}}</b> tâches",
+      "workflows": "<b>{{value}}</b> workflows",
+      "executions": "<b>{{value}}</b> exécutions",
+      "workflowRuns": "<b>{{value}}</b> exécutions de workflows",
+      "secrets": "<b>{{value}}</b> secrets",
+      "apiKeys": "<b>{{value}}</b> clés API",
+      "other": "<b>{{value}}</b> connexions, calendriers, budgets, rapports et canaux"
+    },
+    "archiveFirst": "Archivez d'abord le projet. Un projet archivé est en lecture seule et ses planifications sont suspendues : vous pouvez ainsi vérifier qu'aucun élément ne dépend encore de lui avant de le supprimer.",
+    "typeToConfirm": "Saisissez <code>{{slug}}</code> pour confirmer"
+  },
+  "members": {
+    "title": "Membres de {{name}}",
+    "chooseAnother": "Choisir un autre utilisateur",
+    "findPlaceholder": "Rechercher un utilisateur par nom ou e-mail",
+    "findLabel": "Rechercher un utilisateur",
+    "roleLabel": "Rôle de projet",
+    "noRoles": "Aucun rôle avec la portée Projet n'existe encore. Créez-en un dans Rôles, avec la portée définie sur Projet.",
+    "emptyDefault": "Aucun membre pour le moment. Toute personne ayant un rôle travaille dans le projet Default ; une adhésion ajoute un rôle de projet par-dessus.",
+    "emptyOther": "Aucun membre pour le moment. Seuls les super administrateurs peuvent travailler ici tant que vous n'ajoutez personne.",
+    "columns": {
+      "user": "Utilisateur",
+      "role": "Rôle",
+      "source": "Source"
+    },
+    "roleOf": "Rôle de {{name}}",
+    "remove": "Retirer {{name}}",
+    "local": "Local",
+    "addedHere": "Ajouté ici",
+    "fromSso": "Issu de l'authentification unique ; remplacé à chaque connexion"
+  },
+  "move": {
+    "title": "Déplacer des tâches et des workflows",
+    "movedTitle": "Déplacé",
+    "done": "{{jobs}} tâche(s) et {{workflows}} workflow(s) se trouvent désormais dans <b>{{target}}</b>, avec {{executions}} exécution(s) et {{runs}} exécution(s) de workflow.",
+    "check": "Vérifier",
+    "working": "En cours…",
+    "move": "Déplacer",
+    "from": "De",
+    "to": "Vers",
+    "filter": "Filtrer les tâches et les workflows",
+    "workflows": "Workflows",
+    "jobs": "Tâches",
+    "copyMissing": "Copier les secrets, connexions IA, connexions de connecteurs et calendriers qui manquent à la cible. La source conserve les siens.",
+    "ready": "Prêt à déplacer",
+    "notReady": "Impossible de déplacer pour le moment",
+    "plan": "{{jobs}} tâche(s), {{workflows}} workflow(s), {{executions}} exécution(s) et {{runs}} exécution(s) de workflow seront déplacées vers <b>{{target}}</b>.",
+    "alsoMoves": "<b>{{name}}</b> est également déplacé : {{reason}}",
+    "dependency": "{{kind}} <code>{{name}}</code> : {{status}}",
+    "kinds": {
+      "job": "Tâche",
+      "workflow": "Workflow",
+      "secret": "Secret",
+      "aiConnection": "Connexion IA",
+      "connectorConnection": "Connexion de connecteur",
+      "connector": "Connecteur",
+      "calendar": "Calendrier",
+      "notificationChannel": "Canal de notification"
+    },
+    "statuses": {
+      "inTarget": "dans la cible",
+      "copied": "copié",
+      "missing": "manquant",
+      "instanceWide": "à l'échelle de l'instance"
+    }
+  }
+}

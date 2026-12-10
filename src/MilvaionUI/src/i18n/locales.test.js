@@ -119,6 +119,7 @@ describe('matchLanguage', () => {
     expect(matchLanguage('ja-JP')).toBe('ja')
     expect(matchLanguage('zh-Hans-CN')).toBe('zh-CN')
     expect(matchLanguage('zh-TW')).toBe('zh-CN')
+    expect(matchLanguage('fr-CA')).toBe('fr')
     expect(matchLanguage('en-GB')).toBe('en')
     expect(matchLanguage('de-DE')).toBeNull()
     expect(matchLanguage('')).toBeNull()

@@ -1,0 +1,347 @@
+{
+  "modal": {
+    "ok": "OK"
+  },
+  "pagination": {
+    "info_one": "Page {{page}} sur {{total}} ({{count}} au total)",
+    "info_many": "Page {{page}} sur {{total}} ({{count}} au total)",
+    "info_other": "Page {{page}} sur {{total}} ({{count}} au total)"
+  },
+  "table": {
+    "search": "Rechercher…",
+    "clearSearch": "Effacer la recherche",
+    "selected_one": "{{count}} sélectionné",
+    "selected_many": "{{count}} sélectionnés",
+    "selected_other": "{{count}} sélectionnés",
+    "countWithNoun": "{{value}} {{noun}}",
+    "records_one": "{{formatted}} enregistrement",
+    "records_many": "{{formatted}} enregistrements",
+    "records_other": "{{formatted}} enregistrements",
+    "rows": "Lignes"
+  },
+  "select": {
+    "search": "Rechercher…",
+    "searchOptions": "Options de recherche",
+    "noMatch": "Aucun résultat"
+  },
+  "viewToggle": {
+    "label": "Mode d'affichage"
+  },
+  "collapsible": {
+    "collapse": "Réduire la section",
+    "expand": "Développer la section"
+  },
+  "autoRefresh": {
+    "enable": "Activer l'actualisation automatique",
+    "disable": "Désactiver l'actualisation automatique",
+    "on": "Actualisation automatique ACTIVÉE",
+    "off": "Actualisation automatique DÉSACTIVÉE"
+  },
+  "audit": {
+    "title": "Informations d'audit",
+    "createdBy": "Créé par",
+    "createdAt": "Créé le",
+    "lastModifiedBy": "Modifié par",
+    "lastModifiedAt": "Modifié le"
+  },
+  "aiSummary": {
+    "reportTitle": "Résumé de ce rapport",
+    "logsTitle": "Résumé des 24 dernières heures",
+    "action": "Résumer avec l'IA"
+  },
+  "aiSend": {
+    "prepareFailed": "Impossible de préparer le contenu.",
+    "callFailed": "L'appel a échoué.",
+    "refresh": "Actualiser le contenu qui sera envoyé",
+    "answerNote": "{{model}} · {{input}} jetons en entrée, {{output}} jetons en sortie. Une réponse de l'IA peut être erronée ; vérifiez-la par rapport aux données.",
+    "answerNoteCutOff": "{{model}} · {{input}} jetons en entrée, {{output}} jetons en sortie. La réponse a été coupée à la limite de jetons. Une réponse de l'IA peut être erronée ; vérifiez-la par rapport aux données.",
+    "previewNote": "Voici l'intégralité de ce qui sera envoyé au fournisseur. Les secrets connus sont remplacés par leur nom ; le reste des journaux ou des données de la tâche est envoyé tel quel. Le fournisseur peut facturer l'appel.",
+    "previewNoteTruncated": "Voici l'intégralité de ce qui sera envoyé au fournisseur. Les secrets connus sont remplacés par leur nom ; le reste des journaux ou des données de la tâche est envoyé tel quel. Les parties longues sont coupées. Le fournisseur peut facturer l'appel.",
+    "sentText": "Texte qui sera envoyé",
+    "connection": "Connexion IA",
+    "chooseConnection": "Choisissez une connexion",
+    "working": "En cours…",
+    "send": "Envoyer",
+    "noConnection": "Ce projet n'a aucune connexion IA activée."
+  },
+  "cron": {
+    "oneTime": "Tâche unique",
+    "invalid": "Expression cron invalide",
+    "invalidTitle": "Invalide : {{expression}}",
+    "placeholder": "ex. : 0 0 9 * * * (tous les jours à 9 h)",
+    "generateTitle": "Générer l'expression avec un éditeur visuel",
+    "generate": "Générer",
+    "format": "Format : seconde minute heure jour mois jourDeSemaine",
+    "presetsLabel": "Préréglages rapides :",
+    "presets": {
+      "everyMinute": "Toutes les minutes",
+      "every5Minutes": "Toutes les 5 minutes",
+      "every10Minutes": "Toutes les 10 minutes",
+      "everyHour": "Toutes les heures",
+      "midnight": "Tous les jours à minuit",
+      "daily9am": "Tous les jours à 9 h",
+      "daily6pm": "Tous les jours à 18 h",
+      "monday9am": "Tous les lundis à 9 h",
+      "firstOfMonth": "Le 1er de chaque mois"
+    }
+  },
+  "cronBuilder": {
+    "title": "Éditeur de cron",
+    "frequencies": {
+      "seconds": "Secondes",
+      "minutes": "Minutes",
+      "hourly": "Toutes les heures",
+      "daily": "Quotidienne",
+      "weekly": "Hebdomadaire",
+      "monthly": "Mensuelle",
+      "yearly": "Annuelle"
+    },
+    "nth": {
+      "1": "Premier",
+      "2": "Deuxième",
+      "3": "Troisième",
+      "4": "Quatrième",
+      "5": "Dernier"
+    },
+    "weekdaysQuick": "Lun-Ven",
+    "weekend": "Week-end",
+    "onlyBetweenHours": "Seulement entre ces heures",
+    "and": "et",
+    "endHourIncluded": "L'heure de fin est incluse : {{hour}} s'exécute donc jusqu'à {{hour}} h 59.",
+    "onlyOnDays": "Seulement ces jours",
+    "runEvery": "Exécuter toutes les",
+    "hours": "Heures",
+    "days": "Jours",
+    "atMinute": "À la minute",
+    "at": "À",
+    "on": "Le",
+    "units": {
+      "seconds_one": "seconde",
+      "seconds_many": "secondes",
+      "seconds_other": "secondes",
+      "minutes_one": "minute",
+      "minutes_many": "minutes",
+      "minutes_other": "minutes",
+      "hours_one": "heure",
+      "hours_many": "heures",
+      "hours_other": "heures",
+      "days_one": "jour",
+      "days_many": "jours",
+      "days_other": "jours",
+      "months_one": "mois",
+      "months_many": "mois",
+      "months_other": "mois"
+    },
+    "pastTheHour": "après l'heure",
+    "dayIntervalHint": "Cron compte les jours à partir du 1er de chaque mois : l'intervalle repart donc au début de chaque mois.",
+    "dayOfMonth": "Un jour du mois",
+    "lastDayInstead": "Dernier jour à la place",
+    "weekdayOfMonth": "Un jour de la semaine du mois",
+    "lastDayOfMonth": "Dernier jour du mois",
+    "fields": "seconde minute heure jour mois jour-de-la-semaine",
+    "nextRuns": "Prochaines exécutions"
+  },
+  "dateTime": {
+    "selectTime": "Sélectionner l'heure",
+    "selectDate": "Sélectionner la date",
+    "selectDateTime": "Sélectionner la date et l'heure",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "time": "Heure",
+    "today": "Aujourd'hui",
+    "now": "Maintenant"
+  },
+  "timeZone": {
+    "searchPlaceholder": "Rechercher par ville, région ou décalage (ex. : Istanbul, +03)",
+    "search": "Rechercher des fuseaux horaires",
+    "noMatch": "Aucun fuseau horaire ne correspond à « {{query}} »"
+  },
+  "jobDataChoices": {
+    "notSet": "(non défini)",
+    "custom": "{{value}} (personnalisé)",
+    "invalidJson": "Corrigez le JSON des données de la tâche pour utiliser ces champs."
+  },
+  "jobSelect": {
+    "placeholder": "Sélectionnez une tâche...",
+    "clear": "Effacer la sélection",
+    "search": "Rechercher des tâches...",
+    "searching": "Recherche…",
+    "noMatch": "Aucune tâche ne correspond à cette recherche.",
+    "none": "Aucune tâche trouvée.",
+    "loadingMore": "Chargement…",
+    "end": "Fin de la liste"
+  },
+  "jsonString": {
+    "title": "Texte → chaîne JSON",
+    "description": "Convertit un texte quelconque (SQL, JSON, etc.) en valeur de chaîne JSON correctement échappée.",
+    "input": "Entrée (texte quelconque)",
+    "convert": "Convertir",
+    "output": "Sortie (chaîne échappée)",
+    "copied": "Copié !"
+  },
+  "json": {
+    "notSerialisable": "La valeur n'a pas pu être sérialisée.",
+    "items_one": "{{count}} élément",
+    "items_many": "{{count}} éléments",
+    "items_other": "{{count}} éléments",
+    "keys_one": "{{count}} clé",
+    "keys_many": "{{count}} clés",
+    "keys_other": "{{count}} clés",
+    "secretReferenceTitle": "Référence de secret. Milvaion ne la résout qu'à l'envoi de la tâche à un worker ; la valeur n'est jamais stockée ni affichée.",
+    "copyValue": "Copier la valeur",
+    "copyPath": "Copier le chemin",
+    "copyPathTitle": "Copier le chemin : {{path}}",
+    "showMore": "Afficher {{shown}} de plus sur {{total}}",
+    "noData": "Aucune donnée.",
+    "peekValue": "valeur",
+    "peekText": "texte",
+    "searchPlaceholder": "Rechercher une clé ou une valeur…",
+    "search": "Rechercher dans le JSON",
+    "valid": "JSON valide",
+    "invalid": "JSON invalide",
+    "notJson": "Ce n'est pas du JSON : affichage en texte",
+    "secretReferences_one": "{{count}} référence de secret",
+    "secretReferences_many": "{{count}} références de secrets",
+    "secretReferences_other": "{{count}} références de secrets",
+    "hide": "Masquer",
+    "view": "Afficher",
+    "tree": "Arborescence",
+    "treeTitle": "Afficher le document sous forme d'arborescence",
+    "raw": "Brut",
+    "text": "Texte",
+    "beautify": "Mettre en forme",
+    "beautifyTitle": "Réindenter le document",
+    "minify": "Minifier",
+    "minifyTitle": "Supprimer les espaces",
+    "notValidYet": "Ceci n'est pas encore du JSON valide.",
+    "noHits": "Aucun résultat pour « {{term}} ».",
+    "keyRange": "clés {{start}} – {{end}}",
+    "characters_one": "{{formatted}} caractère",
+    "characters_many": "{{formatted}} caractères",
+    "characters_other": "{{formatted}} caractères",
+    "part": "Partie {{part}} sur {{total}}"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Tout marquer comme lu",
+    "deleteAll": "Tout supprimer",
+    "deleteAllConfirm": "Voulez-vous vraiment supprimer toutes les notifications ?",
+    "deleteAllButton": "Tout supprimer",
+    "empty": "Aucune notification",
+    "fallback": "Notification",
+    "openLink": "Ouvrir le lien",
+    "markRead": "Marquer comme lue",
+    "loadMore": "Charger plus"
+  },
+  "occurrences": {
+    "loading": "Chargement des exécutions…",
+    "filterByStatus": "Filtrer par statut",
+    "columns": {
+      "job": "Tâche"
+    },
+    "empty": "Aucune exécution ne correspond au filtre actuel.",
+    "select": "Sélectionner l'exécution",
+    "unknownJob": "Tâche inconnue",
+    "noWorker": "aucun worker",
+    "notStarted": "non démarrée",
+    "running": "en cours",
+    "noun": "exécutions"
+  },
+  "projectSwitcher": {
+    "title": "Projet : {{name}}",
+    "label": "Projet",
+    "archived": "Archivé",
+    "archivedMeta": "archivé",
+    "projects": "Projets",
+    "find": "Rechercher un projet",
+    "noMatch": "Aucun projet ne correspond",
+    "manage": "Gérer les projets"
+  },
+  "reportEmpty": {
+    "title": "Aucune donnée pour cette période",
+    "fallback": "Aucun enregistrement ne correspond aux critères de ce rapport pour la période sélectionnée.",
+    "includes": "Ce que comprend ce rapport",
+    "reports": {
+      "FailureRateTrend": {
+        "emptyReason": "Aucune exécution de tâche n'a démarré pendant la période sélectionnée : il n'y a donc pas de taux d'échec horaire à tracer.",
+        "criteria": "Regroupe les exécutions de tâches terminées et échouées par heure. Seules les exécutions dont l'heure de début tombe dans la fenêtre d'analyse sont comptées."
+      },
+      "PercentileDurations": {
+        "emptyReason": "Aucune tâche ne s'est exécutée assez souvent sur cette période pour calculer les percentiles de durée.",
+        "criteria": "Seules les tâches ayant au moins 10 exécutions terminées (avec une durée mesurée) sur la période sont incluses ; les tâches peu fréquentes sont exclues."
+      },
+      "TopSlowJobs": {
+        "emptyReason": "Aucune tâche terminée avec une durée mesurée sur cette période.",
+        "criteria": "Classe les tâches par durée moyenne. Seules les exécutions terminées ayant une durée enregistrée sont comptées ; les exécutions en file d'attente ou en cours sont exclues."
+      },
+      "WorkerThroughput": {
+        "emptyReason": "Aucune exécution n'a été attribuée à un worker sur cette période.",
+        "criteria": "Regroupe les exécutions par worker qui les a traitées. Seules les exécutions avec un WorkerId sont comptées."
+      },
+      "WorkerUtilizationTrend": {
+        "emptyReason": "Aucune exécution terminée et attribuée à un worker sur cette période.",
+        "criteria": "Calcule le taux d'utilisation horaire des workers à partir des exécutions ayant à la fois un WorkerId et une durée mesurée."
+      },
+      "CronScheduleVsActual": {
+        "emptyReason": "Aucune exécution planifiée sur cette période à comparer à l'heure prévue.",
+        "criteria": "Compare l'heure de déclenchement planifiée de chaque exécution à son heure de démarrage réelle. Seules les exécutions ayant les deux horodatages sont incluses."
+      },
+      "JobHealthScore": {
+        "emptyReason": "Aucune tâche ne s'est exécutée assez souvent sur cette période pour évaluer sa fiabilité.",
+        "criteria": "Seules les tâches ayant au moins 5 exécutions sur la période sont évaluées ; les tâches peu fréquentes sont exclues."
+      },
+      "WorkflowSuccessRate": {
+        "emptyReason": "Aucune exécution de workflow terminée sur cette période.",
+        "criteria": "Agrège les exécutions de workflow terminées, échouées, partielles ou annulées sur la période. Les exécutions encore en cours sont exclues."
+      },
+      "WorkflowStepBottleneck": {
+        "emptyReason": "Aucune exécution d'étape de workflow sur cette période.",
+        "criteria": "Détaille les durées moyennes et maximales des étapes par workflow. Nécessite des exécutions d'étapes de workflow sur la période."
+      },
+      "WorkflowDurationTrend": {
+        "emptyReason": "Aucune exécution de workflow sur cette période à tracer.",
+        "criteria": "Trace la durée moyenne d'exécution des workflows dans le temps. Nécessite des exécutions de workflow avec une durée mesurée sur la période."
+      }
+    }
+  },
+  "runInput": {
+    "notJson": "Ce n'est pas du JSON.",
+    "fieldsMissing": "Certains champs doivent être renseignés.",
+    "editor": "Éditeur d'entrée",
+    "fields": "Champs",
+    "noFields": "Le schéma ne contient aucun champ ; l'exécution reçoit une entrée vide.",
+    "choose": "Choisir…",
+    "asJson": "Entrée au format JSON"
+  },
+  "triggerResult": {
+    "notReturned": "non renvoyé",
+    "ok": "OK"
+  },
+  "triggerWorkflow": {
+    "invalidSchema": "Schéma invalide",
+    "expectedSchema": "Schéma attendu",
+    "generateExampleTitle": "Remplir la zone de texte avec un exemple JSON",
+    "generateExample": "Générer un exemple",
+    "required": "obligatoire",
+    "hideRawSchema": "Masquer le schéma brut",
+    "showRawSchema": "Afficher le schéma brut",
+    "mustBeObject": "Doit être un objet JSON",
+    "invalidJson": "JSON invalide",
+    "timeInPast": "Choisissez une heure future, ou effacez-la pour lancer maintenant.",
+    "failed": "Échec du déclenchement du workflow",
+    "resultFailed": "Le workflow a été déclenché, mais cette page n'a pas pu afficher le résultat. Consultez la liste des exécutions.",
+    "title": "Lancer le workflow",
+    "reason": "Motif du déclenchement",
+    "reasonPlaceholder": "Déclenchement manuel",
+    "runAt": "Heure d'exécution",
+    "runAtHint": "Laissez vide pour lancer maintenant. Votre heure locale ({{timeZone}}).",
+    "input": "Entrée",
+    "inputChecked": "Vérifiée par rapport au schéma d'entrée du workflow",
+    "inputHint": "Les expressions la lisent comme entrée",
+    "stepJobData": "Données de tâche des étapes",
+    "stepJobDataHint": "Laissez vide pour utiliser les données par défaut de chaque étape",
+    "scheduling": "Planification...",
+    "triggering": "Déclenchement...",
+    "schedule": "Planifier"
+  }
+}

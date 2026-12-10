@@ -1,0 +1,1436 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Successful" xml:space="preserve">
+    <value>Opération réussie !</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Une erreur est survenue !</value>
+  </data>
+  <data name="User.ExistWithSameUsername" xml:space="preserve">
+    <value>Un utilisateur portant le même nom d'utilisateur existe déjà !</value>
+  </data>
+  <data name="Role.NotFound" xml:space="preserve">
+    <value>Rôle introuvable !</value>
+  </data>
+  <data name="Global.Email" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="Global.UserName" xml:space="preserve">
+    <value>Nom d'utilisateur</value>
+  </data>
+  <data name="Global.Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="UserDetailDto.RoleIdList" xml:space="preserve">
+    <value>Rôles</value>
+  </data>
+  <data name="Global.Surname" xml:space="preserve">
+    <value>Nom de famille</value>
+  </data>
+  <data name="Global.Id" xml:space="preserve">
+    <value>Id</value>
+  </data>
+  <data name="User.NotFound" xml:space="preserve">
+    <value>Utilisateur introuvable !</value>
+  </data>
+  <data name="Unkown" xml:space="preserve">
+    <value>Inconnu</value>
+  </data>
+  <data name="InvalidParameterException" xml:space="preserve">
+    <value>Veuillez vérifier les paramètres envoyés !</value>
+  </data>
+  <data name="Forbidden" xml:space="preserve">
+    <value>Vous n'êtes pas autorisé à effectuer cette opération !</value>
+  </data>
+  <data name="Unauthorized" xml:space="preserve">
+    <value>Autorisations invalides !</value>
+  </data>
+  <data name="RoleDetailDto.Permissions" xml:space="preserve">
+    <value>Autorisations</value>
+  </data>
+  <data name="RoleDetailDto.Users" xml:space="preserve">
+    <value>Utilisateurs</value>
+  </data>
+  <data name="WrongPaginationParamsException" xml:space="preserve">
+    <value>Le numéro de page demandé n'existe pas parmi les pages disponibles !</value>
+  </data>
+  <data name="WrongRequestedItemCountException" xml:space="preserve">
+    <value>Veuillez saisir une valeur valide pour le nombre d'enregistrements à afficher sur la page !</value>
+  </data>
+  <data name="SessionTimeout" xml:space="preserve">
+    <value>Votre session a expiré. Veuillez vous reconnecter !</value>
+  </data>
+  <data name="PostgreBasedException" xml:space="preserve">
+    <value>Une erreur est survenue lors du traitement de l'opération. Veuillez vérifier votre action et réessayer !</value>
+  </data>
+  <data name="UnhandledException" xml:space="preserve">
+    <value>Une erreur inattendue est survenue, veuillez réessayer plus tard. Si le problème persiste, contactez les responsables.</value>
+  </data>
+  <data name="DefaultValueCannotModify" xml:space="preserve">
+    <value>Vous ne pouvez pas modifier ni supprimer les données système par défaut !</value>
+  </data>
+  <data name="CannotBeEmpty" xml:space="preserve">
+    <value>{0} ne peut pas être vide !</value>
+  </data>
+  <data name="Global.DisplayName" xml:space="preserve">
+    <value>Nom d'affichage</value>
+  </data>
+  <data name="Global.Password" xml:space="preserve">
+    <value>Mot de passe</value>
+  </data>
+  <data name="Global.Role" xml:space="preserve">
+    <value>rôle</value>
+  </data>
+  <data name="Global.User" xml:space="preserve">
+    <value>utilisateur</value>
+  </data>
+  <data name="PleaseSendCorrect" xml:space="preserve">
+    <value>Veuillez envoyer des informations {0} correctes.</value>
+  </data>
+  <data name="PossibleUIError" xml:space="preserve">
+    <value>Une erreur est survenue ! Veuillez réessayer. Si le problème persiste, contactez les responsables.</value>
+  </data>
+  <data name="Page.NotFound" xml:space="preserve">
+    <value>Page introuvable !</value>
+  </data>
+  <data name="Global.Page" xml:space="preserve">
+    <value>page</value>
+  </data>
+  <data name="Global.UserType" xml:space="preserve">
+    <value>Type d'utilisateur</value>
+  </data>
+  <data name="ActivityLogListDto.Description" xml:space="preserve">
+    <value>Activité</value>
+  </data>
+  <data name="ActivityLogListDto.ActivityDate" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>Oui</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>Non</value>
+  </data>
+  <data name="Exists" xml:space="preserve">
+    <value>Existe</value>
+  </data>
+  <data name="NotExists" xml:space="preserve">
+    <value>N'existe pas</value>
+  </data>
+  <data name="UserType.AppUser" xml:space="preserve">
+    <value>Utilisateur de l'application</value>
+  </data>
+  <data name="UserType.Manager" xml:space="preserve">
+    <value>Gestionnaire</value>
+  </data>
+  <data name="UserActivity.CreateUser" xml:space="preserve">
+    <value>Création d'utilisateur</value>
+  </data>
+  <data name="UserActivity.UpdateUser" xml:space="preserve">
+    <value>Modification d'utilisateur</value>
+  </data>
+  <data name="UserActivity.DeleteUser" xml:space="preserve">
+    <value>Suppression d'utilisateur</value>
+  </data>
+  <data name="UserActivity.CreateRole" xml:space="preserve">
+    <value>Création de rôle</value>
+  </data>
+  <data name="UserActivity.DeleteRole" xml:space="preserve">
+    <value>Suppression de rôle</value>
+  </data>
+  <data name="UserActivity.UpdateRole" xml:space="preserve">
+    <value>Modification de rôle</value>
+  </data>
+  <data name="ActivityLogListDto.Activity" xml:space="preserve">
+    <value>Activité</value>
+  </data>
+  <data name="PostgreDuplicateDataException" xml:space="preserve">
+    <value>Vous ne pouvez pas ajouter le même enregistrement plusieurs fois !</value>
+  </data>
+  <data name="Hours" xml:space="preserve">
+    <value>{0} heures</value>
+  </data>
+  <data name="Minutes" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="Seconds" xml:space="preserve">
+    <value>{0} secondes</value>
+  </data>
+  <data name="Locked" xml:space="preserve">
+    <value>Votre compte a été verrouillé après plusieurs tentatives de connexion infructueuses. Réessayez après {0}.</value>
+  </data>
+  <data name="LockWarning" xml:space="preserve">
+    <value>La session sera verrouillée après {0} tentatives invalides.</value>
+  </data>
+  <data name="IdentityDefaultError" xml:space="preserve">
+    <value>Une erreur inconnue s'est produite.</value>
+  </data>
+  <data name="IdentityDuplicateEmail" xml:space="preserve">
+    <value>Un autre utilisateur utilise déjà cet e-mail.</value>
+  </data>
+  <data name="IdentityDuplicateUsername" xml:space="preserve">
+    <value>Un autre utilisateur utilise déjà ce nom d'utilisateur.</value>
+  </data>
+  <data name="IdentityInvalidEmail" xml:space="preserve">
+    <value>E-mail invalide.</value>
+  </data>
+  <data name="IdentityInvalidToken" xml:space="preserve">
+    <value>Identifiants invalides.</value>
+  </data>
+  <data name="IdentityInvalidUsername" xml:space="preserve">
+    <value>Nom d'utilisateur invalide.</value>
+  </data>
+  <data name="IdentityPasswordMismatch" xml:space="preserve">
+    <value>Mot de passe incorrect.</value>
+  </data>
+  <data name="IdentityPasswordRequiresDigit" xml:space="preserve">
+    <value>Le mot de passe doit contenir au moins un chiffre.</value>
+  </data>
+  <data name="IdentityPasswordRequiresLower" xml:space="preserve">
+    <value>Le mot de passe doit contenir au moins une minuscule.</value>
+  </data>
+  <data name="IdentityPasswordRequiresNonAlphanumeric" xml:space="preserve">
+    <value>Le mot de passe doit contenir au moins un caractère alphanumérique.</value>
+  </data>
+  <data name="IdentityPasswordRequiresUniqueChars" xml:space="preserve">
+    <value>Le mot de passe doit contenir au moins un caractère spécial.</value>
+  </data>
+  <data name="IdentityPasswordRequiresUpper" xml:space="preserve">
+    <value>Le mot de passe doit contenir au moins une majuscule.</value>
+  </data>
+  <data name="IdentityPasswordTooShort" xml:space="preserve">
+    <value>Le mot de passe est trop court.</value>
+  </data>
+  <data name="IdentityUserLockoutNotEnabled" xml:space="preserve">
+    <value>Le verrouillage n'est pas activé pour cet utilisateur.</value>
+  </data>
+  <data name="PG.App" xml:space="preserve">
+    <value>Autorisations de l'application</value>
+  </data>
+  <data name="PG.UserManagement" xml:space="preserve">
+    <value>Autorisations de gestion des utilisateurs</value>
+  </data>
+  <data name="PG.RoleManagement" xml:space="preserve">
+    <value>Autorisations de gestion des rôles</value>
+  </data>
+  <data name="PG.PermissionManagement" xml:space="preserve">
+    <value>Autorisations de gestion des autorisations</value>
+  </data>
+  <data name="PG.SuperAdmin" xml:space="preserve">
+    <value>Donne accès à l'ensemble du système.</value>
+  </data>
+  <data name="PG.List" xml:space="preserve">
+    <value>Autorisation de consultation de la liste de {0}.</value>
+  </data>
+  <data name="PG.Detail" xml:space="preserve">
+    <value>Autorisation de consultation du détail de {0}.</value>
+  </data>
+  <data name="PG.Create" xml:space="preserve">
+    <value>Autorisation de création de {0}.</value>
+  </data>
+  <data name="PG.Update" xml:space="preserve">
+    <value>Autorisation de modification de {0}.</value>
+  </data>
+  <data name="PG.Delete" xml:space="preserve">
+    <value>Autorisation de suppression de {0}.</value>
+  </data>
+  <data name="UserManagement" xml:space="preserve">
+    <value>Utilisateur</value>
+  </data>
+  <data name="RoleManagement" xml:space="preserve">
+    <value>Rôle</value>
+  </data>
+  <data name="PermissionManagement" xml:space="preserve">
+    <value>Autorisation</value>
+  </data>
+  <data name="ActivityLogManagement" xml:space="preserve">
+    <value>Journal d'activité</value>
+  </data>
+  <data name="UI.UserManagement" xml:space="preserve">
+    <value>Utilisateurs</value>
+  </data>
+  <data name="UI.RoleManagement" xml:space="preserve">
+    <value>Rôles</value>
+  </data>
+  <data name="UI.ActivityLogManagement" xml:space="preserve">
+    <value>Journaux d'activité</value>
+  </data>
+  <data name="UI.Table.Refresh" xml:space="preserve">
+    <value>Actualiser</value>
+  </data>
+  <data name="UI.Table.Filter" xml:space="preserve">
+    <value>Filtrer</value>
+  </data>
+  <data name="UI.Table.Aggregation" xml:space="preserve">
+    <value>Agrégation</value>
+  </data>
+  <data name="UI.Table.Columns" xml:space="preserve">
+    <value>Colonnes</value>
+  </data>
+  <data name="UI.Table.Density" xml:space="preserve">
+    <value>Densité</value>
+  </data>
+  <data name="UI.Table.Export" xml:space="preserve">
+    <value>Exporter</value>
+  </data>
+  <data name="UI.RoleManagement.Detail" xml:space="preserve">
+    <value>Détail du rôle</value>
+  </data>
+  <data name="UI.RoleManagement.Create" xml:space="preserve">
+    <value>Créer un rôle</value>
+  </data>
+  <data name="UI.UserManagement.Detail" xml:space="preserve">
+    <value>Détail de l'utilisateur</value>
+  </data>
+  <data name="UI.UserManagement.Create" xml:space="preserve">
+    <value>Créer un utilisateur</value>
+  </data>
+  <data name="UI.UserProfile" xml:space="preserve">
+    <value>Profil utilisateur</value>
+  </data>
+  <data name="UI.Span.LoginTitle" xml:space="preserve">
+    <value>Connexion à votre compte</value>
+  </data>
+  <data name="UI.Button.Login" xml:space="preserve">
+    <value>Se connecter</value>
+  </data>
+  <data name="UI.Input.Username" xml:space="preserve">
+    <value>Nom d'utilisateur</value>
+  </data>
+  <data name="UI.Input.Password" xml:space="preserve">
+    <value>Mot de passe</value>
+  </data>
+  <data name="UI.Button.AddNew" xml:space="preserve">
+    <value>Ajouter</value>
+  </data>
+  <data name="UI.Table.Size" xml:space="preserve">
+    <value>Taille</value>
+  </data>
+  <data name="UI.Table.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="UI.Button.Save" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="UI.Table.AddFilter" xml:space="preserve">
+    <value>Ajouter un filtre</value>
+  </data>
+  <data name="UI.Table.Reset" xml:space="preserve">
+    <value>Réinitialiser</value>
+  </data>
+  <data name="UI.Table.Apply" xml:space="preserve">
+    <value>Appliquer</value>
+  </data>
+  <data name="UI.Hint.SearchColumns" xml:space="preserve">
+    <value>Rechercher une colonne</value>
+  </data>
+  <data name="UI.Table.ExportAsCsv" xml:space="preserve">
+    <value>Exporter en CSV</value>
+  </data>
+  <data name="UI.Table.ExportAsPdf" xml:space="preserve">
+    <value>Exporter en PDF</value>
+  </data>
+  <data name="UI.Table.Column" xml:space="preserve">
+    <value>Colonne</value>
+  </data>
+  <data name="UI.Table.Operator" xml:space="preserve">
+    <value>Opérateur</value>
+  </data>
+  <data name="UI.Table.Value" xml:space="preserve">
+    <value>Valeur</value>
+  </data>
+  <data name="UI.Table.Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="UI.Hint.EnterRoleName" xml:space="preserve">
+    <value>Veuillez saisir le nom du rôle</value>
+  </data>
+  <data name="Global.Namespace" xml:space="preserve">
+    <value>Espace de noms</value>
+  </data>
+  <data name="Resource Group" xml:space="preserve">
+    <value>Groupe de ressources</value>
+  </data>
+  <data name="Global.Content" xml:space="preserve">
+    <value>Contenu</value>
+  </data>
+  <data name="Global.Media" xml:space="preserve">
+    <value>Média)</value>
+  </data>
+  <data name="Global.Language" xml:space="preserve">
+    <value>Langue</value>
+  </data>
+  <data name="NamespaceNotFound" xml:space="preserve">
+    <value>Espace de noms introuvable !</value>
+  </data>
+  <data name="ResourceGroupNotFound" xml:space="preserve">
+    <value>Groupe de ressources introuvable !</value>
+  </data>
+  <data name="MediaNotFound" xml:space="preserve">
+    <value>Média introuvable !</value>
+  </data>
+  <data name="ContentNotFound" xml:space="preserve">
+    <value>Contenu introuvable !</value>
+  </data>
+  <data name="SlugExplaniton" xml:space="preserve">
+    <value>Nom unique et non modifiable. Lors de l'ajout d'un enregistrement, il est créé à partir du champ « Nom ».</value>
+  </data>
+  <data name="Global.Slug" xml:space="preserve">
+    <value>Slug</value>
+  </data>
+  <data name="Global.Key" xml:space="preserve">
+    <value>Clé</value>
+  </data>
+  <data name="Global.Value" xml:space="preserve">
+    <value>Valeur</value>
+  </data>
+  <data name="Global.KeyAlias" xml:space="preserve">
+    <value>Alias de clé</value>
+  </data>
+  <data name="ContentListDto.LanguageId" xml:space="preserve">
+    <value>Langue</value>
+  </data>
+  <data name="Global.NamespaceSlug" xml:space="preserve">
+    <value>Slug de l'espace de noms</value>
+  </data>
+  <data name="Global.ResourceGroupSlug" xml:space="preserve">
+    <value>Slug du groupe de ressources</value>
+  </data>
+  <data name="LanguageDto.Code" xml:space="preserve">
+    <value>Code ISO</value>
+  </data>
+  <data name="LanguageDto.Supported" xml:space="preserve">
+    <value>Pris en charge</value>
+  </data>
+  <data name="LanguageDto.IsDefault" xml:space="preserve">
+    <value>Par défaut</value>
+  </data>
+  <data name="OnlyImageFilesAccepted" xml:space="preserve">
+    <value>Seuls les formats de fichier .jpeg et .png sont acceptés.</value>
+  </data>
+  <data name="UnsupportedMediaType" xml:space="preserve">
+    <value>Une erreur est survenue lors du téléversement du fichier. Veuillez contacter les responsables !</value>
+  </data>
+  <data name="FileSizeMustLowerThan" xml:space="preserve">
+    <value>La taille du fichier doit être inférieure à 1 Mo.</value>
+  </data>
+  <data name="FileShouldBeUploaded" xml:space="preserve">
+    <value>Veuillez téléverser un fichier !</value>
+  </data>
+  <data name="Global.Order" xml:space="preserve">
+    <value>Ordre</value>
+  </data>
+  <data name="QueryType" xml:space="preserve">
+    <value>Type de requête</value>
+  </data>
+  <data name="Query" xml:space="preserve">
+    <value>Requête</value>
+  </data>
+  <data name="ExternalIdentityManaged" xml:space="preserve">
+    <value>Ce compte est géré par un fournisseur d'identité externe. Modifiez le mot de passe à cet endroit.</value>
+  </data>
+  <data name="ProjectMoveWorkerOfAnotherProject" xml:space="preserve">
+    <value>Aucun worker de « {0} » ne dessert {1}, sur lequel tournent {2} : il se connecte via la passerelle des workers avec une clé d'un autre projet et ne reçoit que les tâches de cet autre projet. Après le déplacement, ces tâches attendent dans la file jusqu'à ce qu'un worker les prenne en charge dans « {0} » : créez-y une clé API avec WorkerGateway.Connect et lancez un worker avec cette clé, sous un nouvel identifiant de worker.</value>
+  </data>
+  <data name="ProjectMoveWorkerNotRegistered" xml:space="preserve">
+    <value>Aucun worker n'est enregistré sous l'identifiant {0}, sur lequel tournent {1}.</value>
+  </data>
+  <data name="ProjectMoveWorkersOnBroker" xml:space="preserve">
+    <value>{0} prennent leurs tâches depuis le broker de messages et continuent de recevoir les tâches déplacées dans « {1} ».</value>
+  </data>
+  <data name="WrongPassword" xml:space="preserve">
+    <value>L'ancien mot de passe est incorrect !</value>
+  </data>
+  <data name="UserName" xml:space="preserve">
+    <value>Nom d'utilisateur</value>
+  </data>
+  <data name="NewPassword" xml:space="preserve">
+    <value>Nouveau mot de passe</value>
+  </data>
+  <data name="OldPassword" xml:space="preserve">
+    <value>Ancien mot de passe</value>
+  </data>
+  <data name="InvalidUrlAddress" xml:space="preserve">
+    <value>Veuillez fournir une URL valide ! Exemple : https://www.milvasoft.com</value>
+  </data>
+  <data name="Translations" xml:space="preserve">
+    <value>Traductions</value>
+  </data>
+  <data name="MaxLengthReached" xml:space="preserve">
+    <value>{0} ne peut pas dépasser {1} caractères !</value>
+  </data>
+  <data name="InvalidPhoneNumber" xml:space="preserve">
+    <value>Numéro de téléphone invalide !</value>
+  </data>
+  <data name="Global.NameSurname" xml:space="preserve">
+    <value>Nom et prénom</value>
+  </data>
+  <data name="NoDataToExport" xml:space="preserve">
+    <value>Aucune donnée à exporter !</value>
+  </data>
+  <data name="ExportType.User" xml:space="preserve">
+    <value>utilisateurs</value>
+  </data>
+  <data name="Global.PhoneNumber" xml:space="preserve">
+    <value>Numéro de téléphone</value>
+  </data>
+  <data name="PhoneNumber" xml:space="preserve">
+    <value>Numéro de téléphone</value>
+  </data>
+  <data name="Global.Message" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="ExpenseRevenueNotFound" xml:space="preserve">
+    <value>Dépense/revenu introuvable !</value>
+  </data>
+  <data name="ExpenseRevenue" xml:space="preserve">
+    <value>Dépense/Revenu</value>
+  </data>
+  <data name="ContactForm" xml:space="preserve">
+    <value>Formulaire de contact</value>
+  </data>
+  <data name="SiteSetting" xml:space="preserve">
+    <value>Paramètres du site</value>
+  </data>
+  <data name="FileValidationFailed" xml:space="preserve">
+    <value>Le format ou la taille du fichier est invalide. Veuillez téléverser uniquement des fichiers du type et de la taille autorisés !
+
+Veuillez téléverser uniquement les types de fichiers suivants :
+- Images : .jpeg, .jpg, .png
+- Documents : .pdf
+
+Taille maximale du fichier :
+- Pour les images : 10 Mo
+- Pour les documents : 30 Mo</value>
+  </data>
+  <data name="Global.PublicSiteOrder" xml:space="preserve">
+    <value>Ordre public du site</value>
+  </data>
+  <data name="Global.Published" xml:space="preserve">
+    <value>Publié</value>
+  </data>
+  <data name="Global.CreationDate" xml:space="preserve">
+    <value>Date de création</value>
+  </data>
+  <data name="ProductFilesNotFound" xml:space="preserve">
+    <value>Fichiers introuvables pour la suppression !</value>
+  </data>
+  <data name="Global.ResourceGroup" xml:space="preserve">
+    <value>Groupe de ressources</value>
+  </data>
+  <data name="Global.Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Global.Product" xml:space="preserve">
+    <value>Produit</value>
+  </data>
+  <data name="ProductNotFound" xml:space="preserve">
+    <value>Le produit n'existe pas !</value>
+  </data>
+  <data name="Global.Category" xml:space="preserve">
+    <value>Catégorie de produit</value>
+  </data>
+  <data name="CategoryNotFound" xml:space="preserve">
+    <value>La catégorie n'existe pas !</value>
+  </data>
+  <data name="Global.AdditionalInformations" xml:space="preserve">
+    <value>Informations supplémentaires</value>
+  </data>
+  <data name="Global.MetaTag" xml:space="preserve">
+    <value>Balise meta</value>
+  </data>
+  <data name="SiteSettingNotFound" xml:space="preserve">
+    <value>Les paramètres du site n'existent pas !</value>
+  </data>
+  <data name="ContactFormNotFound" xml:space="preserve">
+    <value>Le formulaire de contact n'existe pas !</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Mot de passe</value>
+  </data>
+  <data name="UI.ProductManagement" xml:space="preserve">
+    <value>Produits</value>
+  </data>
+  <data name="UI.CategoryManagement" xml:space="preserve">
+    <value>Catégories de produits</value>
+  </data>
+  <data name="UI.ExpenseRevenueManagement" xml:space="preserve">
+    <value>Dépenses et revenus</value>
+  </data>
+  <data name="UI.ContentManagement" xml:space="preserve">
+    <value>Contenus</value>
+  </data>
+  <data name="Global.LanguageName" xml:space="preserve">
+    <value>Langue</value>
+  </data>
+  <data name="Global.IsExpense" xml:space="preserve">
+    <value>Dépense</value>
+  </data>
+  <data name="Global.Amount" xml:space="preserve">
+    <value>Montant</value>
+  </data>
+  <data name="Global.Featured" xml:space="preserve">
+    <value>Mis en avant</value>
+  </data>
+  <data name="UI.NamespaceManagement" xml:space="preserve">
+    <value>Espaces de noms</value>
+  </data>
+  <data name="UI.ResourceGroupManagement" xml:space="preserve">
+    <value>Groupes de ressources</value>
+  </data>
+  <data name="UI.ContactFormManagement" xml:space="preserve">
+    <value>Formulaires de contact</value>
+  </data>
+  <data name="Global.Seen" xml:space="preserve">
+    <value>Vu</value>
+  </data>
+  <data name="UI.LanguageManagement" xml:space="preserve">
+    <value>Langues</value>
+  </data>
+  <data name="Global.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="PG.ContentManagement" xml:space="preserve">
+    <value>Autorisations de gestion des contenus</value>
+  </data>
+  <data name="PG.NamespaceManagement" xml:space="preserve">
+    <value>Autorisations de gestion des espaces de noms</value>
+  </data>
+  <data name="PG.ResourceGroupManagement" xml:space="preserve">
+    <value>Autorisations de gestion des groupes de ressources</value>
+  </data>
+  <data name="PG.ActivityLogManagement" xml:space="preserve">
+    <value>Autorisations de gestion du journal d'activité</value>
+  </data>
+  <data name="PG.LanguageManagement" xml:space="preserve">
+    <value>Autorisations de gestion des langues</value>
+  </data>
+  <data name="PG.ContactFormManagement" xml:space="preserve">
+    <value>Autorisations de gestion des formulaires de contact</value>
+  </data>
+  <data name="PG.ExpenseRevenueManagement" xml:space="preserve">
+    <value>Autorisations de gestion des dépenses et revenus</value>
+  </data>
+  <data name="PG.ProductManagement" xml:space="preserve">
+    <value>Autorisations de gestion des produits</value>
+  </data>
+  <data name="PG.CategoryManagement" xml:space="preserve">
+    <value>Autorisations de gestion des catégories</value>
+  </data>
+  <data name="PG.SiteSettingsManagement" xml:space="preserve">
+    <value>Autorisations de gestion des paramètres du site</value>
+  </data>
+  <data name="UserActivity.UpdateSiteSettings" xml:space="preserve">
+    <value>Modification des paramètres du site</value>
+  </data>
+  <data name="UserActivity.DeleteContactForm" xml:space="preserve">
+    <value>Suppression de formulaire de contact</value>
+  </data>
+  <data name="UserActivity.UpdateContactForm" xml:space="preserve">
+    <value>Modification de formulaire de contact</value>
+  </data>
+  <data name="UserActivity.UpdateLanguages" xml:space="preserve">
+    <value>Modification de langue</value>
+  </data>
+  <data name="ContentManagement" xml:space="preserve">
+    <value>Contenu</value>
+  </data>
+  <data name="NamespaceManagement" xml:space="preserve">
+    <value>Espace de noms</value>
+  </data>
+  <data name="ResourceGroupManagement" xml:space="preserve">
+    <value>Groupe de ressources</value>
+  </data>
+  <data name="LanguageManagement" xml:space="preserve">
+    <value>Langue</value>
+  </data>
+  <data name="ContactFormManagement" xml:space="preserve">
+    <value>Formulaire de contact</value>
+  </data>
+  <data name="ExpenseRevenueManagement" xml:space="preserve">
+    <value>Dépenses et revenus</value>
+  </data>
+  <data name="ProductManagement" xml:space="preserve">
+    <value>Produit</value>
+  </data>
+  <data name="CategoryManagement" xml:space="preserve">
+    <value>Catégorie</value>
+  </data>
+  <data name="SiteSettingsManagement" xml:space="preserve">
+    <value>Paramètres du site</value>
+  </data>
+  <data name="InternalNotificationNotFound" xml:space="preserve">
+    <value>La notification n'existe pas !</value>
+  </data>
+  <data name="Global.InternalNotification" xml:space="preserve">
+    <value>Notification</value>
+  </data>
+  <data name="UserActivityCreateMessage" xml:space="preserve">
+    <value>{0} création</value>
+  </data>
+  <data name="UserActivityUpdateMessage" xml:space="preserve">
+    <value>{0} modification</value>
+  </data>
+  <data name="UserActivityDeleteMessage" xml:space="preserve">
+    <value>{0} suppression</value>
+  </data>
+  <data name="Global.Job" xml:space="preserve">
+  <value>Tâche</value>
+</data>
+  <data name="Global.JobType" xml:space="preserve">
+  <value>Type de tâche</value>
+</data>
+  <data name="CronOrExecuteAtRequired" xml:space="preserve">
+  <value>CronExpression ou ExecuteAt doit être renseigné</value>
+</data>
+  <data name="InvalidCronExpression" xml:space="preserve">
+  <value>Format d'expression cron invalide ou aucune occurrence future</value>
+</data>
+  <data name="ExecuteAtMustBeInFuture" xml:space="preserve">
+  <value>ExecuteAt doit être dans le futur</value>
+</data>
+  <data name="InvalidJobData" xml:space="preserve">
+  <value>JobData doit être un JSON valide</value>
+</data>
+  <data name="Global.ScheduledJob" xml:space="preserve">
+    <value>Tâche</value>
+  </data>
+  <data name="Global.Worker" xml:space="preserve">
+    <value>Worker</value>
+  </data>
+  <data name="Global.FailedOccurrence" xml:space="preserve">
+    <value>Exécution échouée</value>
+  </data>
+  <data name="Global.Occurrence" xml:space="preserve">
+    <value>Exécution</value>
+  </data>
+  <data name="JobNotFound" xml:space="preserve">
+    <value>Tâche introuvable !</value>
+  </data>
+  <data name="JobType" xml:space="preserve">
+    <value>Type de tâche</value>
+  </data>
+  <data name="WorkerNotFound" xml:space="preserve">
+    <value>Worker introuvable !</value>
+  </data>
+  <data name="WorkerId" xml:space="preserve">
+    <value>Worker</value>
+  </data>
+  <data name="OccurrenceId" xml:space="preserve">
+    <value>Exécution</value>
+  </data>
+  <data name="FailedOccurrenceNotFound" xml:space="preserve">
+    <value>Exécution échouée introuvable !</value>
+  </data>
+  <data name="JobId" xml:space="preserve">
+    <value>Tâche</value>
+  </data>
+  <data name="ExternalJobCannotBeModified" xml:space="preserve">
+    <value>Une tâche externe ne peut pas être modifiée !</value>
+  </data>
+  <data name="ExternalJobCannotBeTriggered" xml:space="preserve">
+    <value>Une tâche externe ne peut pas être déclenchée !</value>
+  </data>
+  <data name="ExternalJobCannotBeCancelled" xml:space="preserve">
+    <value>Une tâche externe ne peut pas être annulée !</value>
+  </data>
+  <data name="AlertChannelType" xml:space="preserve">
+    <value>Canal d'alerte</value>
+  </data>
+  <data name="AlertChannelType.GoogleChat" xml:space="preserve">
+    <value>Google Chat</value>
+  </data>
+  <data name="AlertChannelType.Slack" xml:space="preserve">
+    <value>Slack</value>
+  </data>
+  <data name="AlertChannelType.Teams" xml:space="preserve">
+    <value>Teams</value>
+  </data>
+  <data name="AlertChannelType.Email" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="AlertChannelType.InternalNotification" xml:space="preserve">
+    <value>Notification interne</value>
+  </data>
+  <data name="AlertChannelType.Crewhall" xml:space="preserve">
+    <value>Crewhall</value>
+  </data>
+  <data name="QueueHealthStatus" xml:space="preserve">
+    <value>État de santé de la file</value>
+  </data>
+  <data name="QueueHealthStatus.Healthy" xml:space="preserve">
+    <value>Sain</value>
+  </data>
+  <data name="QueueHealthStatus.Warning" xml:space="preserve">
+    <value>Avertissement</value>
+  </data>
+  <data name="QueueHealthStatus.Critical" xml:space="preserve">
+    <value>Critique</value>
+  </data>
+  <data name="QueueHealthStatus.Unavailable" xml:space="preserve">
+    <value>Indisponible</value>
+  </data>
+  <data name="SystemHealth" xml:space="preserve">
+    <value>Santé du système</value>
+  </data>
+  <data name="SystemHealth.Healthy" xml:space="preserve">
+    <value>Sain</value>
+  </data>
+  <data name="SystemHealth.Warning" xml:space="preserve">
+    <value>Avertissement</value>
+  </data>
+  <data name="SystemHealth.Critical" xml:space="preserve">
+    <value>Critique</value>
+  </data>
+  <data name="SystemHealth.Degraded" xml:space="preserve">
+    <value>Dégradé</value>
+  </data>
+  <data name="ExportType" xml:space="preserve">
+    <value>Type d'export</value>
+  </data>
+  <data name="AlertSeverity" xml:space="preserve">
+    <value>Gravité de l'alerte</value>
+  </data>
+  <data name="AlertSeverity.Info" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="AlertSeverity.Warning" xml:space="preserve">
+    <value>Avertissement</value>
+  </data>
+  <data name="AlertSeverity.Error" xml:space="preserve">
+    <value>Erreur</value>
+  </data>
+  <data name="AlertSeverity.Critical" xml:space="preserve">
+    <value>Critique</value>
+  </data>
+  <data name="AlertType" xml:space="preserve">
+    <value>Type d'alerte</value>
+  </data>
+  <data name="AlertType.All" xml:space="preserve">
+    <value>Tous</value>
+  </data>
+  <data name="AlertType.JobDispatcherMemoryUsageCritical" xml:space="preserve">
+    <value>Utilisation mémoire critique du dispatcher de tâches</value>
+  </data>
+  <data name="AlertType.DatabaseConnectionFailed" xml:space="preserve">
+    <value>Échec de la connexion à la base de données</value>
+  </data>
+  <data name="AlertType.ZombieOccurrenceDetected" xml:space="preserve">
+    <value>Exécution zombie détectée</value>
+  </data>
+  <data name="AlertType.JobAutoDisabled" xml:space="preserve">
+    <value>Tâche désactivée automatiquement</value>
+  </data>
+  <data name="AlertType.QueueDepthCritical" xml:space="preserve">
+    <value>Profondeur de file critique</value>
+  </data>
+  <data name="AlertType.WorkerDisconnected" xml:space="preserve">
+    <value>Worker déconnecté</value>
+  </data>
+  <data name="AlertType.RedisConnectionFailed" xml:space="preserve">
+    <value>Échec de la connexion à Redis</value>
+  </data>
+  <data name="AlertType.RabbitMQConnectionFailed" xml:space="preserve">
+    <value>Échec de la connexion à RabbitMQ</value>
+  </data>
+  <data name="AlertType.JobExecutionFailed" xml:space="preserve">
+    <value>Échec d'exécution de la tâche</value>
+  </data>
+  <data name="AlertType.UnknownException" xml:space="preserve">
+    <value>Exception inconnue</value>
+  </data>
+  <data name="AlertType.FailedOccurrenceReceived" xml:space="preserve">
+    <value>Exécution échouée reçue</value>
+  </data>
+  <data name="AlertType.ServiceDegraded" xml:space="preserve">
+    <value>Service dégradé</value>
+  </data>
+  <data name="AlertType.MemoryLeakDetected" xml:space="preserve">
+    <value>Fuite mémoire détectée</value>
+  </data>
+  <data name="NotificationEntity" xml:space="preserve">
+    <value>Entité de notification</value>
+  </data>
+  <data name="NotificationEntity.None" xml:space="preserve">
+    <value>Aucune</value>
+  </data>
+  <data name="UserType" xml:space="preserve">
+    <value>Type d'utilisateur</value>
+  </data>
+  <data name="PG.InternalNotificationManagement" xml:space="preserve">
+    <value>Autorisations de gestion des notifications internes</value>
+  </data>
+  <data name="PG.ScheduledJobManagement" xml:space="preserve">
+    <value>Autorisations de gestion des tâches planifiées</value>
+  </data>
+  <data name="PG.WorkerManagement" xml:space="preserve">
+    <value>Autorisations de gestion des workers</value>
+  </data>
+  <data name="PG.SystemAdministration" xml:space="preserve">
+    <value>Autorisations d'administration système</value>
+  </data>
+  <data name="PG.FailedOccurrenceManagement" xml:space="preserve">
+    <value>Autorisations de gestion des exécutions échouées</value>
+  </data>
+  <data name="Global.ActivityLog" xml:space="preserve">
+    <value>Journal d'activité</value>
+  </data>
+  <data name="Global.Permission" xml:space="preserve">
+    <value>Autorisation globale</value>
+  </data>
+  <data name="Global.RolePermissionRelation" xml:space="preserve">
+    <value>Relation d'autorisation</value>
+  </data>
+  <data name="Global.UserRoleRelation" xml:space="preserve">
+    <value>Relation de rôle</value>
+  </data>
+  <data name="Global.UserSession" xml:space="preserve">
+    <value>Session utilisateur</value>
+  </data>
+  <data name="Global.UserSessionHistory" xml:space="preserve">
+    <value>Historique des sessions</value>
+  </data>
+  <data name="Global.MigrationHistory" xml:space="preserve">
+    <value>Historique des migrations</value>
+  </data>
+  <data name="Global.EfMigrationHistory" xml:space="preserve">
+    <value>Historique des migrations</value>
+  </data>
+  <data name="Global.MenuGroup" xml:space="preserve">
+    <value>Groupe de menu</value>
+  </data>
+  <data name="Global.MenuItem" xml:space="preserve">
+    <value>Élément de menu</value>
+  </data>
+  <data name="Global.PageAction" xml:space="preserve">
+    <value>Action de page</value>
+  </data>
+  <data name="ScheduledJobManagement" xml:space="preserve">
+    <value>Tâche</value>
+  </data>
+  <data name="WorkerManagement" xml:space="preserve">
+    <value>Worker</value>
+  </data>
+  <data name="SystemAdministration" xml:space="preserve">
+    <value>Opérations d'administration</value>
+  </data>
+  <data name="FailedOccurrenceManagement" xml:space="preserve">
+    <value>Exécution échouée</value>
+  </data>
+  <data name="InternalNotificationManagement" xml:space="preserve">
+    <value>Notification in-app</value>
+  </data>
+  <data name="PG.Cancel" xml:space="preserve">
+    <value>Annulation de tâche</value>
+  </data>
+  <data name="PG.Trigger" xml:space="preserve">
+    <value>Déclenchement manuel de tâche</value>
+  </data>
+  <data name="CancelJobOccurrence" xml:space="preserve">
+    <value>Annulation d'exécution de tâche</value>
+  </data>
+  <data name="TriggerScheduledJob" xml:space="preserve">
+    <value>Déclencher une tâche planifiée</value>
+  </data>
+  <data name="RescheduleWorkflowRun" xml:space="preserve">
+    <value>Replanification d'exécution de workflow</value>
+  </data>
+  <data name="CancelWorkflowRun" xml:space="preserve">
+    <value>Annulation d'exécution de workflow</value>
+  </data>
+  <data name="TriggerWorkflow" xml:space="preserve">
+    <value>Déclencher un workflow</value>
+  </data>
+  <data name="Global.Workflow" xml:space="preserve">
+    <value>Workflow</value>
+  </data>
+  <data name="Global.WorkflowRun" xml:space="preserve">
+    <value>Exécution de workflow</value>
+  </data>
+  <data name="Global.ApiKey" xml:space="preserve">
+    <value>Clé API</value>
+  </data>
+  <data name="ApiKeyNotFound" xml:space="preserve">
+    <value>Clé API introuvable !</value>
+  </data>
+  <data name="ApiKeyAlreadyRevoked" xml:space="preserve">
+    <value>Clé API déjà révoquée !</value>
+  </data>
+  <data name="ApiKeySuperAdminNotAllowed" xml:space="preserve">
+    <value>Les clés API ne peuvent pas avoir l'autorisation App.SuperAdmin. Accordez-leur plutôt les autorisations spécifiques dont elles ont besoin.</value>
+  </data>
+  <data name="ApiKey" xml:space="preserve">
+    <value>Clé API</value>
+  </data>
+  <data name="PG.WorkflowManagement" xml:space="preserve">
+    <value>Autorisations de gestion des workflows</value>
+  </data>
+  <data name="PG.ApiKeyManagement" xml:space="preserve">
+    <value>Autorisations de gestion des clés API</value>
+  </data>
+  <data name="Global.MilvaionApiKey" xml:space="preserve">
+    <value>Clé API</value>
+  </data>
+  <data name="PG.ExclusionCalendarManagement" xml:space="preserve">
+    <value>Autorisations de gestion des calendriers d'exclusion</value>
+  </data>
+  <data name="Global.ExclusionCalendar" xml:space="preserve">
+    <value>Calendrier d'exclusion</value>
+  </data>
+  <data name="Global.MilvaionApiKeyPermissionRelation" xml:space="preserve">
+    <value>Relation clé API/autorisation</value>
+  </data>
+  <data name="ProjectNotFound" xml:space="preserve">
+    <value>Le projet indiqué dans la requête n'existe pas.</value>
+  </data>
+  <data name="ProjectNotMember" xml:space="preserve">
+    <value>Vous n'êtes pas membre de ce projet.</value>
+  </data>
+  <data name="ProjectApiKeyMismatch" xml:space="preserve">
+    <value>Cette clé API appartient à un autre projet.</value>
+  </data>
+  <data name="AmbiguousCredentials" xml:space="preserve">
+    <value>Envoyez soit une clé API, soit un jeton bearer, mais pas les deux.</value>
+  </data>
+  <data name="ProjectRequired" xml:space="preserve">
+    <value>Indiquez le projet de la requête dans l'en-tête X-Milvaion-Project.</value>
+  </data>
+  <data name="ProjectArchived" xml:space="preserve">
+    <value>Le projet est archivé et en lecture seule.</value>
+  </data>
+  <data name="RoleScope" xml:space="preserve">
+    <value>Portée du rôle</value>
+  </data>
+  <data name="RoleScope.Instance" xml:space="preserve">
+    <value>Instance</value>
+  </data>
+  <data name="RoleScope.Project" xml:space="preserve">
+    <value>Projet</value>
+  </data>
+  <data name="Global.Project" xml:space="preserve">
+    <value>Projet</value>
+  </data>
+  <data name="Global.ProjectMembership" xml:space="preserve">
+    <value>Appartenance au projet</value>
+  </data>
+  <data name="PG.SecretManagement" xml:space="preserve">
+    <value>Autorisations de gestion des secrets</value>
+  </data>
+  <data name="Global.ProjectSecret" xml:space="preserve">
+    <value>Secret</value>
+  </data>
+  <data name="IdentityProviderNotFound" xml:space="preserve">
+    <value>Fournisseur d'identité introuvable.</value>
+  </data>
+  <data name="IdentityProviderNameTaken" xml:space="preserve">
+    <value>Un fournisseur d'identité portant ce nom existe déjà.</value>
+  </data>
+  <data name="IdentityProviderInvalidName" xml:space="preserve">
+    <value>Le nom peut contenir des lettres, des chiffres, des espaces, « . », « - » et « _ », doit commencer par une lettre ou un chiffre et comporter au plus 100 caractères.</value>
+  </data>
+  <data name="IdentityProviderInvalidType" xml:space="preserve">
+    <value>Le type de fournisseur doit être OIDC ou LDAP.</value>
+  </data>
+  <data name="IdentityProviderSettingsRequired" xml:space="preserve">
+    <value>Les paramètres du fournisseur sont manquants.</value>
+  </data>
+  <data name="IdentityProviderInvalidAuthority" xml:space="preserve">
+    <value>L'autorité et l'adresse des métadonnées doivent être des adresses HTTPS absolues. Le HTTP simple n'est accepté que si HTTPS n'est pas requis.</value>
+  </data>
+  <data name="IdentityProviderClientIdRequired" xml:space="preserve">
+    <value>L'identifiant client est requis.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapHost" xml:space="preserve">
+    <value>L'hôte LDAP doit être un nom d'hôte ou une adresse unique, sans schéma ni chemin.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapPort" xml:space="preserve">
+    <value>Le port doit être compris entre 1 et 65535.</value>
+  </data>
+  <data name="IdentityProviderInvalidLdapFormat" xml:space="preserve">
+    <value>Le format DN utilisateur et le filtre de recherche utilisateur doivent contenir {0} à la place du nom d'utilisateur.</value>
+  </data>
+  <data name="IdentityProviderInvalidRoleMapping" xml:space="preserve">
+    <value>Chaque correspondance de rôle nécessite un rôle du fournisseur, utilisé une seule fois, et au moins un rôle local.</value>
+  </data>
+  <data name="IdentityProviderUnknownLocalRole" xml:space="preserve">
+    <value>Il n'existe aucun rôle local nommé « {0} ».</value>
+  </data>
+  <data name="IdentityProviderEncryptionKeyMissing" xml:space="preserve">
+    <value>Les fournisseurs d'identité ne peuvent pas être enregistrés : le serveur n'a pas de clé de chiffrement (MilvaionConfig:Secrets:Database:EncryptionKey).</value>
+  </data>
+  <data name="IdentityProviderBindPasswordRequired" xml:space="preserve">
+    <value>Saisissez de nouveau le mot de passe de liaison : le mot de passe enregistré n'est pas envoyé à un autre serveur.</value>
+  </data>
+  <data name="IdentityProviderIssuerInUse" xml:space="preserve">
+    <value>Un autre fournisseur activé accepte déjà cet émetteur.</value>
+  </data>
+  <data name="IdentityProviderIssuerIsLocal" xml:space="preserve">
+    <value>Cet émetteur est utilisé par les jetons propres à Milvaion.</value>
+  </data>
+  <data name="IdentityProviderLdapAlreadyEnabled" xml:space="preserve">
+    <value>Un autre fournisseur LDAP est déjà activé. Désactivez-le d'abord, ou donnez à celui-ci le même nom pour remplacer un fournisseur configuré.</value>
+  </data>
+  <data name="PG.IdentityProviderManagement" xml:space="preserve">
+    <value>Autorisations des fournisseurs d'identité</value>
+  </data>
+  <data name="Global.IdentityProvider" xml:space="preserve">
+    <value>Fournisseur d'identité</value>
+  </data>
+  <data name="TestIdentityProvider" xml:space="preserve">
+    <value>Test du fournisseur d'identité</value>
+  </data>
+  <data name="IdentityProviderTest.Success" xml:space="preserve">
+    <value>Le fournisseur fonctionne.</value>
+  </data>
+  <data name="IdentityProviderTest.Unreachable" xml:space="preserve">
+    <value>Le fournisseur n'a pas donné de réponse exploitable. Vérifiez l'adresse et que le serveur peut l'atteindre.</value>
+  </data>
+  <data name="IdentityProviderTest.InvalidMetadata" xml:space="preserve">
+    <value>L'adresse ne fournit pas de document de découverte OIDC valide.</value>
+  </data>
+  <data name="IdentityProviderTest.IssuerMismatch" xml:space="preserve">
+    <value>Le fournisseur indique un émetteur que ces paramètres n'acceptent pas. Faites correspondre exactement l'autorité ou ajoutez-le aux émetteurs valides.</value>
+  </data>
+  <data name="IdentityProviderTest.KeysUnavailable" xml:space="preserve">
+    <value>Les clés de signature du fournisseur n'ont pas pu être lues.</value>
+  </data>
+  <data name="IdentityProviderTest.BindRefused" xml:space="preserve">
+    <value>L'annuaire a refusé le compte de service.</value>
+  </data>
+  <data name="IdentityProviderTest.SearchBaseUnavailable" xml:space="preserve">
+    <value>L'annuaire a répondu, mais la base de recherche n'a pas pu être lue.</value>
+  </data>
+  <data name="IdentityProviderTest.ReachableOnly" xml:space="preserve">
+    <value>L'annuaire a répondu. Sans compte de service, rien d'autre ne peut être vérifié.</value>
+  </data>
+  <data name="IdentityProviderTest.SettingsUnreadable" xml:space="preserve">
+    <value>Les paramètres enregistrés ne peuvent pas être déchiffrés avec les clés configurées. Enregistrez de nouveau le fournisseur.</value>
+  </data>
+  <data name="IdentityProviderAudienceRequired" xml:space="preserve">
+    <value>L'audience est requise. Il s'agit en général de l'identifiant client.</value>
+  </data>
+  <data name="NotificationChannelNotFound" xml:space="preserve">
+    <value>Canal de notification introuvable.</value>
+  </data>
+  <data name="NotificationChannelNameTaken" xml:space="preserve">
+    <value>Un canal de notification portant ce nom existe déjà.</value>
+  </data>
+  <data name="NotificationChannelNameReserved" xml:space="preserve">
+    <value>Ce nom est celui d'un canal défini dans le fichier de configuration. Choisissez-en un autre.</value>
+  </data>
+  <data name="NotificationChannelInvalidName" xml:space="preserve">
+    <value>Le nom peut contenir des lettres, des chiffres, des espaces, « . », « - » et « _ », doit commencer par une lettre ou un chiffre et comporter au plus 100 caractères.</value>
+  </data>
+  <data name="NotificationChannelInvalidType" xml:space="preserve">
+    <value>Type de canal inconnu.</value>
+  </data>
+  <data name="NotificationChannelSettingsRequired" xml:space="preserve">
+    <value>Les paramètres du canal sont manquants.</value>
+  </data>
+  <data name="NotificationChannelInvalidWebhook" xml:space="preserve">
+    <value>L'adresse du webhook doit être une adresse HTTPS absolue. Un webhook générique peut aussi utiliser HTTP.</value>
+  </data>
+  <data name="NotificationChannelInvalidTelegram" xml:space="preserve">
+    <value>Un jeton de bot valide et un identifiant de chat (un nombre, ou @nom d'un canal public) sont requis.</value>
+  </data>
+  <data name="NotificationChannelInvalidEmail" xml:space="preserve">
+    <value>Un hôte SMTP, un port, une adresse d'expéditeur et au moins un destinataire valide sont requis.</value>
+  </data>
+  <data name="NotificationChannelInvalidNotifike" xml:space="preserve">
+    <value>Une adresse HTTPS de base, une clé API et au moins un destinataire valide sont requis. Saisissez de nouveau la clé API si l'adresse change.</value>
+  </data>
+  <data name="NotificationChannelPasswordRequired" xml:space="preserve">
+    <value>Saisissez de nouveau le mot de passe SMTP : le mot de passe enregistré n'est pas envoyé à un autre serveur.</value>
+  </data>
+  <data name="NotificationChannelProjectNotFound" xml:space="preserve">
+    <value>Projet introuvable.</value>
+  </data>
+  <data name="NotificationChannelEncryptionKeyMissing" xml:space="preserve">
+    <value>Les canaux de notification ne peuvent pas être enregistrés : le serveur n'a pas de clé de chiffrement (MilvaionConfig:Secrets:Database:EncryptionKey).</value>
+  </data>
+  <data name="PG.NotificationChannelManagement" xml:space="preserve">
+    <value>Autorisations des canaux de notification</value>
+  </data>
+  <data name="Global.NotificationChannel" xml:space="preserve">
+    <value>Canal de notification</value>
+  </data>
+  <data name="TestNotificationChannel" xml:space="preserve">
+    <value>Test du canal de notification</value>
+  </data>
+  <data name="NotificationChannelTest.Sent" xml:space="preserve">
+    <value>Le message de test a été envoyé.</value>
+  </data>
+  <data name="NotificationChannelTest.Failed" xml:space="preserve">
+    <value>Le message de test n'a pas pu être envoyé. Vérifiez les paramètres et que le serveur peut atteindre l'adresse.</value>
+  </data>
+  <data name="NotificationChannelTest.SettingsUnreadable" xml:space="preserve">
+    <value>Les paramètres enregistrés ne peuvent pas être déchiffrés avec les clés configurées. Enregistrez de nouveau le canal.</value>
+  </data>
+  <data name="ApprovalLinkUnusable" xml:space="preserve">
+    <value>Ce lien ne peut plus être utilisé.</value>
+  </data>
+  <data name="ApprovalLinkNotAllowed" xml:space="preserve">
+    <value>Vous ne disposez pas d'un rôle autorisé à répondre à cette approbation.</value>
+  </data>
+  <data name="ApprovalLinkSignInRequired" xml:space="preserve">
+    <value>Connectez-vous pour répondre à cette approbation.</value>
+  </data>
+  <data name="NotificationChannelProjectNotAllowed" xml:space="preserve">
+    <value>Vous ne pouvez ajouter que les canaux du projet courant. Un canal global nécessite un super administrateur.</value>
+  </data>
+  <data name="IdentityProviderInvalidIssuers" xml:space="preserve">
+    <value>Chaque émetteur valide doit être une adresse web absolue.</value>
+  </data>
+  <data name="PG.AiConnectionManagement" xml:space="preserve">
+    <value>Autorisations de gestion des connexions IA</value>
+  </data>
+  <data name="Global.AiConnection" xml:space="preserve">
+    <value>Connexion IA</value>
+  </data>
+  <data name="PG.ConnectorManagement" xml:space="preserve">
+    <value>Autorisations des connecteurs</value>
+  </data>
+  <data name="Global.Connector" xml:space="preserve">
+    <value>Connecteur</value>
+  </data>
+  <data name="Global.ConnectorConnection" xml:space="preserve">
+    <value>Connexion de connecteur</value>
+  </data>
+  <data name="PG.AiBudgetManagement" xml:space="preserve">
+    <value>Autorisations d'utilisation et de budget IA</value>
+  </data>
+  <data name="Global.AiBudget" xml:space="preserve">
+    <value>Budget IA</value>
+  </data>
+  <data name="PG.AiAssistantManagement" xml:space="preserve">
+    <value>Autorisations de l'assistant IA</value>
+  </data>
+  <data name="Global.AiUsage" xml:space="preserve">
+    <value>Utilisation de l'IA</value>
+  </data>
+  <data name="PG.WorkerGateway" xml:space="preserve">
+    <value>Autorisations de la passerelle des workers</value>
+  </data>
+  <data name="PG.AiEvalManagement" xml:space="preserve">
+    <value>Autorisations d'évaluation IA</value>
+  </data>
+  <data name="InvalidCredentials" xml:space="preserve">
+    <value>Le nom d'utilisateur ou le mot de passe est incorrect.</value>
+  </data>
+  <data name="SetupTokenInvalid" xml:space="preserve">
+    <value>Le jeton de configuration est incorrect ou a déjà été utilisé.</value>
+  </data>
+  <data name="PG.ImportManagement" xml:space="preserve">
+    <value>Autorisations d'import</value>
+  </data>
+  <data name="Global.ImportedItem" xml:space="preserve">
+    <value>Élément importé</value>
+  </data>
+  <data name="Import.NoFiles" xml:space="preserve">
+    <value>Importez ou collez au moins un fichier.</value>
+  </data>
+  <data name="Import.TooManyFiles" xml:space="preserve">
+    <value>Un import comprend au maximum {0} fichiers.</value>
+  </data>
+  <data name="Import.TooLarge" xml:space="preserve">
+    <value>Les fichiers dépassent {0} Mo au total.</value>
+  </data>
+  <data name="Import.TooManyItems" xml:space="preserve">
+    <value>Un import prévoit au maximum {0} éléments. Découpez la source en fichiers plus petits.</value>
+  </data>
+  <data name="Import.InvalidJson" xml:space="preserve">
+    <value>« {0} » n'est pas un JSON valide (ligne {1}).</value>
+  </data>
+  <data name="Import.InvalidYaml" xml:space="preserve">
+    <value>« {0} » n'est pas un YAML valide (ligne {1}).</value>
+  </data>
+  <data name="Import.InvalidXml" xml:space="preserve">
+    <value>« {0} » n'est pas un XML valide, ou il contient une DTD (ligne {1}).</value>
+  </data>
+  <data name="Import.TooDeep" xml:space="preserve">
+    <value>« {0} » est imbriqué à plus de {1} niveaux.</value>
+  </data>
+  <data name="Import.YamlAliases" xml:space="preserve">
+    <value>« {0} » utilise des ancres, alias ou clés de fusion YAML. Écrivez-le sans eux.</value>
+  </data>
+  <data name="Import.YamlTags" xml:space="preserve">
+    <value>« {0} » utilise des balises YAML. Elles ne sont pas acceptées.</value>
+  </data>
+  <data name="Import.YamlKey" xml:space="preserve">
+    <value>« {0} » contient une clé qui n'est pas du texte simple.</value>
+  </data>
+  <data name="Import.YamlUnreadable" xml:space="preserve">
+    <value>« {0} » contient une partie YAML qui ne peut pas être lue.</value>
+  </data>
+  <data name="Import.UnknownSource" xml:space="preserve">
+    <value>« {0} » n'est pas une source depuis laquelle Milvaion peut importer.</value>
+  </data>
+  <data name="Import.NothingFound" xml:space="preserve">
+    <value>Aucun élément à importer n'a été trouvé dans les fichiers.</value>
+  </data>
+  <data name="Import.NotN8n" xml:space="preserve">
+    <value>« {0} » n'est pas un export de workflow n8n : il n'a pas de « nodes ».</value>
+  </data>
+  <data name="Import.NoN8nWorkflow" xml:space="preserve">
+    <value>Aucun workflow n8n n'a été trouvé dans les fichiers.</value>
+  </data>
+  <data name="Import.TooManyNodes" xml:space="preserve">
+    <value>Le workflow « {0} » comporte plus de {1} nœuds ou tâches.</value>
+  </data>
+  <data name="Import.NotKestra" xml:space="preserve">
+    <value>« {0} » n'est pas un flow Kestra : un flow a un id et des tâches.</value>
+  </data>
+  <data name="Import.NoKestraFlow" xml:space="preserve">
+    <value>Aucun flow Kestra n'a été trouvé dans les fichiers.</value>
+  </data>
+  <data name="Import.NoHangfireJob" xml:space="preserve">
+    <value>Aucune tâche récurrente Hangfire n'a été trouvée. Exportez les lignes de la table Hash dont la clé commence par « recurring-job: », ou une liste JSON de tâches récurrentes.</value>
+  </data>
+  <data name="Import.NotQuartzTable" xml:space="preserve">
+    <value>« {0} » n'est pas un export de table QRTZ. Nommez le fichier d'après la table, par exemple QRTZ_TRIGGERS.csv.</value>
+  </data>
+  <data name="Import.NoQuartzJob" xml:space="preserve">
+    <value>Aucune tâche Quartz n'a été trouvée. Téléversez quartz_jobs.xml, ou les tables QRTZ_JOB_DETAILS et QRTZ_TRIGGERS avec QRTZ_CRON_TRIGGERS et QRTZ_SIMPLE_TRIGGERS.</value>
+  </data>
+  <data name="Import.NoTemporalSchedule" xml:space="preserve">
+    <value>Aucune planification Temporal n'a été trouvée. Utilisez la sortie de « temporal schedule list --output json » ou « temporal schedule describe --output json ».</value>
+  </data>
+  <data name="Import.MissingDependency" xml:space="preserve">
+    <value>« {0} » exécute le workflow « {1} », qui n'est ni sélectionné ni importé auparavant. Sélectionnez-le aussi.</value>
+  </data>
+  <data name="Import.UnknownItems" xml:space="preserve">
+    <value>Le plan ne contient aucun élément {0}. Refaites le plan d'import.</value>
+  </data>
+  <data name="Import.MissingPermissions" xml:space="preserve">
+    <value>Appliquer cet import nécessite aussi l'autorisation {0}.</value>
+  </data>
+  <data name="Import.NoGeneratedFiles" xml:space="preserve">
+    <value>Cet import ne génère aucun fichier.</value>
+  </data>
+  <data name="BulkJobFilterRequired" xml:space="preserve">
+    <value>Choisissez les tâches : envoyez jobIds, une étiquette, un identifiant de worker, ou all.</value>
+  </data>
+  <data name="BulkJobAllWithFilter" xml:space="preserve">
+    <value>« all » ne peut pas être combiné avec jobIds, une étiquette ou un identifiant de worker.</value>
+  </data>
+  <data name="BulkJobTooManyIds" xml:space="preserve">
+    <value>Envoyez au maximum 10 000 identifiants de tâche à la fois.</value>
+  </data>
+</root>

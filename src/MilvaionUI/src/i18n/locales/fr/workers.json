@@ -1,0 +1,86 @@
+{
+  "title": "Workers",
+  "status": {
+    "active": "Actif",
+    "inactive": "Inactif",
+    "zombie": "Zombie"
+  },
+  "stats": {
+    "totalWorkers": "Total des workers",
+    "active": "Actifs",
+    "totalInstances": "Total des instances",
+    "runningJobs": "Tâches en cours"
+  },
+  "empty": {
+    "title": "Aucun worker enregistré",
+    "text": "Les workers apparaîtront ici dès qu'ils se connecteront au système"
+  },
+  "card": {
+    "builtWith": "Développé avec le SDK {{sdk}}",
+    "externalScheduler": "Planificateur externe : {{name}}",
+    "external": "Externe",
+    "externalSource": "Source du planificateur externe",
+    "lastHeartbeat": "Dernier signal de vie",
+    "instances": "Instances :",
+    "runningJobs": "Tâches en cours :",
+    "memory": "Mémoire :",
+    "cpu": "CPU :",
+    "version": "Version :",
+    "jobTypes": "Types de tâche :",
+    "routingPatterns": "Modèles de routage :"
+  },
+  "details": {
+    "systemInfo": "Informations système",
+    "os": "OS :",
+    "runtime": "Runtime :",
+    "sdk": "SDK :",
+    "cpuCores": "Cœurs CPU :",
+    "registered": "Enregistré le :",
+    "jobConfigurations": "Configurations de tâche",
+    "instances_one": "Instance ({{count}})",
+    "instances_many": "Instances ({{count}})",
+    "instances_other": "Instances ({{count}})",
+    "columns": {
+      "jobType": "Type de tâche",
+      "consumerId": "ID consommateur",
+      "maxParallel": "Parallélisme max.",
+      "timeout": "Délai d'expiration",
+      "instance": "Instance",
+      "jobs": "Tâches",
+      "memory": "Mémoire",
+      "cpu": "CPU",
+      "registered": "Enregistré",
+      "lastHeartbeat": "Dernier signal de vie"
+    }
+  },
+  "errors": {
+    "load": "Échec du chargement des workers"
+  },
+  "scope": {
+    "label": "Quels workers",
+    "thisProject": "Ce projet",
+    "allProjects": "Tous les projets"
+  },
+  "connection": {
+    "gateway": "Passerelle · {{project}}",
+    "gatewayTitle": "Se connecte via la passerelle de workers avec une clé API de {{project}} et ne reçoit que les tâches de ce projet.",
+    "itsKey": "sa clé",
+    "broker": "Broker · tous les projets",
+    "brokerTitle": "Prend ses tâches depuis RabbitMQ ou Kafka, il dessert donc tous les projets."
+  },
+  "emptyProject": {
+    "title": "Aucun worker ne dessert {{project}}",
+    "thisProject": "ce projet",
+    "text": "Les workers sur RabbitMQ ou Kafka desservent tous les projets. Un worker qui se connecte via la passerelle de workers ne dessert que le projet de sa clé API : les workers des autres projets n'apparaissent pas ici et n'exécutent pas les tâches de ce projet. Ses tâches restent en file d'attente jusqu'à ce qu'un worker les prenne en charge.",
+    "stepKey": "Créez une clé API avec <code>WorkerGateway.Connect</code> dans ce projet, dans <navlink>Paramètres → Clés API</navlink>.",
+    "stepKeyAsk": "Créez une clé API avec <code>WorkerGateway.Connect</code> dans ce projet (demandez à une personne autorisée à créer des clés API ici).",
+    "stepRun": "Lancez un worker avec cette clé et un nouvel ID de worker : un ID de worker appartient au projet qui l'a enregistré en premier."
+  },
+  "coverage": {
+    "badge": "Aucun worker",
+    "gatewayOfAnotherProject": "Aucun worker de ce projet ne dessert {{workerId}}. Il se connecte via la passerelle de workers avec une clé API de {{where}} et ne reçoit donc que les tâches de ce projet. Les tâches ici restent en file d'attente jusqu'à ce qu'un worker les prenne en charge : créez une clé API avec WorkerGateway.Connect dans ce projet et lancez un worker avec cette clé sous un nouvel ID de worker.",
+    "projectNamed": "projet {{name}}",
+    "anotherProject": "un autre projet",
+    "notRegistered": "Aucun worker de ce projet ne dessert {{workerId}} : aucun worker avec cet ID n'est enregistré. Les tâches qui lui sont destinées restent en file d'attente jusqu'à ce qu'un worker se connecte."
+  }
+}
