@@ -1,0 +1,32 @@
+{
+  "header": {
+    "statusAttempt": "{{status}} · 第 {{attempt}} 次尝试"
+  },
+  "phase": {
+    "queued": "已入队",
+    "started": "已开始",
+    "end": "结束",
+    "finished": "已结束 · {{status}}",
+    "notYet": "尚未到达",
+    "neverStarted": "从未开始",
+    "tookTitle": "距上一阶段经过的时间"
+  },
+  "error": {
+    "copyStack": "复制堆栈跟踪",
+    "noException": "此次执行未记录异常文本。日志中的错误行可能提供更多信息。"
+  },
+  "tabs": {
+    "output": "输出",
+    "raw": "原始数据"
+  },
+  "raw": {
+    "note": "API 返回的执行记录，不含日志。"
+  },
+  "history": {
+    "title": "状态历史",
+    "attempt": "第 {{attempt}} 次尝试"
+  },
+  "recent": {
+    "title_other": "此作业最近 {{count}} 次执行"
+  }
+}

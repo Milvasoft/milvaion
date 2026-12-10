@@ -1,0 +1,33 @@
+{
+  "header": {
+    "statusAttempt": "{{status}} · {{attempt}}. deneme"
+  },
+  "phase": {
+    "queued": "Sıraya alındı",
+    "started": "Başladı",
+    "end": "Bitiş",
+    "finished": "Bitti · {{status}}",
+    "notYet": "henüz değil",
+    "neverStarted": "hiç başlamadı",
+    "tookTitle": "Bir önceki aşamadan bu yana geçen süre"
+  },
+  "error": {
+    "copyStack": "Yığın izini kopyala",
+    "noException": "Bu çalıştırma için hata metni kaydedilmedi. Loglardaki hata satırları daha fazlasını söyleyebilir."
+  },
+  "tabs": {
+    "output": "Çıktı",
+    "raw": "Ham veri"
+  },
+  "raw": {
+    "note": "Çalıştırma kaydı, API'nin döndürdüğü haliyle, loglar hariç."
+  },
+  "history": {
+    "title": "Durum geçmişi",
+    "attempt": "{{attempt}}. deneme"
+  },
+  "recent": {
+    "title_one": "Bu işin son {{count}} çalıştırması",
+    "title_other": "Bu işin son {{count}} çalıştırması"
+  }
+}

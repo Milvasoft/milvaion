@@ -1,0 +1,32 @@
+{
+  "header": {
+    "statusAttempt": "{{status}} · {{attempt}} 回目の試行"
+  },
+  "phase": {
+    "queued": "キュー投入",
+    "started": "開始",
+    "end": "終了",
+    "finished": "終了 · {{status}}",
+    "notYet": "未到達",
+    "neverStarted": "開始されず",
+    "tookTitle": "前のフェーズからの経過時間"
+  },
+  "error": {
+    "copyStack": "スタックトレースをコピー",
+    "noException": "この実行には例外テキストが記録されていません。ログのエラー行に詳しい情報があるかもしれません。"
+  },
+  "tabs": {
+    "output": "出力",
+    "raw": "生データ"
+  },
+  "raw": {
+    "note": "API が返す実行レコード（ログを除く）。"
+  },
+  "history": {
+    "title": "ステータス履歴",
+    "attempt": "{{attempt}} 回目の試行"
+  },
+  "recent": {
+    "title_other": "このジョブの直近 {{count}} 件の実行"
+  }
+}

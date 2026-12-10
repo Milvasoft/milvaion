@@ -1,0 +1,34 @@
+{
+  "header": {
+    "statusAttempt": "{{status}} · tentative {{attempt}}"
+  },
+  "phase": {
+    "queued": "Mise en file",
+    "started": "Démarrée",
+    "end": "Fin",
+    "finished": "Terminée · {{status}}",
+    "notYet": "pas encore",
+    "neverStarted": "jamais démarrée",
+    "tookTitle": "Temps écoulé depuis la phase précédente"
+  },
+  "error": {
+    "copyStack": "Copier la trace de pile",
+    "noException": "Aucun texte d'exception n'a été enregistré pour cette exécution. Les lignes d'erreur des journaux peuvent en dire plus."
+  },
+  "tabs": {
+    "output": "Sortie",
+    "raw": "Données brutes"
+  },
+  "raw": {
+    "note": "L'enregistrement de l'exécution tel que l'API le renvoie, sans les journaux."
+  },
+  "history": {
+    "title": "Historique des statuts",
+    "attempt": "tentative {{attempt}}"
+  },
+  "recent": {
+    "title_one": "{{count}} dernière exécution de cette tâche",
+    "title_many": "{{count}} dernières exécutions de cette tâche",
+    "title_other": "{{count}} dernières exécutions de cette tâche"
+  }
+}

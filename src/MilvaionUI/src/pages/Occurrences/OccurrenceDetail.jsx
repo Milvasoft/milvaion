@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { Fragment, useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import occurrenceService from '../../services/occurrenceService'
 import jobService from '../../services/jobService'
 import signalRService from '../../services/signalRService'
 import { formatDurationMs, formatRelativeTime, parseApiInstant } from '../../utils/dateUtils'
+import { statusOf, occurrenceDurationMs } from '../../utils/occurrenceStatus'
 import Icon from '../../components/Icon'
 import JsonView from '../../components/JsonView'
 import Modal from '../../components/Modal'
@@ -16,6 +17,9 @@ import './OccurrenceView.css'
 import { useTranslation, Trans } from 'react-i18next'
 import { t as translate } from '../../i18n'
 import { formatDateTimeIntl, formatNumber, formatTimeIntl } from '../../i18n/format'
+
+/** How many runs of the same job the side panel strip shows. */
+const RECENT_RUNS = 20
 
 function OccurrenceDetail() {
 const { t } = useTranslation('executions')
@@ -396,7 +400,7 @@ const { modalProps, showModal } = useModal()
   const handleDelete = async () => {
     if (deleting) return
 
-    const currentStatus = statusInfo(occurrence.status).label
+    const currentStatus = statusOf(occurrence.status).label
 
     if (occurrence.status === 0) {
       showModal({
@@ -568,7 +572,7 @@ const { modalProps, showModal } = useModal()
   useEffect(() => {
     if (!jobIdForRuns) return
     let cancelled = false
-    occurrenceService.getByJobId(jobIdForRuns, { rowCount: 6 })
+    occurrenceService.getByJobId(jobIdForRuns, { rowCount: RECENT_RUNS })
       .then(response => {
         if (!cancelled) setRecentRuns(response?.data?.data || response?.data || [])
       })
@@ -636,18 +640,21 @@ const { modalProps, showModal } = useModal()
   if (error) return <div className="error">{error}</div>
   if (!occurrence || !view) return <div className="error">{t('detail.notFound')}</div>
 
-  const status = statusInfo(occurrence.status)
+  const status = statusOf(occurrence.status)
   const running = occurrence.status === 1
   const queued = occurrence.status === 0
   const final = view.final
+  const failed = occurrence.status === 3 || occurrence.status === 5 || occurrence.status === 6
+  const showError = !!occurrence.exception || failed
 
-  const durationMs = occurrence.durationMs ?? (view.startedMs ? (view.endedMs ?? nowMs) - view.startedMs : null)
+  const durationMs = occurrenceDurationMs(occurrence, nowMs)
   const queueWaitMs = view.startedMs && view.createdMs ? Math.max(0, view.startedMs - view.createdMs) : (queued && view.createdMs ? nowMs - view.createdMs : null)
 
   const finishedRuns = recentRuns.filter(run => run.id !== occurrence.id && run.status === 2 && run.durationMs)
   const averageMs = finishedRuns.length > 0 ? finishedRuns.reduce((sum, run) => sum + run.durationMs, 0) / finishedRuns.length : null
 
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone?.split('/').pop()?.replace(/_/g, ' ')
+  const jobTitle = occurrence.jobDisplayName || occurrence.jobName || t('detail.fallbackTitle')
 
   const subtitle = queued
     ? t('detail.waitingForWorker')
@@ -659,19 +666,58 @@ const { modalProps, showModal } = useModal()
           : t('detail.finishedAttempt', { time: formatRelativeTime(new Date(view.endedMs)), attempt: view.attempts }))
         : status.label
 
+  // Logs first, as in the design; a finished run that returned something opens on its output instead.
   const tabs = [
-    { key: 'result', icon: 'output', label: t('detail.tabs.result'), available: !!occurrence.result },
-    { key: 'exception', icon: 'bug_report', label: t('detail.tabs.exception'), available: !!occurrence.exception }
+    { key: 'logs', label: t('logs.title'), count: logs.length },
+    { key: 'output', label: t('occurrenceView:tabs.output'), count: null, empty: !occurrence.result },
+    { key: 'raw', label: t('occurrenceView:tabs.raw'), count: null }
   ]
-  const shownTab = activeTab && tabs.find(tab => tab.key === activeTab && tab.available)
+  const shownTab = tabs.some(tab => tab.key === activeTab)
     ? activeTab
-    : (occurrence.exception && !occurrence.result ? 'exception' : occurrence.result ? 'result' : occurrence.exception ? 'exception' : 'result')
+    : (occurrence.status === 2 && occurrence.result ? 'output' : 'logs')
 
   const firstLogMs = view.createdMs ?? (logs[0] ? parseApiInstant(logs[0].timestamp)?.getTime() : null)
   const liveState = signalRConnected ? 'live' : final ? 'ended' : 'reconnecting'
 
+  // The phase strip: queued -> started -> finished, each with the time it took to get there.
+  const endMs = view.endedMs ?? (final ? view.steps[view.steps.length - 1]?.at : null)
+  const phases = [
+    {
+      key: 'queued',
+      title: t('occurrenceView:phase.queued'),
+      at: view.createdMs,
+      took: queued ? queueWaitMs : null,
+      sub: view.createdMs ? `${formatDay(view.createdMs)}${zone ? ` · ${zone}` : ''}` : null,
+      state: queued ? 'cur' : 'done'
+    },
+    {
+      key: 'started',
+      title: t('occurrenceView:phase.started'),
+      at: view.startedMs,
+      took: view.startedMs ? queueWaitMs : null,
+      sub: view.startedMs
+        ? (occurrence.workerId || null)
+        : (final ? t('occurrenceView:phase.neverStarted') : t('occurrenceView:phase.notYet')),
+      state: queued ? 'pending' : running ? 'cur' : view.startedMs ? 'done' : 'skip'
+    },
+    {
+      key: 'finished',
+      title: final ? t('occurrenceView:phase.finished', { status: status.label }) : t('occurrenceView:phase.end'),
+      at: final ? endMs : null,
+      took: durationMs,
+      sub: averageMs
+        ? t('kpi.average', { duration: formatDurationMs(averageMs), count: finishedRuns.length })
+        : running ? t('kpi.counting') : (!final ? t('occurrenceView:phase.notYet') : null),
+      state: !final ? 'pending' : `tone-${status.tone}`
+    }
+  ]
+
+  const exceptionHead = occurrence.exception ? String(occurrence.exception).split('\n').find(line => line.trim()) : null
+
+  let lastDay = null
+
   return (
-    <div className="page ox">
+    <div className="page ov">
       <Modal {...modalProps} />
 
       {showCancelModal && (
@@ -705,365 +751,405 @@ const { modalProps, showModal } = useModal()
         />
       )}
 
-      <nav className="ox-crumbs" aria-label={t('detail.breadcrumb')}>
+      <nav className="ov-crumbs" aria-label={t('detail.breadcrumb')}>
         <Link to="/executions">{t('detail.crumb')}</Link>
         <Icon name="chevron_right" size={15} />
-        {occurrence.jobId ? <Link to={`/jobs/${occurrence.jobId}`}>{occurrence.jobDisplayName || occurrence.jobName}</Link> : <span>{occurrence.jobName}</span>}
+        {occurrence.jobId ? <Link to={`/jobs/${occurrence.jobId}`}>{jobTitle}</Link> : <span>{jobTitle}</span>}
         <Icon name="chevron_right" size={15} />
-        <span className="ox-mono">{String(occurrence.id).slice(-8)}</span>
+        <span className="ov-mono">{String(occurrence.id).slice(-8)}</span>
       </nav>
 
-      <header className="ox-head">
-        <Link to={occurrence.jobId ? `/jobs/${occurrence.jobId}` : '/executions'} className="ox-back" title={t('detail.backToJob')}>
+      <header className="ov-header">
+        <Link to={occurrence.jobId ? `/jobs/${occurrence.jobId}` : '/executions'} className="ov-back" title={t('detail.backToJob')}>
           <Icon name="arrow_back" size={20} />
         </Link>
-        <h1 className="ox-title">
-          <Icon name="play_circle" size={24} filled />
-          <span>{occurrence.jobDisplayName || occurrence.jobName || t('detail.fallbackTitle')}</span>
-        </h1>
-        <span className="ox-chip ox-mono">{occurrence.jobName}{occurrence.workerId ? ` · ${occurrence.workerId}` : ''}</span>
-        <div className="ox-spacer" />
-
-        <span className={`ox-live is-${liveState}`} title={lastRefreshTime ? t('detail.updatedAt', { time: formatTimeIntl(lastRefreshTime) }) : undefined}>
-          <span className="ox-live-dot" />
-          {liveState === 'live' ? t('detail.live') : liveState === 'ended' ? t('detail.ended') : t('detail.reconnecting')}
-        </span>
-
-        {(queued || running) && (
-          <button type="button" className="ox-btn ox-btn--warn" onClick={handleCancel} disabled={deleting || !!occurrence.externalJobId}
-            title={occurrence.externalJobId ? t('cancel.externalTitle') : t('cancel.buttonTitle')}>
-            <Icon name="cancel" size={18} />{deleting ? t('cancel.cancelling') : t('common:actions.cancel')}
-          </button>
-        )}
-        {final && occurrence.jobId && !occurrence.externalJobId && (
-          <button type="button" className="ox-btn" onClick={handleRunAgain} disabled={rerunning}>
-            <Icon name="replay" size={18} />{rerunning ? t('runAgain.starting') : t('runAgain.button')}
-          </button>
-        )}
-        {occurrence.jobId && (
-          <Link to={`/jobs/${occurrence.jobId}`} className="ox-btn">
-            <Icon name="open_in_new" size={18} />{t('detail.openJob')}
-          </Link>
-        )}
-        {final && (
-          <button type="button" className="ox-btn ox-btn--danger ox-btn--icon" onClick={handleDelete} disabled={deleting} title={t('delete.buttonTitle')} aria-label={t('delete.buttonTitle')}>
-            <Icon name="delete" size={18} />
-          </button>
-        )}
+        <div className={`ov-ico is-${status.tone}`}><Icon name={status.icon} size={22} filled={final} /></div>
+        <div className="ov-title">
+          <h1>
+            <span className="ov-name">{jobTitle}</span>
+            <span className={`ov-badge is-${status.tone}`}>
+              {running ? <span className="ov-dot is-pulse" /> : <span className="ov-dot" />}
+              {view.attempts > 1 ? t('occurrenceView:header.statusAttempt', { status: status.label, attempt: view.attempts }) : status.label}
+            </span>
+            <span className={`ov-live is-${liveState}`} title={lastRefreshTime ? t('detail.updatedAt', { time: formatTimeIntl(lastRefreshTime) }) : undefined}>
+              <span className="ov-dot" />
+              {liveState === 'live' ? t('detail.live') : liveState === 'ended' ? t('detail.ended') : t('detail.reconnecting')}
+            </span>
+          </h1>
+          <div className="ov-meta">
+            <span className="ov-mono" title={occurrence.id}>{shortId(occurrence.id)}</span>
+            {occurrence.jobName && occurrence.jobName !== jobTitle && <span className="ov-mono">{occurrence.jobName}</span>}
+            {occurrence.workerId && <span title={t('fields.worker')}><Icon name="memory" size={14} />{occurrence.workerId}</span>}
+            {(view.startedMs || view.createdMs) && (
+              <span title={view.startedMs ? t('common:fields.startedAt') : t('common:fields.created')}>
+                <Icon name="schedule" size={14} />{formatDateTimeIntl(new Date(view.startedMs || view.createdMs), { dateStyle: 'medium', timeStyle: 'medium' })}
+              </span>
+            )}
+            {durationMs != null && <span title={t('common:fields.duration')}><Icon name="timer" size={14} />{formatDurationMs(durationMs)}</span>}
+            <span className="ov-muted">{subtitle}</span>
+          </div>
+        </div>
+        <div className="ov-actions">
+          {(queued || running) && (
+            <button type="button" className="dtl-btn dtl-btn--warning" onClick={handleCancel} disabled={deleting || !!occurrence.externalJobId}
+              title={occurrence.externalJobId ? t('cancel.externalTitle') : t('cancel.buttonTitle')}>
+              <Icon name="cancel" size={17} />{deleting ? t('cancel.cancelling') : t('common:actions.cancel')}
+            </button>
+          )}
+          {occurrence.jobId && (
+            <Link to={`/jobs/${occurrence.jobId}`} className="dtl-btn dtl-btn--secondary">
+              <Icon name="open_in_new" size={17} />{t('detail.openJob')}
+            </Link>
+          )}
+          {final && occurrence.jobId && !occurrence.externalJobId && (
+            <button type="button" className="dtl-btn dtl-btn--primary" onClick={handleRunAgain} disabled={rerunning}>
+              <Icon name="replay" size={17} />{rerunning ? t('runAgain.starting') : t('runAgain.button')}
+            </button>
+          )}
+          {final && (
+            <button type="button" className="dtl-btn dtl-btn--danger ov-icon-btn" onClick={handleDelete} disabled={deleting} title={t('delete.buttonTitle')} aria-label={t('delete.buttonTitle')}>
+              <Icon name="delete" size={17} />
+            </button>
+          )}
+        </div>
       </header>
 
-      <section className={`ox-hero tone-${status.tone}`}>
-        <div className="ox-hero-top">
-          <div className="ox-status">
-            <div className="ox-status-icon"><Icon name={status.icon} size={26} filled={final} /></div>
-            <div>
-              <div className="ox-status-name">{status.label}</div>
-              <div className="ox-status-sub">{subtitle}</div>
-            </div>
-          </div>
+      <ol className="ov-phase">
+        {phases.map(phase => (
+          <li key={phase.key} className={`ov-phase-cell is-${phase.state}`}>
+            <span className="ov-phase-t">{phase.title}</span>
+            <div className="ov-phase-v ov-mono">{phase.at ? formatClock(phase.at, true) : '—'}</div>
+            {phase.sub && <div className="ov-phase-s">{phase.sub}</div>}
+            {phase.took != null && phase.took >= 0 && (
+              <span className="ov-phase-d" title={t('occurrenceView:phase.tookTitle')}>
+                {phase.key === 'queued' ? '' : '+'}{formatDurationMs(phase.took)}
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
 
-          <div className="ox-kpis">
-            <div className="ox-kpi">
-              <div className="ox-kpi-label">{t('common:fields.duration')}</div>
-              <div className={`ox-kpi-value tone-text-${status.tone}`}>{durationMs != null ? formatDurationMs(durationMs) : '—'}</div>
-              <div className="ox-kpi-hint">{averageMs ? t('kpi.average', { duration: formatDurationMs(averageMs), count: finishedRuns.length }) : running ? t('kpi.counting') : ' '}</div>
-            </div>
-            <div className="ox-kpi">
-              <div className="ox-kpi-label">{t('kpi.waited')}</div>
-              <div className="ox-kpi-value">{queueWaitMs != null ? formatDurationMs(queueWaitMs) : '—'}</div>
-              <div className="ox-kpi-hint">{queued ? t('kpi.stillWaiting') : queueWaitMs != null && queueWaitMs < 2000 ? t('kpi.pickedUp') : ' '}</div>
-            </div>
-            <div className="ox-kpi">
-              <div className="ox-kpi-label">{t('kpi.attempt')}</div>
-              <div className="ox-kpi-value">{view.attempts}</div>
-              <div className="ox-kpi-hint">{view.attempts > 1 ? t('kpi.retries', { count: view.attempts - 1 }) : t('kpi.noRetries')}</div>
-            </div>
-            <div className="ox-kpi">
-              <div className="ox-kpi-label">{t('common:fields.startedAt')}</div>
-              <div className="ox-kpi-value ox-kpi-value--time">{view.startedMs ? formatClock(view.startedMs) : '—'}</div>
-              <div className="ox-kpi-hint">{view.startedMs ? `${formatDay(view.startedMs)}${zone ? ` · ${zone}` : ''}` : ' '}</div>
-            </div>
-            <div className="ox-kpi">
-              <div className="ox-kpi-label">{t('kpi.finished')}</div>
-              <div className="ox-kpi-value ox-kpi-value--time">{view.endedMs ? formatClock(view.endedMs) : '—'}</div>
-              <div className="ox-kpi-hint">{view.endedMs ? `${formatDay(view.endedMs)}${zone ? ` · ${zone}` : ''}` : ' '}</div>
-            </div>
-          </div>
-        </div>
-
-        {/* The status history, as a timeline. It updates live and is the only place the history is shown. */}
-        <ol className="ox-life" style={{ '--steps': view.steps.length }}>
-          {view.steps.map((step, index) => {
-            const info = statusInfo(step.status)
-            const next = view.steps[index + 1]
-            const last = index === view.steps.length - 1
-            const pending = step.at == null
-            const gapMs = next ? ((next.at ?? nowMs) - (step.at ?? nowMs)) : null
-            const isCurrent = last && !final
-
-            return (
-              <li key={`${step.status}-${index}`} className={`ox-step tone-${info.tone}${pending ? ' is-pending' : ''}${isCurrent ? ' is-current' : ''}`}>
-                {!last && (
-                  <div className="ox-step-line">
-                    <span className={next?.at == null ? 'is-active' : ''} />
-                    {gapMs != null && gapMs >= 0 && <em className={step.status === 1 ? 'is-run' : ''}>{formatDurationMs(gapMs)}</em>}
-                  </div>
-                )}
-                <div className="ox-step-dot"><Icon name={info.icon} size={15} filled={last && final} /></div>
-                <div className="ox-step-name">{info.label}</div>
-                <div className="ox-step-time">
-                  {step.at ? formatClock(step.at, true) : t('detail.now')}
-                  {step.status === 1 && occurrence.workerId ? ` · ${occurrence.workerId}` : ''}
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-      </section>
-
-      <div className="ox-grid">
-        <div className="ox-col">
-          <section className="ox-card">
-            <div className="ox-card-head">
-              <div className="ox-tabs" role="tablist">
-                {tabs.map(tab => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={shownTab === tab.key}
-                    className={`ox-tab${shownTab === tab.key ? ' is-active' : ''}${tab.key === 'exception' && tab.available ? ' is-error' : ''}`}
-                    onClick={() => setActiveTab(tab.key)}
-                    disabled={!tab.available}
-                  >
-                    <Icon name={tab.icon} size={17} />{tab.label}
-                    {!tab.available && <span className="ox-badge">—</span>}
+      <div className="ov-grid">
+        <div className="ov-col">
+          {showError && (
+            <section className="ov-card ov-error">
+              <div className="ov-card-h">
+                <h3 title={exceptionHead || undefined}>
+                  <Icon name={occurrence.status === 5 ? 'timer_off' : 'error'} size={18} filled />
+                  <span>{exceptionHead || status.label}</span>
+                </h3>
+                {occurrence.exception && (
+                  <button type="button" className="dtl-btn dtl-btn--secondary ov-sm" onClick={() => copy('exception', occurrence.exception)}>
+                    <Icon name={copiedKey === 'exception' ? 'check' : 'content_copy'} size={15} />
+                    {copiedKey === 'exception' ? t('common:actions.copied') : t('occurrenceView:error.copyStack')}
                   </button>
-                ))}
+                )}
               </div>
-              <div className="ox-spacer" />
-              {shownTab === 'result' && occurrence.result && (
-                <>
-                  {view.result && view.text && (
-                    <div className="ox-seg">
-                      <button type="button" className={resultMode === 'text' ? 'is-active' : ''} onClick={() => setResultMode('text')}><Icon name="text_fields" size={15} />{t('detail.text')}</button>
-                      <button type="button" className={resultMode === 'json' ? 'is-active' : ''} onClick={() => setResultMode('json')}><Icon name="data_object" size={15} />JSON</button>
-                    </div>
-                  )}
-                  <button type="button" className="ox-tool" onClick={downloadResult} title={t('detail.downloadResult')}><Icon name="download" size={16} /></button>
-                </>
-              )}
-              {shownTab === 'exception' && occurrence.exception && (
-                <button type="button" className="ox-tool" onClick={() => copy('exception', occurrence.exception)}>
-                  <Icon name={copiedKey === 'exception' ? 'check' : 'content_copy'} size={15} />{copiedKey === 'exception' ? t('common:actions.copied') : t('common:actions.copy')}
-                </button>
-              )}
-            </div>
-
-            {shownTab === 'result' && (
-              occurrence.result ? (
-                <div className="ox-result">
-                  {view.ai && (
-                    <>
-                      <div className="ox-chips">
-                        <span className="ox-pill is-accent"><Icon name="smart_toy" size={14} /><b>{view.ai.model}</b>{view.ai.provider ? ` · ${view.ai.provider}` : ''}</span>
-                        {view.ai.configName && <span className="ox-pill"><Trans t={t} i18nKey="ai.config" values={{ name: view.ai.configName }} components={{ b: <b /> }} /></span>}
-                        {view.ai.stopReason && <span className={`ox-pill${view.ai.stopReason === 'max_tokens' ? ' is-warn' : ''}`}><Trans t={t} i18nKey="ai.stop" values={{ reason: view.ai.stopReason }} components={{ b: <b /> }} /></span>}
-                        {view.ai.durationMs != null && <span className="ox-pill"><Trans t={t} i18nKey="ai.call" values={{ duration: formatDurationMs(view.ai.durationMs) }} components={{ b: <b /> }} /></span>}
-                      </div>
-                      {(view.ai.inputTokens != null || view.ai.outputTokens != null) && (
-                        <div className="ox-tokens">
-                          <div className="ox-tokbar">
-                            <span style={{ flexGrow: Math.max(1, view.ai.inputTokens || 0) }} />
-                            <span style={{ flexGrow: Math.max(1, view.ai.outputTokens || 0) }} />
-                          </div>
-                          <div className="ox-tokleg">
-                            <span>{t('ai.inputTokens', { value: formatNumber(view.ai.inputTokens ?? 0) })}</span>
-                            <span>{t('ai.outputTokens', { value: formatNumber(view.ai.outputTokens ?? 0) })}</span>
-                          </div>
-                        </div>
-                      )}
-                      {view.ai.stopReason === 'max_tokens' && (
-                        <div className="ox-warnbox">
-                          <Icon name="warning" size={18} filled />
-                          <div><Trans t={t} i18nKey="ai.cutOff" components={{ b: <b />, code: <code /> }} /></div>
-                        </div>
-                      )}
-                    </>
-                  )}
-
-                  {resultMode === 'text' && view.text ? (
-                    <div className="ox-text">{view.text}</div>
-                  ) : view.result ? (
-                    <JsonView data={view.result} name="result" maxHeight={520} />
-                  ) : (
-                    <div className="ox-text">{view.text}</div>
-                  )}
-                </div>
-              ) : (
-                <div className="ox-empty">
-                  <Icon name={final ? 'inbox' : 'hourglass_top'} size={28} />
-                  <span>{final ? t('detail.noResult') : t('detail.resultPending')}</span>
-                </div>
-              )
-            )}
-
-            {shownTab === 'exception' && occurrence.exception && (
-              <pre className="ox-exception">{occurrence.exception}</pre>
-            )}
-          </section>
-
-          {(occurrence.status === 3 || occurrence.status === 5 || occurrence.status === 6) && (
-            <FailureAnalysis key={occurrence.id} occurrenceId={occurrence.id} />
+              {occurrence.exception
+                ? <pre className="ov-stack">{occurrence.exception}</pre>
+                : <p className="ov-card-b ov-muted">{t('occurrenceView:error.noException')}</p>}
+            </section>
           )}
 
-          <section className="ox-card">
-            <div className="ox-card-head">
-              <div className="ox-card-title"><Icon name="receipt_long" size={19} />{t('logs.title')} <span className="ox-count">{logs.length}</span></div>
-              <div className="ox-spacer" />
-              <button type="button" className={`ox-tool${relativeTime ? ' is-on' : ''}`} onClick={() => setRelativeTime(v => !v)} title={t('logs.relativeTitle')}>
-                <Icon name="schedule" size={15} />{t('logs.relative')}
-              </button>
-              <button type="button" className={`ox-tool${autoScroll ? ' is-on' : ''}`} onClick={() => setAutoScroll(v => !v)} title={t('logs.followTitle')}>
-                <Icon name="vertical_align_bottom" size={15} />{t('logs.follow')}
-              </button>
+          {failed && <FailureAnalysis key={occurrence.id} occurrenceId={occurrence.id} />}
+
+          <div>
+            <div className="ov-tabs" role="tablist">
+              {tabs.map(tab => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={shownTab === tab.key}
+                  className={shownTab === tab.key ? 'on' : ''}
+                  onClick={() => setActiveTab(tab.key)}
+                >
+                  {tab.label}
+                  {tab.count != null && <span className="ov-n">{formatNumber(tab.count)}</span>}
+                  {tab.empty && <span className="ov-n">—</span>}
+                </button>
+              ))}
             </div>
 
-            {logs.length > 0 && (
-              <div className="ox-log-tools">
-                <button type="button" className={`ox-lvl${logLevelFilter === 'all' ? ' is-on' : ''}`} onClick={() => setLogLevelFilter('all')}>
-                  {t('logs.all', { total: logs.length })}
-                </button>
-                {['error', 'warning', 'information', 'debug'].map(level => {
-                  const count = logCounts[level] ?? 0
-                  if (count === 0) return null
-                  return (
-                    <button key={level} type="button" className={`ox-lvl lvl-${level}${logLevelFilter === level ? ' is-on' : ''}`} onClick={() => setLogLevelFilter(level)}>
-                      {t(`logs.levels.${level}`, { total: count })}
+            {shownTab === 'logs' && (
+              <>
+                <div className="ov-log-tools">
+                  <div className="ov-seg" role="group" aria-label={t('logs.filterLabel')}>
+                    <button type="button" className={logLevelFilter === 'all' ? 'on' : ''} onClick={() => setLogLevelFilter('all')}>
+                      {t('logs.all', { total: logs.length })}
                     </button>
-                  )
-                })}
-                <div className="ox-search">
-                  <Icon name="search" size={16} />
-                  <input type="text" value={logSearch} onChange={e => setLogSearch(e.target.value)} placeholder={t('logs.filterPlaceholder')} aria-label={t('logs.filterLabel')} />
-                  {logSearch && (
-                    <button type="button" onClick={() => setLogSearch('')} aria-label={t('logs.clearFilter')}><Icon name="close" size={14} /></button>
-                  )}
+                    {['information', 'warning', 'error', 'debug'].map(level => {
+                      const count = logCounts[level] ?? 0
+                      if (count === 0) return null
+                      return (
+                        <button key={level} type="button" className={`lvl-${level}${logLevelFilter === level ? ' on' : ''}`} onClick={() => setLogLevelFilter(level)}>
+                          {t(`logs.levels.${level}`, { total: count })}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <div className="ov-search">
+                    <Icon name="search" size={16} />
+                    <input type="text" value={logSearch} onChange={e => setLogSearch(e.target.value)} placeholder={t('logs.filterPlaceholder')} aria-label={t('logs.filterLabel')} />
+                    {logSearch && (
+                      <button type="button" onClick={() => setLogSearch('')} aria-label={t('logs.clearFilter')}><Icon name="close" size={14} /></button>
+                    )}
+                  </div>
+                  <div className="ov-spacer" />
+                  <button type="button" className={`ov-toggle${relativeTime ? ' on' : ''}`} onClick={() => setRelativeTime(v => !v)} title={t('logs.relativeTitle')} aria-pressed={relativeTime}>
+                    <span className="ov-switch" />{t('logs.relative')}
+                  </button>
+                  <button type="button" className={`ov-toggle${autoScroll ? ' on' : ''}`} onClick={() => setAutoScroll(v => !v)} title={t('logs.followTitle')} aria-pressed={autoScroll}>
+                    <span className="ov-switch" />{t('logs.follow')}
+                  </button>
                 </div>
-              </div>
+
+                {logs.length === 0 ? (
+                  <div className="ov-console ov-empty"><Icon name="receipt_long" size={26} /><span>{final ? t('logs.none') : t('logs.pending')}</span></div>
+                ) : visibleLogs.length === 0 ? (
+                  <div className="ov-console ov-empty">
+                    <span>
+                      {t('logs.noMatch')}{' '}
+                      <button type="button" className="ov-link" onClick={() => { setLogLevelFilter('all'); setLogSearch('') }}>{t('logs.clearIt')}</button>
+                    </span>
+                  </div>
+                ) : (
+                  <div className="ov-console" onScroll={handleScroll} ref={logsContainerRef}>
+                    {visibleLogs.map((log, index) => {
+                      const level = (log.level || 'information').toLowerCase()
+                      const key = level === 'info' ? 'information' : level
+                      const at = parseApiInstant(log.timestamp || log.createdAt)
+                      const isNew = log.__flashKey && flashLogKeys.has(log.__flashKey)
+                      const rel = at && firstLogMs ? `+${formatDurationMs(Math.max(0, at.getTime() - firstLogMs))}` : null
+                      const day = at ? at.toDateString() : null
+                      const dayRow = day && day !== lastDay
+                      if (day) lastDay = day
+
+                      return (
+                        <Fragment key={log.__flashKey || `${log.timestamp || 0}-${index}`}>
+                          {dayRow && <div className="ov-day">{formatDateTimeIntl(at, { dateStyle: 'full' })}</div>}
+                          <div className={`ov-ln lvl-${key}${isNew ? ' is-new' : ''}`}>
+                            <span className="ov-ln-t" title={at ? formatClock(at.getTime(), true) : undefined}>
+                              {relativeTime && rel ? rel : (at ? formatClock(at.getTime(), true) : '—')}
+                            </span>
+                            <span className="ov-ln-lv">{LEVEL_CODE[key] || key.slice(0, 3).toUpperCase()}</span>
+                            <div className="ov-ln-m">
+                              {log.category && <span className="ov-ln-cat">[{log.category}]</span>}
+                              {log.exceptionType && <span className="ov-ln-ex">{log.exceptionType}</span>}
+                              <span>{log.message || t('logs.noMessage')}</span>
+                              {log.data && (typeof log.data === 'object' || typeof log.data === 'string') && (
+                                <div className="ov-ln-data"><JsonView data={log.data} name="log data" maxHeight={260} collapsible /></div>
+                              )}
+                            </div>
+                          </div>
+                        </Fragment>
+                      )
+                    })}
+                  </div>
+                )}
+
+                <div className="ov-log-foot">
+                  {final
+                    ? <><Icon name="done_all" size={15} className="ov-good" />{t('logs.finished', { count: logs.length })}</>
+                    : signalRConnected
+                      ? <><span className="ov-dot is-pulse ov-good" />{t('logs.streaming')}</>
+                      : <><Icon name="sync_problem" size={15} />{t('logs.waitingConnection')}</>}
+                </div>
+              </>
             )}
 
-            {logs.length === 0 ? (
-              <div className="ox-empty"><Icon name="receipt_long" size={28} /><span>{final ? t('logs.none') : t('logs.pending')}</span></div>
-            ) : visibleLogs.length === 0 ? (
-              <p className="ox-empty">
-                {t('logs.noMatch')}{' '}
-                <button type="button" className="ox-linkbtn" onClick={() => { setLogLevelFilter('all'); setLogSearch('') }}>{t('logs.clearIt')}</button>
-              </p>
-            ) : (
-              <div className="ox-logs" onScroll={handleScroll} ref={logsContainerRef}>
-                {visibleLogs.map((log, index) => {
-                  const level = (log.level || 'information').toLowerCase()
-                  const key = level === 'info' ? 'information' : level
-                  const at = parseApiInstant(log.timestamp || log.createdAt)
-                  const isNew = log.__flashKey && flashLogKeys.has(log.__flashKey)
-                  const rel = at && firstLogMs ? `+${formatDurationMs(Math.max(0, at.getTime() - firstLogMs))}` : null
-                  const success = key === 'information' && /completed|received|succeeded|success/i.test(log.message || '')
-
-                  return (
-                    <div key={log.__flashKey || `${log.timestamp || 0}-${index}`} className={`ox-log lvl-${key}${success ? ' is-success' : ''}${isNew ? ' is-new' : ''}`}>
-                      <div className="ox-log-time">
-                        {relativeTime && rel ? <><b>{rel}</b>{at ? formatClock(at.getTime()) : ''}</> : <b>{at ? formatClock(at.getTime(), true) : '—'}</b>}
-                      </div>
-                      <div className="ox-log-icon">
-                        <Icon name={LOG_ICON[success ? 'success' : key] || 'info'} size={17} filled={key !== 'information' || success} />
-                      </div>
-                      <div className="ox-log-body">
-                        <div className="ox-log-msg">{log.message || t('logs.noMessage')}</div>
-                        {log.data && (typeof log.data === 'object' || typeof log.data === 'string') && (
-                          <JsonView data={log.data} name="log data" maxHeight={260} collapsible />
+            {shownTab === 'output' && (
+              <section className="ov-card">
+                {occurrence.result ? (
+                  <>
+                    <div className="ov-card-h">
+                      <h3><Icon name="output" size={17} />{t('detail.tabs.result')}</h3>
+                      <div className="ov-row">
+                        {view.result && view.text && (
+                          <div className="ov-seg">
+                            <button type="button" className={resultMode === 'text' ? 'on' : ''} onClick={() => setResultMode('text')}><Icon name="text_fields" size={15} />{t('detail.text')}</button>
+                            <button type="button" className={resultMode === 'json' ? 'on' : ''} onClick={() => setResultMode('json')}><Icon name="data_object" size={15} />JSON</button>
+                          </div>
                         )}
+                        <button type="button" className="dtl-btn dtl-btn--secondary ov-sm ov-icon-btn" onClick={downloadResult} title={t('detail.downloadResult')} aria-label={t('detail.downloadResult')}><Icon name="download" size={16} /></button>
                       </div>
                     </div>
-                  )
-                })}
-              </div>
+                    <div className="ov-card-b ov-result">
+                      {view.ai && (
+                        <>
+                          <div className="ov-chips">
+                            <span className="ov-badge is-active"><Icon name="smart_toy" size={14} /><b>{view.ai.model}</b>{view.ai.provider ? ` · ${view.ai.provider}` : ''}</span>
+                            {view.ai.configName && <span className="ov-badge"><Trans t={t} i18nKey="ai.config" values={{ name: view.ai.configName }} components={{ b: <b /> }} /></span>}
+                            {view.ai.stopReason && <span className={`ov-badge${view.ai.stopReason === 'max_tokens' ? ' is-warning' : ''}`}><Trans t={t} i18nKey="ai.stop" values={{ reason: view.ai.stopReason }} components={{ b: <b /> }} /></span>}
+                            {view.ai.durationMs != null && <span className="ov-badge"><Trans t={t} i18nKey="ai.call" values={{ duration: formatDurationMs(view.ai.durationMs) }} components={{ b: <b /> }} /></span>}
+                          </div>
+                          {(view.ai.inputTokens != null || view.ai.outputTokens != null) && (
+                            <div className="ov-tokens">
+                              <div className="ov-tokbar">
+                                <span style={{ flexGrow: Math.max(1, view.ai.inputTokens || 0) }} />
+                                <span style={{ flexGrow: Math.max(1, view.ai.outputTokens || 0) }} />
+                              </div>
+                              <div className="ov-tokleg">
+                                <span>{t('ai.inputTokens', { value: formatNumber(view.ai.inputTokens ?? 0) })}</span>
+                                <span>{t('ai.outputTokens', { value: formatNumber(view.ai.outputTokens ?? 0) })}</span>
+                              </div>
+                            </div>
+                          )}
+                          {view.ai.stopReason === 'max_tokens' && (
+                            <div className="ov-callout is-warning">
+                              <Icon name="warning" size={18} filled />
+                              <div><Trans t={t} i18nKey="ai.cutOff" components={{ b: <b />, code: <code /> }} /></div>
+                            </div>
+                          )}
+                        </>
+                      )}
+
+                      {resultMode === 'text' && view.text ? (
+                        <div className="ov-text">{view.text}</div>
+                      ) : view.result ? (
+                        <JsonView data={view.result} name="result" maxHeight={520} />
+                      ) : (
+                        <div className="ov-text">{view.text}</div>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="ov-empty">
+                    <Icon name={final ? 'inbox' : 'hourglass_top'} size={26} />
+                    <span>{final ? t('detail.noResult') : t('detail.resultPending')}</span>
+                  </div>
+                )}
+              </section>
             )}
 
-            <div className="ox-log-foot">
-              {final
-                ? <><Icon name="done_all" size={15} className="tone-text-success" />{t('logs.finished', { count: logs.length })}</>
-                : signalRConnected
-                  ? <><span className="ox-live-dot" />{t('logs.streaming')}</>
-                  : <><Icon name="sync_problem" size={15} />{t('logs.waitingConnection')}</>}
-            </div>
-          </section>
+            {shownTab === 'raw' && (
+              <section className="ov-card">
+                <div className="ov-card-h">
+                  <h3><Icon name="data_object" size={17} />{t('occurrenceView:tabs.raw')}</h3>
+                  <span className="ov-muted ov-small">{t('occurrenceView:raw.note')}</span>
+                </div>
+                <div className="ov-card-b">
+                  <JsonView data={rawRecord(occurrence)} name="occurrence" maxHeight={560} />
+                </div>
+              </section>
+            )}
+          </div>
         </div>
 
-        <aside className="ox-col">
-          <section className="ox-card">
-            <div className="ox-card-head"><div className="ox-card-title"><Icon name="info" size={19} />{t('common:fields.details')}</div></div>
-            <dl className="ox-dl">
-              <div className="ox-row">
-                <dt><Icon name="settings_suggest" size={16} />{t('fields.job')}</dt>
-                <dd>{occurrence.jobId ? <Link to={`/jobs/${occurrence.jobId}`}>{occurrence.jobDisplayName || occurrence.jobName} <Icon name="arrow_forward" size={13} /></Link> : '—'}</dd>
-              </div>
-              <div className="ox-row">
-                <dt><Icon name="memory" size={16} />{t('fields.worker')}</dt>
-                <dd>{occurrence.workerId || '—'}</dd>
-              </div>
-              <div className="ox-row">
-                <dt><Icon name="history_edu" size={16} />{t('fields.jobVersion')}</dt>
-                <dd><span className="ox-ver">v{occurrence.jobVersion || 1}</span></dd>
-              </div>
-              <div className="ox-row">
-                <dt><Icon name="fingerprint" size={16} />{t('fields.executionId')}</dt>
-                <dd className="ox-mono">
-                  <span title={occurrence.id}>{shortId(occurrence.id)}</span>
-                  <button type="button" className="ox-copy" onClick={() => copy('id', occurrence.id)} title={t('fields.copyExecutionId')}><Icon name={copiedKey === 'id' ? 'check' : 'content_copy'} size={15} /></button>
-                </dd>
-              </div>
+        <aside className="ov-col">
+          <section className="ov-card">
+            <div className="ov-card-h"><h3>{t('common:fields.details')}</h3></div>
+            <dl className="ov-kv ov-card-b">
+              <dt>{t('fields.job')}</dt>
+              <dd>
+                {occurrence.jobId ? <Link to={`/jobs/${occurrence.jobId}`}>{jobTitle}</Link> : (jobTitle || '—')}
+                {' '}<span className="ov-muted">v{occurrence.jobVersion || 1}</span>
+              </dd>
+
+              <dt>{t('fields.worker')}</dt>
+              <dd className="ov-mono">{occurrence.workerId || '—'}</dd>
+
+              <dt>{t('fields.executionId')}</dt>
+              <dd className="ov-mono ov-copyrow">
+                <span title={occurrence.id}>{shortId(occurrence.id)}</span>
+                <button type="button" className="ov-copy" onClick={() => copy('id', occurrence.id)} title={t('fields.copyExecutionId')} aria-label={t('fields.copyExecutionId')}><Icon name={copiedKey === 'id' ? 'check' : 'content_copy'} size={14} /></button>
+              </dd>
+
               {occurrence.correlationId && (
-                <div className="ox-row">
-                  <dt><Icon name="link" size={16} />{t('fields.correlationId')}</dt>
-                  <dd className="ox-mono">
+                <>
+                  <dt>{t('fields.correlationId')}</dt>
+                  <dd className="ov-mono ov-copyrow">
                     <span title={occurrence.correlationId}>{occurrence.correlationId === occurrence.id ? t('fields.sameAsExecution') : shortId(occurrence.correlationId)}</span>
-                    <button type="button" className="ox-copy" onClick={() => copy('corr', occurrence.correlationId)} title={t('fields.copyCorrelationId')}><Icon name={copiedKey === 'corr' ? 'check' : 'content_copy'} size={15} /></button>
+                    <button type="button" className="ov-copy" onClick={() => copy('corr', occurrence.correlationId)} title={t('fields.copyCorrelationId')} aria-label={t('fields.copyCorrelationId')}><Icon name={copiedKey === 'corr' ? 'check' : 'content_copy'} size={14} /></button>
                   </dd>
-                </div>
+                </>
               )}
+
               {occurrence.externalJobId && (
-                <div className="ox-row">
-                  <dt><Icon name="cloud_sync" size={16} />{t('fields.externalId')}</dt>
-                  <dd className="ox-mono">{occurrence.externalJobId}</dd>
-                </div>
+                <>
+                  <dt>{t('fields.externalId')}</dt>
+                  <dd className="ov-mono">{occurrence.externalJobId}</dd>
+                </>
               )}
-              <div className="ox-row">
-                <dt><Icon name="add_circle" size={16} />{t('common:fields.created')}</dt>
-                <dd>{view.createdMs ? `${formatDay(view.createdMs)} ${formatClock(view.createdMs)}` : '—'}</dd>
-              </div>
+
+              <dt>{t('common:fields.created')}</dt>
+              <dd>{view.createdMs ? `${formatDay(view.createdMs)} ${formatClock(view.createdMs)}` : '—'}</dd>
+
+              <dt>{t('kpi.attempt')}</dt>
+              <dd>{view.attempts} <span className="ov-muted">· {view.attempts > 1 ? t('kpi.retries', { count: view.attempts - 1 }) : t('kpi.noRetries')}</span></dd>
+
               {occurrence.lastHeartbeat && !final && (
-                <div className="ox-row">
-                  <dt><Icon name="monitor_heart" size={16} />{t('fields.lastHeartbeat')}</dt>
+                <>
+                  <dt>{t('fields.lastHeartbeat')}</dt>
                   <dd>{formatRelativeTime(parseApiInstant(occurrence.lastHeartbeat))}</dd>
-                </div>
+                </>
               )}
             </dl>
           </section>
 
+          {/* The status history. It updates live and is the only place every transition is shown. */}
+          <section className="ov-card">
+            <div className="ov-card-h"><h3>{t('occurrenceView:history.title')}</h3></div>
+            <ol className="ov-history">
+              {(() => {
+                let attempt = 0
+                return view.steps.map((step, index) => {
+                  const info = statusOf(step.status)
+                  const next = view.steps[index + 1]
+                  const last = index === view.steps.length - 1
+                  const gapMs = step.at != null && (next || !final) ? ((next?.at ?? nowMs) - step.at) : null
+                  if (step.status === 1) attempt += 1
+
+                  return (
+                    <li key={`${step.status}-${index}`} className={`ov-hist${last && !final ? ' is-current' : ''}`}>
+                      <span className={`ov-hist-ico is-${info.tone}`}><Icon name={info.icon} size={14} filled={last && final} /></span>
+                      <span className="ov-hist-name">
+                        {info.label}
+                        {step.status === 1 && view.attempts > 1 && <span className="ov-muted"> · {t('occurrenceView:history.attempt', { attempt })}</span>}
+                      </span>
+                      <span className="ov-hist-time ov-mono">
+                        {step.at ? formatClock(step.at, true) : t('detail.now')}
+                        {gapMs != null && gapMs >= 0 && <em>{formatDurationMs(gapMs)}</em>}
+                      </span>
+                    </li>
+                  )
+                })
+              })()}
+            </ol>
+          </section>
+
           {recentRuns.length > 0 && (
-            <section className="ox-card">
-              <div className="ox-card-head"><div className="ox-card-title"><Icon name="timeline" size={19} />{t('detail.recentRuns')}</div></div>
-              <div className="ox-runs">
+            <section className="ov-card">
+              <div className="ov-card-h"><h3>{t('occurrenceView:recent.title', { count: recentRuns.length })}</h3></div>
+              <div className="ov-card-b">
+                <div className="ov-strip">
+                  {[...recentRuns].reverse().map(run => {
+                    const info = statusOf(run.status)
+                    const ms = occurrenceDurationMs(run, nowMs)
+                    const created = parseApiInstant(run.startTime || run.createdAt)
+                    return (
+                      <Link
+                        key={run.id}
+                        to={`/occurrences/${run.id}`}
+                        className={`ov-bar is-${info.tone}${run.id === occurrence.id ? ' is-this' : ''}`}
+                        title={`${info.label}${created ? ` · ${formatDay(created.getTime())} ${formatClock(created.getTime())}` : ''}${ms != null ? ` · ${formatDurationMs(ms)}` : ''}`}
+                        aria-label={info.label}
+                      />
+                    )
+                  })}
+                </div>
+              </div>
+              <div className="ov-runs">
                 {recentRuns.slice(0, 6).map(run => {
-                  const info = STATUS[run.status] ? statusInfo(run.status) : { tone: 'idle', label: '' }
+                  const info = statusOf(run.status)
                   const created = parseApiInstant(run.createdAt)
                   const isThis = run.id === occurrence.id
+                  const ms = occurrenceDurationMs(run, nowMs)
                   return (
-                    <Link key={run.id} to={`/occurrences/${run.id}`} className={`ox-run${isThis ? ' is-current' : ''}`}>
-                      <span className={`ox-run-dot tone-bg-${info.tone}`} title={info.label} />
-                      <span className="ox-run-when">{created ? `${formatDay(created.getTime())} ${formatClock(created.getTime())}` : '—'}{isThis ? ` · ${t('detail.thisRun')}` : ''}</span>
-                      <span className="ox-run-dur">{run.durationMs != null ? formatDurationMs(run.durationMs) : info.label}</span>
+                    <Link key={run.id} to={`/occurrences/${run.id}`} className={`ov-run${isThis ? ' is-current' : ''}`}>
+                      <span className={`ov-dot is-${info.tone}`} title={info.label} />
+                      <span className="ov-run-when">{created ? `${formatDay(created.getTime())} ${formatClock(created.getTime())}` : '—'}{isThis ? ` · ${t('detail.thisRun')}` : ''}</span>
+                      <span className="ov-run-dur">{ms != null ? formatDurationMs(ms) : info.label}</span>
                       <Icon name="chevron_right" size={16} />
                     </Link>
                   )
@@ -1077,26 +1163,15 @@ const { modalProps, showModal } = useModal()
   )
 }
 
-const STATUS = {
-  0: { icon: 'schedule', labelKey: 'executions:status.queued', tone: 'queued' },
-  1: { icon: 'sync', labelKey: 'executions:status.running', tone: 'running' },
-  2: { icon: 'check_circle', labelKey: 'executions:status.completed', tone: 'success' },
-  3: { icon: 'cancel', labelKey: 'executions:status.failed', tone: 'danger' },
-  4: { icon: 'block', labelKey: 'executions:status.cancelled', tone: 'idle' },
-  5: { icon: 'timer_off', labelKey: 'executions:status.timedOut', tone: 'warning' },
-  6: { icon: 'help', labelKey: 'executions:status.unknown', tone: 'idle' },
-  7: { icon: 'skip_next', labelKey: 'executions:status.skipped', tone: 'idle' }
-}
+/** Three-letter level codes of the log console, the way log viewers print them. */
+const LEVEL_CODE = { information: 'INF', warning: 'WRN', error: 'ERR', debug: 'DBG', trace: 'TRC', critical: 'CRT', fatal: 'FTL' }
 
-/** The status with its label in the current language; an unknown code gets a generic label. */
-function statusInfo(code) {
-  const info = STATUS[code]
-  return info
-    ? { ...info, label: translate(info.labelKey) }
-    : { icon: 'help', label: translate('executions:status.code', { code }), tone: 'idle' }
+/** The occurrence as the API returned it, without the logs (they have their own tab). */
+function rawRecord(occurrence) {
+  // eslint-disable-next-line no-unused-vars
+  const { logs, ...rest } = occurrence
+  return rest
 }
-
-const LOG_ICON = { error: 'error', warning: 'warning', information: 'info', debug: 'bug_report', success: 'check_circle' }
 
 const pad2 = (n) => String(n).padStart(2, '0')
 

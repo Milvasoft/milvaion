@@ -1,0 +1,33 @@
+{
+  "header": {
+    "statusAttempt": "{{status}} · attempt {{attempt}}"
+  },
+  "phase": {
+    "queued": "Queued",
+    "started": "Started",
+    "end": "Finish",
+    "finished": "Finished · {{status}}",
+    "notYet": "not yet",
+    "neverStarted": "never started",
+    "tookTitle": "Time since the previous phase"
+  },
+  "error": {
+    "copyStack": "Copy stack trace",
+    "noException": "No exception text was recorded for this run. The error lines in the logs may say more."
+  },
+  "tabs": {
+    "output": "Output",
+    "raw": "Raw data"
+  },
+  "raw": {
+    "note": "The run record as the API returns it, without the logs."
+  },
+  "history": {
+    "title": "Status history",
+    "attempt": "attempt {{attempt}}"
+  },
+  "recent": {
+    "title_one": "Last {{count}} run of this job",
+    "title_other": "Last {{count}} runs of this job"
+  }
+}
