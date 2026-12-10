@@ -88,6 +88,7 @@
   },
   "evals": {
     "title": "AI 评估",
+    "datasetCount_other": "{{count}} 个数据集",
     "createDataset": "创建数据集",
     "columns": {
       "dataset": "数据集",

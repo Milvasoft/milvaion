@@ -8,6 +8,7 @@ import { formatDateTime } from '../../utils/dateUtils'
 import '../../components/Modal.css'
 import './ReportDashboard.css'
 import { SkeletonGrid } from '../../components/Skeleton'
+import { ListHeader } from '../../components/ListPage'
 
 /* Names and descriptions are in the reports namespace under types.<type>. */
 const METRIC_TYPES = [
@@ -134,9 +135,7 @@ function ReportDashboard() {
   if (loading) {
     return (
       <div className="page page-container">
-        <div className="page-header">
-          <h1><Icon name="analytics" size={28} /> {t('dashboard.title')}</h1>
-        </div>
+        <ListHeader icon="analytics" title={t('dashboard.title')} meta={<span>{t('dashboard.description')}</span>} />
         <SkeletonGrid cards={9} lines={3} />
       </div>
     )
@@ -144,12 +143,14 @@ function ReportDashboard() {
 
   return (
     <div className="page-container report-dashboard">
-      <div className="page-header">
-        <div>
-          <h1><Icon name="analytics" size={28} /> {t('dashboard.title')}</h1>
-          <p className="page-description">{t('dashboard.description')}</p>
-        </div>
-        <div className="page-header-actions">
+      <ListHeader
+        icon="analytics"
+        title={t('dashboard.title')}
+        meta={<>
+          <span>{t('dashboard.description')}</span>
+          <span>{t('dashboard.generated', { generated: Object.keys(latestReports).length, total: METRIC_TYPES.length })}</span>
+        </>}
+        actions={<>
           <button
             className="dtl-btn dtl-btn--secondary"
             onClick={() => { setCleanupResult(null); setCleanupOpen(true) }}
@@ -165,8 +166,8 @@ function ReportDashboard() {
             <Icon name={refreshing ? 'sync' : 'refresh'} size={20} className={refreshing ? 'spinning' : ''} />
             {t('common:actions.refresh')}
           </button>
-        </div>
-      </div>
+        </>}
+      />
 
       {error && (
         <div className="alert alert-error">

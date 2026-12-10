@@ -15,7 +15,9 @@
     "dates_one": "{{count}} date",
     "dates_other": "{{count}} dates",
     "ranges_one": "{{count}} range",
-    "ranges_other": "{{count}} ranges"
+    "ranges_other": "{{count}} ranges",
+    "total_one": "{{count}} calendar",
+    "total_other": "{{count}} calendars"
   },
   "form": {
     "createTitle": "Create Calendar",

@@ -16,6 +16,7 @@ public partial class RawSqlProjectScopeTests
     private static readonly Dictionary<string, string> _reviewed = new(StringComparer.OrdinalIgnoreCase)
     {
         ["src/Milvaion.Infrastructure/HealthChecks/DbContextHealthCheck.cs"] = "SELECT 1 health probe, reads no data.",
+        ["src/Milvaion.Infrastructure/Services/Triggers/EventTriggerStore.cs"] = "Claims of event triggers and inserts of their events, by trigger id, across projects on purpose: the trigger service works for every project, and runs are started in the trigger's own project.",
         ["src/Milvaion.Infrastructure/BackgroundServices/WorkflowEngineService.cs"] = "Claims, releases and sweeps of workflow runs by id, across projects on purpose: the engine works for every project.",
         ["src/Milvaion.Infrastructure/Services/Workflows/WorkflowPayloadStore.cs"] = "Inserts a payload with the project of the run it belongs to, given by the engine; reads go through the model and its project filter.",
         ["src/Milvaion.Infrastructure/BackgroundServices/WorkflowAgentService.cs"] = "Claims the step runs of Agent nodes by id, across projects on purpose like the engine; the agent's run gives the project of everything it does.",

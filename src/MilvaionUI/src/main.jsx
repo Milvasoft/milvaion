@@ -7,6 +7,7 @@ import './index.css'
 import './styles/page.css'
 import './styles/detail.css'
 import './styles/table.css'
+import './styles/motion.css'
 import { registerSW } from 'virtual:pwa-register'
 
 // A service worker is origin-scoped, so a PWA left registered on localhost:3000 keeps serving its cached

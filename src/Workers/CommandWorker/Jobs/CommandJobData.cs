@@ -1,4 +1,4 @@
-using Milvasoft.Milvaion.Sdk.Worker.Attributes;
+﻿using Milvasoft.Milvaion.Sdk.Worker.Attributes;
 using System.ComponentModel;
 
 namespace CommandWorker.Jobs;
@@ -6,6 +6,7 @@ namespace CommandWorker.Jobs;
 /// <summary>
 /// Job data for running a command.
 /// </summary>
+[JobDataForm(JobDataForms.Command)]
 public class CommandJobData
 {
     /// <summary>
@@ -29,7 +30,8 @@ public class CommandJobData
     /// <summary>
     /// Text written to the command's standard input.
     /// </summary>
-    [Description("Text written to the command's standard input (optional)")]
+    [Description("Text written to the command's standard input (optional), such as a script for a shell or interpreter command")]
+    [CodeEditor(EditorKinds.Shell, Selectable = true)]
     public string StandardInput { get; set; }
 
     /// <summary>

@@ -88,6 +88,9 @@
   },
   "evals": {
     "title": "Évaluations IA",
+    "datasetCount_one": "{{count}} jeu de données",
+    "datasetCount_many": "{{count}} jeux de données",
+    "datasetCount_other": "{{count}} jeux de données",
     "createDataset": "Créer un jeu de données",
     "columns": {
       "dataset": "Jeu de données",

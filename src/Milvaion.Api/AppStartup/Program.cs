@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Options;
 using Milvaion.Api;
 using Milvaion.Api.AppStartup;
+using Milvaion.Api.Grpc;
 using Milvaion.Api.Hubs;
 using Milvaion.Api.Middlewares;
 using Microsoft.AspNetCore.Authentication;
@@ -102,6 +103,9 @@ try
 
     services.AddWebhooks(builder.Configuration);
 
+    // Optional gRPC worker gateway (WorkerGateway:Grpc:Enabled). See docs/portaldocs/46-worker-transports.md.
+    services.AddWorkerGatewayGrpc(builder.Configuration);
+
     services.Configure<RouteOptions>(options =>
     {
         options.LowercaseUrls = true;
@@ -200,6 +204,9 @@ try
 
     // Must come before MapFallbackToFile, otherwise the SPA fallback would swallow /mcp.
     app.MapMilvaionMcp();
+
+    // Before the SPA fallback, which would answer gRPC calls with index.html.
+    app.MapWorkerGatewayGrpc(builder.Configuration);
 
     app.UseScalarWithOpenApi(builder.Configuration);
 

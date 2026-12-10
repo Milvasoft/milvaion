@@ -25,8 +25,8 @@ public class WorkerGatewayController(IServiceProvider serviceProvider) : Control
     private const int _maxIds = 1000;
     private const int _maxStatuses = 1000;
 
-    // Registered only with the PostgreSQL transport.
-    private readonly WorkerGatewayService _gateway = serviceProvider.GetService<WorkerGatewayService>();
+    // The PostgreSQL transport's gateway, or the one bridged to RabbitMQ (with WorkerGateway:RabbitMQ:AllowHttp).
+    private readonly IWorkerGatewayOperations _gateway = serviceProvider.GetService<IWorkerGatewayOperations>() ?? serviceProvider.GetService<WorkerGatewayService>();
     private GatewayCaller _caller;
 
     /// <summary>
@@ -44,7 +44,14 @@ public class WorkerGatewayController(IServiceProvider serviceProvider) : Control
 
         if (_gateway == null)
         {
-            context.Result = Error(StatusCodes.Status503ServiceUnavailable, "The worker gateway needs MilvaionConfig:Transport:Type=Postgres.");
+            context.Result = Error(StatusCodes.Status503ServiceUnavailable, "The worker gateway needs MilvaionConfig:Transport:Type=Postgres or RabbitMQ.");
+            return;
+        }
+
+        // On RabbitMQ the messages a worker holds stay on the replica that delivered them, which HTTP requests may not reach.
+        if (_gateway is Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService { AllowsHttp: false })
+        {
+            context.Result = Error(StatusCodes.Status503ServiceUnavailable, "On RabbitMQ the HTTP worker gateway is off. Use gRPC workers, or set WorkerGateway:RabbitMQ:AllowHttp=true with one API replica or sticky sessions.");
             return;
         }
 
@@ -125,7 +132,12 @@ public class WorkerGatewayController(IServiceProvider serviceProvider) : Control
     [HttpPost("status")]
     public async Task<IActionResult> StatusAsync([FromBody] JobStatusUpdateMessage request, CancellationToken cancellationToken)
         => await RefuseAsync(request.WorkerId, cancellationToken)
-           ?? Json(new GatewayAcceptedResponse { Accepted = await _gateway.StatusAsync(_caller, request, cancellationToken) });
+           ?? Json(new GatewayAcceptedResponse
+           {
+               Accepted = _gateway is WorkerGatewayService postgres
+                   ? await postgres.StatusAsync(_caller, request, cancellationToken)
+                   : await _gateway.StatusesAsync(_caller, request.WorkerId, [request], cancellationToken)
+           });
 
     /// <summary>
     /// Receives several status updates of one worker.

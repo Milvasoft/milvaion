@@ -1,0 +1,83 @@
+/* Key/value store page. The table and form modal come from RoleList.css (.role-list). */
+
+.kv-list .kv-form-modal {
+  max-width: 680px;
+}
+
+.kv-list .kv-banner {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.kv-list .kv-banner code,
+.kv-list .kv-preview {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.82rem;
+}
+
+.kv-list .kv-preview {
+  display: block;
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.kv-list .kv-key {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+.kv-list .kv-namespace-filter {
+  max-width: 220px;
+}
+
+.kv-list .kv-expiry.is-soon {
+  color: var(--warning-color);
+}
+
+.kv-list .kv-expiry.is-expired {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+.kv-list .kv-expiry.is-never {
+  color: var(--text-secondary);
+}
+
+.kv-list .kv-form-row {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 0.75rem;
+}
+
+.kv-list .kv-ttl-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.kv-list .kv-link-btn {
+  margin-left: auto;
+  border: none;
+  background: none;
+  color: var(--accent-color);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .kv-list .kv-form-row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -148,10 +148,8 @@
     "search": "Saat dilimlerinde ara",
     "noMatch": "“{{query}}” ile eşleşen saat dilimi yok"
   },
-  "jobDataChoices": {
-    "notSet": "(ayarlanmadı)",
-    "custom": "{{value}} (özel)",
-    "invalidJson": "Bu alanları kullanmak için iş verisi JSON'unu düzeltin."
+  "codeEditor": {
+    "loading": "Düzenleyici yükleniyor…"
   },
   "jobSelect": {
     "placeholder": "Bir iş seçin...",
@@ -331,5 +329,13 @@
     "scheduling": "Zamanlanıyor...",
     "triggering": "Tetikleniyor...",
     "schedule": "Zamanla"
+  },
+  "listPage": {
+    "filters": "Filtreler",
+    "clearPanel": "Bu filtreleri temizle",
+    "remove": "Filtreyi kaldır",
+    "clearCount_one": "Filtreyi temizle",
+    "clearCount_other": "{{count}} filtreyi temizle",
+    "clearSearch": "Aramayı temizle"
   }
 }

@@ -134,7 +134,7 @@ public static partial class N8nImporter
                 _item.Notes.Add(new ImportNote(ImportNoteLevel.Info, "The workflow was not active in n8n, so it is created disabled."));
 
             _item.Workflow = spec;
-            _item.Summary = $"{spec.Steps.Count} steps" + (spec.Cron != null ? $", cron {spec.Cron}" : string.Empty) + (spec.Triggers.Count > 0 ? $", {spec.Triggers.Count} webhook trigger(s)" : string.Empty);
+            _item.Summary = $"{spec.Steps.Count} steps" + (spec.Cron != null ? $", cron {spec.Cron}" : string.Empty) + ImportTriggers.Summary(spec.Triggers);
         }
 
         private IEnumerable<string> Tags() => (workflow["tags"] as JsonArray ?? []).Select(t => t is JsonObject o ? o.Text("name") : t.Text()).Where(t => !string.IsNullOrWhiteSpace(t));
@@ -216,7 +216,7 @@ public static partial class N8nImporter
         private static double? Number(JsonNode node) => double.TryParse(node.Text(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
 
         private static bool IsTriggerType(N8nNode node)
-            => node.ShortType is "webhook" or "manualTrigger" or "scheduleTrigger" or "cron" or "interval" or "executeWorkflowTrigger" or "errorTrigger" or "start"
+            => node.ShortType is "webhook" or "manualTrigger" or "scheduleTrigger" or "cron" or "interval" or "executeWorkflowTrigger" or "errorTrigger" or "start" or "emailReadImap"
                || node.ShortType.EndsWith("Trigger", StringComparison.Ordinal);
 
         private bool IsSubNode(N8nNode node) => _ai.Any(l => l.From == node.Name) && !_main.Any(l => l.From == node.Name || l.To == node.Name);
@@ -286,6 +286,10 @@ public static partial class N8nImporter
 
                     case "errorTrigger":
                         _item.Notes.Add(new ImportNote(ImportNoteLevel.Attention, "This is an n8n error workflow. Milvaion has no error trigger; use alert rules, or an 'error' edge in the workflows that failed."));
+                        break;
+
+                    case "emailReadImap" or "rabbitmqTrigger" or "amqpTrigger" or "kafkaTrigger" or "awsSqsTrigger":
+                        EventTrigger(spec, trigger);
                         break;
 
                     default:

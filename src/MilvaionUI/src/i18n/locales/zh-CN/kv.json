@@ -1,0 +1,115 @@
+{
+  "title": "键值存储",
+  "create": "添加键",
+  "update": "保存值",
+  "banner": "作业和工作流在两次运行之间保存的状态：水位线、最后处理的 ID、计数器。作业使用 <code>{{sdk}}</code>，工作流使用 KV 节点或 <code>{{expression}}</code>。键属于当前项目。",
+  "empty": {
+    "title": "暂无键",
+    "text": "作业和工作流在运行时会添加键。也可以在这里添加，例如一个起始水位线。",
+    "action": "添加键"
+  },
+  "search": "搜索键…",
+  "noun": "个键",
+  "allNamespaces": "所有命名空间",
+  "namespaceOption": "{{namespace}} ({{count}})",
+  "largeValue": "较大的值（{{size}} 字节），打开查看",
+  "columns": {
+    "namespace": "命名空间",
+    "key": "键",
+    "value": "值",
+    "version": "版本",
+    "expires": "过期时间",
+    "updated": "最后写入"
+  },
+  "types": {
+    "null": "null",
+    "string": "文本",
+    "number": "数字",
+    "boolean": "布尔值",
+    "object": "对象",
+    "array": "列表"
+  },
+  "expiry": {
+    "never": "永不"
+  },
+  "form": {
+    "createTitle": "添加键",
+    "editTitle": "编辑键（版本 {{version}}）",
+    "keyPlaceholder": "例如 orders/last-id",
+    "valuePlaceholder": "42、\"文本\"、true 或 {\"lastId\": 10}",
+    "valueHint": "值是 JSON。文本请用双引号括起来。",
+    "ttl": "过期时间",
+    "ttlUnit": "单位",
+    "ttlHint": "留空：键不会过期。",
+    "ttlHintKeep": "它将于 {{at}} 过期。选择一个时长以更改过期时间。",
+    "units": {
+      "never": "永不",
+      "minutes": "分钟",
+      "hours": "小时",
+      "days": "天"
+    },
+    "reload": "加载当前值",
+    "lastWrite": "最后由 {{by}} 于 {{at}} 写入。"
+  },
+  "validation": {
+    "empty": "请输入值。",
+    "invalidJson": "该值不是有效的 JSON。文本请用双引号括起来，例如 \"done\"。",
+    "key": "键为 1 到 200 个字母、数字、'.'、'_'、'-'、':'、'/' 或 '@'，并以字母或数字开头。",
+    "namespace": "命名空间为 1 到 100 个小写字母、数字、'.'、'-' 或 '_'。"
+  },
+  "delete": {
+    "title": "删除键",
+    "message": "要从命名空间 '{{namespace}}' 删除 '{{key}}' 吗？读取它的作业和工作流将在下次运行时从头开始。"
+  },
+  "toast": {
+    "created": "已添加键",
+    "updated": "已保存值",
+    "deleted": "已删除键"
+  },
+  "errors": {
+    "load": "无法加载键值存储",
+    "save": "无法保存值",
+    "delete": "无法删除键",
+    "conflict": "在你打开之后有人写入了这个键。请加载当前值并重新修改。",
+    "exists": "该键已存在。请从列表中打开以修改它。"
+  },
+  "catalog": {
+    "label": "KV 存储",
+    "description": "无需 worker，读取、设置、递增或删除项目键值存储中的值。后续步骤读取 steps.<key>.result.value。"
+  },
+  "node": {
+    "operation": "操作",
+    "operations": {
+      "get": "读取",
+      "set": "设置",
+      "increment": "递增",
+      "delete": "删除"
+    },
+    "operationHints": {
+      "get": "读取值。键不存在时返回 exists: false 和 value null。",
+      "set": "写入值，键不存在时创建它。",
+      "increment": "以原子方式为值加上一个数；不存在的键从 0 开始。",
+      "delete": "删除键。键不存在不算错误。"
+    },
+    "valueHint": "JSON 或模板。只有一个 {{ }} 表达式时保留其类型（数字仍为数字）。",
+    "by": "增加",
+    "ttl": "过期时间（秒）",
+    "ttlHint": "留空：键不会过期。",
+    "ttlHintIncrement": "仅在创建键时生效；之后的递增保留其过期时间。",
+    "expectedVersion": "预期版本",
+    "expectedVersionHint": "可选。键的版本不同时步骤失败；0 表示键必须尚不存在。",
+    "failIfMissing": "键不存在时失败",
+    "readElsewhere": "其他步骤也可以用 {{expression}} 读取它。",
+    "incomplete": "请设置键",
+    "problems": {
+      "operation": "步骤“{{name}}”：请选择读取、设置、递增或删除。",
+      "key": "步骤“{{name}}”：请输入键。",
+      "keyFormat": "步骤“{{name}}”：键为 1 到 200 个字母、数字、'.'、'_'、'-'、':'、'/' 或 '@'，并以字母或数字开头。",
+      "namespace": "步骤“{{name}}”：命名空间为 1 到 100 个小写字母、数字、'.'、'-' 或 '_'。",
+      "value": "步骤“{{name}}”：请输入要设置的值。",
+      "ttl": "步骤“{{name}}”：过期时间必须是不超过十年的秒数。",
+      "version": "步骤“{{name}}”：预期版本必须是整数。",
+      "by": "步骤“{{name}}”：增加的数量必须是数字。"
+    }
+  }
+}

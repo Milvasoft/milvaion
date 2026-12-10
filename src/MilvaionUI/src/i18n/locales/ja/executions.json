@@ -27,7 +27,8 @@
   },
   "list": {
     "title": "ジョブの実行",
-    "loadFailed": "実行を読み込めませんでした"
+    "loadFailed": "実行を読み込めませんでした",
+    "total_other": "{{n}} 件の実行"
   },
   "table": {
     "searchPlaceholder": "ID または名前で検索…",
@@ -244,7 +245,13 @@
       "done_other": "失敗した実行 {{count}} 件を解決済みにしました",
       "failed": "解決済みにできませんでした。もう一度お試しください。",
       "failedOne": "解決済みにできませんでした。"
-    }
+    },
+    "total_other": "{{count}} 件の失敗した実行",
+    "failureType": "失敗の種類",
+    "headline_other": "{{time}}、{{count}} 回の試行後に失敗",
+    "openExecution": "実行を開く",
+    "openSince": "{{time}}から未解決",
+    "notResolvedYet": "この失敗はまだ誰も解決していません。対応したら、行った内容をメモして解決済みにしてください。"
   },
   "upcoming": {
     "title": "今後の実行",
@@ -306,6 +313,9 @@
       "notScheduledTitle": "有効な繰り返しジョブですが、ディスパッチャーに実行時刻がないため実行されません。",
       "invalid": "無効な cron",
       "invalidTitle": "cron 式を解析できないため、次回の実行を算出できません。"
-    }
+    },
+    "total_other": "今後の実行 {{count}} 件",
+    "totalMore": "今後の実行 {{count}}+ 件",
+    "withoutRunTime_other": "実行時刻なし {{count}} 件"
   }
 }

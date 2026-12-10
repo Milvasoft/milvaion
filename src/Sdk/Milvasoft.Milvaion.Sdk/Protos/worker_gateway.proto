@@ -1,0 +1,168 @@
+// Worker gateway over gRPC: one bidirectional stream per worker instance.
+//
+// The stream carries what the HTTP worker gateway (/api/v1/worker-gateway) carries in separate requests, and the API
+// serves both with the same service: registration, heartbeats, status updates, logs, leases, renewals, settlements and
+// cancellations. The difference is direction: jobs and cancellations are pushed to the worker as they arrive instead of
+// being polled for.
+//
+// Flow control: the server dispatches a job only against a credit. A worker grants one credit per free slot (in Hello
+// and in Credits frames) and never more than it can run; a dispatched job uses one credit. Credits do not outlive the
+// stream: a worker that reconnects grants its free slots again in its Hello.
+//
+// JSON fields hold exactly the JSON the HTTP gateway takes in its request bodies (camelCase or PascalCase names), so the
+// mapping to the API's models stays in one place.
+syntax = "proto3";
+
+package milvaion.worker.v1;
+
+option csharp_namespace = "Milvasoft.Milvaion.Sdk.Grpc";
+
+service WorkerGateway {
+  // The worker opens the stream with Hello. The server answers Welcome, or ends the call with an error status:
+  // UNAUTHENTICATED (no or invalid key), PERMISSION_DENIED (key without WorkerGateway.Connect, worker of another
+  // project), INVALID_ARGUMENT (bad registration) or UNAVAILABLE (gateway off, API stopping).
+  rpc Connect(stream WorkerFrame) returns (stream GatewayFrame);
+
+  // Checks the key and that the gateway is available, without registering: startup validation and health checks.
+  rpc Ping(PingRequest) returns (PingReply);
+}
+
+message PingRequest {
+}
+
+message PingReply {
+  int32 lease_seconds = 1;
+}
+
+// Worker to server.
+message WorkerFrame {
+  // Set by the worker on frames that expect an answer (Ack or RenewResult with the same seq). 0 = no answer wanted.
+  uint64 seq = 1;
+
+  oneof kind {
+    Hello hello = 10;
+    Credits credits = 11;
+    JsonMessage register = 12;
+    JsonMessage heartbeat = 13;
+    StatusBatch statuses = 14;
+    JsonMessage logs = 15;
+    Settle settle = 16;
+    Renew renew = 17;
+    Drain drain = 18;
+  }
+}
+
+// Server to worker.
+message GatewayFrame {
+  oneof kind {
+    Welcome welcome = 10;
+    JobDispatch job = 11;
+    Cancel cancel = 12;
+    Ack ack = 13;
+    RenewResult renewed = 14;
+    Drain drain = 15;
+  }
+}
+
+// First frame of a stream.
+message Hello {
+  // WorkerDiscoveryRequest as JSON. The server registers it as POST /register would.
+  bytes registration_json = 1;
+  // Free slots of the instance: how many jobs may be dispatched before the next Credits frame.
+  int32 credits = 2;
+  // Job types whose limit on the instance is reached.
+  repeated string excluded_job_types = 3;
+  // Occurrences that still run on the instance (after a reconnect), so their cancellations reach it.
+  repeated string running_occurrence_ids = 4;
+}
+
+message Welcome {
+  // Seconds until a lease that is not renewed expires.
+  int32 lease_seconds = 1;
+  // Largest message the server accepts, in bytes.
+  int32 max_message_bytes = 2;
+  // The server ends the stream after this many seconds (the worker reconnects and is authenticated again). 0 = never.
+  int32 max_stream_seconds = 3;
+}
+
+// More credits, and the current excluded job types. A frame with 0 credits only updates the excluded types.
+message Credits {
+  int32 grant = 1;
+  repeated string excluded_job_types = 2;
+}
+
+message JsonMessage {
+  bytes json = 1;
+}
+
+// JobStatusUpdateMessage objects as JSON, of the stream's worker.
+message StatusBatch {
+  repeated bytes json = 1;
+}
+
+// A leased job: GatewayJob.
+message JobDispatch {
+  int64 id = 1;
+  string lease_id = 2;
+  string occurrence_id = 3;
+  int32 retry_count = 4;
+  bool redelivered = 5;
+  // The scheduled job as JSON, with secret references resolved.
+  string body = 6;
+}
+
+enum Settlement {
+  SETTLEMENT_ACK = 0;
+  SETTLEMENT_REQUEUE = 1;
+  SETTLEMENT_RETRY = 2;
+  SETTLEMENT_DEAD_LETTER = 3;
+}
+
+// GatewaySettleRequest. Answered with an Ack whose ok is false when the lease was not held any more.
+message Settle {
+  int64 id = 1;
+  string lease_id = 2;
+  Settlement settlement = 3;
+  int32 retry_count = 4;
+  int32 max_retries = 5;
+  int32 delay_seconds = 6;
+  string exception = 7;
+  int32 status = 8;
+}
+
+message Lease {
+  int64 id = 1;
+  string lease_id = 2;
+}
+
+message Renew {
+  repeated Lease leases = 1;
+}
+
+message RenewResult {
+  uint64 seq = 1;
+  int32 renewed = 2;
+  // Message ids whose leases are not held any more: their runs are stopped.
+  repeated int64 lost = 3;
+}
+
+// Occurrences to stop.
+message Cancel {
+  repeated string occurrence_ids = 1;
+}
+
+message Ack {
+  uint64 seq = 1;
+  bool ok = 2;
+  // Messages accepted (status updates and logs of the worker's own occurrences).
+  int32 accepted = 3;
+  // When not ok: a gRPC status code name such as PERMISSION_DENIED, and why.
+  string error_code = 4;
+  string error_message = 5;
+}
+
+// From the worker: dispatch no more jobs, the instance is stopping; settlements and status updates still follow.
+// From the server: the stream ends soon (shutdown or its maximum age); reconnect, then keep going on the new stream.
+message Drain {
+  string reason = 1;
+}

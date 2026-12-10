@@ -11,7 +11,9 @@
     "timesOutNow": "şimdi zaman aşımına uğruyor",
     "timesOutAt": "Zaman aşımı: {{date}}",
     "waitingSince": "Bekleme başlangıcı",
-    "approverRoles": "Onaylayıcı roller"
+    "approverRoles": "Onaylayıcı roller",
+    "total_one": "{{count}} bekliyor",
+    "total_other": "{{count}} bekliyor"
   },
   "decision": {
     "form": "Onay formu",

@@ -37,15 +37,73 @@
   filter: saturate(0.5);
 }
 
-/* ── Durum kenarlığı ──────────────────────────────────────────────────────── */
+/* ── Durum ───────────────────────────────────────────────────────────────────
+   The outcome is a thin bar across the top of the card and a border tinted towards its colour,
+   not a fully coloured border: a finished graph of green boxes was loud and hid the node types. */
 
-.wfb-node--status-1 { border-color: #3b82f6; box-shadow: 0 0 0 1px #3b82f633; }
-.wfb-node--status-2 { border-color: #22c55e; }
-.wfb-node--status-3 { border-color: #ef4444; box-shadow: 0 0 0 1px #ef444433; }
-.wfb-node--status-4 { border-color: #a855f7; }
-.wfb-node--status-5 { border-color: #6b7280; }
-.wfb-node--status-6 { border-color: #f59e0b; }
-.wfb-node--waiting  { border-color: #8b5cf6; box-shadow: 0 0 0 1px #8b5cf633; }
+.wfb-node[class*="wfb-node--status-"],
+.wfb-node--waiting {
+  border-color: color-mix(in srgb, var(--wfb-status) 45%, var(--border-color));
+}
+
+.wfb-node[class*="wfb-node--status-"]::before,
+.wfb-node--waiting::before {
+  /* Only the top border is coloured: following the card's radius it curves down into the corners
+     and thins out to nothing there, instead of stopping square in the middle of the edge. */
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border-top: 3px solid var(--wfb-status);
+  pointer-events: none;
+}
+
+.wfb-node--status-0 { --wfb-status: #94a3b8; }
+.wfb-node--status-1 {
+  --wfb-status: #3b82f6;
+  animation: wfc-breathe 2s ease-in-out infinite;
+}
+
+/* A running step: the top edge becomes a track with a light running along it, and the card breathes. */
+.wfb-node--status-1::before { border-top-color: color-mix(in srgb, #3b82f6 30%, transparent); }
+
+.wfb-node--status-1::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 10px;
+  right: 10px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent 0%, #60a5fa 40%, #3b82f6 50%, #60a5fa 60%, transparent 100%) no-repeat;
+  background-size: 45% 100%;
+  animation: wfc-sweep 1.3s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes wfc-sweep {
+  from { background-position: -80% 0; }
+  to { background-position: 180% 0; }
+}
+
+@keyframes wfc-breathe {
+  0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, #3b82f6 12%, transparent), var(--card-shadow, none); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, #3b82f6 20%, transparent), 0 0 22px color-mix(in srgb, #3b82f6 28%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wfb-node--status-1,
+  .wfb-node--status-1::after,
+  .wfb-node-badge--1 svg,
+  .wfb-node-badge--1 .material-symbols-outlined { animation: none; }
+  .wfb-node--status-1 { box-shadow: 0 0 0 3px color-mix(in srgb, #3b82f6 16%, transparent), var(--card-shadow, none); }
+}
+.wfb-node--status-2 { --wfb-status: #22c55e; }
+.wfb-node--status-3 { --wfb-status: #ef4444; background: color-mix(in srgb, #ef4444 4%, var(--surface-1, var(--bg-secondary))); }
+.wfb-node--status-4 { --wfb-status: #a855f7; }
+.wfb-node--status-5 { --wfb-status: #6b7280; }
+.wfb-node--status-6 { --wfb-status: #f59e0b; }
+.wfb-node--waiting  { --wfb-status: #8b5cf6; box-shadow: 0 0 0 3px color-mix(in srgb, #8b5cf6 14%, transparent), var(--card-shadow, none); }
 
 /* ── Durum rozeti ─────────────────────────────────────────────────────────── */
 
@@ -53,36 +111,41 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 7px;
+  padding: 2px 8px 2px 6px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  line-height: 1.4;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .wfb-node-badge-dot {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: currentColor;
 }
 
-.wfb-node-badge--idle    { color: #94a3b8; background: #94a3b81a; }
-.wfb-node-badge--0       { color: #94a3b8; background: #94a3b81a; }
-.wfb-node-badge--1       { color: #3b82f6; background: #3b82f61a; }
-.wfb-node-badge--2       { color: #22c55e; background: #22c55e1a; }
-.wfb-node-badge--3       { color: #ef4444; background: #ef44441a; }
-.wfb-node-badge--4       { color: #a855f7; background: #a855f71a; }
-.wfb-node-badge--5       { color: #6b7280; background: #6b72801a; }
-.wfb-node-badge--6       { color: #f59e0b; background: #f59e0b1a; }
-.wfb-node-badge--waiting { color: #8b5cf6; background: #8b5cf61a; }
+.wfb-node-badge--idle    { color: var(--text-muted); background: rgba(var(--overlay-rgb), .05); }
+.wfb-node-badge--0       { color: #64748b; background: #94a3b81f; }
+.wfb-node-badge--1       { color: #3b82f6; background: #3b82f61f; }
+.wfb-node-badge--2       { color: #16a34a; background: #22c55e1f; }
+.wfb-node-badge--3       { color: #ef4444; background: #ef44441f; }
+.wfb-node-badge--4       { color: #a855f7; background: #a855f71f; }
+.wfb-node-badge--5       { color: #6b7280; background: #6b72801f; }
+.wfb-node-badge--6       { color: #d97706; background: #f59e0b1f; }
+.wfb-node-badge--waiting { color: #8b5cf6; background: #8b5cf61f; }
+
+[data-theme="dark"] .wfb-node-badge--2 { color: #4ade80; }
+[data-theme="dark"] .wfb-node-badge--6 { color: #fbbf24; }
+[data-theme="dark"] .wfb-node-badge--0 { color: #94a3b8; }
 
 /* Running rozetindeki ikon dönsün, canlılık göstergesi olarak. */
-.wfb-node-badge--1 svg {
-  animation: wfc-spin 1.6s linear infinite;
+.wfb-node-badge--1 svg,
+.wfb-node-badge--1 .material-symbols-outlined {
+  display: inline-block;
+  animation: wfc-spin 1.2s linear infinite;
 }
 
 @keyframes wfc-spin {

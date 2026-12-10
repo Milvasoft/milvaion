@@ -1,0 +1,36 @@
+{
+  "title": "Dosyalar",
+  "runTitle": "Bu çalıştırmanın dosyaları",
+  "empty": "Hiç dosya yazılmadı.",
+  "loadError": "Dosyalar yüklenemedi.",
+  "columns": {
+    "name": "Ad",
+    "size": "Boyut",
+    "step": "Adım",
+    "created": "Oluşturulma",
+    "expires": "Silinme"
+  },
+  "never": "Hiçbir zaman",
+  "download": "İndir",
+  "downloadError": "Dosya indirilemedi.",
+  "copyRef": "Referansı kopyala",
+  "refCopied": "Referans kopyalandı",
+  "delete": "Sil",
+  "deleteTitle": "Dosyayı sil",
+  "deleteMessage": "{{name}} silinsin mi? Saklanan içerik kaldırılır ve ona verilen referanslar çalışmaz.",
+  "deleteError": "Dosya silinemedi.",
+  "picker": {
+    "choose": "Dosya seç",
+    "replace": "Değiştir",
+    "clear": "Temizle",
+    "uploading": "Yükleniyor %{{percent}}",
+    "drop": "Yüklenecek dosyayı seçin. Referansı iş verisine yazılır.",
+    "accept": "Kabul edilenler: {{accept}}",
+    "maxSize": "En fazla {{size}} MB",
+    "uploadError": "Dosya yüklenemedi.",
+    "wrongType": "Bu dosya türü burada kabul edilmiyor ({{accept}}).",
+    "tooLarge": "Dosya {{size}} MB'tan büyük.",
+    "notRef": "Değer bir Milvaion dosya referansı değil. Yerine bir dosya seçin.",
+    "refPlaceholder": "milvaion://proje/uploads/…"
+  }
+}

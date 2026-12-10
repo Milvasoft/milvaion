@@ -140,10 +140,8 @@
     "search": "タイムゾーンを検索",
     "noMatch": "「{{query}}」に一致するタイムゾーンはありません"
   },
-  "jobDataChoices": {
-    "notSet": "（未設定）",
-    "custom": "{{value}}（カスタム）",
-    "invalidJson": "これらのフィールドを使うには、ジョブデータの JSON を修正してください。"
+  "codeEditor": {
+    "loading": "エディターを読み込んでいます…"
   },
   "jobSelect": {
     "placeholder": "ジョブを選択...",
@@ -319,5 +317,12 @@
     "scheduling": "スケジュール中...",
     "triggering": "トリガー中...",
     "schedule": "スケジュール"
+  },
+  "listPage": {
+    "filters": "フィルター",
+    "clearPanel": "これらのフィルターをクリア",
+    "remove": "フィルターを削除",
+    "clearCount_other": "{{count}} 件のフィルターをクリア",
+    "clearSearch": "検索をクリア"
   }
 }

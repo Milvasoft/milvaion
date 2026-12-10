@@ -33,8 +33,9 @@
   padding: 1rem 1.25rem;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   text-align: left;
+  box-shadow: var(--card-shadow);
 }
 
 .mvc-identity-title {
@@ -145,7 +146,7 @@
   display: block;
   height: 4px;
   border-radius: 3px;
-  background: var(--bg-secondary);
+  background: var(--surface-3);
   overflow: hidden;
 }
 

@@ -10,7 +10,10 @@
     "pause": "Pause live updates",
     "resume": "Resume live updates",
     "live": "Live",
-    "paused": "Paused"
+    "paused": "Paused",
+    "lines_one": "{{count}} line",
+    "lines_other": "{{count}} lines",
+    "linesMore": "{{count}}+ lines"
   },
   "filters": {
     "allJobs": "All jobs",
@@ -19,11 +22,13 @@
     "group": "Group by occurrence",
     "groupTitle": "Group lines by execution",
     "showData": "Show data",
-    "showDataTitle": "Include the values of structured fields"
+    "showDataTitle": "Include the values of structured fields",
+    "job": "Job"
   },
   "line": {
     "noLevel": "Log",
-    "dataHint": "Turn on “Show data” to load field values."
+    "dataHint": "Turn on “Show data” to load field values.",
+    "openOccurrence": "Open the execution"
   },
   "group": {
     "unknownJob": "Unknown job",

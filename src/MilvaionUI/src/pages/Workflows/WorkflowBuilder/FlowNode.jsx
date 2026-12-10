@@ -10,6 +10,9 @@ import { RunStatusBadge, RunMetaRow, BranchLabels } from './NodeRunParts'
 import { isWaitingNode } from '../approvals'
 import { useWorkflow } from '../workflowLookup'
 import { subWorkflowLabel } from '../subWorkflows'
+import { inlineTaskOf } from './inlineTasks'
+import { transformProblem, transformSummary } from './transform'
+import { kvProblem, kvSummary } from './kvNode'
 
 /** The second line of the card: what the node does. */
 function bodyOf(t, step, jobName, incomingCount, subWorkflowName) {
@@ -71,8 +74,26 @@ function bodyOf(t, step, jobName, incomingCount, subWorkflowName) {
       return title ? { text: who ? `${title} · ${who}` : title } : { problem: t('flowNode.noTitle') }
     }
 
-    default:
+    case NODE_TYPE.transform: {
+      const summary = transformSummary(config)
+
+      return summary && !transformProblem(config) ? { code: summary } : { problem: t('transform:flowNode.incomplete') }
+    }
+
+    case NODE_TYPE.kvStore: {
+      const summary = kvSummary(config)
+
+      return summary && !kvProblem(config) ? { code: summary } : { problem: t('kv:node.incomplete') }
+    }
+
+    default: {
+      // An inline task names its job type; the job behind it is the workflow's own.
+      const inline = inlineTaskOf(step)
+
+      if (inline) return inline.jobType ? { text: `${inline.jobType} · ${inline.workerId}`, strong: true } : { problem: t('inlineTasks:flowNode.noJobType') }
+
       return jobName ? { text: jobName, strong: true } : { problem: t('flowNode.noJob') }
+    }
   }
 }
 
@@ -142,9 +163,9 @@ function FlowNode({ id, data, selected }) {
           </span>
 
           {/* The API reports no outcome for nodes without a job; a run must not call them idle. */}
-          {readOnly
-            ? inRun && (run || isTask) && <RunStatusBadge run={run} waiting={waiting} label={step.nodeType === NODE_TYPE.approval ? t('run.awaitingApproval') : step.nodeType === NODE_TYPE.agent ? t('run.awaitingDecision') : null} />
-            : (
+          {/* On the canvas being edited, only steps the shown run reached get a badge. */}
+          {inRun && (run || (readOnly && isTask)) && <RunStatusBadge run={run} waiting={waiting} label={step.nodeType === NODE_TYPE.approval ? t('run.awaitingApproval') : step.nodeType === NODE_TYPE.agent ? t('run.awaitingDecision') : null} />}
+          {!readOnly && (
               <button
                 className="wfb-node-delete nodrag"
                 onClick={e => { e.stopPropagation(); onDelete(step.tempId) }}
@@ -152,7 +173,7 @@ function FlowNode({ id, data, selected }) {
               >
                 <Icon name="close" size={13} />
               </button>
-            )}
+          )}
         </div>
 
         <div className="wfb-node-body">

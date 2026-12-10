@@ -1,0 +1,36 @@
+{
+  "title": "Fichiers",
+  "runTitle": "Fichiers de cette exécution",
+  "empty": "Aucun fichier n'a été écrit.",
+  "loadError": "Les fichiers n'ont pas pu être chargés.",
+  "columns": {
+    "name": "Nom",
+    "size": "Taille",
+    "step": "Étape",
+    "created": "Créé",
+    "expires": "Expire"
+  },
+  "never": "Jamais",
+  "download": "Télécharger",
+  "downloadError": "Le fichier n'a pas pu être téléchargé.",
+  "copyRef": "Copier la référence",
+  "refCopied": "Référence copiée",
+  "delete": "Supprimer",
+  "deleteTitle": "Supprimer le fichier",
+  "deleteMessage": "Supprimer {{name}} ? Le contenu stocké est effacé et les références vers lui ne fonctionnent plus.",
+  "deleteError": "Le fichier n'a pas pu être supprimé.",
+  "picker": {
+    "choose": "Choisir un fichier",
+    "replace": "Remplacer",
+    "clear": "Effacer",
+    "uploading": "Envoi {{percent}} %",
+    "drop": "Choisissez un fichier à envoyer. Sa référence est écrite dans les données de la tâche.",
+    "accept": "Acceptés : {{accept}}",
+    "maxSize": "Jusqu'à {{size}} Mo",
+    "uploadError": "Le fichier n'a pas pu être envoyé.",
+    "wrongType": "Ce type de fichier n'est pas accepté ici ({{accept}}).",
+    "tooLarge": "Le fichier dépasse {{size}} Mo.",
+    "notRef": "La valeur n'est pas une référence de fichier Milvaion. Choisissez un fichier pour la remplacer.",
+    "refPlaceholder": "milvaion://projet/uploads/…"
+  }
+}

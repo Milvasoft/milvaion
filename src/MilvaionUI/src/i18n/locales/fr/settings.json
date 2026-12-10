@@ -72,6 +72,14 @@
     "import": {
       "label": "Importer",
       "description": "Reprenez des tâches et des workflows à partir des planifications n8n, Kestra, crontab, Kubernetes CronJobs, Hangfire, Quartz.NET et Temporal."
+    },
+    "kvStore": {
+      "label": "Stockage clé/valeur",
+      "description": "L'état que les tâches et workflows conservent entre deux exécutions : filigranes, derniers identifiants, compteurs."
+    },
+    "gitSync": {
+      "label": "Synchronisation Git",
+      "description": "Conservez tâches, workflows et calendriers sous forme de fichiers dans une branche Git ; poussez, et récupérez après relecture."
     }
   },
   "alertRules": {

@@ -140,10 +140,8 @@
     "search": "搜索时区",
     "noMatch": "没有与“{{query}}”匹配的时区"
   },
-  "jobDataChoices": {
-    "notSet": "（未设置）",
-    "custom": "{{value}}（自定义）",
-    "invalidJson": "请先修正任务数据 JSON，才能使用这些字段。"
+  "codeEditor": {
+    "loading": "正在加载编辑器…"
   },
   "jobSelect": {
     "placeholder": "选择任务...",
@@ -319,5 +317,12 @@
     "scheduling": "正在调度...",
     "triggering": "正在触发...",
     "schedule": "调度"
+  },
+  "listPage": {
+    "filters": "筛选",
+    "clearPanel": "清除这些筛选",
+    "remove": "移除筛选",
+    "clearCount_other": "清除 {{count}} 个筛选",
+    "clearSearch": "清除搜索"
   }
 }

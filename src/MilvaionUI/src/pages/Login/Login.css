@@ -154,7 +154,7 @@
 }
 
 /* Error */
-.error-message {
+.login-page .error-message {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -174,14 +174,14 @@
 }
 
 /* Field */
-.form-group {
+.login-page .form-group {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
   margin-top: 0;
 }
 
-.form-group label {
+.login-page .form-group label {
   display: flex;
   align-items: center;
   font-size: var(--text-xs);
@@ -191,7 +191,7 @@
   letter-spacing: 0.05em;
 }
 
-.form-group input {
+.login-page .form-group input {
   width: 100%;
   padding: 0.5rem 0.75rem;
   background: var(--bg-secondary);
@@ -204,18 +204,18 @@
   box-sizing: border-box;
 }
 
-.form-group input:focus {
+.login-page .form-group input:focus {
   outline: none;
   border-color: var(--accent-color);
   box-shadow: 0 0 0 3px var(--accent-glow);
 }
 
-.form-group input:disabled {
+.login-page .form-group input:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.form-group input::placeholder {
+.login-page .form-group input::placeholder {
   color: var(--text-muted);
 }
 
@@ -384,7 +384,7 @@
 }
 
 .login-sso-button:hover {
-  background: var(--hover-bg, #f1f5f9);
+  background: var(--bg-hover);
   border-color: var(--primary-color, #10b981);
 }
 

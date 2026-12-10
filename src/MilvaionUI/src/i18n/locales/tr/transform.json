@@ -1,0 +1,93 @@
+{
+  "catalog": {
+    "label": "Dönüştür",
+    "description": "İş çalıştırmaz. Önceki adımların sonuçlarını bir JSONata ifadesiyle ya da filtre, eşleme veya toplama ile yeniden biçimlendirir ve sonuçla success üzerinden devam eder."
+  },
+  "modes": {
+    "jsonata": "JSONata ifadesi",
+    "filter": "Filtre",
+    "map": "Eşleme",
+    "aggregate": "Toplama"
+  },
+  "modeHints": {
+    "jsonata": "input, run ve steps.<key>.result üzerinde herhangi bir JSONata ifadesi.",
+    "filter": "Listenin koşulları sağlayan öğelerini tutar.",
+    "map": "Listenin her öğesini belirttiğiniz alanlardan oluşan bir nesneye çevirir.",
+    "aggregate": "Listenin öğelerini sayar, toplar ya da listeler; isterseniz grup grup."
+  },
+  "editor": {
+    "mode": "Mod",
+    "expression": "İfade",
+    "expressionHint": "Bu adımdan önceki adımların input, run ve steps.<key>.result verisini okur. Sonucu bu adımın sonucudur.",
+    "source": "Liste",
+    "sourceHint": "Üzerinde çalışılacak listenin yolu, örneğin steps.load.result.items. Boş ya da $ tüm belge demektir.",
+    "conditions": "Koşullar",
+    "match": "Eşleşme",
+    "matchAll": "Tüm koşullar",
+    "matchAny": "Herhangi bir koşul",
+    "addCondition": "Koşul ekle",
+    "fieldOf": "Alan {{n}}",
+    "operatorOf": "Operatör {{n}}",
+    "valueOf": "Değer {{n}}",
+    "fields": "Alanlar",
+    "addField": "Alan ekle",
+    "nameOf": "Ad {{n}}",
+    "pathOf": "Yol {{n}}",
+    "groupBy": "Grupla",
+    "aggregations": "Toplamalar",
+    "addAggregation": "Toplama ekle",
+    "functionOf": "Fonksiyon {{n}}",
+    "remove": "Kaldır",
+    "test": "Örnek girdiyle dene",
+    "testHint": "Sunucuda, son çalışmanın verisiyle çalışır.",
+    "testHintEmpty": "Henüz çalışma yok: boş bir girdiyle çalışır.",
+    "testing": "Çalışıyor…",
+    "result": "Sonuç ({{ms}} ms)",
+    "generated": "Üretilen JSONata",
+    "previewFailed": "Deneme çalıştırılamadı."
+  },
+  "operators": {
+    "eq": "eşittir",
+    "ne": "eşit değildir",
+    "gt": "büyüktür",
+    "gte": "en az",
+    "lt": "küçüktür",
+    "lte": "en çok",
+    "contains": "içerir",
+    "startsWith": "ile başlar",
+    "exists": "dolu",
+    "notExists": "boş"
+  },
+  "functions": {
+    "count": "Sayı",
+    "sum": "Toplam",
+    "avg": "Ortalama",
+    "min": "En küçük",
+    "max": "En büyük",
+    "first": "İlk",
+    "last": "Son",
+    "list": "Liste",
+    "distinct": "Farklı değerler"
+  },
+  "problems": {
+    "mode": "\"{{name}}\": bilinmeyen mod.",
+    "expression": "\"{{name}}\" için ifade yazılmadı.",
+    "expressionLength": "\"{{name}}\": ifade {{max}} karakterden uzun.",
+    "source": "\"{{name}}\": liste bir yol değil.",
+    "filterEmpty": "\"{{name}}\" için koşul yok.",
+    "mapEmpty": "\"{{name}}\" için alan yok.",
+    "aggregateEmpty": "\"{{name}}\" için toplama yok.",
+    "tooMany": "\"{{name}}\": en çok {{max}} satır.",
+    "conditionField": "\"{{name}}\": {{n}}. koşulun alan yolu yok.",
+    "conditionOperator": "\"{{name}}\": {{n}}. koşulun operatörü bilinmiyor.",
+    "name": "\"{{name}}\": {{n}}. satırın adı yok.",
+    "nameTaken": "\"{{name}}\": {{field}} adı iki kez kullanılmış.",
+    "mapPath": "\"{{name}}\": {{n}}. alanın yolu yok.",
+    "aggregateFunction": "\"{{name}}\": {{n}}. toplamanın fonksiyonu bilinmiyor.",
+    "aggregateField": "\"{{name}}\": {{n}}. toplama ({{fn}}) bir alan yolu ister.",
+    "groupBy": "\"{{name}}\": gruplama bir yol değil."
+  },
+  "flowNode": {
+    "incomplete": "Ayarlanmadı"
+  }
+}

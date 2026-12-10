@@ -13,7 +13,8 @@
     "footerNoun": "个日历",
     "weekdaySeparator": "、",
     "dates_other": "{{count}} 个日期",
-    "ranges_other": "{{count}} 个日期范围"
+    "ranges_other": "{{count}} 个日期范围",
+    "total_other": "{{count}} 个日历"
   },
   "form": {
     "createTitle": "创建日历",

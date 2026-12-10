@@ -3,16 +3,20 @@ using Microsoft.AspNetCore.Http;
 using Milvaion.Application.Features.Ai.Connections;
 using Milvaion.Application.Dtos.WorkflowDtos;
 using Milvaion.Application.Features.Secrets;
+using Milvaion.Application.Features.Workflows.WorkflowTriggers.Events;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.CQRS.Query;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
+using Milvaion.Application.Interfaces.Workflows;
 using Milvasoft.Types.Structs;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace Milvaion.Application.Features.Workflows.WorkflowTriggers;
 
 /// <summary>
-/// Lists the webhook triggers of a workflow.
+/// Lists the triggers of a workflow.
 /// </summary>
 public record GetWorkflowTriggersQuery : IQuery<List<WorkflowTriggerDto>>
 {
@@ -23,7 +27,7 @@ public record GetWorkflowTriggersQuery : IQuery<List<WorkflowTriggerDto>>
 }
 
 /// <summary>
-/// Creates a webhook trigger.
+/// Creates a trigger: a webhook, or an event trigger of another kind with its settings.
 /// </summary>
 public record CreateWorkflowTriggerCommand : ICommand<WorkflowTriggerTokenDto>
 {
@@ -38,23 +42,39 @@ public record CreateWorkflowTriggerCommand : ICommand<WorkflowTriggerTokenDto>
     public string Name { get; set; }
 
     /// <summary>
-    /// Secret of the project requests are signed with. Null for requests that are not signed.
+    /// What starts its runs. Default: a webhook.
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public WorkflowTriggerKind Kind { get; set; } = WorkflowTriggerKind.Webhook;
+
+    /// <summary>
+    /// Settings of an event trigger (see the settings of its kind). Not for a webhook.
+    /// </summary>
+    public JsonObject Config { get; set; }
+
+    /// <summary>
+    /// Secret of the project requests are signed with. Null for requests that are not signed. Webhooks only.
     /// </summary>
     public string SecretName { get; set; }
 
     /// <summary>
-    /// How long a request waits for the run to finish, in seconds (1 to 60). Null answers right away.
+    /// How long a request waits for the run to finish, in seconds (1 to 60). Null answers right away. Webhooks only.
     /// </summary>
     public int? ResponseTimeoutSeconds { get; set; }
 
     /// <summary>
-    /// Requests accepted per minute, by each API instance.
+    /// Requests accepted per minute, by each API instance, for a webhook; runs started per minute for other kinds.
     /// </summary>
     public int RateLimitPerMinute { get; set; } = 60;
+
+    /// <summary>
+    /// Whether it is on.
+    /// </summary>
+    public bool IsEnabled { get; set; } = true;
 }
 
 /// <summary>
-/// Changes a webhook trigger. Fields that are not sent stay as they are.
+/// Changes a trigger. Fields that are not sent stay as they are. The kind cannot change.
 /// </summary>
 public record UpdateWorkflowTriggerCommand : ICommand<bool>
 {
@@ -69,24 +89,35 @@ public record UpdateWorkflowTriggerCommand : ICommand<bool>
     public UpdateProperty<string> Name { get; set; }
 
     /// <summary>
-    /// A disabled trigger answers like one that does not exist.
+    /// A disabled webhook answers like one that does not exist; a disabled event trigger does not look for events.
     /// </summary>
     public UpdateProperty<bool> IsEnabled { get; set; }
 
     /// <summary>
-    /// Secret of the project requests are signed with. Null for requests that are not signed.
+    /// Settings of an event trigger.
+    /// </summary>
+    public UpdateProperty<JsonObject> Config { get; set; }
+
+    /// <summary>
+    /// Secret of the project requests are signed with. Null for requests that are not signed. Webhooks only.
     /// </summary>
     public UpdateProperty<string> SecretName { get; set; }
 
     /// <summary>
-    /// How long a request waits for the run to finish, in seconds (1 to 60). Null answers right away.
+    /// How long a request waits for the run to finish, in seconds (1 to 60). Null answers right away. Webhooks only.
     /// </summary>
     public UpdateProperty<int?> ResponseTimeoutSeconds { get; set; }
 
     /// <summary>
-    /// Requests accepted per minute, by each API instance.
+    /// Requests accepted per minute for a webhook; runs started per minute for other kinds.
     /// </summary>
     public UpdateProperty<int> RateLimitPerMinute { get; set; }
+
+    /// <summary>
+    /// Forgets what an event trigger has seen: its watermark, its state, its last error and the events it handled, so
+    /// files and values it already fired for fire again.
+    /// </summary>
+    public bool ResetState { get; set; }
 }
 
 /// <summary>
@@ -101,7 +132,7 @@ public record RotateWorkflowTriggerTokenCommand : ICommand<WorkflowTriggerTokenD
 }
 
 /// <summary>
-/// Deletes a webhook trigger.
+/// Deletes a trigger.
 /// </summary>
 public record DeleteWorkflowTriggerCommand : ICommand<bool>
 {
@@ -109,6 +140,35 @@ public record DeleteWorkflowTriggerCommand : ICommand<bool>
     /// Trigger id.
     /// </summary>
     public Guid TriggerId { get; set; }
+}
+
+/// <summary>
+/// Tries the settings of an event trigger once: reaches the source, reads a few events and evaluates the condition and
+/// the input template on them. Starts no run, and acknowledges, marks, moves or deletes nothing. A flow trigger is tried
+/// on the last end of its job or workflow; a polling trigger that runs a job is only checked, since the job would run.
+/// </summary>
+public record TestWorkflowTriggerCommand : ICommand<WorkflowTriggerTestDto>
+{
+    /// <summary>
+    /// The workflow of the trigger.
+    /// </summary>
+    public Guid WorkflowId { get; set; }
+
+    /// <summary>
+    /// A saved trigger whose settings are tried when <see cref="Config"/> is not sent.
+    /// </summary>
+    public Guid? TriggerId { get; set; }
+
+    /// <summary>
+    /// Kind of the settings.
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public WorkflowTriggerKind Kind { get; set; }
+
+    /// <summary>
+    /// The settings to try, for example before they are saved.
+    /// </summary>
+    public JsonObject Config { get; set; }
 }
 
 /// <summary>
@@ -121,8 +181,10 @@ public sealed class CreateWorkflowTriggerCommandValidator : AbstractValidator<Cr
     {
         RuleFor(x => x.WorkflowId).NotEmpty();
         RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.Kind).IsInEnum();
         RuleFor(x => x.ResponseTimeoutSeconds).InclusiveBetween(1, 60);
         RuleFor(x => x.RateLimitPerMinute).InclusiveBetween(1, 10_000);
+        RuleFor(x => x.Config).NotNull().When(x => x.Kind != WorkflowTriggerKind.Webhook).WithMessage("An event trigger needs its settings.");
     }
 }
 
@@ -138,6 +200,20 @@ public sealed class UpdateWorkflowTriggerCommandValidator : AbstractValidator<Up
         RuleFor(x => x.Name.Value).NotEmpty().MaximumLength(100).When(x => x.Name.IsUpdated);
         RuleFor(x => x.ResponseTimeoutSeconds.Value).InclusiveBetween(1, 60).When(x => x.ResponseTimeoutSeconds.IsUpdated);
         RuleFor(x => x.RateLimitPerMinute.Value).InclusiveBetween(1, 10_000).When(x => x.RateLimitPerMinute.IsUpdated);
+    }
+}
+
+/// <summary>
+/// Validator for <see cref="TestWorkflowTriggerCommand"/>.
+/// </summary>
+public sealed class TestWorkflowTriggerCommandValidator : AbstractValidator<TestWorkflowTriggerCommand>
+{
+    /// <inheritdoc cref="TestWorkflowTriggerCommandValidator"/>
+    public TestWorkflowTriggerCommandValidator()
+    {
+        RuleFor(x => x.WorkflowId).NotEmpty();
+        RuleFor(x => x.Kind).IsInEnum().NotEqual(WorkflowTriggerKind.Webhook).WithMessage("A webhook is tried by calling it.");
+        RuleFor(x => x.Config).NotNull().When(x => x.TriggerId == null).WithMessage("Send the settings, or the id of a saved trigger.");
     }
 }
 
@@ -158,6 +234,7 @@ public class GetWorkflowTriggersQueryHandler(IMilvaionRepositoryBase<WorkflowTri
 public record CreateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<WorkflowTrigger> TriggerRepository,
                                                   IMilvaionRepositoryBase<Workflow> WorkflowRepository,
                                                   IMilvaionRepositoryBase<ProjectSecret> SecretRepository,
+                                                  IMilvaionRepositoryBase<ScheduledJob> JobRepository,
                                                   IHttpContextAccessor HttpContextAccessor) : IInterceptable, ICommandHandler<CreateWorkflowTriggerCommand, WorkflowTriggerTokenDto>
 {
     /// <inheritdoc/>
@@ -167,6 +244,31 @@ public record CreateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
 
         if (workflow == null)
             return Response<WorkflowTriggerTokenDto>.Error(default, "Workflow not found.");
+
+        var trigger = new WorkflowTrigger
+        {
+            Id = Guid.CreateVersion7(),
+            ProjectId = workflow.ProjectId,
+            WorkflowId = workflow.Id,
+            Name = request.Name.Trim(),
+            Kind = request.Kind,
+            IsEnabled = request.IsEnabled,
+            RateLimitPerMinute = request.RateLimitPerMinute,
+        };
+
+        if (request.Kind != WorkflowTriggerKind.Webhook)
+        {
+            var (config, error) = await EventTriggerRules.CheckAsync(request.Kind, request.Config, workflow.Id, null, this, cancellationToken);
+
+            if (error != null)
+                return Response<WorkflowTriggerTokenDto>.Error(default, error);
+
+            EventTriggerRules.Apply(trigger, config);
+
+            await TriggerRepository.AddAsync(trigger, cancellationToken: cancellationToken);
+
+            return Response<WorkflowTriggerTokenDto>.Success(new WorkflowTriggerTokenDto { Id = trigger.Id });
+        }
 
         var secretName = WorkflowTriggerSecret.Normalize(request.SecretName);
 
@@ -179,17 +281,9 @@ public record CreateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
 
         var token = WorkflowTriggerToken.Create();
 
-        var trigger = new WorkflowTrigger
-        {
-            Id = Guid.CreateVersion7(),
-            ProjectId = workflow.ProjectId,
-            WorkflowId = workflow.Id,
-            Name = request.Name.Trim(),
-            TokenHash = WorkflowTriggerToken.Hash(token),
-            SecretName = secretName,
-            ResponseTimeoutSeconds = request.ResponseTimeoutSeconds,
-            RateLimitPerMinute = request.RateLimitPerMinute,
-        };
+        trigger.TokenHash = WorkflowTriggerToken.Hash(token);
+        trigger.SecretName = secretName;
+        trigger.ResponseTimeoutSeconds = request.ResponseTimeoutSeconds;
 
         await TriggerRepository.AddAsync(trigger, cancellationToken: cancellationToken);
 
@@ -203,7 +297,10 @@ public record CreateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
 [UserActivityTrack(UserActivity.UpdateWorkflowTrigger)]
 public record UpdateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<WorkflowTrigger> TriggerRepository,
                                                   IMilvaionRepositoryBase<ProjectSecret> SecretRepository,
-                                                  IHttpContextAccessor HttpContextAccessor) : IInterceptable, ICommandHandler<UpdateWorkflowTriggerCommand, bool>
+                                                  IMilvaionRepositoryBase<Workflow> WorkflowRepository,
+                                                  IMilvaionRepositoryBase<ScheduledJob> JobRepository,
+                                                  IHttpContextAccessor HttpContextAccessor,
+                                                  IEventTriggerStore TriggerStore = null) : IInterceptable, ICommandHandler<UpdateWorkflowTriggerCommand, bool>
 {
     /// <inheritdoc/>
     public async Task<Response<bool>> Handle(UpdateWorkflowTriggerCommand request, CancellationToken cancellationToken)
@@ -212,6 +309,14 @@ public record UpdateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
 
         if (trigger == null)
             return Response<bool>.Error(false, "Trigger not found.");
+
+        var isWebhook = trigger.Kind == WorkflowTriggerKind.Webhook;
+
+        if (!isWebhook && (request.SecretName.IsUpdated || request.ResponseTimeoutSeconds.IsUpdated))
+            return Response<bool>.Error(false, "Only a webhook has a signing secret and a response timeout.");
+
+        if (isWebhook && (request.Config.IsUpdated || request.ResetState))
+            return Response<bool>.Error(false, "A webhook has no settings or state.");
 
         if (request.SecretName.IsUpdated)
         {
@@ -228,11 +333,27 @@ public record UpdateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
             trigger.SecretName = secretName;
         }
 
+        if (request.Config.IsUpdated)
+        {
+            var (config, error) = await EventTriggerRules.CheckAsync(trigger.Kind, request.Config.Value, trigger.WorkflowId, trigger, this, cancellationToken);
+
+            if (error != null)
+                return Response<bool>.Error(false, error);
+
+            EventTriggerRules.Apply(trigger, config);
+        }
+
         if (request.Name.IsUpdated)
             trigger.Name = request.Name.Value.Trim();
 
         if (request.IsEnabled.IsUpdated)
+        {
+            // Turned on again: it looks right away.
+            if (request.IsEnabled.Value && !trigger.IsEnabled)
+                trigger.NextCheckAt = null;
+
             trigger.IsEnabled = request.IsEnabled.Value;
+        }
 
         if (request.ResponseTimeoutSeconds.IsUpdated)
             trigger.ResponseTimeoutSeconds = request.ResponseTimeoutSeconds.Value;
@@ -240,7 +361,19 @@ public record UpdateWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
         if (request.RateLimitPerMinute.IsUpdated)
             trigger.RateLimitPerMinute = request.RateLimitPerMinute.Value;
 
+        if (request.ResetState)
+        {
+            trigger.Watermark = null;
+            trigger.RuntimeState = null;
+            trigger.LastError = null;
+            trigger.LastErrorAt = null;
+            trigger.NextCheckAt = null;
+        }
+
         await TriggerRepository.UpdateAsync(trigger, cancellationToken: cancellationToken);
+
+        if (request.ResetState && TriggerStore != null)
+            await TriggerStore.ForgetEventsAsync(trigger.Id, cancellationToken);
 
         return Response<bool>.Success(true);
     }
@@ -259,6 +392,9 @@ public record RotateWorkflowTriggerTokenCommandHandler(IMilvaionRepositoryBase<W
 
         if (trigger == null)
             return Response<WorkflowTriggerTokenDto>.Error(default, "Trigger not found.");
+
+        if (trigger.Kind != WorkflowTriggerKind.Webhook)
+            return Response<WorkflowTriggerTokenDto>.Error(default, "Only a webhook has an address.");
 
         var token = WorkflowTriggerToken.Create();
 
@@ -287,6 +423,159 @@ public record DeleteWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<Workfl
         await TriggerRepository.DeleteAsync(trigger, cancellationToken: cancellationToken);
 
         return Response<bool>.Success(true);
+    }
+}
+
+/// <summary>
+/// Handles tests. Without the [Log] interceptor: the settings and what the test read are not for logs.
+/// </summary>
+[UserActivityTrack(UserActivity.TestWorkflowTrigger)]
+public record TestWorkflowTriggerCommandHandler(IMilvaionRepositoryBase<WorkflowTrigger> TriggerRepository,
+                                                IMilvaionRepositoryBase<Workflow> WorkflowRepository,
+                                                IMilvaionRepositoryBase<ProjectSecret> SecretRepository,
+                                                IMilvaionRepositoryBase<ScheduledJob> JobRepository,
+                                                IHttpContextAccessor HttpContextAccessor,
+                                                IEventTriggerTester Tester = null) : IInterceptable, ICommandHandler<TestWorkflowTriggerCommand, WorkflowTriggerTestDto>
+{
+    /// <inheritdoc/>
+    public async Task<Response<WorkflowTriggerTestDto>> Handle(TestWorkflowTriggerCommand request, CancellationToken cancellationToken)
+    {
+        if (Tester == null)
+            return Response<WorkflowTriggerTestDto>.Error(default, "Event triggers are not available on this server.");
+
+        var workflow = await WorkflowRepository.GetByIdAsync(request.WorkflowId, projection: w => new Workflow { Id = w.Id, ProjectId = w.ProjectId }, cancellationToken: cancellationToken);
+
+        if (workflow == null)
+            return Response<WorkflowTriggerTestDto>.Error(default, "Workflow not found.");
+
+        WorkflowTrigger saved = null;
+
+        if (request.TriggerId is Guid triggerId)
+        {
+            saved = await TriggerRepository.GetFirstOrDefaultAsync(t => t.Id == triggerId && t.WorkflowId == workflow.Id, cancellationToken: cancellationToken);
+
+            if (saved == null)
+                return Response<WorkflowTriggerTestDto>.Error(default, "Trigger not found.");
+
+            if (saved.Kind != request.Kind)
+                return Response<WorkflowTriggerTestDto>.Error(default, "The kind of a trigger cannot change.");
+        }
+
+        var json = request.Config ?? (JsonNode.Parse(saved.Config ?? "{}") as JsonObject);
+
+        // A test sends the secrets where the settings say, as the saved trigger would.
+        var (config, error) = await EventTriggerRules.CheckAsync(request.Kind, json, workflow.Id, saved, new EventTriggerRules.Context(SecretRepository, WorkflowRepository, JobRepository, HttpContextAccessor), cancellationToken);
+
+        if (error != null)
+            return Response<WorkflowTriggerTestDto>.Error(default, error);
+
+        var trigger = new WorkflowTrigger
+        {
+            Id = saved?.Id ?? Guid.Empty,
+            ProjectId = workflow.ProjectId,
+            WorkflowId = workflow.Id,
+            Name = saved?.Name ?? "Test",
+            Kind = request.Kind,
+            Watermark = saved?.Watermark,
+        };
+
+        EventTriggerRules.Apply(trigger, config);
+
+        return Response<WorkflowTriggerTestDto>.Success(await Tester.TestAsync(trigger, config, cancellationToken));
+    }
+}
+
+/// <summary>
+/// The rules of the settings of event triggers that need the database.
+/// </summary>
+public static class EventTriggerRules
+{
+    /// <summary>
+    /// What the rules read.
+    /// </summary>
+    public sealed record Context(IMilvaionRepositoryBase<ProjectSecret> SecretRepository,
+                                 IMilvaionRepositoryBase<Workflow> WorkflowRepository,
+                                 IMilvaionRepositoryBase<ScheduledJob> JobRepository,
+                                 IHttpContextAccessor HttpContextAccessor);
+
+    internal static Task<(EventTriggerConfig Config, string Error)> CheckAsync(WorkflowTriggerKind kind, JsonObject json, Guid workflowId, WorkflowTrigger existing, CreateWorkflowTriggerCommandHandler handler, CancellationToken cancellationToken)
+        => CheckAsync(kind, json, workflowId, existing, new Context(handler.SecretRepository, handler.WorkflowRepository, handler.JobRepository, handler.HttpContextAccessor), cancellationToken);
+
+    internal static Task<(EventTriggerConfig Config, string Error)> CheckAsync(WorkflowTriggerKind kind, JsonObject json, Guid workflowId, WorkflowTrigger existing, UpdateWorkflowTriggerCommandHandler handler, CancellationToken cancellationToken)
+        => CheckAsync(kind, json, workflowId, existing, new Context(handler.SecretRepository, handler.WorkflowRepository, handler.JobRepository, handler.HttpContextAccessor), cancellationToken);
+
+    /// <summary>
+    /// Reads and checks the settings: their form, the secrets they name (which need the permission to choose where a
+    /// secret goes), and the job or workflow they name, which must be in the project.
+    /// </summary>
+    /// <returns>The settings, or why they cannot be used.</returns>
+    public static async Task<(EventTriggerConfig Config, string Error)> CheckAsync(WorkflowTriggerKind kind, JsonObject json, Guid workflowId, WorkflowTrigger existing, Context context, CancellationToken cancellationToken)
+    {
+        var config = EventTriggerConfig.Parse(kind, json, out var errors);
+
+        if (errors.Count > 0)
+            return (null, string.Join(' ', errors));
+
+        var secrets = config.SecretNames.Distinct().ToList();
+
+        // Settings with a secret decide where it is sent; checked before the secrets are looked up, so the answer does
+        // not tell which secrets exist.
+        if (secrets.Count > 0 && !context.HttpContextAccessor.CanChooseSecretTarget())
+            return (null, WorkflowTriggerSecret.MissingPermissionMessage);
+
+        foreach (var secret in secrets)
+        {
+            if (!await context.SecretRepository.ExistsAsync(secret, cancellationToken))
+                return (null, $"{WorkflowTriggerSecret.NotFoundMessage} ({secret})");
+        }
+
+        switch (config)
+        {
+            case FlowTriggerConfig flow when flow.SourceType == "workflow":
+                if (flow.SourceId == workflowId)
+                    return (null, "A workflow cannot be started by its own end.");
+
+                if (await context.WorkflowRepository.GetByIdAsync(flow.SourceId, projection: w => new Workflow { Id = w.Id }, cancellationToken: cancellationToken) == null)
+                    return (null, "The workflow to watch does not exist in this project.");
+                break;
+
+            case FlowTriggerConfig flow:
+                if (await context.JobRepository.GetByIdAsync(flow.SourceId, projection: j => new ScheduledJob { Id = j.Id }, cancellationToken: cancellationToken) == null)
+                    return (null, "The job to watch does not exist in this project.");
+                break;
+
+            case PollingTriggerConfig { Source: "job" } polling:
+                var job = await context.JobRepository.GetByIdAsync(polling.JobId.Value, projection: j => new ScheduledJob { Id = j.Id, IsExternal = j.IsExternal }, cancellationToken: cancellationToken);
+
+                if (job == null)
+                    return (null, "The job to run does not exist in this project.");
+
+                if (job.IsExternal)
+                    return (null, "An external job cannot be run by Milvaion.");
+                break;
+        }
+
+        return (config, null);
+    }
+
+    /// <summary>
+    /// Puts settings on a trigger. It looks again right away, and an instance that runs it picks the new settings up.
+    /// </summary>
+    public static void Apply(WorkflowTrigger trigger, EventTriggerConfig config)
+    {
+        var json = config.ToJson();
+
+        if (json != trigger.Config)
+        {
+            trigger.Config = json;
+            trigger.NextCheckAt = null;
+
+            // What a polling trigger waited for belongs to the old settings.
+            if (trigger.Kind == WorkflowTriggerKind.Polling)
+                trigger.RuntimeState = null;
+        }
+
+        trigger.SourceId = config is FlowTriggerConfig flow ? flow.SourceId : null;
     }
 }
 

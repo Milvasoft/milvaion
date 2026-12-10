@@ -1,4 +1,6 @@
 ﻿using Milvaion.Application.Features.Workflows.CreateWorkflow;
+using Milvaion.Application.Features.Workflows.InlineTasks;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Workflows;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
@@ -21,7 +23,8 @@ namespace Milvaion.Application.Features.Workflows.UpdateWorkflow;
 [UserActivityTrack(UserActivity.UpdateWorkflow)]
 [Transaction]
 public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> WorkflowRepository,
-                                            IMilvaionRepositoryBase<ScheduledJob> JobRepository) : IInterceptable, ICommandHandler<UpdateWorkflowCommand, Guid>
+                                            IMilvaionRepositoryBase<ScheduledJob> JobRepository,
+                                            IWorkerStore WorkerStore) : IInterceptable, ICommandHandler<UpdateWorkflowCommand, Guid>
 {
     private readonly IMilvaionRepositoryBase<Workflow> _workflowRepository = WorkflowRepository;
     private readonly IMilvaionRepositoryBase<ScheduledJob> _jobRepository = JobRepository;
@@ -155,7 +158,8 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
         if (definitionSupplied && requestedSteps.Count == 0)
             return Response<Guid>.Error(default, "Workflow must have at least one step.");
 
-        var requestJobIds = requestedSteps.Where(s => s.NodeType == WorkflowNodeType.Task && s.JobId.HasValue)
+        // An inline step gets its job when it is saved.
+        var requestJobIds = requestedSteps.Where(s => s.NodeType == WorkflowNodeType.Task && s.JobId.HasValue && !WorkflowInlineTasks.IsInline(s.Config))
                                           .Select(s => s.JobId!.Value)
                                           .Distinct()
                                           .ToList();
@@ -199,6 +203,12 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
             definition = WorkflowDefinitionBuilder.Build(requestedSteps, requestedEdges, tempIdToRealId, existingDefinition?.InputSchema, existingDefinition?.Notes);
 
             WorkflowUpgrader.KeepVersion1Input(definition, editedSteps);
+
+            // The jobs behind inline steps: made for a draft, brought up to date when published.
+            var inlineError = await WorkflowInlineJobs.SyncAsync(workflow, definition, request.Publish, _jobRepository, WorkerStore, cancellationToken);
+
+            if (inlineError != null)
+                return Response<Guid>.Error(default, inlineError);
         }
 
         // A copy, so that the definition it is compared with below stays as it was.
@@ -237,6 +247,10 @@ public record UpdateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
 
         // Update workflow with new JSONB definition
         await _workflowRepository.UpdateAsync(workflow, cancellationToken: cancellationToken);
+
+        // Jobs of inline steps that were removed before they were ever published.
+        if (definitionSupplied)
+            await WorkflowInlineJobs.DeleteUnusedAsync(workflow, _jobRepository, cancellationToken);
 
         return Response<Guid>.Success(workflow.Id, "Workflow updated successfully.");
     }

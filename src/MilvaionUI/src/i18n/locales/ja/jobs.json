@@ -29,7 +29,8 @@
     "columns": {
       "job": "ジョブ",
       "concurrency": "同時実行"
-    }
+    },
+    "total_other": "{{count}} 件のジョブ"
   },
   "filters": {
     "toggle": "フィルター",
@@ -46,7 +47,8 @@
     "lastRun": "前回の実行",
     "anyResult": "すべての結果",
     "clearTag": "タグフィルターをクリア",
-    "clearCount_other": "フィルター {{count}} 件をクリア"
+    "clearCount_other": "フィルター {{count}} 件をクリア",
+    "byTag": "{{tag}} タグのジョブを表示"
   },
   "views": {
     "label": "ビュー",
@@ -207,7 +209,7 @@
     "sections": {
       "basic": "基本情報",
       "worker": "ワーカー構成",
-      "jobData": "ジョブデータ (JSON)",
+      "jobData": "ジョブデータ",
       "settings": "設定"
     },
     "fields": {

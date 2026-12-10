@@ -40,6 +40,7 @@ Every step in a workflow is one of these node types:
 | **SubWorkflow** | Runs another workflow of the project and waits for that run. Does not run a job itself. |
 | **ForEach** | Runs another workflow of the project once for every item of a list, some at a time, and waits for all of them. |
 | **Agent** | An AI agent: a model that uses jobs, workflows and tools of MCP servers until it answers. |
+| **Transform** | Reshapes the results of earlier steps with a JSONata expression, or a Filter, Map or Aggregate, inside the engine. Does not run a job. |
 
 > **Condition**, **Switch**, **Merge** and **Delay** are *virtual nodes*: they control flow without dispatching any job. **WaitForEvent**, **Approval**, **SubWorkflow**, **ForEach** and **Agent** wait: they stay `Running` until what they wait for happens, without holding a worker.
 
@@ -358,6 +359,52 @@ In the builder, **Agent** is under *Actions*. Its panel picks the AI connection 
 On the run page the card shows the tokens used and **Awaiting decision** while a call waits. Selecting the step shows the agent as a conversation: the tools it started with, every model turn with its text, the calls it asked for and its tokens, and every tool call with its arguments, result, status and who decided it. Users with the Trigger permission approve or refuse a waiting call there; a refused call is not run and the model is told so.
 
 **Expose as Tool** is in the builder's settings, with a note on what it allows.
+
+---
+
+## Inline Tasks
+
+A Task step either runs a job made beforehand (**Existing job**) or defines its own (**Inline task**): it picks a worker and a job type in the step, and the step's input is all of the job's data.
+
+```json
+{
+  "key": "send_mail",
+  "nodeType": 0,
+  "config": { "inline": { "workerId": "email-worker", "jobType": "SendEmail" } },
+  "input": { "to": "{{ input.email }}", "subject": "Your report" }
+}
+```
+
+- Saving the workflow makes the job behind the step (and `config.inline.routingPattern`, from the worker). The job belongs to the workflow and the step: it is inactive, never scheduled on its own, hidden from the job list (filter **Workflow steps → Only jobs of inline steps**, or the list query's `ownedByWorkflow: true`), and cannot be edited, deleted or switched on from the job pages.
+- Each version keeps the step's worker, job type and input, and a run uses those of its version, so publishing a change does not change runs already started. Publishing checks that the worker is known and has the job type.
+- A job no definition, draft or version refers to any more is deleted. Deleting the workflow deletes its jobs.
+- **Promote to standalone job** (right-click the step) makes the job a job of its own: its data becomes the fixed part of the step input, and the step then runs it as an existing job (in the draft, when there is one, otherwise as a new published version). `POST /api/v1/workflows/workflow/steps/promote` `{ workflowId, stepId, jobName? }` answers the job's id.
+- **Convert to inline task** does the opposite in the builder: the job's worker, job type and data move into the step; the job itself stays.
+- Importers (Kestra, n8n and the others) make a job that only one step of a workflow runs into an inline step. MCP `create_workflow` and `update_workflow` take `config.inline` the same way.
+
+---
+
+## Transform Nodes
+
+A Transform maps what earlier steps returned to a new result without a job. It reads the same document as expressions do: `input`, `run` and `steps.<key>.{status,error,result}` of the steps before it. Its result is `steps.<key>.result` for later steps.
+
+```json
+{ "mode": "jsonata", "expression": "steps.load.result.items[price > 10].{ \"id\": id, \"total\": price * qty }" }
+```
+
+The simple modes need no JSONata; the server turns them into an expression:
+
+| Mode | Configuration | Result |
+|------|---------------|--------|
+| `filter` | `source`, `match` (`all`/`any`), `conditions: [{ field, operator, value }]` with `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `contains`, `startsWith`, `exists`, `notExists` | the items that match, always a list |
+| `map` | `source`, `fields: [{ name, path }]` | one object per item |
+| `aggregate` | `source`, `groupBy` (optional), `aggregations: [{ name, function, field }]` with `count`, `sum`, `avg`, `min`, `max`, `first`, `last`, `list`, `distinct` | one object, or one per group |
+
+`source`, `field`, `path` and `groupBy` are dotted paths (`steps.load.result.items`, `customer.id`); an empty `source` or `$` means the whole document. Values are compared as given, never evaluated.
+
+- The node takes `success` with its result, or `error` when the expression fails. It is evaluated once per run.
+- Limits: the expression up to 16 KB, the document it reads up to 4 MB, the result up to 1 MB, 2 seconds and a nesting depth of 200.
+- The configuration and the expression are checked when the workflow is saved. **Test with sample input** in the builder runs it on the server against the data of the last run: `POST /api/v1/workflows/transforms/preview` `{ config, sample }` answers `{ expression, result, error, durationMs }`.
 
 ---
 

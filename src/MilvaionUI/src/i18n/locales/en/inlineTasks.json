@@ -1,0 +1,45 @@
+{
+  "catalog": {
+    "label": "Inline task",
+    "description": "Runs a job type of a worker with job data kept in the step, without a job made beforehand. The workflow owns the job behind it."
+  },
+  "editor": {
+    "runs": "Runs",
+    "existingJob": "Existing job",
+    "inlineTask": "Inline task",
+    "existingHint": "Runs a job made beforehand; the step input is merged over its job data.",
+    "inlineHint": "Picks a worker and a job type here. Saving the workflow makes the job behind it; it is hidden from the job list and changes with each version.",
+    "convertFailed": "The job could not be read, so the step stays as it is.",
+    "worker": "Worker",
+    "pickWorker": "Pick a worker",
+    "offlineWorker": "{{id}} (not connected)",
+    "jobType": "Job type",
+    "pickJobType": "Pick a job type",
+    "workerFirst": "Pick a worker first",
+    "offlineHint": "The worker is not connected now. The step keeps its worker and job type; publishing checks them again.",
+    "jobData": "Job data",
+    "jobDataHint": "All the job data of this step. Values can read earlier steps with expressions such as steps.<key>.result."
+  },
+  "problems": {
+    "inlineWorker": "\"{{name}}\" has no worker.",
+    "inlineJobType": "\"{{name}}\" has no job type."
+  },
+  "menu": {
+    "promote": "Promote to standalone job",
+    "convert": "Convert to inline task",
+    "promoted": "The step now runs a job of its own, which you can find in the job list.",
+    "promoteFailed": "The step could not be promoted to a job."
+  },
+  "flowNode": {
+    "noJobType": "No job type"
+  },
+  "jobs": {
+    "filter": "Workflow steps",
+    "hidden": "Hide jobs of inline steps",
+    "only": "Only jobs of inline steps",
+    "badge": "Workflow step",
+    "badgeTitle": "This job carries out an inline step of a workflow and changes with the workflow.",
+    "editInWorkflow": "Edit in workflow",
+    "editInWorkflowTitle": "Change the step in its workflow, or promote it to a job of its own there."
+  }
+}

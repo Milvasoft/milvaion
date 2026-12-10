@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { t as translate } from '../../i18n'
 import userService from '../../services/userService'
@@ -11,7 +11,8 @@ import { getApiErrorMessage } from '../../utils/errorUtils'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import Pagination from '../../components/Pagination'
 import TableActions, { ActionButton } from '../../components/TableActions'
-import { TableToolbar, TableSearch, TableFooter } from '../../components/TableParts'
+import { TableFooter } from '../../components/TableParts'
+import { ListToolbar, ListSearch } from '../../components/ListPage'
 import './UserList.css'
 import { PageHeader } from '../Settings/SettingsHubParts'
 
@@ -135,8 +136,12 @@ function UserList() {
     }
   }, [currentPage, pageSize, debouncedSearchTerm])
 
+  // Only the first load swaps the page for a skeleton; a search or page change refreshes in
+  // place so the search box keeps its focus while typing.
+  const loadedOnce = useRef(false)
   useEffect(() => {
-    loadUsers(true)
+    loadUsers(!loadedOnce.current)
+    loadedOnce.current = true
   }, [loadUsers])
 
   const loadRoles = async () => {
@@ -325,6 +330,12 @@ function UserList() {
         </button>
       </PageHeader>
 
+      {(users.length > 0 || searchTerm) && (
+        <ListToolbar>
+          <ListSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('users.searchPlaceholder')} />
+        </ListToolbar>
+      )}
+
       {users.length === 0 ? (
         <div className="empty-state-card">
           <div className="empty-icon">
@@ -338,10 +349,6 @@ function UserList() {
         </div>
       ) : (
         <div className="mv-table-card">
-          <TableToolbar>
-            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('users.searchPlaceholder')} />
-          </TableToolbar>
-
           <div className="mv-table-scroll">
             <table className="mv-table">
               <thead>

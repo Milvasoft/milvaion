@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "ScriptWorker": {
+      "commandName": "Project"
+    },
+    "Container (Dockerfile)": {
+      "commandName": "Docker"
+    }
+  }
+}

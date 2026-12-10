@@ -1,0 +1,66 @@
+/* Code editor for job data fields with an editor hint (x-milvaion-editor).
+   Colours come from the theme variables only, so [data-theme="dark"] and [data-theme="light"] both work. */
+
+.code-editor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 120px;
+  max-height: 75vh;
+  /* Grows with the content up to max-height; the handle lets the user pick a height. */
+  resize: vertical;
+  overflow: hidden;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md, 8px);
+  transition: border-color var(--transition-fast, 120ms ease), box-shadow var(--transition-fast, 120ms ease);
+}
+
+.code-editor:focus-within {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px var(--accent-glow, rgba(var(--accent-color-rgb), 0.15));
+}
+
+.code-editor.is-readonly {
+  background: rgba(var(--overlay-rgb), 0.02);
+}
+
+.code-editor-host {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.code-editor-host .cm-editor {
+  flex: 1 1 auto;
+  min-height: 118px;
+  max-height: inherit;
+}
+
+.code-editor-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full, 9999px);
+  white-space: nowrap;
+}
+
+.code-editor-fallback {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 118px;
+  padding: 8px 12px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: var(--text-sm, 0.8125rem);
+  line-height: 1.55;
+  color: var(--text-primary);
+  background: transparent;
+  border: 0;
+  outline: none;
+  resize: none;
+}

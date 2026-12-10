@@ -1,0 +1,110 @@
+/*
+ * Small motion across the panel, kept short (140-260 ms) so it reads as response, not decoration.
+ *
+ *  - a page fades and rises a few pixels when it opens
+ *  - table rows come in one after another when a page of them appears
+ *  - clickable cards lift on hover, buttons give a little when pressed
+ *  - the content of a tab or a folding section fades in when it is shown
+ *
+ * Everything here stops for people who ask their system for reduced motion (bottom of the file).
+ * Drop-downs, date pickers, modals and the assistant already animate in their own files.
+ */
+
+:root {
+  --ease-out-soft: cubic-bezier(.22, .8, .24, 1);
+  --motion-fast: 140ms;
+  --motion-base: 220ms;
+}
+
+/* Page enter. The last frame is `transform: none`, so nothing is left that would change how fixed children are placed. */
+.page {
+  animation: mv-page-in var(--motion-base) var(--ease-out-soft) backwards;
+}
+
+@keyframes mv-page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Table rows: a short cascade over the first rows of a page; later rows come in together. */
+.mv-table-row {
+  animation: mv-row-in 260ms var(--ease-out-soft) backwards;
+}
+.mv-table-row:nth-child(2)  { animation-delay: 18ms; }
+.mv-table-row:nth-child(3)  { animation-delay: 36ms; }
+.mv-table-row:nth-child(4)  { animation-delay: 54ms; }
+.mv-table-row:nth-child(5)  { animation-delay: 72ms; }
+.mv-table-row:nth-child(6)  { animation-delay: 90ms; }
+.mv-table-row:nth-child(7)  { animation-delay: 108ms; }
+.mv-table-row:nth-child(8)  { animation-delay: 126ms; }
+.mv-table-row:nth-child(n+9) { animation-delay: 140ms; }
+
+@keyframes mv-row-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Card grids (jobs, workers, workflows): the same cascade. */
+.job-card,
+.wk-card,
+.wv-wfcard {
+  animation: mv-row-in 280ms var(--ease-out-soft) backwards;
+}
+:is(.job-card, .wk-card, .wv-wfcard):nth-child(2) { animation-delay: 30ms; }
+:is(.job-card, .wk-card, .wv-wfcard):nth-child(3) { animation-delay: 60ms; }
+:is(.job-card, .wk-card, .wv-wfcard):nth-child(4) { animation-delay: 90ms; }
+:is(.job-card, .wk-card, .wv-wfcard):nth-child(5) { animation-delay: 120ms; }
+:is(.job-card, .wk-card, .wv-wfcard):nth-child(6) { animation-delay: 150ms; }
+:is(.job-card, .wk-card, .wv-wfcard):nth-child(n+7) { animation-delay: 170ms; }
+
+/* Clickable cards lift a little. */
+.wk-card,
+.wv-wfcard,
+.ds-card-hover {
+  transition: border-color var(--motion-base) ease, box-shadow var(--motion-base) ease, transform var(--motion-base) var(--ease-out-soft);
+}
+.wk-card:hover,
+.wv-wfcard:hover,
+.ds-card-hover:hover {
+  transform: translateY(-2px);
+}
+
+/* Buttons give a little when pressed. */
+:is(.btn, .dtl-btn, .jdf-add, .jdf-seg button, .jdf-view button, .empty-action-btn):active:not(:disabled) {
+  transform: scale(.97);
+}
+:is(.btn, .dtl-btn, .jdf-add, .jdf-seg button, .jdf-view button, .empty-action-btn) {
+  transition-property: background-color, border-color, color, box-shadow, opacity, transform;
+  transition-duration: var(--motion-fast);
+}
+
+/* Shown content: tabs and folding sections. */
+[role="tabpanel"] > *,
+.jdf-section-body,
+.jdf-form,
+.jdf-panel > .jdf-invalid {
+  animation: mv-fade-in var(--motion-base) var(--ease-out-soft) backwards;
+}
+
+@keyframes mv-fade-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Switches and segmented controls slide instead of jumping (the job data form ones already ease; this covers the knob). */
+.jdf-switch-knob { transition-timing-function: var(--ease-out-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .mv-table-row,
+  .job-card, .wk-card, .wv-wfcard,
+  [role="tabpanel"] > *,
+  .jdf-section-body, .jdf-form, .jdf-panel > .jdf-invalid {
+    animation: none !important;
+  }
+
+  .wk-card:hover, .wv-wfcard:hover, .ds-card-hover:hover,
+  :is(.btn, .dtl-btn, .jdf-add, .jdf-seg button, .jdf-view button, .empty-action-btn):active:not(:disabled) {
+    transform: none !important;
+  }
+}

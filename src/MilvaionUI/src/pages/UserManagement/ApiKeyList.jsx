@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { t as translate } from '../../i18n'
 import apiKeyService from '../../services/apiKeyService'
@@ -11,7 +11,8 @@ import { getApiErrorMessage } from '../../utils/errorUtils'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import Pagination from '../../components/Pagination'
 import TableActions, { ActionButton } from '../../components/TableActions'
-import { TableToolbar, TableSearch, TableFooter, TimeCell, StatusCell } from '../../components/TableParts'
+import { TableFooter, TimeCell, StatusCell } from '../../components/TableParts'
+import { ListToolbar, ListSearch } from '../../components/ListPage'
 
 const isSuperAdminPermission = (p) => p?.permissionGroup === 'App' && p?.name === 'SuperAdmin'
 // RoleList.css carries the shared list-page styling (header, table, pagination, form modal), all scoped under
@@ -121,8 +122,12 @@ function ApiKeyList() {
     }
   }, [currentPage, pageSize, debouncedSearchTerm])
 
+  // Only the first load swaps the page for a skeleton; a search or page change refreshes in
+  // place so the search box keeps its focus while typing.
+  const loadedOnce = useRef(false)
   useEffect(() => {
-    loadApiKeys(true)
+    loadApiKeys(!loadedOnce.current)
+    loadedOnce.current = true
   }, [loadApiKeys])
 
   const loadPermissions = async () => {
@@ -351,6 +356,12 @@ function ApiKeyList() {
         </button>
       </PageHeader>
 
+      {(apiKeys.length > 0 || searchTerm) && (
+        <ListToolbar>
+          <ListSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('apiKeys.searchPlaceholder')} />
+        </ListToolbar>
+      )}
+
       {apiKeys.length === 0 ? (
         <div className="empty-state-card">
           <div className="empty-icon">
@@ -368,10 +379,6 @@ function ApiKeyList() {
         </div>
       ) : (
         <div className="mv-table-card">
-          <TableToolbar>
-            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('apiKeys.searchPlaceholder')} />
-          </TableToolbar>
-
           <div className="mv-table-scroll">
             <table className="mv-table">
               <thead>

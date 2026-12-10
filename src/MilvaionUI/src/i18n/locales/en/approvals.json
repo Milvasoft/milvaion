@@ -11,7 +11,9 @@
     "timesOutNow": "times out now",
     "timesOutAt": "Times out {{date}}",
     "waitingSince": "Waiting since",
-    "approverRoles": "Approver roles"
+    "approverRoles": "Approver roles",
+    "total_one": "{{count}} waiting",
+    "total_other": "{{count}} waiting"
   },
   "decision": {
     "form": "Form to approve",

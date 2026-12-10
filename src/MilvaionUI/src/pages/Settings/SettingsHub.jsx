@@ -29,6 +29,8 @@ const SECTION_PAGES = {
   'activity-logs': lazy(() => import('../UserManagement/ActivityLogList')),
   projects: lazy(() => import('../Projects/ProjectList')),
   import: lazy(() => import('../Import/ImportPage')),
+  'kv-store': lazy(() => import('../KeyValue/KvList')),
+  'git-sync': lazy(() => import('../GitSync/GitSyncPage')),
 }
 
 /**

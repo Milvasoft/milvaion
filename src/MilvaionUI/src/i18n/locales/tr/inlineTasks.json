@@ -1,0 +1,45 @@
+{
+  "catalog": {
+    "label": "Satır içi görev",
+    "description": "Önceden oluşturulmuş bir iş olmadan, bir worker'ın iş tipini adımda tutulan iş verisiyle çalıştırır. Arkasındaki iş workflow'a aittir."
+  },
+  "editor": {
+    "runs": "Çalıştırır",
+    "existingJob": "Mevcut iş",
+    "inlineTask": "Satır içi görev",
+    "existingHint": "Önceden oluşturulmuş bir işi çalıştırır; adım girdisi iş verisinin üzerine eklenir.",
+    "inlineHint": "Worker ve iş tipi burada seçilir. Workflow kaydedilince arkasındaki iş oluşturulur; iş listesinde gizlidir ve her sürümle değişir.",
+    "convertFailed": "İş okunamadı, adım olduğu gibi kaldı.",
+    "worker": "Worker",
+    "pickWorker": "Bir worker seçin",
+    "offlineWorker": "{{id}} (bağlı değil)",
+    "jobType": "İş tipi",
+    "pickJobType": "Bir iş tipi seçin",
+    "workerFirst": "Önce bir worker seçin",
+    "offlineHint": "Worker şu an bağlı değil. Adım worker'ını ve iş tipini korur; yayınlama bunları yeniden denetler.",
+    "jobData": "İş verisi",
+    "jobDataHint": "Bu adımın tüm iş verisi. Değerler önceki adımları steps.<key>.result gibi ifadelerle okuyabilir."
+  },
+  "problems": {
+    "inlineWorker": "\"{{name}}\" için worker seçilmedi.",
+    "inlineJobType": "\"{{name}}\" için iş tipi seçilmedi."
+  },
+  "menu": {
+    "promote": "Bağımsız işe dönüştür",
+    "convert": "Satır içi göreve dönüştür",
+    "promoted": "Adım artık kendi işini çalıştırıyor; işi iş listesinde bulabilirsiniz.",
+    "promoteFailed": "Adım bir işe dönüştürülemedi."
+  },
+  "flowNode": {
+    "noJobType": "İş tipi yok"
+  },
+  "jobs": {
+    "filter": "Workflow adımları",
+    "hidden": "Satır içi adımların işlerini gizle",
+    "only": "Yalnızca satır içi adımların işleri",
+    "badge": "Workflow adımı",
+    "badgeTitle": "Bu iş bir workflow'un satır içi adımını yürütür ve workflow ile birlikte değişir.",
+    "editInWorkflow": "Workflow'da düzenle",
+    "editInWorkflowTitle": "Adımı workflow'unda değiştirin ya da orada bağımsız bir işe dönüştürün."
+  }
+}

@@ -8,15 +8,19 @@
       "name": "company.sales.nightly-sync",
       "status": "NeedsAttention",
       "action": "Create",
-      "summary": "14 steps, cron 0 15 2 * * *, 1 webhook trigger(s)",
+      "summary": "14 steps, cron 0 15 2 * * *, 1 webhook trigger(s), 1 event trigger(s)",
       "notes": [
         {
           "level": "Attention",
           "message": "The webhook 'from_shop' becomes the webhook trigger 'from-shop' with a new address, shown once after the import. Its Kestra key is not copied. Callers send POST with a JSON body, which is the run input."
         },
         {
-          "level": "Attention",
-          "message": "The trigger 'after_upstream' started this flow when other flows ended. Milvaion has no such trigger; run this workflow as a Sub-workflow step at the end of those workflows."
+          "level": "Info",
+          "message": "The flow 'company.shop.close-day' that 'after_upstream' watches is not in this import. On apply it is looked up among earlier imports and by name; if it is not found, the trigger is created off."
+        },
+        {
+          "level": "Info",
+          "message": "The trigger 'after_upstream' becomes the flow trigger 'after-upstream'."
         },
         {
           "level": "Attention",
@@ -390,6 +394,15 @@
         "triggers": [
           {
             "name": "from-shop"
+          },
+          {
+            "name": "after-upstream",
+            "kind": "Flow",
+            "config": {
+              "sourceType": "workflow",
+              "states": []
+            },
+            "sourceWorkflowRef": "company.shop.close-day"
           }
         ],
         "jobs": [

@@ -1,225 +1,112 @@
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
-import metricReportService from '../../services/metricReportService'
-import ReportEmptyData, { isReportEmpty } from '../../components/ReportEmptyData'
-import Icon from '../../components/Icon'
-import Modal from '../../components/Modal'
-import { useModal } from '../../hooks/useModal'
-import { formatDateTime, formatDateShort } from '../../utils/dateUtils'
-import './ReportDetail.css'
-import { SkeletonChart } from '../../components/Skeleton'
-import Select from '../../components/Select'
-import AiSummary from '../../components/AiSummary'
-import { periodLabel, num, secs } from './reportFormat'
+import ReportShell from './ReportShell'
+import { ReportKpis, ReportPanel, Meter } from './ReportKit'
+import { CHART, TONE_COLOR, successTone } from './reportTheme'
+import { num, pct, secs } from './reportFormat'
 
-function WorkerThroughputReport() {
-  const navigate = useNavigate()
+function WorkerThroughputBody({ data }) {
   const { t } = useTranslation('reports')
-  const [reports, setReports] = useState([])
-  const [selectedReport, setSelectedReport] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [deleting, setDeleting] = useState(false)
-  const { modalProps, showConfirm } = useModal()
 
-  useEffect(() => {
-    fetchReports()
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- loads once on mount, as before
-  }, [])
-
-  const fetchReports = async () => {
-    try {
-      setLoading(true)
-      setError(null)
-      const response = await metricReportService.getReports('WorkerThroughput')
-      const reportList = response?.data?.data || response?.data || []
-
-      if (reportList.length > 0) {
-        setReports(reportList)
-        setSelectedReport(reportList[0])
-      }
-    } catch (err) {
-      setError(err.message || t('detail.fetchFailed'))
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleDelete = async () => {
-    if (!selectedReport) return
-    const confirmed = await showConfirm(t('detail.deleteConfirm'), t('detail.deleteTitle'), t('common:actions.delete'), t('common:actions.cancel'))
-    if (!confirmed) return
-    try {
-      setDeleting(true)
-      await metricReportService.deleteReport(selectedReport.id)
-      const remaining = reports.filter(r => r.id !== selectedReport.id)
-      setReports(remaining)
-      setSelectedReport(remaining.length > 0 ? remaining[0] : null)
-    } catch (err) {
-      setError(err.message || t('detail.deleteFailed'))
-    } finally {
-      setDeleting(false)
-    }
-  }
-
-  const renderChart = () => {
-    if (!selectedReport) return null
-
-    const data = JSON.parse(selectedReport.data)
-
-    if (isReportEmpty('WorkerThroughput', data)) return <ReportEmptyData metricType="WorkerThroughput" report={selectedReport} />
-    const chartData = data.Workers.map(worker => ({
+  const workers = data.Workers
+    .map(worker => ({
       workerId: worker.WorkerId,
       Success: worker.SuccessCount,
       Failed: worker.FailureCount,
       avgDuration: Number((worker.AverageDurationMs / 1000).toFixed(2)),
-      total: worker.JobCount
+      total: worker.JobCount,
+      successRate: worker.JobCount > 0 ? (worker.SuccessCount / worker.JobCount) * 100 : 0,
     }))
+    .sort((a, b) => b.total - a.total)
 
-    const totalJobs = chartData.reduce((sum, w) => sum + w.total, 0)
-    const totalWorkers = chartData.length
+  const totalJobs = workers.reduce((sum, w) => sum + w.total, 0)
+  const totalSuccess = workers.reduce((sum, w) => sum + w.Success, 0)
+  const totalFailed = workers.reduce((sum, w) => sum + w.Failed, 0)
+  const overallRate = totalJobs > 0 ? (totalSuccess / totalJobs) * 100 : 0
 
-    return (
-      <div className="chart-container">
-        <div className="chart-stats">
-          <div className="stat-card">
-            <div className="stat-label">{t('throughput.totalWorkers')}</div>
-            <div className="stat-value" style={{ color: '#3b82f6' }}>
-              {num(totalWorkers)}
-            </div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-label">{t('throughput.totalJobsProcessed')}</div>
-            <div className="stat-value" style={{ color: '#10b981' }}>
-              {num(totalJobs)}
-            </div>
-          </div>
-        </div>
+  return (
+    <>
+      <ReportKpis
+        items={[
+          { key: 'workers', icon: 'dns', label: t('throughput.totalWorkers'), value: num(workers.length), tone: 'accent' },
+          { key: 'jobs', icon: 'play_circle', label: t('throughput.totalJobsProcessed'), value: num(totalJobs), tone: 'run' },
+          { key: 'rate', icon: 'check_circle', label: t('throughput.successRate'), value: pct(overallRate, 1), tone: successTone(overallRate) },
+          { key: 'success', icon: 'task_alt', label: t('throughput.success'), value: num(totalSuccess), tone: 'good' },
+          { key: 'failed', icon: 'error', label: t('throughput.failed'), value: num(totalFailed), tone: totalFailed > 0 ? 'bad' : 'idle' },
+        ]}
+      />
 
-        <ResponsiveContainer width="100%" height={400}>
-          <BarChart
-            data={chartData}
-            margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
-          >
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-            <XAxis
-              dataKey="workerId"
-              stroke="var(--text-secondary)"
-              angle={-45}
-              textAnchor="end"
-              height={100}
-              style={{ fontSize: '0.75rem' }}
-            />
-            <YAxis
-              stroke="var(--text-secondary)"
-              label={{ value: t('throughput.axis'), angle: -90, position: 'insideLeft' }}
-              tickFormatter={num}
-            />
+      <ReportPanel icon="stacked_bar_chart" title={t('throughput.chart')} meta={num(workers.length)}>
+        <ResponsiveContainer width="100%" height={320}>
+          <BarChart data={workers} margin={CHART.margin}>
+            <CartesianGrid {...CHART.grid} />
+            <XAxis dataKey="workerId" {...CHART.axis} minTickGap={16} interval="preserveStartEnd" />
+            <YAxis {...CHART.axis} width={48} tickFormatter={num} />
             <Tooltip
-              contentStyle={{
-                backgroundColor: 'var(--surface-bg)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '8px'
-              }}
+              {...CHART.tooltip}
+              formatter={(value, name) => [num(value), name]}
               labelFormatter={(label) => {
-                const worker = chartData.find(w => w.workerId === label)
+                const worker = workers.find(w => w.workerId === label)
                 return t('throughput.tooltipLabel', { worker: label, duration: worker ? secs(worker.avgDuration) : '' })
               }}
             />
-            <Legend />
-            <Bar dataKey="Success" stackId="a" fill="#10b981" name={t('throughput.success')} />
-            <Bar dataKey="Failed" stackId="a" fill="#ef4444" name={t('throughput.failed')} />
+            <Legend {...CHART.legend} />
+            <Bar dataKey="Success" stackId="a" fill={TONE_COLOR.good} name={t('throughput.success')} maxBarSize={48} />
+            <Bar dataKey="Failed" stackId="a" fill={TONE_COLOR.bad} name={t('throughput.failed')} radius={[4, 4, 0, 0]} maxBarSize={48} />
           </BarChart>
         </ResponsiveContainer>
-      </div>
-    )
-  }
+      </ReportPanel>
 
-  if (loading) {
-    return (
-      <div className="page-container">
-        <div className="page-header">
-          <h1><Icon name="speed" size={28} /> {t('types.WorkerThroughput.name')}</h1>
+      <ReportPanel icon="format_list_numbered" title={t('throughput.table')} meta={num(workers.length)} flush>
+        <div className="rp-table-wrap">
+          <table className="rp-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>{t('throughput.worker')}</th>
+                <th className="is-num">{t('throughput.axis')}</th>
+                <th className="is-num">{t('throughput.success')}</th>
+                <th className="is-num">{t('throughput.failed')}</th>
+                <th>{t('throughput.successRate')}</th>
+                <th className="is-num">{t('throughput.avgDuration')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {workers.map((worker, index) => {
+                const tone = successTone(worker.successRate)
+
+                return (
+                  <tr key={worker.workerId}>
+                    <td><span className="rp-rank">{num(index + 1)}</span></td>
+                    <td className="is-name" title={worker.workerId}>{worker.workerId}</td>
+                    <td className="is-num">{num(worker.total)}</td>
+                    <td className="is-num">{num(worker.Success)}</td>
+                    <td className="is-num" style={worker.Failed > 0 ? { color: 'var(--error-color)' } : undefined}>{num(worker.Failed)}</td>
+                    <td style={{ minWidth: 170 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <Meter value={worker.successRate} tone={tone} />
+                        <span className={`rp-pill is-${tone}`}>{pct(worker.successRate, 1)}</span>
+                      </div>
+                    </td>
+                    <td className="is-num">{secs(worker.avgDuration, 2)}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         </div>
-        <SkeletonChart bars={14} height={300} />
-      </div>
-    )
-  }
+      </ReportPanel>
+    </>
+  )
+}
+
+function WorkerThroughputReport() {
+  const { t } = useTranslation('reports')
 
   return (
-    <div className="page-container report-detail">
-      <div className="page-header">
-        <div>
-          <button className="btn-back" onClick={() => navigate('/reports')}>
-            <Icon name="arrow_back" size={20} />
-          </button>
-          <h1><Icon name="speed" size={28} /> {t('types.WorkerThroughput.name')}</h1>
-          <p className="page-description">{t('types.WorkerThroughput.summary')}</p>
-          {selectedReport?.period && <span className="report-period-badge">{periodLabel(selectedReport.period)}</span>}
-        </div>
-        <div className="page-header-actions">
-          {reports.length > 1 && (
-            <Select
-              className="report-select"
-              value={selectedReport?.id || ''}
-              onChange={(e) => {
-                const report = reports.find(r => r.id === e.target.value)
-                setSelectedReport(report)
-              }}
-            >
-              {reports.map((report) => (
-                <option key={report.id} value={report.id}>
-                  {report.period ? periodLabel(report.period) + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
-                </option>
-              ))}
-            </Select>
-          )}
-          {selectedReport && (
-            <button
-              className="btn-delete-report"
-              onClick={handleDelete}
-              disabled={deleting}
-            >
-              <Icon name="delete" size={20} />
-              {deleting ? t('common:state.deleting') : t('common:actions.delete')}
-            </button>
-          )}
-          <button
-            className="btn btn-secondary"
-            onClick={fetchReports}
-            disabled={loading}
-          >
-            <Icon name="refresh" size={20} />
-            {t('common:actions.refresh')}
-          </button>
-        </div>
-      </div>
-
-      {error && (
-        <div className="alert alert-error">
-          <Icon name="error" size={20} />
-          {error}
-        </div>
-      )}
-
-      {reports.length === 0 ? (
-        <div className="empty-state">
-          <Icon name="inbox" size={64} />
-          <h3>{t('detail.emptyTitle')}</h3>
-          <p>{t('detail.emptyHint')}</p>
-        </div>
-      ) : (
-        <>
-          {renderChart()}
-        </>
-      )}
-
-      {selectedReport && <AiSummary key={selectedReport.id} reportId={selectedReport.id} />}
-
-      <Modal {...modalProps} />
-    </div>
+    <ReportShell metricType="WorkerThroughput" icon="speed" tone="run" description={t('types.WorkerThroughput.summary')}>
+      {(data) => <WorkerThroughputBody data={data} />}
+    </ReportShell>
   )
 }
 

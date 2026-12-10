@@ -24,6 +24,7 @@ import { TableFooter } from '../../components/TableParts'
 import { triggerResultModal } from '../../components/TriggerResult'
 import ViewToggle from '../../components/ViewToggle'
 import ImportButton from '../../components/ImportButton'
+import { ListHeader, ListToolbar, ListSearch, SegmentedFilter, ToolbarEnd } from '../../components/ListPage'
 
 const FAILURE_STRATEGIES = { 0: 'stopOnFirstFailure', 1: 'continueOnFailure', 2: 'retryThenStop', 3: 'retryThenContinue' }
 const STATE_FILTERS = ['all', 'active', 'failing', 'inactive']
@@ -284,46 +285,35 @@ function WorkflowList() {
   }
 
   const header = (
-    <div className="wv-header">
-      <div className="wv-ico"><Icon name="account_tree" size={22} /></div>
-      <div className="wv-title">
-        <h1>{t('list.title')}</h1>
-        <div className="wv-meta">
-          <span>{tv('list.total', { count: totalCount || loadedWorkflows.length })}</span>
-          {runningNow > 0 && <span className="wv-good"><span className="wv-dot is-pulse" />{tv('list.runningNow', { count: runningNow })}</span>}
-          {stateCounts.failing > 0 && <span className="wv-bad">{tv('list.failingNow', { count: stateCounts.failing })}</span>}
-        </div>
-      </div>
-      <div className="wv-actions">
+    <ListHeader
+      icon="account_tree"
+      title={t('list.title')}
+      meta={<>
+        <span>{tv('list.total', { count: totalCount || loadedWorkflows.length })}</span>
+        {runningNow > 0 && <span className="is-good"><span className="wv-dot is-pulse" />{tv('list.runningNow', { count: runningNow })}</span>}
+        {stateCounts.failing > 0 && <span className="is-bad">{tv('list.failingNow', { count: stateCounts.failing })}</span>}
+      </>}
+      actions={<>
         <ImportButton />
         <Link to="/workflows/new/builder" className="dtl-btn dtl-btn--primary">
           <Icon name="add" size={18} />
           {t('list.create')}
         </Link>
-      </div>
-    </div>
+      </>}
+    />
   )
 
   const toolbar = (
-    <div className="wv-toolbar">
-      <label className="wv-search">
-        <Icon name="search" size={16} />
-        <input
-          type="search"
-          value={searchInput}
-          onChange={e => setSearchInput(e.target.value)}
-          placeholder={tv('list.searchPlaceholder')}
-          aria-label={tv('list.searchPlaceholder')}
-        />
-      </label>
-      <div className="wv-seg" role="group" aria-label={tv('list.filterLabel')} title={tv('list.filterTitle')}>
-        {STATE_FILTERS.map(filter => (
-          <button key={filter} type="button" className={stateFilter === filter ? 'on' : ''} aria-pressed={stateFilter === filter} onClick={() => setStateFilter(filter)}>
-            {tv(`list.filters.${filter}`)} <span className="wv-seg-n">{filterCount(filter)}</span>
-          </button>
-        ))}
-      </div>
-      <div className="wv-toolbar-end">
+    <ListToolbar>
+      <ListSearch value={searchInput} onChange={setSearchInput} placeholder={tv('list.searchPlaceholder')} />
+      <SegmentedFilter
+        label={tv('list.filterLabel')}
+        title={tv('list.filterTitle')}
+        value={stateFilter}
+        onChange={setStateFilter}
+        options={STATE_FILTERS.map(filter => ({ value: filter, label: tv(`list.filters.${filter}`), count: filterCount(filter) }))}
+      />
+      <ToolbarEnd>
         <ViewToggle
           value={viewMode}
           onChange={toggleViewMode}
@@ -332,8 +322,8 @@ function WorkflowList() {
             { value: 'card', icon: 'view_list', label: t('list.viewCards') },
           ]}
         />
-      </div>
-    </div>
+      </ToolbarEnd>
+    </ListToolbar>
   )
 
   if (loading && loadedWorkflows.length === 0) {

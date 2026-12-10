@@ -27,7 +27,8 @@
   },
   "list": {
     "title": "任务执行",
-    "loadFailed": "无法加载执行记录"
+    "loadFailed": "无法加载执行记录",
+    "total_other": "{{n}} 次执行"
   },
   "table": {
     "searchPlaceholder": "按 ID 或名称搜索…",
@@ -244,7 +245,13 @@
       "done_other": "已将 {{count}} 条失败执行标记为已解决",
       "failed": "无法标记为已解决，请重试。",
       "failedOne": "无法标记为已解决。"
-    }
+    },
+    "total_other": "{{count}} 次失败的执行",
+    "failureType": "失败类型",
+    "headline_other": "{{time}}，尝试 {{count}} 次后失败",
+    "openExecution": "打开执行",
+    "openSince": "自{{time}}起未解决",
+    "notResolvedYet": "尚无人解决此失败。处理完成后，请注明所做的操作并将其标记为已解决。"
   },
   "upcoming": {
     "title": "即将执行",
@@ -306,6 +313,9 @@
       "notScheduledTitle": "已启用且为周期性任务，但分派器中没有其执行时间，因此不会运行。",
       "invalid": "cron 无效",
       "invalidTitle": "无法解析 cron 表达式，因此无法计算下次执行时间。"
-    }
+    },
+    "total_other": "{{count}} 次即将执行",
+    "totalMore": "{{count}}+ 次即将执行",
+    "withoutRunTime_other": "{{count}} 个没有执行时间"
   }
 }

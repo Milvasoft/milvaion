@@ -86,6 +86,17 @@ public class ScheduledJobListDto : MilvaionBaseDto<Guid>
     public int Priority { get; set; }
 
     /// <summary>
+    /// The workflow whose inline step this job carries out; null for a job of its own. Such a job is changed through its
+    /// workflow, or promoted to a job of its own there.
+    /// </summary>
+    public Guid? OwnerWorkflowId { get; set; }
+
+    /// <summary>
+    /// The step of <see cref="OwnerWorkflowId"/> this job carries out.
+    /// </summary>
+    public Guid? OwnerStepId { get; set; }
+
+    /// <summary>
     /// Projection expression for mapping ScheduledJob to ScheduledJobListDto.
     /// </summary>
     [JsonIgnore]
@@ -105,6 +116,8 @@ public class ScheduledJobListDto : MilvaionBaseDto<Guid>
         Tags = r.Tags,
         IsExternal = r.IsExternal,
         TimeZoneId = r.TimeZoneId,
-        Priority = r.Priority
+        Priority = r.Priority,
+        OwnerWorkflowId = r.OwnerWorkflowId,
+        OwnerStepId = r.OwnerStepId,
     };
 }

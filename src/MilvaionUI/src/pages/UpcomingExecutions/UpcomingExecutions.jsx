@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import Icon from '../../components/Icon'
 import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
 import { SkeletonTable } from '../../components/Skeleton'
-import { TableToolbar, TableSearch, TableEmpty } from '../../components/TableParts'
+import { TableEmpty } from '../../components/TableParts'
+import { ListHeader, ListToolbar, ListSearch, SegmentedFilter, FilterPanel, FilterField, ClearFilters } from '../../components/ListPage'
 import jobService from '../../services/jobService'
 import { formatDateTime } from '../../utils/dateUtils'
 import { formatInZone } from '../../utils/timeZones'
@@ -203,22 +204,60 @@ function UpcomingExecutions() {
 
   const items = data?.items ?? []
 
+  // The window is a range rather than a filter, so it stays out of the count and the clear.
+  const filterCount = (kind !== '' ? 1 : 0) + (onlyProblems ? 1 : 0)
+
+  const clearFilters = () => {
+    setKind('')
+    setOnlyProblems(false)
+  }
+
   const header = (
-    <div className="page-header">
-      <h1>
-        <Icon name="schedule_send" size={28} />
-        {t('upcoming.title')}
-      </h1>
-      <p className="page-subtitle">{t('upcoming.subtitle')}</p>
-      <div className="page-header-actions">
-        <AutoRefreshIndicator
-          enabled={autoRefreshEnabled}
-          onToggle={handleAutoRefreshToggle}
-          lastRefreshTime={lastRefreshTime}
-          intervalSeconds={30}
+    <>
+      <ListHeader
+        icon="schedule_send"
+        title={t('upcoming.title')}
+        meta={<>
+          <span>{t('upcoming.subtitle')}</span>
+          {data && <span>{data.hasMore ? t('upcoming.totalMore', { count: items.length }) : t('upcoming.total', { count: items.length })}</span>}
+          {data?.notScheduledCount > 0 && <span className="is-bad">{t('upcoming.withoutRunTime', { count: data.notScheduledCount })}</span>}
+        </>}
+      />
+
+      <ListToolbar>
+        <ListSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('upcoming.searchPlaceholder')} />
+
+        <SegmentedFilter
+          label={t('upcoming.window')}
+          value={withinHours}
+          onChange={setWithinHours}
+          options={WINDOWS.map(w => ({ value: w.hours, label: t(w.labelKey) }))}
         />
-      </div>
-    </div>
+
+        <FilterPanel count={filterCount} onClear={clearFilters}>
+          <FilterField label={t('common:fields.type')} htmlFor="upcomingKind">
+            <Select id="upcomingKind" value={kind} onChange={(e) => setKind(e.target.value)}>
+              <option value="">{t('upcoming.kinds.all')}</option>
+              <option value="0">{t('upcoming.kinds.jobs')}</option>
+              <option value="1">{t('upcoming.kinds.workflows')}</option>
+            </Select>
+          </FilterField>
+
+          <FilterField label={t('common:fields.status')}>
+            <label className="upcoming-toggle">
+              <input
+                type="checkbox"
+                checked={onlyProblems}
+                onChange={(e) => setOnlyProblems(e.target.checked)}
+              />
+              <span>{t('upcoming.onlyProblems')}</span>
+            </label>
+          </FilterField>
+        </FilterPanel>
+
+        <ClearFilters count={filterCount} onClear={clearFilters} />
+      </ListToolbar>
+    </>
   )
 
   if (loading) {
@@ -230,7 +269,7 @@ function UpcomingExecutions() {
     )
   }
 
-  if (error) return <div className="error">{error}</div>
+  if (error) return <div className="page upcoming-page">{header}<div className="error">{error}</div></div>
 
   return (
     <div className="page upcoming-page">
@@ -277,31 +316,6 @@ function UpcomingExecutions() {
       )}
 
       <div className="mv-table-card">
-        <TableToolbar>
-          <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('upcoming.searchPlaceholder')} />
-
-          <Select value={withinHours} onChange={(e) => setWithinHours(Number(e.target.value))} aria-label={t('upcoming.window')}>
-            {WINDOWS.map(w => (
-              <option key={w.hours} value={w.hours}>{t(w.labelKey)}</option>
-            ))}
-          </Select>
-
-          <Select value={kind} onChange={(e) => setKind(e.target.value)} aria-label={t('upcoming.filterByType')}>
-            <option value="">{t('upcoming.kinds.all')}</option>
-            <option value="0">{t('upcoming.kinds.jobs')}</option>
-            <option value="1">{t('upcoming.kinds.workflows')}</option>
-          </Select>
-
-          <label className="upcoming-toggle">
-            <input
-              type="checkbox"
-              checked={onlyProblems}
-              onChange={(e) => setOnlyProblems(e.target.checked)}
-            />
-            <span>{t('upcoming.onlyProblems')}</span>
-          </label>
-        </TableToolbar>
-
         <div className="mv-table-scroll">
           <table className="mv-table">
             <thead>
@@ -424,6 +438,13 @@ function UpcomingExecutions() {
           </div>
         )}
       </div>
+
+      <AutoRefreshIndicator
+        enabled={autoRefreshEnabled}
+        onToggle={handleAutoRefreshToggle}
+        lastRefreshTime={lastRefreshTime}
+        intervalSeconds={30}
+      />
     </div>
   )
 }

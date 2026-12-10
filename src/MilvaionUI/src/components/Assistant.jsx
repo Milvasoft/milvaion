@@ -86,6 +86,9 @@ function ToolCall({ call, onDecide, busy }) {
 
 ToolCall.propTypes = { call: PropTypes.object.isRequired, onDecide: PropTypes.func.isRequired, busy: PropTypes.bool.isRequired }
 
+/** The page the user is on, as its path and title: the assistant reads "this job" from it. */
+const currentPage = () => `${window.location.pathname}${window.location.search} — ${document.title}`.slice(0, 300)
+
 /**
  * The assistant, on every page. Answers are rendered as plain text: the model reads untrusted data, so its output is
  * never treated as markup and cannot load anything.
@@ -197,7 +200,7 @@ function Assistant() {
       ...list.map(m => ({ ...m, toolCalls: m.toolCalls.map(c => (c.status === AWAITING ? { ...c, status: 6 } : c)) })),
       { role: 0, text: value, toolCalls: [] }
     ])
-    run(signal => assistantService.send({ conversationId, connectionId, text: value }, signal))
+    run(signal => assistantService.send({ conversationId, connectionId, text: value, page: currentPage() }, signal))
   }
 
   const decide = (call, approve) => {

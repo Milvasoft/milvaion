@@ -33,6 +33,9 @@ public record DeleteScheduledJobCommandHandler(IMilvaionRepositoryBase<Scheduled
         if (scheduledjob == null)
             return Response<Guid>.Error(default, MessageKey.JobNotFound);
 
+        if (scheduledjob.OwnerWorkflowId != null)
+            return Response<Guid>.Error(default, "This job carries out an inline step of a workflow. Change it in the workflow, or promote it to a job of its own there.");
+
         // 1. Remove from Redis ZSET
         await RedisSchedulerService.RemoveFromScheduledSetAsync(request.JobId, cancellationToken);
 

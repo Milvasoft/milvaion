@@ -50,7 +50,8 @@ public class WorkflowStepErrorTests
 
         var nodes = WorkflowRunNodes.Get(run, definition, [occurrence]);
         nodes[condition.Id].Should().Match<WorkflowNodeOutcome>(n => n.Status == WorkflowStepStatus.Completed && n.Port == "true");
-        nodes[delay.Id].Status.Should().Be(WorkflowStepStatus.Pending);
+        // Reached and waiting, so told apart from a node the run has not reached.
+        nodes[delay.Id].Status.Should().Be(WorkflowStepStatus.Delayed);
         nodes[merge.Id].Status.Should().Be(WorkflowStepStatus.Skipped);
 
         run.Status = WorkflowStatus.Cancelled;

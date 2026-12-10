@@ -104,6 +104,10 @@ Deletes old activity logs.
 }
 ```
 
+### KvExpiryCleanupJob
+Deletes expired entries of the key/value store (`KvEntries` rows whose `ExpiresAt` has passed), in batches of 5000.
+Reads already ignore expired entries; this frees their rows. Recommended schedule: hourly. No configuration.
+
 ### 7. NotificationCleanupJob
 Deletes old seen/unseen notifications.
 

@@ -1,4 +1,6 @@
 import { t } from '../../../i18n'
+import { TRANSFORM_NODE_TYPE } from './transform'
+import { KV_NODE_TYPE } from './kvNode'
 
 /**
  * Every kind of node the builder can add. The palette and the step panel both read this, so a
@@ -27,8 +29,24 @@ const node = (id, value, categoryId, className, icon, keywords, keyBase) => ({
   get defaultName() { return keyBase ? t(`builder:catalog.nodes.${id}.label`) : '' },
 })
 
+/**
+ * A node whose texts live in their own namespace (`<ns>:catalog.label`, `.description`). `extra`
+ * marks a variant of a type, such as an inline Task: the palette offers it, the type buttons of
+ * the step panel do not.
+ */
+const ownNode = (ns, id, value, categoryId, className, icon, keywords, keyBase, extra = {}) => Object.defineProperties(
+  { ...node(id, value, categoryId, className, icon, keywords, keyBase), ...extra },
+  {
+    category: { get: () => t(`builder:catalog.categories.${categoryId}`), enumerable: true },
+    label: { get: () => t(`${ns}:catalog.label`), enumerable: true },
+    description: { get: () => t(`${ns}:catalog.description`), enumerable: true },
+    defaultName: { get: () => (keyBase ? t(`${ns}:catalog.label`) : ''), enumerable: true },
+  })
+
 export const nodeCatalog = [
-  node('task', 0, 'actions', 'step', 'work', 'job step run execute worker', ''),
+  node('task', 0, 'actions', 'step', 'work', 'job step run execute worker existing', ''),
+  // A Task that picks its worker and job type itself; the server makes the job behind it.
+  ownNode('inlineTasks', 'inlineTask', 0, 'actions', 'step', 'bolt', 'inline task new job worker type define without job', '', { inline: true }),
   node('subWorkflow', 8, 'actions', 'subworkflow', 'account_tree', 'child nested call workflow reuse run another', 'Sub-workflow'),
   node('forEach', 7, 'actions', 'foreach', 'repeat', 'loop each list items map batch iterate parallel workflow', 'For each'),
   node('agent', 9, 'actions', 'agent', 'smart_toy', 'ai llm model assistant tools gpt claude agentic mcp', 'Agent'),
@@ -38,6 +56,11 @@ export const nodeCatalog = [
   node('delay', 4, 'flowControl', 'delay', 'hourglass_empty', 'wait sleep until time date pause', 'Delay'),
   node('waitForEvent', 5, 'flowControl', 'event', 'notifications_active', 'event webhook signal callback external wait message', 'Wait for event'),
   node('approval', 6, 'flowControl', 'approval', 'how_to_reg', 'approve reject human review sign off manager form decision', 'Approval'),
+  ownNode('transform', 'transform', TRANSFORM_NODE_TYPE, 'flowControl', 'transform', 'data_object', 'transform jsonata map filter aggregate reshape convert group sum json data', 'Transform'),
+  ownNode('kv', 'kvStore', KV_NODE_TYPE, 'actions', 'kv', 'database', 'kv key value store state watermark counter increment cache remember', 'KV store'),
 ]
 
-export const nodeTypeOf = (nodeType) => nodeCatalog.find(type => type.value === nodeType) ?? nodeCatalog[0]
+export const nodeTypeOf = (nodeType) => nodeCatalog.find(type => type.value === nodeType && !type.inline) ?? nodeCatalog[0]
+
+/** The types the step panel offers to switch to: variants such as an inline Task are a setting of their type. */
+export const switchableTypes = () => nodeCatalog.filter(type => !type.inline)

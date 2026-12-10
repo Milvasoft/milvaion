@@ -15,69 +15,11 @@
       display: flex;
       align-items: center;
       gap: 0.75rem;
-      font-size: 1.5rem;
-      font-weight: 700;
+      font-size: var(--page-title-size);
+      font-weight: var(--page-title-weight);
       letter-spacing: -0.02em;
       color: var(--text-primary);
       margin: 0;
-    }
-
-  /* Search Section */
-  .user-list-page .search-section {
-    margin-bottom: 1.5rem;
-    padding: 1rem 1.25rem;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-  }
-
-  .user-list-page .search-box {
-    position: relative;
-    flex: 1;
-    min-width: 0;
-    max-width: 600px;
-  }
-
-  .user-list-page .search-input {
-    width: 100%;
-    padding: 0.75rem 2.5rem 0.75rem 1rem;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    background-color: var(--bg-secondary);
-    color: var(--text-primary);
-    font-size: 0.9375rem;
-    transition: all 0.2s;
-  }
-
-    .user-list-page .search-input:focus {
-      outline: none;
-      border-color: var(--accent-color);
-      box-shadow: 0 0 0 3px var(--accent-glow);
-    }
-
-    .user-list-page .search-input::placeholder {
-      color: var(--text-muted);
-    }
-
-  .user-list-page .clear-search-btn {
-    position: absolute;
-    right: 0.5rem;
-    top: 50%;
-    transform: translateY(-50%);
-    background: none;
-    border: none;
-    color: var(--text-muted);
-    cursor: pointer;
-    padding: 0.25rem;
-    display: flex;
-    align-items: center;
-  }
-
-    .user-list-page .clear-search-btn:hover {
-      color: var(--text-secondary);
     }
 
   .user-list-page .create-btn {
@@ -105,11 +47,12 @@
   .user-list-page .table-container {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     overflow-x: auto;
     overflow-y: hidden;
     margin: 0 0 !important;
     -webkit-overflow-scrolling: touch;
+    box-shadow: var(--card-shadow);
   }
 
   .user-list-page .email-col {
@@ -177,7 +120,8 @@
     padding: 4rem 2rem;
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--card-shadow);
   }
 
   .user-list-page .empty-icon {
@@ -430,17 +374,8 @@
     }
 
 @media (max-width: 768px) {
-  .user-list-page .search-section {
-    flex-direction: column;
-    padding: 1rem;
-  }
-
-  .user-list-page .search-box {
-    max-width: 100%;
-  }
-
   .user-list-page .page-header h1 {
-    font-size: 1.5rem;
+    font-size: var(--page-title-size-mobile);
   }
 
   .user-list-page .form-modal {

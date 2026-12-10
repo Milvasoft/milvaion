@@ -2,13 +2,6 @@
   padding: 0;
 }
 
-  .report-dashboard .page-header h1 {
-    font-size: 1.5rem;
-    font-weight: 700;
-    margin: 0 0 0.5rem 0;
-    color: var(--text-primary);
-  }
-
 .report-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
@@ -19,12 +12,13 @@
 .report-card {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 1.25rem;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
   transition: border-color var(--transition-fast), background var(--transition-fast);
+  box-shadow: var(--card-shadow);
 }
 
   /* Hover'da yalnızca kenarlık: diğer sayfalardaki kartlar yükselmiyor ve gölge
@@ -59,37 +53,6 @@
   flex: 1;
   min-width: 0;
 }
-
-.report-dashboard .page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  flex-wrap: nowrap;
-  gap: 1rem;
-}
-
-  .report-dashboard .page-header > div:first-child {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-  }
-
-  .report-dashboard .page-header .page-description {
-    width: 100%;
-    margin: -0.25rem 0 0 0;
-    font-size: 0.8125rem;
-    color: var(--text-muted);
-  }
-
-  .report-dashboard .page-header .btn {
-    max-width: 150px;
-    white-space: nowrap;
-  }
-
-  .report-dashboard .page-header .page-description {
-    text-align: left;
-  }
 
 .report-info h3 {
   font-size: 1.125rem;
@@ -174,13 +137,6 @@
 
 .spinning {
   animation: spin 1s linear infinite;
-}
-
-.page-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-shrink: 0;
 }
 
 .cleanup-input-group {

@@ -35,5 +35,13 @@
   "reliability": {
     "autoDisable": "after {{threshold}} failures in {{minutes}} min",
     "failuresNow": "{{count}} failures now"
+  },
+  "facts": {
+    "worker": "Worker",
+    "type": "Job type",
+    "schedule": "Schedule",
+    "next": "Next run",
+    "tags": "Tags",
+    "notScheduled": "Not scheduled"
   }
 }

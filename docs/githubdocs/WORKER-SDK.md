@@ -8,6 +8,7 @@ Complete reference documentation for the Milvaion Worker SDK.
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [Job Interfaces](#job-interfaces)
+- [Job Data Schema](#job-data-schema)
 - [Job Context](#job-context)
 - [Dependency Injection](#dependency-injection)
 - [Configuration](#configuration)
@@ -244,6 +245,43 @@ public interface IJob
 ```
 
 > ?? **Warning:** Avoid synchronous jobs for I/O operations. They block threads and don't support cancellation properly.
+
+---
+
+## Job Data Schema
+
+When a job implements `IAsyncJob<TData>` (or another typed interface), the worker sends a JSON schema of `TData` to the scheduler and the dashboard uses it in the job form. These attributes shape that schema:
+
+| Attribute | Schema output | Dashboard |
+|-----------|---------------|-----------|
+| `[Required]` | listed in `required` | field marked as required |
+| `[Description("...")]` | `description` | help text under the field |
+| `[DefaultValue(...)]` | `default` | used by "Generate example" |
+| `[DynamicEnum("Config:Key")]` | `enum` from the worker configuration | drop-down |
+| `[CodeEditor("sql", Dialect = "postgresql")]` | `x-milvaion-editor: { "kind": "sql", "dialect": "postgresql" }` | code editor for the field |
+
+### Code editor hints
+
+Mark a string property with `[CodeEditor]` to get a code editor (syntax highlighting, line numbers, Tab indents) for it in the job form instead of editing it only inside the raw job data JSON:
+
+```csharp
+using Milvasoft.Milvaion.Sdk.Worker.Attributes;
+
+public class ReportJobData
+{
+    [Required]
+    [Description("Query that selects the report rows")]
+    [CodeEditor(EditorKinds.Sql, Dialect = "postgresql")]
+    public string Query { get; set; }
+
+    [CodeEditor(EditorKinds.Markdown)]
+    public string Summary { get; set; }
+}
+```
+
+Kinds (`EditorKinds`): `sql`, `json`, `javascript`, `markdown`, `html` and `text` (plain multi-line). Unknown kinds fall back to `text`. `Dialect` is optional and only used by `sql` (`postgresql`, `mysql`, `mariadb`, `mssql`, `sqlite`, `plsql`); without it the editor uses standard SQL keywords for completion. The value in the job data stays a plain string, so the job reads it as before.
+
+> The attribute is named `CodeEditor` rather than `Editor` because `System.ComponentModel`, which job data classes import for `[Description]`, already has an `EditorAttribute`.
 
 ---
 

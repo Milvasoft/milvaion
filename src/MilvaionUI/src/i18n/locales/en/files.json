@@ -1,0 +1,36 @@
+{
+  "title": "Files",
+  "runTitle": "Files of this run",
+  "empty": "No files were written.",
+  "loadError": "The files could not be loaded.",
+  "columns": {
+    "name": "Name",
+    "size": "Size",
+    "step": "Step",
+    "created": "Created",
+    "expires": "Expires"
+  },
+  "never": "Never",
+  "download": "Download",
+  "downloadError": "The file could not be downloaded.",
+  "copyRef": "Copy ref",
+  "refCopied": "Ref copied",
+  "delete": "Delete",
+  "deleteTitle": "Delete file",
+  "deleteMessage": "Delete {{name}}? The stored content is removed and refs to it stop working.",
+  "deleteError": "The file could not be deleted.",
+  "picker": {
+    "choose": "Choose file",
+    "replace": "Replace",
+    "clear": "Clear",
+    "uploading": "Uploading {{percent}}%",
+    "drop": "Choose a file to upload. Its ref is written into the job data.",
+    "accept": "Accepted: {{accept}}",
+    "maxSize": "Up to {{size}} MB",
+    "uploadError": "The file could not be uploaded.",
+    "wrongType": "This file type is not accepted here ({{accept}}).",
+    "tooLarge": "The file is larger than {{size}} MB.",
+    "notRef": "The value is not a Milvaion file ref. Choose a file to replace it.",
+    "refPlaceholder": "milvaion://project/uploads/…"
+  }
+}

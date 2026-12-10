@@ -1,0 +1,45 @@
+{
+  "catalog": {
+    "label": "内联任务",
+    "description": "无需预先创建作业，使用步骤中保存的作业数据运行某个 Worker 的作业类型。其背后的作业归工作流所有。"
+  },
+  "editor": {
+    "runs": "运行内容",
+    "existingJob": "已有作业",
+    "inlineTask": "内联任务",
+    "existingHint": "运行预先创建的作业；步骤输入会合并覆盖其作业数据。",
+    "inlineHint": "在此选择 Worker 和作业类型。保存工作流时会创建背后的作业；它不会显示在作业列表中，并随每个版本变化。",
+    "convertFailed": "无法读取作业，步骤保持不变。",
+    "worker": "Worker",
+    "pickWorker": "选择 Worker",
+    "offlineWorker": "{{id}}（未连接）",
+    "jobType": "作业类型",
+    "pickJobType": "选择作业类型",
+    "workerFirst": "请先选择 Worker",
+    "offlineHint": "该 Worker 当前未连接。步骤会保留其 Worker 和作业类型，发布时会再次检查。",
+    "jobData": "作业数据",
+    "jobDataHint": "此步骤的全部作业数据。值可以通过 steps.<key>.result 等表达式读取前面的步骤。"
+  },
+  "problems": {
+    "inlineWorker": "“{{name}}”没有 Worker。",
+    "inlineJobType": "“{{name}}”没有作业类型。"
+  },
+  "menu": {
+    "promote": "提升为独立作业",
+    "convert": "转换为内联任务",
+    "promoted": "该步骤现在运行自己的作业，可在作业列表中找到。",
+    "promoteFailed": "无法将步骤提升为作业。"
+  },
+  "flowNode": {
+    "noJobType": "无作业类型"
+  },
+  "jobs": {
+    "filter": "工作流步骤",
+    "hidden": "隐藏内联步骤的作业",
+    "only": "仅显示内联步骤的作业",
+    "badge": "工作流步骤",
+    "badgeTitle": "此作业执行工作流的一个内联步骤，并随工作流变化。",
+    "editInWorkflow": "在工作流中编辑",
+    "editInWorkflowTitle": "在其工作流中修改该步骤，或在那里将其提升为独立作业。"
+  }
+}

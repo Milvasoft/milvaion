@@ -10,7 +10,7 @@
   display: inline-flex;
   gap: 4px;
   padding: 4px;
-  background-color: var(--bg-secondary);
+  background-color: var(--surface-2);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
 }

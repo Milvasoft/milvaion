@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "MessagingWorker": {
+      "commandName": "Project"
+    },
+    "Container (Dockerfile)": {
+      "commandName": "Docker"
+    }
+  }
+}

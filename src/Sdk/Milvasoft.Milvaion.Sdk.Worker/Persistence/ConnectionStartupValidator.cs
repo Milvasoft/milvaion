@@ -56,7 +56,7 @@ internal class ConnectionStartupValidator(IOptions<WorkerOptions> options,
 
         try
         {
-            if (_options.UsesHttp)
+            if (_options.UsesGateway)
                 await ValidateGatewayAsync(timeoutCts.Token);
             else if (_options.UsesKafka)
                 await ValidateKafkaAsync(timeoutCts.Token);
@@ -146,7 +146,7 @@ internal class ConnectionStartupValidator(IOptions<WorkerOptions> options,
     private async Task ValidateGatewayAsync(CancellationToken cancellationToken)
     {
         // Throws for missing settings before anything is tried.
-        using var client = new Http.WorkerGatewayClient(_options, _logger);
+        using var client = Http.WorkerGatewayFactory.Create(_options, _logger);
 
         for (var attempt = 1; ; attempt++)
         {
@@ -156,14 +156,14 @@ internal class ConnectionStartupValidator(IOptions<WorkerOptions> options,
             {
                 await client.PingAsync(cancellationToken);
 
-                _logger.Information("Worker gateway connection validated: {BaseUrl}", _options.Http.BaseUrl);
+                _logger.Information("Worker gateway connection validated: {BaseUrl}", client.Address);
 
                 return;
             }
             catch (Http.WorkerGatewayException ex) when (ex.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
             {
                 // Waiting does not make a key valid.
-                throw new InvalidOperationException($"The worker gateway at {_options.Http.BaseUrl} refused the API key: {ex.Message}", ex);
+                throw new InvalidOperationException($"The worker gateway at {client.Address} refused the API key: {ex.Message}", ex);
             }
             catch (OperationCanceledException)
             {
@@ -174,7 +174,7 @@ internal class ConnectionStartupValidator(IOptions<WorkerOptions> options,
                 error = ex.Message;
             }
 
-            _logger.Warning("Worker gateway not ready ({BaseUrl}): {Error}. Retry #{Attempt}...", _options.Http.BaseUrl, error, attempt);
+            _logger.Warning("Worker gateway not ready ({BaseUrl}): {Error}. Retry #{Attempt}...", client.Address, error, attempt);
 
             try
             {
@@ -188,7 +188,7 @@ internal class ConnectionStartupValidator(IOptions<WorkerOptions> options,
     }
 
     private InvalidOperationException GatewayTimeout(int attempts)
-        => new($"Failed to connect to the worker gateway at {_options.Http.BaseUrl} within {_options.StartupConnectionTimeoutSeconds}s after {attempts} attempt(s). Worker cannot start.");
+        => new($"Failed to connect to the worker gateway at {(_options.UsesGrpc ? _options.Grpc.Endpoint : _options.Http.BaseUrl)} within {_options.StartupConnectionTimeoutSeconds}s after {attempts} attempt(s). Worker cannot start.");
 
     private async Task ValidateKafkaAsync(CancellationToken cancellationToken)
     {

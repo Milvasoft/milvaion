@@ -1,0 +1,187 @@
+/* ── Detail header card ─────────────────────────────────────────────────────────────
+   Name, state and actions on top; under a hairline, the facts the job runs by as labelled
+   columns, so they read as a row of values rather than a run-on line of text. */
+.dh {
+  position: relative;
+  margin-bottom: 18px;
+  background: var(--surface-1, var(--bg-card));
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+.dh::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 90px;
+  background: radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--accent-color) 10%, transparent), transparent 70%);
+  pointer-events: none;
+}
+
+.dh-top {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px 14px 12px;
+}
+
+.dh-ico {
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: color-mix(in srgb, var(--accent-color) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-color) 26%, transparent);
+  color: var(--accent-text, var(--accent-color));
+}
+
+.dh-ico.is-good { color: var(--success-color); background: color-mix(in srgb, var(--success-color) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--success-color) 26%, transparent); }
+.dh-ico.is-bad  { color: var(--error-color);   background: color-mix(in srgb, var(--error-color) 12%, transparent);   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--error-color) 26%, transparent); }
+.dh-ico.is-idle { color: var(--text-muted);    background: rgba(var(--overlay-rgb), .05);                               box-shadow: inset 0 0 0 1px rgba(var(--overlay-rgb), .1); }
+
+.dh-title {
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.dh-title h1 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 0;
+  font-size: var(--page-title-size);
+  font-weight: var(--page-title-weight);
+  line-height: 1.25;
+  letter-spacing: -.01em;
+}
+
+.dh-badge.is-version {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  color: var(--text-muted);
+  background: rgba(var(--overlay-rgb), .04);
+}
+
+.dh-desc {
+  margin: 6px 0 0;
+  max-width: 900px;
+  color: var(--text-secondary);
+  font-size: .86rem;
+  line-height: 1.45;
+}
+
+.dh .dh-actions {
+  flex: none;
+  padding-top: 2px;
+}
+
+.dh-facts {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  border-top: 1px solid var(--border-color);
+  background: rgba(var(--overlay-rgb), .015);
+}
+
+.dh-fact {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 10px 18px 12px;
+  border-right: 1px solid var(--border-color);
+}
+
+.dh-fact:last-child {
+  border-right: 0;
+}
+
+.dh-fact.is-wide {
+  flex: 2 1 220px;
+}
+
+.dh-fact dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: .7rem;
+  font-weight: 500;
+}
+
+.dh-fact dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+  font-size: .86rem;
+  font-weight: 500;
+}
+
+.dh-fact dd.is-mono {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: .8rem;
+}
+
+.dh-sub {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-size: .74rem;
+  font-weight: 400;
+}
+
+.dh-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  white-space: normal !important;
+}
+
+.dh-tags .dh-tag {
+  margin-right: 0;
+}
+
+@media (max-width: 900px) {
+  .dh-top { flex-wrap: wrap; }
+  .dh .dh-actions { width: 100%; padding-left: 46px; }
+  .dh-fact { flex-basis: 50%; border-bottom: 1px solid var(--border-color); }
+}
+
+@media (max-width: 520px) {
+  .dh-fact { flex-basis: 100%; border-right: 0; }
+  .dh .dh-actions { padding-left: 0; }
+}
+
+.dh-back { color: var(--text-secondary); display: grid; place-items: center; width: 32px; height: 32px; flex: none; border: 0; background: none; border-radius: 8px; margin-top: 8px; cursor: pointer; }
+.dh-back:hover { background: rgba(var(--overlay-rgb),.06); color: var(--text-primary); }
+.dh-name { min-width: 0; overflow-wrap: anywhere; }
+.dh-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.dh-ico.is-accent { }
+.dh-ico.is-warn { color: var(--warning-color); background: color-mix(in srgb, var(--warning-color) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning-color) 26%, transparent); }
+.dh-ico.is-run  { color: var(--info-color, #3b82f6); background: color-mix(in srgb, var(--info-color, #3b82f6) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--info-color, #3b82f6) 26%, transparent); }
+.dh-fact dd.is-wrap { white-space: normal; }
+
+.dh-badge { display: inline-flex; align-items: center; gap: 5px; font-size: .7rem; font-weight: 500; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border-color); color: var(--text-secondary); white-space: nowrap; letter-spacing: 0; }
+.dh-badge.is-good { color: var(--success-color); background: rgba(34,197,94,.1); border-color: rgba(34,197,94,.25); }
+.dh-badge.is-bad { color: var(--error-color); background: rgba(239,68,68,.1); border-color: rgba(239,68,68,.25); }
+.dh-badge.is-warn { color: var(--warning-color); background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.25); }
+.dh-badge.is-run { color: var(--info-color, #3b82f6); background: rgba(59,130,246,.1); border-color: rgba(59,130,246,.25); }
+.dh-badge.is-accent { color: var(--accent-text, #93CADF); background: rgba(107,163,190,.12); border-color: rgba(107,163,190,.28); }
+.dh-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.dh-tag { display: inline-flex; padding: 2px 8px; border-radius: 6px; background: rgba(var(--overlay-rgb),.05); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: .72rem; text-decoration: none; }
+.dh-tag:hover { color: var(--text-primary); }
+.dh-muted { color: var(--text-muted); }
+
+/* Icon-only buttons keep their size when the actions wrap to a full row on narrow screens. */
+.dh-actions > .jv-icon-btn,
+.dh-actions > .dh-icon-btn { flex: 0 0 auto !important; }
+
+/* The app root is centred; a header always reads from the left. */
+.dh { text-align: left; }

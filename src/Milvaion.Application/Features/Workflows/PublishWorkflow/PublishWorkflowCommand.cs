@@ -1,4 +1,6 @@
 ﻿using FluentValidation;
+using Milvaion.Application.Features.Workflows.InlineTasks;
+using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Workflows;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
@@ -35,7 +37,7 @@ public sealed class PublishWorkflowCommandValidator : AbstractValidator<PublishW
 [Log]
 [UserActivityTrack(UserActivity.PublishWorkflow)]
 [Transaction]
-public record PublishWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> WorkflowRepository, IMilvaionRepositoryBase<ScheduledJob> JobRepository) : IInterceptable, ICommandHandler<PublishWorkflowCommand, int>
+public record PublishWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> WorkflowRepository, IMilvaionRepositoryBase<ScheduledJob> JobRepository, IWorkerStore WorkerStore) : IInterceptable, ICommandHandler<PublishWorkflowCommand, int>
 {
     /// <inheritdoc/>
     public async Task<Response<int>> Handle(PublishWorkflowCommand request, CancellationToken cancellationToken)
@@ -49,6 +51,12 @@ public record PublishWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wo
             return Response<int>.Error(default, "The workflow has no draft to publish.");
 
         WorkflowUpgrader.Upgrade(workflow.Definition);
+
+        // The jobs behind inline steps take what the steps run now.
+        var inlineError = await WorkflowInlineJobs.SyncAsync(workflow, workflow.DraftDefinition, true, JobRepository, WorkerStore, cancellationToken);
+
+        if (inlineError != null)
+            return Response<int>.Error(default, inlineError);
 
         var jobIds = (workflow.Definition?.Steps ?? []).Concat(workflow.DraftDefinition.Steps).Where(s => s.JobId.HasValue).Select(s => s.JobId.Value).Distinct().ToList();
         var jobs = (await JobRepository.GetAllAsync(j => jobIds.Contains(j.Id),
@@ -75,6 +83,8 @@ public record PublishWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wo
         workflow.DraftDefinition = null;
 
         await WorkflowRepository.UpdateAsync(workflow, cancellationToken: cancellationToken);
+
+        await WorkflowInlineJobs.DeleteUnusedAsync(workflow, JobRepository, cancellationToken);
 
         return Response<int>.Success(workflow.Version, $"Version {workflow.Version} is published.");
     }

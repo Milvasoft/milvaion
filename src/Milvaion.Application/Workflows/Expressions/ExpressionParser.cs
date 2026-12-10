@@ -65,6 +65,7 @@ internal sealed class ExpressionParser
         ["base64"] = (1, 1),
         ["sha256"] = (1, 1),
         ["uuid"] = (0, 0),
+        ["kv"] = (1, 2),
     };
 
     private static readonly string[] _runFields = ["id", "startedAt"];
@@ -511,6 +512,10 @@ internal sealed class ExpressionParser
 
             throw new ExpressionException($"{name.Text} takes {expected} argument(s), not {arguments.Count}.", name.Position);
         }
+
+        // The values are read before the expression is evaluated, so the key must be known without evaluating anything.
+        if (name.Text == "kv" && arguments.Exists(a => a is not LiteralNode { Value: string }))
+            throw new ExpressionException("kv() takes the key, and optionally the namespace, as quoted text: kv('last-id') or kv('last-id', 'orders').", name.Position);
 
         return Checked(new CallNode(name.Position, name.Text, arguments));
     }

@@ -6,12 +6,14 @@ import signalRService from '../../services/signalRService'
 import { formatDurationMs, formatRelativeTime, parseApiInstant } from '../../utils/dateUtils'
 import { statusOf, occurrenceDurationMs } from '../../utils/occurrenceStatus'
 import Icon from '../../components/Icon'
+import DetailHeader from '../../components/DetailHeader'
 import JsonView from '../../components/JsonView'
 import Modal from '../../components/Modal'
 import { SkeletonDetail } from '../../components/Skeleton'
 import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import FailureAnalysis from './FailureAnalysis'
+import FileList from '../../components/FileList/FileList'
 import './OccurrenceDetail.css'
 import './OccurrenceView.css'
 import { useTranslation, Trans } from 'react-i18next'
@@ -759,37 +761,24 @@ const { modalProps, showModal } = useModal()
         <span className="ov-mono">{String(occurrence.id).slice(-8)}</span>
       </nav>
 
-      <header className="ov-header">
-        <Link to={occurrence.jobId ? `/jobs/${occurrence.jobId}` : '/executions'} className="ov-back" title={t('detail.backToJob')}>
-          <Icon name="arrow_back" size={20} />
-        </Link>
-        <div className={`ov-ico is-${status.tone}`}><Icon name={status.icon} size={22} filled={final} /></div>
-        <div className="ov-title">
-          <h1>
-            <span className="ov-name">{jobTitle}</span>
-            <span className={`ov-badge is-${status.tone}`}>
-              {running ? <span className="ov-dot is-pulse" /> : <span className="ov-dot" />}
-              {view.attempts > 1 ? t('occurrenceView:header.statusAttempt', { status: status.label, attempt: view.attempts }) : status.label}
-            </span>
-            <span className={`ov-live is-${liveState}`} title={lastRefreshTime ? t('detail.updatedAt', { time: formatTimeIntl(lastRefreshTime) }) : undefined}>
-              <span className="ov-dot" />
-              {liveState === 'live' ? t('detail.live') : liveState === 'ended' ? t('detail.ended') : t('detail.reconnecting')}
-            </span>
-          </h1>
-          <div className="ov-meta">
-            <span className="ov-mono" title={occurrence.id}>{shortId(occurrence.id)}</span>
-            {occurrence.jobName && occurrence.jobName !== jobTitle && <span className="ov-mono">{occurrence.jobName}</span>}
-            {occurrence.workerId && <span title={t('fields.worker')}><Icon name="memory" size={14} />{occurrence.workerId}</span>}
-            {(view.startedMs || view.createdMs) && (
-              <span title={view.startedMs ? t('common:fields.startedAt') : t('common:fields.created')}>
-                <Icon name="schedule" size={14} />{formatDateTimeIntl(new Date(view.startedMs || view.createdMs), { dateStyle: 'medium', timeStyle: 'medium' })}
-              </span>
-            )}
-            {durationMs != null && <span title={t('common:fields.duration')}><Icon name="timer" size={14} />{formatDurationMs(durationMs)}</span>}
-            <span className="ov-muted">{subtitle}</span>
-          </div>
-        </div>
-        <div className="ov-actions">
+      <DetailHeader
+        backTo={occurrence.jobId ? `/jobs/${occurrence.jobId}` : '/executions'}
+        backLabel={t('detail.backToJob')}
+        icon={status.icon}
+        tone={TONE[status.tone] ?? 'idle'}
+        title={jobTitle}
+        badges={<>
+          <span className={`ov-badge is-${status.tone}`}>
+            {running ? <span className="ov-dot is-pulse" /> : <span className="ov-dot" />}
+            {view.attempts > 1 ? t('occurrenceView:header.statusAttempt', { status: status.label, attempt: view.attempts }) : status.label}
+          </span>
+          <span className={`ov-live is-${liveState}`} title={lastRefreshTime ? t('detail.updatedAt', { time: formatTimeIntl(lastRefreshTime) }) : undefined}>
+            <span className="ov-dot" />
+            {liveState === 'live' ? t('detail.live') : liveState === 'ended' ? t('detail.ended') : t('detail.reconnecting')}
+          </span>
+        </>}
+        description={subtitle}
+        actions={<>
           {(queued || running) && (
             <button type="button" className="dtl-btn dtl-btn--warning" onClick={handleCancel} disabled={deleting || !!occurrence.externalJobId}
               title={occurrence.externalJobId ? t('cancel.externalTitle') : t('cancel.buttonTitle')}>
@@ -807,12 +796,38 @@ const { modalProps, showModal } = useModal()
             </button>
           )}
           {final && (
-            <button type="button" className="dtl-btn dtl-btn--danger ov-icon-btn" onClick={handleDelete} disabled={deleting} title={t('delete.buttonTitle')} aria-label={t('delete.buttonTitle')}>
+            <button type="button" className="dtl-btn dtl-btn--danger ov-icon-btn dh-icon-btn" onClick={handleDelete} disabled={deleting} title={t('delete.buttonTitle')} aria-label={t('delete.buttonTitle')}>
               <Icon name="delete" size={17} />
             </button>
           )}
-        </div>
-      </header>
+        </>}
+        facts={[
+          { key: 'worker', icon: 'memory', label: t('fields.worker'), value: occurrence.workerId || '—', title: occurrence.workerId || undefined },
+          occurrence.jobName && occurrence.jobName !== jobTitle && { key: 'job', icon: 'work', label: t('fields.job'), value: occurrence.jobName, mono: true, title: occurrence.jobName },
+          {
+            key: 'start',
+            icon: 'schedule',
+            label: view.startedMs ? t('common:fields.startedAt') : t('common:fields.created'),
+            value: (view.startedMs || view.createdMs)
+              ? formatDateTimeIntl(new Date(view.startedMs || view.createdMs), { dateStyle: 'medium', timeStyle: 'medium' })
+              : '—',
+          },
+          { key: 'duration', icon: 'timer', label: t('common:fields.duration'), value: durationMs != null ? formatDurationMs(durationMs) : '—' },
+          {
+            key: 'id',
+            icon: 'tag',
+            label: t('fields.executionId'),
+            mono: true,
+            title: occurrence.id,
+            value: <span className="ov-copyrow">
+              {shortId(occurrence.id)}
+              <button type="button" className="ov-copy" onClick={() => copy('hid', occurrence.id)} title={t('fields.copyExecutionId')} aria-label={t('fields.copyExecutionId')}>
+                <Icon name={copiedKey === 'hid' ? 'check' : 'content_copy'} size={14} />
+              </button>
+            </span>,
+          },
+        ]}
+      />
 
       <ol className="ov-phase">
         {phases.map(phase => (
@@ -1022,6 +1037,9 @@ const { modalProps, showModal } = useModal()
               </section>
             )}
 
+            {/* Files the job wrote; nothing is shown while there are none. */}
+            {shownTab === 'output' && <FileList occurrenceId={occurrence.id} refreshKey={`${occurrence.status}-${final}`} />}
+
             {shownTab === 'raw' && (
               <section className="ov-card">
                 <div className="ov-card-h">
@@ -1189,6 +1207,9 @@ function formatDay(ms) {
   if (d.toDateString() === yesterday.toDateString()) return translate('executions:detail.yesterday')
   return formatDateTimeIntl(d, { month: 'short', day: 'numeric', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
 }
+
+/** The shared status tones as the detail header names them. */
+const TONE = { success: 'good', danger: 'bad', warning: 'warn', active: 'run', idle: 'idle' }
 
 function shortId(value) {
   const text = String(value || '')

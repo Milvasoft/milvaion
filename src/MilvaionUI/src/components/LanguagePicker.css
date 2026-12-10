@@ -6,19 +6,8 @@
   font-size: var(--text-sm);
 }
 
-.language-picker-select select {
-  background: transparent;
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md, 6px);
-  padding: 0.25rem 0.5rem;
-  font: inherit;
-  cursor: pointer;
-}
-
-.language-picker-select select option {
-  background: var(--bg-secondary);
-  color: var(--text-primary);
+.language-picker-select .language-picker-control {
+  min-width: 9.5rem;
 }
 
 .language-picker-list {

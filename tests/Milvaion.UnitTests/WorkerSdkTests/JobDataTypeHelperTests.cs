@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
 using Milvasoft.Milvaion.Sdk.Worker.Attributes;
 using Milvasoft.Milvaion.Sdk.Worker.Utils;
@@ -393,6 +393,112 @@ public class JobDataTypeHelperTests
 
     #endregion
 
+    #region CodeEditor in Schema
+
+    [Fact]
+    public void GenerateSchema_ShouldIncludeEditorHint_WithKindAndDialect()
+    {
+        var schema = JobDataTypeHelper.GenerateSchema(typeof(EditorHintJobData));
+        var properties = (Dictionary<string, object>)schema["properties"];
+
+        var querySchema = (Dictionary<string, object>)properties["query"];
+        querySchema.Should().ContainKey(JobDataTypeHelper.EditorHintKeyword);
+        var editor = (Dictionary<string, object>)querySchema[JobDataTypeHelper.EditorHintKeyword];
+        editor["kind"].Should().Be("sql");
+        editor["dialect"].Should().Be("postgresql");
+        querySchema["type"].Should().Be("string");
+    }
+
+    [Fact]
+    public void GenerateSchema_ShouldOmitDialect_WhenNotSet()
+    {
+        var schema = JobDataTypeHelper.GenerateSchema(typeof(EditorHintJobData));
+        var properties = (Dictionary<string, object>)schema["properties"];
+
+        var editor = (Dictionary<string, object>)((Dictionary<string, object>)properties["prompt"])[JobDataTypeHelper.EditorHintKeyword];
+        editor["kind"].Should().Be("markdown");
+        editor.Should().NotContainKey("dialect");
+        editor.Should().NotContainKey("selectable");
+    }
+
+    [Fact]
+    public void GenerateSchema_ShouldMarkSelectableEditors()
+    {
+        var schema = JobDataTypeHelper.GenerateSchema(typeof(EditorHintJobData));
+        var properties = (Dictionary<string, object>)schema["properties"];
+
+        var editor = (Dictionary<string, object>)((Dictionary<string, object>)properties["script"])[JobDataTypeHelper.EditorHintKeyword];
+        editor["kind"].Should().Be("shell");
+        editor["selectable"].Should().Be(true);
+    }
+
+    [Fact]
+    public void GenerateSchema_ShouldDescribeDictionaries_WithAdditionalProperties()
+    {
+        var schema = JobDataTypeHelper.GenerateSchema(typeof(FormShapeJobData));
+        var properties = (Dictionary<string, object>)schema["properties"];
+
+        var headers = (Dictionary<string, object>)properties["headers"];
+        headers["type"].Should().Be("object");
+        headers.Should().NotContainKey("properties");
+        ((Dictionary<string, object>)headers["additionalProperties"])["type"].Should().Be("string");
+    }
+
+    [Fact]
+    public void GenerateSchema_ShouldDescribeItemsOfObjectLists()
+    {
+        var schema = JobDataTypeHelper.GenerateSchema(typeof(FormShapeJobData));
+        var properties = (Dictionary<string, object>)schema["properties"];
+
+        var items = (Dictionary<string, object>)((Dictionary<string, object>)properties["rules"])["items"];
+        items["type"].Should().Be("object");
+        ((Dictionary<string, object>)items["properties"]).Should().ContainKeys("name", "level");
+        ((List<string>)items["required"]).Should().Contain("name");
+    }
+
+    [Fact]
+    public void GenerateSchema_ShouldLeaveObjectPropertiesUntyped()
+    {
+        var schema = JobDataTypeHelper.GenerateSchema(typeof(FormShapeJobData));
+        var properties = (Dictionary<string, object>)schema["properties"];
+
+        ((Dictionary<string, object>)properties["content"]).Should().NotContainKey("type");
+    }
+
+    [Fact]
+    public void GenerateSchema_ShouldWriteFormHint_OnlyWhenAttributeIsSet()
+    {
+        JobDataTypeHelper.GenerateSchema(typeof(FormShapeJobData))[JobDataTypeHelper.FormHintKeyword].Should().Be("http-request");
+        JobDataTypeHelper.GenerateSchema(typeof(EditorHintJobData)).Should().NotContainKey(JobDataTypeHelper.FormHintKeyword);
+    }
+
+    [Fact]
+    public void GenerateSchema_ShouldNotIncludeEditorHint_WhenAttributeMissing()
+    {
+        var schema = JobDataTypeHelper.GenerateSchema(typeof(EditorHintJobData));
+        var properties = (Dictionary<string, object>)schema["properties"];
+
+        ((Dictionary<string, object>)properties["name"]).Should().NotContainKey(JobDataTypeHelper.EditorHintKeyword);
+    }
+
+    [Fact]
+    public void CodeEditorAttribute_ShouldNormalizeKind_AndFallBackToText()
+    {
+        new CodeEditorAttribute(" SQL ").Kind.Should().Be("sql");
+        new CodeEditorAttribute("").Kind.Should().Be(EditorKinds.Text);
+        new CodeEditorAttribute(null).Kind.Should().Be(EditorKinds.Text);
+    }
+
+    [Fact]
+    public void GenerateSchemaJson_ShouldSerializeEditorHintKeyword()
+    {
+        var json = JobDataTypeHelper.GenerateSchemaJson(typeof(EditorHintJobData));
+
+        json.Should().Contain("\"x-milvaion-editor\":{\"kind\":\"sql\",\"dialect\":\"postgresql\"}");
+    }
+
+    #endregion
+
     #region DynamicEnum in Schema
 
     [Fact]
@@ -535,6 +641,38 @@ public class JobDataTypeHelperTests
     {
         [DynamicEnum("NotRegistered:Key")]
         public string UnknownKey { get; set; }
+    }
+
+    [JobDataForm(JobDataForms.HttpRequest)]
+    public class FormShapeJobData
+    {
+        public Dictionary<string, string> Headers { get; set; }
+
+        public List<FormShapeRule> Rules { get; set; }
+
+        public object Content { get; set; }
+    }
+
+    public class FormShapeRule
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Name { get; set; }
+
+        public int Level { get; set; }
+    }
+
+    public class EditorHintJobData
+    {
+        [CodeEditor(EditorKinds.Sql, Dialect = "PostgreSQL")]
+        public string Query { get; set; }
+
+        [CodeEditor(EditorKinds.Markdown)]
+        public string Prompt { get; set; }
+
+        [CodeEditor(EditorKinds.Shell, Selectable = true)]
+        public string Script { get; set; }
+
+        public string Name { get; set; }
     }
 
     #endregion

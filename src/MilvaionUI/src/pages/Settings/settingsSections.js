@@ -21,6 +21,8 @@ const KEY_OF = {
   'single-sign-on': 'singleSignOn',
   'api-keys': 'apiKeys',
   'activity-logs': 'activityLogs',
+  'kv-store': 'kvStore',
+  'git-sync': 'gitSync',
 }
 
 function group(definition) {
@@ -107,6 +109,11 @@ export const SETTINGS_GROUPS = [
         icon: 'key',
         permission: 'SecretManagement.List',
       },
+      {
+        id: 'kv-store',
+        icon: 'database',
+        permission: 'KvStoreManagement.List',
+      },
     ],
   }),
   group({
@@ -116,6 +123,11 @@ export const SETTINGS_GROUPS = [
         id: 'import',
         icon: 'upload_file',
         permission: ['ImportManagement.Plan', 'ImportManagement.List'],
+      },
+      {
+        id: 'git-sync',
+        icon: 'account_tree',
+        permission: 'GitSyncManagement.List',
       },
     ],
   }),

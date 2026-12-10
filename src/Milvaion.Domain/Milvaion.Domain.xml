@@ -1130,6 +1130,57 @@
             against the directory and keeps a shadow record; no password is stored locally.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.Enums.GitAuthKind">
+            <summary>
+            How Milvaion signs in to a Git repository.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.GitAuthKind.None">
+            <summary>A public repository.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.GitAuthKind.Token">
+            <summary>A personal access token over HTTPS.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.GitAuthKind.SshKey">
+            <summary>A private SSH key.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.GitConflictPolicy">
+            <summary>
+            What a pull does with an item changed both in the repository and in Milvaion since the last sync.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.GitConflictPolicy.Manual">
+            <summary>Nothing is decided: the item is listed as a conflict and changes only when it is chosen explicitly.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.GitConflictPolicy.RepositoryWins">
+            <summary>The repository wins: the item is updated from its file.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.GitConflictPolicy.MilvaionWins">
+            <summary>Milvaion wins: the item is left as it is and goes to the repository with the next push.</summary>
+        </member>
+        <member name="T:Milvaion.Domain.Enums.KvValueType">
+            <summary>
+            JSON type of a key/value store value.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.KvValueType.Null">
+            <summary>JSON null.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.KvValueType.String">
+            <summary>A text.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.KvValueType.Number">
+            <summary>A number.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.KvValueType.Boolean">
+            <summary>true or false.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.KvValueType.Object">
+            <summary>An object.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.KvValueType.Array">
+            <summary>An array.</summary>
+        </member>
         <member name="T:Milvaion.Domain.Enums.NotificationChannelType">
             <summary>
             Kinds of notification channels that can be added in the panel.
@@ -1184,6 +1235,41 @@
             User activity types.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.Enums.WorkflowTriggerKind">
+            <summary>
+            What starts the runs of a workflow trigger.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.WorkflowTriggerKind.Webhook">
+            <summary>
+            A POST to <c>/hooks/{token}</c>.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.WorkflowTriggerKind.Flow">
+            <summary>
+            A job or another workflow ended in one of the chosen states.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.WorkflowTriggerKind.Polling">
+            <summary>
+            An HTTP request, or a job (a SQL query, for example), run every few seconds whose answer meets a condition.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.WorkflowTriggerKind.Email">
+            <summary>
+            A mail arrived in an IMAP folder.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.WorkflowTriggerKind.Queue">
+            <summary>
+            A message arrived in a queue or topic of a message broker.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.Enums.WorkflowTriggerKind.File">
+            <summary>
+            A file arrived on an SFTP server or in an S3 compatible bucket.
+            </summary>
+        </member>
         <member name="T:Milvaion.Domain.ExclusionCalendar">
             <summary>
             A named set of days on which jobs that reference it do not run - public holidays, maintenance windows,
@@ -1234,6 +1320,119 @@
         <member name="M:Milvaion.Domain.ExclusionCalendar.FindExcluding(System.Collections.Generic.IEnumerable{Milvaion.Domain.ExclusionCalendar},System.DateOnly)">
             <summary>
             Returns the first calendar that excludes <paramref name="date"/>, or null when none does.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.GitSyncConnection">
+            <summary>
+            The Git repository a project keeps its jobs, workflows and calendars in (GitOps). One per project.
+            </summary>
+            <remarks>
+            <para>Push writes the project's definitions as files under <see cref="P:Milvaion.Domain.GitSyncConnection.Path"/> on <see cref="P:Milvaion.Domain.GitSyncConnection.Branch"/> and commits
+            them; pull reads the files, plans what would be created, updated and deleted, and applies the plan once approved.</para>
+            <para><see cref="P:Milvaion.Domain.GitSyncConnection.SyncState"/> holds the hash of every item as it was at the last push or pull. With it a later pull
+            tells a change made in the repository from one made in Milvaion, and a change made on both sides is a conflict that
+            <see cref="P:Milvaion.Domain.GitSyncConnection.ConflictPolicy"/> settles.</para>
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.RepositoryUrl">
+            <summary>
+            Clone address: <c>https://…</c>, <c>ssh://…</c> or <c>git@host:owner/repo.git</c>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.Branch">
+            <summary>
+            Branch to read and write.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.Path">
+            <summary>
+            Folder of the repository the files are in; empty for the root.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.AuthKind">
+            <summary>
+            How Milvaion signs in to the repository.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.SecretName">
+            <summary>
+            Name of the project secret that holds the access token or the private SSH key.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.TokenUserName">
+            <summary>
+            User name sent with an access token over HTTPS; <c>x-access-token</c> when empty (GitHub, Gitea). Azure DevOps and
+            Bitbucket accept any non-empty name, GitLab wants <c>oauth2</c>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.ConflictPolicy">
+            <summary>
+            What a pull does with an item changed both in the repository and in Milvaion since the last sync.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.AllowDeletes">
+            <summary>
+            Whether a pull may delete jobs, workflows and calendars whose files were removed from the repository.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.ScheduledSyncEnabled">
+            <summary>
+            Whether the repository is pulled on a schedule.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.ScheduledSyncIntervalMinutes">
+            <summary>
+            Minutes between scheduled pulls (at least 5).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.ScheduledSyncDryRun">
+            <summary>
+            Whether a scheduled pull only plans and records what it would do, changing nothing.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.NextScheduledSyncAt">
+            <summary>
+            When the next scheduled pull is due.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.LastSyncAt">
+            <summary>
+            When the repository was last pushed to or pulled from (a plan alone does not count).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.LastOperation">
+            <summary>
+            Push, Pull, ScheduledPull, ScheduledPlan or Plan.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.LastStatus">
+            <summary>
+            Succeeded, Failed or Conflicts.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.LastMessage">
+            <summary>
+            What the last operation did or why it failed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.LastOperationAt">
+            <summary>
+            When the last operation ran.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.LastCommit">
+            <summary>
+            Commit the last push made or the last pull read.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.GitSyncConnection.SyncState">
+            <summary>
+            Hash of every item (<c>job:&lt;id&gt;</c>, <c>workflow:&lt;id&gt;</c>, <c>calendar:&lt;id&gt;</c>) as it was at the last push or pull.
             </summary>
         </member>
         <member name="T:Milvaion.Domain.IdentityProvider">
@@ -1761,6 +1960,62 @@
             Response content type.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.KvEntry">
+            <summary>
+            A value kept between runs: a watermark, the last processed id, a counter. Jobs read and write it through the API
+            (<c>context.Kv</c> in the worker SDK), workflows with KV nodes and the <c>kv('key')</c> expression function.
+            </summary>
+            <remarks>
+            Every write raises <see cref="P:Milvaion.Domain.KvEntry.Version"/>, so a writer that read version 4 can ask to write only while it is still 4
+            (optimistic concurrency). An entry whose <see cref="P:Milvaion.Domain.KvEntry.ExpiresAt"/> has passed reads as missing and is removed by the
+            maintenance worker.
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Domain.KvEntry.ProjectId">
+            <summary>
+            Id of the owning project. A key is unique within a namespace of a project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.KvEntry.Namespace">
+            <summary>
+            Group of keys, <c>default</c> unless one is given. Lower case.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.KvEntry.Key">
+            <summary>
+            The key. Case-sensitive.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.KvEntry.Value">
+            <summary>
+            The value as JSON: a text, a number, true or false, an object, an array or null.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.KvEntry.ValueType">
+            <summary>
+            JSON type of the value, so lists can show and filter it without reading the value.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.KvEntry.Size">
+            <summary>
+            Size of the value in bytes (UTF-8).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.KvEntry.ExpiresAt">
+            <summary>
+            When the entry expires; null when it does not.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.KvEntry.Version">
+            <summary>
+            Raised by every write, from 1.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.KvEntry.UpdatedBy">
+            <summary>
+            Who wrote the value last: a user name, an API key name or <c>workflow:&lt;name&gt;</c>.
+            </summary>
+        </member>
         <member name="T:Milvaion.Domain.Language">
             <summary>
             Language entity.
@@ -2152,6 +2407,111 @@
             Navigation property of Permission relation.
             </summary>
         </member>
+        <member name="T:Milvaion.Domain.StoredFile">
+            <summary>
+            A file kept in the configured file store (local disk, S3-compatible storage or Azure Blob), written by a job, a
+            workflow step or uploaded from the dashboard. Job data, results and step outputs reference it with its
+            <c>milvaion://project/scope/id/name</c> ref.
+            </summary>
+            <remarks>
+            The bytes live in the store under <see cref="P:Milvaion.Domain.StoredFile.StorageKey"/>; this row is what the API lists, authorizes and expires.
+            A row is <see cref="F:Milvaion.Domain.StoredFileStatus.Pending"/> while a client uploads to a presigned URL and becomes
+            <see cref="F:Milvaion.Domain.StoredFileStatus.Available"/> once the upload is confirmed. Pending rows that are never confirmed and
+            rows past <see cref="P:Milvaion.Domain.StoredFile.ExpiresAt"/> are removed, with their objects, by the file retention service.
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Domain.StoredFile.ProjectId">
+            <summary>
+            Id of the owning project.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.StoredFile.Ref">
+            <summary>
+            The file's ref, <c>milvaion://project/scope/id/name</c>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.StoredFile.Scope">
+            <summary>
+            Where the file came from: occurrences, runs or uploads.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.StoredFile.StorageKey">
+            <summary>
+            Key of the object in the store. Built from the project id, scope, file id and a sanitized name, so it never
+            changes when the project is renamed.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.StoredFile.Name">
+            <summary>
+            File name as given by the uploader.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.StoredFile.Size">
+            <summary>
+            Size in bytes. 0 while pending.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.StoredFile.ContentType">
+            <summary>
+            MIME type.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.StoredFile.Checksum">
+            <summary>
+            SHA-256 of the content, lower-case hex, when known.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.StoredFile.Status">
+            <summary>
+            Whether the content is in the store yet.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.StoredFile.JobId">
+            <summary>
+            Job of the occurrence that wrote the file.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.StoredFile.OccurrenceId">
+            <summary>
+            Occurrence that wrote the file.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.StoredFile.WorkflowRunId">
+            <summary>
+            Workflow run the file belongs to.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.StoredFile.WorkflowStepId">
+            <summary>
+            Workflow step that wrote the file.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.StoredFile.WorkerId">
+            <summary>
+            Worker instance that wrote the file, null for dashboard and API uploads.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.StoredFile.ExpiresAt">
+            <summary>
+            When the file and its object are deleted. Null keeps it.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.StoredFile.CompletedAt">
+            <summary>
+            When the upload was confirmed.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.StoredFileStatus">
+            <summary>
+            State of a <see cref="T:Milvaion.Domain.StoredFile"/>.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Domain.StoredFileStatus.Pending">
+            <summary>Created, the content is being uploaded.</summary>
+        </member>
+        <member name="F:Milvaion.Domain.StoredFileStatus.Available">
+            <summary>The content is in the store.</summary>
+        </member>
         <member name="T:Milvaion.Domain.UI.MenuGroup">
             <summary>
             Entity of the MenuGroups table.
@@ -2338,6 +2698,13 @@
             <summary>
             Culture the user chose for the panel (for example "tr-TR"). Null until the user picks one; the panel then
             follows the browser language.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.User.Preferences">
+            <summary>
+            The user's panel preferences (for example how workflows open), a JSON object keyed by preference name. Null
+            until the user changes one; the panel then uses its defaults. Read and changed only by the user through
+            /account/preferences, so new preferences need no migration.
             </summary>
         </member>
         <member name="P:Milvaion.Domain.User.Provider">
@@ -2542,10 +2909,13 @@
         </member>
         <member name="T:Milvaion.Domain.WorkflowTrigger">
             <summary>
-            A webhook that triggers a workflow: <c>POST /hooks/{token}</c>.
+            Something that starts runs of a workflow: a webhook (<c>POST /hooks/{token}</c>), or an event trigger of another
+            <see cref="P:Milvaion.Domain.WorkflowTrigger.Kind"/> whose settings are in <see cref="P:Milvaion.Domain.WorkflowTrigger.Config"/>.
             </summary>
             <remarks>
-            Only the hash of the token is kept; the token itself is shown once, when it is made.
+            Only the hash of a webhook's token is kept; the token itself is shown once, when it is made. The state columns
+            (<see cref="P:Milvaion.Domain.WorkflowTrigger.NextCheckAt"/> and after) belong to the event trigger service and are written with plain updates, so
+            they do not change the audit columns.
             </remarks>
         </member>
         <member name="P:Milvaion.Domain.WorkflowTrigger.ProjectId">
@@ -2568,9 +2938,24 @@
             A disabled trigger answers like one that does not exist.
             </summary>
         </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.Kind">
+            <summary>
+            What starts its runs.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.Config">
+            <summary>
+            Settings of an event trigger, as JSON. Null for a webhook.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.SourceId">
+            <summary>
+            The job or workflow a flow trigger watches. Null for other kinds.
+            </summary>
+        </member>
         <member name="P:Milvaion.Domain.WorkflowTrigger.TokenHash">
             <summary>
-            SHA-256 of the token, in hex.
+            SHA-256 of the token, in hex. Null for kinds other than a webhook.
             </summary>
         </member>
         <member name="P:Milvaion.Domain.WorkflowTrigger.SecretName">
@@ -2585,12 +2970,89 @@
         </member>
         <member name="P:Milvaion.Domain.WorkflowTrigger.RateLimitPerMinute">
             <summary>
-            Requests accepted per minute, by each API instance.
+            Requests accepted per minute, by each API instance, for a webhook. Runs started per minute for other kinds.
             </summary>
         </member>
         <member name="P:Milvaion.Domain.WorkflowTrigger.LastTriggeredAt">
             <summary>
             When it last triggered a run.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.NextCheckAt">
+            <summary>
+            When a polling, mail or file trigger looks next. Null: as soon as possible.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.LastCheckedAt">
+            <summary>
+            When it last looked (or a queue trigger last received).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.LastError">
+            <summary>
+            What went wrong the last time, or null when the last check went well.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.LastErrorAt">
+            <summary>
+            When <see cref="P:Milvaion.Domain.WorkflowTrigger.LastError"/> happened.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.Watermark">
+            <summary>
+            The last value a polling trigger fired for, or how far a mail trigger has read.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.RuntimeState">
+            <summary>
+            Other state of the kind, as JSON: for example the job occurrence a polling trigger waits for.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.FireCount">
+            <summary>
+            How many runs it has started.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.LeasedBy">
+            <summary>
+            The API instance that works on it now, for kinds the event trigger service runs.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTrigger.LeaseExpiresAt">
+            <summary>
+            Until when <see cref="P:Milvaion.Domain.WorkflowTrigger.LeasedBy"/> holds it. Another instance takes it over after that.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Domain.WorkflowTriggerFiring">
+            <summary>
+            An event an event trigger handled, so that it is handled once: a file, a mail, a message, the end of a run. Kept for
+            a while after it was last seen. Every run an event trigger starts has one, which is also how runs are counted for
+            the rate limit.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTriggerFiring.TriggerId">
+            <summary>
+            The trigger.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTriggerFiring.Key">
+            <summary>
+            What makes the event the same event: for example a hash of a file's path, size and time.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTriggerFiring.FiredAt">
+            <summary>
+            When it fired (UTC).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTriggerFiring.SeenAt">
+            <summary>
+            When the event was last seen (UTC), for example a file that is still there.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Domain.WorkflowTriggerFiring.RunId">
+            <summary>
+            The run it started. Null when no run was started for it (it was filtered out).
             </summary>
         </member>
         <member name="T:Milvaion.Domain.WorkflowTriggerReceipt">

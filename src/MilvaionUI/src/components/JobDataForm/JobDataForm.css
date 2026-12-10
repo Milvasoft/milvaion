@@ -1,0 +1,139 @@
+/* Job data forms (components/JobDataForm). Prefix: jdf- */
+
+.jdf-panel { display: flex; flex-direction: column; gap: 14px; }
+
+/* Form / JSON switch */
+.jdf-panel-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.jdf-view { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--border-color); border-radius: 9px; background: var(--surface-2, var(--bg-secondary)); }
+.jdf-view button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 0; border-radius: 7px; background: none; color: var(--text-secondary); font: inherit; font-size: .8rem; font-weight: 500; cursor: pointer; transition: background-color .15s, color .15s, box-shadow .15s; }
+.jdf-view button:hover { color: var(--text-primary); }
+.jdf-view button.is-on { background: var(--surface-1, var(--bg-card)); color: var(--text-primary); box-shadow: var(--card-shadow, none), inset 0 0 0 1px var(--border-color); }
+.jdf-panel-note { font-size: .76rem; color: var(--text-muted); }
+
+.jdf-form { display: flex; flex-direction: column; gap: 16px; }
+.jdf-loading { padding: 24px; text-align: center; color: var(--text-muted); font-size: .8rem; }
+.jdf-invalid { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid rgba(245,158,11,.35); border-radius: 10px; background: rgba(245,158,11,.06); color: var(--text-secondary); font-size: .82rem; }
+.jdf-invalid .icon { color: var(--warning-color); }
+.jdf-invalid .btn { margin-left: auto; }
+
+/* Fields */
+.jdf-fields { display: flex; flex-direction: column; gap: 14px; }
+.jdf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.jdf-grid.cols-1 { grid-template-columns: minmax(0, 1fr); }
+.jdf-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.jdf-grid > .is-span { grid-column: 1 / -1; }
+.jdf-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.jdf-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; }
+.jdf-label { font-size: .8rem; font-weight: 500; color: var(--text-primary); margin: 0; }
+.jdf-label .required { color: var(--error-color); }
+.jdf-field-aside { display: inline-flex; align-items: center; gap: 6px; }
+.jdf-hint { font-size: .74rem; line-height: 1.45; color: var(--text-muted); margin: 0; }
+.jdf-error { font-size: .74rem; color: var(--error-color); }
+.jdf-kind { padding: 1px 8px; border: 1px solid var(--border-color); border-radius: 999px; background: var(--surface-3, var(--bg-tertiary)); color: var(--text-muted); font-size: .7rem; font-weight: 600; letter-spacing: .02em; }
+
+.jdf-input { width: 100%; min-height: 36px; padding: 7px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-md, 8px); background: var(--bg-secondary); color: var(--text-primary); font: inherit; font-size: .84rem; box-sizing: border-box; }
+.jdf-input.is-mono, .jdf-kv.is-mono .jdf-input { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); font-size: .8rem; }
+.jdf-input::placeholder { color: var(--text-muted); opacity: .8; }
+.jdf-input:focus { outline: none; border-color: var(--accent-color); box-shadow: 0 0 0 3px var(--accent-glow); }
+.jdf-input:disabled { opacity: .6; cursor: not-allowed; }
+.jdf-textarea { resize: vertical; line-height: 1.5; }
+
+.jdf-number { position: relative; }
+.jdf-number.has-suffix .jdf-input { padding-right: 40px; }
+.jdf-suffix { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: .74rem; color: var(--text-muted); pointer-events: none; }
+
+.jdf-field .mv-select-control, .jdf-field .mv-dtp-control { width: 100%; }
+
+/* Switch */
+.jdf-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--surface-2, var(--bg-secondary)); cursor: pointer; min-height: 36px; box-sizing: border-box; }
+.jdf-switch-row.is-disabled { opacity: .6; cursor: not-allowed; }
+.jdf-switch-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.jdf-switch-label { font-size: .82rem; font-weight: 500; color: var(--text-primary); }
+.jdf-switch-input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+.jdf-switch { position: relative; flex: none; width: 36px; height: 20px; border-radius: 20px; background: var(--surface-3, var(--bg-tertiary)); border: 1px solid var(--border-color); transition: background-color .2s, border-color .2s; }
+.jdf-switch-knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text-muted); transition: transform .2s, background-color .2s; }
+.jdf-switch-input:checked + .jdf-switch { background: var(--accent-color); border-color: var(--accent-color); }
+.jdf-switch-input:checked + .jdf-switch .jdf-switch-knob { transform: translateX(16px); background: var(--accent-contrast, #fff); }
+.jdf-switch-input:focus-visible + .jdf-switch { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+
+/* Segmented */
+.jdf-seg { display: inline-flex; flex-wrap: wrap; padding: 3px; gap: 2px; border: 1px solid var(--border-color); border-radius: 9px; background: var(--surface-2, var(--bg-secondary)); max-width: 100%; }
+.jdf-seg button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 0; border-radius: 6px; background: none; color: var(--text-secondary); font: inherit; font-size: .8rem; font-weight: 500; cursor: pointer; white-space: nowrap; transition: background-color .15s, color .15s; }
+.jdf-seg.is-sm button { padding: 3px 9px; font-size: .74rem; }
+.jdf-seg button:hover:not(:disabled) { color: var(--text-primary); }
+.jdf-seg button.is-on { background: var(--surface-1, var(--bg-card)); color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--border-color), var(--card-shadow, none); }
+.jdf-seg button:disabled { cursor: not-allowed; opacity: .6; }
+
+/* Tabs */
+.jdf-tabs-wrap { border: 1px solid var(--border-color); border-radius: 12px; background: var(--surface-1, var(--bg-card)); overflow: visible; }
+.jdf-tabs { display: flex; gap: 2px; padding: 0 8px; border-bottom: 1px solid var(--border-color); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.jdf-tabs::-webkit-scrollbar { display: none; }
+.jdf-tabs button { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 10px 12px; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: .8rem; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.jdf-tabs button:hover { color: var(--text-primary); }
+.jdf-tabs button.is-on { color: var(--text-primary); }
+.jdf-tabs button.is-on::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent-color); }
+.jdf-tab-count { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--surface-3, var(--bg-tertiary)); color: var(--text-secondary); font-size: .68rem; line-height: 18px; text-align: center; }
+.jdf-tab-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-color); }
+.jdf-tab-body { padding: 16px; }
+
+/* Section */
+.jdf-section { border: 1px solid var(--border-color); border-radius: 10px; background: var(--surface-1, var(--bg-card)); }
+.jdf-section-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; border: 0; background: none; color: var(--text-primary); font: inherit; font-size: .82rem; font-weight: 600; text-align: left; cursor: pointer; border-radius: 10px; }
+.jdf-section-head:hover { background: rgba(var(--overlay-rgb), .03); }
+.jdf-section-title { flex: none; }
+.jdf-section-hint { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; font-size: .76rem; color: var(--text-muted); }
+.jdf-section-body { padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
+.jdf-section-desc { margin: 0; font-size: .76rem; color: var(--text-muted); }
+.jdf-set-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-color); flex: none; }
+
+/* Key / value table */
+.jdf-kv { display: flex; flex-direction: column; border: 1px solid var(--border-color); border-radius: 10px; overflow: visible; background: var(--bg-secondary); }
+.jdf-kv-head, .jdf-kv-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 34px; }
+.jdf-kv-head { padding: 6px 0; border-bottom: 1px solid var(--border-color); background: var(--surface-2, var(--bg-secondary)); border-radius: 10px 10px 0 0; }
+.jdf-kv-head span { padding: 0 10px; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
+.jdf-kv-row + .jdf-kv-row { border-top: 1px solid var(--border-color); }
+.jdf-kv-row > * + * { border-left: 1px solid var(--border-color); }
+.jdf-kv-row .jdf-input { border: 0; border-radius: 0; background: transparent; min-height: 34px; }
+.jdf-kv-row .jdf-input:focus { box-shadow: inset 0 0 0 2px var(--accent-color); }
+.jdf-kv-row.is-blank .jdf-input::placeholder { opacity: .55; }
+.jdf-kv-row .jdf-icon-btn { border-radius: 0; height: 100%; }
+
+.jdf-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text-muted); cursor: pointer; }
+.jdf-icon-btn:hover:not(:disabled) { color: var(--error-color); background: rgba(var(--overlay-rgb), .05); }
+.jdf-icon-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Suggestions */
+.jdf-suggest-wrap { position: relative; min-width: 0; }
+.jdf-suggest { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: 100%; max-width: 360px; max-height: 240px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--border-color); border-radius: 10px; background: var(--surface-1, var(--bg-card)); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.jdf-suggest button { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--text-primary); font-family: var(--font-mono, ui-monospace, monospace); font-size: .78rem; text-align: left; cursor: pointer; }
+.jdf-suggest button:hover, .jdf-suggest button.is-active { background: var(--surface-3, var(--bg-tertiary)); }
+.jdf-chips-wrap { position: relative; display: flex; flex-direction: column; gap: 4px; }
+
+/* Chips */
+.jdf-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 36px; padding: 4px 6px; border: 1px solid var(--border-color); border-radius: var(--radius-md, 8px); background: var(--bg-secondary); cursor: text; box-sizing: border-box; }
+.jdf-chips:focus-within { border-color: var(--accent-color); box-shadow: 0 0 0 3px var(--accent-glow); }
+.jdf-chips.has-error { border-color: var(--error-color); }
+.jdf-chips.is-disabled { opacity: .6; cursor: not-allowed; }
+.jdf-chips input { flex: 1; min-width: 120px; border: 0; padding: 4px; background: none; box-shadow: none; font-size: .82rem; }
+.jdf-chips input:focus { box-shadow: none; }
+.jdf-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 4px 2px 9px; border: 1px solid var(--border-color); border-radius: 999px; background: var(--surface-3, var(--bg-tertiary)); color: var(--text-primary); font-size: .78rem; overflow-wrap: anywhere; }
+.jdf-chip button { display: inline-flex; padding: 1px; border: 0; border-radius: 50%; background: none; color: var(--text-muted); cursor: pointer; }
+.jdf-chip button:hover { color: var(--error-color); }
+
+/* Code */
+.jdf-code { display: flex; flex-direction: column; gap: 4px; }
+.jdf-code .code-editor-host, .jdf-code .code-editor-fallback { min-height: var(--jdf-code-min, 140px); }
+
+/* Object list */
+.jdf-objlist { display: flex; flex-direction: column; gap: 10px; }
+.jdf-objcard { border: 1px solid var(--border-color); border-radius: 10px; background: var(--surface-2, var(--bg-secondary)); padding: 10px 12px 12px; }
+.jdf-objcard-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: .76rem; font-weight: 600; color: var(--text-secondary); }
+
+.jdf-add { display: inline-flex; align-items: center; align-self: flex-start; gap: 6px; padding: 6px 12px; border: 1px dashed var(--border-color); border-radius: 8px; background: none; color: var(--text-secondary); font: inherit; font-size: .8rem; cursor: pointer; }
+.jdf-add:hover:not(:disabled) { color: var(--accent-color); border-color: var(--accent-color); }
+
+@media (max-width: 720px) {
+  .jdf-grid, .jdf-grid.cols-3 { grid-template-columns: minmax(0, 1fr); }
+  .jdf-tab-body { padding: 12px; }
+  .jdf-kv-head, .jdf-kv-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 30px; }
+}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { Trans, useTranslation } from 'react-i18next'
 import {
@@ -34,7 +35,13 @@ import CustomEdge from './CustomEdge'
 import StepConfigPanel from './StepConfigPanel'
 import EdgeConfigPanel from './EdgeConfigPanel'
 import NodePalette from './NodePalette'
+import { ADD_STEP_EVENT, DOCK_CLAIM_EVENT, NODE_DRAG_TYPE, SHOW_PROBLEM_EVENT } from './nodeDrag'
+import { nodeCatalog } from './nodeCatalog'
+import { Switch } from '../../../components/JobDataForm/fields'
+import '../../../components/JobDataForm/JobDataForm.css'
+import usePresence from '../../../hooks/usePresence'
 import CanvasContextMenu from './CanvasContextMenu'
+import { inlineConfig, inlineFromJob, isInlineTask } from './inlineTasks'
 import useHistory from './useHistory'
 import useSampleRun from './useSampleRun'
 import { keepNodeState } from './flowNodes'
@@ -44,6 +51,7 @@ import {
   docFromApi,
   toPayload,
   findSaveError,
+  findSaveErrors,
   connectionProblem,
   cardHeight,
   defaultConfig,
@@ -58,6 +66,7 @@ import {
   withKey,
   withStep,
   without,
+  NODE_TYPE,
 } from './workflowDoc'
 import { Skeleton } from '../../../components/Skeleton'
 import './WorkflowBuilder.css'
@@ -154,7 +163,11 @@ function applySelection(current, changes) {
 }
 
 // ─── Inner component (needs useReactFlow hook) ───────────────────────────────
-function WorkflowBuilderInner() {
+/**
+ * `toolbarSlot`: in the workspace, the element of its title row the builder's actions go into.
+ * `canvasTop`: in the workspace, shown at the top of the canvas (its mode tabs).
+ */
+function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOverlay = null, toolbarSlot = null, canvasTop = null }) {
   const { t } = useTranslation('builder')
   const { id } = useParams()
   const navigate = useNavigate()
@@ -302,14 +315,21 @@ function WorkflowBuilderInner() {
 
   const handleAddNext = useCallback((stepId, handleId, anchor) => setPalette({ anchor, from: { stepId, handleId } }), [])
 
-  const addStep = (type) => {
-    const from = palette?.from
+  /**
+   * Adds a step of a type. `dropAt` is a point on the canvas (in flow coordinates) the step was dropped
+   * on from the workspace's palette; otherwise the open palette says where (after a port, or at a point),
+   * or it goes in the middle of what is in view.
+   */
+  const addStep = (type, dropAt = null) => {
+    const from = dropAt ? null : palette?.from
     const source = from ? steps.find(s => s.tempId === from.stepId) : null
     const tempId = newTempId()
 
     let wanted
 
-    if (source) {
+    if (dropAt) {
+      wanted = { x: dropAt.x - NODE_WIDTH / 2, y: dropAt.y - NODE_HEIGHT / 2 }
+    } else if (source) {
       wanted = { x: source.positionX + NODE_WIDTH + H_GAP, y: source.positionY }
     } else if (palette?.at) {
       wanted = { x: palette.at.x - NODE_WIDTH / 2, y: palette.at.y - NODE_HEIGHT / 2 }
@@ -330,7 +350,7 @@ function WorkflowBuilderInner() {
       jobId: '',
       stepName: type.defaultName,
       order: nextOrder(steps),
-      config: defaultConfig(type.value),
+      config: type.inline ? inlineConfig() : defaultConfig(type.value),
       inputText: '',
       policy: null,
       delaySeconds: 0,
@@ -347,6 +367,76 @@ function WorkflowBuilderInner() {
     selectStep(tempId)
     setPalette(null)
   }
+
+  // A node type dragged from the workspace's palette is dropped on the canvas where the pointer is.
+  const onCanvasDragOver = (event) => {
+    if (!event.dataTransfer.types.includes(NODE_DRAG_TYPE)) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'copy'
+  }
+
+  const onCanvasDrop = (event) => {
+    const type = nodeCatalog.find(t => t.id === event.dataTransfer.getData(NODE_DRAG_TYPE))
+    if (!type) return
+    event.preventDefault()
+    addStep(type, screenToFlowPosition({ x: event.clientX, y: event.clientY }))
+  }
+
+  // The workspace's palette adds a step on a click too: in the middle of what is in view.
+  const addStepRef = useRef(addStep)
+  useEffect(() => { addStepRef.current = addStep })
+  useEffect(() => {
+    if (!embedded) return undefined
+
+    const onAdd = (event) => {
+      const type = nodeCatalog.find(t => t.id === event.detail?.typeId)
+      if (type) addStepRef.current(type)
+    }
+
+    window.addEventListener(ADD_STEP_EVENT, onAdd)
+    return () => window.removeEventListener(ADD_STEP_EVENT, onAdd)
+  }, [embedded])
+
+  // The workspace lists what would stop publishing, as it is typed; a problem clicked there is shown here.
+  const problems = useMemo(() => (onProblemsChange ? findSaveErrors(doc) : []), [doc, onProblemsChange])
+
+  useEffect(() => {
+    onProblemsChange?.(problems)
+  }, [problems, onProblemsChange])
+
+  useEffect(() => {
+    if (!embedded) return undefined
+
+    const onShow = (event) => {
+      const { stepId, inSettings } = event.detail ?? {}
+      if (stepId) selectStep(stepId)
+      if (inSettings) setShowSettings(true)
+    }
+
+    window.addEventListener(SHOW_PROBLEM_EVENT, onShow)
+    return () => window.removeEventListener(SHOW_PROBLEM_EVENT, onShow)
+  }, [embedded, selectStep])
+
+  // Escape closes the settings panel.
+  useEffect(() => {
+    if (!showSettings) return undefined
+
+    const onKey = (event) => { if (event.key === 'Escape') setShowSettings(false) }
+
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [showSettings])
+
+  // The workspace's dock was opened: it gets the height, so a step's panel closes. The settings stay; they
+  // open beside the canvas and leave the dock its height.
+  useEffect(() => {
+    if (!embedded) return undefined
+
+    const onClaim = () => clearSelection()
+
+    window.addEventListener(DOCK_CLAIM_EVENT, onClaim)
+    return () => window.removeEventListener(DOCK_CLAIM_EVENT, onClaim)
+  }, [embedded, clearSelection])
 
   // Steps left to right in the order they run, as a single undo step.
   const arrange = () => {
@@ -448,6 +538,11 @@ function WorkflowBuilderInner() {
 
   const [nodes, setNodes] = useState([])
 
+  // The workspace shows the run it is following on the canvas: each step with how far it got.
+  const runByStep = useMemo(() => runOverlay
+    ? new Map((runOverlay.stepRuns ?? []).map(stepRun => [String(stepRun.workflowStepId), stepRun]))
+    : null, [runOverlay])
+
   useEffect(() => {
     const selected = new Set(selection.nodes)
 
@@ -476,9 +571,11 @@ function WorkflowBuilderInner() {
         ports: drawnPorts(step, outputsByStep.get(step.tempId) ?? []),
         connectedPorts: (outputsByStep.get(step.tempId) ?? []).map(port => drawnPort(step, port)),
         incomingCount: incomingCounts.get(step.tempId) ?? 0,
+        run: runByStep?.get(step.tempId) ?? null,
+        inRun: !!runByStep,
       },
     }))], prev))
-  }, [steps, notes, editingNote, jobsMap, handleDeleteStep, handleAddNext, handleNoteEditEnd, handleNoteText, handleNoteResize, outputsByStep, incomingCounts, selection.nodes])
+  }, [runByStep, steps, notes, editingNote, jobsMap, handleDeleteStep, handleAddNext, handleNoteEditEnd, handleNoteText, handleNoteResize, outputsByStep, incomingCounts, selection.nodes])
 
   useMeasuredHandles(nodes)
 
@@ -499,13 +596,23 @@ function WorkflowBuilderInner() {
     }))
   }, [edges, steps, selection.edges, handleDeleteEdge])
 
+  const lastPickAt = useRef(0)
   const onNodesChange = useCallback((changes) => {
     // Sizes and positions while dragging are the canvas's own business.
     const visual = changes.filter(c => c.type === 'dimensions' || c.type === 'position')
 
     if (visual.length > 0) setNodes(prev => applyNodeChanges(visual, prev))
 
-    if (changes.some(c => c.type === 'select'))
+    const selects = changes.filter(c => c.type === 'select')
+
+    if (selects.some(c => c.selected)) lastPickAt.current = performance.now()
+
+    // The first click of a double click opens the step's panel, which narrows the canvas; the second
+    // one then lands on the empty canvas and would unselect the step at once. A bare unselect that
+    // soon after a pick is that second click.
+    const secondClick = selects.length > 0 && !selects.some(c => c.selected) && performance.now() - lastPickAt.current < 450
+
+    if (selects.length > 0 && !secondClick)
       setSelection(prev => ({ ...prev, nodes: applySelection(prev.nodes, changes) }))
 
     // The end of a drag, or a move with the arrow keys, is an edit.
@@ -543,6 +650,30 @@ function WorkflowBuilderInner() {
   const selectedStep = selection.nodes.length === 1 && selection.edges.length === 0
     ? steps.find(s => s.tempId === selection.nodes[0]) ?? null
     : null
+
+  // The settings and a step's panel share the right side: choosing a step closes the settings.
+  const selectedStepId = selectedStep?.tempId ?? null
+  useEffect(() => {
+    if (selectedStepId) setShowSettings(false)
+  }, [selectedStepId])
+
+  // In the workspace the step panel and the settings slide out as they came in.
+  const [panelStep, panelLeaving] = usePresence(selectedStep, 200, embedded)
+  const [settingsShown, settingsLeaving] = usePresence(showSettings, 220)
+
+  // The panel opens under the pointer on the first click of a double click. For a moment after it opens
+  // it swallows clicks, so the second one neither acts in it (say, changes the step's type) nor falls
+  // through to the canvas and closes it again.
+  const panelOpen = panelStep != null
+  const panelOpenedAt = useRef(0)
+  useEffect(() => {
+    if (panelOpen) panelOpenedAt.current = performance.now()
+  }, [panelOpen])
+  const swallowEarlyClick = useCallback((event) => {
+    if (performance.now() - panelOpenedAt.current > 450) return
+    event.preventDefault()
+    event.stopPropagation()
+  }, [])
 
   const selectedEdge = selection.edges.length === 1 && selection.nodes.length === 0
     ? edges.find(e => e.id === selection.edges[0]) ?? null
@@ -855,6 +986,12 @@ function WorkflowBuilderInner() {
         { key: 'duplicate', icon: 'content_copy', label: t('contextMenu.duplicate'), shortcut: 'Ctrl D', onSelect: () => placeCopy(step) },
         { key: 'copy', icon: 'file_copy', label: t('contextMenu.copy'), shortcut: 'Ctrl C', onSelect: () => setCopiedStep(step) },
         { key: 'copyReference', icon: 'link', label: t('contextMenu.copyReference'), onSelect: () => copyText(`{{ steps.${step.key}.result }}`) },
+        ...(isInlineTask(step) && isEdit && !isTempId(step.tempId)
+          ? [{ key: 'promote', icon: 'upgrade', label: t('inlineTasks:menu.promote'), onSelect: () => promoteStep(step) }]
+          : []),
+        ...(step.nodeType === NODE_TYPE.task && !isInlineTask(step) && step.jobId
+          ? [{ key: 'inline', icon: 'bolt', label: t('inlineTasks:menu.convert'), onSelect: () => convertToInline(step) }]
+          : []),
         'separator',
         removeItem(() => { handleDeleteStep(step.tempId); clearSelection() }),
       ]
@@ -869,6 +1006,33 @@ function WorkflowBuilderInner() {
       { key: 'fit', icon: 'fit_screen', label: t('contextMenu.fitView'), onSelect: () => fitView({ padding: 0.2, duration: 300 }) },
       { key: 'selectAll', icon: 'select_all', label: t('contextMenu.selectAll'), disabled: steps.length + notes.length === 0, onSelect: () => setSelection({ nodes: [...steps.map(s => s.tempId), ...notes.map(n => n.id)], edges: [] }) },
     ]
+  }
+
+  // The job behind an inline step becomes a job of its own, saved first so the server sees the step as it is here.
+  const promoteStep = async (step) => {
+    if (isDirty && !(await handleSave())) return
+
+    try {
+      const response = await workflowService.promoteStep({ workflowId: id, stepId: step.tempId })
+      const jobId = response?.data
+
+      await reloadWorkflow()
+      if (jobId) jobService.getById(jobId).then(r => rememberJob(r?.data)).catch(() => {})
+      showSuccess(t('inlineTasks:menu.promoted'))
+    } catch (err) {
+      showError(err.isValidationError ? err.message : t('inlineTasks:menu.promoteFailed'))
+    }
+  }
+
+  // The job's worker, job type and data move into the step; the job itself stays as it is.
+  const convertToInline = async (step) => {
+    try {
+      const job = (await jobService.getById(step.jobId))?.data
+
+      updateStep(inlineFromJob(step, { workerId: job?.workerId, jobType: job?.jobType, jobData: job?.jobData }))
+    } catch {
+      showError(t('inlineTasks:editor.convertFailed'))
+    }
   }
 
   const menuTitle = menu?.kind === 'step'
@@ -955,6 +1119,17 @@ function WorkflowBuilderInner() {
   // ─────────────────────────────────────────────────────────────────────────────
 
   if (loading) {
+    // The workspace has its own title row; only the canvas waits here.
+    if (embedded) {
+      return (
+        <div className="wfb-page">
+          <div className="wfb-canvas-wrapper">
+            <Skeleton variant="rectangular" width="100%" height="100%" />
+          </div>
+        </div>
+      )
+    }
+
     // Düzenleyicinin kendisi bir tuval; iskelet araç çubuğunu ve tuval alanını
     // taklit ediyor, böylece yükleme bitince yerleşim sıçramıyor.
     return (
@@ -974,14 +1149,85 @@ function WorkflowBuilderInner() {
     )
   }
 
+  const toolbarActions = (
+    <div className="wfb-toolbar-right">
+      {isDirty && <span className="wfb-unsaved">{t('toolbar.unsaved')}</span>}
+      {isEdit && hasDraft && !isDirty && (
+        <span className="wfb-draft-chip" title={t('toolbar.draftTitle', { version: publishedVersion })}>{t('toolbar.draft')}</span>
+      )}
+      <span className="wfb-step-count">{t('toolbar.steps', { count: steps.length })}</span>
+      <button className="wfb-toolbar-btn" onClick={undo} disabled={!canUndo} title={t('toolbar.undoShortcut')} aria-label={t('toolbar.undo')}>
+        <Icon name="undo" size={17} />
+      </button>
+      <button className="wfb-toolbar-btn" onClick={redo} disabled={!canRedo} title={t('toolbar.redoShortcut')} aria-label={t('toolbar.redo')}>
+        <Icon name="redo" size={17} />
+      </button>
+      <button
+        className="wfb-toolbar-btn"
+        onClick={arrange}
+        disabled={steps.length === 0}
+        title={t('toolbar.autoLayoutTitle')}
+      >
+        <Icon name="auto_fix_high" size={17} /> {t('toolbar.autoLayout')}
+      </button>
+      <button
+        className={`wfb-toolbar-btn${showSettings ? ' wfb-toolbar-btn--pressed' : ''}`}
+        onClick={() => {
+          if (!showSettings) clearSelection()
+          setShowSettings(p => !p)
+        }}
+      >
+        <Icon name="settings" size={17} /> {t('toolbar.settings')}
+      </button>
+      <button className="wfb-toolbar-btn" onClick={() => addNote()} title={t('toolbar.noteTitle')}>
+        <Icon name="sticky_note_2" size={17} /> {t('toolbar.note')}
+      </button>
+      <button
+        ref={addButtonRef}
+        className="wfb-toolbar-btn wfb-toolbar-btn--add"
+        onClick={togglePalette}
+        title={t('toolbar.addStepShortcut')}
+      >
+        <Icon name="add" size={17} /> {t('toolbar.addStep')}
+      </button>
+      {isEdit && hasDraft && (
+        <button className="wfb-toolbar-btn" onClick={handleDiscardDraft} disabled={saving} title={t('toolbar.discardDraftTitle')}>
+          <Icon name="delete_sweep" size={17} /> {t('toolbar.discardDraft')}
+        </button>
+      )}
+      <button
+        className={`wfb-toolbar-btn${isEdit ? '' : ' wfb-toolbar-btn--save'}`}
+        onClick={handleSave}
+        disabled={saving}
+        title={isEdit ? t('toolbar.saveDraftTitle') : t('toolbar.saveTitle')}
+      >
+        <Icon name={saving ? 'hourglass_empty' : 'save'} size={17} />
+        {saving ? t('common:state.saving') : isEdit ? t('toolbar.saveDraft') : t('common:actions.save')}
+      </button>
+      {isEdit && (
+        <button className="wfb-toolbar-btn wfb-toolbar-btn--save" onClick={handlePublish} disabled={saving || (!hasDraft && !isDirty)} title={t('toolbar.publishTitle')}>
+          <Icon name="publish" size={17} /> {t('toolbar.publish')}
+        </button>
+      )}
+    </div>
+  )
+
   return (
     <div className="wfb-page">
+      {/* In the workspace the actions sit in its title row, and the name and the active switch in the
+          settings: the canvas starts right under the title. */}
+      {embedded && toolbarSlot && createPortal(toolbarActions, toolbarSlot)}
+
       {/* ── Toolbar ── */}
+      {!embedded && (
       <div className="wfb-toolbar">
         <div className="wfb-toolbar-left">
-          <Link to={isEdit ? `/workflows/${id}` : '/workflows'} className="wfb-back-btn" title={t('common:actions.back')}>
-            <Icon name="arrow_back" size={22} />
-          </Link>
+          {/* In the workspace its own bar leads back; a second arrow would only repeat it. */}
+          {!embedded && (
+            <Link to={isEdit ? `/workflows/${id}` : '/workflows'} className="wfb-back-btn" title={t('common:actions.back')}>
+              <Icon name="arrow_back" size={22} />
+            </Link>
+          )}
           <label className="wfb-active-toggle">
             <input
               type="checkbox"
@@ -1001,68 +1247,105 @@ function WorkflowBuilderInner() {
           />
         </div>
 
-        <div className="wfb-toolbar-right">
-          {isDirty && <span className="wfb-unsaved">{t('toolbar.unsaved')}</span>}
-          {isEdit && hasDraft && !isDirty && (
-            <span className="wfb-draft-chip" title={t('toolbar.draftTitle', { version: publishedVersion })}>{t('toolbar.draft')}</span>
-          )}
-          <span className="wfb-step-count">{t('toolbar.steps', { count: steps.length })}</span>
-          <button className="wfb-toolbar-btn" onClick={undo} disabled={!canUndo} title={t('toolbar.undoShortcut')} aria-label={t('toolbar.undo')}>
-            <Icon name="undo" size={17} />
-          </button>
-          <button className="wfb-toolbar-btn" onClick={redo} disabled={!canRedo} title={t('toolbar.redoShortcut')} aria-label={t('toolbar.redo')}>
-            <Icon name="redo" size={17} />
-          </button>
-          <button
-            className="wfb-toolbar-btn"
-            onClick={arrange}
-            disabled={steps.length === 0}
-            title={t('toolbar.autoLayoutTitle')}
-          >
-            <Icon name="auto_fix_high" size={17} /> {t('toolbar.autoLayout')}
-          </button>
-          <button
-            className={`wfb-toolbar-btn${showSettings ? ' wfb-toolbar-btn--pressed' : ''}`}
-            onClick={() => setShowSettings(p => !p)}
-          >
-            <Icon name="settings" size={17} /> {t('toolbar.settings')}
-          </button>
-          <button className="wfb-toolbar-btn" onClick={() => addNote()} title={t('toolbar.noteTitle')}>
-            <Icon name="sticky_note_2" size={17} /> {t('toolbar.note')}
-          </button>
-          <button
-            ref={addButtonRef}
-            className="wfb-toolbar-btn wfb-toolbar-btn--add"
-            onClick={togglePalette}
-            title={t('toolbar.addStepShortcut')}
-          >
-            <Icon name="add" size={17} /> {t('toolbar.addStep')}
-          </button>
-          {isEdit && hasDraft && (
-            <button className="wfb-toolbar-btn" onClick={handleDiscardDraft} disabled={saving} title={t('toolbar.discardDraftTitle')}>
-              <Icon name="delete_sweep" size={17} /> {t('toolbar.discardDraft')}
-            </button>
-          )}
-          <button
-            className={`wfb-toolbar-btn${isEdit ? '' : ' wfb-toolbar-btn--save'}`}
-            onClick={handleSave}
-            disabled={saving}
-            title={isEdit ? t('toolbar.saveDraftTitle') : t('toolbar.saveTitle')}
-          >
-            <Icon name={saving ? 'hourglass_empty' : 'save'} size={17} />
-            {saving ? t('common:state.saving') : isEdit ? t('toolbar.saveDraft') : t('common:actions.save')}
-          </button>
-          {isEdit && (
-            <button className="wfb-toolbar-btn wfb-toolbar-btn--save" onClick={handlePublish} disabled={saving || (!hasDraft && !isDirty)} title={t('toolbar.publishTitle')}>
-              <Icon name="publish" size={17} /> {t('toolbar.publish')}
-            </button>
-          )}
-        </div>
+        {toolbarActions}
       </div>
+      )}
 
       {/* ── Settings Bar ── */}
-      {showSettings && (
-        <div className="wfb-settings-bar">
+
+      {/* ── Canvas + Config Panel ── */}
+      <div className="wfb-canvas-wrapper" ref={canvasRef} onDragOver={onCanvasDragOver} onDrop={onCanvasDrop}>
+        <ReactFlow
+          nodes={nodes}
+          edges={flowEdges}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onConnect={onConnect}
+          onConnectEnd={onConnectEnd}
+          isValidConnection={isValidConnection}
+          onReconnect={onReconnect}
+          onReconnectStart={onReconnectStart}
+          onReconnectEnd={onReconnectEnd}
+          onNodeContextMenu={(event, node) => openMenu(event, { kind: notes.some(n => n.id === node.id) ? 'note' : 'step', id: node.id })}
+          onEdgeContextMenu={(event, edge) => openMenu(event, { kind: 'edge', id: edge.id })}
+          onPaneContextMenu={(event) => openMenu(event, { kind: 'canvas' })}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          defaultEdgeOptions={defaultEdgeOptions}
+          proOptions={{ hideAttribution: true }}
+          fitView
+          fitViewOptions={{ padding: 0.2 }}
+          // Deleting is handled with the other shortcuts, as a single undo step.
+          deleteKeyCode={null}
+          // Dragging a node must not open its panel.
+          selectNodesOnDrag={false}
+          // A double click on a step opens its panel; it does not zoom the canvas under it.
+          zoomOnDoubleClick={false}
+          // Bağlantı bırakılırken bu yarıçap içindeki en yakın noktaya oturuyor.
+          // Varsayılan 20px, yani imleci neredeyse noktanın üstüne getirmek gerekiyordu.
+          connectionRadius={45}
+          className="wfb-reactflow"
+          style={{ width: '100%', height: '100%' }}
+        >
+          <Background variant="dots" gap={16} size={1} color="var(--border-color)" />
+          <Controls showInteractive={false} />
+          <MiniMap
+            nodeStrokeWidth={3}
+            pannable
+            zoomable
+            nodeColor={miniMapColor}
+            maskColor="rgba(0,0,0,0.35)"
+            style={{ background: 'var(--bg-secondary)' }}
+          />
+
+          {canvasTop && (
+            <Panel position="top-center" className="wfb-canvas-top">{canvasTop}</Panel>
+          )}
+
+          {notice && (
+            <Panel position="top-center" className={'wfb-notice' + (canvasTop ? ' wfb-below-top' : '')} role="status">
+              <Icon name="warning" size={16} /> {notice}
+            </Panel>
+          )}
+
+          {steps.length === 0 && (
+            <Panel position="top-center" className={'wfb-empty-hint' + (canvasTop ? ' wfb-below-top' : '')}>
+              <Icon name="add_circle_outline" size={18} />
+              <Trans t={t} i18nKey="canvas.empty" components={{ b: <strong /> }} />
+            </Panel>
+          )}
+        </ReactFlow>
+
+        {/* The settings open beside the canvas, on the right like a step's panel, and scroll inside. */}
+        {settingsShown && (
+        <aside className={'wfb-settings-bar' + (settingsLeaving ? ' is-leaving' : '')} inert={settingsLeaving || undefined} aria-label={t('toolbar.settings')}>
+          <div className="wfb-settings-head">
+            <h2><Icon name="settings" size={18} /> {t('toolbar.settings')}</h2>
+            <button type="button" className="wfb-config-close" onClick={() => setShowSettings(false)} title={t('common:actions.close')} aria-label={t('common:actions.close')}>
+              <Icon name="close" size={18} />
+            </button>
+          </div>
+          {/* In the workspace the name and the active switch live here, not over the canvas. */}
+          {embedded && (
+            <div className="wfb-settings-row">
+              <div className="wfb-setting-field">
+                <label>{t('common:fields.name')}</label>
+                <input
+                  className="wfb-input"
+                  value={form.name}
+                  onChange={e => setField('name', e.target.value, true)}
+                  placeholder={t('toolbar.namePlaceholder')}
+                />
+              </div>
+              <div className="wfb-setting-field wfb-setting-switch">
+                <Switch
+                  checked={form.isActive}
+                  onChange={checked => setField('isActive', checked)}
+                  label={form.isActive ? t('common:values.active') : t('common:values.inactive')}
+                />
+              </div>
+            </div>
+          )}
           <div className="wfb-settings-row">
             <div className="wfb-setting-field">
               <label>{t('common:fields.description')}</label>
@@ -1182,14 +1465,13 @@ function WorkflowBuilderInner() {
           </div>
 
           <div className="wfb-settings-row">
-            <div className="wfb-setting-field wfb-setting-field--full">
-              <label className="wfb-check">
-                <input type="checkbox" checked={form.exposeAsTool === true} onChange={e => setField('exposeAsTool', e.target.checked)} aria-label={t('settings.exposeAsTool')} />
-                {t('settings.exposeAsTool')}
-              </label>
-              <span className="wfb-hint">
-                {t('settings.exposeAsToolHint')}
-              </span>
+            <div className="wfb-setting-field wfb-setting-field--full wfb-setting-switch">
+              <Switch
+                checked={form.exposeAsTool === true}
+                onChange={checked => setField('exposeAsTool', checked)}
+                label={t('settings.exposeAsTool')}
+                hint={t('settings.exposeAsToolHint')}
+              />
             </div>
           </div>
 
@@ -1199,70 +1481,20 @@ function WorkflowBuilderInner() {
               onChange={(text, mergeKey = null) => commit(d => d.schemaText === text ? d : { ...d, schemaText: text }, mergeKey)}
             />
           </div>
-        </div>
-      )}
+        </aside>
+        )}
 
-      {/* ── Canvas + Config Panel ── */}
-      <div className="wfb-canvas-wrapper" ref={canvasRef}>
-        <ReactFlow
-          nodes={nodes}
-          edges={flowEdges}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          onConnect={onConnect}
-          onConnectEnd={onConnectEnd}
-          isValidConnection={isValidConnection}
-          onReconnect={onReconnect}
-          onReconnectStart={onReconnectStart}
-          onReconnectEnd={onReconnectEnd}
-          onNodeContextMenu={(event, node) => openMenu(event, { kind: notes.some(n => n.id === node.id) ? 'note' : 'step', id: node.id })}
-          onEdgeContextMenu={(event, edge) => openMenu(event, { kind: 'edge', id: edge.id })}
-          onPaneContextMenu={(event) => openMenu(event, { kind: 'canvas' })}
-          nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
-          defaultEdgeOptions={defaultEdgeOptions}
-          proOptions={{ hideAttribution: true }}
-          fitView
-          fitViewOptions={{ padding: 0.2 }}
-          // Deleting is handled with the other shortcuts, as a single undo step.
-          deleteKeyCode={null}
-          // Dragging a node must not open its panel.
-          selectNodesOnDrag={false}
-          // Bağlantı bırakılırken bu yarıçap içindeki en yakın noktaya oturuyor.
-          // Varsayılan 20px, yani imleci neredeyse noktanın üstüne getirmek gerekiyordu.
-          connectionRadius={45}
-          className="wfb-reactflow"
-          style={{ width: '100%', height: '100%' }}
-        >
-          <Background variant="dots" gap={16} size={1} color="var(--border-color)" />
-          <Controls showInteractive={false} />
-          <MiniMap
-            nodeStrokeWidth={3}
-            pannable
-            zoomable
-            nodeColor={miniMapColor}
-            maskColor="rgba(0,0,0,0.35)"
-            style={{ background: 'var(--bg-secondary)' }}
-          />
-
-          {notice && (
-            <Panel position="top-center" className="wfb-notice" role="status">
-              <Icon name="warning" size={16} /> {notice}
-            </Panel>
-          )}
-
-          {steps.length === 0 && (
-            <Panel position="top-center" className="wfb-empty-hint">
-              <Icon name="add_circle_outline" size={18} />
-              <Trans t={t} i18nKey="canvas.empty" components={{ b: <strong /> }} />
-            </Panel>
-          )}
-        </ReactFlow>
-
-        {selectedStep && (
+        {panelStep && (
+          <div className={'wfb-config-presence' + (panelLeaving ? ' is-leaving' : '')}
+            inert={panelLeaving || undefined}
+            onPointerDownCapture={swallowEarlyClick}
+            onMouseDownCapture={swallowEarlyClick}
+            onClickCapture={swallowEarlyClick}
+            onDoubleClickCapture={swallowEarlyClick}
+          >
           <StepConfigPanel
-            key={selectedStep.tempId}
-            step={selectedStep}
+            key={panelStep.tempId}
+            step={panelStep}
             jobs={jobs}
             onJobResolved={rememberJob}
             allSteps={steps}
@@ -1277,10 +1509,12 @@ function WorkflowBuilderInner() {
             sample={sample}
             onRenameKey={renameKey}
             inputSchemaFields={inputSchemaFields}
+            workers={workers}
           />
+          </div>
         )}
 
-        {!selectedStep && selectedEdge && (
+        {!panelStep && selectedEdge && (
           <EdgeConfigPanel
             edge={selectedEdge}
             steps={steps}
@@ -1301,10 +1535,10 @@ function WorkflowBuilderInner() {
 }
 
 // Wrap with provider
-export default function WorkflowBuilder() {
+export default function WorkflowBuilder({ embedded = false, onProblemsChange = null, runOverlay = null, toolbarSlot = null, canvasTop = null }) {
   return (
     <ReactFlowProvider>
-      <WorkflowBuilderInner />
+      <WorkflowBuilderInner embedded={embedded} onProblemsChange={onProblemsChange} runOverlay={runOverlay} toolbarSlot={toolbarSlot} canvasTop={canvasTop} />
     </ReactFlowProvider>
   )
 }

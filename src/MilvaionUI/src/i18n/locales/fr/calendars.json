@@ -17,7 +17,10 @@
     "dates_other": "{{count}} dates",
     "ranges_one": "{{count}} plage",
     "ranges_many": "{{count}} plages",
-    "ranges_other": "{{count}} plages"
+    "ranges_other": "{{count}} plages",
+    "total_one": "{{count}} calendrier",
+    "total_many": "{{count}} calendriers",
+    "total_other": "{{count}} calendriers"
   },
   "form": {
     "createTitle": "Créer un calendrier",

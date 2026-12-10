@@ -1,0 +1,115 @@
+{
+  "title": "Stockage clé/valeur",
+  "create": "Ajouter une clé",
+  "update": "Enregistrer la valeur",
+  "banner": "L'état que les tâches et les workflows conservent entre deux exécutions : filigranes, dernier identifiant traité, compteurs. Les tâches utilisent <code>{{sdk}}</code>, les workflows un nœud KV ou <code>{{expression}}</code>. Les clés appartiennent au projet courant.",
+  "empty": {
+    "title": "Aucune clé",
+    "text": "Les tâches et les workflows ajoutent des clés en s'exécutant. Vous pouvez aussi en ajouter une ici, par exemple un filigrane de départ.",
+    "action": "Ajouter une clé"
+  },
+  "search": "Rechercher des clés…",
+  "noun": "clés",
+  "allNamespaces": "Tous les espaces de noms",
+  "namespaceOption": "{{namespace}} ({{count}})",
+  "largeValue": "Valeur volumineuse ({{size}} octets), ouvrez-la pour la voir",
+  "columns": {
+    "namespace": "Espace de noms",
+    "key": "Clé",
+    "value": "Valeur",
+    "version": "Version",
+    "expires": "Expire",
+    "updated": "Dernière écriture"
+  },
+  "types": {
+    "null": "null",
+    "string": "texte",
+    "number": "nombre",
+    "boolean": "vrai/faux",
+    "object": "objet",
+    "array": "liste"
+  },
+  "expiry": {
+    "never": "Jamais"
+  },
+  "form": {
+    "createTitle": "Ajouter une clé",
+    "editTitle": "Modifier la clé (version {{version}})",
+    "keyPlaceholder": "ex. orders/last-id",
+    "valuePlaceholder": "42, \"texte\", true ou {\"lastId\": 10}",
+    "valueHint": "La valeur est du JSON. Écrivez le texte entre guillemets doubles.",
+    "ttl": "Expire après",
+    "ttlUnit": "Unité",
+    "ttlHint": "Vide : la clé n'expire pas.",
+    "ttlHintKeep": "Elle expire le {{at}}. Choisissez une durée pour déplacer l'expiration.",
+    "units": {
+      "never": "Jamais",
+      "minutes": "Minutes",
+      "hours": "Heures",
+      "days": "Jours"
+    },
+    "reload": "Charger la valeur actuelle",
+    "lastWrite": "Dernière écriture par {{by}} le {{at}}."
+  },
+  "validation": {
+    "empty": "Saisissez une valeur.",
+    "invalidJson": "La valeur n'est pas un JSON valide. Écrivez le texte entre guillemets doubles, par exemple \"fait\".",
+    "key": "Une clé compte 1 à 200 lettres, chiffres, '.', '_', '-', ':', '/' ou '@' et commence par une lettre ou un chiffre.",
+    "namespace": "Un espace de noms compte 1 à 100 lettres minuscules, chiffres, '.', '-' ou '_'."
+  },
+  "delete": {
+    "title": "Supprimer la clé",
+    "message": "Supprimer '{{key}}' de l'espace de noms '{{namespace}}' ? Les tâches et workflows qui la lisent repartiront de zéro à leur prochaine exécution."
+  },
+  "toast": {
+    "created": "Clé ajoutée",
+    "updated": "Valeur enregistrée",
+    "deleted": "Clé supprimée"
+  },
+  "errors": {
+    "load": "Impossible de charger le stockage clé/valeur",
+    "save": "Impossible d'enregistrer la valeur",
+    "delete": "Impossible de supprimer la clé",
+    "conflict": "Quelqu'un a écrit cette clé après son ouverture. Chargez la valeur actuelle et refaites votre modification.",
+    "exists": "Cette clé existe déjà. Ouvrez-la depuis la liste pour la modifier."
+  },
+  "catalog": {
+    "label": "Stockage KV",
+    "description": "Lit, écrit, incrémente ou supprime une valeur du stockage clé/valeur du projet, sans worker. Les étapes suivantes lisent steps.<key>.result.value."
+  },
+  "node": {
+    "operation": "Opération",
+    "operations": {
+      "get": "Lire",
+      "set": "Écrire",
+      "increment": "Incrémenter",
+      "delete": "Supprimer"
+    },
+    "operationHints": {
+      "get": "Lit la valeur. Une clé absente renvoie exists: false et value null.",
+      "set": "Écrit la valeur et crée la clé si elle manque.",
+      "increment": "Ajoute un nombre à la valeur de façon atomique ; une clé absente part de 0.",
+      "delete": "Supprime la clé. Une clé absente n'est pas une erreur."
+    },
+    "valueHint": "Du JSON ou un modèle. Une seule expression {{ }} garde son type (un nombre reste un nombre).",
+    "by": "Ajouter",
+    "ttl": "Expire après (secondes)",
+    "ttlHint": "Vide : la clé n'expire pas.",
+    "ttlHintIncrement": "S'applique seulement à la création de la clé ; les incréments suivants gardent son expiration.",
+    "expectedVersion": "Version attendue",
+    "expectedVersionHint": "Facultatif. L'étape échoue si la clé a une autre version ; 0 signifie qu'elle ne doit pas encore exister.",
+    "failIfMissing": "Échouer si la clé n'existe pas",
+    "readElsewhere": "Les autres étapes peuvent aussi la lire avec {{expression}}.",
+    "incomplete": "Indiquez une clé",
+    "problems": {
+      "operation": "Étape « {{name}} » : choisissez lire, écrire, incrémenter ou supprimer.",
+      "key": "Étape « {{name}} » : saisissez une clé.",
+      "keyFormat": "Étape « {{name}} » : une clé compte 1 à 200 lettres, chiffres, '.', '_', '-', ':', '/' ou '@' et commence par une lettre ou un chiffre.",
+      "namespace": "Étape « {{name}} » : un espace de noms compte 1 à 100 lettres minuscules, chiffres, '.', '-' ou '_'.",
+      "value": "Étape « {{name}} » : saisissez la valeur à écrire.",
+      "ttl": "Étape « {{name}} » : l'expiration doit être un nombre de secondes jusqu'à dix ans.",
+      "version": "Étape « {{name}} » : la version attendue doit être un nombre entier.",
+      "by": "Étape « {{name}} » : la quantité à ajouter doit être un nombre."
+    }
+  }
+}

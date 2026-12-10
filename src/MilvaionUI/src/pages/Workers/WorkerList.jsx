@@ -5,6 +5,8 @@ import workerService from '../../services/workerService'
 import Icon from '../../components/Icon'
 import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
 import ViewToggle from '../../components/ViewToggle'
+import Select from '../../components/Select'
+import { ListHeader, ListToolbar, ListSearch, SegmentedFilter, FilterPanel, FilterField, ClearFilters, ToolbarEnd } from '../../components/ListPage'
 import { SkeletonGrid } from '../../components/Skeleton'
 import { formatTimeSince, formatDurationMs } from '../../utils/dateUtils'
 import { getApiErrorMessage } from '../../utils/errorUtils'
@@ -15,7 +17,7 @@ import { useProjects } from '../../contexts/ProjectContext'
 import { userCan } from '../../utils/permissions'
 import { canSeeAllWorkers } from './workerProjects'
 import { workerHealth, routingPatternList, formatBytes, formatCpu, responseTime, isDataStale, REFRESH_SECONDS } from './workerHealth'
-import { InstanceSquares, InstanceStrip, CapacityBar, HealthBadge, ConnectionBadge, StatusDot, StaleNote } from './WorkerParts'
+import { InstanceSquares, CapacityBar, HealthBadge, ConnectionBadge, StatusDot, StaleNote } from './WorkerParts'
 import { useLiveRefresh, useClock } from './useLiveRefresh'
 import './WorkerList.css'
 
@@ -185,21 +187,25 @@ function WorkerList() {
     store('workers_allProjects', String(all))
   }
 
+  const filterCount = (toneFilter !== 'all' ? 1 : 0) + (connectionFilter !== 'all' ? 1 : 0)
+
+  const clearFilters = () => {
+    setToneFilter('all')
+    setConnectionFilter('all')
+  }
+
   const header = (
-    <div className="page-header wk-header">
-      <div className="page-title page-title--stacked">
-        <h1 className="wk-h1"><Icon name="engineering" size={26} />{t('workers:title')}</h1>
-        {!loading && !error && (
-          <div className="wk-meta">
-            <span>{t('list.workers', { count: workers.length })} · {t('list.instances', { count: summary.instances })}</span>
-            {lastRefreshTime && <span>{t('list.refreshed', { time: formatTimeSince(lastRefreshTime) })}</span>}
-            <span className={`wk-live${autoRefreshEnabled ? ' is-on' : ''}`}>
-              <span className="wk-dot" />{autoRefreshEnabled ? t('list.live') : t('list.paused')}
-            </span>
-          </div>
-        )}
-      </div>
-      <div className="page-header-actions">
+    <ListHeader
+      icon="engineering"
+      title={t('workers:title')}
+      meta={!loading && !error && <>
+        <span>{t('list.workers', { count: workers.length })} · {t('list.instances', { count: summary.instances })}</span>
+        {lastRefreshTime && <span>{t('list.refreshed', { time: formatTimeSince(lastRefreshTime) })}</span>}
+        <span className={`wk-live${autoRefreshEnabled ? ' is-on' : ''}`}>
+          <span className="wk-dot" />{autoRefreshEnabled ? t('list.live') : t('list.paused')}
+        </span>
+      </>}
+      actions={<>
         {showAllToggle && (
           <div className="worker-scope-toggle" role="group" aria-label={t('workers:scope.label')}>
             <button type="button" className={!allProjects ? 'is-active' : ''} aria-pressed={!allProjects} onClick={() => setScope(false)}>
@@ -210,12 +216,12 @@ function WorkerList() {
             </button>
           </div>
         )}
-        <button onClick={loadWorkers} className="btn btn-secondary" disabled={refreshing}>
+        <button onClick={loadWorkers} className="dtl-btn dtl-btn--secondary" disabled={refreshing}>
           <Icon name="refresh" size={18} />
           {t('common:actions.refresh')}
         </button>
-      </div>
-    </div>
+      </>}
+    />
   )
 
   if (loading) {
@@ -226,7 +232,7 @@ function WorkerList() {
       </div>
     )
   }
-  if (error) return <div className="error">{error}</div>
+  if (error) return <div className="page worker-list-page wk-page">{header}<div className="error">{error}</div></div>
 
   return (
     <div className="page worker-list-page wk-page">
@@ -316,36 +322,31 @@ function WorkerList() {
         )
       ) : (
         <>
-          <div className="wk-toolbar">
-            <div className="wk-search">
-              <Icon name="search" size={16} />
-              <input
-                type="search"
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder={t('toolbar.search')}
-                aria-label={t('common:actions.search')}
-              />
-            </div>
-            <div className="wk-seg" role="group" aria-label={t('toolbar.statusLabel')}>
-              {['all', 'healthy', 'problem', 'offline'].map(key => (
-                <button key={key} type="button" className={toneFilter === key ? 'is-on' : ''} aria-pressed={toneFilter === key}
-                  onClick={() => setToneFilter(key)}>
-                  {key === 'all' ? t('common:values.all') : t(`health.${key}`)} <span className="wk-n">{counts[key]}</span>
-                </button>
-              ))}
-            </div>
+          <ListToolbar>
+            <ListSearch value={search} onChange={setSearch} placeholder={t('toolbar.search')} />
+            <SegmentedFilter
+              label={t('toolbar.statusLabel')}
+              value={toneFilter}
+              onChange={setToneFilter}
+              options={['all', 'healthy', 'problem', 'offline'].map(key => ({
+                value: key,
+                label: key === 'all' ? t('common:values.all') : t(`health.${key}`),
+                count: counts[key],
+              }))}
+            />
             {summary.hasConnection && (
-              <div className="wk-seg" role="group" aria-label={t('stats.connection')}>
-                {['all', 'broker', 'gateway'].map(key => (
-                  <button key={key} type="button" className={connectionFilter === key ? 'is-on' : ''} aria-pressed={connectionFilter === key}
-                    onClick={() => setConnectionFilter(key)}>
-                    {t(`toolbar.connection.${key}`)}
-                  </button>
-                ))}
-              </div>
+              <FilterPanel count={connectionFilter !== 'all' ? 1 : 0} onClear={() => setConnectionFilter('all')}>
+                <FilterField label={t('stats.connection')} htmlFor="workerConnection">
+                  <Select id="workerConnection" value={connectionFilter} onChange={(e) => setConnectionFilter(e.target.value)}>
+                    {['all', 'broker', 'gateway'].map(key => (
+                      <option key={key} value={key}>{t(`toolbar.connection.${key}`)}</option>
+                    ))}
+                  </Select>
+                </FilterField>
+              </FilterPanel>
             )}
-            <div className="wk-toolbar-end">
+            <ClearFilters count={filterCount} onClear={clearFilters} />
+            <ToolbarEnd>
               <ViewToggle
                 value={view}
                 onChange={(mode) => { setView(mode); store('workers_view', mode) }}
@@ -354,8 +355,8 @@ function WorkerList() {
                   { value: 'table', icon: 'table_rows', label: t('toolbar.table') },
                 ]}
               />
-            </div>
-          </div>
+            </ToolbarEnd>
+          </ListToolbar>
 
           {visible.length === 0 ? (
             <div className="empty-state"><p>{t('toolbar.noMatch')}</p></div>
@@ -492,7 +493,17 @@ function WorkerCard({ worker, health }) {
       </div>
 
       <div className="wk-card-b">
-        <InstanceStrip health={health} />
+        <div className="wk-inst-head">
+          <div className="wk-card-tags">
+            <ConnectionBadge worker={worker} />
+            {isExternal && (
+              <span className="wk-badge is-accent" title={t('workers:card.externalScheduler', { name: health.metadata?.externalScheduler || health.metadata?.ExternalScheduler || t('common:state.unknown') })}>
+                <Icon name="cloud_sync" size={13} />{t('workers:card.external')}
+              </span>
+            )}
+          </div>
+          <span className="wk-muted" title={health.instances.map(i => `${i.instanceId}: ${i.state}`).join('\n')}>{t('workerView:card.online', { online: health.online, total: health.total })}</span>
+        </div>
 
         {health.capacity
           ? <CapacityBar capacity={health.capacity} />
@@ -514,17 +525,6 @@ function WorkerCard({ worker, health }) {
           <div className="wk-patterns" title={patterns.join(', ')}>
             <Icon name="alt_route" size={14} />
             <span className="wk-mono">{patterns.slice(0, MAX_CHIPS).join(' · ')}{patterns.length > MAX_CHIPS ? ' …' : ''}</span>
-          </div>
-        )}
-
-        {(worker.connectsThrough || isExternal) && (
-          <div className="wk-card-tags">
-            <ConnectionBadge worker={worker} />
-            {isExternal && (
-              <span className="wk-badge is-accent" title={t('workers:card.externalScheduler', { name: health.metadata?.externalScheduler || health.metadata?.ExternalScheduler || t('common:state.unknown') })}>
-                <Icon name="cloud_sync" size={13} />{t('workers:card.external')}
-              </span>
-            )}
           </div>
         )}
       </div>

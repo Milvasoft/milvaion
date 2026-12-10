@@ -3,36 +3,15 @@
   padding: 0;
 }
 
-/* Page Header */
-.failed-job-list .page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.header-content h1 {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-  margin: 0;
-}
-
 /* Statistics Grid */
-.statistics-grid {
+.failed-job-list .statistics-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 1rem;
   margin-bottom: 2rem;
 }
 
-.stat-card {
+.failed-job-list .stat-card {
   background: var(--bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-color);
@@ -44,12 +23,12 @@
   border: 1px solid var(--border-color);
 }
 
-.stat-card:hover {
+.failed-job-list .stat-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-md);
 }
 
-.stat-icon {
+.failed-job-list .stat-icon {
   width: 48px;
   height: 48px;
   border-radius: 12px;
@@ -59,30 +38,30 @@
   color: white;
 }
 
-.stat-card.total .stat-icon {
+.failed-job-list .stat-card.total .stat-icon {
   background: var(--accent-gradient);
 }
 
-.stat-card.unresolved .stat-icon {
+.failed-job-list .stat-card.unresolved .stat-icon {
   background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
 }
 
-.stat-card.resolved .stat-icon {
+.failed-job-list .stat-card.resolved .stat-icon {
   background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
 }
 
-.stat-content {
+.failed-job-list .stat-content {
   flex: 1;
 }
 
-.stat-value {
+.failed-job-list .stat-value {
   font-size: 1.75rem;
   font-weight: 700;
   color: var(--text-primary);
   margin-bottom: 0.25rem;
 }
 
-.stat-label {
+.failed-job-list .stat-label {
   font-size: 0.875rem;
   color: var(--text-muted);
   font-weight: 500;
@@ -91,7 +70,7 @@
 /* Filters Section */
 .filters-section {
   background: var(--bg-card);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 1.5rem;
   margin-bottom: 2rem;
   display: flex;
@@ -99,6 +78,7 @@
   align-items: center;
   flex-wrap: wrap;
   border: 1px solid var(--border-color);
+  box-shadow: var(--card-shadow);
 }
 
 .search-box {
@@ -241,12 +221,13 @@
 }
 
 /* Empty State */
-.empty-state-card {
+.failed-job-list .empty-state-card {
   background: var(--bg-card);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 3rem 2rem;
   text-align: center;
   border: 1px solid var(--border-color);
+  box-shadow: var(--card-shadow);
 }
 
 .empty-icon {
@@ -254,30 +235,31 @@
   margin-bottom: 1.5rem;
 }
 
-.empty-state-card h3 {
+.failed-job-list .empty-state-card h3 {
   font-size: 1.5rem;
   font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 0.75rem;
 }
 
-.empty-state-card p {
+.failed-job-list .empty-state-card p {
   font-size: 1rem;
   color: var(--text-muted);
   margin-bottom: 1.5rem;
 }
 
 /* Pagination */
-.pagination-container {
+.failed-job-list .pagination-container {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 1rem;
   background: var(--bg-card);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-color);
   gap: 1rem;
   margin-top: 0 !important;
+  box-shadow: var(--card-shadow);
 }
 
 .pagination {
@@ -369,7 +351,7 @@
 
 /* ✅ Responsive pagination layout */
 @media (max-width: 1024px) {
-  .pagination-container {
+  .failed-job-list .pagination-container {
     flex-direction: column;
     align-items: stretch;
   }

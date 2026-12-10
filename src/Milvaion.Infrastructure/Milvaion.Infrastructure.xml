@@ -211,6 +211,48 @@
             Logs garbage collection statistics.
             </summary>
         </member>
+        <member name="T:Milvaion.Infrastructure.BackgroundServices.EventTriggerService">
+            <summary>
+            Runs the polling, mail, file and queue triggers. Flow triggers need no service: the status tracker and the workflow
+            engine start their runs when a job or workflow ends.
+            </summary>
+            <remarks>
+            <para>Any number of API instances may run it. A trigger is worked on by the instance that holds its lease, a claim in
+            the trigger's row taken with <c>FOR UPDATE SKIP LOCKED</c>: an instance takes the triggers that are due and nobody
+            holds, checks them and gives them back with the time they are due next. A queue trigger is held for as long as its
+            consumer runs; the lease is renewed every tick, so a stopped instance's queues are taken over once its leases expire.</para>
+            <para>State is written only by the holder of the lease, and each event is recorded before its run starts, so an event
+            starts one run even when two instances see it.</para>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.EventTriggerService.#ctor(Milvaion.Infrastructure.Services.Triggers.EventTriggerStore,Milvaion.Infrastructure.Services.Triggers.EventTriggerChecker,Milvaion.Infrastructure.Services.Triggers.QueueTriggerRunner,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.EventTriggerOptions},System.TimeProvider,Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Infrastructure.BackgroundServices.Base.IMemoryStatsRegistry)">
+            <summary>
+            Runs the polling, mail, file and queue triggers. Flow triggers need no service: the status tracker and the workflow
+            engine start their runs when a job or workflow ends.
+            </summary>
+            <remarks>
+            <para>Any number of API instances may run it. A trigger is worked on by the instance that holds its lease, a claim in
+            the trigger's row taken with <c>FOR UPDATE SKIP LOCKED</c>: an instance takes the triggers that are due and nobody
+            holds, checks them and gives them back with the time they are due next. A queue trigger is held for as long as its
+            consumer runs; the lease is renewed every tick, so a stopped instance's queues are taken over once its leases expire.</para>
+            <para>State is written only by the holder of the lease, and each event is recorded before its run starts, so an event
+            starts one run even when two instances see it.</para>
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Infrastructure.BackgroundServices.EventTriggerService.ServiceName">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.EventTriggerService.StartAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.EventTriggerService.ExecuteWithMemoryTrackingAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.EventTriggerService.KeepQueuesAsync(System.Threading.CancellationToken)">
+            <summary>
+            Renews the leases of the queues held, and stops those that were turned off, changed or taken over.
+            </summary>
+        </member>
         <member name="T:Milvaion.Infrastructure.BackgroundServices.ExternalJobTrackerService">
             <summary>
             Consumes external job registration and occurrence messages from the message transport.
@@ -312,6 +354,34 @@
         </member>
         <member name="M:Milvaion.Infrastructure.BackgroundServices.FailedOccurrenceHandler.StopAsync(System.Threading.CancellationToken)">
             <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Infrastructure.BackgroundServices.FileRetentionService">
+            <summary>
+            Removes stored files past their expiry, and uploads that were started but never confirmed, together with their
+            objects in the file store. Runs every <see cref="P:Milvaion.Application.Utils.Models.Options.FileStoreOptions.CleanupIntervalMinutes"/>; 0 disables it.
+            </summary>
+            <remarks>
+            Like the other housekeeping services it is silent and resilient: a failed pass is logged at debug level and the next
+            one retries. Several API instances may run it at once: deleting an object or a row twice is harmless.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.FileRetentionService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Microsoft.Extensions.Options.IOptionsMonitor{Milvaion.Application.Utils.Models.Options.FileStoreOptions},Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.BackgroundServices.FileRetentionService})">
+            <summary>
+            Removes stored files past their expiry, and uploads that were started but never confirmed, together with their
+            objects in the file store. Runs every <see cref="P:Milvaion.Application.Utils.Models.Options.FileStoreOptions.CleanupIntervalMinutes"/>; 0 disables it.
+            </summary>
+            <remarks>
+            Like the other housekeeping services it is silent and resilient: a failed pass is logged at debug level and the next
+            one retries. Several API instances may run it at once: deleting an object or a row twice is harmless.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.FileRetentionService.ExecuteAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.FileRetentionService.RunOnceAsync(System.Threading.CancellationToken)">
+            <summary>
+            One pass: removes batches until none is left. Returns how many files were removed.
+            </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.BackgroundServices.InactiveExternalUserCleanupService">
              <summary>
@@ -1142,6 +1212,12 @@
             What the nodes that start to wait in this pass wait for. The correlation is evaluated once, when the wait starts.
             </summary>
         </member>
+        <member name="M:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.ExecuteKvNodesAsync(Microsoft.Extensions.DependencyInjection.AsyncServiceScope,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},System.DateTime,System.Threading.CancellationToken)">
+            <summary>
+            Runs the KV nodes that started in this pass and gives each its outcome, so it is recorded as done with the pass.
+            Returns the runs that ran one: they are due again at once.
+            </summary>
+        </member>
         <member name="T:Milvaion.Infrastructure.BackgroundServices.WorkflowEngineService.PayloadAccess">
             <summary>
             The payload store, and the outputs read from it for the runs of a pass, by reference.
@@ -1406,6 +1482,19 @@
         <member name="M:Milvaion.Infrastructure.HealthChecks.DbContextHealthCheck.CheckHealthAsync(Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckContext,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="T:Milvaion.Infrastructure.HealthChecks.FileStoreHealthCheck">
+            <summary>
+            Checks that the file store answers. Degraded rather than unhealthy when it does not: jobs keep running, only files fail.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.HealthChecks.FileStoreHealthCheck.#ctor(Milvaion.Application.Interfaces.Files.IFileStore)">
+            <summary>
+            Checks that the file store answers. Degraded rather than unhealthy when it does not: jobs keep running, only files fail.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.HealthChecks.FileStoreHealthCheck.CheckHealthAsync(Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckContext,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Infrastructure.HealthChecks.KafkaHealthCheck">
             <summary>
             Health check for the Kafka cluster: healthy when at least one broker answers a metadata request.
@@ -1497,6 +1586,15 @@
         <member name="M:Milvaion.Infrastructure.InfraServiceCollectionExtensions.AddZombieOccurrenceDetector(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
             <summary>
             Registers zombie occurrence detector background service.
+            </summary>
+            <param name="services">Service collection</param>
+            <param name="configuration">Configuration</param>
+            <returns>Service collection for chaining</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.InfraServiceCollectionExtensions.AddEventTriggers(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
+            <summary>
+            Registers event triggers of workflows: the flow trigger hooks, the test of a trigger and the background service that
+            runs polling, mail, file and queue triggers.
             </summary>
             <param name="services">Service collection</param>
             <param name="configuration">Configuration</param>
@@ -2482,6 +2580,9 @@
             Runs <paramref name="work"/> beside the reader of its events and turns errors into an event.
             </summary>
         </member>
+        <member name="P:Milvaion.Infrastructure.Services.Ai.AssistantService.Run.Page">
+            <summary>The page the user sent the message from, cleaned, or null.</summary>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Alerting.AlertChannelBase`1">
             <summary>
             Base class for alert channels providing common functionality.
@@ -3187,6 +3288,396 @@
         <member name="M:Milvaion.Infrastructure.Services.ExternalIdentityService.CachedClaim.#ctor(System.String,System.String)">
             <summary>Compact, serializable projection of a <see cref="T:System.Security.Claims.Claim"/> for the Redis claim cache.</summary>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.Files.AzureBlobFileStore">
+            <summary>
+            Azure Blob Storage. With a connection string that holds the account key, URLs are signed with it (service SAS);
+            with <see cref="P:Milvaion.Application.Utils.Models.Options.AzureBlobFileStoreOptions.ServiceUri"/> and the default Azure credential, with a user delegation key.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.AzureBlobFileStore.#ctor(Milvaion.Application.Utils.Models.Options.AzureBlobFileStoreOptions)">
+            <summary>
+            Creates the clients from the options.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Files.AzureBlobFileStore.Name">
+            <inheritdoc/>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Files.AzureBlobFileStore.SupportsPresignedUrls">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.AzureBlobFileStore.PutAsync(System.String,System.IO.Stream,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.AzureBlobFileStore.GetAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.AzureBlobFileStore.HeadAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.AzureBlobFileStore.ListAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.AzureBlobFileStore.DeleteAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.AzureBlobFileStore.CopyAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.AzureBlobFileStore.PresignGetAsync(System.String,System.TimeSpan,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.AzureBlobFileStore.PresignPutAsync(System.String,System.TimeSpan,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.AzureBlobFileStore.CheckHealthAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Files.FileService">
+            <summary>
+            Default <see cref="T:Milvaion.Application.Interfaces.Files.IFileService"/>: rows in <see cref="P:Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext.StoredFiles"/>, bytes in the <see cref="T:Milvaion.Application.Interfaces.Files.IFileStore"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.FileService.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,System.IServiceProvider,Milvaion.Application.Interfaces.Files.FileUrlSigner,Microsoft.Extensions.Options.IOptionsMonitor{Milvaion.Application.Utils.Models.Options.FileStoreOptions},Milvaion.Application.Interfaces.IProjectContext,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Files.FileService})">
+            <summary>
+            Default <see cref="T:Milvaion.Application.Interfaces.Files.IFileService"/>: rows in <see cref="P:Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext.StoredFiles"/>, bytes in the <see cref="T:Milvaion.Application.Interfaces.Files.IFileStore"/>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Files.FileService.Enabled">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.FileService.UploadAsync(System.IO.Stream,System.String,System.String,Milvaion.Application.Dtos.FileDtos.FileUploadTarget,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.FileService.CreateUploadUrlAsync(Milvasoft.Milvaion.Sdk.Models.FileUploadUrlRequest,Milvaion.Application.Dtos.FileDtos.FileUploadTarget,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.FileService.CompleteUploadAsync(Milvasoft.Milvaion.Sdk.Models.FileUploadCompleteRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.FileService.GetDownloadUrlAsync(System.Nullable{System.Guid},System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.FileService.OpenAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.FileService.GetAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.FileService.ListAsync(System.Nullable{System.Guid},System.Nullable{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.FileService.DeleteAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.FileService.RemoveExpiredAsync(System.DateTime,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.FileService.NewFileAsync(System.String,System.String,Milvaion.Application.Dtos.FileDtos.FileUploadTarget,System.Threading.CancellationToken)">
+            <summary>
+            A new file record for an upload: checks the name and the target, links the occurrence, run and step, and fills
+            the ref, key and expiry. Not saved.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.FileService.ChecksumPattern">
+            <remarks>
+            Pattern:<br/>
+            <code>^[0-9a-fA-F]{64}$</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match a hexadecimal digit exactly 64 times.<br/>
+            ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Files.FileStoreServiceCollectionExtensions">
+            <summary>
+            Registers the file store.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.FileStoreServiceCollectionExtensions.AddFileStore(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
+            <summary>
+            Registers <see cref="T:Milvaion.Application.Interfaces.Files.IFileStore"/> for <c>FileStore:Provider</c> (Local, S3, AzureBlob; None turns files off), the
+            file service, the URL signer, the health check and the retention service.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.FileStoreServiceCollectionExtensions.Create(Milvaion.Application.Utils.Models.Options.FileStoreOptions,Microsoft.Extensions.Hosting.IHostEnvironment)">
+            <summary>
+            The store of a provider.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Files.HashingReadStream">
+            <summary>
+            Reads another stream while counting the bytes and computing their SHA-256, and fails once more than a limit has
+            been read, so an upload never fills the store past the configured size.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.HashingReadStream.#ctor(System.IO.Stream,System.Int64)">
+            <summary>
+            Reads another stream while counting the bytes and computing their SHA-256, and fails once more than a limit has
+            been read, so an upload never fills the store past the configured size.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Files.HashingReadStream.BytesRead">
+            <summary>Bytes read so far.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Files.HashingReadStream.Checksum">
+            <summary>
+            SHA-256 of everything read, lower-case hex. Call once the stream has been read to the end.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Files.FileTooLargeException">
+            <summary>
+            An upload went over <c>FileStore:MaxFileSizeMb</c>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.FileTooLargeException.#ctor(System.Int64)">
+            <summary>
+            An upload went over <c>FileStore:MaxFileSizeMb</c>.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Files.FileTooLargeException.MaxBytes">
+            <summary>The limit in bytes.</summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Files.LocalFileStore">
+            <summary>
+            Keeps objects as files under a directory. Cannot presign: the API signs its own URLs and passes the bytes through.
+            Suits a single API instance or a directory every instance mounts (a shared volume).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.LocalFileStore.#ctor(System.String)">
+            <summary>
+            Uses <paramref name="rootPath"/>, created when missing.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Files.LocalFileStore.RootPath">
+            <summary>The directory, with a trailing separator.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Files.LocalFileStore.Name">
+            <inheritdoc/>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Files.LocalFileStore.SupportsPresignedUrls">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.LocalFileStore.PutAsync(System.String,System.IO.Stream,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.LocalFileStore.GetAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.LocalFileStore.HeadAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.LocalFileStore.ListAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.LocalFileStore.DeleteAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.LocalFileStore.CopyAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.LocalFileStore.PresignGetAsync(System.String,System.TimeSpan,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.LocalFileStore.PresignPutAsync(System.String,System.TimeSpan,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.LocalFileStore.CheckHealthAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.LocalFileStore.PathOf(System.String,System.Boolean)">
+            <summary>
+            The path of a key. Refuses keys that would leave the root (.., absolute paths, drive letters).
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Files.S3FileStore">
+            <summary>
+            AWS S3 and S3-compatible services (SeaweedFS, MinIO, Cloudflare R2, ...). An S3-compatible service is reached through
+            <see cref="P:Milvaion.Application.Utils.Models.Options.S3FileStoreOptions.ServiceUrl"/>, normally with path-style addressing.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.S3FileStore.#ctor(Milvaion.Application.Utils.Models.Options.S3FileStoreOptions)">
+            <summary>
+            Creates the clients from the options.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.S3FileStore.#ctor(Amazon.S3.IAmazonS3,System.String)">
+            <summary>
+            Uses given clients. For tests.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Files.S3FileStore.Name">
+            <inheritdoc/>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Files.S3FileStore.SupportsPresignedUrls">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.S3FileStore.PutAsync(System.String,System.IO.Stream,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.S3FileStore.GetAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.S3FileStore.HeadAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.S3FileStore.ListAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.S3FileStore.DeleteAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.S3FileStore.CopyAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.S3FileStore.PresignGetAsync(System.String,System.TimeSpan,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.S3FileStore.PresignPutAsync(System.String,System.TimeSpan,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.S3FileStore.CheckHealthAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.S3FileStore.Dispose">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Files.S3FileStore.ResponseStream">
+            <summary>
+            The body of a GetObject answer that disposes the answer with it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Files.S3FileStore.ResponseStream.#ctor(Amazon.S3.Model.GetObjectResponse)">
+            <summary>
+            The body of a GetObject answer that disposes the answer with it.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.GitSync.GitCliClient">
+            <summary>
+            <see cref="T:Milvaion.Application.GitSync.IGitClient"/> over the <c>git</c> command line.
+            </summary>
+            <remarks>
+            <para>The git CLI rather than LibGit2Sharp: the libgit2 bundled with LibGit2Sharp has no SSH support, and its native
+            binaries have to match the platform (musl, arm64) of every image. git and OpenSSH come from the operating system and
+            support every remote and sign-in the providers offer.</para>
+            <para>Credentials never appear on the command line, where other processes could read them: a token goes in an
+            <c>http.extraHeader</c> set through <c>GIT_CONFIG_*</c> environment variables, and an SSH key in a file only the
+            process can read, deleted with the working directory. Hooks are switched off, prompts are refused, and only https
+            and ssh remotes are allowed.</para>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.GitSync.GitCliClient.#ctor(System.String,System.Boolean)">
+            <summary>
+            <see cref="T:Milvaion.Application.GitSync.IGitClient"/> over the <c>git</c> command line.
+            </summary>
+            <remarks>
+            <para>The git CLI rather than LibGit2Sharp: the libgit2 bundled with LibGit2Sharp has no SSH support, and its native
+            binaries have to match the platform (musl, arm64) of every image. git and OpenSSH come from the operating system and
+            support every remote and sign-in the providers offer.</para>
+            <para>Credentials never appear on the command line, where other processes could read them: a token goes in an
+            <c>http.extraHeader</c> set through <c>GIT_CONFIG_*</c> environment variables, and an SSH key in a file only the
+            process can read, deleted with the working directory. Hooks are switched off, prompts are refused, and only https
+            and ssh remotes are allowed.</para>
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.GitSync.GitCliClient.CommandTimeout">
+            <summary>Longest a single git command may run.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.GitSync.GitCliClient.CheckoutAsync(Milvaion.Application.GitSync.GitRemote,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.GitSync.GitCliClient.CommitAndPushAsync(Milvaion.Application.GitSync.GitWorkspace,Milvaion.Application.GitSync.GitRemote,System.String,System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.GitSync.GitSyncService">
+            <summary>
+            Default <see cref="T:Milvaion.Application.GitSync.IGitSyncService"/>. Each operation works in a fresh shallow clone of the branch, deleted afterwards,
+            and inside the scope of the project it works on.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.GitSync.GitSyncService.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext,Milvaion.Application.GitSync.IGitClient,Milvaion.Application.Interfaces.IProjectContext,Milvaion.Application.Interfaces.Secrets.IProjectSecretProvider,Milvaion.Application.Interfaces.Coordination.ISchedulerStore,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.GitSync.GitSyncService},System.TimeProvider)">
+            <summary>
+            Default <see cref="T:Milvaion.Application.GitSync.IGitSyncService"/>. Each operation works in a fresh shallow clone of the branch, deleted afterwards,
+            and inside the scope of the project it works on.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.GitSync.GitSyncService.Operations">
+            <summary>Operation names stored in <see cref="P:Milvaion.Domain.GitSyncConnection.LastOperation"/>.</summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.GitSync.GitSyncService.Operations.Plan">
+            <summary>A plan made in the panel.</summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.GitSync.GitSyncService.Operations.Pull">
+            <summary>A pull.</summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.GitSync.GitSyncService.Operations.Push">
+            <summary>A push.</summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.GitSync.GitSyncService.Operations.ScheduledSync">
+            <summary>A scheduled check.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.GitSync.GitSyncService.GetConnectionAsync(System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.GitSync.GitSyncService.SaveConnectionAsync(System.Int32,Milvaion.Application.GitSync.GitSyncConnectionDto,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.GitSync.GitSyncService.DeleteConnectionAsync(System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.GitSync.GitSyncService.PlanPullAsync(System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.GitSync.GitSyncService.PullAsync(System.Int32,System.String,System.Collections.Generic.IReadOnlyCollection{System.String},System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.GitSync.GitSyncService.PushAsync(System.Int32,System.String,System.Boolean,System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.GitSync.GitSyncService.RunScheduledAsync(System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.GitSync.GitSyncService.NormalizeUrl(System.String)">
+            <summary>
+            The repository URL as stored. https and ssh only; credentials do not belong in the URL.
+            </summary>
+            <exception cref="T:System.ArgumentException">It is not one.</exception>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.GitSync.GitSyncService.NormalizeBranch(System.String)">
+            <summary>
+            The branch as stored.
+            </summary>
+            <exception cref="T:System.ArgumentException">It is not a valid branch name.</exception>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.GitSync.GitSyncService.ScpLikeUrl">
+            <remarks>
+            Pattern:<br/>
+            <code>^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[A-Za-z0-9._~/-]+$</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match a character in the set [\-.0-9A-Z_a-z] atomically at least once.<br/>
+            ○ Match '@'.<br/>
+            ○ Match a character in the set [\-.0-9A-Za-z] atomically at least once.<br/>
+            ○ Match ':'.<br/>
+            ○ Match a character in the set [\--9A-Z_a-z~] atomically at least once.<br/>
+            ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.GitSync.GitSyncService.BranchName">
+            <remarks>
+            Pattern:<br/>
+            <code>^[A-Za-z0-9._/-]{1,200}$</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match a character in the set [\--9A-Z_a-z] atomically at least 1 and at most 200 times.<br/>
+            ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.Identity.IdentityProviderRegistry">
             <inheritdoc cref="T:Milvaion.Application.Interfaces.IIdentityProviderRegistry"/>
         </member>
@@ -3238,9 +3729,18 @@
         <member name="M:Milvaion.Infrastructure.Services.Importing.ImportStore.ApplyAsync(Milvaion.Application.Importing.ImportPlan,System.Collections.Generic.IReadOnlyCollection{System.String},System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="P:Milvaion.Infrastructure.Services.Importing.ImportStore.ApplyRun.EventTriggers">
+            <summary>Event triggers, set up once every workflow of the apply exists: a flow trigger may watch a later one.</summary>
+        </member>
         <member name="M:Milvaion.Infrastructure.Services.Importing.ImportStore.Order(Milvaion.Application.Importing.ImportPlan,System.Collections.Generic.IReadOnlyCollection{System.String})">
             <summary>
             The selected items and the items they depend on: jobs first, then workflows after the workflows they run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Importing.ImportStore.ConfigureEventTriggersAsync(Milvaion.Infrastructure.Services.Importing.ImportStore.ApplyRun,System.Threading.CancellationToken)">
+            <summary>
+            Fills in the workflow a flow trigger watches and checks the settings of every event trigger of the apply. A trigger
+            is switched on only when nothing is left to do: secrets, stand-in hosts and an unknown workflow keep it off.
             </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Importing.ImportStore.ScheduleAsync(Milvaion.Infrastructure.Services.Importing.ImportStore.ApplyRun,System.Threading.CancellationToken)">
@@ -3485,6 +3985,57 @@
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Kafka.KafkaQueueDepthMonitor.GetAllQueueStatsAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.KeyValue.KvRepository">
+            <summary>
+            Key/value store rows in PostgreSQL. Replace and delete are single conditional statements
+            (<c>UPDATE … WHERE "Id" = @id AND "Version" = @expected</c>), so the version check and the write are atomic.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.KeyValue.KvRepository.#ctor(Milvaion.Infrastructure.Persistence.Context.MilvaionDbContext)">
+            <summary>
+            Key/value store rows in PostgreSQL. Replace and delete are single conditional statements
+            (<c>UPDATE … WHERE "Id" = @id AND "Version" = @expected</c>), so the version check and the write are atomic.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.KeyValue.KvRepository.FindAsync(System.Int32,System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.KeyValue.KvRepository.TryInsertAsync(Milvaion.Domain.KvEntry,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.KeyValue.KvRepository.TryReplaceAsync(Milvaion.Domain.KvEntry,System.Int64,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.KeyValue.KvRepository.TryDeleteAsync(System.Guid,System.Int64,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.KeyValue.KvRepository.GetValuesAsync(System.Int32,System.Collections.Generic.IReadOnlyCollection{System.ValueTuple{System.String,System.String}},System.DateTime,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.KeyValue.KvRepository.DeleteExpiredAsync(System.DateTime,System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.KeyValue.WorkflowKvSupport">
+            <summary>
+            What the workflow engine needs of the key/value store: the values that <c>kv()</c> in the expressions of a pass reads,
+            and running KV nodes.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.KeyValue.WorkflowKvSupport.LoadAsync(System.IServiceProvider,System.Collections.Generic.IEnumerable{System.ValueTuple{System.Int32,System.Collections.Generic.IEnumerable{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkflowStepDefinition}}},System.Threading.CancellationToken)">
+            <summary>
+            Loads the values the steps of the runs read with <c>kv()</c>, by project. Projects whose steps read none are left out.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.KeyValue.WorkflowKvSupport.Use(System.Collections.Generic.Dictionary{System.Int32,System.Func{System.String,System.String,System.String}},System.Int32)">
+            <summary>
+            Makes <c>kv()</c> read the values of a project until disposed; does nothing when there are none.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.KeyValue.WorkflowKvSupport.ExecuteAsync(System.IServiceProvider,System.Int32,System.String,System.String,System.DateTime,System.Threading.CancellationToken)">
+            <summary>
+            Runs the request of a KV node that starts.
+            </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.LdapAuthenticator">
             <summary>
@@ -4041,6 +4592,50 @@
             Migrate permissions to the database.
             </summary>
             <returns></returns>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations">
+            <summary>
+            What the worker gateway does for a worker, whatever carries the request: the HTTP gateway (WorkerGatewayController)
+            and the gRPC gateway (one stream per worker) both call it, so authorization by project, registration, leases,
+            fencing and cancellations behave the same on both. Implemented by <see cref="T:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService"/> (PostgreSQL transport)
+            and RabbitMQWorkerGatewayService (RabbitMQ transport).
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations.LeaseSeconds">
+            <summary>Seconds until a lease that is not renewed expires.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations.RegisterAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.WorkerDiscoveryRequest,System.Threading.CancellationToken)">
+            <inheritdoc cref="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.RegisterAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.WorkerDiscoveryRequest,System.Threading.CancellationToken)"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations.IsRegisteredAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Threading.CancellationToken)">
+            <inheritdoc cref="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.IsRegisteredAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Threading.CancellationToken)"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations.HeartbeatAsync(Milvasoft.Milvaion.Sdk.Models.WorkerHeartbeatMessage,System.Threading.CancellationToken)">
+            <inheritdoc cref="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.HeartbeatAsync(Milvasoft.Milvaion.Sdk.Models.WorkerHeartbeatMessage,System.Threading.CancellationToken)"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations.StatusesAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.JobStatusUpdateMessage},System.Threading.CancellationToken)">
+            <inheritdoc cref="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.StatusesAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.JobStatusUpdateMessage},System.Threading.CancellationToken)"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations.LogsAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkerLogMessage},System.Threading.CancellationToken)">
+            <inheritdoc cref="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.LogsAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkerLogMessage},System.Threading.CancellationToken)"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations.LeaseAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewayLeaseRequest,System.Threading.CancellationToken)">
+            <inheritdoc cref="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.LeaseAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewayLeaseRequest,System.Threading.CancellationToken)"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations.RenewAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewayRenewRequest,System.Threading.CancellationToken)">
+            <inheritdoc cref="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.RenewAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewayRenewRequest,System.Threading.CancellationToken)"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations.SettleAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewaySettleRequest,System.Threading.CancellationToken)">
+            <inheritdoc cref="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.SettleAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewaySettleRequest,System.Threading.CancellationToken)"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations.CancellationsAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewayCancellationRequest,System.Threading.CancellationToken)">
+            <inheritdoc cref="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.CancellationsAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewayCancellationRequest,System.Threading.CancellationToken)"/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations.ReleaseAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.String)">
+            <summary>
+            The connection of a worker instance (a gRPC stream) is gone. What was delivered for it and not handed out goes back.
+            Nothing to do where leases live in the database.
+            </summary>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.Postgres.PostgresCancellationBus">
             <summary>
@@ -4766,6 +5361,9 @@
             that the same API key registered.
             </summary>
         </member>
+        <member name="P:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.LeaseSeconds">
+            <inheritdoc/>
+        </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.WorkerIdPattern">
             <remarks>
             Pattern:<br/>
@@ -4835,6 +5433,13 @@
             <remarks>
             The database is asked rather than the signal alone, so a cancellation between two polls is not lost.
             </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.GetStaleAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.Collections.Generic.List{Milvaion.Infrastructure.Services.Postgres.PostgresMessage})">
+            <summary>
+            Claimed messages whose occurrence was closed before any worker started it: cancelled while waiting, or marked
+            Unknown by the zombie detector because it waited too long. Their message stayed in the queue; handing it out now
+            would run work that was already reported as failed.
+            </summary>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Postgres.WorkerGatewayService.GetFencedAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.JobStatusUpdateMessage},System.Threading.CancellationToken)">
             <summary>
@@ -5027,6 +5632,340 @@
             <summary>
             True when the current code may remove <paramref name="workerId"/>.
             </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.GatewayDelivery">
+            <summary>
+            A job message delivered to the gateway on behalf of a worker.
+            </summary>
+            <param name="DeliveryTag">Tag on the channel that received it.</param>
+            <param name="Queue">Queue it came from.</param>
+            <param name="Redelivered">Whether the broker delivered it before.</param>
+            <param name="Body">Message body (a copy).</param>
+            <param name="CorrelationId">The CorrelationId property.</param>
+            <param name="Headers">Headers, string values decoded.</param>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.GatewayDelivery.#ctor(System.UInt64,System.String,System.Boolean,System.Byte[],System.String,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Object})">
+            <summary>
+            A job message delivered to the gateway on behalf of a worker.
+            </summary>
+            <param name="DeliveryTag">Tag on the channel that received it.</param>
+            <param name="Queue">Queue it came from.</param>
+            <param name="Redelivered">Whether the broker delivered it before.</param>
+            <param name="Body">Message body (a copy).</param>
+            <param name="CorrelationId">The CorrelationId property.</param>
+            <param name="Headers">Headers, string values decoded.</param>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.GatewayDelivery.DeliveryTag">
+            <summary>Tag on the channel that received it.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.GatewayDelivery.Queue">
+            <summary>Queue it came from.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.GatewayDelivery.Redelivered">
+            <summary>Whether the broker delivered it before.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.GatewayDelivery.Body">
+            <summary>Message body (a copy).</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.GatewayDelivery.CorrelationId">
+            <summary>The CorrelationId property.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.GatewayDelivery.Headers">
+            <summary>Headers, string values decoded.</summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IGatewayBroker">
+            <summary>
+            What the RabbitMQ worker gateway needs of the broker. An interface so that the gateway can be tested without one.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IGatewayBroker.DeclareJobQueuesAsync(System.Collections.Generic.IReadOnlyCollection{System.ValueTuple{System.String,System.String}},System.Threading.CancellationToken)">
+            <summary>
+            Declares the exchanges, the dead letter queue and the worker's job queues with their bindings, exactly as a direct
+            worker's job consumers do.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IGatewayBroker.PublishAsync(System.String,System.String,System.Byte[],System.Collections.Generic.IDictionary{System.String,System.Object},System.String,System.Threading.CancellationToken)">
+            <summary>
+            Publishes to the default exchange (a queue by name) or to another exchange.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IGatewayBroker.OpenChannelAsync(System.Func{Milvaion.Infrastructure.Services.RabbitMQ.Gateway.GatewayDelivery,System.Threading.Tasks.Task},System.Threading.CancellationToken)">
+            <summary>
+            Opens the channel that holds one worker instance's unacknowledged jobs.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IGatewayBrokerChannel">
+            <summary>
+            The channel of one worker instance. Its unacknowledged messages go back to their queues when it closes.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IGatewayBrokerChannel.IsOpen">
+            <summary>Whether the channel is still open. A closed channel's deliveries have gone back to their queues.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IGatewayBrokerChannel.ConsumeAsync(System.Collections.Generic.IReadOnlyCollection{System.String},System.UInt16,System.Threading.CancellationToken)">
+            <summary>Starts consuming the queues, each consumer with this prefetch.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IGatewayBrokerChannel.StopConsumingAsync(System.Threading.CancellationToken)">
+            <summary>Stops all consumers. Messages delivered so far stay unacknowledged.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IGatewayBrokerChannel.AckAsync(System.UInt64,System.Threading.CancellationToken)">
+            <summary>Acknowledges a message.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IGatewayBrokerChannel.NackAsync(System.UInt64,System.Boolean,System.Threading.CancellationToken)">
+            <summary>Rejects a message, putting it back in its queue or not.</summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQGatewayBroker">
+            <summary>
+            <see cref="T:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IGatewayBroker"/> on the API's RabbitMQ connection.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQGatewayBroker.#ctor(Milvaion.Infrastructure.Services.RabbitMQ.RabbitMQConnectionFactory,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RabbitMQOptions},Microsoft.Extensions.Logging.ILoggerFactory)">
+            <summary>
+            <see cref="T:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IGatewayBroker"/> on the API's RabbitMQ connection.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQGatewayBroker.DeclareJobQueuesAsync(System.Collections.Generic.IReadOnlyCollection{System.ValueTuple{System.String,System.String}},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQGatewayBroker.PublishAsync(System.String,System.String,System.Byte[],System.Collections.Generic.IDictionary{System.String,System.Object},System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQGatewayBroker.OpenChannelAsync(System.Func{Milvaion.Infrastructure.Services.RabbitMQ.Gateway.GatewayDelivery,System.Threading.Tasks.Task},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQGatewayBroker.DisposeAsync">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQGatewayOptions">
+            <summary>
+            Settings of the worker gateway when the API runs on RabbitMQ.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQGatewayOptions.SectionKey">
+            <summary>Configuration section.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQGatewayOptions.LeaseSeconds">
+            <summary>
+            How long a job handed to a worker stays reserved for it without a renewal. After that its message goes back to the
+            queue and is delivered again, as when a direct worker's connection drops.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQGatewayOptions.AllowHttp">
+            <summary>
+            Whether HTTP workers may use the gateway on RabbitMQ. Off by default: the messages a worker holds stay on the API
+            replica that delivered them, so with more than one replica HTTP requests of a worker must reach the same replica
+            (sticky sessions). gRPC workers keep one stream, so they need nothing of the kind.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQGatewayOptions.UnclaimedReleaseSeconds">
+            <summary>Messages delivered to a worker instance that no request takes within this time go back to their queue.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQGatewayOptions.PresenceCheckSeconds">
+            <summary>How often a heartbeat checks that the scheduler still knows the instance, and registers it again if not.</summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService">
+            <summary>
+            The worker gateway on the RabbitMQ transport. Consumes the job queues of a worker on its behalf (the queues and bindings
+            a direct worker with the same id and job types declares), hands the messages out against the worker's credits and
+            acknowledges them when the worker settles; publishes registrations, heartbeats, status updates and logs to the queues
+            direct workers publish to. Cancellations come from the coordination signal bus (Redis Pub/Sub) as for direct workers.
+            </summary>
+            <remarks>
+            A worker instance gets one channel. Its consumers run only while a lease request waits, with a prefetch of the
+            request's credits, so the broker never pushes more than the worker asked for. Unacknowledged messages stay on the
+            channel: a lease that is not renewed in time, a channel that closes or an API that stops puts them back in their queue.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.#ctor(Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IGatewayBroker,Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IWorkerGatewayDirectory,Microsoft.Extensions.Options.IOptions{Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQGatewayOptions},Microsoft.Extensions.Logging.ILoggerFactory,Milvaion.Application.Interfaces.Coordination.IWorkerStore,Milvaion.Application.Interfaces.IProjectContext)">
+            <summary>
+            Creates the gateway.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.UtcNow">
+            <summary>The clock. Replaced by tests.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.LeaseSeconds">
+            <inheritdoc/>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.AllowsHttp">
+            <summary>Whether HTTP workers may use this gateway (<see cref="P:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQGatewayOptions.AllowHttp"/>).</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.RegisterAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.WorkerDiscoveryRequest,System.Threading.CancellationToken)">
+            <summary>
+            Binds the worker to the key, declares its job queues and passes the registration on to the scheduler.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.IsRegisteredAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.HeartbeatAsync(Milvasoft.Milvaion.Sdk.Models.WorkerHeartbeatMessage,System.Threading.CancellationToken)">
+            <summary>
+            Passes a heartbeat on, and registers the instance again when the scheduler has forgotten it, as a direct worker does.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.StatusesAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.JobStatusUpdateMessage},System.Threading.CancellationToken)">
+            <summary>
+            Passes the status updates on whose occurrences are the worker's. Updates about a job this replica holds for another
+            instance of the worker are left out (fencing).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.LogsAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Collections.Generic.List{Milvasoft.Milvaion.Sdk.Domain.JsonModels.WorkerLogMessage},System.Threading.CancellationToken)">
+            <summary>
+            Passes the log entries on whose occurrences are the worker's.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.CancellationsAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewayCancellationRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.LeaseAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewayLeaseRequest,System.Threading.CancellationToken)">
+            <summary>
+            Hands out up to <see cref="P:Milvasoft.Milvaion.Sdk.Models.GatewayLeaseRequest.MaxJobs"/> jobs of the worker's queues, waiting for one if there is none.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.RenewAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewayRenewRequest,System.Threading.CancellationToken)">
+            <summary>
+            Renews leases of the worker, and names those that are not held any more, so their runs can be stopped.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.SettleAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewaySettleRequest,System.Threading.CancellationToken)">
+            <summary>
+            Settles a job the worker holds: acknowledges it, puts it back, retries it after a delay or dead-letters it.
+            </summary>
+            <returns>False if the job is not held, for example because its lease expired.</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.ReleaseAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.String)">
+            <summary>
+            The worker's connection is gone: messages delivered for the instance and not handed out go back to their queues.
+            The jobs it holds go back when their leases expire, unless the instance renews them over a new connection.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.RetryAsync(Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.Held,Milvasoft.Milvaion.Sdk.Models.GatewaySettleRequest)">
+            <summary>
+            Waits out the retry delay with the message still unacknowledged, then publishes the next attempt to the job's queue
+            and acknowledges the original, as a direct worker does. If the API stops meanwhile, the original is delivered again.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.SweepAsync">
+            <summary>
+            Puts expired leases and unclaimed messages back in their queues and closes channels nobody uses.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.DisposeAsync">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.ResolveRoutingPatterns(System.String,System.Collections.Generic.IDictionary{System.String,System.String},System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            The routing patterns the gateway consumes for a worker: those it registered that start with its own worker id and
+            match single words only; any other is replaced with the pattern a direct worker generates for the job type.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.DefaultPattern(System.String,System.String)">
+            <summary>The pattern a direct worker generates for a job type (WorkerServiceCollectionExtensions.GenerateRoutingPattern).</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.QueueName(System.String)">
+            <summary>The queue a direct worker consumes for a routing pattern.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.RoutingPatternChars">
+            <remarks>
+            Pattern:<br/>
+            <code>^[A-Za-z0-9._*-]{1,255}$</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match a character in the set [*\-.0-9A-Z_a-z] atomically at least 1 and at most 255 times.<br/>
+            ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.ReadOccurrenceId(Milvaion.Infrastructure.Services.RabbitMQ.Gateway.GatewayDelivery)">
+            <summary>The occurrence of a job message, read as a direct worker reads it.</summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.Holder">
+            <summary>
+            One worker instance: its channel, and the messages delivered to it that no request has taken yet.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.Holder.#ctor(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.String,System.Func{System.DateTime})">
+            <summary>
+            One worker instance: its channel, and the messages delivered to it that no request has taken yet.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.Holder.Queues">
+            <summary>Queue → job type, of the request that consumes.</summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.GatewayOccurrence">
+            <summary>
+            An occurrence a gateway worker may report on.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.GatewayOccurrence.#ctor(System.Guid,System.Guid,Milvasoft.Milvaion.Sdk.Domain.Enums.JobOccurrenceStatus)">
+            <summary>
+            An occurrence a gateway worker may report on.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IWorkerGatewayDirectory">
+            <summary>
+            The parts of the worker gateway that do not depend on the message transport: which key registered which worker, which
+            occurrences a worker may report on and which of them are cancelled. Kept in the application database.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IWorkerGatewayDirectory.BindAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.WorkerDiscoveryRequest,System.Threading.CancellationToken)">
+            <summary>Binds the worker id to the key's project, as the HTTP gateway does.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IWorkerGatewayDirectory.IsRegisteredAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Threading.CancellationToken)">
+            <summary>Whether this key registered this worker in its project.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IWorkerGatewayDirectory.GetAllowedOccurrencesAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken)">
+            <summary>The occurrences of the list that are of the caller's project and of the worker.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IWorkerGatewayDirectory.CancellationsAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewayCancellationRequest,System.Threading.CancellationToken)">
+            <summary>Occurrences to stop, waiting for one up to the request's time.</summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.WorkerGatewayDirectory">
+            <summary>
+            The <see cref="T:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IWorkerGatewayDirectory"/> on the application database and the coordination signal bus (Redis Pub/Sub
+            or PostgreSQL NOTIFY), the same channel direct workers listen to for cancellations.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.WorkerGatewayDirectory.#ctor(Npgsql.NpgsqlDataSource,Milvaion.Application.Interfaces.Coordination.ISignalBus,Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Application.Interfaces.IProjectContext,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.CoordinationOptions},Microsoft.Extensions.Hosting.IHostApplicationLifetime,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.RedisOptions},Milvaion.Application.Interfaces.IWorkerProjectDirectory)">
+            <summary>
+            The <see cref="T:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.IWorkerGatewayDirectory"/> on the application database and the coordination signal bus (Redis Pub/Sub
+            or PostgreSQL NOTIFY), the same channel direct workers listen to for cancellations.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.WorkerGatewayDirectory.WorkerIdPattern">
+            <remarks>
+            Pattern:<br/>
+            <code>^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match an ASCII letter or digit.<br/>
+            ○ Match a character in the set [\-.0-9A-Z_a-z] atomically at most 99 times.<br/>
+            ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.WorkerGatewayDirectory.IsValid(Milvasoft.Milvaion.Sdk.Models.WorkerDiscoveryRequest)">
+            <summary>
+            Whether the worker id and instance id of a registration are acceptable.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.WorkerGatewayDirectory.BindAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.WorkerDiscoveryRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.WorkerGatewayDirectory.IsRegisteredAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.WorkerGatewayDirectory.GetAllowedOccurrencesAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,System.String,System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.RabbitMQ.Gateway.WorkerGatewayDirectory.CancellationsAsync(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Milvaion.Sdk.Models.GatewayCancellationRequest,System.Threading.CancellationToken)">
+            <inheritdoc/>
         </member>
         <member name="T:Milvaion.Infrastructure.Services.RabbitMQ.RabbitMQConnectionFactory">
              <summary>
@@ -6140,6 +7079,755 @@
             counts too: deleting one must not open the setup again.
             </summary>
         </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerChecker">
+            <summary>
+            One check of a polling, mail or file trigger, by the instance that holds its lease.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerChecker.#ctor(Milvaion.Infrastructure.Services.Triggers.EventTriggerFirer,Milvaion.Infrastructure.Services.Triggers.EventTriggerStore,Milvaion.Infrastructure.Services.Triggers.Sources.HttpPollingSource,Milvaion.Infrastructure.Services.Triggers.Sources.JobPollingSource,Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource,Milvaion.Infrastructure.Services.Triggers.Sources.FileSourceFactory,System.TimeProvider,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Triggers.EventTriggerChecker})">
+            <summary>
+            One check of a polling, mail or file trigger, by the instance that holds its lease.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Triggers.EventTriggerChecker.MaxJobWait">
+            <summary>
+            How long a polling trigger waits for its job before it gives up on it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerChecker.CheckAsync(Milvaion.Domain.WorkflowTrigger,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Checks the trigger.
+            </summary>
+            <param name="trigger">The trigger, as claimed.</param>
+            <param name="instanceId">The instance, which holds the lease.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+            <returns>When it is due again.</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerChecker.NewValue(Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.PollingTriggerConfig,System.Text.Json.Nodes.JsonNode,System.String,System.DateTimeOffset)">
+            <summary>
+            The watermark of a polling trigger after an event, and whether the event is new: null when it has no dedupe key.
+            </summary>
+            <exception cref="T:System.FormatException">The key cannot be evaluated.</exception>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.FireOutcome">
+            <summary>
+            How an event was handled.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Triggers.FireOutcome.Started">
+            <summary>A run was started.</summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Triggers.FireOutcome.Duplicate">
+            <summary>The event was handled before.</summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Triggers.FireOutcome.Filtered">
+            <summary>The condition was false.</summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Triggers.FireOutcome.RateLimited">
+            <summary>The trigger started as many runs in the last minute as it may.</summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Triggers.FireOutcome.Failed">
+            <summary>The condition or the input could not be evaluated, or the run could not be started.</summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.FireResult">
+            <summary>
+            How an event was handled, with the run or the error.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.FireResult.#ctor(Milvaion.Infrastructure.Services.Triggers.FireOutcome,System.Nullable{System.Guid},System.String)">
+            <summary>
+            How an event was handled, with the run or the error.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.FireResult.IsHandled">
+            <summary>
+            Whether the event is done with: a run started, or none was to start. A message can be acknowledged then.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerFirer">
+            <summary>
+            Starts the run of an event: checks the condition, makes sure the event starts one run only, keeps the rate limit,
+            builds the input and triggers the workflow in the trigger's project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerFirer.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Infrastructure.Services.Triggers.EventTriggerStore,Milvaion.Application.Interfaces.IProjectContext,System.TimeProvider,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Triggers.EventTriggerFirer})">
+            <summary>
+            Starts the run of an event: checks the condition, makes sure the event starts one run only, keeps the rate limit,
+            builds the input and triggers the workflow in the trigger's project.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerFirer.FireAsync(Milvaion.Domain.WorkflowTrigger,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.EventTriggerConfig,System.Text.Json.Nodes.JsonNode,System.String,System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Handles one event.
+            </summary>
+            <param name="trigger">The trigger.</param>
+            <param name="config">Its settings.</param>
+            <param name="event">The event, which the condition and the input template read as <c>input</c>.</param>
+            <param name="key">What makes the event the same event (it starts one run only); null for events that cannot
+            repeat, such as the answer of a check.</param>
+            <param name="depth">How many flow triggers led to the event.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerSecrets">
+            <summary>
+            Reads the project secrets an event trigger's settings name. Values are used for the connection only: never logged,
+            stored or returned.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerSecrets.#ctor(Milvaion.Application.Interfaces.Secrets.ISecretResolver)">
+            <summary>
+            Reads the project secrets an event trigger's settings name. Values are used for the connection only: never logged,
+            stored or returned.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerSecrets.GetAsync(Milvaion.Domain.WorkflowTrigger,System.String,System.Threading.CancellationToken)">
+            <summary>
+            The value of a secret of the trigger's project.
+            </summary>
+            <exception cref="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerException">The secret cannot be read, or secrets are turned off.</exception>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerException">
+            <summary>
+            Something an event trigger cannot do, told in words a user can act on. Kept as the trigger's last error.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerException.#ctor(System.String,System.Exception)">
+            <summary>
+            Something an event trigger cannot do, told in words a user can act on. Kept as the trigger's last error.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerStore">
+            <summary>
+            The rows of event triggers: who works on which trigger (a lease in the row, claimed with <c>FOR UPDATE SKIP LOCKED</c>
+            like the workflow engine claims runs), their state, and the events they handled.
+            </summary>
+            <remarks>
+            Writes of the state are fenced by the lease: an instance whose lease another one took over writes nothing.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerStore.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,System.TimeProvider)">
+            <summary>
+            The rows of event triggers: who works on which trigger (a lease in the row, claimed with <c>FOR UPDATE SKIP LOCKED</c>
+            like the workflow engine claims runs), their state, and the events they handled.
+            </summary>
+            <remarks>
+            Writes of the state are fenced by the lease: an instance whose lease another one took over writes nothing.
+            </remarks>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Triggers.EventTriggerStore.MaxErrorLength">
+            <summary>
+            Longest error kept.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerStore.ClaimAsync(Milvaion.Domain.Enums.WorkflowTriggerKind[],System.String,System.TimeSpan,System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Takes triggers of the kinds that are due and that nobody holds (or whose holder's lease expired), on active
+            workflows of projects that are not archived.
+            </summary>
+            <param name="kinds">Kinds to take.</param>
+            <param name="instanceId">Who takes them.</param>
+            <param name="lease">How long the lease lasts.</param>
+            <param name="limit">Most to take.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+            <returns>The triggers taken.</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerStore.RenewAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Renews the leases of the triggers an instance holds.
+            </summary>
+            <returns>The triggers still held, enabled, on an active workflow of a project that is not archived; with their
+            current settings, so a holder sees changes.</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerStore.ReleaseAsync(System.Guid,System.String,System.Nullable{System.DateTime},System.Threading.CancellationToken)">
+            <summary>
+            Gives a trigger up, and says when it is due next.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerStore.SaveStateAsync(System.Guid,System.String,Milvaion.Infrastructure.Services.Triggers.TriggerStateChange,System.Threading.CancellationToken)">
+            <summary>
+            Writes what a check found. Only the holder of the lease writes; a null <paramref name="instanceId"/> writes
+            without the fence (flow triggers, which nobody holds).
+            </summary>
+            <param name="triggerId">The trigger.</param>
+            <param name="instanceId">Holder of the lease, or null.</param>
+            <param name="change">What changed.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerStore.TryAddEventAsync(System.Guid,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Marks an event as handled. False when it already was; then it is marked as seen again.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerStore.SeenAsync(System.Guid,System.Collections.Generic.IReadOnlyCollection{System.String},System.Threading.CancellationToken)">
+            <summary>
+            The keys of events that were already handled, of those given. Marks them as seen.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerStore.SetRunAsync(System.Guid,System.String,System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Records the run an event started.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerStore.RemoveEventAsync(System.Guid,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Forgets one event, so it is handled again (its run could not be started).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerStore.RunsInLastMinuteAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            How many runs the trigger started in the last minute.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerStore.ActiveRunsAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            How many runs the trigger started are pending or running.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerStore.PruneAsync(System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Deletes the events not seen for <paramref name="retention"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerStore.ForgetEventsAsync(System.Guid,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.TriggerStateChange">
+            <summary>
+            What a check changes of a trigger's state.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.TriggerStateChange.Checked">
+            <summary>Sets the time it last looked.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.TriggerStateChange.Error">
+            <summary>What went wrong; null when nothing did.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.TriggerStateChange.ClearError">
+            <summary>Clears the last error when nothing went wrong.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.TriggerStateChange.SetWatermark">
+            <summary>Whether <see cref="P:Milvaion.Infrastructure.Services.Triggers.TriggerStateChange.Watermark"/> is written.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.TriggerStateChange.Watermark">
+            <summary>The watermark.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.TriggerStateChange.SetRuntimeState">
+            <summary>Whether <see cref="P:Milvaion.Infrastructure.Services.Triggers.TriggerStateChange.RuntimeState"/> is written.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.TriggerStateChange.RuntimeState">
+            <summary>The state of the kind, as JSON.</summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerTester">
+            <summary>
+            Tries the settings of an event trigger: reaches its source, looks at a few events and evaluates the condition and the
+            input on them. Nothing is started, acknowledged, marked, moved or deleted.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerTester.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Infrastructure.Services.Triggers.Sources.HttpPollingSource,Milvaion.Infrastructure.Services.Triggers.Sources.JobPollingSource,Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource,Milvaion.Infrastructure.Services.Triggers.Sources.FileSourceFactory,Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory,System.TimeProvider)">
+            <summary>
+            Tries the settings of an event trigger: reaches its source, looks at a few events and evaluates the condition and the
+            input on them. Nothing is started, acknowledged, marked, moved or deleted.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerTester.TestAsync(Milvaion.Domain.WorkflowTrigger,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.EventTriggerConfig,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.EventTriggerTester.Evaluate(Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.EventTriggerConfig,System.Text.Json.Nodes.JsonNode,System.DateTimeOffset)">
+            <summary>
+            What a run would get for an event.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.FlowTriggerDispatcher">
+            <summary>
+            Starts the runs of flow triggers when the job or workflow they watch ends. Called by the status tracker and the
+            workflow engine right after they wrote the end, so it is driven by the event, not by polling.
+            </summary>
+            <remarks>
+            <para>Each end starts at most one run per trigger: the end is recorded as an event of the trigger before the run
+            starts, so an end reported twice (or by two instances) is handled once.</para>
+            <para>A run started by a flow trigger is one deeper than the run (or the run of the job) whose end started it, and a
+            chain stops at <see cref="P:Milvaion.Application.Utils.Models.Options.EventTriggerOptions.MaxFlowDepth"/>; with the rate limit of each trigger this ends cycles
+            of triggers that start each other. A workflow is never started by its own end.</para>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.FlowTriggerDispatcher.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Milvaion.Infrastructure.Services.Triggers.EventTriggerFirer,Milvaion.Infrastructure.Services.Triggers.EventTriggerStore,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.EventTriggerOptions},Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Triggers.FlowTriggerDispatcher})">
+            <summary>
+            Starts the runs of flow triggers when the job or workflow they watch ends. Called by the status tracker and the
+            workflow engine right after they wrote the end, so it is driven by the event, not by polling.
+            </summary>
+            <remarks>
+            <para>Each end starts at most one run per trigger: the end is recorded as an event of the trigger before the run
+            starts, so an end reported twice (or by two instances) is handled once.</para>
+            <para>A run started by a flow trigger is one deeper than the run (or the run of the job) whose end started it, and a
+            chain stops at <see cref="P:Milvaion.Application.Utils.Models.Options.EventTriggerOptions.MaxFlowDepth"/>; with the rate limit of each trigger this ends cycles
+            of triggers that start each other. A workflow is never started by its own end.</para>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.FlowTriggerDispatcher.OccurrencesEndedAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.FlowTriggerDispatcher.RunsEndedAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.FlowTriggerDispatcher.ResultsOf(Milvasoft.Milvaion.Sdk.Domain.WorkflowRun)">
+            <summary>
+            The results of the completed steps of a run that no other step follows, by step key: what the run gave.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.QueueTriggerRunner">
+            <summary>
+            Consumes the queue of one queue trigger while this instance holds its lease. A message is acknowledged once its run
+            was created (or its condition was false) and given back when it could not be; so a message is never lost, and a
+            message delivered again after a crash starts no second run when the broker gives it an id.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.QueueTriggerRunner.#ctor(Milvaion.Infrastructure.Services.Triggers.EventTriggerFirer,Milvaion.Infrastructure.Services.Triggers.EventTriggerStore,Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory,System.TimeProvider,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.Services.Triggers.QueueTriggerRunner})">
+            <summary>
+            Consumes the queue of one queue trigger while this instance holds its lease. A message is acknowledged once its run
+            was created (or its condition was false) and given back when it could not be; so a message is never lost, and a
+            message delivered again after a crash starts no second run when the broker gives it an id.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.QueueTriggerRunner.RunAsync(Milvaion.Domain.WorkflowTrigger,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Consumes until <paramref name="cancellationToken"/> is cancelled (the lease was lost, the settings changed or the
+            trigger was turned off) or the queue cannot be read.
+            </summary>
+            <returns>Why it stopped, when it stopped by itself; null when it was cancelled.</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.QueueTriggerRunner.BatchKey(System.Collections.Generic.IReadOnlyList{Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage})">
+            <summary>
+            The key of a batch: the same messages delivered again are the same batch.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.FoundFile">
+            <summary>
+            A file a file trigger found.
+            </summary>
+            <param name="Path">Full path, or key.</param>
+            <param name="RelativePath">Path below the directory or prefix, with <c>/</c>; what the pattern matches.</param>
+            <param name="Size">Size in bytes.</param>
+            <param name="ModifiedAt">When it was last written (UTC).</param>
+            <param name="ETag">ETag of an object.</param>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.FoundFile.#ctor(System.String,System.String,System.Int64,System.Nullable{System.DateTime},System.String)">
+            <summary>
+            A file a file trigger found.
+            </summary>
+            <param name="Path">Full path, or key.</param>
+            <param name="RelativePath">Path below the directory or prefix, with <c>/</c>; what the pattern matches.</param>
+            <param name="Size">Size in bytes.</param>
+            <param name="ModifiedAt">When it was last written (UTC).</param>
+            <param name="ETag">ETag of an object.</param>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.FoundFile.Path">
+            <summary>Full path, or key.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.FoundFile.RelativePath">
+            <summary>Path below the directory or prefix, with <c>/</c>; what the pattern matches.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.FoundFile.Size">
+            <summary>Size in bytes.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.FoundFile.ModifiedAt">
+            <summary>When it was last written (UTC).</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.FoundFile.ETag">
+            <summary>ETag of an object.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.FoundFile.Key">
+            <summary>
+            What makes the file the same file: its path, size and time, or ETag. A file written again is a new file.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.IFileTriggerSource">
+            <summary>
+            A place files arrive in.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.IFileTriggerSource.ListAsync(System.Threading.CancellationToken)">
+            <summary>
+            The files that match the pattern, oldest first.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.IFileTriggerSource.AfterAsync(Milvaion.Infrastructure.Services.Triggers.Sources.FoundFile,System.Threading.CancellationToken)">
+            <summary>
+            Deletes or moves a file whose run was created, as the settings say.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.IFileTriggerSource.ToEvent(Milvaion.Infrastructure.Services.Triggers.Sources.FoundFile)">
+            <summary>
+            The event of a file.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.FileSourceFactory">
+            <summary>
+            Opens the place of a file trigger.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.FileSourceFactory.#ctor(Milvaion.Infrastructure.Services.Triggers.EventTriggerSecrets,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.EventTriggerOptions})">
+            <summary>
+            Opens the place of a file trigger.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.FileSourceFactory.OpenAsync(Milvaion.Domain.WorkflowTrigger,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.FileTriggerConfig,System.Threading.CancellationToken)">
+            <summary>
+            Connects to the SFTP server or the bucket.
+            </summary>
+            <exception cref="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerException">It cannot.</exception>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.SftpFileSource">
+            <summary>
+            Files of a directory of an SFTP server (SSH.NET).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.SftpFileSource.#ctor(Renci.SshNet.SftpClient,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.FileTriggerConfig,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.GlobPattern)">
+            <summary>
+            Files of a directory of an SFTP server (SSH.NET).
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.S3FileSource">
+            <summary>
+            Objects below a prefix of an S3 compatible bucket.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.S3FileSource.#ctor(Amazon.S3.AmazonS3Client,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.FileTriggerConfig,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.GlobPattern)">
+            <summary>
+            Objects below a prefix of an S3 compatible bucket.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.HttpPollingSource">
+            <summary>
+            Sends the HTTP request of a polling trigger from the API. The client connects only to addresses that may be reached
+            (never link-local, private only when allowed) and follows no redirects; requests are not logged.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.HttpPollingSource.#ctor(System.Net.Http.IHttpClientFactory,Milvaion.Infrastructure.Services.Triggers.EventTriggerSecrets,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.EventTriggerOptions})">
+            <summary>
+            Sends the HTTP request of a polling trigger from the API. The client connects only to addresses that may be reached
+            (never link-local, private only when allowed) and follows no redirects; requests are not logged.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.Services.Triggers.Sources.HttpPollingSource.ClientName">
+            <summary>
+            Name of the HTTP client.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.HttpPollingSource.RequestAsync(Milvaion.Domain.WorkflowTrigger,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.HttpProbeConfig,System.Threading.CancellationToken)">
+            <summary>
+            Sends the request.
+            </summary>
+            <returns>The event: <c>{ response: { status, headers, body } }</c>.</returns>
+            <exception cref="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerException">The request failed or the answer is too large.</exception>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.MailItem">
+            <summary>
+            A mail an IMAP folder holds, as a trigger's event.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.MailItem.#ctor(MailKit.UniqueId,System.String,System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            A mail an IMAP folder holds, as a trigger's event.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource">
+            <summary>
+            Reads mail of an IMAP folder (MailKit). Only headers, the structure and the text and HTML parts are downloaded;
+            attachments are described, not read.
+            </summary>
+            <remarks>
+            How far it has read is the watermark <c>{uidValidity}:{lastUid}</c>. A folder whose UIDVALIDITY changed is read from
+            the start again; mail it already started runs for is known by its Message-Id and skipped.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource.#ctor(Milvaion.Infrastructure.Services.Triggers.EventTriggerSecrets,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.EventTriggerOptions})">
+            <summary>
+            Reads mail of an IMAP folder (MailKit). Only headers, the structure and the text and HTML parts are downloaded;
+            attachments are described, not read.
+            </summary>
+            <remarks>
+            How far it has read is the watermark <c>{uidValidity}:{lastUid}</c>. A folder whose UIDVALIDITY changed is read from
+            the start again; mail it already started runs for is known by its Message-Id and skipped.
+            </remarks>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource.Session">
+            <summary>
+            An open folder.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource.Session.#ctor(MailKit.Net.Imap.ImapClient,MailKit.IMailFolder)">
+            <summary>
+            An open folder.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource.Session.Client">
+            <summary>The client.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource.Session.Folder">
+            <summary>The folder.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource.Session.DisposeAsync">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource.OpenAsync(Milvaion.Domain.WorkflowTrigger,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.EmailTriggerConfig,System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Connects, signs in and opens the folder.
+            </summary>
+            <param name="trigger">The trigger.</param>
+            <param name="config">Its settings.</param>
+            <param name="readOnly">Opens the folder read-only, for a test.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+            <exception cref="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerException">It cannot.</exception>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource.ReadAsync(Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource.Session,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.EmailTriggerConfig,System.String,System.Int32,System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            The mail to handle, oldest first, and the watermark after them.
+            </summary>
+            <param name="session">The open folder.</param>
+            <param name="config">The settings.</param>
+            <param name="watermark">How far it has read; null the first time.</param>
+            <param name="max">Most mail to read.</param>
+            <param name="newest">Reads the newest mail instead of the oldest, for a test.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+            <returns>The mail, and the watermark of the folder (the last mail when nothing is to be read).</returns>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource.AfterAsync(Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource.Session,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.EmailTriggerConfig,MailKit.UniqueId,System.Threading.CancellationToken)">
+            <summary>
+            Marks, moves or deletes a mail whose run was created.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource.ParseWatermark(System.String)">
+            <summary>
+            Reads <c>{uidValidity}:{lastUid}</c>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.ImapMailSource.FormatWatermark(System.UInt32,System.UInt32)">
+            <summary>
+            Writes <c>{uidValidity}:{lastUid}</c>.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.JobPollingSource">
+            <summary>
+            Runs the job of a polling trigger on its worker and reads its result when it ends. The job does the work with the
+            worker's own connections, for example a SQL query over a connection only the SQL worker knows.
+            </summary>
+            <remarks>
+            The occurrence is started like an agent starts a job: it is in the job's history and counted, but no user activity
+            is logged for it. The trigger keeps the occurrence it waits for in its runtime state.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.JobPollingSource.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,System.TimeProvider)">
+            <summary>
+            Runs the job of a polling trigger on its worker and reads its result when it ends. The job does the work with the
+            worker's own connections, for example a SQL query over a connection only the SQL worker knows.
+            </summary>
+            <remarks>
+            The occurrence is started like an agent starts a job: it is in the job's history and counted, but no user activity
+            is logged for it. The trigger keeps the occurrence it waits for in its runtime state.
+            </remarks>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.JobPollingSource.PendingJob">
+            <summary>
+            What a polling trigger keeps while its job runs.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.JobPollingSource.PendingJob.#ctor(System.Guid,System.DateTime)">
+            <summary>
+            What a polling trigger keeps while its job runs.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.JobPollingSource.ReadState(System.String)">
+            <summary>
+            The pending job in a runtime state, or null.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.JobPollingSource.WriteState(Milvaion.Infrastructure.Services.Triggers.Sources.JobPollingSource.PendingJob)">
+            <summary>
+            The runtime state of a pending job.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.JobPollingSource.StartAsync(Milvaion.Domain.WorkflowTrigger,System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Starts the job.
+            </summary>
+            <returns>The occurrence.</returns>
+            <exception cref="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerException">The job cannot run.</exception>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.JobPollingSource.ReadAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            The event of the occurrence once it ended: <c>{ occurrenceId, status, result, error }</c>; null while it runs.
+            </summary>
+            <exception cref="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerException">The occurrence is gone.</exception>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.JobPollingSource.LastAsync(System.Guid,System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            The last occurrence of the job that ended, as an event, for a test; null when it never ran.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage">
+            <summary>
+            A message a queue trigger received.
+            </summary>
+            <param name="Id">Id of the message; null when the broker gives none.</param>
+            <param name="Body">Body.</param>
+            <param name="Headers">Headers or attributes.</param>
+            <param name="Native">What the broker needs to acknowledge it.</param>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage.#ctor(System.String,System.Byte[],System.Collections.Generic.Dictionary{System.String,System.String},System.Object)">
+            <summary>
+            A message a queue trigger received.
+            </summary>
+            <param name="Id">Id of the message; null when the broker gives none.</param>
+            <param name="Body">Body.</param>
+            <param name="Headers">Headers or attributes.</param>
+            <param name="Native">What the broker needs to acknowledge it.</param>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage.Id">
+            <summary>Id of the message; null when the broker gives none.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage.Body">
+            <summary>Body.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage.Headers">
+            <summary>Headers or attributes.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage.Native">
+            <summary>What the broker needs to acknowledge it.</summary>
+        </member>
+        <member name="P:Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage.Key">
+            <summary>
+            What makes the message the same message when it is delivered again; null when it has no id.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.IQueueTriggerConsumer">
+            <summary>
+            Receives messages of a queue or topic, one batch at a time. Messages are acknowledged after their run is created,
+            and given back when it could not be.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.IQueueTriggerConsumer.ReceiveAsync(System.Int32,System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Up to <paramref name="max"/> messages; waits at most <paramref name="wait"/> for the first one.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.IQueueTriggerConsumer.AckAsync(Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage,System.Threading.CancellationToken)">
+            <summary>
+            The message is done with.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.IQueueTriggerConsumer.NackAsync(Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage,System.Threading.CancellationToken)">
+            <summary>
+            The message is given back, to be delivered again.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.IQueueTriggerConsumer.DescribeAsync(System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Checks that the queue can be read, without receiving: for a test. Returns what it found, and messages it could
+            look at without taking them (only brokers that can).
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory">
+            <summary>
+            Makes the consumer of a queue trigger.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory.#ctor(Milvaion.Infrastructure.Services.Triggers.EventTriggerSecrets,Microsoft.Extensions.Options.IOptions{Milvaion.Application.Utils.Models.Options.EventTriggerOptions})">
+            <summary>
+            Makes the consumer of a queue trigger.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory.CreateAsync(Milvaion.Domain.WorkflowTrigger,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.QueueTriggerConfig,System.Threading.CancellationToken)">
+            <summary>
+            Connects.
+            </summary>
+            <exception cref="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerException">It cannot.</exception>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory.ToEvent(Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.QueueTriggerConfig,System.DateTime)">
+            <summary>
+            The event of one message.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.QueueConsumerFactory.ToBatchEvent(System.Collections.Generic.IReadOnlyList{Milvaion.Infrastructure.Services.Triggers.Sources.QueueMessage},Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.QueueTriggerConfig,System.DateTime)">
+            <summary>
+            The event of a batch.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.RabbitMqConsumer">
+            <summary>
+            RabbitMQ: messages are taken one by one with basic.get and acknowledged by delivery tag.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.RabbitMqConsumer.#ctor(RabbitMQ.Client.IConnection,RabbitMQ.Client.IChannel,System.String)">
+            <summary>
+            RabbitMQ: messages are taken one by one with basic.get and acknowledged by delivery tag.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.KafkaConsumer">
+            <summary>
+            Kafka: a consumer of the trigger's group that commits the offset of a message once its run is created, and seeks
+            back to a message that is given back. A new group starts at the newest messages.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.SqsConsumer">
+            <summary>
+            Amazon SQS: a message is deleted once its run is created, and made visible again when it is given back.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.SqsConsumer.#ctor(Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.QueueTriggerConfig,System.String,System.Boolean)">
+            <summary>
+            Amazon SQS: a message is deleted once its run is created, and made visible again when it is given back.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.ServiceBusConsumer">
+            <summary>
+            Azure Service Bus: messages are locked when received, completed once their run is created and abandoned when given back.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.ServiceBusConsumer.#ctor(Azure.Messaging.ServiceBus.ServiceBusClient,Azure.Messaging.ServiceBus.ServiceBusReceiver,Milvaion.Application.Features.Workflows.WorkflowTriggers.Events.QueueTriggerConfig)">
+            <summary>
+            Azure Service Bus: messages are locked when received, completed once their run is created and abandoned when given back.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.TriggerNetwork">
+            <summary>
+            Where event triggers may connect to: the rules of <see cref="T:Milvaion.Infrastructure.Services.Notifications.OutboundAddressGuard"/>. Link-local addresses (cloud
+            metadata) never; loopback and private ones only when <c>MilvaionConfig:EventTriggers:AllowPrivateAddresses</c> is on.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.TriggerNetwork.ResolveAsync(System.String,System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            The addresses of a host that may be reached.
+            </summary>
+            <exception cref="T:Milvaion.Infrastructure.Services.Triggers.EventTriggerException">None may be reached, or the name is not known.</exception>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.TriggerNetwork.CheckAsync(System.Collections.Generic.IEnumerable{System.String},System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Checks the hosts of a list of <c>host:port</c> (or of URIs).
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.TriggerNetwork.HostOf(System.String)">
+            <summary>
+            The host of <c>host:port</c>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.TriggerNetwork.ConnectAsync(System.String,System.Int32,System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            A TCP socket connected to an address of the host that may be reached.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.Services.Triggers.Sources.GuardedAwsHttpClientFactory">
+            <summary>
+            HTTP clients of the AWS SDK that connect only where <see cref="T:Milvaion.Infrastructure.Services.Triggers.Sources.TriggerNetwork"/> allows.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.GuardedAwsHttpClientFactory.#ctor(System.Boolean)">
+            <summary>
+            HTTP clients of the AWS SDK that connect only where <see cref="T:Milvaion.Infrastructure.Services.Triggers.Sources.TriggerNetwork"/> allows.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.Services.Triggers.Sources.GuardedAwsHttpClientFactory.CreateHttpClient(Amazon.Runtime.IClientConfig)">
+            <inheritdoc/>
+        </member>
         <member name="T:Milvaion.Infrastructure.Services.UIService">
             <summary>
             Service for UI operations.
@@ -6323,6 +8011,32 @@
             <inheritdoc/>
         </member>
         <member name="M:Milvaion.Infrastructure.Services.Workflows.WorkflowPayloadStore.LoadAsync(System.Collections.Generic.IEnumerable{System.String},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Milvaion.Infrastructure.GitSyncServiceCollectionExtensions">
+            <summary>
+            Registration of Git sync.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.GitSyncServiceCollectionExtensions.AddGitSync(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
+            <summary>
+            Adds Git sync: the git client, the service and the scheduled checks.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Infrastructure.GitSyncSchedulerService">
+            <summary>
+            Runs the scheduled Git checks of the projects that asked for them, once a minute.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.GitSyncSchedulerService.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Microsoft.Extensions.Logging.ILogger{Milvaion.Infrastructure.GitSyncSchedulerService})">
+            <summary>
+            Runs the scheduled Git checks of the projects that asked for them, once a minute.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Infrastructure.GitSyncSchedulerService.Interval">
+            <summary>Time between passes.</summary>
+        </member>
+        <member name="M:Milvaion.Infrastructure.GitSyncSchedulerService.ExecuteAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="T:Milvaion.Infrastructure.Telemetry.BackgroundServiceMetrics">
@@ -6544,34 +8258,162 @@
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.WorkerIdPattern_1">
-            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the WorkerIdPattern method.</summary>
+        <member name="T:System.Text.RegularExpressions.Generated.ChecksumPattern_1">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the ChecksumPattern method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.WorkerIdPattern_1.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.ChecksumPattern_1.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_1.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.ChecksumPattern_1.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.WorkerIdPattern_1.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.ChecksumPattern_1.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_1.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.ChecksumPattern_1.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.WorkerIdPattern_1.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.ChecksumPattern_1.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_1.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ChecksumPattern_1.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_1.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ChecksumPattern_1.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_1.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.ChecksumPattern_1.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.ScpLikeUrl_2">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the ScpLikeUrl method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.ScpLikeUrl_2.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ScpLikeUrl_2.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.ScpLikeUrl_2.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ScpLikeUrl_2.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.ScpLikeUrl_2.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ScpLikeUrl_2.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ScpLikeUrl_2.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ScpLikeUrl_2.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.BranchName_3">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the BranchName method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.BranchName_3.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.BranchName_3.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.BranchName_3.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.BranchName_3.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.BranchName_3.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.BranchName_3.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.BranchName_3.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.BranchName_3.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.WorkerIdPattern_4">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the WorkerIdPattern method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.WorkerIdPattern_4.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_4.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.WorkerIdPattern_4.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_4.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.WorkerIdPattern_4.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_4.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_4.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.WorkerIdPattern_4.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.RoutingPatternChars_5">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the RoutingPatternChars method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.RoutingPatternChars_5.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.RoutingPatternChars_5.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.RoutingPatternChars_5.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.RoutingPatternChars_5.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.RoutingPatternChars_5.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.RoutingPatternChars_5.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.RoutingPatternChars_5.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.RoutingPatternChars_5.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
@@ -6584,6 +8426,18 @@
         </member>
         <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_hasTimeout">
             <summary>Whether <see cref="F:System.Text.RegularExpressions.Generated.Utilities.s_defaultTimeout"/> is non-infinite.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_asciiHexDigits">
+            <summary>Supports searching for characters in or not in "0123456789ABCDEFabcdef".</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_asciiLettersAndDigitsAndDashDot">
+            <summary>Supports searching for characters in or not in "-.0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_asciiLettersAndDigitsAndDashDotUnderscore">
+            <summary>Supports searching for characters in or not in "-.0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz".</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_ascii_E0FF03FEFFFF87FEFFFF47">
+            <summary>Supports searching for characters in or not in "-./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz~".</summary>
         </member>
         <member name="M:Microsoft.AspNetCore.OpenApi.Generated.DocumentationCommentIdHelper.CreateDocumentationId(System.Type)">
             <summary>

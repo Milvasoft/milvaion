@@ -35,5 +35,13 @@
   "reliability": {
     "autoDisable": "{{minutes}} 分钟内失败 {{threshold}} 次后停用",
     "failuresNow": "当前失败 {{count}} 次"
+  },
+  "facts": {
+    "worker": "Worker",
+    "type": "任务类型",
+    "schedule": "计划",
+    "next": "下次运行",
+    "tags": "标签",
+    "notScheduled": "未计划"
   }
 }

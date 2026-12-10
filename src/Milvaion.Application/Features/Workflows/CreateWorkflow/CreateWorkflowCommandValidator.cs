@@ -32,7 +32,7 @@ public sealed class CreateWorkflowCommandValidator : AbstractValidator<CreateWor
             step.RuleFor(s => s.TempId).NotEmpty().WithMessage("Each step must have a TempId for dependency referencing.");
             step.RuleFor(s => s.JobId)
                 .NotEmpty()
-                .When(s => s.NodeType == WorkflowNodeType.Task)
+                .When(s => s.NodeType == WorkflowNodeType.Task && !WorkflowInlineTasks.IsInline(s.Config))
                 .WithMessage("Task nodes must have a Job.");
         });
         RuleFor(x => x.TimeZoneId)

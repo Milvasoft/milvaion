@@ -35,5 +35,13 @@
   "reliability": {
     "autoDisable": "après {{threshold}} échecs en {{minutes}} min",
     "failuresNow": "{{count}} échecs actuellement"
+  },
+  "facts": {
+    "worker": "Worker",
+    "type": "Type de tâche",
+    "schedule": "Planification",
+    "next": "Prochaine exécution",
+    "tags": "Tags",
+    "notScheduled": "Non planifiée"
   }
 }

@@ -28,8 +28,8 @@
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
+  --radius-lg: 12px;   /* cards, panels, stat tiles */
+  --radius-xl: 16px;   /* modals, dialogs */
   --radius-full: 9999px;
 
   /* Transition scale */
@@ -46,64 +46,32 @@
   --text-2xl: 1.75rem;
   --text-3xl: 2.25rem;
 
-  /* Default to dark theme */
-  --bg-primary: #0a0a0a;
-  --bg-secondary: #111111;
-  --bg-tertiary: #1a1a1a;
-  --bg-hover: rgba(255, 255, 255, 0.04);
-  --bg-card: #0a0a0a;
-  --card-bg: var(--bg-card);
-  --sidebar-bg: #0a0a0a;
-  --surface-bg: #1a1a1a;
+  /* Page title (h1 in every page header) */
+  --page-title-size: 1.5rem;
+  --page-title-size-mobile: 1.25rem;
+  --page-title-weight: 700;
 
-  --text-primary: #ffffff;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
-
-  --border-color: rgba(255, 255, 255, 0.1);
-  --border-light: rgba(255, 255, 255, 0.16);
-
-  /* Scrollbars. Deliberately quiet: a scrollbar reports position, it is not a control
-     until you reach for it. */
-  --scrollbar-thumb: rgba(255, 255, 255, 0.14);
-  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
-
-  --accent-color: #6BA3BE;
-  --accent-hover: #456882;
-  --accent-gradient: #456882;
-  --accent-glow: rgba(107, 163, 190, 0.15);
-  --accent-secondary: #D2C1B6;
-  --accent-light: #F9F3EF;
-  --accent-color-rgb: 107, 163, 190;
-
-  --success-color: #10b981;
-  --success-color-rgb: 16, 185, 129;
-  --warning-color: #f59e0b;
-  --warning-color-rgb: 245, 158, 11;
-  --error-color: #ef4444;
-  --error-color-rgb: 239, 68, 68;
-  --info-color: #3b82f6;
-  --info-color-rgb: 59, 130, 246;
-  --text-muted-rgb: 113, 113, 122;
-
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.6);
-
-  /* Apply theme colors */
-  color-scheme: dark;
-  color: var(--text-primary);
-  background-color: var(--bg-primary);
-}
-
-/* Dark Theme */
-[data-theme="dark"] {
+  /* Default to dark theme (kept in step with [data-theme="dark"] below) */
   --overlay-rgb: 255, 255, 255;
-  --bg-primary: #0a0a0a;
-  --bg-secondary: #111111;
+  /* Surfaces. One ladder for every card, panel and tile in both themes:
+     0 = page, 1 = card on the page, 2 = box nested inside a card, 3 = hover / selected. */
+  --surface-0: #0a0a0a;
+  --surface-1: #111111;
+  --surface-2: #161616;
+  --surface-3: #1f1f1f;
+  /* Resting and hover shadow for cards. Dark relies on the border and the lifted surface;
+     the faint top highlight just keeps the edge crisp. */
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  --card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 4px 14px rgba(0, 0, 0, 0.45);
+
+  --bg-primary: var(--surface-0);
+  /* Inputs, tracks, segmented controls and other insets. Was #111111; cards are #111111 now,
+     so it steps up one level to stay lighter than the card it sits in, as it was before. */
+  --bg-secondary: var(--surface-2);
   --bg-tertiary: #1a1a1a;
   --bg-hover: rgba(255, 255, 255, 0.04);
-  --bg-card: #0a0a0a;
+  /* Was #0a0a0a, the same as the page, so dark cards had no edge but their border. */
+  --bg-card: var(--surface-1);
   --card-bg: var(--bg-card);
   --sidebar-bg: #0a0a0a;
   --surface-bg: #1a1a1a;
@@ -122,6 +90,90 @@
 
   --accent-color: #6BA3BE;
   --accent-text: #93CADF;
+  /* Text on a solid --accent-color fill (light accent in dark, dark accent in light). */
+  --accent-contrast: #0a0a0a;
+  --accent-hover: #456882;
+  --accent-gradient: #456882;
+  --accent-glow: rgba(107, 163, 190, 0.15);
+  --accent-secondary: #D2C1B6;
+  --accent-light: #F9F3EF;
+  --accent-color-rgb: 107, 163, 190;
+
+  --success-color: #10b981;
+  --success-color-rgb: 16, 185, 129;
+  --warning-color: #f59e0b;
+  --warning-color-rgb: 245, 158, 11;
+  --error-color: #ef4444;
+  --error-color-rgb: 239, 68, 68;
+  --info-color: #3b82f6;
+  --info-color-rgb: 59, 130, 246;
+  --text-muted-rgb: 113, 113, 122;
+  /* Used by the workflow builder's error states; never defined before, so they fell back to
+     the inherited colour and no border. */
+  --text-danger: var(--error-color);
+  --border-danger: rgba(var(--error-color-rgb), 0.5);
+  /* Older names still used by a few stylesheets with no fallback, which left those
+     properties unset (inherited text colour, no background). */
+  --text-tertiary: var(--text-muted);
+  --primary-color: var(--accent-color);
+  --hover-bg: var(--bg-hover);
+  --input-bg: var(--bg-secondary);
+  --status-failed: var(--error-color);
+  --status-completed: var(--success-color);
+  --color-failed: var(--error-color);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.6);
+
+  /* Apply theme colors */
+  color-scheme: dark;
+  color: var(--text-primary);
+  background-color: var(--bg-primary);
+}
+
+/* Dark Theme */
+[data-theme="dark"] {
+  --overlay-rgb: 255, 255, 255;
+  /* Surfaces. One ladder for every card, panel and tile in both themes:
+     0 = page, 1 = card on the page, 2 = box nested inside a card, 3 = hover / selected. */
+  --surface-0: #0a0a0a;
+  --surface-1: #111111;
+  --surface-2: #161616;
+  --surface-3: #1f1f1f;
+  /* Resting and hover shadow for cards. Dark relies on the border and the lifted surface;
+     the faint top highlight just keeps the edge crisp. */
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  --card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 4px 14px rgba(0, 0, 0, 0.45);
+
+  --bg-primary: var(--surface-0);
+  /* Inputs, tracks, segmented controls and other insets. Was #111111; cards are #111111 now,
+     so it steps up one level to stay lighter than the card it sits in, as it was before. */
+  --bg-secondary: var(--surface-2);
+  --bg-tertiary: #1a1a1a;
+  --bg-hover: rgba(255, 255, 255, 0.04);
+  /* Was #0a0a0a, the same as the page, so dark cards had no edge but their border. */
+  --bg-card: var(--surface-1);
+  --card-bg: var(--bg-card);
+  --sidebar-bg: #0a0a0a;
+  --surface-bg: #1a1a1a;
+
+  --text-primary: #ffffff;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+
+  --border-color: rgba(255, 255, 255, 0.1);
+  --border-light: rgba(255, 255, 255, 0.16);
+
+  /* Scrollbars. Deliberately quiet: a scrollbar reports position, it is not a control
+     until you reach for it. */
+  --scrollbar-thumb: rgba(255, 255, 255, 0.14);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
+
+  --accent-color: #6BA3BE;
+  --accent-text: #93CADF;
+  /* Text on a solid --accent-color fill (light accent in dark, dark accent in light). */
+  --accent-contrast: #0a0a0a;
   --accent-hover: #456882;
   --accent-gradient: #456882;
   --accent-glow: rgba(107, 163, 190, 0.15);
@@ -151,11 +203,19 @@
 /* Light Theme */
 [data-theme="light"] {
   --overlay-rgb: 0, 0, 0;
-  --bg-primary: #f4f4f5;
+  /* Surfaces: white cards on the grey page, a soft grey for boxes nested inside a card. */
+  --surface-0: #f4f4f5;
+  --surface-1: #ffffff;
+  --surface-2: #f7f7f8;
+  --surface-3: #efeff1;
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.06);
+  --card-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.05), 0 6px 16px rgba(0, 0, 0, 0.08);
+
+  --bg-primary: var(--surface-0);
   --bg-secondary: #ffffff;
   --bg-tertiary: #ececed;
   --bg-hover: rgba(0, 0, 0, 0.04);
-  --bg-card: #ffffff;
+  --bg-card: var(--surface-1);
   --card-bg: var(--bg-card);
   --sidebar-bg: #ffffff;
   --surface-bg: #ececed;
@@ -172,6 +232,7 @@
 
   --accent-color: #456882;
   --accent-text: #1B3C53;
+  --accent-contrast: #ffffff;
   --accent-hover: #1B3C53;
   --accent-gradient: #456882;
   --accent-glow: rgba(69, 104, 130, 0.12);
@@ -438,4 +499,13 @@ table tr:hover td {
 :root:lang(ja) body,
 :root:lang(zh-CN) body {
   line-break: strict;
+}
+
+/*
+ * React Flow draws edges and the line being connected in SVGs that are 0x0 and paint outside their box. A size
+ * limit on them (a stray `* { max-width: 100% }` did this) makes Chrome stop painting them: the arrows vanish.
+ */
+.react-flow__edges,
+.react-flow__connectionline {
+  max-width: none !important;
 }

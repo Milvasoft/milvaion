@@ -1,236 +1,139 @@
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
-import metricReportService from '../../services/metricReportService'
-import ReportEmptyData, { isReportEmpty } from '../../components/ReportEmptyData'
-import Icon from '../../components/Icon'
-import Modal from '../../components/Modal'
-import { useModal } from '../../hooks/useModal'
-import { formatDateTime, formatDateShort } from '../../utils/dateUtils'
-import './ReportDetail.css'
-import { SkeletonChart } from '../../components/Skeleton'
-import Select from '../../components/Select'
-import AiSummary from '../../components/AiSummary'
-import { periodLabel, chartTime, num, pct } from './reportFormat'
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import ReportShell from './ReportShell'
+import { ReportKpis, ReportPanel, Meter } from './ReportKit'
+import { CHART, SERIES_COLORS } from './reportTheme'
+import { chartTime, num, pct, pctMax } from './reportFormat'
 
-const WORKER_COLORS = [
-  '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
-  '#ec4899', '#14b8a6', '#f97316', '#06b6d4', '#84cc16'
-]
+/** The tone of a utilization rate: idle and saturated workers both stand out. */
+const utilizationTone = (rate) => (rate >= 90 ? 'bad' : rate >= 70 ? 'warn' : rate >= 10 ? 'good' : 'idle')
 
-function WorkerUtilizationTrendReport() {
-  const navigate = useNavigate()
+function WorkerUtilizationBody({ data }) {
   const { t } = useTranslation('reports')
-  const [reports, setReports] = useState([])
-  const [selectedReport, setSelectedReport] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [deleting, setDeleting] = useState(false)
-  const { modalProps, showConfirm } = useModal()
+  const gradientPrefix = useId().replace(/:/g, '')
 
-  useEffect(() => {
-    fetchReports()
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- loads once on mount, as before
-  }, [])
+  const chartData = data.DataPoints.map(point => ({
+    time: chartTime(point.Timestamp),
+    ...point.WorkerUtilization,
+  }))
 
-  const fetchReports = async () => {
-    try {
-      setLoading(true)
-      setError(null)
-      const response = await metricReportService.getReports('WorkerUtilizationTrend')
-      const reportList = response?.data?.data || response?.data || []
+  const workerIds = [...new Set(data.DataPoints.flatMap(point => Object.keys(point.WorkerUtilization || {})))]
 
-      if (reportList.length > 0) {
-        setReports(reportList)
-        setSelectedReport(reportList[0])
-      }
-    } catch (err) {
-      setError(err.message || t('detail.fetchFailed'))
-    } finally {
-      setLoading(false)
-    }
-  }
+  const workers = workerIds
+    .map((workerId, index) => {
+      const values = data.DataPoints
+        .map(point => point.WorkerUtilization?.[workerId])
+        .filter(value => typeof value === 'number')
+      const avg = values.length > 0 ? values.reduce((sum, v) => sum + v, 0) / values.length : 0
+      const peak = values.length > 0 ? Math.max(...values) : 0
 
-  const handleDelete = async () => {
-    if (!selectedReport) return
-    const confirmed = await showConfirm(t('detail.deleteConfirm'), t('detail.deleteTitle'), t('common:actions.delete'), t('common:actions.cancel'))
-    if (!confirmed) return
-    try {
-      setDeleting(true)
-      await metricReportService.deleteReport(selectedReport.id)
-      const remaining = reports.filter(r => r.id !== selectedReport.id)
-      setReports(remaining)
-      setSelectedReport(remaining.length > 0 ? remaining[0] : null)
-    } catch (err) {
-      setError(err.message || t('detail.deleteFailed'))
-    } finally {
-      setDeleting(false)
-    }
-  }
+      return { workerId, avg, peak, color: SERIES_COLORS[index % SERIES_COLORS.length] }
+    })
+    .sort((a, b) => b.avg - a.avg)
 
-  const renderChart = () => {
-    if (!selectedReport) return null
+  const overallAvg = workers.length > 0 ? workers.reduce((sum, w) => sum + w.avg, 0) / workers.length : 0
+  const busiest = workers.reduce((top, w) => (!top || w.peak > top.peak ? w : top), null)
+  const colorOf = Object.fromEntries(workers.map(w => [w.workerId, w.color]))
+  const gradientOf = (workerId) => `${gradientPrefix}-${workerIds.indexOf(workerId)}`
 
-    const data = JSON.parse(selectedReport.data)
+  return (
+    <>
+      <ReportKpis
+        items={[
+          { key: 'workers', icon: 'dns', label: t('utilization.workersTracked'), value: num(workerIds.length), tone: 'accent' },
+          { key: 'avg', icon: 'monitoring', label: t('utilization.avg'), value: pct(overallAvg, 1), tone: utilizationTone(overallAvg) },
+          { key: 'peak', icon: 'arrow_upward', label: t('utilization.peak'), value: pct(busiest?.peak ?? 0, 1), tone: utilizationTone(busiest?.peak ?? 0), sub: busiest?.workerId, title: busiest?.workerId },
+          { key: 'points', icon: 'schedule', label: t('stats.timePoints'), value: num(chartData.length), tone: 'idle' },
+        ]}
+      />
 
-    if (isReportEmpty('WorkerUtilizationTrend', data)) return <ReportEmptyData metricType="WorkerUtilizationTrend" report={selectedReport} />
-
-    const chartData = data.DataPoints.map(point => ({
-      time: chartTime(point.Timestamp),
-      timestamp: point.Timestamp,
-      ...point.WorkerUtilization
-    }))
-
-    const workerIds = data.DataPoints.length > 0
-      ? Object.keys(data.DataPoints[0].WorkerUtilization)
-      : []
-
-    return (
-      <div className="chart-container">
-        <div className="chart-stats">
-          <div className="stat-card">
-            <div className="stat-label">{t('utilization.workersTracked')}</div>
-            <div className="stat-value" style={{ color: '#3b82f6' }}>
-              {num(workerIds.length)}
-            </div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-label">{t('stats.timePoints')}</div>
-            <div className="stat-value" style={{ color: '#10b981' }}>
-              {num(chartData.length)}
-            </div>
-          </div>
-        </div>
-
-        <ResponsiveContainer width="100%" height={400}>
-          <LineChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-            <XAxis
-              dataKey="time"
-              stroke="var(--text-secondary)"
-              style={{ fontSize: '0.75rem' }}
-              angle={-45}
-              textAnchor="end"
-              height={100}
-            />
+      <ReportPanel icon="area_chart" title={t('utilization.chart')} meta={num(chartData.length)}>
+        <ResponsiveContainer width="100%" height={320}>
+          <AreaChart data={chartData} margin={CHART.margin}>
+            <defs>
+              {workerIds.map(workerId => (
+                <linearGradient key={workerId} id={gradientOf(workerId)} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={colorOf[workerId]} stopOpacity={0.22} />
+                  <stop offset="100%" stopColor={colorOf[workerId]} stopOpacity={0.01} />
+                </linearGradient>
+              ))}
+            </defs>
+            <CartesianGrid {...CHART.grid} />
+            <XAxis dataKey="time" {...CHART.axis} minTickGap={32} />
             <YAxis
-              stroke="var(--text-secondary)"
-              style={{ fontSize: '0.875rem' }}
-              label={{ value: t('utilization.axis'), angle: -90, position: 'insideLeft' }}
-              tickFormatter={num}
-              domain={[0, 100]}
+              {...CHART.axis}
+              width={48}
+              tickFormatter={(value) => pctMax(value, 0)}
+              domain={[0, (dataMax) => Math.max(100, Math.ceil(dataMax))]}
             />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: 'var(--surface-bg)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '8px'
-              }}
-              formatter={(value) => [pct(value, 2), t('utilization.series')]}
-            />
-            <Legend />
-            {workerIds.map((workerId, index) => (
-              <Line
+            <Tooltip {...CHART.tooltip} formatter={(value, name) => [pct(value, 2), name]} />
+            <Legend {...CHART.legend} />
+            {workerIds.map(workerId => (
+              <Area
                 key={workerId}
                 type="monotone"
                 dataKey={workerId}
-                stroke={WORKER_COLORS[index % WORKER_COLORS.length]}
+                stroke={colorOf[workerId]}
                 strokeWidth={2}
-                dot={{ r: 3 }}
-                activeDot={{ r: 5 }}
+                fill={`url(#${gradientOf(workerId)})`}
+                dot={false}
+                activeDot={{ r: 4 }}
+                connectNulls
                 name={workerId}
               />
             ))}
-          </LineChart>
+          </AreaChart>
         </ResponsiveContainer>
-      </div>
-    )
-  }
+      </ReportPanel>
 
-  if (loading) {
-    return (
-      <div className="page-container">
-        <div className="page-header">
-          <h1><Icon name="timeline" size={28} /> {t('types.WorkerUtilizationTrend.name')}</h1>
+      <ReportPanel icon="format_list_numbered" title={t('utilization.table')} meta={num(workers.length)} flush>
+        <div className="rp-table-wrap">
+          <table className="rp-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>{t('utilization.worker')}</th>
+                <th>{t('utilization.avg')}</th>
+                <th className="is-num">{t('utilization.peak')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {workers.map((worker, index) => {
+                const tone = utilizationTone(worker.avg)
+
+                return (
+                  <tr key={worker.workerId}>
+                    <td><span className="rp-rank">{num(index + 1)}</span></td>
+                    <td className="is-name" title={worker.workerId}>
+                      <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: worker.color, marginRight: 8 }} />
+                      {worker.workerId}
+                    </td>
+                    <td style={{ minWidth: 200 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <Meter value={worker.avg} tone={tone} />
+                        <span className={`rp-pill is-${tone}`}>{pct(worker.avg, 1)}</span>
+                      </div>
+                    </td>
+                    <td className="is-num">{pct(worker.peak, 1)}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         </div>
-        <SkeletonChart bars={14} height={300} />
-      </div>
-    )
-  }
+      </ReportPanel>
+    </>
+  )
+}
+
+function WorkerUtilizationTrendReport() {
+  const { t } = useTranslation('reports')
 
   return (
-    <div className="page-container report-detail">
-      <div className="page-header">
-        <div>
-          <button className="btn-back" onClick={() => navigate('/reports')}>
-            <Icon name="arrow_back" size={20} />
-          </button>
-          <h1><Icon name="timeline" size={28} /> {t('types.WorkerUtilizationTrend.name')}</h1>
-          <p className="page-description">{t('utilization.description')}</p>
-          {selectedReport?.period && <span className="report-period-badge">{periodLabel(selectedReport.period)}</span>}
-        </div>
-        <div className="page-header-actions">
-          {reports.length > 1 && (
-            <Select
-              className="report-select"
-              value={selectedReport?.id || ''}
-              onChange={(e) => {
-                const report = reports.find(r => r.id === e.target.value)
-                setSelectedReport(report)
-              }}
-            >
-              {reports.map((report) => (
-                <option key={report.id} value={report.id}>
-                  {report.period ? periodLabel(report.period) + ' • ' : ''}{formatDateTime(report.generatedAt)} ({formatDateShort(report.periodStartTime)} - {formatDateShort(report.periodEndTime)})
-                </option>
-              ))}
-            </Select>
-          )}
-          {selectedReport && (
-            <button
-              className="btn-delete-report"
-              onClick={handleDelete}
-              disabled={deleting}
-            >
-              <Icon name="delete" size={20} />
-              {deleting ? t('common:state.deleting') : t('common:actions.delete')}
-            </button>
-          )}
-          <button
-            className="btn btn-secondary"
-            onClick={fetchReports}
-            disabled={loading}
-          >
-            <Icon name="refresh" size={20} />
-            {t('common:actions.refresh')}
-          </button>
-        </div>
-      </div>
-
-      {error && (
-        <div className="alert alert-error">
-          <Icon name="error" size={20} />
-          {error}
-        </div>
-      )}
-
-      {reports.length === 0 ? (
-        <div className="empty-state">
-          <Icon name="inbox" size={64} />
-          <h3>{t('detail.emptyTitle')}</h3>
-          <p>{t('detail.emptyHint')}</p>
-        </div>
-      ) : (
-        <>
-          {renderChart()}
-        </>
-      )}
-
-      {selectedReport && <AiSummary key={selectedReport.id} reportId={selectedReport.id} />}
-
-      <Modal {...modalProps} />
-    </div>
+    <ReportShell metricType="WorkerUtilizationTrend" icon="timeline" tone="accent" description={t('utilization.description')}>
+      {(data) => <WorkerUtilizationBody data={data} />}
+    </ReportShell>
   )
 }
 

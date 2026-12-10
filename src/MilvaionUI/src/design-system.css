@@ -12,7 +12,14 @@
  *    --bg-secondary    : surface (sidebar, headers)
  *    --bg-tertiary     : elevated surface
  *    --bg-hover        : hover state overlay
- *    --bg-card         : card background
+ *    --bg-card         : card background (alias of --surface-1)
+ *
+ *  Surfaces (prefer these for new work)
+ *    --surface-0       : page            dark #0a0a0a / light #f4f4f5
+ *    --surface-1       : card / panel    dark #111111 / light #ffffff
+ *    --surface-2       : box nested in a card   dark #161616 / light #f7f7f8
+ *    --surface-3       : hover / selected / track   dark #1f1f1f / light #efeff1
+ *    --card-shadow, --card-shadow-hover : resting and hover shadow of a card
  *
  *  Text
  *    --text-primary    : headings, strong content
@@ -36,7 +43,7 @@
  *    --info-color      : #3b82f6
  *
  *  Shadow
- *    --shadow-sm / --shadow-md / --shadow-lg
+ *    --shadow-sm / --shadow-md / --shadow-lg  (popovers, menus, modals)
  *
  *  Typography Scale
  *  ─────────────────────────────────────────────────────────
@@ -61,8 +68,8 @@
  *    --radius-xs   : 4px
  *    --radius-sm   : 6px
  *    --radius-md   : 8px    ← buttons, inputs, small cards
- *    --radius-lg   : 10px   ← cards, panels
- *    --radius-xl   : 14px   ← modals
+ *    --radius-lg   : 12px   ← cards, panels, stat tiles
+ *    --radius-xl   : 16px   ← modals
  *    --radius-full : 9999px ← pills, badges
  *
  *  Transitions
@@ -212,6 +219,7 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   overflow: hidden;
+  box-shadow: var(--card-shadow);
 }
 
 .ds-card-hover {
@@ -220,7 +228,7 @@
 
 .ds-card-hover:hover {
   border-color: var(--accent-color);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--card-shadow-hover);
 }
 
 .ds-card-header {
@@ -359,10 +367,10 @@
 .ds-mono {
   font-family: 'Courier New', 'Fira Code', monospace;
   font-size: 0.9em;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(var(--overlay-rgb), 0.06);
   padding: 0.15em 0.4em;
   border-radius: var(--radius-xs);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(var(--overlay-rgb), 0.1);
 }
 
 /* ── Layout helpers ──────────────────────────────────────── */

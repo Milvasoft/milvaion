@@ -1,0 +1,55 @@
+{
+  "notSet": "Non défini",
+  "defaultValue": "Par défaut : {{value}}",
+  "isSet": "Valeur définie",
+  "kv": {
+    "key": "Clé",
+    "value": "Valeur",
+    "remove": "Supprimer la ligne",
+    "newKey": "Nouvelle clé",
+    "newValue": "Nouvelle valeur"
+  },
+  "chips": {
+    "placeholder": "Saisissez puis Entrée",
+    "notNumber": "« {{value}} » n’est pas un nombre",
+    "remove": "Retirer {{value}}"
+  },
+  "json": {
+    "invalid": "Pas encore du JSON valide ; les données gardent la dernière valeur valide."
+  },
+  "list": {
+    "add": "Ajouter",
+    "remove": "Retirer"
+  },
+  "view": {
+    "label": "Affichage des données",
+    "form": "Formulaire",
+    "json": "JSON",
+    "customNote": "Formulaire {{name}}",
+    "genericNote": "Généré à partir du schéma du worker"
+  },
+  "invalidJson": "Les données ne sont pas un objet JSON valide ; le formulaire ne peut pas les afficher.",
+  "openJson": "Corriger en JSON",
+  "loading": "Chargement du formulaire…",
+  "kinds": {
+    "sql": "SQL",
+    "json": "JSON",
+    "yaml": "YAML",
+    "xml": "XML",
+    "toml": "TOML",
+    "ini": "INI",
+    "markdown": "Markdown",
+    "html": "HTML",
+    "css": "CSS",
+    "javascript": "JavaScript",
+    "typescript": "TypeScript",
+    "python": "Python",
+    "shell": "Shell",
+    "powershell": "PowerShell",
+    "csharp": "C#",
+    "java": "Java",
+    "go": "Go",
+    "dockerfile": "Dockerfile",
+    "text": "Texte"
+  }
+}

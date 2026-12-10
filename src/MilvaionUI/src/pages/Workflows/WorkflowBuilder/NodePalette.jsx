@@ -112,7 +112,7 @@ function NodePalette({ anchor, onPick, onClose }) {
         {matches.length === 0 && <div className="wfb-palette-empty">{t('palette.noMatch', { query: query.trim() })}</div>}
 
         {matches.map((type, index) => (
-          <div key={type.value}>
+          <div key={type.id}>
             {type.category !== matches[index - 1]?.category && (
               <div className="wfb-palette-category">{type.category}</div>
             )}

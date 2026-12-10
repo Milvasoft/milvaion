@@ -1,0 +1,55 @@
+{
+  "notSet": "未设置",
+  "defaultValue": "默认值：{{value}}",
+  "isSet": "已设置",
+  "kv": {
+    "key": "键",
+    "value": "值",
+    "remove": "删除行",
+    "newKey": "新键",
+    "newValue": "新值"
+  },
+  "chips": {
+    "placeholder": "输入后按 Enter",
+    "notNumber": "“{{value}}”不是数字",
+    "remove": "删除 {{value}}"
+  },
+  "json": {
+    "invalid": "尚不是有效的 JSON；作业数据保留最后一个有效值。"
+  },
+  "list": {
+    "add": "添加",
+    "remove": "删除"
+  },
+  "view": {
+    "label": "作业数据视图",
+    "form": "表单",
+    "json": "JSON",
+    "customNote": "{{name}} 表单",
+    "genericNote": "根据工作节点的架构生成"
+  },
+  "invalidJson": "作业数据不是有效的 JSON 对象，无法显示表单。",
+  "openJson": "在 JSON 中修复",
+  "loading": "正在加载表单…",
+  "kinds": {
+    "sql": "SQL",
+    "json": "JSON",
+    "yaml": "YAML",
+    "xml": "XML",
+    "toml": "TOML",
+    "ini": "INI",
+    "markdown": "Markdown",
+    "html": "HTML",
+    "css": "CSS",
+    "javascript": "JavaScript",
+    "typescript": "TypeScript",
+    "python": "Python",
+    "shell": "Shell",
+    "powershell": "PowerShell",
+    "csharp": "C#",
+    "java": "Java",
+    "go": "Go",
+    "dockerfile": "Dockerfile",
+    "text": "文本"
+  }
+}

@@ -37,6 +37,7 @@
   text-align: left;
   font: inherit;
   cursor: pointer;
+  box-shadow: var(--card-shadow);
 }
 
 .connector-list .connector-card:hover,

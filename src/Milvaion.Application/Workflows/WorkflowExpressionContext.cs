@@ -39,7 +39,14 @@ public sealed class WorkflowExpressionContext(Guid runId, DateTime? startedAt, F
     /// <summary>
     /// The context for a template, with the steps it refers to.
     /// </summary>
-    public JsonElement For(ExpressionTemplate template)
+    public JsonElement For(ExpressionTemplate template) => Build(template.StepKeys, template);
+
+    /// <summary>
+    /// The context with the given steps: what a Transform node reads as its document.
+    /// </summary>
+    public JsonElement For(IEnumerable<string> stepKeys) => Build(stepKeys, null);
+
+    private JsonElement Build(IEnumerable<string> stepKeys, ExpressionTemplate template)
     {
         var buffer = new ArrayBufferWriter<byte>();
 
@@ -69,7 +76,7 @@ public sealed class WorkflowExpressionContext(Guid runId, DateTime? startedAt, F
             writer.WriteEndObject();
             writer.WriteStartObject("steps");
 
-            foreach (var key in template.StepKeys)
+            foreach (var key in stepKeys.Distinct(StringComparer.Ordinal))
             {
                 if (_steps(key) is not WorkflowStepData step)
                     continue;
@@ -90,6 +97,24 @@ public sealed class WorkflowExpressionContext(Guid runId, DateTime? startedAt, F
             }
 
             writer.WriteEndObject();
+
+            // Values of the key/value store the template reads with kv(), loaded before the evaluation.
+            if (template != null && KvExpressions.Current is { } kv && KvExpressions.Keys(template) is { Count: > 0 } kvKeys)
+            {
+                writer.WriteStartObject("kv");
+
+                foreach (var (ns, key) in kvKeys)
+                {
+                    if (kv(ns, key) is string value)
+                    {
+                        writer.WritePropertyName(KvExpressions.Name(ns, key));
+                        writer.WriteRawValue(value, skipInputValidation: true);
+                    }
+                }
+
+                writer.WriteEndObject();
+            }
+
             writer.WriteEndObject();
         }
 

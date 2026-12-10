@@ -148,10 +148,8 @@
     "search": "Search time zones",
     "noMatch": "No time zone matches “{{query}}”"
   },
-  "jobDataChoices": {
-    "notSet": "(not set)",
-    "custom": "{{value}} (custom)",
-    "invalidJson": "Fix the job data JSON to use these fields."
+  "codeEditor": {
+    "loading": "Loading editor…"
   },
   "jobSelect": {
     "placeholder": "Select a job...",
@@ -331,5 +329,13 @@
     "scheduling": "Scheduling...",
     "triggering": "Triggering...",
     "schedule": "Schedule"
+  },
+  "listPage": {
+    "filters": "Filters",
+    "clearPanel": "Clear these filters",
+    "remove": "Remove filter",
+    "clearCount_one": "Clear filter",
+    "clearCount_other": "Clear {{count}} filters",
+    "clearSearch": "Clear search"
   }
 }

@@ -88,6 +88,7 @@
   },
   "evals": {
     "title": "AI 評価",
+    "datasetCount_other": "{{count}} 件のデータセット",
     "createDataset": "データセットを作成",
     "columns": {
       "dataset": "データセット",

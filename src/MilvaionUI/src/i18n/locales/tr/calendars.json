@@ -15,7 +15,9 @@
     "dates_one": "{{count}} tarih",
     "dates_other": "{{count}} tarih",
     "ranges_one": "{{count}} aralık",
-    "ranges_other": "{{count}} aralık"
+    "ranges_other": "{{count}} aralık",
+    "total_one": "{{count}} takvim",
+    "total_other": "{{count}} takvim"
   },
   "form": {
     "createTitle": "Takvim oluştur",

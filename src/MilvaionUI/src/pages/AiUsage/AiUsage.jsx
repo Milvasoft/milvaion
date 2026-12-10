@@ -4,11 +4,11 @@ import PropTypes from 'prop-types'
 import { useTranslation, Trans } from 'react-i18next'
 import aiUsageService from '../../services/aiUsageService'
 import Icon from '../../components/Icon'
-import Select from '../../components/Select'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { formatCost, formatNumber } from './aiUsageFormat'
 import { formatDateTimeIntl } from '../../i18n/format'
+import { ListHeader, ListToolbar, SegmentedFilter } from '../../components/ListPage'
 // Shared list-page styling (header, table, form modal) lives in RoleList.css, scoped under .role-list.
 import '../UserManagement/RoleList.css'
 import './AiUsage.css'
@@ -113,15 +113,23 @@ function AiUsage() {
 
   return (
     <div className="page role-list ai-usage">
-      <div className="page-header">
-        <h1>
-          <Icon name="monitoring" size={28} />
-          <span>{t('usage.title')}</span>
-        </h1>
-        <Select className="form-input ai-usage-range" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label={t('usage.timeRange')}>
-          {RANGES.map(range => <option key={range.days} value={range.days}>{t(range.labelKey)}</option>)}
-        </Select>
-      </div>
+      <ListHeader
+        icon="monitoring"
+        title={t('usage.title')}
+        meta={<>
+          <span>{t('usage.totals.projectCost')} <b>{formatCost(project.cost)}</b></span>
+          <span>{t('usage.totals.calls')} <b>{formatNumber(project.calls)}</b></span>
+        </>}
+      />
+
+      <ListToolbar>
+        <SegmentedFilter
+          label={t('usage.timeRange')}
+          value={days}
+          onChange={setDays}
+          options={RANGES.map(range => ({ value: range.days, label: t(range.labelKey) }))}
+        />
+      </ListToolbar>
 
       <div className="ai-usage-totals">
         <div className="ai-usage-total"><span>{t('usage.totals.projectCost')}</span><b>{formatCost(project.cost)}</b></div>

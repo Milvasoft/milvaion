@@ -4,5 +4,7 @@
   "empty": "Etiket bulunamadı. İşlere etiket eklediğinizde burada görünür.",
   "errors": {
     "load": "Etiketler yüklenemedi"
-  }
+  },
+  "total_one": "{{count}} etiket",
+  "total_other": "{{count}} etiket"
 }

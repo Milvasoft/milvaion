@@ -72,6 +72,14 @@
     "import": {
       "label": "İçe aktarma",
       "description": "n8n, Kestra, crontab, Kubernetes CronJob'ları, Hangfire, Quartz.NET ve Temporal zamanlamalarından işleri ve iş akışlarını taşıyın."
+    },
+    "kvStore": {
+      "label": "Anahtar/Değer Deposu",
+      "description": "İşlerin ve iş akışlarının çalıştırmalar arasında tuttuğu durum: filigranlar, son kimlikler, sayaçlar."
+    },
+    "gitSync": {
+      "label": "Git Eşitleme",
+      "description": "İşleri, iş akışlarını ve takvimleri bir Git dalında dosya olarak tutun; gönderin, inceledikten sonra çekin."
     }
   },
   "alertRules": {

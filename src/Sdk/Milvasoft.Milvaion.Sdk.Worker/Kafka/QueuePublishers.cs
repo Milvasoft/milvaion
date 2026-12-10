@@ -36,6 +36,10 @@ internal static class QueuePublisherFactory
         if (options.UsesHttp)
             return new Http.HttpQueuePublisher(new Http.WorkerGatewayClient(options, logger));
 
+        // One stream per instance: every publisher shares the connection.
+        if (options.UsesGrpc)
+            return new Http.GatewayQueuePublisher(Grpc.GrpcGatewayConnection.Acquire(options, logger));
+
         return options.UsesKafka
             ? new KafkaQueuePublisher(kafkaClients ?? new KafkaWorkerClients(options, logger), ownsClients: kafkaClients == null)
             : new ResilientPublisherChannel(options, logger, queuesToDeclare);

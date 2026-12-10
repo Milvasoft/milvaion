@@ -8,6 +8,7 @@ namespace SqlWorker.Jobs;
 /// <summary>
 /// Job data for SQL execution.
 /// </summary>
+[JobDataForm(JobDataForms.SqlQuery)]
 public class SqlJobData
 {
     /// <summary>
@@ -29,6 +30,7 @@ public class SqlJobData
     /// </summary>
     [Required]
     [Description("SQL query or stored procedure name to execute")]
+    [CodeEditor(EditorKinds.Sql)]
     public string Query { get; set; }
 
     /// <summary>

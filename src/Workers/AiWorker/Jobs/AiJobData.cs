@@ -8,6 +8,7 @@ namespace AiWorker.Jobs;
 /// <summary>
 /// Job data for a single AI prompt.
 /// </summary>
+[JobDataForm(JobDataForms.AiPrompt)]
 public class AiJobData
 {
     /// <summary>
@@ -46,6 +47,7 @@ public class AiJobData
     /// System prompt (instructions). Supports {{variable}} placeholders.
     /// </summary>
     [Description("System prompt / instructions. Supports {{variable}} placeholders")]
+    [CodeEditor(EditorKinds.Markdown)]
     public string SystemPrompt { get; set; }
 
     /// <summary>
@@ -53,6 +55,7 @@ public class AiJobData
     /// </summary>
     [Required]
     [Description("Prompt. Supports {{variable}} placeholders filled from Variables")]
+    [CodeEditor(EditorKinds.Markdown)]
     public string Prompt { get; set; }
 
     /// <summary>

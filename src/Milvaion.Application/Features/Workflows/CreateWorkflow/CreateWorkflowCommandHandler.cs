@@ -1,6 +1,10 @@
+using Milvaion.Application.Features.Workflows.InlineTasks;
+using Milvaion.Application.Interfaces.Coordination;
+using Milvaion.Application.Workflows;
 using Milvasoft.Components.CQRS.Command;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
+using Milvasoft.Interception.Ef.Transaction;
 using Milvasoft.Interception.Interceptors.Logging;
 
 namespace Milvaion.Application.Features.Workflows.CreateWorkflow;
@@ -10,8 +14,10 @@ namespace Milvaion.Application.Features.Workflows.CreateWorkflow;
 /// </summary>
 [Log]
 [UserActivityTrack(UserActivity.CreateWorkflow)]
+[Transaction]
 public record CreateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> WorkflowRepository,
-                                            IMilvaionRepositoryBase<ScheduledJob> JobRepository) : IInterceptable, ICommandHandler<CreateWorkflowCommand, Guid>
+                                            IMilvaionRepositoryBase<ScheduledJob> JobRepository,
+                                            IWorkerStore WorkerStore) : IInterceptable, ICommandHandler<CreateWorkflowCommand, Guid>
 {
     private readonly IMilvaionRepositoryBase<Workflow> _workflowRepository = WorkflowRepository;
     private readonly IMilvaionRepositoryBase<ScheduledJob> _jobRepository = JobRepository;
@@ -23,7 +29,7 @@ public record CreateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
             return Response<Guid>.Error(default, "Workflow must have at least one step.");
 
         // Validate all referenced jobs exist
-        var jobIds = request.Steps.Where(s => s.NodeType == WorkflowNodeType.Task && s.JobId.HasValue).Select(s => s.JobId!.Value).Distinct().ToList();
+        var jobIds = request.Steps.Where(s => s.NodeType == WorkflowNodeType.Task && s.JobId.HasValue && !WorkflowInlineTasks.IsInline(s.Config)).Select(s => s.JobId!.Value).Distinct().ToList();
 
         var jobs = await _jobRepository.GetAllAsync(j => jobIds.Contains(j.Id), projection: ScheduledJob.Projections.OnlyId, cancellationToken: cancellationToken);
 
@@ -62,6 +68,12 @@ public record CreateWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wor
             Version = 1,
             Definition = WorkflowDefinitionBuilder.Build(request.Steps, request.Edges, tempIdToRealId, request.InputSchema, request.Notes),
         };
+
+        // The jobs behind inline steps.
+        var inlineError = await WorkflowInlineJobs.SyncAsync(workflow, workflow.Definition, true, _jobRepository, WorkerStore, cancellationToken);
+
+        if (inlineError != null)
+            return Response<Guid>.Error(default, inlineError);
 
         await _workflowRepository.AddAsync(workflow, cancellationToken: cancellationToken);
 

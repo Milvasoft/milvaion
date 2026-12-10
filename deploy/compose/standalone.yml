@@ -29,6 +29,9 @@ x-secrets-script: &secrets-script
     generate apikey "$$hex"
     generate encryption "$$b64"
     generate file "$$key16"
+    generate s3access "$$key16"
+    generate s3secret "$$hex"
+    generate filesign "$$hex"
     value() { cat "$$master/$$1"; }
     publish() { # file; content on stdin
       cat > "$$1.tmp"
@@ -42,8 +45,14 @@ x-secrets-script: &secrets-script
     MilvaionConfig__ApiKey__Secret='$$(value apikey)'
     MilvaionConfig__Secrets__Database__EncryptionKey='$$(value encryption)'
     Milvasoft__FileOperations__Json__EncryptionKey='$$(value file)'
+    FileStore__S3__AccessKey='$$(value s3access)'
+    FileStore__S3__SecretKey='$$(value s3secret)'
+    FileStore__SigningKey='$$(value filesign)'
     EOF
-    chmod 0755 /secrets/postgres /secrets/api
+    publish /secrets/seaweedfs/s3.json <<EOF
+    {"identities":[{"name":"milvaion","credentials":[{"accessKey":"$$(value s3access)","secretKey":"$$(value s3secret)"}],"actions":["Admin","Read","Write","List","Tagging"]}]}
+    EOF
+    chmod 0755 /secrets/postgres /secrets/api /secrets/seaweedfs
 
 services:
   secrets:
@@ -55,6 +64,7 @@ services:
       - secrets_master:/secrets/master
       - secrets_postgres:/secrets/postgres
       - secrets_api:/secrets/api
+      - secrets_seaweedfs:/secrets/seaweedfs
     restart: "no"
 
   postgres:
@@ -80,6 +90,24 @@ services:
       # Failed checks in this period do not count, so dependants wait instead of giving up.
       start_period: 5m
 
+  # Object storage for job and workflow files (S3 API on port 8333, inside the network only).
+  seaweedfs:
+    image: chrislusf/seaweedfs:${SEAWEEDFS_VERSION:-3.80}
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/run/seaweedfs/s3.json", "-volume.max=0"]
+    volumes:
+      - seaweedfs_data:/data
+      - secrets_seaweedfs:/run/seaweedfs:ro
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
   api:
     image: milvasoft/milvaion-api:${MILVAION_VERSION:-2.3.0}
     entrypoint: ["sh", "-c", "set -a; . /run/milvaion/api.env; set +a; exec dotnet Milvaion.Api.dll"]
@@ -90,6 +118,13 @@ services:
       MilvaionConfig__Coordination__Type: Postgres
       MilvaionConfig__Transport__Type: Postgres
       MilvaionConfig__Logging__Seq__Enabled: "false"
+      # Files of jobs and workflows in SeaweedFS. DirectAccess off: the API signs its own URLs and passes the bytes
+      # through, because SeaweedFS is not reachable from browsers and workers outside this network.
+      FileStore__Provider: S3
+      FileStore__S3__ServiceUrl: http://seaweedfs:8333
+      FileStore__S3__Bucket: milvaion-files
+      FileStore__S3__CreateBucket: "true"
+      FileStore__DirectAccess: "false"
     ports:
       # Loopback only. Put a TLS reverse proxy in front before workers on other machines connect.
       - "${MILVAION_BIND:-127.0.0.1}:${MILVAION_PORT:-5000}:5000"
@@ -97,6 +132,8 @@ services:
       - secrets_api:/run/milvaion:ro
     depends_on:
       postgres:
+        condition: service_healthy
+      seaweedfs:
         condition: service_healthy
     restart: unless-stopped
     stop_grace_period: 30s
@@ -106,3 +143,5 @@ volumes:
   secrets_master:
   secrets_postgres:
   secrets_api:
+  secrets_seaweedfs:
+  seaweedfs_data:

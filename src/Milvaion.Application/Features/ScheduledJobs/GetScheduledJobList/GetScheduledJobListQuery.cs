@@ -19,4 +19,15 @@ public record GetScheduledJobListQuery : ListRequest, IListRequestQuery<Schedule
     /// Only jobs whose most recent execution has this status. Jobs that never ran are left out.
     /// </summary>
     public JobOccurrenceStatus? LastStatus { get; set; }
+
+    /// <summary>
+    /// True lists only the jobs behind the inline steps of workflows; otherwise they are left out. A job id given as the
+    /// search term finds the job either way.
+    /// </summary>
+    public bool? OwnedByWorkflow { get; set; }
+
+    /// <summary>
+    /// With <see cref="OwnedByWorkflow"/>: only the jobs of this workflow.
+    /// </summary>
+    public Guid? OwnerWorkflowId { get; set; }
 }

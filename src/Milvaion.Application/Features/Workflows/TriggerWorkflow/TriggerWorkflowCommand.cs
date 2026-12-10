@@ -48,6 +48,18 @@ public record TriggerWorkflowCommand : ICommand<TriggerWorkflowResponse>
     public bool FromSchedule { get; set; }
 
     /// <summary>
+    /// The event trigger that starts the run.
+    /// </summary>
+    [JsonIgnore]
+    public Guid? TriggerId { get; set; }
+
+    /// <summary>
+    /// How many flow triggers led to the run.
+    /// </summary>
+    [JsonIgnore]
+    public int TriggerDepth { get; set; }
+
+    /// <summary>
     /// Indicates whether this workflow trigger should be logged as a user activity by <see cref="Utils.Aspects.UserActivityLogAspect.UserActivityLogInterceptor"/>.
     /// </summary>
     [JsonIgnore]

@@ -20,6 +20,8 @@ export const PROJECT_PERMISSION_GROUPS = new Set([
   'AiEvalManagement',
   'ProjectMemberManagement',
   'ImportManagement',
+  'KvStoreManagement',
+  'GitSyncManagement',
 ])
 
 export const ROLE_SCOPES = { instance: 0, project: 1 }

@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "SshWorker": {
+      "commandName": "Project"
+    },
+    "Container (Dockerfile)": {
+      "commandName": "Docker"
+    }
+  }
+}

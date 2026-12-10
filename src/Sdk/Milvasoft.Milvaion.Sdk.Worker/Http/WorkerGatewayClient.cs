@@ -23,7 +23,7 @@ public sealed class WorkerGatewayException(HttpStatusCode statusCode, string mes
 /// <summary>
 /// Talks to the API's <c>/worker-gateway</c>.
 /// </summary>
-public sealed class WorkerGatewayClient : IDisposable
+public sealed class WorkerGatewayClient : IWorkerGateway
 {
     private const int _attempts = 3;
     private const int _maxStatusesPerRequest = 500;
@@ -66,6 +66,9 @@ public sealed class WorkerGatewayClient : IDisposable
         _registered = _registrations.GetOrAdd($"{settings.BaseUrl.TrimEnd('/')}|{options.WorkerId}|{options.InstanceId}",
                                               _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
     }
+
+    /// <inheritdoc/>
+    string IWorkerGateway.Address => _client.BaseAddress?.GetLeftPart(UriPartial.Authority);
 
     /// <summary>
     /// How long a lease request waits for a job.

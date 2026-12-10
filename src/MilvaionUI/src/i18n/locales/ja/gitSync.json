@@ -1,0 +1,149 @@
+{
+  "title": "Git 同期",
+  "banner": "プロジェクトのジョブ、ワークフロー、カレンダーを Git ブランチの JSON ファイルとして保持します（<code>jobs/</code>、<code>workflows/</code>、<code>calendars/</code>）。プッシュはプロジェクトをブランチに書き込みます。プルを計画すると、何かを適用する前にブランチが何を変えるかを確認できます。",
+  "actions": {
+    "plan": "プルを計画",
+    "push": "プッシュ"
+  },
+  "empty": {
+    "title": "未接続",
+    "text": "このプロジェクトは Git リポジトリに接続されていません。Git 同期の設定を変更できる人に接続を依頼してください。"
+  },
+  "form": {
+    "createTitle": "リポジトリを接続",
+    "editTitle": "リポジトリ接続",
+    "url": "リポジトリ URL",
+    "branch": "ブランチ",
+    "path": "フォルダー",
+    "pathHint": "リポジトリのルートの場合は空欄にします。",
+    "auth": "サインイン方法",
+    "secret": "プロジェクトのシークレット",
+    "secretHintToken": "アクセストークンを保持するシークレット。リポジトリの読み取りと書き込みの権限が必要です。",
+    "secretHintSsh": "SSH 秘密鍵を保持するシークレット（書き込み権限のあるデプロイキー）。",
+    "tokenUser": "トークンのユーザー名",
+    "tokenUserHint": "GitHub、GitLab、Gitea では空欄で動作します。Azure DevOps と Bitbucket ではユーザー名が必要な場合があります。",
+    "policy": "項目が両側で変更された場合",
+    "allowDeletes": "リポジトリからファイルが削除された項目をプルで削除する",
+    "schedule": "スケジュールでリポジトリを確認する",
+    "interval": "間隔（分）",
+    "dryRun": "計画のみ（ドライラン）、適用しない",
+    "save": "接続を保存"
+  },
+  "auth": {
+    "None": "なし（公開リポジトリ）",
+    "Token": "アクセストークン（https）",
+    "SshKey": "SSH キー"
+  },
+  "policies": {
+    "Manual": "確認する（手動）",
+    "RepositoryWins": "リポジトリを優先",
+    "MilvaionWins": "Milvaion を優先"
+  },
+  "policyHints": {
+    "Manual": "競合は計画に一覧表示され、選択した場合にのみ適用されます。",
+    "RepositoryWins": "プルを適用すると、競合はリポジトリの版になります。",
+    "MilvaionWins": "競合はプロジェクトの版を保持し、次のプッシュでリポジトリに書き込まれます。"
+  },
+  "status": {
+    "where": "ブランチ {{branch}}、フォルダー {{path}}",
+    "deletes": "プルで削除",
+    "last": "最後の操作",
+    "never": "まだありません",
+    "commit": "最新のコミット",
+    "tracked": "前回の同期で把握している項目",
+    "schedule": "スケジュール確認",
+    "scheduleOff": "オフ",
+    "scheduleDryRun": "{{minutes}} 分ごとに計画、次回 {{at}}",
+    "scheduleApply": "{{minutes}} 分ごとにプル、次回 {{at}}"
+  },
+  "statuses": {
+    "Succeeded": "成功",
+    "Failed": "失敗",
+    "NothingToDo": "変更なし"
+  },
+  "operations": {
+    "Plan": "計画",
+    "Pull": "プル",
+    "Push": "プッシュ",
+    "ScheduledSync": "スケジュール確認"
+  },
+  "kinds": {
+    "Job": "ジョブ",
+    "Workflow": "ワークフロー",
+    "Calendar": "カレンダー"
+  },
+  "changes": {
+    "Unchanged": "変更なし",
+    "ChangedInRepository": "リポジトリで変更",
+    "ChangedInMilvaion": "ここで変更",
+    "ChangedInBoth": "競合",
+    "AddedInRepository": "リポジトリで新規",
+    "AddedInMilvaion": "ここで新規",
+    "DeletedInRepository": "リポジトリから削除",
+    "DeletedInMilvaion": "ここで削除",
+    "DeletedAndChanged": "一方で削除、他方で変更"
+  },
+  "actionsShort": {
+    "Create": "プルで作成",
+    "Update": "プルで更新",
+    "Delete": "プルで削除"
+  },
+  "plan": {
+    "title": "{{commit}} からのプル計画",
+    "emptyBranch": "空のブランチ",
+    "summary": "作成 {{creates}}、更新 {{updates}}、削除 {{deletes}} · 競合: {{conflicts}} · プッシュ待ち: {{pending}}",
+    "nothing": "ブランチとプロジェクトは同じです。プルするものはありません。",
+    "select": "適用",
+    "item": "項目",
+    "change": "変更",
+    "fields": "フィールド",
+    "unchanged": "変更のない項目: {{count}}"
+  },
+  "pull": {
+    "title": "プルを適用",
+    "confirm": "選択した項目（{{count}}）をリポジトリからこのプロジェクトに適用しますか？",
+    "apply": "適用",
+    "applyCount": "選択を適用（{{count}}）",
+    "applying": "適用中…",
+    "result": "プルを適用しました: 作成 {{created}}、更新 {{updated}}、削除 {{deleted}}。"
+  },
+  "push": {
+    "title": "Git にプッシュ",
+    "hint": "プロジェクトのジョブ、ワークフロー、カレンダーを {{branch}} に書き込み、あなたの名前でコミットします。",
+    "message": "コミットメッセージ",
+    "messagePlaceholder": "何を変更しましたか？",
+    "submit": "プッシュ",
+    "pushing": "プッシュ中…",
+    "nothing": "プッシュするものはありません。リポジトリはすでにプロジェクトの状態です。",
+    "done": "コミット {{commit}} をプッシュしました（{{files}} ファイル）。",
+    "blocked": "前回の同期以降、リポジトリに変更があります（{{count}}）。先にプルを計画して適用するか、強制プッシュで上書きしてください。",
+    "force": "強制プッシュ",
+    "forceTitle": "リポジトリの変更を上書き",
+    "forceMessage": "前回の同期以降のリポジトリの変更（{{count}}）をプロジェクトの状態で上書きしますか？変更はブランチの履歴に残ります。"
+  },
+  "disconnect": {
+    "title": "接続を解除",
+    "message": "このプロジェクトとリポジトリの接続を解除しますか？リポジトリとプロジェクトはそのまま残ります。",
+    "confirm": "接続を解除"
+  },
+  "toast": {
+    "saved": "接続を保存しました"
+  },
+  "validation": {
+    "url": "https URL（https://host/owner/repo.git）または ssh URL（git@host:owner/repo.git）を入力してください。",
+    "urlCredentials": "トークンは URL ではなくプロジェクトのシークレットに入れてください。",
+    "tokenNeedsHttps": "アクセストークンは https でサインインします。https URL を使ってください。",
+    "sshNeedsSsh": "SSH キーは ssh でサインインします。ssh URL（git@host:owner/repo.git）を使ってください。",
+    "secret": "認証情報を保持するプロジェクトのシークレットを選んでください。",
+    "branch": "main などのブランチ名を入力してください。",
+    "path": "フォルダーはリポジトリ内にある必要があります。",
+    "interval": "5〜10080 分の間隔を指定してください。"
+  },
+  "errors": {
+    "load": "Git 接続を読み込めませんでした",
+    "save": "接続を保存できませんでした",
+    "plan": "プルを計画できませんでした",
+    "pull": "プルを適用できませんでした",
+    "push": "プッシュできませんでした"
+  }
+}

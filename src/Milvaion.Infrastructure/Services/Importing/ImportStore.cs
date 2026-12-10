@@ -8,6 +8,7 @@ using Milvaion.Application.Interfaces;
 using Milvaion.Application.Interfaces.Coordination;
 using Milvaion.Application.Utils.Constants;
 using Milvaion.Application.Utils.Scheduling;
+using Milvaion.Application.Workflows;
 using Milvaion.Domain;
 using Milvaion.Infrastructure.Persistence.Context;
 using System.Text.Json.Nodes;
@@ -106,6 +107,8 @@ public sealed class ImportStore(MilvaionDbContext dbContext,
             foreach (var item in ordered)
                 await ApplyItemAsync(run, item, cancellationToken);
 
+            await ConfigureEventTriggersAsync(run, cancellationToken);
+
             await dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         });
@@ -138,6 +141,9 @@ public sealed class ImportStore(MilvaionDbContext dbContext,
         public Dictionary<string, Guid> Workflows { get; } = new(StringComparer.Ordinal);
         public List<ScheduledJob> Jobs { get; } = [];
         public ImportReport Report { get; } = new() { Source = plan.Source };
+
+        /// <summary>Event triggers, set up once every workflow of the apply exists: a flow trigger may watch a later one.</summary>
+        public List<(WorkflowTrigger Trigger, ImportTriggerSpec Spec, Guid? JobId, ImportReportItem Row)> EventTriggers { get; } = [];
     }
 
     /// <summary>
@@ -379,11 +385,24 @@ public sealed class ImportStore(MilvaionDbContext dbContext,
         workflow.Definition = definition;
         workflow.DraftDefinition = null;
 
+        // Jobs that became inline steps belong to the workflow: hidden from the job list, never on the schedule.
+        foreach (var step in definition.Steps.Where(s => WorkflowInlineTasks.IsInline(s) && s.JobId.HasValue))
+        {
+            if (run.Jobs.Find(j => j.Id == step.JobId.Value) is not { } ownedJob)
+                continue;
+
+            ownedJob.OwnerWorkflowId = workflow.Id;
+            ownedJob.OwnerStepId = step.Id;
+            ownedJob.IsActive = false;
+            ownedJob.CronExpression = null;
+            ownedJob.Tags = Milvaion.Application.Features.Workflows.InlineTasks.WorkflowInlineJobs.Tag;
+        }
+
         // EF does not see changes inside the JSON column of a tracked entity unless told.
         if (!created)
             dbContext.Entry(workflow).Property(w => w.Definition).IsModified = true;
 
-        await AddTriggersAsync(run, workflow, spec, cancellationToken);
+        await AddTriggersAsync(run, workflow, spec, jobIds, row, cancellationToken);
 
         if (record == null)
         {
@@ -409,7 +428,7 @@ public sealed class ImportStore(MilvaionDbContext dbContext,
         return (workflow, created ? "Created" : "Updated");
     }
 
-    private async Task AddTriggersAsync(ApplyRun run, Workflow workflow, ImportWorkflowSpec spec, CancellationToken cancellationToken)
+    private async Task AddTriggersAsync(ApplyRun run, Workflow workflow, ImportWorkflowSpec spec, Dictionary<string, Guid> jobIds, ImportReportItem row, CancellationToken cancellationToken)
     {
         if (spec.Triggers.Count == 0)
             return;
@@ -418,6 +437,28 @@ public sealed class ImportStore(MilvaionDbContext dbContext,
 
         foreach (var trigger in spec.Triggers.Where(t => !existing.Contains(t.Name)))
         {
+            if (trigger.Kind != WorkflowTriggerKind.Webhook)
+            {
+                // Off until its settings are checked, once every workflow of the apply exists.
+                var eventTrigger = new WorkflowTrigger
+                {
+                    Id = Guid.CreateVersion7(),
+                    WorkflowId = workflow.Id,
+                    Name = trigger.Name,
+                    Kind = trigger.Kind,
+                    IsEnabled = false,
+                    Config = trigger.Config?.ToJsonString() ?? "{}",
+                    RateLimitPerMinute = 60,
+                    CreationDate = run.Now,
+                    CreatorUserName = run.User,
+                };
+
+                dbContext.WorkflowTriggers.Add(eventTrigger);
+                run.EventTriggers.Add((eventTrigger, trigger, trigger.JobRef != null && jobIds.TryGetValue(trigger.JobRef, out var jobId) ? jobId : null, row));
+
+                continue;
+            }
+
             var token = WorkflowTriggerToken.Create();
 
             dbContext.WorkflowTriggers.Add(new WorkflowTrigger
@@ -435,6 +476,64 @@ public sealed class ImportStore(MilvaionDbContext dbContext,
 
             run.Report.TriggerTokens.Add(new ImportTriggerToken(workflow.Name, trigger.Name, WorkflowTriggerToken.GetPath(token)));
         }
+    }
+
+    /// <summary>
+    /// Fills in the workflow a flow trigger watches and checks the settings of every event trigger of the apply. A trigger
+    /// is switched on only when nothing is left to do: secrets, stand-in hosts and an unknown workflow keep it off.
+    /// </summary>
+    private async Task ConfigureEventTriggersAsync(ApplyRun run, CancellationToken cancellationToken)
+    {
+        foreach (var (trigger, spec, jobId, row) in run.EventTriggers)
+        {
+            var problems = new List<string>();
+            Guid? sourceId = null;
+
+            if (spec.Kind == WorkflowTriggerKind.Flow && spec.SourceWorkflowRef is { } reference)
+            {
+                sourceId = await SourceWorkflowAsync(run, reference, cancellationToken);
+
+                if (sourceId == null)
+                    problems.Add($"The workflow '{reference}' it watches is not in Milvaion; import it, then pick it on the trigger.");
+                else if (sourceId == trigger.WorkflowId)
+                    problems.Add("It watched its own workflow, which cannot start itself.");
+            }
+
+            if (spec.Kind == WorkflowTriggerKind.Polling && spec.JobRef != null && jobId == null)
+                problems.Add("The job it runs was not created; pick a job on the trigger.");
+
+            if (problems.Count == 0)
+            {
+                var config = ImportTriggers.Resolve(spec, sourceId, jobId, out var errors);
+
+                if (errors.Count == 0)
+                {
+                    EventTriggerRules.Apply(trigger, config);
+                    trigger.IsEnabled = !spec.NeedsAttention;
+                }
+                else
+                {
+                    problems.AddRange(errors);
+                }
+            }
+
+            if (problems.Count > 0)
+                row.Notes.Add(new ImportNote(ImportNoteLevel.Attention, $"The trigger '{trigger.Name}' is created off: {string.Join(' ', problems)}"));
+        }
+    }
+
+    private async Task<Guid?> SourceWorkflowAsync(ApplyRun run, string reference, CancellationToken cancellationToken)
+    {
+        if (run.Workflows.TryGetValue(reference, out var id))
+            return id;
+
+        // Imported before, from the same source.
+        if (Record(run, _workflowKind, reference) is { } record && await dbContext.Workflows.AnyAsync(w => w.Id == record.EntityId, cancellationToken))
+            return record.EntityId;
+
+        var byName = await dbContext.Workflows.Where(w => w.Name == reference).Select(w => w.Id).Take(2).ToListAsync(cancellationToken);
+
+        return byName.Count == 1 ? byName[0] : null;
     }
 
     private async Task<Dictionary<string, Dictionary<string, string>>> WorkersAsync(CancellationToken cancellationToken)

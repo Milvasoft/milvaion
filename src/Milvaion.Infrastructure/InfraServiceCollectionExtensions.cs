@@ -241,12 +241,15 @@ public static class InfraServiceCollectionExtensions
                 .AddAlerting(configuration)
                 .AddJobDispatcher(configuration)
                 .AddWorkflowEngine(configuration)
+                .AddEventTriggers(configuration)
                 .AddZombieOccurrenceDetector(configuration)
                 .AddFailedOccurrenceHandler(configuration)
                 .AddWorkerAutoDiscovery(configuration)
                 .AddLogCollector(configuration)
                 .AddStatusTracker(configuration)
                 .AddExternalJobTracker(configuration);
+
+        Services.Files.FileStoreServiceCollectionExtensions.AddFileStore(services, configuration);
 
         return services;
     }
@@ -283,6 +286,42 @@ public static class InfraServiceCollectionExtensions
         services.AddOptions<ZombieOccurrenceDetectorOptions>().Bind(configuration.GetSection(ZombieOccurrenceDetectorOptions.SectionKey)).ValidateDataAnnotations();
 
         services.AddHostedService<ZombieOccurrenceDetectorService>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers event triggers of workflows: the flow trigger hooks, the test of a trigger and the background service that
+    /// runs polling, mail, file and queue triggers.
+    /// </summary>
+    /// <param name="services">Service collection</param>
+    /// <param name="configuration">Configuration</param>
+    /// <returns>Service collection for chaining</returns>
+    public static IServiceCollection AddEventTriggers(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<EventTriggerOptions>().Bind(configuration.GetSection(EventTriggerOptions.SectionKey)).ValidateDataAnnotations();
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<Services.Triggers.EventTriggerStore>();
+        services.AddSingleton<Application.Interfaces.Workflows.IEventTriggerStore>(sp => sp.GetRequiredService<Services.Triggers.EventTriggerStore>());
+        services.AddSingleton<Services.Triggers.EventTriggerSecrets>();
+        services.AddSingleton<Services.Triggers.EventTriggerFirer>();
+        services.AddSingleton<Services.Triggers.FlowTriggerDispatcher>();
+        services.AddSingleton<Application.Interfaces.Workflows.IFlowTriggerDispatcher>(sp => sp.GetRequiredService<Services.Triggers.FlowTriggerDispatcher>());
+        services.AddSingleton<Services.Triggers.Sources.HttpPollingSource>();
+        services.AddSingleton<Services.Triggers.Sources.JobPollingSource>();
+        services.AddSingleton<Services.Triggers.Sources.ImapMailSource>();
+        services.AddSingleton<Services.Triggers.Sources.FileSourceFactory>();
+        services.AddSingleton<Services.Triggers.Sources.QueueConsumerFactory>();
+        services.AddSingleton<Services.Triggers.EventTriggerChecker>();
+        services.AddSingleton<Services.Triggers.QueueTriggerRunner>();
+        services.AddSingleton<Application.Interfaces.Workflows.IEventTriggerTester, Services.Triggers.EventTriggerTester>();
+
+        services.AddHttpClient(Services.Triggers.Sources.HttpPollingSource.ClientName, client => client.Timeout = Timeout.InfiniteTimeSpan)
+                .ConfigurePrimaryHttpMessageHandler(sp => OutboundAddressGuard.CreateHandler(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<EventTriggerOptions>>().Value.AllowPrivateAddresses))
+                .RemoveAllLoggers();
+
+        services.AddHostedService<EventTriggerService>();
 
         return services;
     }
@@ -430,6 +469,9 @@ public static class InfraServiceCollectionExtensions
         services.AddScoped<Application.Features.Projects.ProjectCaller>();
         services.AddScoped<IProjectAdministration, ProjectAdministration>();
         services.AddScoped<IImportStore, Services.Importing.ImportStore>();
+        services.AddScoped<Application.KeyValue.IKvRepository, Services.KeyValue.KvRepository>();
+        services.AddScoped<Application.KeyValue.IKvStore, Application.KeyValue.KvStore>(sp => new Application.KeyValue.KvStore(sp.GetRequiredService<Application.KeyValue.IKvRepository>()));
+        services.AddGitSync();
         services.AddSingleton<NotificationChannelFactory>();
         services.AddSingleton<NotificationChannelRegistry>();
         services.AddSingleton<INotificationChannelRegistry>(sp => sp.GetRequiredService<NotificationChannelRegistry>());
@@ -617,6 +659,7 @@ public static class InfraServiceCollectionExtensions
             MessageTransportType.Kafka => services.AddKafka(configuration),
             MessageTransportType.Postgres => services.AddPostgresTransport(configuration),
             MessageTransportType.Http => throw new InvalidOperationException("MilvaionConfig:Transport:Type cannot be Http. Use Postgres: HTTP workers connect to its gateway."),
+            MessageTransportType.Grpc => throw new InvalidOperationException("MilvaionConfig:Transport:Type cannot be Grpc. Use Postgres or RabbitMQ: gRPC workers connect to their gateway (WorkerGateway:Grpc:Enabled)."),
             _ => services.AddRabbitMQ(configuration)
         };
     }
@@ -638,6 +681,7 @@ public static class InfraServiceCollectionExtensions
         services.AddSingleton<IMessageTransportInitializer, PostgresTransportInitializer>();
         services.AddSingleton<IQueueDepthMonitor, PostgresQueueDepthMonitor>();
         services.AddSingleton<WorkerGatewayService>();
+        services.AddSingleton<IWorkerGatewayOperations>(sp => sp.GetRequiredService<WorkerGatewayService>());
         services.AddSingleton<PostgresTransportMaintenanceService>();
         services.AddHostedService(sp => sp.GetRequiredService<PostgresTransportMaintenanceService>());
 
@@ -691,6 +735,13 @@ public static class InfraServiceCollectionExtensions
         services.AddHttpClient(RabbitMQManagementClient._httpClientName);
         services.AddSingleton<RabbitMQManagementClient>();
         services.AddSingleton<IQueueDepthMonitor, QueueDepthMonitor>();
+
+        // Worker gateway (HTTP and gRPC workers) bridged to the RabbitMQ queues and the coordination store.
+        services.AddOptions<Services.RabbitMQ.Gateway.RabbitMQGatewayOptions>().Bind(configuration.GetSection(Services.RabbitMQ.Gateway.RabbitMQGatewayOptions.SectionKey));
+        services.AddSingleton<Services.RabbitMQ.Gateway.IWorkerGatewayDirectory, Services.RabbitMQ.Gateway.WorkerGatewayDirectory>();
+        services.AddSingleton<Services.RabbitMQ.Gateway.IGatewayBroker, Services.RabbitMQ.Gateway.RabbitMQGatewayBroker>();
+        services.AddSingleton<Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService>();
+        services.AddSingleton<IWorkerGatewayOperations>(sp => sp.GetRequiredService<Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService>());
 
         return services;
     }

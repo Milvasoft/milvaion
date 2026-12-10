@@ -88,6 +88,8 @@
   },
   "evals": {
     "title": "AI değerlendirmeleri",
+    "datasetCount_one": "{{count}} veri kümesi",
+    "datasetCount_other": "{{count}} veri kümesi",
     "createDataset": "Veri kümesi oluştur",
     "columns": {
       "dataset": "Veri kümesi",

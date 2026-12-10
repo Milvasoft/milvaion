@@ -1,12 +1,13 @@
 import { Fragment, useState, useEffect, useCallback, useRef, useMemo } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import logService from '../../services/logService'
 import AiSummary from '../../components/AiSummary'
 import Icon from '../../components/Icon'
 import JobSelect from '../../components/JobSelect'
 import { SkeletonTable } from '../../components/Skeleton'
-import { TableToolbar, TableSearch, SegmentedFilter, Spacer } from '../../components/TableParts'
+import { Spacer } from '../../components/TableParts'
+import { ListHeader, ListToolbar, ListSearch, SegmentedFilter, FilterPanel, FilterField, ActiveFilterChip, ClearFilters, ToolbarEnd } from '../../components/ListPage'
 import { formatRelativeTime } from '../../utils/dateUtils'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { t as translate, intlLocale } from '../../i18n'
@@ -257,6 +258,15 @@ function LogList() {
   const rankTone = (rank) => (rank === 3 ? 'danger' : rank === 2 ? 'warning' : rank === 1 ? 'info' : 'idle')
 
   const hasActiveFilters = !!(jobId || level || debouncedSearch)
+  const filterCount = (jobId ? 1 : 0) + (level ? 1 : 0)
+
+  const clearFilters = () => {
+    setJobId('')
+    setLevel('')
+  }
+
+  // The chip names the job from a loaded line when there is one; the id stands in until then.
+  const jobLabel = jobId ? (logs.find(line => line.jobId === jobId)?.jobName || shortId(jobId)) : ''
 
   const renderValue = (line, key) => {
     if (!line.data || !(key in line.data)) return includeData ? 'null' : '·'
@@ -270,6 +280,7 @@ function LogList() {
     const isOpen = expanded.has(line.id)
     return (
       <div className={`log-row tone-${tone}`} key={line.id}>
+        <div className="log-line-bar">
         <button
           type="button"
           className="log-line"
@@ -293,6 +304,17 @@ function LogList() {
             </span>
           )}
         </button>
+        {line.occurrenceId && (
+          <Link
+            to={`/occurrences/${line.occurrenceId}`}
+            className="log-open"
+            title={t('line.openOccurrence')}
+            aria-label={t('line.openOccurrence')}
+          >
+            <Icon name="open_in_new" size={15} />
+          </Link>
+        )}
+        </div>
         {isOpen && keys.length > 0 && (
           <div className="log-data">
             {keys.map((key) => (
@@ -312,13 +334,49 @@ function LogList() {
 
   return (
     <div className="page log-list">
-      <div className="page-header log-header">
-        <h1>
-          <Icon name="terminal" size={28} />
-          <span>{t('title')}</span>
-          {logs.length > 0 && <span className="log-count">({logs.length}{hasMore ? '+' : ''})</span>}
-        </h1>
-        <div className="log-header-actions">
+      <ListHeader
+        icon="terminal"
+        title={t('title')}
+        meta={logs.length > 0 && <span>{hasMore ? t('header.linesMore', { count: logs.length }) : t('header.lines', { count: logs.length })}</span>}
+      />
+
+      <ListToolbar>
+        <ListSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('filters.search')} />
+        <SegmentedFilter label={t('filters.level')} options={levelOptions(t)} value={level} onChange={setLevel} />
+
+        <FilterPanel count={jobId ? 1 : 0} onClear={() => setJobId('')}>
+          <FilterField label={t('filters.job')} wide>
+            <JobSelect value={jobId} onChange={(id) => setJobId(id)} placeholder={t('filters.allJobs')} />
+          </FilterField>
+        </FilterPanel>
+
+        {jobId && (
+          <ActiveFilterChip icon="work" onRemove={() => setJobId('')}>
+            {jobLabel}
+          </ActiveFilterChip>
+        )}
+
+        <ClearFilters count={filterCount} onClear={clearFilters} />
+
+        <ToolbarEnd>
+          <button
+            type="button"
+            className={`log-toggle ${groupByOccurrence ? 'is-active' : ''}`}
+            onClick={() => setGroupByOccurrence((v) => !v)}
+            title={t('filters.groupTitle')}
+          >
+            <Icon name="workspaces" size={16} />
+            <span>{t('filters.group')}</span>
+          </button>
+          <button
+            type="button"
+            className={`log-toggle ${includeData ? 'is-active' : ''}`}
+            onClick={() => setIncludeData((v) => !v)}
+            title={t('filters.showDataTitle')}
+          >
+            <Icon name="data_object" size={16} />
+            <span>{t('filters.showData')}</span>
+          </button>
           {lastRefresh && (
             <span className="log-updated" title={formatFullStamp(lastRefresh)}>
               {refreshing ? t('common:state.updating') : t('header.updated', { time: formatRelativeTime(lastRefresh) })}
@@ -333,35 +391,8 @@ function LogList() {
             <span className="log-live-dot" />
             {live ? t('header.live') : t('header.paused')}
           </button>
-        </div>
-      </div>
-
-      <TableToolbar>
-        <div className="log-jobfilter">
-          <JobSelect value={jobId} onChange={(id) => setJobId(id)} placeholder={t('filters.allJobs')} />
-        </div>
-        <SegmentedFilter label={t('filters.level')} options={levelOptions(t)} value={level} onChange={setLevel} />
-        <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('filters.search')} />
-        <Spacer />
-        <button
-          type="button"
-          className={`log-toggle ${groupByOccurrence ? 'is-active' : ''}`}
-          onClick={() => setGroupByOccurrence((v) => !v)}
-          title={t('filters.groupTitle')}
-        >
-          <Icon name="workspaces" size={16} />
-          <span>{t('filters.group')}</span>
-        </button>
-        <button
-          type="button"
-          className={`log-toggle ${includeData ? 'is-active' : ''}`}
-          onClick={() => setIncludeData((v) => !v)}
-          title={t('filters.showDataTitle')}
-        >
-          <Icon name="data_object" size={16} />
-          <span>{t('filters.showData')}</span>
-        </button>
-      </TableToolbar>
+        </ToolbarEnd>
+      </ListToolbar>
 
       {logs.length > 0 && (
         <div className="log-summary">

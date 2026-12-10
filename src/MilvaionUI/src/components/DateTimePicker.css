@@ -171,7 +171,7 @@
 .mv-dtp-day.is-selected,
 .mv-dtp-day.is-selected:hover {
   background-color: var(--accent-color);
-  color: #0a0a0a;
+  color: var(--accent-contrast);
   font-weight: 600;
 }
 
@@ -234,7 +234,7 @@
 .mv-dtp-cell.is-selected,
 .mv-dtp-cell.is-selected:hover {
   background-color: var(--accent-color);
-  color: #0a0a0a;
+  color: var(--accent-contrast);
   font-weight: 600;
 }
 
@@ -261,7 +261,7 @@
   padding: 0.35rem 0.85rem;
   border-radius: var(--radius-sm);
   background-color: var(--accent-color);
-  color: #0a0a0a;
+  color: var(--accent-contrast);
   font-size: var(--text-sm);
   font-weight: 600;
 }

@@ -31,7 +31,10 @@
     "columns": {
       "job": "Tâche",
       "concurrency": "Concurrence"
-    }
+    },
+    "total_one": "{{count}} tâche",
+    "total_many": "{{count}} tâches",
+    "total_other": "{{count}} tâches"
   },
   "filters": {
     "toggle": "Filtres",
@@ -50,7 +53,8 @@
     "clearTag": "Effacer le filtre d'étiquette",
     "clearCount_one": "Effacer le filtre",
     "clearCount_many": "Effacer {{count}} filtres",
-    "clearCount_other": "Effacer {{count}} filtres"
+    "clearCount_other": "Effacer {{count}} filtres",
+    "byTag": "Afficher les tâches avec le tag {{tag}}"
   },
   "views": {
     "label": "Vue",
@@ -221,7 +225,7 @@
     "sections": {
       "basic": "Informations générales",
       "worker": "Configuration du worker",
-      "jobData": "Données de la tâche (JSON)",
+      "jobData": "Données de la tâche",
       "settings": "Paramètres"
     },
     "fields": {

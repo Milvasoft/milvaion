@@ -11,11 +11,12 @@
   --sm-gw-rgb: 167, 139, 250;
 
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
   min-width: 0;
   text-align: left;
   overflow: hidden;
+  box-shadow: var(--card-shadow);
 }
 
 [data-theme="light"] .sm-card {

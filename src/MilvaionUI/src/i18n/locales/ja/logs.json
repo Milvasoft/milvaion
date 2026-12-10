@@ -10,7 +10,9 @@
     "pause": "ライブ更新を一時停止",
     "resume": "ライブ更新を再開",
     "live": "ライブ",
-    "paused": "一時停止中"
+    "paused": "一時停止中",
+    "lines_other": "{{count}} 行",
+    "linesMore": "{{count}}+ 行"
   },
   "filters": {
     "allJobs": "すべてのジョブ",
@@ -19,11 +21,13 @@
     "group": "実行ごとにグループ化",
     "groupTitle": "行を実行ごとにグループ化",
     "showData": "データを表示",
-    "showDataTitle": "構造化フィールドの値も読み込む"
+    "showDataTitle": "構造化フィールドの値も読み込む",
+    "job": "ジョブ"
   },
   "line": {
     "noLevel": "ログ",
-    "dataHint": "フィールドの値を読み込むには「データを表示」をオンにしてください。"
+    "dataHint": "フィールドの値を読み込むには「データを表示」をオンにしてください。",
+    "openOccurrence": "実行の詳細を開く"
   },
   "group": {
     "unknownJob": "不明なジョブ",

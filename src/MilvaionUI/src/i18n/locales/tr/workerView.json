@@ -116,7 +116,12 @@
     "hopGateway": "Worker gateway",
     "hopBroker": "RabbitMQ / Kafka",
     "routing": "Yönlendirme",
-    "silentFor": "Sessiz · {{age}}"
+    "silentFor": "Sessiz · {{age}}",
+    "facts": {
+      "version": "Sürüm",
+      "sdk": "SDK",
+      "registered": "Kayıt"
+    }
   },
   "delete": {
     "title": "Worker'ı sil",

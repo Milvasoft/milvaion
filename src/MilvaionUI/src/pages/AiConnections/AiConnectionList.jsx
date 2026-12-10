@@ -11,7 +11,8 @@ import { getApiErrorMessage } from '../../utils/errorUtils'
 import { formatNumber } from '../../i18n/format'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import TableActions, { ActionButton } from '../../components/TableActions'
-import { TableEmpty, TableToolbar, TableSearch, TableFooter } from '../../components/TableParts'
+import { TableEmpty, TableFooter } from '../../components/TableParts'
+import { ListToolbar, ListSearch } from '../../components/ListPage'
 // Shared list-page styling (header, table, form modal) lives in RoleList.css, scoped under .role-list.
 import '../UserManagement/RoleList.css'
 import '../Secrets/SecretList.css'
@@ -259,6 +260,12 @@ function AiConnectionList() {
         </span>
       </div>
 
+      {(connections.length > 0 || searchTerm || debouncedSearchTerm) && (
+        <ListToolbar>
+          <ListSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('connections.search')} />
+        </ListToolbar>
+      )}
+
       {connections.length === 0 && !searchTerm && !debouncedSearchTerm ? (
         <div className="empty-state-card">
           <div className="empty-icon">
@@ -270,10 +277,6 @@ function AiConnectionList() {
         </div>
       ) : (
         <div className="mv-table-card">
-          <TableToolbar>
-            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('connections.search')} />
-          </TableToolbar>
-
           <div className="mv-table-scroll">
             <table className="mv-table">
               <thead>

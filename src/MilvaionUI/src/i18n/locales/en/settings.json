@@ -72,6 +72,14 @@
     "import": {
       "label": "Import",
       "description": "Bring jobs and workflows over from n8n, Kestra, crontab, Kubernetes CronJobs, Hangfire, Quartz.NET and Temporal schedules."
+    },
+    "kvStore": {
+      "label": "Key/Value Store",
+      "description": "State that jobs and workflows keep between runs: watermarks, last ids, counters."
+    },
+    "gitSync": {
+      "label": "Git Sync",
+      "description": "Keep jobs, workflows and calendars as files in a Git branch; push, and pull after review."
     }
   },
   "alertRules": {

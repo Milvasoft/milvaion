@@ -2,6 +2,7 @@
   "dashboard": {
     "title": "レポート",
     "description": "メトリクスとパフォーマンスのレポート",
+    "generated": "{{total}} 件中 {{generated}} 件のレポートを生成済み",
     "noData": "データがありません",
     "notGenerated": "レポートはまだ生成されていません"
   },
@@ -37,7 +38,11 @@
     "deleteTitle": "レポートを削除",
     "deleteConfirm": "このメトリクスレポートを削除してもよろしいですか？",
     "emptyTitle": "レポートがありません",
-    "emptyHint": "ReporterWorker がレポートを生成すると、ここに表示されます"
+    "emptyHint": "ReporterWorker がレポートを生成すると、ここに表示されます",
+    "generated": "生成日時",
+    "window": "対象期間",
+    "kept": "保存中のレポート",
+    "version": "レポート"
   },
   "na": "なし",
   "stats": {
@@ -54,7 +59,9 @@
     "threshold": "しきい値",
     "dataPoints": "データポイント",
     "axis": "失敗率（%）",
-    "series": "失敗率"
+    "series": "失敗率",
+    "aboveThreshold_other": "しきい値超過 {{count}} 件",
+    "chart": "失敗率の推移"
   },
   "topSlow": {
     "slowestJob": "最も遅いジョブ",
@@ -62,7 +69,11 @@
     "axis": "平均所要時間（秒）",
     "series": "平均所要時間（秒）",
     "tooltip": "平均所要時間",
-    "tooltipLabel_other": "{{name}}（{{count}} 回実行）"
+    "tooltipLabel_other": "{{name}}（{{count}} 回実行）",
+    "chart": "ジョブ別の平均所要時間",
+    "table": "最も遅いジョブ",
+    "job": "ジョブ",
+    "relative": "最も遅いジョブとの比較"
   },
   "throughput": {
     "totalWorkers": "ワーカー総数",
@@ -70,15 +81,41 @@
     "axis": "ジョブ数",
     "tooltipLabel": "{{worker}} - 平均: {{duration}}",
     "success": "成功",
-    "failed": "失敗"
+    "failed": "失敗",
+    "chart": "ワーカー別のジョブ数",
+    "table": "ジョブ数順のワーカー",
+    "worker": "ワーカー",
+    "successRate": "成功率",
+    "avgDuration": "平均所要時間"
   },
   "utilization": {
     "description": "容量に対する実際の使用率（時系列）",
     "workersTracked": "追跡中のワーカー",
     "axis": "使用率（%）",
-    "series": "使用率"
+    "series": "使用率",
+    "chart": "使用率の推移",
+    "table": "平均使用率順のワーカー",
+    "worker": "ワーカー",
+    "avg": "平均使用率",
+    "peak": "最大使用率"
+  },
+  "percentile": {
+    "chart": "ジョブ別の所要時間パーセンタイル",
+    "table": "P99 所要時間順のジョブ",
+    "job": "ジョブ",
+    "relative": "最も遅いジョブとの比較",
+    "highestP99": "最大 P99",
+    "avgP50": "平均 P50",
+    "avgP95": "平均 P95",
+    "p50": "P50",
+    "p95": "P95",
+    "p99": "P99"
   },
   "cron": {
+    "panels": {
+      "chart": "ジョブごとのずれ",
+      "table": "スケジュールの詳細"
+    },
     "description": "予定時刻と実際の実行時刻のずれ",
     "avgDeviation": "平均のずれ",
     "maxDeviation": "最大のずれ",
@@ -121,6 +158,8 @@
     }
   },
   "workflowSuccess": {
+    "successRate": "成功率",
+    "noMatchHint": "検索またはカードのフィルターを変更してください",
     "labels": {
       "healthy": "正常",
       "warning": "警告",
@@ -142,6 +181,19 @@
     }
   },
   "bottleneck": {
+    "panels": {
+      "chart": "ステップの所要時間",
+      "table": "平均所要時間順のステップ"
+    },
+    "columns": {
+      "step": "ステップ",
+      "runs": "実行回数",
+      "avg": "平均所要時間",
+      "max": "最大所要時間",
+      "failures": "失敗",
+      "skipped": "スキップ",
+      "retries": "再試行"
+    },
     "noData": "ワークフローのステップデータがありません",
     "workflow": "ワークフロー:",
     "bottleneckStep": "ボトルネックのステップ",
@@ -153,6 +205,18 @@
     "maxSeries": "最大所要時間（秒）"
   },
   "durationTrend": {
+    "avgDuration": "平均所要時間",
+    "slowest": "最も遅いワークフロー",
+    "panels": {
+      "chart": "平均所要時間の推移",
+      "table": "平均所要時間順のワークフロー"
+    },
+    "columns": {
+      "workflow": "ワークフロー",
+      "avg": "平均所要時間",
+      "peak": "最大所要時間",
+      "points": "データポイント"
+    },
     "workflowsTracked": "追跡中のワークフロー"
   }
 }

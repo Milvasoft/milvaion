@@ -421,10 +421,12 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         var wakes = claimed.ToDictionary(id => id, _ => (DateTime?)null);
         var finishedWorkflowIds = new List<Guid>();
         var endedRunIds = new List<Guid>();
+        var processed = false;
 
         try
         {
             await ProcessClaimedRunsAsync(scope, dbContext, activeRuns, now, wakes, finishedWorkflowIds, endedRunIds, new PayloadAccess(payloadStore, payloads), cancellationToken);
+            processed = true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -437,6 +439,10 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         {
             await ReleaseRunsAsync(dbContext, wakes, finishedWorkflowIds, CancellationToken.None, endedRunIds);
         }
+
+        // Flow triggers that watch the workflows of the runs that ended start their runs.
+        if (processed && endedRunIds.Count > 0 && _serviceProvider.GetService<IFlowTriggerDispatcher>() is { } flowTriggers)
+            await flowTriggers.RunsEndedAsync(endedRunIds, CancellationToken.None);
 
         return claimed.Count;
     }
@@ -492,6 +498,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             ? await dbContext.WorkflowRuns.AsNoTracking().Where(r => parentIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id, r => r.Status, cancellationToken)
             : [];
 
+        // Values of the key/value store that kv() in the expressions of these runs reads.
+        var kvValues = await Services.KeyValue.WorkflowKvSupport.LoadAsync(scope.ServiceProvider, activeRuns.Select(r => (r.ProjectId, (IEnumerable<WorkflowStepDefinition>)ResolveRunDefinition(r).Steps.Values)), cancellationToken);
+
         foreach (var run in activeRuns)
         {
             if (run.ParentRunId is Guid parentId && (!parentStatuses.TryGetValue(parentId, out var parentStatus) || parentStatus is not (WorkflowStatus.Pending or WorkflowStatus.Running)))
@@ -514,7 +523,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
             try
             {
-                passes[run.Id] = DetectRunChanges(run, now, runsToUpdate, occurrencesToUpdate, pendingDispatches, runningOccurrencesToCancel, repairedOccurrences);
+                using (Services.KeyValue.WorkflowKvSupport.Use(kvValues, run.ProjectId))
+                    passes[run.Id] = DetectRunChanges(run, now, runsToUpdate, occurrencesToUpdate, pendingDispatches, runningOccurrencesToCancel, repairedOccurrences);
             }
             catch (Exception ex)
             {
@@ -540,6 +550,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         }
 
         runsToUpdate = [.. runsToUpdate.Distinct()];
+
+        // KV nodes that start in this pass run now and are recorded with their outcome.
+        var kvRuns = await ExecuteKvNodesAsync(scope, activeRuns, passes, now, cancellationToken);
         occurrencesToUpdate = [.. occurrencesToUpdate.Distinct()];
 
         // Load all jobs needed for dispatch and for naming non-dispatched occurrences (skipped, cancelled, delayed)
@@ -577,6 +590,9 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 continue;
             }
 
+            // An inline step runs the worker, job type and data of the run's version, not what its job holds now.
+            job = WorkflowInlineTasks.ForDispatch(job, stepDef);
+
             // Merge priority (lowest to highest):
             // 1. job.JobData (design-time base)
             // 2. stepDef.Input (per-step, with expressions)
@@ -585,7 +601,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
             try
             {
-                jobData = BuildStepData(job.JobData, stepDef, run, now);
+                using (Services.KeyValue.WorkflowKvSupport.Use(kvValues, run.ProjectId))
+                    jobData = BuildStepData(job.JobData, stepDef, run, now);
 
                 if (run.StepJobData != null && run.StepJobData.TryGetValue(stepDef.Id, out var runtimeStepData))
                     jobData = JobDataOverride.Merge(jobData, runtimeStepData, "job data of this run");
@@ -738,7 +755,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
             if (gated.Contains(run.Id) || finishedRunIds.Contains(run.Id))
                 continue;
 
-            wakes[run.Id] = stepRunChanges.Exists(s => s.RunId == run.Id && s.Status == WorkflowStepStatus.Failed && s.OccurrenceId == null)
+            wakes[run.Id] = stepRunChanges.Exists(s => s.RunId == run.Id && s.Status == WorkflowStepStatus.Failed && s.OccurrenceId == null) || kvRuns.Contains(run.Id)
                 ? now
                 : GetWake(run, passes.GetValueOrDefault(run.Id), now, runsToUpdate, occurrencesToUpdate, dispatches);
 
@@ -1593,6 +1610,16 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                     continue;
                 }
 
+                // Runs in ExecuteKvNodesAsync once the pass is planned; the request is what it does.
+                if (step.NodeType == WorkflowNodeType.KvStore)
+                {
+                    context ??= CreateExpressionContext(run, (steps, edges), now);
+
+                    keys[stepId] = new WaitKey(null, null, null) { Input = WorkflowKvNodes.Serialize(WorkflowKvNodes.CreateRequest(step.Config, context, since)) };
+
+                    continue;
+                }
+
                 string correlation = null;
 
                 if (step.Config?["correlation"] is JsonNode template)
@@ -1617,6 +1644,34 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
         }
 
         return keys;
+    }
+
+    /// <summary>
+    /// Runs the KV nodes that started in this pass and gives each its outcome, so it is recorded as done with the pass.
+    /// Returns the runs that ran one: they are due again at once.
+    /// </summary>
+    private static async Task<HashSet<Guid>> ExecuteKvNodesAsync(AsyncServiceScope scope, List<WorkflowRun> runs, Dictionary<Guid, RunPass> passes, DateTime now, CancellationToken cancellationToken)
+    {
+        var ran = new HashSet<Guid>();
+
+        foreach (var run in runs.Where(r => r.Status is WorkflowStatus.Pending or WorkflowStatus.Running))
+        {
+            if (!passes.TryGetValue(run.Id, out var pass) || pass.Plan == null)
+                continue;
+
+            foreach (var (stepId, key) in pass.WaitKeys.ToList())
+            {
+                if (key.Error != null || key.Immediate != null || pass.Steps.GetValueOrDefault(stepId)?.NodeType != WorkflowNodeType.KvStore)
+                    continue;
+
+                var outcome = await Services.KeyValue.WorkflowKvSupport.ExecuteAsync(scope.ServiceProvider, run.ProjectId, key.Input, $"workflow:{run.Workflow?.Name ?? run.WorkflowId.ToString()}", now, cancellationToken);
+
+                pass.WaitKeys[stepId] = key with { Immediate = outcome };
+                ran.Add(run.Id);
+            }
+        }
+
+        return ran;
     }
 
     /// <summary>
@@ -2081,7 +2136,8 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
 
             DateTime? wakeAt = null;
 
-            if (!final && step.NodeType == WorkflowNodeType.Delay)
+            // Only a delay the run reached waits; one it has not reached has no time to wake at.
+            if (status == WorkflowStepStatus.Delayed && step.NodeType == WorkflowNodeType.Delay)
                 wakeAt = plan?.WaitingUntil;
             else if (!final && step.NodeType == WorkflowNodeType.Agent)
                 wakeAt = waiting && key != null ? now : current?.WakeAt; // When the agent service goes on with it.
@@ -2094,7 +2150,7 @@ public class WorkflowEngineService(IServiceProvider serviceProvider,
                 Status = status,
                 Port = node.Port,
                 Error = Truncate(node.Error),
-                StartedAt = waiting ? node.At : final ? current?.StartedAt ?? node.At : null,
+                StartedAt = waiting || status == WorkflowStepStatus.Delayed ? node.At : final ? current?.StartedAt ?? node.At : null,
                 EndedAt = final ? node.At : null,
                 WakeAt = wakeAt,
                 EventName = key?.EventName ?? current?.EventName,

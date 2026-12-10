@@ -81,4 +81,16 @@ public interface IJobContext
     /// Gets all logs collected during job execution.
     /// </summary>
     List<OccurrenceLog> GetLogs();
+
+    /// <summary>
+    /// Files: upload what the job produces and download what its job data references (<c>milvaion://</c> refs).
+    /// Contexts that do not support files throw on use.
+    /// </summary>
+    IJobFiles Files => Worker.Files.UnavailableJobFiles.Instance;
+
+    /// <summary>
+    /// The key/value store of the job's project: state kept between runs (watermarks, last ids, counters).
+    /// Contexts without access to the API throw on use.
+    /// </summary>
+    IJobKv Kv => Worker.KeyValue.UnavailableJobKv.Instance;
 }

@@ -235,6 +235,7 @@
     "empty": "暂无内容：任务使用自身数据运行。将字段拖放到此处，或添加一个。",
     "valueOf": "{{name}} 的值",
     "kindOf": "{{name}} 的类型",
+    "file": "文件",
     "text": "文本",
     "typeField": "{{type}} 字段",
     "notTaken": "未采用：{{problem}}"

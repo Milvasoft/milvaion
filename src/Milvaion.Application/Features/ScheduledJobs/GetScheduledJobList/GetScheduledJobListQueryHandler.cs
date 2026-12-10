@@ -45,6 +45,14 @@ public class GetScheduledJobListQueryHandler(IMilvaionRepositoryBase<ScheduledJo
             }
         }
 
+        // Jobs of inline workflow steps are listed only when asked for. An id finds any job.
+        if (request.OwnerWorkflowId is Guid ownerWorkflowId)
+            predicate = And(predicate, c => c.OwnerWorkflowId == ownerWorkflowId);
+        else if (request.OwnedByWorkflow == true)
+            predicate = And(predicate, c => c.OwnerWorkflowId != null);
+        else if (!Guid.TryParse(request.SearchTerm, out _))
+            predicate = And(predicate, c => c.OwnerWorkflowId == null);
+
         if (request.LastStatus is JobOccurrenceStatus lastStatus)
             predicate = And(predicate, c => c.Occurrences.OrderByDescending(o => o.CreatedAt).Select(o => (JobOccurrenceStatus?)o.Status).FirstOrDefault() == lastStatus);
 

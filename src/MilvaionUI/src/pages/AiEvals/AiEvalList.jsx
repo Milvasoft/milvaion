@@ -12,6 +12,7 @@ import { getApiErrorMessage } from '../../utils/errorUtils'
 import { formatDateTimeIntl } from '../../i18n/format'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import { METRICS, JUDGE } from './metrics'
+import { ListHeader } from '../../components/ListPage'
 // Shared list-page styling (header, table, form modal) lives in RoleList.css, scoped under .role-list.
 import '../UserManagement/RoleList.css'
 import './AiEvals.css'
@@ -153,16 +154,17 @@ function AiEvalList() {
     <div className="page role-list ai-evals">
       <Modal {...modalProps} />
 
-      <div className="page-header">
-        <h1>
-          <Icon name="fact_check" size={28} />
-          <span>{t('evals.title')}</span>
-        </h1>
-        <button className="create-btn" onClick={() => openForm(null)}>
-          <Icon name="add" size={18} />
-          <span>{t('evals.createDataset')}</span>
-        </button>
-      </div>
+      <ListHeader
+        icon="fact_check"
+        title={t('evals.title')}
+        meta={<span>{t('evals.datasetCount', { count: datasets.length })}</span>}
+        actions={
+          <button className="dtl-btn dtl-btn--primary" onClick={() => openForm(null)}>
+            <Icon name="add" size={18} />
+            {t('evals.createDataset')}
+          </button>
+        }
+      />
 
       <div className="mv-table-card">
         <div className="mv-table-scroll">

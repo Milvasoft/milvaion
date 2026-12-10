@@ -2,23 +2,12 @@
 .wk-backlink { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); text-decoration: none; font-size: .85rem; margin-bottom: 12px; }
 .wk-backlink:hover { color: var(--text-primary); }
 
-.wk-dheader { display: flex; align-items: flex-start; gap: 14px; margin: .5rem 0 18px; }
-.wk-back { color: var(--text-secondary); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; margin-top: 4px; flex: none; }
-.wk-back:hover { background: rgba(var(--overlay-rgb),.06); color: var(--text-primary); }
-.wk-dico { width: 44px; height: 44px; border-radius: 11px; display: grid; place-items: center; flex: none;
-  background: linear-gradient(135deg, rgba(107,163,190,.22), rgba(69,104,130,.18)); color: var(--accent-text, #93CADF); border: 1px solid rgba(107,163,190,.25); }
-.wk-dtitle { flex: 1; min-width: 0; }
-.wk-dtitle h1 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0; font-size: 1.35rem; font-weight: 600; }
-.wk-dname { min-width: 0; overflow-wrap: anywhere; }
-.wk-dmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 6px; font-size: .8rem; color: var(--text-secondary); }
-.wk-dmeta > span { display: inline-flex; align-items: center; gap: 5px; }
-.wk-dactions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .wk-icon-btn { padding-left: .6rem !important; padding-right: .6rem !important; }
 
 .wk-dgrid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; margin-top: 6px; }
 .wk-col { display: grid; gap: 16px; min-width: 0; }
 
-.wk-card-panel { border: 1px solid var(--border-color); border-radius: 12px; background: rgba(var(--overlay-rgb),.02); min-width: 0; }
+.wk-card-panel { border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--card-shadow); min-width: 0; }
 .wk-panel-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border-color); }
 .wk-panel-h h3 { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-size: .85rem; font-weight: 600; }
 .wk-panel-h h3 > .icon { color: var(--accent-text, #93CADF); }
@@ -55,7 +44,3 @@
 .wk-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
 @media (max-width: 1000px) { .wk-dgrid { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 640px) {
-  .wk-dheader { flex-wrap: wrap; }
-  .wk-dactions { width: 100%; }
-}

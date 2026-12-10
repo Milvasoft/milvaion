@@ -6,6 +6,7 @@ import workflowService from '../../services/workflowService'
 import occurrenceService from '../../services/occurrenceService'
 import signalRService from '../../services/signalRService'
 import Icon from '../../components/Icon'
+import DetailHeader from '../../components/DetailHeader'
 import Modal from '../../components/Modal'
 import RescheduleRunModal from './RescheduleRunModal'
 import RerunDialog from './RerunDialog'
@@ -13,6 +14,7 @@ import SendEventDialog from './SendEventDialog'
 import { WAIT_FOR_EVENT, isWaitingForEvent, wakeDescription, waitOutcome } from './workflowEvents'
 import { APPROVAL, approvalsByStepKey, isWaitingNode } from './approvals'
 import RunApprovalPanel from './RunApprovalPanel'
+import { agentWaits, stepStatusColor, stepStatusLabel } from './stepStatus'
 import AgentRunPanel from './AgentRunPanel'
 import { AGENT } from './agents'
 import { ForEachPanel, ParentRunBanner, SubRunPanel } from './SubRunParts'
@@ -32,11 +34,8 @@ import { RunStatusBadge, StepStatusBadge } from './WorkflowViewParts'
 import './WorkflowRunDetail.css'
 import './WorkflowView.css'
 import { SkeletonDetail } from '../../components/Skeleton'
+import FileList from '../../components/FileList/FileList'
 
-const stepStatusColors = { 0: 'pending', 1: 'running', 2: 'completed', 3: 'failed', 4: 'skipped', 5: 'cancelled', 6: 'delayed' }
-
-/** The statuses of step runs in words, by status. */
-const stepStatusLabels = () => Object.fromEntries(Object.entries(stepStatusColors).map(([status, key]) => [status, translate(`workflows:stepStatus.${key}`)]))
 
 const EMPTY_GUID = '00000000-0000-0000-0000-000000000000'
 
@@ -49,7 +48,9 @@ const STEP_RUNNING = 1
 // SignalR reports steps that are on a worker. While it does, the page is only reloaded this
 // often as a safety net.
 const SAFETY_RELOAD_MS = 30000
-const TICK_MS = 5000
+// While the engine decides (no step on a worker) the run is read this often; it is also how soon a new
+// step's events are subscribed to.
+const TICK_MS = 1500
 
 const VIEWS = ['gantt', 'flow', 'list']
 const VIEW_KEY = 'milvaion.workflowRun.view'
@@ -64,12 +65,6 @@ function waitsForEngine(run) {
   return !isScheduledForLater(run) && !(run.stepRuns ?? []).some(step => step.status === STEP_RUNNING && step.occurrenceId)
 }
 
-/** The status of a step run in words: a node that waits for an event or an answer is not "running". */
-const agentWaits = (stepRun) => stepRun?.agent?.awaitingApproval?.length > 0
-const stepStatusLabel = (stepRun, nodeType) => isWaitingNode(stepRun, nodeType)
-  ? translate(nodeType === APPROVAL ? 'workflows:stepStatus.awaitingApproval' : 'workflows:stepStatus.waiting')
-  : agentWaits(stepRun) ? translate('workflows:stepStatus.awaitingDecision') : stepStatusLabels()[stepRun.status]
-const stepStatusColor = (stepRun, nodeType) => isWaitingNode(stepRun, nodeType) || agentWaits(stepRun) ? 'waiting' : stepStatusColors[stepRun.status]
 
 /** The event a WaitForEvent node waits for, or got, and when it goes on by itself. */
 function WaitDetails({ stepRun }) {
@@ -117,7 +112,8 @@ function stepToShow(run, nodeTypeById) {
   return pick ? (run.steps ?? []).find(s => s.id === pick.workflowStepId) ?? null : null
 }
 
-function WorkflowRunDetail() {
+/** `embedded`: shown inside the workspace, whose own bar and run list lead back. */
+function WorkflowRunDetail({ embedded = false }) {
   const { t } = useTranslation('workflows')
   const { t: tv } = useTranslation('workflowView')
   const { id, runId } = useParams()
@@ -245,10 +241,12 @@ function WorkflowRunDetail() {
   const reloadSoon = useCallback(() => {
     if (reloadTimerRef.current) return
 
+    // Read at once for the step that changed, and once more when the engine has had time to start the next.
     reloadTimerRef.current = setTimeout(() => {
       reloadTimerRef.current = null
       loadRun(false)
-    }, 1000)
+      setTimeout(() => loadRun(false), 900)
+    }, 250)
   }, [loadRun])
 
   useEffect(() => {
@@ -371,9 +369,16 @@ function WorkflowRunDetail() {
       ...(updated.exception  != null && { error: updated.exception }),
     }))
 
+    // The engine's own decisions (a condition taken, a wait begun or ended, a branch skipped) have no
+    // occurrence: the engine says the run changed, and the run is read again.
+    const offRun = signalRService.on('WorkflowRunUpdated', update => {
+      if (update?.runId && update.runId === runRef.current?.id) reloadSoon()
+    })
+
     return () => {
       offCreated()
       offUpdated()
+      offRun()
     }
   }, [reloadSoon])
 
@@ -441,48 +446,32 @@ function WorkflowRunDetail() {
 
   return (
     <div className="page wv-page wfr-page">
-      {/* Header */}
-      <div className="wv-header">
-        <Link to={`/workflows/${id}`} className="wv-back" title={t('run.back')}>
-          <Icon name="arrow_back" size={20} />
-        </Link>
-        <div className={`wv-ico is-${runTone}`}><Icon name={RUN_ICON[runTone]} size={22} /></div>
-        <div className="wv-title">
-          <h1>
-            <span className="wv-name">{run.workflowName || t('run.defaultTitle')}</span>
-            <RunStatusBadge status={run.status}>
-              {progress.total > 0 && !isFinal && <span> · {tv('run.stepsDone', { done: progress.done, total: progress.total })}</span>}
-            </RunStatusBadge>
-            {signalRActive && (
-              <span className="wv-badge is-good" title={t('run.liveTitle')}>
-                <Icon name="sensors" size={13} /> {t('run.live')}
-              </span>
-            )}
-          </h1>
-          <div className="wv-meta">
-            <span>
-              <button type="button" className="wv-copy" title={t('run.info.copyTitle', { id: run.id })} onClick={() => copyRunId(run.id)}>
-                <code className="wv-mono">{run.id?.substring(0, 8)}</code>
-                <Icon name={copiedId ? 'check' : 'content_copy'} size={13} />
-              </button>
+      <DetailHeader
+        backTo={embedded ? undefined : `/workflows/${id}`}
+        backLabel={t('run.back')}
+        icon={RUN_ICON[runTone]}
+        tone={runTone}
+        // In the workspace its bar names the workflow and its version: the run is named by its id here.
+        title={embedded
+          ? (
+            <button type="button" className="wv-copy wfr-title-id" title={t('run.info.copyTitle', { id: run.id })} onClick={() => copyRunId(run.id)}>
+              {t('run.embeddedTitle', { id: run.id?.substring(0, 8) })}
+              <Icon name={copiedId ? 'check' : 'content_copy'} size={15} />
+            </button>
+          )
+          : run.workflowName || t('run.defaultTitle')}
+        badges={<>
+          <RunStatusBadge status={run.status}>
+            {progress.total > 0 && !isFinal && <span> · {tv('run.stepsDone', { done: progress.done, total: progress.total })}</span>}
+          </RunStatusBadge>
+          {!embedded && <Link to={`/workflows/${id}?tab=versions`} className="wv-badge is-accent" title={t('run.info.version')}>v{run.workflowVersion}</Link>}
+          {signalRActive && (
+            <span className="wv-badge is-good" title={t('run.liveTitle')}>
+              <Icon name="sensors" size={13} /> {t('run.live')}
             </span>
-            <span><Link to={`/workflows/${id}?tab=versions`} className="wv-link">v{run.workflowVersion}</Link></span>
-            <span>{t('run.info.triggeredBy')} <b>{run.triggerReason || t('run.info.notRecorded')}</b></span>
-            {run.scheduledAt && <span>{t('run.info.scheduledFor')} <b>{formatDate(run.scheduledAt)}</b></span>}
-            <span>{t('run.info.started')} <b>{run.startTime ? formatDate(run.startTime) : '—'}</b></span>
-            {run.endTime && <span>{t('run.info.ended')} <b>{formatDate(run.endTime)}</b></span>}
-            {run.durationMs ? <span>{t('common:fields.duration')} <b>{formatDurationMs(run.durationMs)}</b></span> : null}
-            {run.rerunOfRunId && (
-              <span>{t('run.info.rerunOf')} <Link to={`/workflows/${id}/runs/${run.rerunOfRunId}`} className="wv-mono">{run.rerunOfRunId.substring(0, 8)}</Link></span>
-            )}
-            {run.input != null && (
-              <span title={JSON.stringify(run.input, null, 2)}>
-                {t('run.info.input')} <code className="wv-mono wv-input">{JSON.stringify(run.input)}</code>
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="wv-actions">
+          )}
+        </>}
+        actions={<>
           {canSendEvents && waitingForEvent.length > 0 && (
             <button className="dtl-btn dtl-btn--secondary" onClick={() => setEventFor(waitingForEvent[0])} title={t('run.inspector.sendEventTitle')}>
               <Icon name="send" size={18} /> {t('sendEvent.title')}
@@ -503,11 +492,60 @@ function WorkflowRunDetail() {
               <Icon name="replay" size={18} /> {t('run.runAgain')}
             </button>
           )}
-          <button className="dtl-btn dtl-btn--secondary wv-icon-btn" onClick={() => loadRun(false)} title={t('common:actions.refresh')} aria-label={t('common:actions.refresh')}>
-            <Icon name="refresh" size={18} />
-          </button>
-        </div>
-      </div>
+          {/* The workspace follows the run live; a refresh button would only repeat that. */}
+          {!embedded && (
+            <button className="dtl-btn dtl-btn--secondary wv-icon-btn dh-icon-btn" onClick={() => loadRun(false)} title={t('common:actions.refresh')} aria-label={t('common:actions.refresh')}>
+              <Icon name="refresh" size={18} />
+            </button>
+          )}
+        </>}
+        facts={[
+          !embedded && {
+            key: 'id',
+            icon: 'tag',
+            label: t('run.info.runId'),
+            mono: true,
+            value: (
+              <button type="button" className="wv-copy" title={t('run.info.copyTitle', { id: run.id })} onClick={() => copyRunId(run.id)}>
+                <code className="wv-mono">{run.id?.substring(0, 8)}</code>
+                <Icon name={copiedId ? 'check' : 'content_copy'} size={13} />
+              </button>
+            ),
+          },
+          {
+            key: 'trigger',
+            icon: 'bolt',
+            label: t('run.info.triggeredBy'),
+            value: run.triggerReason || <span className="dh-muted">{t('run.info.notRecorded')}</span>,
+            title: run.triggerReason || undefined,
+          },
+          run.scheduledAt && { key: 'scheduled', icon: 'event', label: t('run.info.scheduledFor'), value: formatDate(run.scheduledAt) },
+          { key: 'started', icon: 'play_circle', label: t('run.info.started'), value: run.startTime ? formatDate(run.startTime) : '—' },
+          {
+            key: 'ended',
+            icon: 'timer',
+            label: run.endTime ? t('run.info.ended') : t('common:fields.duration'),
+            value: run.endTime ? formatDate(run.endTime) : (run.durationMs ? formatDurationMs(run.durationMs) : '—'),
+            sub: run.endTime && run.durationMs ? formatDurationMs(run.durationMs) : null,
+          },
+          run.rerunOfRunId && {
+            key: 'rerun',
+            icon: 'replay',
+            label: t('run.info.rerunOf'),
+            mono: true,
+            value: <Link to={`/workflows/${id}/runs/${run.rerunOfRunId}`} className="wv-link">{run.rerunOfRunId.substring(0, 8)}</Link>,
+          },
+          run.input != null && {
+            key: 'input',
+            icon: 'input',
+            label: t('run.info.input'),
+            mono: true,
+            wide: true,
+            title: JSON.stringify(run.input, null, 2),
+            value: JSON.stringify(run.input),
+          },
+        ]}
+      />
 
       {run.parentRunId && <ParentRunBanner run={run} />}
 
@@ -650,6 +688,14 @@ function WorkflowRunDetail() {
               <ForEachPanel step={loopStep} stepRun={loopRun} />
             </div>
           )}
+
+          {/* Files the steps wrote; nothing is shown while there are none. */}
+          <FileList
+            workflowRunId={run.id}
+            refreshKey={run.status}
+            stepNames={Object.fromEntries((run.steps ?? []).map(s => [s.id, s.stepName || t('run.unnamedStep')]))}
+            title={translate('files:runTitle')}
+          />
         </div>
 
         {/* The selected step */}

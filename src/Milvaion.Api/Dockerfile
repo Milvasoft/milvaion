@@ -30,11 +30,14 @@ RUN npm run build
 # ============================================
 FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute AS base
 
-# Install required libraries for PostgreSQL and RabbitMQ, and the LDAP client for directory sign-in
+# Install required libraries for PostgreSQL and RabbitMQ, the LDAP client for directory sign-in, and git with the
+# OpenSSH client for Git sync
 RUN apt-get update && apt-get install -y \
     libgssapi-krb5-2 \
     libldap2 \
     curl \
+    git \
+    openssh-client \
     && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user

@@ -1,23 +1,6 @@
 .tags-page {
 }
 
-.tags-page .page-header {
-  margin-bottom: 2rem;
-}
-
-.tags-page .page-header h1 {
-  font-size: 1.5rem;
-  font-weight: 700;
-  margin: 0 0 0.5rem 0;
-  color: var(--text-primary);
-}
-
-.subtitle {
-  color: var(--text-muted);
-  margin: 0;
-  font-size: 1rem;
-}
-
 .tags-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -31,13 +14,14 @@
   padding: 1.5rem;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   cursor: pointer;
   transition: all 0.3s;
   font-size: 1.1rem;
   font-weight: 500;
   color: var(--text-primary);
   text-align: left;
+  box-shadow: var(--card-shadow);
 }
 
 .tag-card:hover {
@@ -61,22 +45,23 @@
   white-space: nowrap;
 }
 
-.loading,
-.error,
-.empty-state {
+.tags-page .loading,
+.tags-page .error,
+.tags-page .empty-state {
   text-align: center;
   padding: 4rem 2rem;
   font-size: 1.1rem;
   background: var(--bg-card);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-color);
+  box-shadow: var(--card-shadow);
 }
 
-.error {
+.tags-page .error {
   color: var(--error-color);
 }
 
-.empty-state {
+.tags-page .empty-state {
   color: var(--text-muted);
 }
 

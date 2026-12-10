@@ -502,6 +502,21 @@
             <param name="cancellation"></param>
             <returns></returns>
         </member>
+        <member name="M:Milvaion.Api.Controllers.AccountController.PreferencesAsync(System.Threading.CancellationToken)">
+            <summary>
+            The panel preferences of the signed-in user, as a JSON object keyed by preference name.
+            </summary>
+            <param name="cancellation"></param>
+            <returns></returns>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.AccountController.UpdatePreferencesAsync(Milvaion.Application.Features.Account.Preferences.UpdateAccountPreferencesCommand,System.Threading.CancellationToken)">
+            <summary>
+            Changes some panel preferences of the signed-in user and keeps the others; a null value removes one. Returns the stored preferences.
+            </summary>
+            <param name="request"></param>
+            <param name="cancellation"></param>
+            <returns></returns>
+        </member>
         <member name="M:Milvaion.Api.Controllers.AccountController.AccountDetailsAsync(Milvaion.Application.Features.Account.AccountDetail.AccountDetailQuery,System.Threading.CancellationToken)">
             <summary>
             User can access his/her account information through this endpoint. If the logged in user and the sent id information do not match, the request will fail.
@@ -1363,6 +1378,124 @@
             <param name="cancellation"></param>
             <returns></returns>
         </member>
+        <member name="T:Milvaion.Api.Controllers.FilesController">
+            <summary>
+            Files of the current project: what jobs and workflow steps wrote, and what users uploaded for job data. Files are
+            referenced as <c>milvaion://project/scope/id/name</c>. Reading needs the detail permission of jobs or workflows,
+            uploading the permission to create, change or trigger them, deleting the permission to delete them.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.FilesController.#ctor(Milvaion.Application.Interfaces.Files.IFileService,Milvaion.Application.Interfaces.Files.FileUrlSigner,System.IServiceProvider,Microsoft.Extensions.Options.IOptionsMonitor{Milvaion.Application.Utils.Models.Options.FileStoreOptions})">
+            <summary>
+            Files of the current project: what jobs and workflow steps wrote, and what users uploaded for job data. Files are
+            referenced as <c>milvaion://project/scope/id/name</c>. Reading needs the detail permission of jobs or workflows,
+            uploading the permission to create, change or trigger them, deleting the permission to delete them.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.FilesController.GetFilesAsync(System.Nullable{System.Guid},System.Nullable{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Lists the files of an occurrence or a workflow run.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.FilesController.GetFileAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Gets one file.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.FilesController.UploadAsync(Microsoft.AspNetCore.Http.IFormFile,System.Nullable{System.Guid},System.Nullable{System.Guid},System.Nullable{System.Int32},System.Threading.CancellationToken)">
+            <summary>
+            Uploads a file (multipart form, field <c>file</c>), for example for a job data field. Optionally linked to an
+            occurrence or a workflow run. Returns the file with its ref.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.FilesController.CreateUploadUrlAsync(Milvasoft.Milvaion.Sdk.Models.FileUploadUrlRequest,System.Threading.CancellationToken)">
+            <summary>
+            Starts a direct upload: creates the file and returns a short-lived URL to PUT its bytes to. Call
+            <c>files/upload/complete</c> afterwards.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.FilesController.CompleteUploadAsync(Milvasoft.Milvaion.Sdk.Models.FileUploadCompleteRequest,System.Threading.CancellationToken)">
+            <summary>
+            Completes a direct upload.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.FilesController.GetDownloadUrlAsync(System.Nullable{System.Guid},System.String,System.Threading.CancellationToken)">
+            <summary>
+            A short-lived download URL of a file, by id or ref. The URL needs no sign-in.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.FilesController.DownloadAsync(System.Nullable{System.Guid},System.String,System.Threading.CancellationToken)">
+            <summary>
+            Downloads a file: redirects to the storage service when it serves downloads directly, otherwise sends the bytes.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.FilesController.DeleteFileAsync(System.Guid,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a file and its stored content.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.FilesController.GetBlobAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Sends the content of a signed download URL. The token is the authorization: it names the object and expires.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.FilesController.PutBlobAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Receives the content of a signed upload URL. The upload is finished with <c>upload/complete</c>.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Api.Controllers.GitSyncController">
+            <summary>
+            Git sync of the current project: its jobs, workflows and exclusion calendars kept as JSON files in a branch.
+            </summary>
+            <remarks>
+            <para>A push writes <c>jobs/</c>, <c>workflows/</c> and <c>calendars/</c> under the folder and commits them. A pull
+            is planned first (<c>plan</c>, changes nothing) and then applied with the commit of the plan, so what was reviewed is
+            what gets applied.</para>
+            <para>The credential is a project secret (an access token or a private SSH key); only its name is stored here.</para>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.GitSyncController.#ctor(MediatR.IMediator)">
+            <summary>
+            Git sync of the current project: its jobs, workflows and exclusion calendars kept as JSON files in a branch.
+            </summary>
+            <remarks>
+            <para>A push writes <c>jobs/</c>, <c>workflows/</c> and <c>calendars/</c> under the folder and commits them. A pull
+            is planned first (<c>plan</c>, changes nothing) and then applied with the commit of the plan, so what was reviewed is
+            what gets applied.</para>
+            <para>The credential is a project secret (an access token or a private SSH key); only its name is stored here.</para>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.GitSyncController.GetConnectionAsync(System.Threading.CancellationToken)">
+            <summary>
+            The connection and the status of the last operation; null data when the project is not connected.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.GitSyncController.SaveConnectionAsync(Milvaion.Application.Features.GitSync.SaveGitSyncConnectionCommand,System.Threading.CancellationToken)">
+            <summary>
+            Connects the project to a repository, or changes the connection.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.GitSyncController.DeleteConnectionAsync(System.Threading.CancellationToken)">
+            <summary>
+            Disconnects the project. The repository stays as it is.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.GitSyncController.PlanPullAsync(System.Threading.CancellationToken)">
+            <summary>
+            Plans a pull: what would be created, updated and deleted, and what conflicts.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.GitSyncController.PullAsync(Milvaion.Application.Features.GitSync.ApplyGitPullCommand,System.Threading.CancellationToken)">
+            <summary>
+            Applies a pull.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.GitSyncController.PushAsync(Milvaion.Application.Features.GitSync.PushToGitCommand,System.Threading.CancellationToken)">
+            <summary>
+            Commits the project's state to the branch and pushes it.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.HealthCheckController">
             <summary>
             Health check endpoints for monitoring and orchestration.
@@ -1665,6 +1798,58 @@
             <param name="request"></param>
             <param name="cancellation"></param>
             <returns></returns>
+        </member>
+        <member name="T:Milvaion.Api.Controllers.KvController">
+            <summary>
+            The key/value store of the current project: state kept between runs, such as watermarks, the last processed id or
+            counters. Workers reach it with an API key (<c>context.Kv</c> in the SDK), workflows with KV nodes and <c>kv('key')</c>.
+            </summary>
+            <remarks>
+            A write that sends <c>expectedVersion</c> happens only while the entry is at that version (0: only while there is
+            none); otherwise the answer is an error whose message starts with <c>VersionConflict:</c> and whose data is the
+            current entry.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.KvController.#ctor(MediatR.IMediator)">
+            <summary>
+            The key/value store of the current project: state kept between runs, such as watermarks, the last processed id or
+            counters. Workers reach it with an API key (<c>context.Kv</c> in the SDK), workflows with KV nodes and <c>kv('key')</c>.
+            </summary>
+            <remarks>
+            A write that sends <c>expectedVersion</c> happens only while the entry is at that version (0: only while there is
+            none); otherwise the answer is an error whose message starts with <c>VersionConflict:</c> and whose data is the
+            current entry.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.KvController.GetEntriesAsync(Milvaion.Application.Features.KeyValue.GetKvEntryListQuery,System.Threading.CancellationToken)">
+            <summary>
+            Lists the entries of the current project, without expired ones.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.KvController.GetNamespacesAsync(System.Threading.CancellationToken)">
+            <summary>
+            The namespaces of the current project and how many keys each holds.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.KvController.GetEntryAsync(Milvaion.Application.Features.KeyValue.GetKvEntryQuery,System.Threading.CancellationToken)">
+            <summary>
+            One entry with its value.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.KvController.SetEntryAsync(Milvaion.Application.Features.KeyValue.SetKvEntryCommand,System.Threading.CancellationToken)">
+            <summary>
+            Sets a value, optionally only at a version and with a time to live.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.KvController.IncrementEntryAsync(Milvaion.Application.Features.KeyValue.IncrementKvEntryCommand,System.Threading.CancellationToken)">
+            <summary>
+            Adds a number to a counter atomically.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.KvController.DeleteEntryAsync(Milvaion.Application.Features.KeyValue.DeleteKvEntryCommand,System.Threading.CancellationToken)">
+            <summary>
+            Deletes an entry, optionally only at a version.
+            </summary>
         </member>
         <member name="T:Milvaion.Api.Controllers.LanguagesController">
             <summary>
@@ -2152,6 +2337,35 @@
             <param name="cancellation"></param>
             <returns></returns>
         </member>
+        <member name="T:Milvaion.Api.Controllers.WorkerFilesController">
+            <summary>
+            Files for workers, with the worker's API key (<c>WorkerGateway.Connect</c>), whatever transport the worker uses for
+            jobs. A worker asks for a short-lived URL and sends or fetches the bytes there itself, so file contents never pass
+            through the job transport.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerFilesController.#ctor(Milvaion.Application.Interfaces.Files.IFileService)">
+            <summary>
+            Files for workers, with the worker's API key (<c>WorkerGateway.Connect</c>), whatever transport the worker uses for
+            jobs. A worker asks for a short-lived URL and sends or fetches the bytes there itself, so file contents never pass
+            through the job transport.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerFilesController.CreateUploadUrlAsync(Milvasoft.Milvaion.Sdk.Models.FileUploadUrlRequest,System.Threading.CancellationToken)">
+            <summary>
+            Creates a file of an occurrence and returns where to PUT its bytes.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerFilesController.CompleteAsync(Milvasoft.Milvaion.Sdk.Models.FileUploadCompleteRequest,System.Threading.CancellationToken)">
+            <summary>
+            Confirms an upload.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkerFilesController.GetDownloadUrlAsync(Milvasoft.Milvaion.Sdk.Models.FileDownloadUrlRequest,System.Threading.CancellationToken)">
+            <summary>
+            Returns where to download a file of the worker's project from, by its ref.
+            </summary>
+        </member>
         <member name="T:Milvaion.Api.Controllers.WorkerGatewayController">
             <summary>
             Gateway for workers that connect over HTTP with an API key. Available when the transport is PostgreSQL.
@@ -2346,6 +2560,16 @@
             Evaluates an expression template against sample data.
             </summary>
         </member>
+        <member name="M:Milvaion.Api.Controllers.WorkflowsController.PreviewTransformAsync(Milvaion.Application.Features.Workflows.PreviewTransform.PreviewTransformQuery,System.Threading.CancellationToken)">
+            <summary>
+            Runs the configuration of a Transform node against sample data, with the engine's limits.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkflowsController.PromoteWorkflowStepAsync(Milvaion.Application.Features.Workflows.InlineTasks.PromoteWorkflowStepCommand,System.Threading.CancellationToken)">
+            <summary>
+            Makes the job behind an inline step a job of its own, which the step then refers to. Returns the job's id.
+            </summary>
+        </member>
         <member name="M:Milvaion.Api.Controllers.WorkflowsController.SendWorkflowEventAsync(Milvaion.Application.Features.Workflows.WorkflowEvents.SendWorkflowEventCommand,System.Threading.CancellationToken)">
             <summary>
             Sends an event to the WaitForEvent steps of the project that wait for it. Returns how many got it.
@@ -2373,17 +2597,19 @@
         </member>
         <member name="M:Milvaion.Api.Controllers.WorkflowsController.GetWorkflowTriggersAsync(Milvaion.Application.Features.Workflows.WorkflowTriggers.GetWorkflowTriggersQuery,System.Threading.CancellationToken)">
             <summary>
-            Lists the webhook triggers of a workflow.
+            Lists the triggers of a workflow, with the settings and state of event triggers.
             </summary>
         </member>
         <member name="M:Milvaion.Api.Controllers.WorkflowsController.AddWorkflowTriggerAsync(Milvaion.Application.Features.Workflows.WorkflowTriggers.CreateWorkflowTriggerCommand,System.Threading.CancellationToken)">
             <summary>
-            Creates a webhook trigger. Its token is returned only here. Requires the update and the trigger permission.
+            Creates a trigger: a webhook (its token is returned only here), or an event trigger of another kind with its
+            settings. Requires the update and the trigger permission.
             </summary>
         </member>
         <member name="M:Milvaion.Api.Controllers.WorkflowsController.UpdateWorkflowTriggerAsync(Milvaion.Application.Features.Workflows.WorkflowTriggers.UpdateWorkflowTriggerCommand,System.Threading.CancellationToken)">
             <summary>
-            Changes a webhook trigger. Requires the update and the trigger permission.
+            Changes a trigger: its name, whether it is on, its limits, the settings of an event trigger, or forgets what an
+            event trigger has seen. Requires the update and the trigger permission.
             </summary>
         </member>
         <member name="M:Milvaion.Api.Controllers.WorkflowsController.RotateWorkflowTriggerTokenAsync(Milvaion.Application.Features.Workflows.WorkflowTriggers.RotateWorkflowTriggerTokenCommand,System.Threading.CancellationToken)">
@@ -2393,7 +2619,172 @@
         </member>
         <member name="M:Milvaion.Api.Controllers.WorkflowsController.RemoveWorkflowTriggerAsync(Milvaion.Application.Features.Workflows.WorkflowTriggers.DeleteWorkflowTriggerCommand,System.Threading.CancellationToken)">
             <summary>
-            Deletes a webhook trigger.
+            Deletes a trigger.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Controllers.WorkflowsController.TestWorkflowTriggerAsync(Milvaion.Application.Features.Workflows.WorkflowTriggers.TestWorkflowTriggerCommand,System.Threading.CancellationToken)">
+            <summary>
+            Tries the settings of an event trigger once, saved or not: reads a few events and evaluates the condition on them.
+            Starts no run and changes nothing at the source. Requires the update and the trigger permission, since it reaches
+            the source with the trigger's secrets.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Api.Grpc.WorkerGatewayGrpcOptions">
+            <summary>
+            The gRPC worker gateway (<c>WorkerGateway:Grpc</c>). Off unless enabled. It serves the same workers as the HTTP worker
+            gateway, so it also needs <c>MilvaionConfig:Transport:Type=Postgres</c>; on another transport it answers UNAVAILABLE.
+            </summary>
+        </member>
+        <member name="F:Milvaion.Api.Grpc.WorkerGatewayGrpcOptions.SectionKey">
+            <summary>
+            Configuration section.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Api.Grpc.WorkerGatewayGrpcOptions.Enabled">
+            <summary>
+            Whether the gRPC endpoint is mapped. Default: false.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Api.Grpc.WorkerGatewayGrpcOptions.MaxMessageBytes">
+            <summary>
+            Largest frame accepted and sent, in bytes. Default: 16 MiB. A job body or a batch of logs larger than this ends the stream.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Api.Grpc.WorkerGatewayGrpcOptions.MaxStreamMinutes">
+            <summary>
+            The server ends a stream after this many minutes (plus up to 10% jitter); the worker reconnects and its API key is
+            checked again, so a revoked key does not keep a stream open. 0 = never. Default: 30.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Api.Grpc.WorkerGatewayGrpcOptions.LeaseWaitSeconds">
+            <summary>
+            How long one lease request waits on the queue before it is made again, in seconds (1 to 30). Default: 20.
+            A new credit or a change of the excluded job types interrupts the wait.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Api.Grpc.WorkerGatewayGrpcOptions.CancellationWaitSeconds">
+            <summary>
+            How long one wait for cancellations lasts before the running occurrences are asked for again, in seconds (1 to 30). Default: 20.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Api.Grpc.WorkerGatewayGrpcOptions.DrainGraceSeconds">
+            <summary>
+            After the server drains a stream (shutdown or its maximum age), how long it still serves the worker's settlements
+            and status updates before it ends the call, in seconds. Default: 10.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Api.Grpc.WorkerGatewayGrpcOptions.HelloTimeoutSeconds">
+            <summary>
+            How long the server waits for the Hello frame of a new stream, in seconds. Default: 30.
+            </summary>
+        </member>
+        <member name="P:Milvaion.Api.Grpc.WorkerGatewayGrpcOptions.MaxCreditsPerStream">
+            <summary>
+            Most credits (free slots) a worker instance may hold on one stream. Default: 1000.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Api.Grpc.WorkerGatewayGrpcService">
+            <summary>
+            The worker gateway over gRPC: one bidirectional stream per worker instance (Protos/worker_gateway.proto in the SDK).
+            Authenticated and authorized like the HTTP gateway (an API key with <c>WorkerGateway.Connect</c>, X-ApiKey metadata)
+            and served by the same <see cref="T:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Grpc.WorkerGatewayGrpcService.#ctor(System.IServiceProvider,Microsoft.Extensions.Options.IOptions{Milvaion.Api.Grpc.WorkerGatewayGrpcOptions},Microsoft.Extensions.Hosting.IHostApplicationLifetime,Microsoft.Extensions.Logging.ILogger{Milvaion.Api.Grpc.WorkerGatewayGrpcService})">
+            <summary>
+            The worker gateway over gRPC: one bidirectional stream per worker instance (Protos/worker_gateway.proto in the SDK).
+            Authenticated and authorized like the HTTP gateway (an API key with <c>WorkerGateway.Connect</c>, X-ApiKey metadata)
+            and served by the same <see cref="T:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations"/>.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Grpc.WorkerGatewayGrpcService.Connect(Grpc.Core.IAsyncStreamReader{Milvasoft.Milvaion.Sdk.Grpc.WorkerFrame},Grpc.Core.IServerStreamWriter{Milvasoft.Milvaion.Sdk.Grpc.GatewayFrame},Grpc.Core.ServerCallContext)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Api.Grpc.WorkerGatewayGrpcService.Ping(Milvasoft.Milvaion.Sdk.Grpc.PingRequest,Grpc.Core.ServerCallContext)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Milvaion.Api.Grpc.WorkerGatewayGrpcService.GetCaller(Grpc.Core.ServerCallContext)">
+            <summary>
+            The API key of the call. Users' tokens are refused, as on the HTTP gateway.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Api.Grpc.WorkerGatewayGrpcExtensions">
+            <summary>
+            Registration of the gRPC worker gateway.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Grpc.WorkerGatewayGrpcExtensions.AddWorkerGatewayGrpc(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
+            <summary>
+            Adds gRPC and the gateway's options when <c>WorkerGateway:Grpc:Enabled</c> is true.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Grpc.WorkerGatewayGrpcExtensions.MapWorkerGatewayGrpc(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder,Microsoft.Extensions.Configuration.IConfiguration)">
+            <summary>
+            Maps the gateway at <c>/milvaion.worker.v1.WorkerGateway/</c> (under the base path, if there is one) when it is enabled.
+            </summary>
+        </member>
+        <member name="T:Milvaion.Api.Grpc.WorkerGatewayStreamSession">
+            <summary>
+            One worker instance's stream. Everything it does goes through <see cref="T:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations"/>, the service of
+            the HTTP gateway, so project scoping, registration, leases, fencing and cancellations are the HTTP gateway's; only the
+            transport differs: jobs and cancellations are pushed as they arrive instead of being polled for.
+            </summary>
+            <remarks>
+            <list type="bullet">
+            <item>Dispatch: a lease request for at most as many jobs as the worker has credits, waiting on the queue like a long poll.</item>
+            <item>Cancellations: a wait for the cancellations of the occurrences dispatched on the stream (and those the worker
+            reports in its Hello), pushed at once.</item>
+            <item>Requests of the worker are handled one after another, in order, and answered with an Ack (or RenewResult).</item>
+            <item>Drain: on shutdown or when the stream reaches its maximum age the worker is told to reconnect; settlements and
+            status updates are still served for a grace period.</item>
+            </list>
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Grpc.WorkerGatewayStreamSession.#ctor(Milvaion.Infrastructure.Services.Postgres.GatewayCaller,Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations,Milvaion.Api.Grpc.WorkerGatewayGrpcOptions,Microsoft.Extensions.Hosting.IHostApplicationLifetime,Microsoft.Extensions.Logging.ILogger)">
+            <summary>
+            One worker instance's stream. Everything it does goes through <see cref="T:Milvaion.Infrastructure.Services.Postgres.IWorkerGatewayOperations"/>, the service of
+            the HTTP gateway, so project scoping, registration, leases, fencing and cancellations are the HTTP gateway's; only the
+            transport differs: jobs and cancellations are pushed as they arrive instead of being polled for.
+            </summary>
+            <remarks>
+            <list type="bullet">
+            <item>Dispatch: a lease request for at most as many jobs as the worker has credits, waiting on the queue like a long poll.</item>
+            <item>Cancellations: a wait for the cancellations of the occurrences dispatched on the stream (and those the worker
+            reports in its Hello), pushed at once.</item>
+            <item>Requests of the worker are handled one after another, in order, and answered with an Ack (or RenewResult).</item>
+            <item>Drain: on shutdown or when the stream reaches its maximum age the worker is told to reconnect; settlements and
+            status updates are still served for a grace period.</item>
+            </list>
+            </remarks>
+        </member>
+        <member name="P:Milvaion.Api.Grpc.WorkerGatewayStreamSession.Dispatched">
+            <summary>
+            Jobs dispatched on the stream and not settled yet. For tests and diagnostics.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Grpc.WorkerGatewayStreamSession.RunAsync(Grpc.Core.IAsyncStreamReader{Milvasoft.Milvaion.Sdk.Grpc.WorkerFrame},Grpc.Core.IServerStreamWriter{Milvasoft.Milvaion.Sdk.Grpc.GatewayFrame},System.Threading.CancellationToken)">
+            <summary>
+            Serves the stream until the worker closes it, the call ends, or the drain grace period is over.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Grpc.WorkerGatewayStreamSession.StartAsync(Grpc.Core.IAsyncStreamReader{Milvasoft.Milvaion.Sdk.Grpc.WorkerFrame},System.Threading.CancellationToken)">
+            <summary>
+            Reads the Hello and registers the worker as POST /register would.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Grpc.WorkerGatewayStreamSession.DispatchLoopAsync(System.Threading.CancellationToken)">
+            <summary>
+            Leases jobs against the worker's credits and pushes them.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Grpc.WorkerGatewayStreamSession.CancellationLoopAsync(System.Threading.CancellationToken)">
+            <summary>
+            Pushes the cancellations of the occurrences on the stream as soon as they happen.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Grpc.WorkerGatewayStreamSession.ToCodeName(Grpc.Core.StatusCode)">
+            <summary>
+            The canonical name of a status code, as gRPC writes it (PERMISSION_DENIED).
             </summary>
         </member>
         <member name="T:Milvaion.Api.Hubs.JobsHub">
@@ -3107,6 +3498,52 @@
             <param name="cancellationToken"></param>
             <returns>Ids of the deleted occurrences.</returns>
             <exception cref="T:ModelContextProtocol.McpException">Thrown when the occurrences could not be deleted.</exception>
+        </member>
+        <member name="T:Milvaion.Api.Mcp.MilvaionKvTools">
+            <summary>
+            MCP tools covering the key/value store of the current project and its Git sync status.
+            </summary>
+            <remarks>
+            Like the other tools, every tool sends the same MediatR request the REST API uses.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionKvTools.#ctor(MediatR.IMediator,Milvaion.Api.Mcp.McpPermissionGuard)">
+            <summary>
+            MCP tools covering the key/value store of the current project and its Git sync status.
+            </summary>
+            <remarks>
+            Like the other tools, every tool sends the same MediatR request the REST API uses.
+            </remarks>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionKvTools.ListKvEntriesAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Lists entries of the key/value store.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionKvTools.GetKvEntryAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Gets one entry.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionKvTools.SetKvEntryAsync(System.String,System.String,System.String,System.Nullable{System.Int64},System.Nullable{System.Int64},System.Threading.CancellationToken)">
+            <summary>
+            Sets a value.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionKvTools.DeleteKvEntryAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Deletes a key.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionKvTools.GetGitSyncStatusAsync(System.Threading.CancellationToken)">
+            <summary>
+            The Git sync status.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Mcp.MilvaionKvTools.PlanGitPullAsync(System.Threading.CancellationToken)">
+            <summary>
+            Plans a pull.
+            </summary>
         </member>
         <member name="T:Milvaion.Api.Mcp.MilvaionOpsTools">
             <summary>
@@ -4117,6 +4554,50 @@
             <inheritdoc />
         </member>
         <member name="M:Milvaion.Api.Migrations.SupportFrench.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261210145038_AddEventTriggers">
+            <summary>
+            Event triggers: a workflow trigger gets a kind (webhook, flow, polling, mail, queue, file), its settings and the state
+            the event trigger service keeps; the events it handled are kept in <c>WorkflowTriggerFirings</c>; a run records the
+            trigger that started it and how many flow triggers led to it.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261210145038_AddEventTriggers.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261210145038_AddEventTriggers.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261210145038_AddEventTriggers.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261210154926_AddFilesKvGitInlineTasks">
+            <inheritdoc />
+            <summary>
+            File store (<c>StoredFiles</c>), key/value store (<c>KvEntries</c>), Git sync connections and the owner columns that
+            mark a job as an inline task of a workflow step.
+            </summary>
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261210154926_AddFilesKvGitInlineTasks.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261210154926_AddFilesKvGitInlineTasks.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261210154926_AddFilesKvGitInlineTasks.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Milvaion.Api.Migrations._20261210173412_AddUserPreferences">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261210173412_AddUserPreferences.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261210173412_AddUserPreferences.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Milvaion.Api.Migrations._20261210173412_AddUserPreferences.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Milvaion.Api.Migrations.MigrationHostedService">

@@ -107,6 +107,17 @@ public class WorkflowRun : CreationAuditableEntity<Guid>, IProjectScoped
     public int Depth { get; set; }
 
     /// <summary>
+    /// The event trigger that started the run. Null for runs started otherwise.
+    /// </summary>
+    public Guid? TriggerId { get; set; }
+
+    /// <summary>
+    /// How many flow triggers led to this run: 0 for a run that no flow trigger started, one more than the run (or the
+    /// run of the job) whose end started it otherwise. Flow triggers stop at a limit, so a cycle of them ends.
+    /// </summary>
+    public int TriggerDepth { get; set; }
+
+    /// <summary>
     /// When the engine should look at the run next: something happened, or a timer of the run is due. Null when it waits
     /// for something to happen. An engine instance that claims the run clears it.
     /// </summary>

@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import aiEvalService from '../../services/aiEvalService'
 import aiConnectionService from '../../services/aiConnectionService'
 import Icon from '../../components/Icon'
+import DetailHeader, { DetailBadge } from '../../components/DetailHeader'
 import Modal from '../../components/Modal'
 import Select from '../../components/Select'
 import { useModal } from '../../hooks/useModal'
@@ -251,22 +252,39 @@ function AiEvalDataset() {
   if (loading) return <SkeletonTable rows={6} columns={5} />
   if (error) return <div className="error">{error}</div>
 
+  const activeRun = runs.some(item => isActive(item.status))
+  const lastRunAt = runs.reduce((latest, item) => (!latest || new Date(item.createdAt) > new Date(latest) ? item.createdAt : latest), null)
   const calls = (dataset?.cases.length || 0) * form.variants.length * (1 + (dataset?.metrics.filter(m => m.type === JUDGE).length || 0))
 
   return (
     <div className="page role-list ai-evals">
       <Modal {...modalProps} />
 
-      <div className="page-header">
-        <h1>
-          <Link to="/ai-evals" aria-label={t('evals.dataset.back')}><Icon name="arrow_back" size={24} /></Link>
-          <span>{dataset?.name || t('evals.dataset.fallbackName')}</span>
-        </h1>
-        <button className="create-btn" onClick={openForm} disabled={!dataset}>
-          <Icon name="play_arrow" size={18} />
-          <span>{t('evals.dataset.newRun')}</span>
-        </button>
-      </div>
+      <DetailHeader
+        backTo="/ai-evals"
+        backLabel={t('evals.dataset.back')}
+        icon="science"
+        tone={activeRun ? 'run' : 'accent'}
+        title={dataset?.name || t('evals.dataset.fallbackName')}
+        badges={activeRun && <DetailBadge tone="run" dot>{t('evals.status.running')}</DetailBadge>}
+        description={dataset?.description || null}
+        actions={
+          <button type="button" className="dtl-btn dtl-btn--primary" onClick={openForm} disabled={!dataset}>
+            <Icon name="play_arrow" size={18} />
+            <span>{t('evals.dataset.newRun')}</span>
+          </button>
+        }
+        facts={dataset ? [
+          { key: 'cases', icon: 'list_alt', label: t('evals.columns.cases'), value: formatNumber(dataset.cases.length) },
+          {
+            key: 'metrics',
+            icon: 'rule',
+            label: t('evals.columns.metrics'),
+            value: formatNumber(dataset.metrics.length),
+          },
+          { key: 'lastRun', icon: 'history', label: t('evals.columns.lastRun'), value: lastRunAt ? formatDateTimeIntl(lastRunAt) : t('common:state.never') },
+        ] : null}
+      />
 
       <div className="mv-table-card">
         <div className="mv-table-scroll">

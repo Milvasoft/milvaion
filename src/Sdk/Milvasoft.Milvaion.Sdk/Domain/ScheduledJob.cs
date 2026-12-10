@@ -215,6 +215,18 @@ public class ScheduledJob : AuditableEntity<Guid>, IProjectScoped
     public string ExternalJobId { get; set; }
 
     /// <summary>
+    /// The workflow whose inline step this job carries out. Null for a job of its own. Such a job is created, changed and
+    /// deleted with the workflow, is left out of the job list unless asked for, and is changed only through its workflow
+    /// (or promoted to a job of its own).
+    /// </summary>
+    public Guid? OwnerWorkflowId { get; set; }
+
+    /// <summary>
+    /// The step of <see cref="OwnerWorkflowId"/> this job carries out. Null for a job of its own.
+    /// </summary>
+    public Guid? OwnerStepId { get; set; }
+
+    /// <summary>
     /// Job data version for schema evolution and compatibility.
     /// </summary>
     public int Version { get; set; } = 1;

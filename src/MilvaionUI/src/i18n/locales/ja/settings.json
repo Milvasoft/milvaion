@@ -72,6 +72,14 @@
     "import": {
       "label": "インポート",
       "description": "n8n、Kestra、crontab、Kubernetes の CronJob、Hangfire、Quartz.NET、Temporal のスケジュールからジョブとワークフローを移行します。"
+    },
+    "kvStore": {
+      "label": "キー/バリューストア",
+      "description": "ジョブとワークフローが実行の間に保持する状態（ウォーターマーク、最後の ID、カウンター）。"
+    },
+    "gitSync": {
+      "label": "Git 同期",
+      "description": "ジョブ、ワークフロー、カレンダーを Git ブランチのファイルとして保持し、プッシュし、確認してからプルします。"
     }
   },
   "alertRules": {

@@ -72,6 +72,14 @@
     "import": {
       "label": "导入",
       "description": "从 n8n、Kestra、crontab、Kubernetes CronJob、Hangfire、Quartz.NET 和 Temporal 计划迁移作业和工作流。"
+    },
+    "kvStore": {
+      "label": "键值存储",
+      "description": "作业和工作流在两次运行之间保存的状态：水位线、最后的 ID、计数器。"
+    },
+    "gitSync": {
+      "label": "Git 同步",
+      "description": "将作业、工作流和日历作为文件保存在 Git 分支中；推送，并在审阅后拉取。"
     }
   },
   "alertRules": {

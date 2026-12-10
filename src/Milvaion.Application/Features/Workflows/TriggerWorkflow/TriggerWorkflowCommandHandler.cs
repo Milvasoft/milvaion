@@ -63,6 +63,8 @@ public record TriggerWorkflowCommandHandler(IMilvaionRepositoryBase<Workflow> Wo
         workflowRun.StepJobData = request.StepJobData;
         workflowRun.Input = request.Input?.ToJsonString();
         workflowRun.ScheduledAt = scheduledAt;
+        workflowRun.TriggerId = request.TriggerId;
+        workflowRun.TriggerDepth = request.TriggerDepth;
         workflowRun.NextEvaluationAt = scheduledAt ?? now;
 
         await _runRepository.AddAsync(workflowRun, cancellationToken: cancellationToken);

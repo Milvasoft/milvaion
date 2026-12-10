@@ -246,6 +246,7 @@
     "empty": "Henüz bir şey yok: iş kendi verisiyle çalışır. Buraya bir alan bırakın veya bir alan ekleyin.",
     "valueOf": "Değer: {{name}}",
     "kindOf": "Tür: {{name}}",
+    "file": "Dosya",
     "text": "Metin",
     "typeField": "{{type}} alanı",
     "notTaken": "Alınmadı: {{problem}}"

@@ -40,7 +40,7 @@ public class ConnectionMonitor : IConnectionMonitor
     private readonly IMilvaLogger _logger;
     private readonly WorkerOptions _options;
     private readonly IConnectionMultiplexer _redis;
-    private Http.WorkerGatewayClient _gatewayClient;
+    private Http.IWorkerGateway _gatewayClient;
     private IConnection _rabbitConnection;
     private Confluent.Kafka.IAdminClient _kafkaAdmin;
     private readonly Lock _lockObj = new();
@@ -200,7 +200,7 @@ public class ConnectionMonitor : IConnectionMonitor
     /// </summary>
     private async Task<bool> CheckRabbitMQHealthAsync()
     {
-        if (_options.UsesHttp)
+        if (_options.UsesGateway)
             return await CheckGatewayHealthAsync();
 
         // On Kafka the "RabbitMQ" state tracks the Kafka cluster: it is the message broker either way.
@@ -243,7 +243,7 @@ public class ConnectionMonitor : IConnectionMonitor
     {
         try
         {
-            _gatewayClient ??= new Http.WorkerGatewayClient(_options, _logger);
+            _gatewayClient ??= Http.WorkerGatewayFactory.Create(_options, _logger);
 
             await _gatewayClient.PingAsync(CancellationToken.None);
 

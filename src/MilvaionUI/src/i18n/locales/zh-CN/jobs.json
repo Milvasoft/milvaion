@@ -29,7 +29,8 @@
     "columns": {
       "job": "任务",
       "concurrency": "并发"
-    }
+    },
+    "total_other": "{{count}} 个任务"
   },
   "filters": {
     "toggle": "筛选",
@@ -46,7 +47,8 @@
     "lastRun": "上次执行",
     "anyResult": "任意结果",
     "clearTag": "清除标签筛选",
-    "clearCount_other": "清除 {{count}} 个筛选条件"
+    "clearCount_other": "清除 {{count}} 个筛选条件",
+    "byTag": "显示带有 {{tag}} 标签的任务"
   },
   "views": {
     "label": "视图",
@@ -207,7 +209,7 @@
     "sections": {
       "basic": "基本信息",
       "worker": "工作节点配置",
-      "jobData": "任务数据（JSON）",
+      "jobData": "任务数据",
       "settings": "设置"
     },
     "fields": {

@@ -66,8 +66,8 @@
   flex-wrap: wrap;
   gap: 0.625rem;
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: var(--page-title-size);
+  font-weight: var(--page-title-weight);
   line-height: 1.3;
   color: var(--text-primary);
 }
@@ -113,7 +113,14 @@
    görünüyordu; aynı işlevin sayfadan sayfaya farklı ağırlıkta görünmesi
    hangisinin tıklanabilir olduğunu belirsizleştiriyor. */
 
-.dtl-btn {
+/*
+ * `.btn btn-primary|btn-secondary|btn-sm` is the older spelling of the same buttons (job form,
+ * reports, workers, system map). It had no definition of its own: whichever page chunk with an
+ * unscoped `.btn` rule loaded last styled it, so the job form's Save button changed look after
+ * an execution page had been opened. Both spellings now share these rules.
+ */
+.dtl-btn,
+.btn {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -130,28 +137,33 @@
   transition: all 0.2s;
 }
 
-.dtl-btn:disabled {
+.dtl-btn:disabled,
+.btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.dtl-btn--primary {
+.dtl-btn--primary,
+.btn.btn-primary {
   background: var(--accent-gradient);
   color: #fff;
 }
 
-.dtl-btn--primary:hover:not(:disabled) {
+.dtl-btn--primary:hover:not(:disabled),
+.btn.btn-primary:hover:not(:disabled) {
   opacity: 0.9;
   box-shadow: 0 0 0 3px var(--accent-glow);
 }
 
-.dtl-btn--secondary {
+.dtl-btn--secondary,
+.btn.btn-secondary {
   background: transparent;
   border-color: var(--border-color);
   color: var(--text-secondary);
 }
 
-.dtl-btn--secondary:hover:not(:disabled) {
+.dtl-btn--secondary:hover:not(:disabled),
+.btn.btn-secondary:hover:not(:disabled) {
   border-color: var(--border-light, var(--accent-color));
   background: var(--bg-hover);
   color: var(--text-primary);
@@ -159,13 +171,15 @@
 
 /* Yıkıcı eylem: kırmızı ama dolu değil. Silme düğmesinin sayfanın en dikkat
    çeken öğesi olması gerekmiyor, yalnızca ne olduğunun anlaşılması gerekiyor. */
-.dtl-btn--danger {
+.dtl-btn--danger,
+.btn.btn-danger {
   background: transparent;
   border-color: color-mix(in srgb, #ef4444 40%, transparent);
   color: #ef4444;
 }
 
-.dtl-btn--danger:hover:not(:disabled) {
+.dtl-btn--danger:hover:not(:disabled),
+.btn.btn-danger:hover:not(:disabled) {
   background: color-mix(in srgb, #ef4444 10%, transparent);
   border-color: #ef4444;
 }
@@ -181,19 +195,22 @@
   border-color: #f59e0b;
 }
 
-.dtl-btn--success {
+.dtl-btn--success,
+.btn.btn-success {
   background: transparent;
   border-color: color-mix(in srgb, #22c55e 40%, transparent);
   color: #22c55e;
 }
 
-.dtl-btn--success:hover:not(:disabled) {
+.dtl-btn--success:hover:not(:disabled),
+.btn.btn-success:hover:not(:disabled) {
   background: color-mix(in srgb, #22c55e 10%, transparent);
   border-color: #22c55e;
 }
 
 /* Tablo satırlarındaki düğmeler; başlıktakiyle aynı dil, daha küçük. */
-.dtl-btn--sm {
+.dtl-btn--sm,
+.btn.btn-sm {
   padding: 0.3rem 0.7rem;
   font-size: 12.5px;
   font-weight: 500;

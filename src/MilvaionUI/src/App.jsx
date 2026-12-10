@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { SkeletonCard } from './components/Skeleton'
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { BrandingProvider } from './contexts/BrandingContext'
 import Layout from './components/Layout'
@@ -11,6 +11,8 @@ import AuthCallback from './pages/Auth/AuthCallback'
 import ApprovalLink from './pages/Approvals/ApprovalLink'
 import Setup from './pages/Setup/Setup'
 import { LEGACY_SETTINGS_ROUTES, settingsPath } from './pages/Settings/settingsSections'
+import useWorkflowViewMode from './hooks/useWorkflowViewMode'
+import { wantsClassic } from './pages/Workflows/Workspace/workspace'
 
 /*
  * Pages are loaded on demand. Imported statically they all landed in one bundle,
@@ -56,6 +58,7 @@ const WorkflowList = lazy(() => import('./pages/Workflows/WorkflowList'))
 const ApprovalInbox = lazy(() => import('./pages/Approvals/ApprovalInbox'))
 const RunRedirect = lazy(() => import('./pages/Workflows/RunRedirect'))
 const WorkflowRunDetail = lazy(() => import('./pages/Workflows/WorkflowRunDetail'))
+const WorkflowWorkspace = lazy(() => import('./pages/Workflows/Workspace/WorkflowWorkspace'))
 const WorkflowStepBottleneckReport = lazy(() => import('./pages/Reports/WorkflowStepBottleneckReport'))
 const WorkflowSuccessRateReport = lazy(() => import('./pages/Reports/WorkflowSuccessRateReport'))
 
@@ -71,6 +74,20 @@ function PageFallback() {
       <SkeletonCard lines={6} />
     </div>
   )
+}
+
+/**
+ * A workflow page: the workspace, or the classic page when the user chose the classic view in
+ * their profile (or the address asks for it once with ?view=classic). Both answer to the same
+ * addresses, so links work whichever view is chosen.
+ */
+function WorkflowPage({ classic }) {
+  const [viewMode] = useWorkflowViewMode()
+  const [searchParams] = useSearchParams()
+
+  if (wantsClassic(viewMode, searchParams.get('view'))) return classic
+
+  return <WorkflowWorkspace />
 }
 
 /** The form editor lived here; its links now open the builder. */
@@ -141,11 +158,11 @@ function App() {
                       <Route path="/workflow-runs/:runId" element={<RunRedirect />} />
                       <Route path="/workflows" element={<WorkflowList />} />
                       <Route path="/workflows/new" element={<Navigate to="/workflows/new/builder" replace />} />
-                      <Route path="/workflows/new/builder" element={<WorkflowBuilder />} />
-                      <Route path="/workflows/:id" element={<WorkflowDetail />} />
+                      <Route path="/workflows/new/builder" element={<WorkflowPage classic={<WorkflowBuilder />} />} />
+                      <Route path="/workflows/:id" element={<WorkflowPage classic={<WorkflowDetail />} />} />
                       <Route path="/workflows/:id/edit" element={<WorkflowEditRedirect />} />
-                      <Route path="/workflows/:id/builder" element={<WorkflowBuilder />} />
-                      <Route path="/workflows/:id/runs/:runId" element={<WorkflowRunDetail />} />
+                      <Route path="/workflows/:id/builder" element={<WorkflowPage classic={<WorkflowBuilder />} />} />
+                      <Route path="/workflows/:id/runs/:runId" element={<WorkflowPage classic={<WorkflowRunDetail />} />} />
                       <Route path="/reports" element={<ReportDashboard />} />
                       <Route path="/reports/failureratetrend" element={<FailureRateTrendReport />} />
                       <Route path="/reports/percentiledurations" element={<PercentileDurationsReport />} />

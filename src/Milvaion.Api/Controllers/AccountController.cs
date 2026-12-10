@@ -14,9 +14,11 @@ using Milvaion.Application.Features.Account.ChangePassword;
 using Milvaion.Application.Features.Account.UpdateLanguage;
 using Milvaion.Application.Features.Account.Login;
 using Milvaion.Application.Features.Account.Logout;
+using Milvaion.Application.Features.Account.Preferences;
 using Milvaion.Application.Features.Account.RefreshLogin;
 using Milvaion.Application.Utils.Attributes;
 using Milvasoft.Components.Rest.MilvaResponse;
+using System.Text.Json;
 
 namespace Milvaion.Api.Controllers;
 
@@ -83,6 +85,25 @@ public class AccountController(IMediator mediator) : ControllerBase
     [Auth]
     [HttpPut("language")]
     public Task<Response> UpdateLanguageAsync(UpdateAccountLanguageCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// The panel preferences of the signed-in user, as a JSON object keyed by preference name.
+    /// </summary>
+    /// <param name="cancellation"></param>
+    /// <returns></returns>
+    [Auth]
+    [HttpGet("preferences")]
+    public Task<Response<Dictionary<string, JsonElement>>> PreferencesAsync(CancellationToken cancellation) => _mediator.Send(new GetAccountPreferencesQuery(), cancellation);
+
+    /// <summary>
+    /// Changes some panel preferences of the signed-in user and keeps the others; a null value removes one. Returns the stored preferences.
+    /// </summary>
+    /// <param name="request"></param>
+    /// <param name="cancellation"></param>
+    /// <returns></returns>
+    [Auth]
+    [HttpPatch("preferences")]
+    public Task<Response<Dictionary<string, JsonElement>>> UpdatePreferencesAsync(UpdateAccountPreferencesCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
     /// User can access his/her account information through this endpoint. If the logged in user and the sent id information do not match, the request will fail.

@@ -246,6 +246,7 @@
     "empty": "Nothing yet: the job runs with its own data. Drop a field here, or add one.",
     "valueOf": "Value of {{name}}",
     "kindOf": "Kind of {{name}}",
+    "file": "File",
     "text": "Text",
     "typeField": "{{type}} field",
     "notTaken": "Not taken over: {{problem}}"

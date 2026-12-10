@@ -156,10 +156,8 @@
     "search": "Rechercher des fuseaux horaires",
     "noMatch": "Aucun fuseau horaire ne correspond à « {{query}} »"
   },
-  "jobDataChoices": {
-    "notSet": "(non défini)",
-    "custom": "{{value}} (personnalisé)",
-    "invalidJson": "Corrigez le JSON des données de la tâche pour utiliser ces champs."
+  "codeEditor": {
+    "loading": "Chargement de l'éditeur…"
   },
   "jobSelect": {
     "placeholder": "Sélectionnez une tâche...",
@@ -343,5 +341,14 @@
     "scheduling": "Planification...",
     "triggering": "Déclenchement...",
     "schedule": "Planifier"
+  },
+  "listPage": {
+    "filters": "Filtres",
+    "clearPanel": "Effacer ces filtres",
+    "remove": "Retirer le filtre",
+    "clearCount_one": "Effacer le filtre",
+    "clearCount_many": "Effacer {{count}} filtres",
+    "clearCount_other": "Effacer {{count}} filtres",
+    "clearSearch": "Effacer la recherche"
   }
 }

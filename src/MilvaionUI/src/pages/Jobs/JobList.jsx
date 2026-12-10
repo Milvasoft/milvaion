@@ -16,6 +16,7 @@ import { SkeletonGrid, SkeletonJobList } from '../../components/Skeleton'
 import { useModal } from '../../hooks/useModal'
 import { useTriggerJob } from '../../hooks/useTriggerJob'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import { ListHeader, ListToolbar, ListSearch, SegmentedFilter, FilterPanel, FilterField, ActiveFilterChip, ClearFilters, ToolbarEnd } from '../../components/ListPage'
 import './JobList.css'
 import Select from '../../components/Select'
 import ImportButton from '../../components/ImportButton'
@@ -75,6 +76,8 @@ const readFilters = (params) => ({
   workerId: params.get('worker'),
   isRecurring: readBoolean(params, 'recurring'),
   lastStatus: LAST_STATUS_OPTIONS.some(o => o.value === params.get('last')) ? params.get('last') : null,
+  // Jobs behind inline workflow steps are hidden unless asked for.
+  ownedByWorkflow: params.get('owned') === 'true' ? true : null,
 })
 
 function JobList() {
@@ -101,6 +104,7 @@ function JobList() {
   const [filterWorkerId, setFilterWorkerId] = useState(initialFilters.workerId)
   const [filterIsRecurring, setFilterIsRecurring] = useState(initialFilters.isRecurring)
   const [filterLastStatus, setFilterLastStatus] = useState(initialFilters.lastStatus)
+  const [filterOwned, setFilterOwned] = useState(initialFilters.ownedByWorkflow)
 
   const [views, setViews] = useState(readViews)
   const [newViewName, setNewViewName] = useState(null)
@@ -139,7 +143,6 @@ function JobList() {
   /* On a phone the five filter selects eat most of the screen before the list starts, so
      they collapse behind a toggle. The toggle and this state do nothing on desktop - the
      filter strip is shown there regardless (see JobList.css). */
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const [triggerJobData, setTriggerJobData] = useState('')
   const [useCustomData, setUseCustomData] = useState(false)
   const [selectedJobForTrigger, setSelectedJobForTrigger] = useState(null)
@@ -161,6 +164,7 @@ function JobList() {
     const requestBody = { pageNumber, rowCount }
     if (debouncedSearchTerm) requestBody.searchTerm = debouncedSearchTerm
     if (filterLastStatus !== null) requestBody.lastStatus = Number(filterLastStatus)
+    if (filterOwned) requestBody.ownedByWorkflow = true
 
     const criterias = []
 
@@ -185,9 +189,12 @@ function JobList() {
     if (criterias.length > 0) requestBody.filtering = { criterias }
 
     return requestBody
-  }, [debouncedSearchTerm, filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring, filterLastStatus])
+  }, [debouncedSearchTerm, filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring, filterLastStatus, filterOwned])
 
-  const activeFilterCount = [filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring, filterLastStatus]
+  const activeFilterCount = [filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring, filterLastStatus, filterOwned]
+    .filter(f => f !== null && f !== undefined).length
+  // Filters inside the panel: everything but the status switch and the tag chip, which are on the toolbar.
+  const moreFilterCount = [filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring, filterLastStatus, filterOwned]
     .filter(f => f !== null && f !== undefined).length
 
   const applyFilters = useCallback((filters) => {
@@ -200,6 +207,7 @@ function JobList() {
     setFilterWorkerId(filters.workerId)
     setFilterIsRecurring(filters.isRecurring)
     setFilterLastStatus(filters.lastStatus)
+    setFilterOwned(filters.ownedByWorkflow)
     setCurrentPage(1)
   }, [])
 
@@ -218,6 +226,7 @@ function JobList() {
     if (filterWorkerId) params.set('worker', filterWorkerId)
     if (filterIsRecurring !== null) params.set('recurring', String(filterIsRecurring))
     if (filterLastStatus !== null) params.set('last', filterLastStatus)
+    if (filterOwned) params.set('owned', 'true')
 
     const query = params.toString()
 
@@ -227,7 +236,7 @@ function JobList() {
     setSearchParams(params, { replace: true })
   // setSearchParams changes with every navigation; only a filter change may write the address.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearchTerm, filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring, filterLastStatus])
+  }, [debouncedSearchTerm, filterTag, filterIsActive, filterIsExternal, filterJobType, filterWorkerId, filterIsRecurring, filterLastStatus, filterOwned])
 
   // The address changed elsewhere (a link, Back, Forward): take the filters from it.
   useEffect(() => {
@@ -264,6 +273,7 @@ function JobList() {
     setFilterWorkerId(null)
     setFilterIsRecurring(null)
     setFilterLastStatus(null)
+    setFilterOwned(null)
     setCurrentPage(1)
   }
 
@@ -637,217 +647,182 @@ function JobList() {
         />
       )}
 
-      <div className="page-header">
-        <div className="header-content">
-          <h1>
-            <Icon name="work" size={28}  />
-            <span>{t('list.title')}</span>
-            <span >({totalCount})</span>
-          </h1>
-        </div>
-        <div className="header-actions">
+      <ListHeader
+        icon="work"
+        title={t('list.title')}
+        meta={<span>{t('list.total', { count: totalCount })}</span>}
+        actions={<>
+          <ImportButton />
+          <Link to="/jobs/new" className="dtl-btn dtl-btn--primary">
+            <Icon name="add" size={18} />
+            {t('list.create')}
+          </Link>
+        </>}
+      />
+
+      <ListToolbar>
+        <ListSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('list.searchPlaceholder')} />
+
+        <SegmentedFilter
+          label={t('common:fields.status')}
+          value={filterIsActive}
+          onChange={setFilterIsActive}
+          options={[
+            { value: null, label: t('common:values.all') },
+            { value: true, label: t('common:values.active') },
+            { value: false, label: t('common:values.inactive') },
+          ]}
+        />
+
+        <FilterPanel count={moreFilterCount}>
+            <FilterField label={t('common:fields.type')} htmlFor="filterJobType">
+              <Select
+                id="filterJobType"
+                value={filterJobType ?? ''}
+                onChange={(e) => setFilterJobType(e.target.value || null)}
+              >
+                <option value="">{t('filters.allTypes')}</option>
+                {jobTypeOptions.map(type => (
+                  <option key={type} value={type}>{type}</option>
+                ))}
+              </Select>
+            </FilterField>
+
+            <FilterField label={t('filters.schedule')} htmlFor="filterIsRecurring">
+              <Select
+                id="filterIsRecurring"
+                value={filterIsRecurring === null ? '' : String(filterIsRecurring)}
+                onChange={(e) => setFilterIsRecurring(e.target.value === '' ? null : e.target.value === 'true')}
+              >
+                <option value="">{t('filters.allSchedules')}</option>
+                <option value="true">{t('filters.recurring')}</option>
+                <option value="false">{t('filters.oneTime')}</option>
+              </Select>
+            </FilterField>
+
+            <FilterField label={t('filters.worker')} htmlFor="filterWorkerId">
+              <Select
+                id="filterWorkerId"
+                value={filterWorkerId ?? ''}
+                onChange={(e) => setFilterWorkerId(e.target.value || null)}
+              >
+                <option value="">{t('filters.allWorkers')}</option>
+                {workerOptions.map(worker => (
+                  <option key={worker} value={worker}>{worker}</option>
+                ))}
+              </Select>
+            </FilterField>
+
+            <FilterField label={t('filters.source')} htmlFor="filterIsExternal">
+              <Select
+                id="filterIsExternal"
+                value={filterIsExternal === null ? '' : String(filterIsExternal)}
+                onChange={(e) => setFilterIsExternal(e.target.value === '' ? null : e.target.value === 'true')}
+              >
+                <option value="">{t('filters.allSources')}</option>
+                <option value="false">Milvaion</option>
+                <option value="true">{t('filters.external')}</option>
+              </Select>
+            </FilterField>
+
+            <FilterField label={t('filters.lastRun')} htmlFor="filterLastStatus">
+              <Select
+                id="filterLastStatus"
+                value={filterLastStatus ?? ''}
+                onChange={(e) => setFilterLastStatus(e.target.value || null)}
+              >
+                <option value="">{t('filters.anyResult')}</option>
+                {LAST_STATUS_OPTIONS.map(option => (
+                  <option key={option.value} value={option.value}>{t(option.labelKey)}</option>
+                ))}
+              </Select>
+            </FilterField>
+
+            <FilterField label={t('inlineTasks:jobs.filter')} htmlFor="filterOwned">
+              <Select
+                id="filterOwned"
+                value={filterOwned ? 'true' : ''}
+                onChange={(e) => setFilterOwned(e.target.value === 'true' ? true : null)}
+              >
+                <option value="">{t('inlineTasks:jobs.hidden')}</option>
+                <option value="true">{t('inlineTasks:jobs.only')}</option>
+              </Select>
+            </FilterField>
+
+            {views.length > 0 && (
+              <FilterField label={t('views.label')} htmlFor="jobView">
+                <Select
+                  id="jobView"
+                  value={selectedView?.name ?? ''}
+                  onChange={(e) => {
+                    const view = views.find(v => v.name === e.target.value)
+                    applyFilters(readFilters(new URLSearchParams(view?.query ?? '')))
+                  }}
+                >
+                  <option value="">{t('views.none')}</option>
+                  {views.map(view => (
+                    <option key={view.name} value={view.name}>{view.name}</option>
+                  ))}
+                </Select>
+              </FilterField>
+            )}
+
+            {selectedView && (
+              <button
+                className="job-filters-clear"
+                onClick={() => saveViews(views.filter(v => v.name !== selectedView.name))}
+                title={t('views.removeTitle', { name: selectedView.name })}
+              >
+                <Icon name="bookmark_remove" size={16} />
+                {t('views.remove')}
+              </button>
+            )}
+
+            {!selectedView && currentQuery && newViewName === null && (
+              <button className="job-filters-clear job-view-save" onClick={() => setNewViewName('')}>
+                <Icon name="bookmark_add" size={16} />
+                {t('views.save')}
+              </button>
+            )}
+
+            {newViewName !== null && (
+              <form className="job-view-form" onSubmit={(e) => { e.preventDefault(); saveCurrentView() }}>
+                <input
+                  type="text"
+                  value={newViewName}
+                  onChange={(e) => setNewViewName(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Escape') setNewViewName(null) }}
+                  placeholder={t('views.namePlaceholder')}
+                  aria-label={t('views.namePlaceholder')}
+                  maxLength={60}
+                  autoFocus
+                />
+                <button type="submit" className="job-filters-clear job-view-save" disabled={!newViewName.trim()}>{t('common:actions.save')}</button>
+                <button type="button" className="job-filters-clear" onClick={() => setNewViewName(null)}>{t('common:actions.cancel')}</button>
+              </form>
+            )}
+
+        </FilterPanel>
+
+        {filterTag && (
+          <ActiveFilterChip icon="sell" onRemove={() => setFilterTag(null)} removeLabel={t('filters.clearTag')}>
+            {filterTag}
+          </ActiveFilterChip>
+        )}
+
+        <ClearFilters count={activeFilterCount} onClear={clearFilters} />
+
+        <ToolbarEnd>
           <ViewToggle
             value={viewMode}
             onChange={(mode) => { if (mode !== viewMode) toggleViewMode() }}
             options={[
-              { value: 'list', icon: 'view_list', label: t('list.viewCards') },
               { value: 'table', icon: 'table_rows', label: t('list.viewTable') },
+              { value: 'list', icon: 'view_list', label: t('list.viewCards') },
             ]}
           />
-          <div className="search-box">
-            <input
-              type="text"
-              placeholder={t('list.searchPlaceholder')}
-              maxLength={200}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="search-input"
-            />
-            {searchTerm && (
-              <button
-                onClick={() => setSearchTerm('')}
-                className="clear-search-btn"
-                title={t('list.clearSearch')}
-              >
-                <Icon name="close" size={16} />
-              </button>
-            )}
-          </div>
-          <ImportButton />
-          <Link to="/jobs/new" className="create-job-btn">
-            <Icon name="add" size={20} />
-            <span>{t('list.create')}</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* Mobile-only: opens the filter strip. Hidden on desktop, where the strip is always
-          visible. */}
-      <button
-        type="button"
-        className="job-filters-toggle"
-        onClick={() => setMobileFiltersOpen(o => !o)}
-        aria-expanded={mobileFiltersOpen}
-      >
-        <Icon name="filter_list" size={18} />
-        {t('filters.toggle')}
-        {activeFilterCount > 0 && <span className="job-filters-badge">{activeFilterCount}</span>}
-        <Icon name={mobileFiltersOpen ? 'expand_less' : 'expand_more'} size={18} className="job-filters-toggle-chevron" />
-      </button>
-
-      <div className={'job-filters' + (mobileFiltersOpen ? ' is-open' : '')}>
-        <div className="job-filter">
-          <label htmlFor="filterIsActive">{t('common:fields.status')}</label>
-          <Select
-            id="filterIsActive"
-            value={filterIsActive === null ? '' : String(filterIsActive)}
-            onChange={(e) => setFilterIsActive(e.target.value === '' ? null : e.target.value === 'true')}
-          >
-            <option value="">{t('common:values.all')}</option>
-            <option value="true">{t('common:values.active')}</option>
-            <option value="false">{t('common:values.inactive')}</option>
-          </Select>
-        </div>
-
-        <div className="job-filter">
-          <label htmlFor="filterJobType">{t('common:fields.type')}</label>
-          <Select
-            id="filterJobType"
-            value={filterJobType ?? ''}
-            onChange={(e) => setFilterJobType(e.target.value || null)}
-          >
-            <option value="">{t('filters.allTypes')}</option>
-            {jobTypeOptions.map(type => (
-              <option key={type} value={type}>{type}</option>
-            ))}
-          </Select>
-        </div>
-
-        <div className="job-filter">
-          <label htmlFor="filterIsRecurring">{t('filters.schedule')}</label>
-          <Select
-            id="filterIsRecurring"
-            value={filterIsRecurring === null ? '' : String(filterIsRecurring)}
-            onChange={(e) => setFilterIsRecurring(e.target.value === '' ? null : e.target.value === 'true')}
-          >
-            <option value="">{t('filters.allSchedules')}</option>
-            <option value="true">{t('filters.recurring')}</option>
-            <option value="false">{t('filters.oneTime')}</option>
-          </Select>
-        </div>
-
-        <div className="job-filter">
-          <label htmlFor="filterWorkerId">{t('filters.worker')}</label>
-          <Select
-            id="filterWorkerId"
-            value={filterWorkerId ?? ''}
-            onChange={(e) => setFilterWorkerId(e.target.value || null)}
-          >
-            <option value="">{t('filters.allWorkers')}</option>
-            {workerOptions.map(worker => (
-              <option key={worker} value={worker}>{worker}</option>
-            ))}
-          </Select>
-        </div>
-
-        <div className="job-filter">
-          <label htmlFor="filterIsExternal">{t('filters.source')}</label>
-          <Select
-            id="filterIsExternal"
-            value={filterIsExternal === null ? '' : String(filterIsExternal)}
-            onChange={(e) => setFilterIsExternal(e.target.value === '' ? null : e.target.value === 'true')}
-          >
-            <option value="">{t('filters.allSources')}</option>
-            <option value="false">Milvaion</option>
-            <option value="true">{t('filters.external')}</option>
-          </Select>
-        </div>
-
-        <div className="job-filter">
-          <label htmlFor="filterLastStatus">{t('filters.lastRun')}</label>
-          <Select
-            id="filterLastStatus"
-            value={filterLastStatus ?? ''}
-            onChange={(e) => setFilterLastStatus(e.target.value || null)}
-          >
-            <option value="">{t('filters.anyResult')}</option>
-            {LAST_STATUS_OPTIONS.map(option => (
-              <option key={option.value} value={option.value}>{t(option.labelKey)}</option>
-            ))}
-          </Select>
-        </div>
-
-        {views.length > 0 && (
-          <div className="job-filter">
-            <label htmlFor="jobView">{t('views.label')}</label>
-            <Select
-              id="jobView"
-              value={selectedView?.name ?? ''}
-              onChange={(e) => {
-                const view = views.find(v => v.name === e.target.value)
-                applyFilters(readFilters(new URLSearchParams(view?.query ?? '')))
-              }}
-            >
-              <option value="">{t('views.none')}</option>
-              {views.map(view => (
-                <option key={view.name} value={view.name}>{view.name}</option>
-              ))}
-            </Select>
-          </div>
-        )}
-
-        {selectedView && (
-          <button
-            className="job-filters-clear"
-            onClick={() => saveViews(views.filter(v => v.name !== selectedView.name))}
-            title={t('views.removeTitle', { name: selectedView.name })}
-          >
-            <Icon name="bookmark_remove" size={16} />
-            {t('views.remove')}
-          </button>
-        )}
-
-        {!selectedView && currentQuery && newViewName === null && (
-          <button className="job-filters-clear job-view-save" onClick={() => setNewViewName('')}>
-            <Icon name="bookmark_add" size={16} />
-            {t('views.save')}
-          </button>
-        )}
-
-        {newViewName !== null && (
-          <form className="job-view-form" onSubmit={(e) => { e.preventDefault(); saveCurrentView() }}>
-            <input
-              type="text"
-              value={newViewName}
-              onChange={(e) => setNewViewName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Escape') setNewViewName(null) }}
-              placeholder={t('views.namePlaceholder')}
-              aria-label={t('views.namePlaceholder')}
-              maxLength={60}
-              autoFocus
-            />
-            <button type="submit" className="job-filters-clear job-view-save" disabled={!newViewName.trim()}>{t('common:actions.save')}</button>
-            <button type="button" className="job-filters-clear" onClick={() => setNewViewName(null)}>{t('common:actions.cancel')}</button>
-          </form>
-        )}
-
-        {filterTag && (
-          <div className="job-filter-tag">
-            <Icon name="filter_alt" size={16} />
-            <span className="tag-chip" title={filterTag}>{filterTag}</span>
-            <button onClick={() => setFilterTag(null)} className="clear-filter-btn" title={t('filters.clearTag')}>
-              <Icon name="close" size={14} />
-            </button>
-          </div>
-        )}
-
-        {activeFilterCount > 0 && (
-          <button className="job-filters-clear" onClick={clearFilters}>
-            <Icon name="filter_alt_off" size={16} />
-            {t('filters.clearCount', { count: activeFilterCount })}
-          </button>
-        )}
-      </div>
+        </ToolbarEnd>
+      </ListToolbar>
 
       {error ? (
         <div className="error">{error}</div>
@@ -882,94 +857,107 @@ function JobList() {
         <>
           {viewMode === 'list' ? (
             <div className="jobs-grid">
-              {displayJobs.map((job) => (
-                <div
-                  key={job.id}
-                  className={`job-card ${job.isActive ? 'active' : 'inactive'}`}
-                  onClick={() => navigate(`/jobs/${job.id}`)}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <div className="job-card-header">
-                    <div className="job-title-section">
+              {displayJobs.map((job) => {
+                const tags = job.tags ? job.tags.split(',').map(tag => tag.trim()).filter(Boolean) : []
+                const idle = !job.isActive || !!job.completedAt
+
+                return (
+                  <article
+                    key={job.id}
+                    className={'jl-card' + (idle ? ' is-idle' : '')}
+                    onClick={() => navigate(`/jobs/${job.id}`)}
+                  >
+                    <header className="jl-card-head">
+                      <span
+                        className={'jl-card-dot' + (job.isActive ? ' is-on' : '')}
+                        title={job.isActive ? t('common:values.active') : t('common:values.inactive')}
+                      />
                       <Link
                         to={`/jobs/${job.id}`}
-                        className="job-name"
+                        className="jl-card-name"
+                        title={job.displayName || job.name}
                         onClick={(e) => e.stopPropagation()}
-                        style={{ textDecoration: 'none', color: 'inherit' }}
                       >
                         {job.displayName || job.name}
+                      </Link>
+
+                      <div className="jl-card-actions" onClick={(e) => e.stopPropagation()}>
+                        <ActionButton
+                          intent="primary"
+                          icon="play_arrow"
+                          title={job.isExternal ? t('actions.externalNoTrigger') : t('actions.triggerNow')}
+                          onClick={(e) => handleTrigger(job, e)}
+                          disabled={!job.isActive || triggering || job.isExternal}
+                        />
+                        <ActionButton intent="edit" icon="edit" title={t('common:actions.edit')} to={`/jobs/${job.id}/edit`} />
+                        <ActionButton
+                          intent="danger"
+                          icon={deletingId === job.id ? 'progress_activity' : 'delete'}
+                          spinning={deletingId === job.id}
+                          title={deletingId === job.id
+                            ? t('common:state.deleting')
+                            : job.isExternal ? t('actions.externalNoDelete') : t('common:actions.delete')}
+                          onClick={() => handleDelete(job.id)}
+                          disabled={job.isExternal || deletingId === job.id}
+                        />
+                      </div>
+                    </header>
+
+                    {(!job.isActive || job.isExternal || job.completedAt || job.ownerWorkflowId || unservedReason(unserved, job.workerId)) && (
+                      <div className="jl-card-badges">
+                        {!job.isActive && <span className="jl-pill is-off">{t('common:values.inactive')}</span>}
+                        {job.ownerWorkflowId && <span className="external-badge" title={t('inlineTasks:jobs.badgeTitle')}>{t('inlineTasks:jobs.badge')}</span>}
                         {job.isExternal && <span className="external-badge" title={t('badges.externalTitle')}>{t('badges.external')}</span>}
                         {job.completedAt && <span className="completed-badge" title={t('badges.completedTitle')}>{t('badges.completed')}</span>}
                         <UnservedWorkerBadge item={unservedReason(unserved, job.workerId)} />
-                      </Link>
-                    </div>
-
-                    <div className="job-actions" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        onClick={(e) => handleTrigger(job, e)}
-                        className="action-btn trigger"
-                        title={job.isExternal ? t('actions.externalNoTrigger') : t('actions.triggerNow')}
-                        disabled={!job.isActive || triggering || job.isExternal}
-                      >
-                        <Icon name="play_arrow" size={18} />
-                      </button>
-                      <Link
-                        to={`/jobs/${job.id}/edit`}
-                        className="action-btn edit"
-                        title={t('common:actions.edit')}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <Icon name="edit" size={18} />
-                      </Link>
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault()
-                          e.stopPropagation()
-                          handleDelete(job.id)
-                        }}
-                        className="action-btn delete"
-                        title={job.isExternal ? t('actions.externalNoDelete') : t('common:actions.delete')}
-                        disabled={job.isExternal || deletingId === job.id}
-                      >
-                        <Icon
-                          name={deletingId === job.id ? 'progress_activity' : 'delete'}
-                          size={18}
-                          className={deletingId === job.id ? 'mv-spin' : ''}
-                        />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="job-card-body">
-                    <div className="job-info-row">
-                      <span className="info-label">{t('common:fields.description')}</span>
-                      <span className="info-value job-description">
-                        {job.description ? truncateText(job.description, 20) : <span className="no-description">{t('list.noDescription')}</span>}
-                      </span>
-                    </div>
-
-                    <div className="job-info-row">
-                      <span className="info-label">{t('common:fields.type')}</span>
-                      <span className="info-value job-type">{job.jobType}</span>
-                    </div>
-
-                    <div className="job-info-row">
-                      <span className="info-label">{t('filters.schedule')}</span>
-                      <div className="info-value">
-                        <CronDisplay expression={job.cronExpression} showTooltip={false} />
                       </div>
+                    )}
+
+                    <p className={'jl-card-desc' + (job.description ? '' : ' is-empty')} title={job.description || undefined}>
+                      {job.description || t('list.noDescription')}
+                    </p>
+
+                    <div className="jl-card-meta">
+                      <span className="jl-chip is-mono" title={job.jobType}>
+                        <Icon name="code" size={13} />{job.jobType}
+                      </span>
+                      {job.workerId && (
+                        <span className="jl-chip" title={job.workerId}>
+                          <Icon name="dns" size={13} />{job.workerId}
+                        </span>
+                      )}
                     </div>
 
-                    <div className="job-info-row">
-                      <span className="info-label">{t('list.concurrentPolicy')}</span>
-                      <span className="info-value concurrent-policy">
+                    <footer className="jl-card-foot">
+                      <span className="jl-card-schedule">
+                        <Icon name={job.cronExpression ? 'schedule' : 'event'} size={15} />
+                        <CronDisplay expression={job.cronExpression} showTooltip={false} />
+                      </span>
+                      <span className="jl-card-policy" title={t('list.concurrentPolicy')}>
+                        <Icon name={job.concurrentExecutionPolicy === 1 ? 'queue' : 'skip_next'} size={14} />
                         {job.concurrentExecutionPolicy === 0 ? t('policy.skip') :
                           job.concurrentExecutionPolicy === 1 ? t('policy.queue') : t('common:state.unknown')}
                       </span>
-                    </div>
-                  </div>
-                </div>
-              ))}
+                      {tags.length > 0 && (
+                        <span className="jl-card-tags">
+                          {tags.slice(0, 3).map(tag => (
+                            <button
+                              key={tag}
+                              type="button"
+                              className="jl-tag"
+                              title={t('filters.byTag', { tag })}
+                              onClick={(e) => { e.stopPropagation(); setFilterTag(tag) }}
+                            >
+                              {tag}
+                            </button>
+                          ))}
+                          {tags.length > 3 && <span className="jl-tag is-more">+{tags.length - 3}</span>}
+                        </span>
+                      )}
+                    </footer>
+                  </article>
+                )
+              })}
               {/* Infinite scroll sentinel */}
               <div ref={sentinelRef} className="infinite-scroll-sentinel" />
               {loadingMore && (
@@ -1082,6 +1070,7 @@ function JobList() {
                         >
                           {job.displayName || job.name}
                           {job.isExternal && <span className="external-badge" title={t('badges.externalTitle')}>{t('badges.external')}</span>}
+                          {job.ownerWorkflowId && <span className="external-badge" title={t('inlineTasks:jobs.badgeTitle')}>{t('inlineTasks:jobs.badge')}</span>}
                           {job.completedAt && <span className="completed-badge" title={t('badges.completedTitle')}>{t('badges.completed')}</span>}
                           <UnservedWorkerBadge item={unservedReason(unserved, job.workerId)} />
                         </Link>

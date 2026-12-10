@@ -91,5 +91,12 @@ public enum UserActivity : byte
     SwitchProjects,
     ApplyImport,
     SetScheduledJobsActive,
+    TestWorkflowTrigger,
+    SetKvEntry,
+    DeleteKvEntry,
+    SaveGitSyncConnection,
+    DeleteGitSyncConnection,
+    PushToGit,
+    PullFromGit,
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

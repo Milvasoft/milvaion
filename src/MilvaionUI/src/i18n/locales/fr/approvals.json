@@ -11,7 +11,10 @@
     "timesOutNow": "expire maintenant",
     "timesOutAt": "Expire le {{date}}",
     "waitingSince": "En attente depuis",
-    "approverRoles": "Rôles d'approbateur"
+    "approverRoles": "Rôles d'approbateur",
+    "total_one": "{{count}} en attente",
+    "total_many": "{{count}} en attente",
+    "total_other": "{{count}} en attente"
   },
   "decision": {
     "form": "Formulaire à approuver",

@@ -69,6 +69,7 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
     public DbSet<AiEvalResult> AiEvalResults { get; set; }
     public DbSet<WorkflowTrigger> WorkflowTriggers { get; set; }
     public DbSet<WorkflowTriggerReceipt> WorkflowTriggerReceipts { get; set; }
+    public DbSet<WorkflowTriggerFiring> WorkflowTriggerFirings { get; set; }
     public DbSet<Connector> Connectors { get; set; }
     public DbSet<ConnectorConnection> ConnectorConnections { get; set; }
     public DbSet<Project> Projects { get; set; }
@@ -76,6 +77,9 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
     public DbSet<IdentityProvider> IdentityProviders { get; set; }
     public DbSet<NotificationChannel> NotificationChannels { get; set; }
     public DbSet<ImportedItem> ImportedItems { get; set; }
+    public DbSet<KvEntry> KvEntries { get; set; }
+    public DbSet<GitSyncConnection> GitSyncConnections { get; set; }
+    public DbSet<StoredFile> StoredFiles { get; set; }
 
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
 
@@ -164,6 +168,7 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
         modelBuilder.Entity<WorkflowTrigger>().Property(x => x.Id).ValueGeneratedNever();
         modelBuilder.Entity<WorkflowTrigger>().HasOne<Workflow>().WithMany().HasForeignKey(t => t.WorkflowId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<WorkflowTriggerReceipt>().HasOne<WorkflowTrigger>().WithMany().HasForeignKey(r => r.TriggerId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<WorkflowTriggerFiring>().HasOne<WorkflowTrigger>().WithMany().HasForeignKey(r => r.TriggerId).OnDelete(DeleteBehavior.Cascade);
 
         base.OnModelCreating(modelBuilder);
 
@@ -204,6 +209,11 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
         modelBuilder.Entity<Connector>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ConnectorConnection>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ImportedItem>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<KvEntry>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<GitSyncConnection>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        // No project foreign key on purpose: deleting a project expires its files, and the file retention service removes
+        // the rows together with their objects in the store afterwards.
+        modelBuilder.Entity<StoredFile>().Property(x => x.Id).ValueGeneratedNever();
         modelBuilder.Entity<MilvaionApiKey>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         // Unique per project, so that a taken name tells nothing about another project. Two global channels cannot share one.
         modelBuilder.Entity<NotificationChannel>().HasIndex(e => new { e.ProjectId, e.NormalizedName }).IsUnique().AreNullsDistinct(false);
@@ -214,6 +224,8 @@ public class MilvaionDbContext(DbContextOptions options) : MilvaBulkDbContext(op
         // when projects are enabled by default: until then the filter is bypassed and those indexes would only
         // slow down writes.
         modelBuilder.Entity<ScheduledJob>().HasIndex(e => new { e.ProjectId, e.IsActive });
+        // The jobs of the inline steps of a workflow.
+        modelBuilder.Entity<ScheduledJob>().HasIndex(e => e.OwnerWorkflowId).HasFilter("\"OwnerWorkflowId\" IS NOT NULL");
         modelBuilder.Entity<Workflow>().HasIndex(e => new { e.ProjectId, e.IsActive });
         modelBuilder.Entity<FailedOccurrence>().HasIndex(e => new { e.ProjectId, e.Resolved, e.FailedAt }).IsDescending(false, false, true).IsCreatedConcurrently();
         modelBuilder.Entity<MetricReport>().HasIndex(e => new { e.ProjectId, e.MetricType, e.GeneratedAt }).IsDescending(false, false, true);

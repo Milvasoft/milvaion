@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useNodesInitialized, useReactFlow, useUpdateNodeInternals } from '@xyflow/react'
+import { useNodesInitialized, useReactFlow, useStore, useUpdateNodeInternals } from '@xyflow/react'
 import { nodesWithoutHandles } from './flowNodes'
 
 /**
@@ -20,6 +20,51 @@ export default function useMeasuredHandles(nodes) {
   const { getInternalNode } = useReactFlow()
   const updateNodeInternals = useUpdateNodeInternals()
   const remeasured = useRef(false)
+
+  const edgeCount = useStore(s => s.edges.length)
+  const domNode = useStore(s => s.domNode)
+
+  // Sometimes the cards are never measured (they stay invisible, React Flow's `visibility: hidden` for unmeasured nodes)
+  // or measured without their handles, and no edge is drawn until something else changes the store: a refresh, a pan.
+  // Seen after a cold first visit and after moving between pages. While any node lacks its handles, or fewer edges are
+  // on screen than React Flow knows, every node is measured again; also whenever the canvas changes size or comes
+  // into view (a tab that was hidden). It stops as soon as everything is drawn.
+  useEffect(() => {
+    if (nodes.length === 0) return
+
+    const ids = nodes.map(n => n.id)
+    const started = Date.now()
+    let timer
+
+    const broken = () => {
+      const handlesMissing = nodesWithoutHandles(nodes, id => getInternalNode(id)?.internals?.handleBounds).length > 0
+      const drawn = domNode?.querySelectorAll('.react-flow__edge').length ?? 0
+
+      return handlesMissing || drawn < edgeCount
+    }
+
+    const check = () => {
+      if (!broken()) return
+
+      updateNodeInternals(ids)
+
+      if (Date.now() - started < 30000) timer = setTimeout(check, 300)
+    }
+
+    timer = setTimeout(check, 60)
+    document.fonts?.ready?.then(() => { if (broken()) updateNodeInternals(ids) }).catch(() => {})
+
+    const observer = domNode && typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => { if (broken()) updateNodeInternals(ids) })
+      : null
+
+    observer?.observe(domNode)
+
+    return () => {
+      clearTimeout(timer)
+      observer?.disconnect()
+    }
+  }, [nodes, edgeCount, domNode, getInternalNode, updateNodeInternals])
 
   useEffect(() => {
     if (!initialized) return

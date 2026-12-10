@@ -163,6 +163,17 @@ public class ScheduledJobDetailDto : MilvaionBaseDto<Guid>
     public List<ExclusionCalendarRefDto> ExclusionCalendars { get; set; }
 
     /// <summary>
+    /// The workflow whose inline step this job carries out; null for a job of its own. Such a job is changed through its
+    /// workflow, or promoted to a job of its own there.
+    /// </summary>
+    public Guid? OwnerWorkflowId { get; set; }
+
+    /// <summary>
+    /// The step of <see cref="OwnerWorkflowId"/> this job carries out.
+    /// </summary>
+    public Guid? OwnerStepId { get; set; }
+
+    /// <summary>
     /// Projection expression for mapping ScheduledJob scheduledjob to ScheduledJobDetailDto.
     /// </summary>
     [JsonIgnore]
@@ -194,6 +205,8 @@ public class ScheduledJobDetailDto : MilvaionBaseDto<Guid>
         MaxCatchUpRuns = r.MaxCatchUpRuns,
         Priority = r.Priority,
         ExclusionCalendarIds = r.ExclusionCalendarIds,
+        OwnerWorkflowId = r.OwnerWorkflowId,
+        OwnerStepId = r.OwnerStepId,
         ExternalJobInfo = r.IsExternal ? new ExternalJobInfoDto
         {
             ExternalJobId = r.ExternalJobId,

@@ -3,9 +3,9 @@ name: milvaion
 description: Milvaion distributed job scheduler - the API with its embedded dashboard, and optional built-in workers.
 type: application
 # Chart version. Bump it on every chart change and tag the release as helm-v<version>.
-version: "2.3.11"
+version: "2.4.0"
 # Default tag of the milvasoft/milvaion-api image. Matches src/Milvaion.Api/VERSION.
-appVersion: "2.3.11"
+appVersion: "2.4.0"
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/Milvasoft/milvaion
 sources:

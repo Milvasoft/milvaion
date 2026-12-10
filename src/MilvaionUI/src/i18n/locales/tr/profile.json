@@ -1,5 +1,6 @@
 {
   "title": "Profil",
+  "subtitle": "Hesabınız, panelin görünümü ve parolanız.",
   "loadFailed": "Profil yüklenemedi",
   "account": "Hesap bilgileri",
   "username": "Kullanıcı adı",
@@ -14,6 +15,14 @@
   },
   "language": "Dil",
   "languageHint": "Panel ve API mesajları bu dilde gösterilir. Seçim profilinize kaydedilir.",
+  "preferences": "Tercihler",
+  "theme": {
+    "label": "Tema",
+    "hint": "Sistem seçeneği işletim sisteminizin açık veya koyu ayarını izler ve o değiştikçe değişir. Bu tarayıcıda saklanır.",
+    "light": "Açık",
+    "dark": "Koyu",
+    "system": "Sistem"
+  },
   "password": {
     "title": "Parolayı değiştir",
     "external": "Parolanız kimlik sağlayıcınız tarafından yönetiliyor ({{provider}}). Parolayı orada değiştirin.",
@@ -30,5 +39,11 @@
     "changed": "Parola başarıyla değiştirildi",
     "changing": "Değiştiriliyor…",
     "change": "Parolayı değiştir"
+  },
+  "workflowView": {
+    "label": "İş akışı görünümü",
+    "hint": "Workspace bir iş akışını tek tuvalde açar: düzenleme, çalıştırmalar, tetikleyiciler ve sürümler bir arada. Klasik görünüm detay, düzenleyici ve çalıştırma sayfalarını ayrı tutar. Hesabınıza kaydedilir, başka tarayıcılarda da aynı açılır.",
+    "workspace": "Workspace",
+    "classic": "Klasik"
   }
 }

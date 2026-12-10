@@ -84,7 +84,7 @@
   color: var(--info-color);
 }
 
-/* ── Toolbar extras ──────────────────────────────────────────────────────── */
+/* ── Filter panel extras ─────────────────────────────────────────────────── */
 
 /* A checkbox rather than another segment: it narrows whatever the other filters have
    already selected instead of replacing it. */

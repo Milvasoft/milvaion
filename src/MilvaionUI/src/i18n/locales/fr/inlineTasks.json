@@ -1,0 +1,45 @@
+{
+  "catalog": {
+    "label": "Tâche intégrée",
+    "description": "Exécute un type de job d'un worker avec des données gardées dans l'étape, sans job créé à l'avance. Le workflow possède le job sous-jacent."
+  },
+  "editor": {
+    "runs": "Exécute",
+    "existingJob": "Job existant",
+    "inlineTask": "Tâche intégrée",
+    "existingHint": "Exécute un job créé à l'avance ; l'entrée de l'étape est fusionnée avec ses données.",
+    "inlineHint": "Le worker et le type de job se choisissent ici. L'enregistrement du workflow crée le job sous-jacent ; il est masqué dans la liste des jobs et suit chaque version.",
+    "convertFailed": "Le job n'a pas pu être lu, l'étape reste telle quelle.",
+    "worker": "Worker",
+    "pickWorker": "Choisir un worker",
+    "offlineWorker": "{{id}} (non connecté)",
+    "jobType": "Type de job",
+    "pickJobType": "Choisir un type de job",
+    "workerFirst": "Choisissez d'abord un worker",
+    "offlineHint": "Le worker n'est pas connecté. L'étape garde son worker et son type de job ; la publication les vérifie à nouveau.",
+    "jobData": "Données du job",
+    "jobDataHint": "Toutes les données du job de cette étape. Les valeurs peuvent lire les étapes précédentes avec des expressions comme steps.<key>.result."
+  },
+  "problems": {
+    "inlineWorker": "« {{name}} » n'a pas de worker.",
+    "inlineJobType": "« {{name}} » n'a pas de type de job."
+  },
+  "menu": {
+    "promote": "Promouvoir en job autonome",
+    "convert": "Convertir en tâche intégrée",
+    "promoted": "L'étape exécute maintenant son propre job, visible dans la liste des jobs.",
+    "promoteFailed": "L'étape n'a pas pu être promue en job."
+  },
+  "flowNode": {
+    "noJobType": "Aucun type de job"
+  },
+  "jobs": {
+    "filter": "Étapes de workflow",
+    "hidden": "Masquer les jobs des étapes intégrées",
+    "only": "Seulement les jobs des étapes intégrées",
+    "badge": "Étape de workflow",
+    "badgeTitle": "Ce job exécute une étape intégrée d'un workflow et change avec le workflow.",
+    "editInWorkflow": "Modifier dans le workflow",
+    "editInWorkflowTitle": "Modifiez l'étape dans son workflow, ou promouvez-la en job autonome."
+  }
+}

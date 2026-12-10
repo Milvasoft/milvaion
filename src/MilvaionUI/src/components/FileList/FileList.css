@@ -1,0 +1,30 @@
+.mfl-card { border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--card-shadow); min-width: 0; overflow: hidden; }
+.mfl-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border-color); }
+.mfl-head h3 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: .85rem; font-weight: 600; }
+.mfl-count { margin-left: 4px; padding: 0 7px; border-radius: 999px; background: var(--surface-2); color: var(--text-secondary); font-size: .72rem; font-weight: 500; line-height: 1.6; }
+.mfl-error { display: flex; align-items: center; gap: 8px; padding: 14px 16px; color: #ef4444; font-size: .8rem; }
+.mfl-scroll { overflow-x: auto; }
+.mfl-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+.mfl-table th { padding: 8px 16px; text-align: left; font-weight: 500; color: var(--text-secondary); white-space: nowrap; border-bottom: 1px solid var(--border-color); }
+.mfl-table td { padding: 8px 16px; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+.mfl-table tr:last-child td { border-bottom: 0; }
+.mfl-table .is-num { text-align: right; font-variant-numeric: tabular-nums; }
+.mfl-table .is-actions { width: 1%; text-align: right; }
+.mfl-name { display: flex; align-items: center; gap: 6px; max-width: 360px; }
+.mfl-name span { overflow: hidden; text-overflow: ellipsis; }
+.mfl-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: 2px; padding: 0; border: 1px solid transparent; border-radius: var(--radius-sm, 6px); background: transparent; color: var(--text-secondary); cursor: pointer; }
+.mfl-btn:hover { border-color: var(--border-color); background: var(--surface-2); color: var(--text-primary); }
+.mfl-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
+.mfl-btn.is-danger:hover { color: #ef4444; }
+
+/* File picker of a job data field */
+.mfp { display: flex; flex-direction: column; gap: 6px; }
+.mfp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mfp-file { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; padding: 6px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-md, 8px); background: var(--surface-2); font-size: .8rem; }
+.mfp-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mfp-ref { font-family: var(--font-mono, ui-monospace, monospace); font-size: .72rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+.mfp-note { font-size: .72rem; color: var(--text-secondary); }
+.mfp-error { display: flex; align-items: center; gap: 6px; font-size: .75rem; color: #ef4444; }
+.mfp-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.mfp-progress { height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
+.mfp-progress > span { display: block; height: 100%; background: var(--accent-color); transition: width .2s; }

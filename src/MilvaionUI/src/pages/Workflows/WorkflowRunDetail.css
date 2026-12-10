@@ -48,7 +48,7 @@
 }
 
 .wfr-log-time  { color: var(--text-secondary); white-space: nowrap; }
-.wfr-log-level { text-transform: uppercase; font-size: 10px; letter-spacing: 0.03em; }
+.wfr-log-level { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; font-size: 10px; letter-spacing: 0.03em; }
 .wfr-log-message { white-space: pre-wrap; word-break: break-word; }
 
 .wfr-log-line--information .wfr-log-level { color: #3b82f6; }

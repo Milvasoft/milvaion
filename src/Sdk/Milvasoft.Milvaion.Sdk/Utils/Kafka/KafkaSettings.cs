@@ -15,7 +15,10 @@ public enum MessageTransportType
     Postgres,
 
     /// <summary>The API's worker gateway. Worker side only, for an API that runs on PostgreSQL.</summary>
-    Http
+    Http,
+
+    /// <summary>The API's worker gateway over one gRPC stream (HTTP/2). Worker side only, for an API that runs on PostgreSQL.</summary>
+    Grpc
 }
 
 /// <summary>

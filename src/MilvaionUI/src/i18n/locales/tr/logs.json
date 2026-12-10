@@ -10,7 +10,10 @@
     "pause": "Canlı güncellemeyi duraklat",
     "resume": "Canlı güncellemeyi sürdür",
     "live": "Canlı",
-    "paused": "Duraklatıldı"
+    "paused": "Duraklatıldı",
+    "lines_one": "{{count}} satır",
+    "lines_other": "{{count}} satır",
+    "linesMore": "{{count}}+ satır"
   },
   "filters": {
     "allJobs": "Tüm işler",
@@ -19,11 +22,13 @@
     "group": "Çalıştırmaya göre grupla",
     "groupTitle": "Satırları çalıştırmaya göre grupla",
     "showData": "Verileri göster",
-    "showDataTitle": "Yapılandırılmış alanların değerlerini de getir"
+    "showDataTitle": "Yapılandırılmış alanların değerlerini de getir",
+    "job": "İş"
   },
   "line": {
     "noLevel": "Log",
-    "dataHint": "Alan değerlerini yüklemek için “Verileri göster”i açın."
+    "dataHint": "Alan değerlerini yüklemek için “Verileri göster”i açın.",
+    "openOccurrence": "Çalıştırma detayını aç"
   },
   "group": {
     "unknownJob": "Bilinmeyen iş",

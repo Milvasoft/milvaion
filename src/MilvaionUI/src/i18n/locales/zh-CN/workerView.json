@@ -100,7 +100,12 @@
     "hopGateway": "Worker 网关",
     "hopBroker": "RabbitMQ / Kafka",
     "routing": "路由",
-    "silentFor": "无响应 · {{age}}"
+    "silentFor": "无响应 · {{age}}",
+    "facts": {
+      "version": "版本",
+      "sdk": "SDK",
+      "registered": "注册时间"
+    }
   },
   "delete": {
     "title": "删除 Worker",

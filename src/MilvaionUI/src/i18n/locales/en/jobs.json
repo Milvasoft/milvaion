@@ -30,7 +30,9 @@
     "columns": {
       "job": "Job",
       "concurrency": "Concurrency"
-    }
+    },
+    "total_one": "{{count}} job",
+    "total_other": "{{count}} jobs"
   },
   "filters": {
     "toggle": "Filters",
@@ -48,7 +50,8 @@
     "anyResult": "Any result",
     "clearTag": "Clear tag filter",
     "clearCount_one": "Clear filter",
-    "clearCount_other": "Clear {{count}} filters"
+    "clearCount_other": "Clear {{count}} filters",
+    "byTag": "Show jobs tagged {{tag}}"
   },
   "views": {
     "label": "View",
@@ -214,7 +217,7 @@
     "sections": {
       "basic": "Basic Information",
       "worker": "Worker Configuration",
-      "jobData": "Job Data (JSON)",
+      "jobData": "Job Data",
       "settings": "Settings"
     },
     "fields": {

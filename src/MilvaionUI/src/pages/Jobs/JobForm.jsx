@@ -6,7 +6,7 @@ import Icon from '../../components/Icon'
 import CronExpressionInput from '../../components/CronExpressionInput'
 import JsonStringConverter from '../../components/JsonStringConverter'
 import JsonEditor from '../../components/JsonEditor'
-import JobDataChoiceFields from '../../components/JobDataChoiceFields'
+import JobDataPanel from '../../components/JobDataForm'
 import TimeZonePicker from '../../components/TimeZonePicker'
 import DateTimePicker from '../../components/DateTimePicker'
 import { toLocalDateTimeInput, localDateTimeInputToIso } from '../../utils/dateUtils'
@@ -811,60 +811,62 @@ function JobForm() {
               {externalLabel}
             </div>
             <div className="jf-card-b">
-              {jobSchema && (
-                <JobDataChoiceFields
-                  schema={jobSchema}
-                  value={formData.jobData}
-                  onChange={(jobData) => setFormData(prev => ({ ...prev, jobData }))}
-                  disabled={isExternalJob}
-                />
-              )}
-
-              <div className="form-group">
-                <JsonEditor
-                  name="jobData"
-                  value={formData.jobData}
-                  onChange={handleChange}
-                  rows={10}
-                  placeholder='{"key": "value"}'
-                  hint={t('form.hints.jobData', { secretRef: '{{secret:name}}' })}
-                  disabled={isExternalJob}
-                />
-              </div>
-
-              {/* Show Job Data Schema if available */}
-              {jobSchema && (
-                <div className="job-data-schema">
-                  <div className="schema-header">
-                    <Icon name="info" size={18} />
-                    <span><Trans t={t} i18nKey="schema.expectedFor" values={{ name: formData.selectedJobName }} components={{ b: <strong /> }} /></span>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-secondary"
-                      onClick={() => {
-                        try {
-                          const schema = JSON.parse(jobSchema)
-                          // Generate example from schema
-                          const example = generateExampleFromSchema(schema)
-                          setFormData(prev => ({
-                            ...prev,
-                            jobData: JSON.stringify(example, null, 2)
-                          }))
-                        } catch (e) {
-                          console.error('Failed to generate example:', e)
-                        }
-                      }}
-                      title={t('schema.generateTitle')}
-                    >
-                      <Icon name="auto_fix_high" size={16} />
-                      {t('schema.generate')}
-                    </button>
+              <JobDataPanel
+                schema={jobSchema}
+                value={formData.jobData}
+                onChange={(jobData) => setFormData(prev => ({ ...prev, jobData }))}
+                disabled={isExternalJob}
+                jobName={formData.selectedJobName}
+                jsonView={(
+                  <>
+                  <div className="form-group">
+                    <JsonEditor
+                      name="jobData"
+                      value={formData.jobData}
+                      onChange={handleChange}
+                      rows={10}
+                      placeholder='{"key": "value"}'
+                      hint={t('form.hints.jobData', { secretRef: '{{secret:name}}' })}
+                      disabled={isExternalJob}
+                    />
                   </div>
-                  <div className="schema-content">
-                    <SchemaViewer schema={jobSchema} />
-                  </div>
-                </div>
-              )}
+
+                  {/* Show Job Data Schema if available */}
+                  {jobSchema && (
+                    <div className="job-data-schema">
+                      <div className="schema-header">
+                        <Icon name="info" size={18} />
+                        <span><Trans t={t} i18nKey="schema.expectedFor" values={{ name: formData.selectedJobName }} components={{ b: <strong /> }} /></span>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-secondary"
+                          onClick={() => {
+                            try {
+                              const schema = JSON.parse(jobSchema)
+                              // Generate example from schema
+                              const example = generateExampleFromSchema(schema)
+                              setFormData(prev => ({
+                                ...prev,
+                                jobData: JSON.stringify(example, null, 2)
+                              }))
+                            } catch (e) {
+                              console.error('Failed to generate example:', e)
+                            }
+                          }}
+                          title={t('schema.generateTitle')}
+                        >
+                          <Icon name="auto_fix_high" size={16} />
+                          {t('schema.generate')}
+                        </button>
+                      </div>
+                      <div className="schema-content">
+                        <SchemaViewer schema={jobSchema} />
+                      </div>
+                    </div>
+                  )}
+                  </>
+                )}
+              />
             </div>
           </section>
 

@@ -1,0 +1,798 @@
+/*
+ * The workflow workspace. Every rule starts with .wsx: style sheets stay loaded after the page
+ * changes, so nothing here may reach the classic pages.
+ */
+.wsx {
+  --wsx-motion: 240ms cubic-bezier(0.2, 0, 0, 1);
+  --wsx-dock-tabs-h: 38px;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top" "explorer main";
+  /* The window less the page's own padding, like the builder. */
+  height: calc(100vh - 3rem);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-primary);
+  overflow: hidden;
+  text-align: left;
+}
+
+/* On desktop the workspace takes the whole area beside the sidebar: it cancels the page's padding
+   (Layout.css .main-content: 1rem 1.5rem 2rem) instead of sitting in a framed card. */
+@media (min-width: 769px) {
+  .wsx {
+    margin: -1rem -1.5rem -2rem;
+    height: 100vh;
+    border: 0;
+    border-left: 1px solid var(--border-color);
+    border-radius: 0;
+  }
+}
+
+.wsx {
+  transition: grid-template-columns var(--wsx-motion);
+}
+
+/* The explorer folds to nothing instead of leaving the grid, so opening and closing it slides. */
+.wsx.wsx--no-explorer {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+
+.wsx.wsx--no-explorer .wsx-explorer {
+  border-right-color: transparent;
+}
+
+/* ---------- Top bar ---------- */
+.wsx .wsx-top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+}
+
+.wsx .wsx-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-right: 8px;
+  color: var(--text-primary);
+}
+
+.wsx .wsx-name {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wsx .wsx-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.wsx .wsx-icon-btn:hover {
+  border-color: var(--border-color);
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.wsx .wsx-icon-btn[aria-pressed="true"] { color: var(--accent-color); }
+
+.wsx .wsx-icon-btn--sm {
+  width: 26px;
+  height: 26px;
+}
+
+.wsx .wsx-seg {
+  display: inline-flex;
+  gap: 2px;
+  margin: 0 auto;
+  padding: 3px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+}
+
+.wsx .wsx-seg > a,
+.wsx .wsx-seg > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: .82rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.wsx .wsx-seg > a:hover { color: var(--text-primary); }
+
+.wsx .wsx-seg > .is-on {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--border-color);
+}
+
+.wsx .wsx-seg > .is-disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.wsx .wsx-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  font-size: .7rem;
+  line-height: 18px;
+  text-align: center;
+}
+
+.wsx .wsx-top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- Explorer ---------- */
+.wsx .wsx-explorer {
+  grid-area: explorer;
+  /* As wide as its column, which folds to 0 when closed: what is outside is cut, so nothing of the
+     list shows under the canvas or the run. The sections keep their width, so the text slides away
+     instead of wrapping while the column folds. */
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+}
+
+.wsx .wsx-explorer > * {
+  min-width: 260px;
+}
+
+.wsx .wsx-ex-section {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.wsx .wsx-ex-runs {
+  flex: 1.3 1 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.wsx .wsx-ex-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 6px;
+  color: var(--text-muted);
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.wsx .wsx-ex-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 10px 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--input-bg, var(--bg-primary));
+  color: var(--text-muted);
+}
+
+.wsx .wsx-ex-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: .82rem;
+}
+
+.wsx .wsx-ex-list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 6px 8px;
+  overflow-y: auto;
+}
+
+.wsx .wsx-wf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: .84rem;
+  text-decoration: none;
+}
+
+.wsx .wsx-wf:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.wsx .wsx-wf.is-active {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.wsx .wsx-wf-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wsx .wsx-wf-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--text-muted);
+  border-radius: 50%;
+}
+
+.wsx .wsx-wf-dot.is-on {
+  border-color: var(--success-color);
+  background: var(--success-color);
+}
+
+.wsx .wsx-run {
+  display: block;
+  margin-bottom: 2px;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: .78rem;
+  text-decoration: none;
+}
+
+.wsx .wsx-run:hover { background: var(--bg-hover); }
+
+.wsx .wsx-run.is-active {
+  border-color: var(--border-color);
+  background: var(--bg-tertiary);
+}
+
+.wsx .wsx-run-top,
+.wsx .wsx-run-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.wsx .wsx-run-sub { margin-top: 4px; }
+
+.wsx .wsx-run-reason {
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wsx .wsx-mono {
+  color: var(--text-secondary);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .76rem;
+}
+
+.wsx .wsx-dim { color: var(--text-muted); }
+
+.wsx .wsx-empty {
+  padding: 14px 10px;
+  color: var(--text-muted);
+  font-size: .82rem;
+}
+
+/* ---------- Main: canvas or run, dock under it ---------- */
+.wsx .wsx-main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.wsx .wsx-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* The builder fills the stage instead of the window. */
+.wsx .wsx-stage .wfb-page {
+  height: 100%;
+}
+
+.wsx .wsx-run-view {
+  height: 100%;
+  padding: 14px 18px;
+  overflow: auto;
+}
+
+.wsx .wsx-empty--stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+}
+
+.wsx .wsx-dock {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  /* Closed it is only its tab row; the height slides between the two. */
+  height: calc(var(--wsx-dock-tabs-h) + 1px);
+  overflow: hidden;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  transition: height var(--wsx-motion);
+}
+
+.wsx .wsx-dock.is-open { height: var(--wsx-dock-h, min(320px, 38vh)); }
+
+/* While the tab row is dragged the height follows the pointer, without easing. */
+.wsx .wsx-dock.is-resizing { transition: none; }
+.wsx .wsx-dock.is-resizing .wsx-dock-body { animation: none; }
+
+/* While a step's panel is open it gets the height: the dock folds to its tab row
+   (the rule is under "Leaving" below, as it lets the dock open again while they leave). */
+
+
+.wsx .wsx-dock-tabs {
+  position: relative;
+  /* The tab row is the handle: drag it up or down to size the dock. */
+  cursor: row-resize;
+  touch-action: none;
+  user-select: none;
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: var(--wsx-dock-tabs-h);
+  box-sizing: border-box;
+  gap: 2px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.wsx .wsx-dock-tabs > button[role="tab"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: .82rem;
+  cursor: pointer;
+  transition: color var(--wsx-motion), border-color var(--wsx-motion);
+}
+
+.wsx .wsx-dock-tabs > button[role="tab"]:hover { color: var(--text-primary); }
+
+.wsx .wsx-dock-tabs > button.is-on {
+  border-bottom-color: var(--accent-color);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.wsx .wsx-dock-toggle { margin-left: auto; }
+
+/* A grip in the middle of the top edge shows the row can be dragged. */
+.wsx .wsx-dock-tabs::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 2px;
+  background: var(--border-color);
+  transition: background var(--wsx-motion);
+}
+
+.wsx .wsx-dock-tabs:hover::before,
+.wsx .wsx-dock.is-resizing .wsx-dock-tabs::before {
+  background: var(--accent-color);
+}
+
+.wsx .wsx-dock-tabs > button { cursor: pointer; }
+
+.wsx .wsx-dock-toggle .material-symbols-outlined,
+.wsx .wsx-dock-toggle svg {
+  transition: transform var(--wsx-motion);
+}
+
+/* One arrow that turns, rather than two icons swapped. */
+.wsx .wsx-dock:not(.is-open) .wsx-dock-toggle .material-symbols-outlined,
+.wsx .wsx-dock:not(.is-open) .wsx-dock-toggle svg {
+  transform: rotate(180deg);
+}
+
+.wsx .wsx-dock-body {
+  flex: 1;
+  animation: wsx-rise var(--wsx-motion) both;
+  min-height: 0;
+  padding: 10px 14px;
+  overflow: auto;
+}
+
+.wsx .wsx-dock-note {
+  margin: 0 0 10px;
+  color: var(--text-muted);
+  font-size: .8rem;
+}
+
+.wsx .wsx-table tbody tr.is-clickable { cursor: pointer; }
+
+@media (max-width: 900px) {
+  .wsx {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "top" "main";
+    height: calc(100vh - 6rem);
+  }
+
+  .wsx .wsx-explorer { display: none; }
+  .wsx .wsx-title .wv-badge { display: none; }
+}
+
+/* ---------- Motion ---------- */
+
+/* A dock tab's content, and a step's panel, come in instead of popping. */
+@keyframes wsx-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes wsx-slide-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+.wsx .wsx-stage .wfb-config-panel {
+  animation: wsx-slide-in var(--wsx-motion) both;
+}
+
+.wsx .wsx-run-view {
+  animation: wsx-rise var(--wsx-motion) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wsx,
+  .wsx * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- Step palette (explorer, edit mode) ---------- */
+.wsx .wsx-ex-palette {
+  flex: 1.4 1 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.wsx .wsx-pal-group {
+  padding: 10px 8px 4px;
+  color: var(--text-muted);
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.wsx .wsx-pal-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: .82rem;
+  text-align: left;
+  cursor: grab;
+  transition: background var(--wsx-motion), border-color var(--wsx-motion);
+}
+
+.wsx .wsx-pal-item:hover {
+  border-color: var(--border-color);
+  background: var(--bg-hover);
+}
+
+.wsx .wsx-pal-item:active { cursor: grabbing; }
+
+.wsx .wsx-pal-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--bg-tertiary, var(--bg-hover));
+  color: var(--accent-text, var(--accent-color));
+}
+
+.wsx .wsx-pal-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wsx .wsx-pal-grip {
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity var(--wsx-motion);
+}
+
+.wsx .wsx-pal-item:hover .wsx-pal-grip { opacity: 1; }
+
+/* ---------- Last run (dock) ---------- */
+.wsx .wsx-last-run-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: .82rem;
+}
+
+.wsx .wsx-last-run-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--accent-text, var(--accent-color));
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.wsx .wsx-last-run-open:hover { text-decoration: underline; }
+
+/* ---------- Leaving: what came in goes out the same way ---------- */
+@keyframes wsx-fall {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes wsx-slide-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(16px); }
+}
+
+.wsx .wsx-dock-body.is-leaving {
+  animation: wsx-fall 200ms cubic-bezier(0.4, 0, 1, 1) both;
+  pointer-events: none;
+}
+
+/* The wrapper only keeps the panel while it leaves; the panel keeps its own place. */
+.wfb-config-presence { display: contents; }
+
+.wsx .wsx-stage .wfb-config-presence.is-leaving > .wfb-config-panel {
+  animation: wsx-slide-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+  pointer-events: none;
+}
+
+/* The dock opens again as soon as the panel starts to leave, not after. */
+.wsx .wsx-main:has(.wfb-config-presence:not(.is-leaving) .wfb-config-panel--node) .wsx-dock.is-open { height: calc(var(--wsx-dock-tabs-h) + 1px); }
+
+/* ---------- Problems and logs (dock) ---------- */
+.wsx .wsx-count--warn {
+  background: color-mix(in srgb, #f59e0b 18%, transparent);
+  color: #f59e0b;
+}
+
+.wsx .wsx-problems-ok {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--success-color, #22c55e);
+  font-size: .85rem;
+}
+
+.wsx .wsx-problem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, #f59e0b 30%, var(--border-color));
+  border-radius: var(--radius-sm, 6px);
+  background: color-mix(in srgb, #f59e0b 6%, transparent);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: .82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wsx .wsx-problem > :first-child { flex: none; color: #f59e0b; }
+.wsx .wsx-problem > span { flex: 1; }
+.wsx .wsx-problem:disabled { cursor: default; }
+.wsx .wsx-problem:not(:disabled):hover { border-color: #f59e0b; }
+.wsx .wsx-problem-go { flex: none; color: var(--text-muted); }
+
+.wsx .wsx-logs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: .8rem;
+}
+
+.wsx .wsx-logs-bar select {
+  padding: 4px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.wsx .wsx-seg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm, 6px);
+}
+
+.wsx .wsx-seg button {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.wsx .wsx-seg button.is-on {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.wsx .wsx-log-lines {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: .76rem;
+}
+
+.wsx .wsx-log-lines .wfr-log-line {
+  grid-template-columns: 76px 84px 140px minmax(0, 1fr);
+  gap: 8px;
+  padding: 2px 4px;
+}
+
+.wsx .wsx-log-step {
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Folded under a step's panel, the dock's toggle offers to open it. */
+.wsx .wsx-main:has(.wfb-config-presence:not(.is-leaving) .wfb-config-panel--node) .wsx-dock-toggle .material-symbols-outlined,
+.wsx .wsx-main:has(.wfb-config-presence:not(.is-leaving) .wfb-config-panel--node) .wsx-dock-toggle svg {
+  transform: rotate(180deg);
+}
+
+/* ---------- The run page inside the workspace ----------
+   Only here, not on the classic run page: the steps lead and the chosen step's details follow under
+   them, as the logs sit at the bottom elsewhere in the workspace; long logs scroll in their own box. */
+.wsx .wsx-run-view .wv-run-grid > .wv-aside { order: 0; }
+.wsx .wsx-run-view .wv-run-grid > .wv-aside > .wv-card-b { max-height: none; }
+
+.wsx .wsx-run-view .wv-console {
+  /* About twenty lines, then the log scrolls inside. */
+  max-height: calc(20 * 1.45em + 12px);
+  overflow-y: auto;
+}
+
+.wsx .wsx-run-view .dh h1 { font-size: 1.15rem; }
+
+.wsx .wsx-run-view .wfr-title-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.wsx .wsx-run-view .wfr-title-id .material-symbols-outlined { color: var(--text-muted); }
+
+/* ---------- One row above the canvas ----------
+   The builder's actions sit in the title row and the mode tabs float at the top of the stage, so the
+   canvas starts right under the title. Only in the workspace: the classic builder keeps its toolbar. */
+.wsx .wsx-top-actions {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.wsx .wsx-top-actions .wfb-toolbar-right {
+  flex-wrap: nowrap;
+  width: auto;
+  gap: 6px;
+}
+
+.wsx .wsx-top-actions .wfb-toolbar-btn {
+  padding: 4px 10px;
+  font-size: .82rem;
+}
+
+.wsx .wsx-top-actions .wfb-step-count {
+  color: var(--text-muted);
+  font-size: .8rem;
+}
+
+/* Narrow windows keep the buttons' icons and drop their words. */
+@media (max-width: 1500px) {
+  .wsx .wsx-top-actions .wfb-toolbar-btn { font-size: 0; gap: 0; padding: 5px 8px; }
+  .wsx .wsx-top-actions .wfb-toolbar-btn .material-symbols-outlined { font-size: 17px; }
+  .wsx .wsx-top-actions .wfb-step-count { display: none; }
+}
+
+.wsx .wfb-canvas-top { margin-top: 10px !important; }
+
+.wsx .wfb-canvas-top .wsx-seg,
+.wsx .wsx-modes .wsx-seg {
+  margin: 0;
+  background: var(--bg-secondary);
+  box-shadow: 0 4px 14px rgb(0 0 0 / .25);
+}
+
+/* A notice or the empty canvas hint goes under the tabs, not over them. */
+.wsx .wfb-below-top { margin-top: 58px !important; }
+
+.wsx .wsx-modes {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}

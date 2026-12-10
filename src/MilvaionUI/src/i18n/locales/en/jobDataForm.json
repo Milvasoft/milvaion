@@ -1,0 +1,55 @@
+{
+  "notSet": "Not set",
+  "defaultValue": "Default: {{value}}",
+  "isSet": "Has a value",
+  "kv": {
+    "key": "Key",
+    "value": "Value",
+    "remove": "Remove row",
+    "newKey": "New key",
+    "newValue": "New value"
+  },
+  "chips": {
+    "placeholder": "Type and press Enter",
+    "notNumber": "“{{value}}” is not a number",
+    "remove": "Remove {{value}}"
+  },
+  "json": {
+    "invalid": "Not valid JSON yet; the job data keeps the last valid value."
+  },
+  "list": {
+    "add": "Add",
+    "remove": "Remove"
+  },
+  "view": {
+    "label": "Job data view",
+    "form": "Form",
+    "json": "JSON",
+    "customNote": "Form for {{name}}",
+    "genericNote": "Generated from the worker’s schema"
+  },
+  "invalidJson": "The job data is not a valid JSON object, so the form cannot show it.",
+  "openJson": "Fix in JSON",
+  "loading": "Loading form…",
+  "kinds": {
+    "sql": "SQL",
+    "json": "JSON",
+    "yaml": "YAML",
+    "xml": "XML",
+    "toml": "TOML",
+    "ini": "INI",
+    "markdown": "Markdown",
+    "html": "HTML",
+    "css": "CSS",
+    "javascript": "JavaScript",
+    "typescript": "TypeScript",
+    "python": "Python",
+    "shell": "Shell",
+    "powershell": "PowerShell",
+    "csharp": "C#",
+    "java": "Java",
+    "go": "Go",
+    "dockerfile": "Dockerfile",
+    "text": "Text"
+  }
+}

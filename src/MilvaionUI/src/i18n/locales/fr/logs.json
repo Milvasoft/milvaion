@@ -10,7 +10,11 @@
     "pause": "Suspendre les mises à jour en direct",
     "resume": "Reprendre les mises à jour en direct",
     "live": "En direct",
-    "paused": "En pause"
+    "paused": "En pause",
+    "lines_one": "{{count}} ligne",
+    "lines_many": "{{count}} lignes",
+    "lines_other": "{{count}} lignes",
+    "linesMore": "{{count}}+ lignes"
   },
   "filters": {
     "allJobs": "Toutes les tâches",
@@ -19,11 +23,13 @@
     "group": "Regrouper par exécution",
     "groupTitle": "Regrouper les lignes par exécution",
     "showData": "Afficher les données",
-    "showDataTitle": "Inclure les valeurs des champs structurés"
+    "showDataTitle": "Inclure les valeurs des champs structurés",
+    "job": "Tâche"
   },
   "line": {
     "noLevel": "Journal",
-    "dataHint": "Activez « Afficher les données » pour charger les valeurs des champs."
+    "dataHint": "Activez « Afficher les données » pour charger les valeurs des champs.",
+    "openOccurrence": "Ouvrir l'exécution"
   },
   "group": {
     "unknownJob": "Tâche inconnue",

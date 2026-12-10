@@ -6,9 +6,6 @@ import Icon from '../../components/Icon'
 import Pagination from '../../components/Pagination'
 import TableActions, { ActionButton } from '../../components/TableActions'
 import {
-  TableToolbar,
-  TableSearch,
-  SegmentedFilter,
   SelectionBar,
   BulkDeleteButton,
   TimeCell,
@@ -21,6 +18,7 @@ import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import './FailedOccurrenceList.css'
 import Select from '../../components/Select'
+import { ListHeader, ListToolbar, ListSearch, SegmentedFilter, FilterPanel, FilterField, ClearFilters } from '../../components/ListPage'
 import { useTranslation } from 'react-i18next'
 import { t as translate } from '../../i18n'
 
@@ -303,176 +301,189 @@ function FailedOccurrenceList() {
     )
   }
 
-  if (loading) return <SkeletonTable rows={pageSize} columns={6} />
-  if (error) return <div className="error">{error}</div>
+  const clearFilters = () => {
+    setFilterResolved(null)
+    setFilterFailureType(null)
+  }
+
+  const header = (
+    <>
+      <ListHeader
+        icon="error"
+        title={t('failed.title')}
+        meta={<span>{t('failed.total', { count: totalCount })}</span>}
+      />
+
+      <ListToolbar>
+        <ListSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('failed.searchPlaceholder')} />
+
+        {/* Resolved vs unresolved is the whole point of a dead letter queue, so it gets
+            the one-click control rather than a dropdown. */}
+        <SegmentedFilter
+          options={getResolvedFilters()}
+          value={filterResolved}
+          onChange={setFilterResolved}
+          label={t('failed.filterByResolution')}
+        />
+
+        <FilterPanel count={filterFailureType !== null ? 1 : 0} onClear={() => setFilterFailureType(null)}>
+          <FilterField label={t('failed.failureType')} htmlFor="filterFailureType">
+            <Select
+              id="filterFailureType"
+              value={filterFailureType ?? ''}
+              onChange={(e) => setFilterFailureType(e.target.value === '' ? null : parseInt(e.target.value))}
+            >
+              <option value="">{t('failed.allTypes')}</option>
+              {FAILURE_TYPES.map(type => (
+                <option key={type.value} value={type.value}>{t(type.labelKey)}</option>
+              ))}
+            </Select>
+          </FilterField>
+        </FilterPanel>
+
+        <ClearFilters count={[filterResolved, filterFailureType].filter(f => f !== null).length} onClear={clearFilters} />
+      </ListToolbar>
+    </>
+  )
 
   return (
     <div className="page failed-job-list">
       <Modal {...deleteModalProps} />
       <Modal {...resolveModalProps} />
 
-      {/* Page Header */}
-      <div className="page-header">
-        <div className="header-content">
-          <h1>
-            <Icon name="error" size={28} />
-            <span>{t('failed.title')}</span>
-            <span>({totalCount})</span>
-          </h1>
-        </div>
-      </div>
+      {header}
 
-      <div className="mv-table-card">
-        <TableToolbar>
-          <TableSearch
-            value={searchTerm}
-            onChange={setSearchTerm}
-            placeholder={t('failed.searchPlaceholder')}
-          />
+      {/* Only the list waits on a load; the toolbar above stays, so typing a search is not
+          interrupted by the skeleton each new term brings. */}
+      {loading ? (
+        <SkeletonTable rows={pageSize} columns={6} />
+      ) : error ? (
+        <div className="error">{error}</div>
+      ) : (
+        <div className="mv-table-card">
+          <SelectionBar count={selectedJobs.length} onClear={() => setSelectedJobs([])}>
+            <button type="button" className="mv-link" onClick={() => handleResolve(null)}>
+              {t('failed.markResolved')}
+            </button>
+            <BulkDeleteButton onClick={() => handleDelete(null)} />
+          </SelectionBar>
 
-          {/* Resolved vs unresolved is the whole point of a dead letter queue, so it gets
-              the one-click control rather than a dropdown. */}
-          <SegmentedFilter
-            options={getResolvedFilters()}
-            value={filterResolved}
-            onChange={setFilterResolved}
-            label={t('failed.filterByResolution')}
-          />
-
-          <Select
-            value={filterFailureType ?? ''}
-            onChange={(e) => setFilterFailureType(e.target.value === '' ? null : parseInt(e.target.value))}
-            aria-label={t('failed.filterByType')}
-          >
-            <option value="">{t('failed.allTypes')}</option>
-            {FAILURE_TYPES.map(type => (
-              <option key={type.value} value={type.value}>{t(type.labelKey)}</option>
-            ))}
-          </Select>
-        </TableToolbar>
-
-        <SelectionBar count={selectedJobs.length} onClear={() => setSelectedJobs([])}>
-          <button type="button" className="mv-link" onClick={() => handleResolve(null)}>
-            {t('failed.markResolved')}
-          </button>
-          <BulkDeleteButton onClick={() => handleDelete(null)} />
-        </SelectionBar>
-
-        <div className="mv-table-scroll">
-          <table className="mv-table">
-            <thead>
-              <tr>
-                <th className="mv-col-check">
-                  <input
-                    type="checkbox"
-                    checked={selectedJobs.length > 0 && selectedJobs.length === jobs.length}
-                    onChange={handleSelectAll}
-                    aria-label={t('common:actions.selectAll')}
-                  />
-                </th>
-                <th>{t('fields.job')}</th>
-                <th className="mv-col-tight">{t('common:fields.status')}</th>
-                <th>{t('failed.columns.failure')}</th>
-                <th className="mv-col-tight">{t('failed.columns.failed')}</th>
-                <th className="mv-col-tight">{t('failed.columns.retries')}</th>
-                <th className="mv-table-actions">{t('common:fields.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {jobs.length === 0 && (
-                <TableEmpty
-                  colSpan={7}
-                  icon="check_circle"
-                  message={
-                    filterResolved !== null || filterFailureType !== null || debouncedSearchTerm
-                      ? t('failed.emptyFiltered')
-                      : t('failed.empty')
-                  }
-                />
-              )}
-
-              {jobs.map((job) => (
-                <tr
-                  key={job.id}
-                  /* Unresolved failures keep a red edge; once resolved the row steps back,
-                     so what is still outstanding is visible without reading a column. */
-                  className={'mv-table-row is-clickable ' + (job.resolved ? 'tone-idle' : 'tone-danger')}
-                  onClick={() => navigate(`/failed-executions/${job.id}`)}
-                >
-                  <td className="mv-col-check" onClick={(e) => e.stopPropagation()}>
+          <div className="mv-table-scroll">
+            <table className="mv-table">
+              <thead>
+                <tr>
+                  <th className="mv-col-check">
                     <input
                       type="checkbox"
-                      checked={selectedJobs.includes(job.id)}
-                      onChange={() => handleSelectJob(job.id)}
-                      aria-label={t('failed.select')}
+                      checked={selectedJobs.length > 0 && selectedJobs.length === jobs.length}
+                      onChange={handleSelectAll}
+                      aria-label={t('common:actions.selectAll')}
                     />
-                  </td>
-
-                  <td>
-                    <span className="mv-table-primary">{job.jobDisplayName}</span>
-                    <span className="mv-table-muted">
-                      {job.jobNameInWorker}
-                      {job.workerId ? ` · ${job.workerId}` : ''}
-                    </span>
-                  </td>
-
-                  <td className="mv-col-tight">
-                    <span className={'mv-status tone-' + (job.resolved ? 'success' : 'danger')}>
-                      <Icon name={job.resolved ? 'check_circle' : 'pending'} size={14} />
-                      {job.resolved ? t('failed.resolved') : t('failed.unresolved')}
-                    </span>
-                  </td>
-
-                  <td>{getFailureTypeBadge(job.failureType)}</td>
-
-                  <td className="mv-col-tight">
-                    <TimeCell value={job.failedAt} />
-                  </td>
-
-                  <td className="mv-col-tight">
-                    <span className="mv-table-dim">{job.retryCount ?? 0}</span>
-                  </td>
-
-                  <td className="mv-table-actions" onClick={(e) => e.stopPropagation()}>
-                    <TableActions>
-                      <ActionButton
-                        intent="primary"
-                        icon="visibility"
-                        title={t('common:actions.viewDetails')}
-                        to={`/failed-executions/${job.id}`}
-                      />
-                      {!job.resolved && (
-                        <ActionButton
-                          intent="success"
-                          icon="check"
-                          title={t('failed.markResolved')}
-                          onClick={() => handleResolve(job)}
-                        />
-                      )}
-                      <ActionButton
-                        intent="danger"
-                        icon="delete"
-                        title={t('common:actions.delete')}
-                        onClick={() => handleDelete(job.id)}
-                      />
-                    </TableActions>
-                  </td>
+                  </th>
+                  <th>{t('fields.job')}</th>
+                  <th className="mv-col-tight">{t('common:fields.status')}</th>
+                  <th>{t('failed.columns.failure')}</th>
+                  <th className="mv-col-tight">{t('failed.columns.failed')}</th>
+                  <th className="mv-col-tight">{t('failed.columns.retries')}</th>
+                  <th className="mv-table-actions">{t('common:fields.actions')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {jobs.length === 0 && (
+                  <TableEmpty
+                    colSpan={7}
+                    icon="check_circle"
+                    message={
+                      filterResolved !== null || filterFailureType !== null || debouncedSearchTerm
+                        ? t('failed.emptyFiltered')
+                        : t('failed.empty')
+                    }
+                  />
+                )}
 
-        <TableFooter totalCount={totalCount} noun={t('failed.noun')}>
-          <Pagination
-            page={currentPage}
-            pageSize={pageSize}
-            totalCount={totalCount}
-            onPageChange={setCurrentPage}
-            onPageSizeChange={(size) => { setPageSize(size); setCurrentPage(1) }}
-          />
-        </TableFooter>
-      </div>
+                {jobs.map((job) => (
+                  <tr
+                    key={job.id}
+                    /* Unresolved failures keep a red edge; once resolved the row steps back,
+                       so what is still outstanding is visible without reading a column. */
+                    className={'mv-table-row is-clickable ' + (job.resolved ? 'tone-idle' : 'tone-danger')}
+                    onClick={() => navigate(`/failed-executions/${job.id}`)}
+                  >
+                    <td className="mv-col-check" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        checked={selectedJobs.includes(job.id)}
+                        onChange={() => handleSelectJob(job.id)}
+                        aria-label={t('failed.select')}
+                      />
+                    </td>
+
+                    <td>
+                      <span className="mv-table-primary">{job.jobDisplayName}</span>
+                      <span className="mv-table-muted">
+                        {job.jobNameInWorker}
+                        {job.workerId ? ` · ${job.workerId}` : ''}
+                      </span>
+                    </td>
+
+                    <td className="mv-col-tight">
+                      <span className={'mv-status tone-' + (job.resolved ? 'success' : 'danger')}>
+                        <Icon name={job.resolved ? 'check_circle' : 'pending'} size={14} />
+                        {job.resolved ? t('failed.resolved') : t('failed.unresolved')}
+                      </span>
+                    </td>
+
+                    <td>{getFailureTypeBadge(job.failureType)}</td>
+
+                    <td className="mv-col-tight">
+                      <TimeCell value={job.failedAt} />
+                    </td>
+
+                    <td className="mv-col-tight">
+                      <span className="mv-table-dim">{job.retryCount ?? 0}</span>
+                    </td>
+
+                    <td className="mv-table-actions" onClick={(e) => e.stopPropagation()}>
+                      <TableActions>
+                        <ActionButton
+                          intent="primary"
+                          icon="visibility"
+                          title={t('common:actions.viewDetails')}
+                          to={`/failed-executions/${job.id}`}
+                        />
+                        {!job.resolved && (
+                          <ActionButton
+                            intent="success"
+                            icon="check"
+                            title={t('failed.markResolved')}
+                            onClick={() => handleResolve(job)}
+                          />
+                        )}
+                        <ActionButton
+                          intent="danger"
+                          icon="delete"
+                          title={t('common:actions.delete')}
+                          onClick={() => handleDelete(job.id)}
+                        />
+                      </TableActions>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <TableFooter totalCount={totalCount} noun={t('failed.noun')}>
+            <Pagination
+              page={currentPage}
+              pageSize={pageSize}
+              totalCount={totalCount}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={(size) => { setPageSize(size); setCurrentPage(1) }}
+            />
+          </TableFooter>
+        </div>
+      )}
 
       {/* Auto-refresh indicator */}
       <AutoRefreshIndicator

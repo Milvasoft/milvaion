@@ -100,7 +100,12 @@
     "hopGateway": "ワーカーゲートウェイ",
     "hopBroker": "RabbitMQ / Kafka",
     "routing": "ルーティング",
-    "silentFor": "応答なし · {{age}}"
+    "silentFor": "応答なし · {{age}}",
+    "facts": {
+      "version": "バージョン",
+      "sdk": "SDK",
+      "registered": "登録日時"
+    }
   },
   "delete": {
     "title": "ワーカーを削除",

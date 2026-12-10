@@ -357,6 +357,12 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
             }
         }
 
+        // Flow triggers that watch the jobs that ended start their runs. The dispatcher logs what it cannot do.
+        var endedOccurrenceIds = occurrences.Where(o => _finalStatuses.Contains(o.Status)).Select(o => o.Id).ToList();
+
+        if (endedOccurrenceIds.Count > 0 && scope.ServiceProvider.GetService<IFlowTriggerDispatcher>() is { } flowTriggers)
+            await flowTriggers.OccurrencesEndedAsync(endedOccurrenceIds, CancellationToken.None);
+
         // Process circuit breaker updates for jobs
         if (updateResult.CircuitBreakerUpdates.Count > 0 && _autoDisableOptions.Enabled)
             await ProcessCircuitBreakerUpdatesAsync(dbContext, updateResult.CircuitBreakerUpdates, cancellationToken);

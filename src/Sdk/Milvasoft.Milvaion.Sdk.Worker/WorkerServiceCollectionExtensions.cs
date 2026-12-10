@@ -11,6 +11,7 @@ using Milvasoft.Core.Helpers;
 using Milvasoft.Milvaion.Sdk.Utils;
 using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
 using Milvasoft.Milvaion.Sdk.Worker.Core;
+using Milvasoft.Milvaion.Sdk.Worker.Grpc;
 using Milvasoft.Milvaion.Sdk.Worker.HealthChecks;
 using Milvasoft.Milvaion.Sdk.Worker.Http;
 using Milvasoft.Milvaion.Sdk.Utils.Kafka;
@@ -243,6 +244,18 @@ public static class WorkerServiceCollectionExtensions
                                                                 sp.GetRequiredService<ILoggerFactory>().CreateMilvaLogger<WorkerGatewayClient>()));
         }
 
+        // gRPC: one stream per instance, shared by the consumer and the publishers
+        if (workerOptions?.UsesGrpc == true)
+        {
+            workerOptions.Grpc.Validate();
+
+            if (!requireJobConsumers)
+                throw new InvalidOperationException("External schedulers (Quartz, Hangfire) publish over RabbitMQ. Worker:Transport:Type cannot be Grpc.");
+
+            services.AddSingleton(sp => GrpcGatewayConnection.Acquire(sp.GetRequiredService<IOptions<WorkerOptions>>().Value,
+                                                                      sp.GetRequiredService<ILoggerFactory>().CreateMilvaLogger<GrpcGatewayConnection>()));
+        }
+
         // Kafka producer and admin client, shared by the publishers and the job consumer
         if (workerOptions?.UsesKafka == true)
         {
@@ -358,6 +371,8 @@ public static class WorkerServiceCollectionExtensions
 
         if (workerOptions.UsesHttp)
             healthChecks.AddCheck<HttpGatewayHealthCheck>("WorkerGateway", tags: ["http", "messaging"]);
+        else if (workerOptions.UsesGrpc)
+            healthChecks.AddCheck<HttpGatewayHealthCheck>("WorkerGateway", tags: ["grpc", "messaging"]);
         else if (workerOptions.UsesKafka)
             healthChecks.AddCheck<KafkaHealthCheck>("Kafka", tags: ["kafka", "messaging"]);
         else
@@ -487,6 +502,18 @@ public static class WorkerServiceCollectionExtensions
         var transportOptions = configuration.GetSection(WorkerOptions.SectionKey).Get<WorkerOptions>();
         var usesKafka = transportOptions?.UsesKafka == true;
         var usesHttp = transportOptions?.UsesHttp == true;
+        var usesGrpc = transportOptions?.UsesGrpc == true;
+
+        // gRPC: one consumer for the jobs the gateway pushes, of every type
+        if (usesGrpc)
+        {
+            services.AddSingleton<IHostedService>(sp => new GrpcJobConsumer(sp,
+                                                                            sp.GetRequiredService<IOptions<WorkerOptions>>(),
+                                                                            sp.GetRequiredService<IOptions<JobConsumerOptions>>(),
+                                                                            sp.GetRequiredService<ILoggerFactory>().CreateMilvaLogger<IMilvaLogger>(),
+                                                                            sp.GetRequiredService<GrpcGatewayConnection>(),
+                                                                            sp.GetService<OutboxService>()));
+        }
 
         // HTTP: one consumer that leases jobs of every type
         if (usesHttp)
@@ -511,7 +538,7 @@ public static class WorkerServiceCollectionExtensions
         }
 
         // Register dedicated consumers for each job (RabbitMQ: one queue per job type)
-        foreach (var (jobName, config) in usesKafka || usesHttp ? [] : jobConfigs)
+        foreach (var (jobName, config) in usesKafka || usesHttp || usesGrpc ? [] : jobConfigs)
         {
             // Capture variables for closure
             var capturedJobName = jobName;
@@ -545,7 +572,8 @@ public static class WorkerServiceCollectionExtensions
                     },
                     Redis = workerOptions.Redis,
                     Heartbeat = workerOptions.Heartbeat,
-                    OfflineResilience = workerOptions.OfflineResilience // ADDED: Copy OfflineResilience settings
+                    OfflineResilience = workerOptions.OfflineResilience, // ADDED: Copy OfflineResilience settings
+                    Files = workerOptions.Files
                 };
 
                 // Use the SAME InstanceId from base options
@@ -577,6 +605,10 @@ public static class WorkerServiceCollectionExtensions
                 services.AddHostedService(sp => new HttpCancellationListenerService(sp.GetRequiredService<WorkerGatewayClient>(),
                                                                                     sp.GetRequiredService<ILoggerFactory>().CreateMilvaLogger<HttpCancellationListenerService>()));
             }
+            else if (usesGrpc)
+            {
+                // The gateway pushes cancellations on the stream; GrpcGatewayConnection stops the runs.
+            }
             else if (UsesRedis(workerOptions))
                 services.AddHostedService<CancellationListenerService>();
         }
@@ -584,9 +616,9 @@ public static class WorkerServiceCollectionExtensions
         return services;
     }
 
-    // HTTP workers may carry the Redis settings of a default configuration file, but do not use them.
+    // Gateway (HTTP, gRPC) workers may carry the Redis settings of a default configuration file, but do not use them.
     private static bool UsesRedis(WorkerOptions workerOptions)
-        => workerOptions?.UsesHttp != true && !string.IsNullOrEmpty(workerOptions?.Redis?.ConnectionString);
+        => workerOptions?.UsesGateway != true && !string.IsNullOrEmpty(workerOptions?.Redis?.ConnectionString);
 
     /// <summary>
     /// Finds the job implementations in the entry assembly, keyed by the short name jobs are dispatched by.

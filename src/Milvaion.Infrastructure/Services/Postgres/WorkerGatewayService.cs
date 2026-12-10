@@ -60,7 +60,7 @@ public sealed partial class WorkerGatewayService(NpgsqlDataSource dataSource,
                                                  IOptions<RedisOptions> redisOptions = null,
                                                  IAiJobConnectionExpander connectionExpander = null,
                                                  IConnectorJobExpander connectorExpander = null,
-                                                 IWorkerProjectDirectory workerProjects = null)
+                                                 IWorkerProjectDirectory workerProjects = null) : IWorkerGatewayOperations
 {
     private readonly JobMessageBodyBuilder _resolver = new(secretResolver, connectionExpander: connectionExpander, connectorExpander: connectorExpander);
 
@@ -74,6 +74,9 @@ public sealed partial class WorkerGatewayService(NpgsqlDataSource dataSource,
     private string CancellationChannel => coordinationOptions.Value.Type == CoordinationType.Postgres
         ? PostgresJobCancellationService.ChannelName
         : (redisOptions?.Value ?? new RedisOptions()).CancellationChannel;
+
+    /// <inheritdoc/>
+    public int LeaseSeconds => (int)queue.Lease.TotalSeconds;
 
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$", RegexOptions.CultureInvariant)]
     private static partial Regex WorkerIdPattern();
@@ -236,8 +239,19 @@ public sealed partial class WorkerGatewayService(NpgsqlDataSource dataSource,
                     return response;
                 }
 
+                var stale = await GetStaleAsync(caller, messages);
+
                 foreach (var message in messages)
                 {
+                    if (stale.Contains(message.Id))
+                    {
+                        // Cancelled, or given up on by the zombie detector while it waited: running it now would do work
+                        // nobody waits for any more (a workflow run that already failed, a schedule days old).
+                        _logger.Information("Dropped job message {MessageId} of occurrence {OccurrenceId}: the occurrence was closed while it waited in the queue", message.Id, message.CorrelationId);
+                        await queue.AckAsync(message, CancellationToken.None);
+                        continue;
+                    }
+
                     if (await HandOutAsync(caller, message) is { } job)
                         response.Jobs.Add(job);
                 }
@@ -394,6 +408,49 @@ public sealed partial class WorkerGatewayService(NpgsqlDataSource dataSource,
         }
 
         await queue.DeadLetterAsync(message, exception, (int)JobOccurrenceStatus.Failed, new Dictionary<string, string> { [KafkaHeaderNames.MaxRetries] = "0" }, CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Claimed messages whose occurrence was closed before any worker started it: cancelled while waiting, or marked
+    /// Unknown by the zombie detector because it waited too long. Their message stayed in the queue; handing it out now
+    /// would run work that was already reported as failed.
+    /// </summary>
+    private async Task<HashSet<long>> GetStaleAsync(GatewayCaller caller, List<PostgresMessage> messages)
+    {
+        var byOccurrence = messages.Where(m => Guid.TryParse(m.CorrelationId, out _))
+                                   .GroupBy(m => Guid.Parse(m.CorrelationId))
+                                   .ToDictionary(g => g.Key, g => g.Select(m => m.Id).ToList());
+
+        if (byOccurrence.Count == 0)
+            return [];
+
+        try
+        {
+            using var system = projectContext.EnterSystemScope();
+
+            await using var scope = scopeFactory.CreateAsyncScope();
+
+            var dbContext = scope.ServiceProvider.GetRequiredService<MilvaionDbContext>();
+            var ids = byOccurrence.Keys.ToList();
+
+            var closed = await dbContext.JobOccurrences
+                                        .AsNoTracking()
+                                        .Where(o => ids.Contains(o.Id)
+                                                    && o.ProjectId == caller.ProjectId
+                                                    && o.StartTime == null
+                                                    && (o.Status == JobOccurrenceStatus.Cancelled || o.Status == JobOccurrenceStatus.Unknown))
+                                        .Select(o => o.Id)
+                                        .ToListAsync(CancellationToken.None);
+
+            return [.. closed.SelectMany(id => byOccurrence[id])];
+        }
+        catch (Exception ex)
+        {
+            // Not knowing is not a reason to hold the jobs back: they are handed out as before.
+            _logger.Warning(ex, "Could not check the occurrences of claimed job messages; handing them out unchecked");
+
+            return [];
+        }
     }
 
     private async Task<Dictionary<Guid, OccurrenceInfo>> GetAllowedOccurrencesAsync(GatewayCaller caller, string workerId, List<Guid> occurrenceIds, CancellationToken cancellationToken)

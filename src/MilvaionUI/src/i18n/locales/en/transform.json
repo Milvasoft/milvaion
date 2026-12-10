@@ -1,0 +1,93 @@
+{
+  "catalog": {
+    "label": "Transform",
+    "description": "Runs no job. Reshapes the results of earlier steps with a JSONata expression, or a filter, map or aggregate, and goes on through success with the result."
+  },
+  "modes": {
+    "jsonata": "JSONata expression",
+    "filter": "Filter",
+    "map": "Map",
+    "aggregate": "Aggregate"
+  },
+  "modeHints": {
+    "jsonata": "Any JSONata expression over input, run and steps.<key>.result.",
+    "filter": "Keeps the items of a list that meet the conditions.",
+    "map": "Makes every item of a list into an object with the fields you name.",
+    "aggregate": "Counts, sums or lists the items of a list, optionally per group."
+  },
+  "editor": {
+    "mode": "Mode",
+    "expression": "Expression",
+    "expressionHint": "Reads input, run and steps.<key>.result of the steps before this one. Its result is the result of this step.",
+    "source": "List",
+    "sourceHint": "Path of the list to work on, such as steps.load.result.items. Empty or $ means the whole document.",
+    "conditions": "Conditions",
+    "match": "Match",
+    "matchAll": "All conditions",
+    "matchAny": "Any condition",
+    "addCondition": "Add condition",
+    "fieldOf": "Field {{n}}",
+    "operatorOf": "Operator {{n}}",
+    "valueOf": "Value {{n}}",
+    "fields": "Fields",
+    "addField": "Add field",
+    "nameOf": "Name {{n}}",
+    "pathOf": "Path {{n}}",
+    "groupBy": "Group by",
+    "aggregations": "Aggregations",
+    "addAggregation": "Add aggregation",
+    "functionOf": "Function {{n}}",
+    "remove": "Remove",
+    "test": "Test with sample input",
+    "testHint": "Runs on the server with the data of the last run.",
+    "testHintEmpty": "No run yet: runs on an empty input.",
+    "testing": "Running…",
+    "result": "Result ({{ms}} ms)",
+    "generated": "Generated JSONata",
+    "previewFailed": "The test could not be run."
+  },
+  "operators": {
+    "eq": "equals",
+    "ne": "does not equal",
+    "gt": "greater than",
+    "gte": "at least",
+    "lt": "less than",
+    "lte": "at most",
+    "contains": "contains",
+    "startsWith": "starts with",
+    "exists": "is set",
+    "notExists": "is not set"
+  },
+  "functions": {
+    "count": "Count",
+    "sum": "Sum",
+    "avg": "Average",
+    "min": "Minimum",
+    "max": "Maximum",
+    "first": "First",
+    "last": "Last",
+    "list": "List",
+    "distinct": "Distinct values"
+  },
+  "problems": {
+    "mode": "\"{{name}}\": unknown mode.",
+    "expression": "\"{{name}}\" has no expression.",
+    "expressionLength": "\"{{name}}\": the expression is longer than {{max}} characters.",
+    "source": "\"{{name}}\": the list is not a path.",
+    "filterEmpty": "\"{{name}}\" has no condition.",
+    "mapEmpty": "\"{{name}}\" has no field.",
+    "aggregateEmpty": "\"{{name}}\" has no aggregation.",
+    "tooMany": "\"{{name}}\": at most {{max}} rows.",
+    "conditionField": "\"{{name}}\": condition {{n}} has no field path.",
+    "conditionOperator": "\"{{name}}\": condition {{n}} has an unknown operator.",
+    "name": "\"{{name}}\": row {{n}} has no name.",
+    "nameTaken": "\"{{name}}\": the name {{field}} is used twice.",
+    "mapPath": "\"{{name}}\": field {{n}} has no path.",
+    "aggregateFunction": "\"{{name}}\": aggregation {{n}} has an unknown function.",
+    "aggregateField": "\"{{name}}\": aggregation {{n}} ({{fn}}) needs a field path.",
+    "groupBy": "\"{{name}}\": group by is not a path."
+  },
+  "flowNode": {
+    "incomplete": "Not set up"
+  }
+}

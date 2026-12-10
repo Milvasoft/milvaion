@@ -1,0 +1,93 @@
+{
+  "catalog": {
+    "label": "変換",
+    "description": "ジョブは実行しません。前のステップの結果を JSONata 式、またはフィルター・マップ・集計で整形し、その結果とともに success から続行します。"
+  },
+  "modes": {
+    "jsonata": "JSONata 式",
+    "filter": "フィルター",
+    "map": "マップ",
+    "aggregate": "集計"
+  },
+  "modeHints": {
+    "jsonata": "input、run、steps.<key>.result に対する任意の JSONata 式。",
+    "filter": "リストのうち条件を満たす項目を残します。",
+    "map": "リストの各項目を、指定したフィールドを持つオブジェクトにします。",
+    "aggregate": "リストの項目を数え、合計し、または一覧にします。グループごとにもできます。"
+  },
+  "editor": {
+    "mode": "モード",
+    "expression": "式",
+    "expressionHint": "このステップより前のステップの input、run、steps.<key>.result を読み取ります。その結果がこのステップの結果です。",
+    "source": "リスト",
+    "sourceHint": "処理するリストのパス（例: steps.load.result.items）。空または $ はドキュメント全体です。",
+    "conditions": "条件",
+    "match": "一致",
+    "matchAll": "すべての条件",
+    "matchAny": "いずれかの条件",
+    "addCondition": "条件を追加",
+    "fieldOf": "フィールド {{n}}",
+    "operatorOf": "演算子 {{n}}",
+    "valueOf": "値 {{n}}",
+    "fields": "フィールド",
+    "addField": "フィールドを追加",
+    "nameOf": "名前 {{n}}",
+    "pathOf": "パス {{n}}",
+    "groupBy": "グループ化",
+    "aggregations": "集計",
+    "addAggregation": "集計を追加",
+    "functionOf": "関数 {{n}}",
+    "remove": "削除",
+    "test": "サンプル入力でテスト",
+    "testHint": "前回の実行データを使ってサーバーで実行します。",
+    "testHintEmpty": "まだ実行がありません。空の入力で実行します。",
+    "testing": "実行中…",
+    "result": "結果（{{ms}} ms）",
+    "generated": "生成された JSONata",
+    "previewFailed": "テストを実行できませんでした。"
+  },
+  "operators": {
+    "eq": "等しい",
+    "ne": "等しくない",
+    "gt": "より大きい",
+    "gte": "以上",
+    "lt": "より小さい",
+    "lte": "以下",
+    "contains": "含む",
+    "startsWith": "で始まる",
+    "exists": "設定あり",
+    "notExists": "設定なし"
+  },
+  "functions": {
+    "count": "件数",
+    "sum": "合計",
+    "avg": "平均",
+    "min": "最小",
+    "max": "最大",
+    "first": "最初",
+    "last": "最後",
+    "list": "一覧",
+    "distinct": "重複なしの値"
+  },
+  "problems": {
+    "mode": "「{{name}}」: 不明なモードです。",
+    "expression": "「{{name}}」に式がありません。",
+    "expressionLength": "「{{name}}」: 式が {{max}} 文字を超えています。",
+    "source": "「{{name}}」: リストがパスではありません。",
+    "filterEmpty": "「{{name}}」に条件がありません。",
+    "mapEmpty": "「{{name}}」にフィールドがありません。",
+    "aggregateEmpty": "「{{name}}」に集計がありません。",
+    "tooMany": "「{{name}}」: 最大 {{max}} 行です。",
+    "conditionField": "「{{name}}」: 条件 {{n}} にフィールドのパスがありません。",
+    "conditionOperator": "「{{name}}」: 条件 {{n}} の演算子が不明です。",
+    "name": "「{{name}}」: {{n}} 行目に名前がありません。",
+    "nameTaken": "「{{name}}」: 名前 {{field}} が重複しています。",
+    "mapPath": "「{{name}}」: フィールド {{n}} にパスがありません。",
+    "aggregateFunction": "「{{name}}」: 集計 {{n}} の関数が不明です。",
+    "aggregateField": "「{{name}}」: 集計 {{n}}（{{fn}}）にはフィールドのパスが必要です。",
+    "groupBy": "「{{name}}」: グループ化がパスではありません。"
+  },
+  "flowNode": {
+    "incomplete": "未設定"
+  }
+}

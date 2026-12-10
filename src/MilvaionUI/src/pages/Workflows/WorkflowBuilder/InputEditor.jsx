@@ -8,6 +8,8 @@ import { TemplateInput } from './ExpressionField'
 import DraftInput from './DraftInput'
 import { parseInput } from './workflowDoc'
 import FieldTextarea from './FieldTextarea'
+import FileField from '../../../components/JobDataForm/FileField'
+import { isFileRef } from '../../../utils/fileRefs'
 import { allowFieldDrop, readFieldDrop, fieldExpression, fieldName, insertIntoJson } from './expressions'
 
 /** A value that is not a text, edited as JSON. Half-typed JSON stays here until it parses. */
@@ -62,12 +64,25 @@ function JsonValueInput({ name, value, context, onChange }) {
   )
 }
 
-function InputRow({ name, value, taken, context, onRename, onChange, onRemove }) {
+function InputRow({ name, value, taken, context, fileHint, onRename, onChange, onRemove }) {
   const { t } = useTranslation('builder')
   const isText = typeof value === 'string'
+  // A field the job marks with [FileInput] shows the uploader while it is empty or holds a file ref; an expression
+  // ({{ steps.x.output.file }}) is edited as text.
+  const [asFile, setAsFile] = useState(() => !!fileHint && (value === '' || isFileRef(value)))
+  const kind = asFile && fileHint ? 'file' : isText ? 'text' : 'json'
 
   const changeKind = (kind) => {
+    setAsFile(kind === 'file')
+
+    if (kind === 'file') {
+      onChange(isFileRef(value) ? value : '')
+      return
+    }
+
     if (kind === 'text') {
+      if (isText) return
+
       onChange(JSON.stringify(value))
       return
     }
@@ -92,7 +107,8 @@ function InputRow({ name, value, taken, context, onRename, onChange, onRemove })
           check={next => !next ? t('fields.nameNeeded') : taken.includes(next) ? t('fields.nameTaken') : null}
           onCommit={onRename}
         />
-        <Select className="wfb-select" value={isText ? 'text' : 'json'} onChange={e => changeKind(e.target.value)} aria-label={t('input.kindOf', { name })}>
+        <Select className="wfb-select" value={kind} onChange={e => changeKind(e.target.value)} aria-label={t('input.kindOf', { name })}>
+          {fileHint && <option value="file">{t('input.file')}</option>}
           <option value="text">{t('input.text')}</option>
           <option value="json">JSON</option>
         </Select>
@@ -101,7 +117,9 @@ function InputRow({ name, value, taken, context, onRename, onChange, onRemove })
         </button>
       </div>
 
-      {isText
+      {kind === 'file'
+        ? <FileField value={isFileRef(value) ? value : undefined} onChange={ref => onChange(ref ?? '')} hint={fileHint} ariaLabel={t('input.valueOf', { name })} />
+        : isText
         ? <TemplateInput value={value} onChange={onChange} context={context} ariaLabel={t('input.valueOf', { name })} />
         : <JsonValueInput name={name} value={value} context={context} onChange={onChange} />}
     </div>
@@ -139,6 +157,7 @@ function FieldRows({ value, context, schemaFields, onChange, emptyNote }) {
           value={child}
           taken={names.filter(n => n !== name)}
           context={context}
+          fileHint={schemaFields.find(f => f.name === name)?.file}
           onRename={next => write(entries.map((entry, i) => i === index ? [next, entry[1]] : entry))}
           onChange={next => write(entries.map((entry, i) => i === index ? [name, next] : entry))}
           onRemove={() => write(entries.filter((_, i) => i !== index))}

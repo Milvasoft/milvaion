@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import Icon from '../../components/Icon'
+import { ListHeader } from '../../components/ListPage'
 import { useSettingsHub } from './settingsHubContext'
 
 /** Buttons for the hub's header, top right. Outside the hub they render where they are. */
@@ -31,15 +31,6 @@ export function PageHeader({ icon, title, count, children }) {
 
   if (hub) return children ? <SettingsActions>{children}</SettingsActions> : null
 
-  return (
-    <div className="page-header">
-      <h1>
-        <Icon name={icon} size={28} />
-        <span>{title}</span>
-        {count != null && <span>({count})</span>}
-      </h1>
-      {children}
-    </div>
-  )
+  return <ListHeader icon={icon} title={title} meta={count != null ? <span>{count}</span> : null} actions={children} />
 }
 

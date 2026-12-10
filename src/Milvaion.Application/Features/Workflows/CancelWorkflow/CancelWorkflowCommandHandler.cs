@@ -20,7 +20,8 @@ public record CancelWorkflowCommandHandler(IMilvaionRepositoryBase<WorkflowRun> 
                                             IMilvaionRepositoryBase<JobOccurrence> OccurrenceRepository,
                                             IJobCancellationService CancellationService,
                                             ISchedulerStore RedisScheduler,
-                                            IWorkflowEngineSignal EngineSignal = null) : IInterceptable, ICommandHandler<CancelWorkflowCommand, bool>
+                                            IWorkflowEngineSignal EngineSignal = null,
+                                            IFlowTriggerDispatcher FlowTriggers = null) : IInterceptable, ICommandHandler<CancelWorkflowCommand, bool>
 {
     private readonly IMilvaionRepositoryBase<WorkflowRun> _workflowRunRepository = WorkflowRunRepository;
     private readonly IMilvaionRepositoryBase<JobOccurrence> _occurrenceRepository = OccurrenceRepository;
@@ -133,6 +134,21 @@ public record CancelWorkflowCommandHandler(IMilvaionRepositoryBase<WorkflowRun> 
             {
                 // Non-critical, continue with other cancellations
             }
+        }
+
+        // Flow triggers that watch the workflow or the jobs of the cancelled steps. After the transaction of this handler
+        // commits, which the dispatcher must see; each end starts a run at most once, so a late or repeated call is harmless.
+        if (FlowTriggers != null)
+        {
+            var runId = run.Id;
+            var endedSteps = cancelledSteps > 0 ? runningIds : [];
+
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2));
+                await FlowTriggers.RunsEndedAsync([runId], CancellationToken.None);
+                await FlowTriggers.OccurrencesEndedAsync(endedSteps, CancellationToken.None);
+            }, CancellationToken.None);
         }
 
         return Response<bool>.Success(true, $"Workflow run cancelled. {cancelledSteps} running steps cancelled, {skippedSteps} pending steps skipped.");

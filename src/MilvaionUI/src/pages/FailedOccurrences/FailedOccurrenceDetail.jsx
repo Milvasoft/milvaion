@@ -1,14 +1,18 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import failedOccurrenceService from '../../services/failedOccurrenceService'
-import { formatDateTime } from '../../utils/dateUtils'
+import { formatDateTime, formatRelativeTime } from '../../utils/dateUtils'
+import { copyText } from '../../utils/clipboard'
+import { formatNumber } from '../../i18n/format'
 import Modal from '../../components/Modal'
 import Icon from '../../components/Icon'
-import CollapsibleSection from '../../components/CollapsibleSection'
+import DetailHeader, { DetailBadge } from '../../components/DetailHeader'
+import AuditInfoCard from '../../components/AuditInfoCard'
 import JsonView from '../../components/JsonView'
 import { SkeletonDetail } from '../../components/Skeleton'
 import { useModal } from '../../hooks/useModal'
 import { getApiErrorMessage } from '../../utils/errorUtils'
+import '../Occurrences/OccurrenceView.css'
 import './FailedOccurrenceDetail.css'
 import Select from '../../components/Select'
 import { useTranslation } from 'react-i18next'
@@ -32,6 +36,7 @@ function FailedOccurrenceDetail() {
   const [job, setJob] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [copiedKey, setCopiedKey] = useState(null)
 
   const { modalProps, showConfirm, showSuccess, showError, showModal } = useModal()
 
@@ -60,6 +65,16 @@ function FailedOccurrenceDetail() {
     return () => clearInterval(refreshInterval)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
+
+  const copy = async (key, text) => {
+    try {
+      await copyText(text)
+      setCopiedKey(key)
+      setTimeout(() => setCopiedKey(null), 1500)
+    } catch (err) {
+      console.error('Copy failed:', err)
+    }
+  }
 
   const handleDelete = async () => {
     const confirmed = await showConfirm(
@@ -172,194 +187,202 @@ function FailedOccurrenceDetail() {
     return known ? t(known.labelKey) : value
   }
 
+  // The first line of the exception is what people scan for; the rest is the stack trace under it.
+  const exceptionHead = job.exception ? String(job.exception).split('\n').find(line => line.trim()) : null
+
   return (
-    <div className="page failed-job-detail">
+    <div className="page ov fo">
       <Modal {...modalProps} />
 
-      {/* Header */}
-      <div className="dtl-header">
-        <div className="dtl-header-left">
-          <Link to="/failed-executions" className="dtl-back" title={t('failed.back')}>
-            <Icon name="arrow_back" size={24} />
-          </Link>
-          <div className="dtl-title">
-            <h1>
-              <Icon name="error" size={28} />
-              {job.jobDisplayName}
-              <span className={`dtl-badge ${job.resolved ? 'dtl-badge--success' : 'dtl-badge--danger'}`}>
-                <Icon name={job.resolved ? 'check_circle' : 'pending'} size={14} />
-                {job.resolved ? t('failed.resolved') : t('failed.unresolved')}
-              </span>
-            </h1>
-          </div>
-        </div>
-        <div className="dtl-actions">
+      <DetailHeader
+        backTo="/failed-executions"
+        backLabel={t('failed.back')}
+        icon={job.resolved ? 'task_alt' : 'error'}
+        tone={job.resolved ? 'good' : 'bad'}
+        title={job.jobDisplayName}
+        badges={<>
+          <DetailBadge tone={job.resolved ? 'good' : 'bad'} icon={job.resolved ? 'check_circle' : 'pending'}>
+            {job.resolved ? t('failed.resolved') : t('failed.unresolved')}
+          </DetailBadge>
+          <DetailBadge icon={failureTypeInfo.icon} title={t('failed.fields.failureType')}>{failureTypeInfo.label}</DetailBadge>
+        </>}
+        description={t('failed.headline', { count: job.retryCount, time: formatRelativeTime(job.failedAt) })}
+        actions={<>
+          {job.occurrenceId && (
+            <Link to={`/occurrences/${job.occurrenceId}`} className="dtl-btn dtl-btn--secondary">
+              <Icon name="open_in_new" size={17} /> {t('failed.openExecution')}
+            </Link>
+          )}
           {!job.resolved && (
-            <button onClick={handleResolve} className="dtl-btn dtl-btn--success">
-              <Icon name="check" size={18} /> {t('failed.markResolvedButton')}
+            <button type="button" onClick={handleResolve} className="dtl-btn dtl-btn--success">
+              <Icon name="check" size={17} /> {t('failed.markResolvedButton')}
             </button>
           )}
-          {/* Silme düğmesi opacity 0.3 ile neredeyse görünmezdi; tıklanabilir bir
-              şeyin görünmemesi, yanlışlıkla basılmasını engellemenin yolu değil. */}
-          <button onClick={handleDelete} className="dtl-btn dtl-btn--danger">
-            <Icon name="delete" size={18} /> {t('common:actions.delete')}
+          <button type="button" onClick={handleDelete} className="dtl-btn dtl-btn--danger dh-icon-btn fo-icon-btn"
+            title={t('common:actions.delete')} aria-label={t('common:actions.delete')}>
+            <Icon name="delete" size={17} />
           </button>
-        </div>
-      </div>
+          {job.auditInfo && <AuditInfoCard auditInfo={job.auditInfo} />}
+        </>}
+        facts={[
+          {
+            key: 'job',
+            icon: 'work',
+            label: t('fields.job'),
+            title: job.jobDisplayName,
+            value: job.jobId ? <Link to={`/jobs/${job.jobId}`} className="fo-link">{job.jobDisplayName || shortId(job.jobId)}</Link> : (job.jobDisplayName || '—'),
+          },
+          { key: 'worker', icon: 'dns', label: t('fields.worker'), value: job.workerId || '—', title: job.workerId || undefined },
+          { key: 'type', icon: 'code', label: t('fields.jobType'), value: job.jobNameInWorker || '—', mono: true, title: job.jobNameInWorker || undefined },
+          {
+            key: 'scheduled',
+            icon: 'event',
+            label: t('failed.fields.originalExecuteAt'),
+            value: job.originalExecuteAt ? formatDateTime(job.originalExecuteAt) : <span className="dh-muted">{t('failed.notAvailable')}</span>,
+          },
+        ]}
+      />
 
-      {/* Özet şeridi: hata türü, ne zaman ve kaç denemeden sonra. Bunlar üç ayrı
-          satırda, ilk kartın içindeydi; sayfaya gelen önce bunlara bakıyor. */}
-      <div className={`fo-summary fo-summary--${job.resolved ? 'resolved' : 'open'}`}>
-        <div className="fo-summary-metric">
-          <label>{t('failed.fields.failureType')}</label>
-          <span className={`fo-summary-type ${failureTypeInfo.className}`}>
-            <Icon name={failureTypeInfo.icon} size={16} />
-            {failureTypeInfo.label}
-          </span>
-        </div>
-
-        <div className="fo-summary-metric">
-          <label>{t('failed.fields.failedAt')}</label>
-          <span className="fo-summary-value">{formatDateTime(job.failedAt)}</span>
-        </div>
-
-        <div className="fo-summary-metric">
-          <label>{t('failed.fields.attempts')}</label>
-          <span className="fo-summary-value">
-            {job.retryCount}
-            <span className="fo-summary-unit">{t('failed.tries', { count: job.retryCount })}</span>
-          </span>
-        </div>
-
-        <div className="fo-summary-metric">
-          <label>{t('fields.worker')}</label>
-          <span className="fo-summary-value fo-summary-value--text">{job.workerId || '—'}</span>
-        </div>
-      </div>
-
-      {/* Sayfaya gelinme sebebi bu; en alttaki üçüncü kart yerine burada. */}
-      <div className="fo-exception">
-        <div className="fo-exception-head">
-          <Icon name="bug_report" size={18} />
-          <strong>{t('detail.tabs.exception')}</strong>
-        </div>
-        <pre>{job.exception}</pre>
-      </div>
-
-      {/* Main Content Grid */}
-      <div className="detail-grid">
-        <CollapsibleSection
-          className="detail-card"
-          storageKey="milvaion.failedDetail.failureOpen"
-          icon="error"
-          title={t('failed.sections.failure')}
-        >
-          <div className="card-content">
-            <div className="info-row">
-              <span className="label">{t('failed.fields.originalExecuteAt')}</span>
-              <span className="value">{job.originalExecuteAt ? formatDateTime(job.originalExecuteAt) : t('failed.notAvailable')}</span>
-            </div>
-            <div className="info-row">
-              <span className="label">{t('failed.fields.failureType')}</span>
-              <span className={`value failure-type-badge ${failureTypeInfo.className}`}>
-                <Icon name={failureTypeInfo.icon} size={18} />
-                {failureTypeInfo.label}
-              </span>
-            </div>
+      {/* The four things people look at first: what kind of failure, when, after how many tries, and whether it is handled. */}
+      <div className="fo-stats">
+        <div className="fo-stat fo-stat--bad">
+          <div className="fo-stat-l">{t('failed.fields.failureType')}</div>
+          <div className="fo-stat-v fo-stat-v--sm" title={failureTypeInfo.label}>
+            <Icon name={failureTypeInfo.icon} size={18} />
+            <span>{failureTypeInfo.label}</span>
           </div>
-        </CollapsibleSection>
-
-        {/* Job Information Card */}
-        <CollapsibleSection
-          className="detail-card"
-          storageKey="milvaion.failedDetail.jobOpen"
-          icon="work"
-          title={t('failed.sections.job')}
-        >
-          <div className="card-content">
-            <div className="info-row">
-              <span className="label">{t('fields.jobId')}</span>
-              <span className="value">
-                <Link to={`/jobs/${job.jobId}`} className="job-link">
-                  <code>{job.jobId}</code>
-                  <Icon name="open_in_new" size={16} />
-                </Link>
-              </span>
-            </div>
-            <div className="info-row">
-              <span className="label">{t('fields.executionId')}</span>
-              <span className="value">
-                <Link to={`/occurrences/${job.occurrenceId}`} className="job-link">
-                  <code>{job.occurrenceId}</code>
-                  <Icon name="open_in_new" size={16} />
-                </Link>
-              </span>
-            </div>
-            <div className="info-row">
-              <span className="label">{t('fields.correlationId')}</span>
-              <span className="value"><code>{job.correlationId}</code></span>
-            </div>
-            <div className="info-row">
-              <span className="label">{t('fields.jobType')}</span>
-              <span className="value"><code>{job.jobNameInWorker}</code></span>
-            </div>
+        </div>
+        <div className="fo-stat">
+          <div className="fo-stat-l">{t('failed.fields.failedAt')}</div>
+          <div className="fo-stat-v fo-stat-v--sm">{formatRelativeTime(job.failedAt)}</div>
+          <div className="fo-stat-s">{formatDateTime(job.failedAt)}</div>
+        </div>
+        <div className={`fo-stat${job.retryCount > 1 ? ' fo-stat--warn' : ''}`}>
+          <div className="fo-stat-l">{t('failed.fields.attempts')}</div>
+          <div className="fo-stat-v">{formatNumber(job.retryCount)}</div>
+          <div className="fo-stat-s">{t('failed.tries', { count: job.retryCount })}</div>
+        </div>
+        <div className={`fo-stat ${job.resolved ? 'fo-stat--good' : 'fo-stat--bad'}`}>
+          <div className="fo-stat-l">{t('common:fields.status')}</div>
+          <div className="fo-stat-v fo-stat-v--sm">{job.resolved ? t('failed.resolved') : t('failed.unresolved')}</div>
+          <div className="fo-stat-s">
+            {job.resolved
+              ? [job.resolvedBy, job.resolvedAt ? formatRelativeTime(job.resolvedAt) : null].filter(Boolean).join(' · ')
+              : t('failed.openSince', { time: formatRelativeTime(job.failedAt) })}
           </div>
-        </CollapsibleSection>
+        </div>
+      </div>
 
-        {/* Job Data Card */}
-        {job.jobData && (
-          <CollapsibleSection
-            className="detail-card full-width"
-            storageKey="milvaion.failedDetail.dataOpen"
-            icon="data_object"
-            title={t('fields.jobData')}
-          >
-            <div className="card-content">
-              {/* `JsonView` parses defensively. The previous version called `JSON.parse`
-                  inline, so a payload that would not parse threw during render and blanked
-                  the page - on the one screen whose whole purpose is to explain a failure,
-                  and where "invalid job data" is itself one of the recorded failure
-                  types. */}
-              <JsonView data={job.jobData} name="jobData" />
+      <div className="ov-grid">
+        <div className="ov-col">
+          {/* The reason anyone opens this page. */}
+          <section className="ov-card ov-error">
+            <div className="ov-card-h">
+              <h3 title={exceptionHead || undefined}>
+                <Icon name="bug_report" size={18} />
+                <span>{exceptionHead || t('detail.tabs.exception')}</span>
+              </h3>
+              {job.exception && (
+                <button type="button" className="dtl-btn dtl-btn--secondary ov-sm" onClick={() => copy('exception', job.exception)}>
+                  <Icon name={copiedKey === 'exception' ? 'check' : 'content_copy'} size={15} />
+                  {copiedKey === 'exception' ? t('common:actions.copied') : t('occurrenceView:error.copyStack')}
+                </button>
+              )}
             </div>
-          </CollapsibleSection>
-        )}
+            {job.exception
+              ? <pre className="ov-stack fo-stack">{job.exception}</pre>
+              : <p className="ov-card-b ov-muted">{t('occurrenceView:error.noException')}</p>}
+          </section>
 
-        {/* Resolution Information Card */}
-        {job.resolved && (
-          <CollapsibleSection
-            className="detail-card full-width resolution-card"
-            storageKey="milvaion.failedDetail.resolutionOpen"
-            icon="check_circle"
-            title={t('failed.sections.resolution')}
-          >
-            <div className="card-content">
-              <div className="info-row">
-                <span className="label">{t('failed.fields.resolvedBy')}</span>
-                <span className="value">{job.resolvedBy}</span>
+          {job.jobData && (
+            <section className="ov-card">
+              <div className="ov-card-h">
+                <h3><Icon name="data_object" size={18} /><span>{t('fields.jobData')}</span></h3>
               </div>
-              <div className="info-row">
-                <span className="label">{t('failed.fields.resolvedAt')}</span>
-                <span className="value">{formatDateTime(job.resolvedAt)}</span>
+              <div className="ov-card-b">
+                {/* `JsonView` parses defensively: a payload that will not parse must not blank the page,
+                    since "invalid job data" is itself one of the recorded failure types. */}
+                <JsonView data={job.jobData} name="jobData" />
               </div>
-              <div className="info-row">
-                <span className="label">{t('failed.resolve.action')}</span>
-                <span className="value resolution-action">{actionLabel(job.resolutionAction)}</span>
-              </div>
-              <div className="info-row">
-                <span className="label">{t('failed.fields.resolutionNote')}</span>
-                <div className="value resolution-notes">
-                  <p>{job.resolutionNote}</p>
-                </div>
-              </div>
+            </section>
+          )}
+        </div>
+
+        <aside className="ov-col">
+          <section className={`ov-card fo-resolution ${job.resolved ? 'is-resolved' : 'is-open'}`}>
+            <div className="ov-card-h">
+              <h3>
+                <Icon name={job.resolved ? 'check_circle' : 'pending'} size={18} />
+                <span>{t('failed.sections.resolution')}</span>
+              </h3>
             </div>
-          </CollapsibleSection>
-        )}
+            {job.resolved ? (
+              <dl className="ov-kv ov-card-b">
+                <dt>{t('failed.fields.resolvedBy')}</dt>
+                <dd>{job.resolvedBy || '—'}</dd>
+                <dt>{t('failed.fields.resolvedAt')}</dt>
+                <dd>{job.resolvedAt ? formatDateTime(job.resolvedAt) : '—'}</dd>
+                <dt>{t('failed.resolve.action')}</dt>
+                <dd><span className="fo-action">{actionLabel(job.resolutionAction) || '—'}</span></dd>
+                <dt>{t('failed.fields.resolutionNote')}</dt>
+                <dd className="fo-note">{job.resolutionNote || '—'}</dd>
+              </dl>
+            ) : (
+              <div className="ov-card-b fo-open">
+                <p>{t('failed.notResolvedYet')}</p>
+                <button type="button" onClick={handleResolve} className="dtl-btn dtl-btn--success">
+                  <Icon name="check" size={17} /> {t('failed.markResolvedButton')}
+                </button>
+              </div>
+            )}
+          </section>
+
+          <section className="ov-card">
+            <div className="ov-card-h">
+              <h3><Icon name="info" size={18} /><span>{t('failed.sections.job')}</span></h3>
+            </div>
+            <dl className="ov-kv ov-card-b">
+              <dt>{t('fields.jobId')}</dt>
+              <dd className="ov-mono ov-copyrow">
+                <Link to={`/jobs/${job.jobId}`} title={job.jobId} className="fo-idlink">{shortId(job.jobId)}<Icon name="open_in_new" size={13} /></Link>
+              </dd>
+              <dt>{t('fields.executionId')}</dt>
+              <dd className="ov-mono ov-copyrow">
+                <Link to={`/occurrences/${job.occurrenceId}`} title={job.occurrenceId} className="fo-idlink">{shortId(job.occurrenceId)}<Icon name="open_in_new" size={13} /></Link>
+                <button type="button" className="ov-copy" onClick={() => copy('occurrence', job.occurrenceId)} title={t('fields.copyExecutionId')} aria-label={t('fields.copyExecutionId')}>
+                  <Icon name={copiedKey === 'occurrence' ? 'check' : 'content_copy'} size={14} />
+                </button>
+              </dd>
+              {job.correlationId && (
+                <>
+                  <dt>{t('fields.correlationId')}</dt>
+                  <dd className="ov-mono ov-copyrow">
+                    <span title={job.correlationId}>{job.correlationId === job.occurrenceId ? t('fields.sameAsExecution') : shortId(job.correlationId)}</span>
+                    <button type="button" className="ov-copy" onClick={() => copy('correlation', job.correlationId)} title={t('fields.copyCorrelationId')} aria-label={t('fields.copyCorrelationId')}>
+                      <Icon name={copiedKey === 'correlation' ? 'check' : 'content_copy'} size={14} />
+                    </button>
+                  </dd>
+                </>
+              )}
+              <dt>{t('fields.jobType')}</dt>
+              <dd className="ov-mono">{job.jobNameInWorker || '—'}</dd>
+              <dt>{t('fields.worker')}</dt>
+              <dd>{job.workerId || '—'}</dd>
+              <dt>{t('failed.fields.failedAt')}</dt>
+              <dd>{formatDateTime(job.failedAt)}</dd>
+            </dl>
+          </section>
+        </aside>
       </div>
     </div>
   )
 }
 
+/** As on the execution page: the start and end of a GUID; the full value is in the title and the copy. */
+function shortId(value) {
+  if (!value) return '—'
+  const text = String(value)
+  return text.length > 16 ? `${text.slice(0, 8)}…${text.slice(-6)}` : text
+}
+
 export default FailedOccurrenceDetail
-
-

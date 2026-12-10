@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { t as translate } from '../../i18n'
 import roleService from '../../services/roleService'
@@ -11,7 +11,8 @@ import { getApiErrorMessage } from '../../utils/errorUtils'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import Pagination from '../../components/Pagination'
 import TableActions, { ActionButton } from '../../components/TableActions'
-import { TableToolbar, TableSearch, TableFooter } from '../../components/TableParts'
+import { TableFooter } from '../../components/TableParts'
+import { ListToolbar, ListSearch } from '../../components/ListPage'
 import './RoleList.css'
 import Select from '../../components/Select'
 import { ROLE_SCOPES, isProjectPermissionGroup } from '../../utils/permissionScopes'
@@ -97,8 +98,12 @@ function RoleList() {
     }
   }, [currentPage, pageSize, debouncedSearchTerm])
 
+  // Only the first load swaps the page for a skeleton; a search or page change refreshes in
+  // place so the search box keeps its focus while typing.
+  const loadedOnce = useRef(false)
   useEffect(() => {
-    loadRoles(true)
+    loadRoles(!loadedOnce.current)
+    loadedOnce.current = true
   }, [loadRoles])
 
   const loadPermissions = async () => {
@@ -282,6 +287,12 @@ function RoleList() {
         </button>
       </PageHeader>
 
+      {(roles.length > 0 || searchTerm) && (
+        <ListToolbar>
+          <ListSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('roles.searchPlaceholder')} />
+        </ListToolbar>
+      )}
+
       {roles.length === 0 ? (
         <div className="empty-state-card">
           <div className="empty-icon">
@@ -295,10 +306,6 @@ function RoleList() {
         </div>
       ) : (
         <div className="mv-table-card">
-          <TableToolbar>
-            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('roles.searchPlaceholder')} />
-          </TableToolbar>
-
           <div className="mv-table-scroll">
             <table className="mv-table">
               <thead>

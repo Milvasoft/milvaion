@@ -46,6 +46,14 @@ public class User : MilvaUser<int>, IFullAuditable<int>
     public string PreferredLanguage { get; set; }
 
     /// <summary>
+    /// The user's panel preferences (for example how workflows open), a JSON object keyed by preference name. Null
+    /// until the user changes one; the panel then uses its defaults. Read and changed only by the user through
+    /// /account/preferences, so new preferences need no migration.
+    /// </summary>
+    [Column(TypeName = "jsonb")]
+    public string Preferences { get; set; }
+
+    /// <summary>
     /// Where this user's identity is owned. <see cref="ExternalProvider.Local"/> uses the local
     /// password; external users are provisioned from an identity provider and their identity
     /// fields (name, email, username) are owned there, not here.

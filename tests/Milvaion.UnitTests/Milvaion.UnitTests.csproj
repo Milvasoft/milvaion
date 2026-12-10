@@ -27,6 +27,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
 	  <PackageReference Include="FluentAssertions" Version="[7.2.2]" />
 	  <PackageReference Include="Moq" Version="4.21.0" />
+	  <PackageReference Include="PgpCore" Version="8.1.2" />
 	  <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
 	  <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
 	  <PackageReference Include="xunit" Version="2.9.3" />
@@ -55,6 +56,48 @@
     <Compile Include="..\..\src\Workers\EmailWorker\Options\EmailWorkerOptions.cs" Link="WorkerTests\Linked\EmailWorkerOptions.cs" />
     <Compile Include="..\..\src\Workers\EmailWorker\Jobs\EmailJobData.cs" Link="WorkerTests\Linked\EmailJobData.cs" />
     <Compile Include="..\..\src\Workers\EmailWorker\Services\EmailSendPolicy.cs" Link="WorkerTests\Linked\EmailSendPolicy.cs" />
+    <Compile Include="..\..\src\Workers\MessagingWorker\Options\MessagingWorkerOptions.cs" Link="MessagingWorkerTests\Linked\MessagingWorkerOptions.cs" />
+    <Compile Include="..\..\src\Workers\MessagingWorker\Jobs\MessagingJobData.cs" Link="MessagingWorkerTests\Linked\MessagingJobData.cs" />
+    <Compile Include="..\..\src\Workers\MessagingWorker\Jobs\MessagingResults.cs" Link="MessagingWorkerTests\Linked\MessagingResults.cs" />
+    <Compile Include="..\..\src\Workers\MessagingWorker\Services\ConnectionResolver.cs" Link="MessagingWorkerTests\Linked\ConnectionResolver.cs" />
+    <Compile Include="..\..\src\Workers\MessagingWorker\Services\MessageMapper.cs" Link="MessagingWorkerTests\Linked\MessageMapper.cs" />
+    <Compile Include="..\..\src\Workers\MessagingWorker\Services\ConsumeBudget.cs" Link="MessagingWorkerTests\Linked\ConsumeBudget.cs" />
+    <Compile Include="..\..\src\Workers\CloudJobsWorker\Options\CloudJobsWorkerOptions.cs" Link="CloudJobsWorkerTests\Linked\CloudJobsWorkerOptions.cs" />
+    <Compile Include="..\..\src\Workers\CloudJobsWorker\Jobs\CloudJobData.cs" Link="CloudJobsWorkerTests\Linked\CloudJobData.cs" />
+    <Compile Include="..\..\src\Workers\CloudJobsWorker\Services\ConnectionResolver.cs" Link="CloudJobsWorkerTests\Linked\ConnectionResolver.cs" />
+    <Compile Include="..\..\src\Workers\CloudJobsWorker\Services\RunPoller.cs" Link="CloudJobsWorkerTests\Linked\RunPoller.cs" />
+    <Compile Include="..\..\src\Workers\CloudJobsWorker\Services\RunStates.cs" Link="CloudJobsWorkerTests\Linked\RunStates.cs" />
+    <Compile Include="..\..\src\Workers\CloudJobsWorker\Services\CloudJobMapping.cs" Link="CloudJobsWorkerTests\Linked\CloudJobMapping.cs" />
+    <Compile Include="..\..\src\Workers\StorageWorker\Options\StorageWorkerOptions.cs" Link="StorageWorkerTests\Linked\StorageWorkerOptions.cs" />
+    <Compile Include="..\..\src\Workers\StorageWorker\Jobs\StorageJobData.cs" Link="StorageWorkerTests\Linked\StorageJobData.cs" />
+    <Compile Include="..\..\src\Workers\StorageWorker\Jobs\StorageJobResults.cs" Link="StorageWorkerTests\Linked\StorageJobResults.cs" />
+    <Compile Include="..\..\src\Workers\StorageWorker\Services\StorageRules.cs" Link="StorageWorkerTests\Linked\StorageRules.cs" />
+    <Compile Include="..\..\src\Workers\StorageWorker\Services\StorageConnectionResolver.cs" Link="StorageWorkerTests\Linked\StorageConnectionResolver.cs" />
+    <Compile Include="..\..\src\Workers\StorageWorker\Services\UrlSourcePolicy.cs" Link="StorageWorkerTests\Linked\UrlSourcePolicy.cs" />
+    <Compile Include="..\..\src\Workers\NoSqlWorker\Options\NoSqlWorkerOptions.cs" Link="NoSqlWorkerTests\Linked\NoSqlWorkerOptions.cs" />
+    <Compile Include="..\..\src\Workers\NoSqlWorker\Jobs\NoSqlJobDataCommon.cs" Link="NoSqlWorkerTests\Linked\NoSqlJobDataCommon.cs" />
+    <Compile Include="..\..\src\Workers\NoSqlWorker\Jobs\MongoJobData.cs" Link="NoSqlWorkerTests\Linked\MongoJobData.cs" />
+    <Compile Include="..\..\src\Workers\NoSqlWorker\Jobs\RedisJobData.cs" Link="NoSqlWorkerTests\Linked\RedisJobData.cs" />
+    <Compile Include="..\..\src\Workers\NoSqlWorker\Jobs\SearchJobData.cs" Link="NoSqlWorkerTests\Linked\SearchJobData.cs" />
+    <Compile Include="..\..\src\Workers\NoSqlWorker\Services\NoSqlRules.cs" Link="NoSqlWorkerTests\Linked\NoSqlRules.cs" />
+    <Compile Include="..\..\src\Workers\NoSqlWorker\Services\SearchRequestBuilder.cs" Link="NoSqlWorkerTests\Linked\SearchRequestBuilder.cs" />
+    <Compile Include="..\..\src\Workers\SshWorker\Options\SshWorkerOptions.cs" Link="WorkerTests\Linked\SshWorker\SshWorkerOptions.cs" />
+    <Compile Include="..\..\src\Workers\SshWorker\Jobs\SshCommandJobData.cs" Link="WorkerTests\Linked\SshWorker\SshCommandJobData.cs" />
+    <Compile Include="..\..\src\Workers\SshWorker\Services\HostKeyVerifier.cs" Link="WorkerTests\Linked\SshWorker\HostKeyVerifier.cs" />
+    <Compile Include="..\..\src\Workers\SshWorker\Services\SshCommandScript.cs" Link="WorkerTests\Linked\SshWorker\SshCommandScript.cs" />
+    <Compile Include="..\..\src\Workers\SshWorker\Services\SshTargetResolver.cs" Link="WorkerTests\Linked\SshWorker\SshTargetResolver.cs" />
+    <Compile Include="..\..\src\Workers\FileTransferWorker\Options\FileTransferWorkerOptions.cs" Link="WorkerTests\Linked\FileTransferWorker\FileTransferWorkerOptions.cs" />
+    <Compile Include="..\..\src\Workers\FileTransferWorker\Jobs\FileTransferJobData.cs" Link="WorkerTests\Linked\FileTransferWorker\FileTransferJobData.cs" />
+    <Compile Include="..\..\src\Workers\FileTransferWorker\Services\GlobMatcher.cs" Link="WorkerTests\Linked\FileTransferWorker\GlobMatcher.cs" />
+    <Compile Include="..\..\src\Workers\FileTransferWorker\Services\RemotePath.cs" Link="WorkerTests\Linked\FileTransferWorker\RemotePath.cs" />
+    <Compile Include="..\..\src\Workers\FileTransferWorker\Services\OverwriteDecider.cs" Link="WorkerTests\Linked\FileTransferWorker\OverwriteDecider.cs" />
+    <Compile Include="..\..\src\Workers\FileTransferWorker\Services\HostKeyVerifier.cs" Link="WorkerTests\Linked\FileTransferWorker\HostKeyVerifier.cs" />
+    <Compile Include="..\..\src\Workers\FileTransferWorker\Services\EndpointResolver.cs" Link="WorkerTests\Linked\FileTransferWorker\EndpointResolver.cs" />
+    <Compile Include="..\..\src\Workers\FileTransferWorker\Services\WorkspaceManager.cs" Link="WorkerTests\Linked\FileTransferWorker\WorkspaceManager.cs" />
+    <Compile Include="..\..\src\Workers\FileTransferWorker\Services\ArchiveService.cs" Link="WorkerTests\Linked\FileTransferWorker\ArchiveService.cs" />
+    <Compile Include="..\..\src\Workers\FileTransferWorker\Services\PgpService.cs" Link="WorkerTests\Linked\FileTransferWorker\PgpService.cs" />
+    <Compile Include="..\..\src\Workers\FileTransferWorker\Services\Endpoints\IFileEndpoint.cs" Link="WorkerTests\Linked\FileTransferWorker\IFileEndpoint.cs" />
+    <Compile Include="..\..\src\Workers\FileTransferWorker\Services\Endpoints\LocalFileEndpoint.cs" Link="WorkerTests\Linked\FileTransferWorker\LocalFileEndpoint.cs" />
     <Compile Include="..\Shared\FakeAiClient.cs" Link="TestDoubles\FakeAiClient.cs" />
     <ProjectReference Include="..\..\src\Milvaion.Ai\Milvaion.Ai.csproj" />
     <ProjectReference Include="..\..\src\Milvaion.Api\Milvaion.Api.csproj" />
@@ -64,6 +107,28 @@
     <ProjectReference Include="..\..\src\Sdk\Milvasoft.Milvaion.Sdk.Worker\Milvasoft.Milvaion.Sdk.Worker.csproj" />
     <ProjectReference Include="..\..\src\Sdk\Milvasoft.Milvaion.Sdk.Worker.Quartz\Milvasoft.Milvaion.Sdk.Worker.Quartz.csproj" />
     <ProjectReference Include="..\..\src\Sdk\Milvasoft.Milvaion.Sdk.Worker.Hangfire\Milvasoft.Milvaion.Sdk.Worker.Hangfire.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- ScriptWorker and ContainerWorker: only the parts that need no Docker or Kubernetes client are linked -->
+    <Compile Include="..\..\src\Workers\ScriptWorker\Jobs\ScriptJobData.cs" Link="ScriptWorkerTests\Linked\ScriptJobData.cs" />
+    <Compile Include="..\..\src\Workers\ScriptWorker\Options\ScriptWorkerOptions.cs" Link="ScriptWorkerTests\Linked\ScriptWorkerOptions.cs" />
+    <Compile Include="..\..\src\Workers\ScriptWorker\Services\ScriptOutputs.cs" Link="ScriptWorkerTests\Linked\ScriptOutputs.cs" />
+    <Compile Include="..\..\src\Workers\ScriptWorker\Services\LineSplitter.cs" Link="ScriptWorkerTests\Linked\LineSplitter.cs" />
+    <Compile Include="..\..\src\Workers\ScriptWorker\Services\ContainerLimits.cs" Link="ScriptWorkerTests\Linked\ContainerLimits.cs" />
+    <Compile Include="..\..\src\Workers\ScriptWorker\Services\ScriptPlanBuilder.cs" Link="ScriptWorkerTests\Linked\ScriptPlanBuilder.cs" />
+    <Compile Include="..\..\src\Workers\ScriptWorker\Services\ScriptRunSettings.cs" Link="ScriptWorkerTests\Linked\ScriptRunSettings.cs" />
+    <Compile Include="..\..\src\Workers\ScriptWorker\Services\WorkDirArchive.cs" Link="ScriptWorkerTests\Linked\WorkDirArchive.cs" />
+    <Compile Include="..\..\src\Workers\ContainerWorker\Jobs\RunContainerJobData.cs" Link="ContainerWorkerTests\Linked\RunContainerJobData.cs" />
+    <Compile Include="..\..\src\Workers\ContainerWorker\Jobs\KubernetesJobData.cs" Link="ContainerWorkerTests\Linked\KubernetesJobData.cs" />
+    <Compile Include="..\..\src\Workers\ContainerWorker\Options\ContainerWorkerOptions.cs" Link="ContainerWorkerTests\Linked\ContainerWorkerOptions.cs" />
+    <Compile Include="..\..\src\Workers\ContainerWorker\Services\ContainerOutputs.cs" Link="ContainerWorkerTests\Linked\ContainerOutputs.cs" />
+    <Compile Include="..\..\src\Workers\ContainerWorker\Services\LineSplitter.cs" Link="ContainerWorkerTests\Linked\LineSplitter.cs" />
+    <Compile Include="..\..\src\Workers\ContainerWorker\Services\ContainerLimits.cs" Link="ContainerWorkerTests\Linked\ContainerLimits.cs" />
+    <Compile Include="..\..\src\Workers\ContainerWorker\Services\ContainerRunPlanner.cs" Link="ContainerWorkerTests\Linked\ContainerRunPlanner.cs" />
+    <Compile Include="..\..\src\Workers\ContainerWorker\Services\KubernetesManifests.cs" Link="ContainerWorkerTests\Linked\KubernetesManifests.cs" />
+    <Compile Include="..\..\src\Workers\ContainerWorker\Services\RolloutStatus.cs" Link="ContainerWorkerTests\Linked\RolloutStatus.cs" />
+    <Compile Include="..\..\src\Workers\ContainerWorker\Services\ContainerOptionsValidator.cs" Link="ContainerWorkerTests\Linked\ContainerOptionsValidator.cs" />
   </ItemGroup>
 
   <ItemGroup>

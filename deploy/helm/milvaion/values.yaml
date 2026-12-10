@@ -178,6 +178,26 @@ config:
     Alerting:
       # Public URL of the dashboard, used for links in alerts.
       MilvaionAppUrl: ""
+  # Files that jobs and workflow steps write and users upload (milvaion:// refs). A pod's disk does not survive a
+  # restart and is not shared between replicas, so the chart leaves files off: set Provider to S3 (AWS S3, SeaweedFS,
+  # MinIO, R2) or AzureBlob. Put the keys (FileStore__S3__AccessKey, FileStore__S3__SecretKey,
+  # FileStore__AzureBlob__ConnectionString) and FileStore__SigningKey (32+ random characters, the same on every
+  # replica) in a Secret and load it with api.extraEnvFrom. See docs/portaldocs/47-files.md.
+  FileStore:
+    Provider: None
+    # DirectAccess: true lets browsers and workers up- and download straight from the storage service; it must then
+    # be reachable at S3.PublicServiceUrl (or ServiceUrl) from both. false passes the bytes through the API.
+    DirectAccess: true
+    DefaultRetentionDays: 30
+    MaxFileSizeMb: 1024
+    S3:
+      Bucket: ""
+      Region: us-east-1
+      # Empty for AWS S3; http://seaweedfs:8333 or https://<account>.r2.cloudflarestorage.com for compatible services.
+      ServiceUrl: ""
+      PublicServiceUrl: ""
+    AzureBlob:
+      Container: milvaion-files
 
 # -----------------------------------------------------------------------------------------------------------------
 # Secrets: JWT signing key, API key secret and the root user's password

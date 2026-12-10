@@ -1,0 +1,101 @@
+/* Shared list-page header and toolbar. Same look as the workflow list (WorkflowView.css wv-). */
+
+.lp-header { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 18px; }
+.lp-ico {
+  width: 44px; height: 44px; border-radius: 11px; display: grid; place-items: center; flex: none;
+  background: linear-gradient(135deg, rgba(107,163,190,.22), rgba(69,104,130,.18));
+  color: var(--accent-text, #93CADF); border: 1px solid rgba(107,163,190,.25);
+}
+.lp-title { flex: 1; min-width: 0; }
+.lp-title h1 {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0;
+  font-size: var(--page-title-size); font-weight: var(--page-title-weight); line-height: 1.3; letter-spacing: -.01em;
+}
+.lp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 6px; font-size: .8rem; color: var(--text-secondary); }
+.lp-meta > span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.lp-meta b { color: var(--text-primary); font-weight: 500; }
+.lp-meta .is-bad { color: var(--error-color); }
+.lp-meta .is-good { color: var(--success-color); }
+.lp-meta .is-warn { color: var(--warning-color); }
+.lp-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+.lp-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.lp-toolbar-end { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
+
+.lp-search { position: relative; width: 280px; max-width: 100%; }
+.lp-search .icon { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+.lp-search input {
+  width: 100%; height: 32px; padding: 0 .7rem 0 2rem; background: var(--bg-secondary); border: 1px solid var(--border-color);
+  border-radius: 8px; color: var(--text-primary); font: inherit; font-size: .82rem;
+}
+.lp-search.has-value input { padding-right: 1.9rem; }
+.lp-search input::-webkit-search-cancel-button { display: none; }
+.lp-search-clear {
+  position: absolute; right: 5px; top: 50%; transform: translateY(-50%); display: grid; place-items: center;
+  width: 22px; height: 22px; border: 0; border-radius: 6px; background: none; color: var(--text-muted); cursor: pointer;
+}
+.lp-search-clear:hover { background: rgba(var(--overlay-rgb), .08); color: var(--text-primary); }
+.lp-search-clear .icon { position: static; transform: none; }
+.lp-search input:focus { outline: none; border-color: var(--accent-color); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+.lp-seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border-color); border-radius: 8px; padding: 2px; flex: none; }
+.lp-seg > button {
+  white-space: nowrap; padding: 4px 10px; border-radius: 6px; font: inherit; font-size: .75rem; color: var(--text-muted);
+  cursor: pointer; font-weight: 500; background: none; border: 0; display: inline-flex; align-items: center; gap: 6px;
+}
+.lp-seg > button:hover { color: var(--text-primary); }
+.lp-seg > button.on { background: var(--bg-tertiary); color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--border-light); }
+.lp-seg-n { font-size: .68rem; color: var(--text-muted); }
+
+.lp-filters { position: relative; }
+
+.lp-btn,
+.lp-clear {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px;
+  border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-secondary);
+  color: var(--text-secondary); font: inherit; font-size: .78rem; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.lp-btn:hover, .lp-btn.is-open { color: var(--text-primary); border-color: var(--border-light, var(--border-color)); }
+.lp-btn.has-value { color: var(--accent-text, var(--accent-color)); border-color: color-mix(in srgb, var(--accent-color) 45%, var(--border-color)); }
+.lp-btn-n {
+  min-width: 17px; padding: 0 5px; border-radius: 999px; background: var(--accent-color); color: var(--accent-contrast, #fff);
+  font-size: .66rem; line-height: 17px; text-align: center;
+}
+.lp-clear { background: none; border-color: transparent; color: var(--text-muted); }
+.lp-clear:hover { color: var(--error-color); }
+
+.lp-filters-pop {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; max-width: calc(100vw - 32px);
+  padding: 14px; background: var(--surface-1, var(--bg-card)); border: 1px solid var(--border-color);
+  border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+  animation: mv-fade-in var(--motion-base, .2s) var(--ease-out-soft, ease) backwards;
+}
+.lp-filters-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.lp-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.lp-field.is-wide { grid-column: 1 / -1; }
+.lp-field > label { font-size: .74rem; font-weight: 500; color: var(--text-secondary); }
+.lp-field input:not([type=checkbox]):not([type=radio]) {
+  height: 34px; padding: 0 10px; background: var(--bg-secondary); border: 1px solid var(--border-color);
+  border-radius: 8px; color: var(--text-primary); font: inherit; font-size: .82rem;
+}
+.lp-filters-foot { display: flex; justify-content: flex-end; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-color); }
+
+.lp-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 4px 0 9px; border-radius: 999px;
+  background: var(--accent-glow); color: var(--accent-text, var(--accent-color)); font-size: .76rem; font-weight: 500;
+}
+.lp-chip-text { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-chip button {
+  display: grid; place-items: center; width: 20px; height: 20px; border: 0; border-radius: 50%;
+  background: none; color: inherit; cursor: pointer;
+}
+.lp-chip button:hover { background: rgba(var(--overlay-rgb), .08); }
+
+@media (max-width: 720px) {
+  .lp-header { flex-wrap: wrap; }
+  .lp-actions { width: 100%; justify-content: flex-start; }
+  .lp-toolbar-end { margin-left: 0; }
+  .lp-search { width: 100%; }
+  .lp-filters-pop { position: fixed; left: 16px; right: 16px; top: auto; width: auto !important; }
+  .lp-filters-grid { grid-template-columns: 1fr; }
+}

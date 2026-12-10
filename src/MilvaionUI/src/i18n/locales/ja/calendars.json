@@ -13,7 +13,8 @@
     "footerNoun": "件のカレンダー",
     "weekdaySeparator": "、",
     "dates_other": "{{count}} 日",
-    "ranges_other": "{{count}} 期間"
+    "ranges_other": "{{count}} 期間",
+    "total_other": "{{count}} 件のカレンダー"
   },
   "form": {
     "createTitle": "カレンダーを作成",

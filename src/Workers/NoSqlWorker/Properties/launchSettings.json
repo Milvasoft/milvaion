@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "NoSqlWorker": {
+      "commandName": "Project"
+    },
+    "Container (Dockerfile)": {
+      "commandName": "Docker"
+    }
+  }
+}

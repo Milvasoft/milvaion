@@ -35,5 +35,13 @@
   "reliability": {
     "autoDisable": "{{minutes}} 分間に {{threshold}} 回失敗で停止",
     "failuresNow": "現在 {{count}} 回失敗"
+  },
+  "facts": {
+    "worker": "ワーカー",
+    "type": "ジョブタイプ",
+    "schedule": "スケジュール",
+    "next": "次回実行",
+    "tags": "タグ",
+    "notScheduled": "予定なし"
   }
 }

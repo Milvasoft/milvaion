@@ -1,9 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  TableToolbar,
-  TableSearch,
-  SegmentedFilter,
   SelectionBar,
   BulkDeleteButton,
   TimeCell,
@@ -14,7 +11,7 @@ import {
   TableFooter,
 } from '../../components/TableParts'
 import { formatDurationMs } from '../../utils/dateUtils'
-import { occurrenceStatusOf, SCHEDULED_STEP, occurrenceDurationMs, OCCURRENCE_STATUS_FILTERS } from '../../utils/occurrenceStatus'
+import { occurrenceStatusOf, SCHEDULED_STEP, occurrenceDurationMs } from '../../utils/occurrenceStatus'
 import { formatDateTimeIntl } from '../../i18n/format'
 import { useTranslation } from 'react-i18next'
 import { useWorkerCoverage } from '../../hooks/useWorkerCoverage'
@@ -27,8 +24,9 @@ import { UnservedWorkerBadge } from '../../components/UnservedWorkerBadge'
  * The executions list.
  *
  * This is where the shared table design was worked out, so it is the fullest example of
- * it: toolbar, segmented status filter, selection bar, tone-marked rows, relative
- * timestamps, a scaled duration bar and cursor paging in the footer.
+ * it: selection bar, tone-marked rows, relative timestamps, a scaled duration bar and
+ * cursor paging in the footer. The search and the status filter sit above it, on the page's
+ * shared list toolbar.
  *
  * The columns are:
  *
@@ -48,10 +46,6 @@ function ExecutionsTable({
   flashIds,
   loading,
   totalCount,
-  filterStatus,
-  onFilterChange,
-  searchTerm,
-  onSearchChange,
   pageSize,
   onPageSizeChange,
   hasNextPage,
@@ -95,20 +89,6 @@ function ExecutionsTable({
 
   return (
     <div className="mv-table-card">
-      <TableToolbar>
-        <TableSearch
-          value={searchTerm}
-          onChange={onSearchChange}
-          placeholder={t('table.searchPlaceholder')}
-        />
-        <SegmentedFilter
-          options={OCCURRENCE_STATUS_FILTERS}
-          value={filterStatus}
-          onChange={onFilterChange}
-          label={t('table.filterByStatus')}
-        />
-      </TableToolbar>
-
       <SelectionBar count={selected.length} onClear={() => setSelected([])}>
         <BulkDeleteButton onClick={() => { onBulkDelete?.(selected); setSelected([]) }} />
       </SelectionBar>

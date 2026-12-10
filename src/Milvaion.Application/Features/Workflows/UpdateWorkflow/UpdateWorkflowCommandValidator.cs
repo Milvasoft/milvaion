@@ -104,7 +104,7 @@ public sealed class UpdateWorkflowCommandValidator : AbstractValidator<UpdateWor
             {
                 step.RuleFor(s => s.JobId)
                     .NotEmpty()
-                    .When(s => s.NodeType == WorkflowNodeType.Task)
+                    .When(s => s.NodeType == WorkflowNodeType.Task && !WorkflowInlineTasks.IsInline(s.Config))
                     .WithMessage("Task nodes must have a JobId.");
             })
             .When(x => x.Steps.IsUpdated && x.Publish);

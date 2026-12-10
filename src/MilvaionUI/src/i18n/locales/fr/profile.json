@@ -1,5 +1,6 @@
 {
   "title": "Profil",
+  "subtitle": "Votre compte, l'apparence du panneau et votre mot de passe.",
   "loadFailed": "Échec du chargement du profil",
   "account": "Informations du compte",
   "username": "Nom d'utilisateur",
@@ -14,6 +15,14 @@
   },
   "language": "Langue",
   "languageHint": "L'interface et les messages de l'API utilisent cette langue. Elle est enregistrée dans votre profil.",
+  "preferences": "Préférences",
+  "theme": {
+    "label": "Thème",
+    "hint": "Système suit le réglage clair ou sombre de votre système d'exploitation et change avec lui. Enregistré dans ce navigateur.",
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Système"
+  },
   "password": {
     "title": "Modifier le mot de passe",
     "external": "Votre mot de passe est géré par votre fournisseur d'identité ({{provider}}). Modifiez-le là-bas.",
@@ -30,5 +39,11 @@
     "changed": "Mot de passe modifié avec succès",
     "changing": "Modification en cours…",
     "change": "Modifier le mot de passe"
+  },
+  "workflowView": {
+    "label": "Affichage des workflows",
+    "hint": "L'espace de travail ouvre un workflow sur un seul canevas : édition, exécutions, déclencheurs et versions réunis. L'affichage classique garde séparées les pages de détail, d'édition et d'exécution. Enregistré dans votre compte, donc repris sur vos autres navigateurs.",
+    "workspace": "Espace de travail",
+    "classic": "Classique"
   }
 }

@@ -133,17 +133,18 @@
   gap: 1rem;
 }
 
-.stat-card {
+.report-detail .stat-card {
   background: var(--card-bg);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 1.25rem;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  box-shadow: var(--card-shadow);
 }
 
-.stat-label {
+.report-detail .stat-label {
   font-size: 0.75rem;
   font-weight: 500;
   text-transform: uppercase;
@@ -151,19 +152,19 @@
   letter-spacing: 0.5px;
 }
 
-.stat-value {
+.report-detail .stat-value {
   font-size: 1.875rem;
   font-weight: 700;
   line-height: 1;
 }
 
-.stat-detail {
+.report-detail .stat-detail {
   font-size: 0.875rem;
   color: var(--text-secondary);
   margin-top: 0.25rem;
 }
 
-.empty-state {
+.report-detail .empty-state {
   padding: 4rem 2rem;
   text-align: center;
   color: var(--text-tertiary);
@@ -173,13 +174,13 @@
   gap: 1rem;
 }
 
-.empty-state h3 {
+.report-detail .empty-state h3 {
   color: var(--text-secondary);
   margin: 0;
   font-size: 1.25rem;
 }
 
-.empty-state p {
+.report-detail .empty-state p {
   color: var(--text-tertiary);
   margin: 0;
   font-size: 0.875rem;
@@ -264,12 +265,12 @@
   gap: 2rem;
 }
 
-.stat-card-clickable {
+.report-detail .stat-card-clickable {
   cursor: pointer;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.stat-card-clickable:hover {
+.report-detail .stat-card-clickable:hover {
   border-color: var(--border-light);
 }
 
@@ -372,11 +373,12 @@
 .health-card {
   background: var(--card-bg);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  box-shadow: var(--card-shadow);
 }
 
 .health-card-header {
@@ -489,8 +491,9 @@
 .schedule-table {
   background: var(--card-bg);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
+  box-shadow: var(--card-shadow);
 }
 
 .schedule-table table {
@@ -551,7 +554,7 @@
   text-decoration: underline;
 }
 
-.btn-icon {
+.report-detail .btn-icon {
   background: none;
   border: none;
   color: var(--text-muted);
@@ -564,7 +567,7 @@
   transition: all 0.15s ease;
 }
 
-.btn-icon:hover {
+.report-detail .btn-icon:hover {
   color: var(--accent-text);
   background: var(--bg-hover);
 }

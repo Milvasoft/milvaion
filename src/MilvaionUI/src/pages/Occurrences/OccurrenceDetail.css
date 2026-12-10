@@ -83,7 +83,7 @@
   flex-wrap: nowrap !important;
 }
 
-.btn {
+.occurrence-detail .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -100,22 +100,22 @@
   border: none;
 }
 
-.btn-primary {
+.occurrence-detail .btn-primary {
   background: var(--accent-color);
   color: white;
 }
 
-  .btn-primary:hover {
+  .occurrence-detail .btn-primary:hover {
     transform: translateY(-2px);
     box-shadow: 0 4px 12px var(--accent-glow);
   }
 
-.btn-danger {
+.occurrence-detail .btn-danger {
   background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
   color: white;
 }
 
-  .btn-danger:hover {
+  .occurrence-detail .btn-danger:hover {
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
   }
@@ -395,7 +395,7 @@
 .logs-container {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 0;
   max-height: 600px;
   overflow-y: auto;
@@ -404,6 +404,7 @@
   line-height: 1.4;
   scroll-behavior: smooth;
   position: relative;
+  box-shadow: var(--card-shadow);
 }
 
 @keyframes blink {
@@ -627,9 +628,10 @@
 .status-history-timeline {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 1.5rem;
   position: relative;
+  box-shadow: var(--card-shadow);
 }
 
   .status-history-timeline::before {
@@ -832,7 +834,7 @@
   font-family: monospace;
 }
 
-.btn:disabled {
+.occurrence-detail .btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }

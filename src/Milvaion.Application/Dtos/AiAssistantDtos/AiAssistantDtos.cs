@@ -108,6 +108,12 @@ public record AssistantMessageRequest
 
     /// <summary>The message.</summary>
     public string Text { get; set; }
+
+    /// <summary>
+    /// The page of the interface the user is on when sending, as its path (with the ids in it) and title, so
+    /// "this job" or "this run" can be understood. Optional; only the message it comes with is about it.
+    /// </summary>
+    public string Page { get; set; }
 }
 
 /// <summary>

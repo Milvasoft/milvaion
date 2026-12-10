@@ -1,4 +1,4 @@
-using Milvasoft.Core.Helpers;
+﻿using Milvasoft.Core.Helpers;
 using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
 using Milvasoft.Milvaion.Sdk.Worker.Attributes;
 using Milvasoft.Milvaion.Sdk.Worker.Options;
@@ -40,6 +40,24 @@ public static class JobDataTypeHelper
     /// Populated at startup from worker configuration.
     /// </summary>
     private static readonly Dictionary<string, List<string>> _dynamicEnumValues = [];
+
+    /// <summary>
+    /// JSON schema keyword that carries the editor hint of a property marked with <see cref="CodeEditorAttribute"/>.
+    /// Its value is an object: <c>{ "kind": "sql", "dialect": "postgresql" }</c>, where <c>dialect</c> is optional and
+    /// <c>"selectable": true</c> is added when the user may pick the language.
+    /// </summary>
+    public const string EditorHintKeyword = "x-milvaion-editor";
+
+    /// <summary>
+    /// JSON schema keyword at the root of a job data schema that names the dashboard form, from <see cref="JobDataFormAttribute"/>.
+    /// </summary>
+    public const string FormHintKeyword = "x-milvaion-form";
+
+    /// <summary>
+    /// JSON schema keyword of a property marked with <see cref="FileInputAttribute"/>: an object, <c>{ "accept": ".csv", "maxSizeMb": 50 }</c>
+    /// (both optional). The dashboard shows a file picker that writes the uploaded file's <c>milvaion://</c> ref.
+    /// </summary>
+    public const string FileHintKeyword = "x-milvaion-file";
 
     // Guards against unreasonably deep object graphs; cycles are caught separately
     private const int _maxSchemaDepth = 16;
@@ -109,6 +127,11 @@ public static class JobDataTypeHelper
             ["properties"] = GenerateProperties(jobDataType, [jobDataType]),
             ["required"] = GetRequiredProperties(jobDataType)
         };
+
+        var formName = jobDataType.GetCustomAttribute<JobDataFormAttribute>()?.Name;
+
+        if (!string.IsNullOrWhiteSpace(formName))
+            schema[FormHintKeyword] = formName;
 
         return schema;
     }
@@ -201,20 +224,15 @@ public static class JobDataTypeHelper
             if (!prop.CanWrite)
                 continue;
 
-            var propSchema = new Dictionary<string, object>();
+            if (prop.GetIndexParameters().Length > 0)
+                continue;
+
             var propType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
 
             // Get JSON property name
             var jsonPropertyName = prop.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? ToCamelCase(prop.Name);
 
-            // Set type
-            propSchema["type"] = GetJsonType(propType);
-
-            // Set format for special types
-            var format = GetJsonFormat(propType);
-
-            if (format != null)
-                propSchema["format"] = format;
+            var propSchema = DescribeType(propType, typesInProgress);
 
             // Handle dynamic enums (values from configuration)
             var dynamicEnumAttr = prop.GetCustomAttribute<DynamicEnumAttribute>();
@@ -224,37 +242,39 @@ public static class JobDataTypeHelper
                 var dynamicValues = GetDynamicEnumValues(dynamicEnumAttr.ConfigurationKey);
 
                 if (!dynamicValues.IsNullOrEmpty())
-                {
                     propSchema["enum"] = dynamicValues;
-                }
-            }
-            // Handle static enums
-            else if (propType.IsEnum)
-            {
-                propSchema["enum"] = Enum.GetNames(propType);
             }
 
-            // Handle arrays/lists
-            if (IsArrayOrList(propType))
-            {
-                var elementType = GetElementType(propType);
+            // Editor hint for the dashboard (code editor for SQL, JSON, Markdown...)
+            var editorAttr = prop.GetCustomAttribute<CodeEditorAttribute>();
 
-                propSchema["items"] = new Dictionary<string, object>
-                {
-                    ["type"] = GetJsonType(elementType)
-                };
+            if (editorAttr != null)
+            {
+                var editor = new Dictionary<string, object> { ["kind"] = editorAttr.Kind };
+
+                if (!string.IsNullOrWhiteSpace(editorAttr.Dialect))
+                    editor["dialect"] = editorAttr.Dialect.Trim().ToLowerInvariant();
+
+                if (editorAttr.Selectable)
+                    editor["selectable"] = true;
+
+                propSchema[EditorHintKeyword] = editor;
             }
 
-            // Handle nested objects
-            if (IsComplexType(propType) && !propType.IsEnum)
-            {
-                propSchema["type"] = "object";
+            // File picker for a property that holds milvaion:// refs
+            var fileAttr = prop.GetCustomAttribute<FileInputAttribute>();
 
-                if (typesInProgress.Count < _maxSchemaDepth && typesInProgress.Add(propType))
-                {
-                    propSchema["properties"] = GenerateProperties(propType, typesInProgress);
-                    typesInProgress.Remove(propType);
-                }
+            if (fileAttr != null)
+            {
+                var file = new Dictionary<string, object>();
+
+                if (!string.IsNullOrWhiteSpace(fileAttr.Accept))
+                    file["accept"] = fileAttr.Accept.Trim();
+
+                if (fileAttr.MaxSizeMb > 0)
+                    file["maxSizeMb"] = fileAttr.MaxSizeMb;
+
+                propSchema[FileHintKeyword] = file;
             }
 
             // Get description from XML comments or attributes if available
@@ -279,6 +299,81 @@ public static class JobDataTypeHelper
         }
 
         return properties;
+    }
+
+    /// <summary>
+    /// Describes a type as a JSON schema fragment: its type and format, the names of an enum, the items of a list, the
+    /// properties of a class, and the value type of a dictionary (<c>additionalProperties</c>). <see cref="object"/> gets no
+    /// type, because any JSON value is accepted.
+    /// </summary>
+    private static Dictionary<string, object> DescribeType(Type type, HashSet<Type> typesInProgress)
+    {
+        type = Nullable.GetUnderlyingType(type) ?? type;
+
+        var schema = new Dictionary<string, object>();
+
+        if (type == typeof(object) || type == typeof(System.Text.Json.JsonElement) || type == typeof(System.Text.Json.Nodes.JsonNode))
+            return schema;
+
+        if (TryGetDictionaryValueType(type, out var valueType))
+        {
+            schema["type"] = "object";
+            schema["additionalProperties"] = DescribeType(valueType, typesInProgress);
+
+            return schema;
+        }
+
+        schema["type"] = GetJsonType(type);
+
+        var format = GetJsonFormat(type);
+
+        if (format != null)
+            schema["format"] = format;
+
+        if (type.IsEnum)
+            schema["enum"] = Enum.GetNames(type);
+
+        if (IsArrayOrList(type))
+        {
+            schema["items"] = DescribeType(GetElementType(type), typesInProgress);
+
+            return schema;
+        }
+
+        if (IsComplexType(type) && !type.IsEnum)
+        {
+            schema["type"] = "object";
+
+            if (typesInProgress.Count < _maxSchemaDepth && typesInProgress.Add(type))
+            {
+                schema["properties"] = GenerateProperties(type, typesInProgress);
+
+                var required = GetRequiredProperties(type);
+
+                if (required.Count > 0)
+                    schema["required"] = required;
+
+                typesInProgress.Remove(type);
+            }
+        }
+
+        return schema;
+    }
+
+    private static bool TryGetDictionaryValueType(Type type, out Type valueType)
+    {
+        valueType = null;
+
+        var dictionary = type.IsGenericType && (type.GetGenericTypeDefinition() == typeof(Dictionary<,>) || type.GetGenericTypeDefinition() == typeof(IDictionary<,>) || type.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>))
+            ? type
+            : type.GetInterfaces().FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDictionary<,>));
+
+        if (dictionary == null || dictionary.GetGenericArguments()[0] != typeof(string))
+            return false;
+
+        valueType = dictionary.GetGenericArguments()[1];
+
+        return true;
     }
 
     private static List<string> GetRequiredProperties(Type type)

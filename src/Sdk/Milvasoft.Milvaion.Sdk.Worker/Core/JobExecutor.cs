@@ -59,6 +59,14 @@ public class JobExecutor(ILoggerFactory loggerFactory)
         // Create job context with OutboxService for resilient logging
         var context = new JobContext(correlationId, scheduledJob, workerOptions.InstanceId, _logger, outboxService, executedJobConsumerConfig, cancellationToken);
 
+        // Files through the API, when the worker knows its address and key.
+        if (Files.WorkerFilesClient.For(workerOptions) is { } filesClient)
+            context.Files = new Files.JobFiles(filesClient, correlationId, workerOptions.InstanceId, () => scheduledJob.JobData);
+
+        // The key/value store of the project, through the API as well.
+        if (KeyValue.WorkerKvClient.For(workerOptions) is { } kvClient)
+            context.Kv = kvClient;
+
         _logger.Debug("[DEBUG] JobExecutor creating context for job {JobName}", scheduledJob.JobNameInWorker);
 
         // Create timeout cancellation token source if timeout is configured

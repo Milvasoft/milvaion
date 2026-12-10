@@ -1,5 +1,6 @@
 using Milvaion.Application.Features.Workflows;
 using Milvaion.Application.Features.Workflows.CreateWorkflow;
+using Milvaion.Application.Workflows;
 using System.Text.Json.Nodes;
 
 namespace Milvaion.Application.Importing;
@@ -99,6 +100,8 @@ public static class ImportWorkflows
     /// </summary>
     public static CreateWorkflowCommand ToCommand(ImportWorkflowSpec spec, Func<string, Guid> jobId, Func<string, Guid> workflowId)
     {
+        var inlineJobs = InlineJobs(spec);
+
         var steps = spec.Steps.Select((s, i) => new CreateWorkflowStepDto
         {
             TempId = s.Key,
@@ -107,8 +110,12 @@ public static class ImportWorkflows
             StepName = s.Name,
             JobId = s.NodeType == WorkflowNodeType.Task && s.JobRef != null ? jobId(s.JobRef) : null,
             Order = i,
-            Config = ResolveConfig(s.Config, workflowId),
-            Input = s.Input?.DeepClone(),
+            Config = InlineJob(s, inlineJobs) is { } inline
+                ? WorkflowInlineTasks.Write(ResolveConfig(s.Config, workflowId), new WorkflowInlineTask(inline.WorkerId, inline.JobName))
+                : ResolveConfig(s.Config, workflowId),
+            Input = InlineJob(s, inlineJobs) is { } inlineJob
+                ? WorkflowInlineTasks.MergeUnder(inlineJob.JobData?.ToJsonString(), s.Input)
+                : s.Input?.DeepClone(),
             Policy = s.Policy,
             PositionX = s.X,
             PositionY = s.Y,
@@ -139,6 +146,32 @@ public static class ImportWorkflows
             Edges = edges,
         };
     }
+
+    /// <summary>
+    /// The jobs of a workflow that become inline steps instead of jobs of their own: jobs that only run as one step of
+    /// it, are not polled by a trigger, and whose worker and job type are known. The job is still created, owned by the
+    /// workflow, so that a new import finds it again.
+    /// </summary>
+    public static Dictionary<string, ImportJobSpec> InlineJobs(ImportWorkflowSpec spec)
+    {
+        var uses = spec.Steps.Where(s => s.NodeType == WorkflowNodeType.Task && s.JobRef != null).GroupBy(s => s.JobRef, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+        var polled = spec.Triggers.Where(t => t.JobRef != null).Select(t => t.JobRef).ToHashSet(StringComparer.Ordinal);
+
+        return spec.Jobs.Where(j => j.StepOnly
+                                    && j.Ref != null
+                                    && uses.GetValueOrDefault(j.Ref) == 1
+                                    && !polled.Contains(j.Ref)
+                                    && (j.JobData == null || j.JobData is JsonObject)
+                                    && !string.IsNullOrWhiteSpace(j.WorkerId)
+                                    && !string.IsNullOrWhiteSpace(j.JobName)
+                                    && j.WorkerId.Length <= WorkflowInlineTasks.MaxNameLength
+                                    && j.JobName.Length <= WorkflowInlineTasks.MaxNameLength)
+                        .DistinctBy(j => j.Ref)
+                        .ToDictionary(j => j.Ref, StringComparer.Ordinal);
+    }
+
+    private static ImportJobSpec InlineJob(ImportStepSpec step, Dictionary<string, ImportJobSpec> inlineJobs)
+        => step.NodeType == WorkflowNodeType.Task && step.JobRef != null ? inlineJobs.GetValueOrDefault(step.JobRef) : null;
 
     /// <summary>
     /// The errors the API would give when the workflow is saved.

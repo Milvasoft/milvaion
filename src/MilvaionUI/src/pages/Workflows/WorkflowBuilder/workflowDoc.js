@@ -9,8 +9,11 @@ import { notesFromApi, notesToApi } from './notes'
 import { parseSchema } from './inputSchema'
 import { agentConfigProblems } from '../agents'
 import { t } from '../../../i18n'
+import { isInlineTask, inlineTaskProblem } from './inlineTasks'
+import { TRANSFORM_NODE_TYPE, defaultTransformConfig, transformProblem } from './transform'
+import { KV_NODE_TYPE, defaultKvConfig, kvProblem } from './kvNode'
 
-export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4, waitForEvent: 5, approval: 6, forEach: 7, subWorkflow: 8, agent: 9 }
+export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4, waitForEvent: 5, approval: 6, forEach: 7, subWorkflow: 8, agent: 9, transform: TRANSFORM_NODE_TYPE, kvStore: KV_NODE_TYPE }
 
 /** Steps whose input is sent on: a Task's to its job, a SubWorkflow's to the run it starts, a ForEach's to the run of each item. */
 export const takesInput = (step) => [NODE_TYPE.task, NODE_TYPE.subWorkflow, NODE_TYPE.forEach, NODE_TYPE.agent].includes(step?.nodeType)
@@ -136,6 +139,8 @@ export function defaultConfig(nodeType) {
     case NODE_TYPE.forEach: return { workflowId: '', items: '', concurrency: 5 }
     // Without approveTools every tool call waits for a decision, the safe start.
     case NODE_TYPE.agent: return { connection: '', instructions: '', tools: [], maxTurns: 10, maxTokens: 100000 }
+    case NODE_TYPE.transform: return defaultTransformConfig()
+    case NODE_TYPE.kvStore: return defaultKvConfig()
     default: return null
   }
 }
@@ -576,6 +581,18 @@ function configError(step, incoming) {
       return problems.length > 0 ? problem('agent', { problem: problems[0] }) : null
     }
 
+    case NODE_TYPE.transform: {
+      const found = transformProblem(config)
+
+      return found ? t(`transform:problems.${found.key}`, { name, ...found.values }) : null
+    }
+
+    case NODE_TYPE.kvStore: {
+      const found = kvProblem(config)
+
+      return found ? t(`kv:node.problems.${found.key}`, { name, ...found.values }) : null
+    }
+
     case NODE_TYPE.approval: {
       const isNames = (list) => list == null || (Array.isArray(list) && list.every(n => typeof n === 'string' && n.trim() && n.trim().length <= 100))
 
@@ -607,62 +624,73 @@ function policyError(policy, name) {
 }
 
 /**
- * The first thing that stops the workflow from being saved, as `{ message, stepId }`, or null.
- * `stepId` is the step to show, when the problem is in one, and `inSettings` says it is in the
- * settings. The API makes the same checks, and
- * more: it parses the expressions and checks which steps they read.
+ * Everything that stops the workflow from being saved (or published, without `draft`), in the order
+ * they are met, as `{ message, stepId?, inSettings? }`. `stepId` is the step to show, when the problem
+ * is in one, and `inSettings` says it is in the settings. One problem per step: the first. The API
+ * makes the same checks, and more: it parses the expressions and checks which steps they read.
  */
-export function findSaveError({ form, steps, edges, schemaText }, { draft = false } = {}) {
-  if (!form.name.trim()) return { message: t('builder:problems.nameRequired') }
+export function findSaveErrors({ form, steps, edges, schemaText }, { draft = false } = {}) {
+  const found = []
+
+  if (!form.name.trim()) found.push({ message: t('builder:problems.nameRequired') })
 
   if (parseScheduleInput(form.scheduleInputText).error)
-    return { message: t('builder:problems.scheduleInput', { error: parseScheduleInput(form.scheduleInputText).error }), inSettings: true }
+    found.push({ message: t('builder:problems.scheduleInput', { error: parseScheduleInput(form.scheduleInputText).error }), inSettings: true })
 
   for (const field of ['maxConcurrentRuns', 'deadlineSeconds'])
     if (form[field] !== '' && form[field] != null && !(Number.isInteger(Number(form[field])) && Number(form[field]) > 0))
-      return { message: t(`builder:problems.${field}`), inSettings: true }
+      found.push({ message: t(`builder:problems.${field}`), inSettings: true })
 
   const schema = parseSchema(schemaText)
 
-  if (schema.error) return { message: t('builder:problems.inputSchema', { error: schema.error }), inSettings: true }
-  if (steps.length === 0 && !draft) return { message: t('builder:problems.noSteps') }
+  if (schema.error) found.push({ message: t('builder:problems.inputSchema', { error: schema.error }), inSettings: true })
+  if (steps.length === 0 && !draft) found.push({ message: t('builder:problems.noSteps') })
 
   const keys = new Set()
 
-  for (const [index, step] of steps.entries()) {
-    const problem = (message) => ({ message, stepId: step.tempId })
-
+  const stepProblem = (step, index) => {
     const name = step.stepName
 
-    if (!name.trim()) return problem(t('builder:problems.stepName', { n: index + 1 }))
-    if (!isValidKey(step.key)) return problem(t('builder:problems.stepKey', { name }))
-    if (keys.has(step.key)) return problem(t('builder:problems.duplicateKey', { key: step.key }))
+    if (!name.trim()) return t('builder:problems.stepName', { n: index + 1 })
+    if (!isValidKey(step.key)) return t('builder:problems.stepKey', { name })
+    if (keys.has(step.key)) return t('builder:problems.duplicateKey', { key: step.key })
 
     keys.add(step.key)
 
     // Text that is no JSON would be lost, not saved.
     if (takesInput(step) && parseInput(step.inputText).error)
-      return problem(t('builder:problems.stepInput', { name, error: parseInput(step.inputText).error }))
+      return t('builder:problems.stepInput', { name, error: parseInput(step.inputText).error })
 
     // A draft may be unfinished; publishing checks the rest.
-    if (draft) continue
+    if (draft) return null
 
     if (step.nodeType === NODE_TYPE.task) {
-      if (!step.jobId) return problem(t('builder:problems.noJob', { name }))
+      // An inline step gets its job when it is saved.
+      if (!step.jobId && !isInlineTask(step)) return t('builder:problems.noJob', { name })
+
+      const inline = inlineTaskProblem(step)
+
+      if (inline) return t(`inlineTasks:problems.${inline}`, { name })
 
       const policy = policyError(step.policy, name)
 
-      if (policy) return problem(policy)
+      if (policy) return policy
     }
 
     const config = configError(step, edges.filter(e => e.target === step.tempId).length)
 
-    if (config) return problem(config)
+    if (config) return config
 
     const ports = portsOf(step)
     const strayPort = edges.find(e => e.source === step.tempId && e.sourceHandle && !ports.includes(e.sourceHandle))?.sourceHandle
 
-    if (strayPort) return problem(t('builder:problems.strayPort', { name, port: strayPort }))
+    return strayPort ? t('builder:problems.strayPort', { name, port: strayPort }) : null
+  }
+
+  for (const [index, step] of steps.entries()) {
+    const message = stepProblem(step, index)
+
+    if (message) found.push({ message, stepId: step.tempId })
   }
 
   const cycle = findCycle(edges)
@@ -670,8 +698,13 @@ export function findSaveError({ form, steps, edges, schemaText }, { draft = fals
   if (cycle) {
     const names = [...cycle, cycle[0]].map(id => steps.find(s => s.tempId === id)?.stepName || t('builder:step.unnamed'))
 
-    return { message: t('builder:problems.cycle', { steps: names.join(' → ') }) }
+    found.push({ message: t('builder:problems.cycle', { steps: names.join(' → ') }) })
   }
 
-  return null
+  return found
+}
+
+/** The first thing that stops the workflow from being saved (see findSaveErrors), or null. */
+export function findSaveError(doc, options) {
+  return findSaveErrors(doc, options)[0] ?? null
 }

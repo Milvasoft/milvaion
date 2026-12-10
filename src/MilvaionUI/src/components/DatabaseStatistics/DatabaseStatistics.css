@@ -3,6 +3,7 @@
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-color);
   grid-column: 1 / -1; /* 3 kolonun tamamını kaplar */
+  box-shadow: var(--card-shadow);
 }
 
 .db-stats-card .card-header {
@@ -113,7 +114,7 @@
 
 .table-item {
   padding: 0.75rem;
-  background: var(--bg-secondary);
+  background: var(--surface-2);
   border-radius: 6px;
   border: 1px solid var(--border-color);
 }
@@ -195,7 +196,7 @@
 /* Cache Stats */
 .cache-stats {
   padding: 1rem;
-  background: var(--bg-secondary);
+  background: var(--surface-2);
   border-radius: 8px;
   border: 1px solid var(--border-color);
 }
@@ -209,7 +210,7 @@
 
 .cache-metric {
   padding: 0.75rem;
-  background: var(--bg-card);
+  background: var(--surface-2);
   border-radius: 6px;
   border: 1px solid var(--border-color);
 }
@@ -265,7 +266,7 @@
 
 .index-item {
   padding: 0.75rem;
-  background: var(--bg-secondary);
+  background: var(--surface-2);
   border-radius: 6px;
   border: 1px solid var(--border-color);
 }
@@ -312,7 +313,7 @@
 
 .bloat-item {
   padding: 0.75rem;
-  background: var(--bg-secondary);
+  background: var(--surface-2);
   border-radius: 6px;
   border: 1px solid var(--border-color);
 }

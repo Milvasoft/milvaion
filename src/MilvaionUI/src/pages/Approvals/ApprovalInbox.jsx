@@ -9,6 +9,7 @@ import { formatSpan } from '../Workflows/workflowEvents'
 import ApprovalDecision from './ApprovalDecision'
 import { notifyApprovalsChanged } from './approvalCount'
 import { t as translate } from '../../i18n'
+import { ListHeader } from '../../components/ListPage'
 import './Approvals.css'
 
 const REFRESH_MS = 30000
@@ -57,17 +58,17 @@ export default function ApprovalInbox() {
 
   return (
     <div className="page apv-page">
-      <div className="page-header">
-        <h1>
-          <Icon name="how_to_reg" size={28} />
-          <span>{t('inbox.title')}</span>
-          {approvals && <span>({approvals.length})</span>}
-        </h1>
-        <button className="create-btn" onClick={load}>
-          <Icon name="refresh" size={18} />
-          <span>{t('common:actions.refresh')}</span>
-        </button>
-      </div>
+      <ListHeader
+        icon="how_to_reg"
+        title={t('inbox.title')}
+        meta={approvals && <span>{t('inbox.total', { count: approvals.length })}</span>}
+        actions={
+          <button type="button" className="dtl-btn dtl-btn--secondary" onClick={load}>
+            <Icon name="refresh" size={18} />
+            {t('common:actions.refresh')}
+          </button>
+        }
+      />
 
       <div className="secret-banner">
         <Icon name="info" size={20} />

@@ -2,11 +2,14 @@ import { useCallback, useState, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useLocalStorageState } from '../../../hooks/useLocalStorageState'
 import Icon from '../../../components/Icon'
-import { nodeCatalog } from './nodeCatalog'
+import { switchableTypes } from './nodeCatalog'
+import InlineTaskEditor from './InlineTaskEditor'
+import TransformEditor from './TransformEditor'
+import KvNodeEditor from './KvNodeEditor'
+import { jobTypeOfStep } from './inlineTasks'
 import NodeDataColumn from './NodeDataColumn'
 import StepDataView from './StepDataView'
 import { FieldsContext, stepFields } from './stepFields'
-import InputEditor from './InputEditor'
 import ExpressionField from './ExpressionField'
 import DraftInput from './DraftInput'
 import { SwitchEditor, MergeEditor, DelayEditor, WaitForEventEditor, PolicyEditor } from './nodeEditors'
@@ -16,7 +19,6 @@ import AgentEditor from './AgentEditor'
 import { parseResult } from './useSampleRun'
 import { NODE_TYPE, isValidKey, runsWorkflow, upstreamTasks } from './workflowDoc'
 import StepConnections from './StepConnections'
-import JobSelect from '../../../components/JobSelect'
 
  
 
@@ -54,12 +56,12 @@ function SchemaSection({ label, icon, fields, color }) {
  * The panel of a selected step: what reaches it, its parameters, and what it returns. Fields
  * are dragged from the input column into the parameters.
  */
-function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, onChange, onClose, onJobResolved = null, onConnect, onSelectEdge, onDeleteEdge, workflowId, sample, onRenameKey, inputSchemaFields = [] }) {
+function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, onChange, onClose, onJobResolved = null, onConnect, onSelectEdge, onDeleteEdge, workflowId, sample, onRenameKey, inputSchemaFields = [], workers = [] }) {
   const { t } = useTranslation('builder')
   const upstream = useMemo(() => step ? upstreamTasks(allSteps, edges, step.tempId) : [], [allSteps, edges, step])
 
   const resultFieldsOf = useCallback(
-    (other) => schemasMap[jobs.find(j => j.id === other.jobId)?.jobType]?.resultFields ?? [],
+    (other) => schemasMap[jobTypeOfStep(other, jobs)]?.resultFields ?? [],
     [schemasMap, jobs])
 
   // For picking a field by keyboard; the input column offers the same ones for dragging.
@@ -133,7 +135,8 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
   const update = (field, value) => onChange({ ...step, [field]: value })
 
   const selectedJob = step.jobId ? jobs.find(j => j.id === step.jobId) : null
-  const jobSchema = selectedJob ? (schemasMap[selectedJob.jobType] || { dataFields: [], resultFields: [] }) : null
+  const stepJobType = jobTypeOfStep(step, jobs)
+  const jobSchema = selectedJob || stepJobType ? (schemasMap[stepJobType] || { dataFields: [], resultFields: [] }) : null
 
   const isTask = step.nodeType === NODE_TYPE.task
 
@@ -184,7 +187,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         <div className="wfb-field">
           <label>{t('panel.nodeType')}</label>
           <div className="wfb-nodetype-options">
-            {nodeCatalog.map(option => {
+            {switchableTypes().map(option => {
               const active = (step.nodeType ?? 0) === option.value
 
               return (
@@ -240,18 +243,15 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
 
         {/* Job (only for Task nodes) */}
         {isTask && (
-          <div className="wfb-field">
-            <label>{t('panel.job')}</label>
-            <JobSelect
-              value={step.jobId || ''}
-              knownJobs={jobs}
-              onChange={(jobId, job) => {
-                onJobResolved?.(job)
-                update('jobId', jobId)
-              }}
-              placeholder={t('panel.selectJob')}
-            />
-          </div>
+          <InlineTaskEditor
+            step={step}
+            jobs={jobs}
+            workers={workers}
+            onChange={onChange}
+            onJobResolved={onJobResolved}
+            context={previewContext}
+            jobSchema={jobSchema}
+          />
         )}
 
         {/* Job Schema Preview */}
@@ -266,13 +266,12 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
           </div>
         )}
 
-        {isTask && (
-          <InputEditor
-            text={step.inputText}
-            onChange={text => update('inputText', text)}
-            context={previewContext}
-            schemaFields={jobSchema?.dataFields}
-          />
+        {step.nodeType === NODE_TYPE.transform && (
+          <TransformEditor step={step} onChange={config => update('config', config)} context={previewContext} />
+        )}
+
+        {step.nodeType === NODE_TYPE.kvStore && (
+          <KvNodeEditor step={step} onChange={config => update('config', config)} context={previewContext} />
         )}
 
         {step.nodeType === NODE_TYPE.condition && (
@@ -368,7 +367,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
         sample={sample}
         workflowId={workflowId}
       >
-        {isTask
+        {isTask || step.nodeType === NODE_TYPE.transform
           ? (
             <StepDataView
               stepKey={null}

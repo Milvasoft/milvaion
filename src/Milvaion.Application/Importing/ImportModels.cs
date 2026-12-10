@@ -368,7 +368,7 @@ public sealed class ImportWorkflowSpec
     /// <summary>Edges.</summary>
     public List<ImportEdgeSpec> Edges { get; set; } = [];
 
-    /// <summary>Webhook triggers.</summary>
+    /// <summary>Webhook and event triggers.</summary>
     public List<ImportTriggerSpec> Triggers { get; set; } = [];
 
     /// <summary>Jobs the Task steps run. Created with the workflow.</summary>
@@ -427,15 +427,36 @@ public sealed class ImportStepSpec
 public sealed record ImportEdgeSpec(string From, string To, string Port = null);
 
 /// <summary>
-/// A webhook trigger to create.
+/// A trigger to create: a webhook, or an event trigger with its settings.
 /// </summary>
 public sealed class ImportTriggerSpec
 {
     /// <summary>Name.</summary>
     public string Name { get; set; }
 
-    /// <summary>Secret requests are signed with, or null.</summary>
+    /// <summary>Secret requests are signed with, or null. Webhooks only.</summary>
     public string SecretName { get; set; }
+
+    /// <summary>What starts its runs. Default: a webhook.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public WorkflowTriggerKind Kind { get; set; }
+
+    /// <summary>
+    /// Settings of an event trigger (camelCase, as stored). A flow trigger's <c>sourceId</c> and a polling trigger's
+    /// <c>jobId</c> are filled on apply from <see cref="SourceWorkflowRef"/> and <see cref="JobRef"/>.
+    /// </summary>
+    public JsonObject Config { get; set; }
+
+    /// <summary>Original id of the workflow a flow trigger watches: one of the import, or one imported before.</summary>
+    public string SourceWorkflowRef { get; set; }
+
+    /// <summary>Ref of the job of the workflow that a polling trigger runs.</summary>
+    public string JobRef { get; set; }
+
+    /// <summary>Whether it is created off, because something has to be finished first (a secret, a host, a pattern).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NeedsAttention { get; set; }
 }
 
 /// <summary>

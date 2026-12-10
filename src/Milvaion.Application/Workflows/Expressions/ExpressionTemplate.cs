@@ -59,6 +59,11 @@ public sealed class ExpressionTemplate
     public bool HasExpressions => _parts.Any(p => p is ExpressionNode);
 
     /// <summary>
+    /// The parsed expressions, in order.
+    /// </summary>
+    internal IEnumerable<ExpressionNode> Nodes => _parts.OfType<ExpressionNode>();
+
+    /// <summary>
     /// Parses a template.
     /// </summary>
     /// <exception cref="ExpressionException">An expression in it is malformed.</exception>

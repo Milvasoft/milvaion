@@ -56,7 +56,7 @@ public class WorkerListenerPublisher(IOptions<WorkerOptions> options,
     {
         _logger.Information("WorkerRegistrationPublisher starting for {Count} workers...", _jobConfigs.Count);
 
-        if (_options.UsesKafka || _options.UsesHttp)
+        if (_options.UsesKafka || _options.UsesGateway)
         {
             await RunOnPublisherAsync(stoppingToken);
 
@@ -175,8 +175,8 @@ public class WorkerListenerPublisher(IOptions<WorkerOptions> options,
     /// </summary>
     private async Task RunOnPublisherAsync(CancellationToken stoppingToken)
     {
-        var transport = _options.UsesHttp ? "HTTP" : "Kafka";
-        var clients = _options.UsesHttp ? null : _serviceProvider.GetRequiredService<KafkaWorkerClients>();
+        var transport = _options.UsesGrpc ? "gRPC" : _options.UsesHttp ? "HTTP" : "Kafka";
+        var clients = _options.UsesGateway ? null : _serviceProvider.GetRequiredService<KafkaWorkerClients>();
 
         _queuePublisher = QueuePublisherFactory.Create(_options, _logger, clients);
 

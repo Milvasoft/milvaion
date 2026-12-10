@@ -54,4 +54,17 @@ public enum WorkflowNodeType
     /// An AI agent: a model that uses jobs, workflows and tools of MCP servers until it answers.
     /// </summary>
     Agent,
+
+    /// <summary>
+    /// Maps the outputs of earlier steps to a new output with a JSONata expression (or a Filter, Map or Aggregate made
+    /// into one), inside the engine: no worker runs it. The value is fixed so that node types added beside it do not
+    /// move it.
+    /// </summary>
+    Transform = 20,
+
+    /// <summary>
+    /// Reads, sets, increments or deletes a value of the project's key/value store, inside the engine: no worker runs it.
+    /// The value is fixed so that node types added beside it do not move it.
+    /// </summary>
+    KvStore = 30,
 }

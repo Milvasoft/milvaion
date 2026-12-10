@@ -86,7 +86,7 @@ export function useTriggerJob() {
                 <p>{errorMessage}</p>
                 <br />
                 <p><strong>{t('trigger.forceQuestion')}</strong></p>
-                <p style={{ fontSize: '14px', color: '#666' }}>
+                <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
                   {t('trigger.forceExplanation')}
                 </p>
               </div>
@@ -127,7 +127,7 @@ export function useTriggerJob() {
               <p>{errorMessage}</p>
               <br />
               <p><strong>{t('trigger.forceQuestion')}</strong></p>
-              <p style={{ fontSize: '14px', color: '#666' }}>
+              <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
                 {t('trigger.forceExplanation')}
               </p>
             </div>

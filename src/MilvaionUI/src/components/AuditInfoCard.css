@@ -28,12 +28,15 @@
   background-color: var(--bg-hover);
 }
 
+/* Drawn in <body>; top and right come from the button (AuditInfoCard.jsx). Above pages, below dialogs. */
 .audit-info-popover {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 100;
+  position: fixed;
+  z-index: 1040;
   min-width: 300px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  text-align: left;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: 12px;

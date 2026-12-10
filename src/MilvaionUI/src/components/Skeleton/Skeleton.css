@@ -64,8 +64,8 @@
   padding: 20px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--card-shadow);
 }
 
 .skeleton-stat-content {
@@ -76,8 +76,9 @@
 
 .skeleton-table-container {
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
+  box-shadow: var(--card-shadow);
   border: 1px solid var(--border-color);
 }
 
@@ -104,8 +105,8 @@
   padding: 20px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--card-shadow);
 }
 
 .skeleton-card-header {
@@ -183,8 +184,9 @@
   gap: 8px;
   padding: 1rem;
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
+  box-shadow: var(--card-shadow);
 }
 
 .skeleton-chart-bar {
@@ -202,8 +204,9 @@
   gap: 1.25rem;
   padding: 1.5rem;
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
+  box-shadow: var(--card-shadow);
 }
 
 .skeleton-form-field {

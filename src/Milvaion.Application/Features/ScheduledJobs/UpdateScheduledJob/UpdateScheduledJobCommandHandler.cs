@@ -40,6 +40,9 @@ public record UpdateScheduledJobCommandHandler(IMilvaionRepositoryBase<Scheduled
         if (existingJob == null)
             return Response<Guid>.Error(default, MessageKey.JobNotFound);
 
+        if (existingJob.OwnerWorkflowId != null)
+            return Response<Guid>.Error(existingJob.Id, "This job carries out an inline step of a workflow. Change it in the workflow, or promote it to a job of its own there.");
+
         // External jobs have restricted update capabilities
         if (!IsValidForExternalUpdate(existingJob, request))
             return Response<Guid>.Error(existingJob.Id, "External job cannot modified!");

@@ -32,6 +32,9 @@ x-secrets-script: &secrets-script
     generate file "$$key16"
     generate redis "$$hex"
     generate rabbitmq "$$hex"
+    generate s3access "$$key16"
+    generate s3secret "$$hex"
+    generate filesign "$$hex"
     value() { cat "$$master/$$1"; }
     publish() { # file; content on stdin
       cat > "$$1.tmp"
@@ -50,6 +53,12 @@ x-secrets-script: &secrets-script
     MilvaionConfig__Redis__Password='$$(value redis)'
     MilvaionConfig__RabbitMQ__Password='$$(value rabbitmq)'
     Milvasoft__Caching__Redis__ConnectionString='redis:6379,password=$$(value redis)'
+    FileStore__S3__AccessKey='$$(value s3access)'
+    FileStore__S3__SecretKey='$$(value s3secret)'
+    FileStore__SigningKey='$$(value filesign)'
+    EOF
+    publish /secrets/seaweedfs/s3.json <<EOF
+    {"identities":[{"name":"milvaion","credentials":[{"accessKey":"$$(value s3access)","secretKey":"$$(value s3secret)"}],"actions":["Admin","Read","Write","List","Tagging"]}]}
     EOF
     publish /secrets/worker/worker.env <<EOF
     Worker__RabbitMQ__Password='$$(value rabbitmq)'
@@ -62,7 +71,7 @@ x-secrets-script: &secrets-script
     MaintenanceConfig__RedisConnectionString='redis:6379,password=$$(value redis)'
     Reporter__DatabaseConnectionString='Host=postgres;Port=5432;Database=MilvaionDb;Username=postgres;Password=$$(value postgres);Command Timeout=300'
     EOF
-    chmod 0755 /secrets/postgres /secrets/redis /secrets/rabbitmq /secrets/api /secrets/worker /secrets/worker-db
+    chmod 0755 /secrets/postgres /secrets/redis /secrets/rabbitmq /secrets/api /secrets/worker /secrets/worker-db /secrets/seaweedfs
 
 x-worker: &worker
   depends_on:
@@ -77,6 +86,9 @@ x-worker: &worker
     Worker__RabbitMQ__Port: "5672"
     Worker__RabbitMQ__Username: milvaion
     Worker__Redis__ConnectionString: redis:6379
+    # context.Files in jobs: the API and a key with WorkerGateway.Connect (create it in the dashboard).
+    Worker__Files__ApiBaseUrl: http://api:5000
+    Worker__Files__ApiKey: ${MILVAION_FILES_API_KEY:-}
     Logging__Seq__Enabled: "false"
   volumes:
     - secrets_worker:/run/milvaion:ro
@@ -97,6 +109,7 @@ services:
       - secrets_api:/secrets/api
       - secrets_worker:/secrets/worker
       - secrets_worker_db:/secrets/worker-db
+      - secrets_seaweedfs:/secrets/seaweedfs
     restart: "no"
 
   postgres:
@@ -168,6 +181,24 @@ services:
       timeout: 10s
       retries: 20
 
+  # Object storage for job and workflow files (S3 API on port 8333, inside the network only).
+  seaweedfs:
+    image: chrislusf/seaweedfs:${SEAWEEDFS_VERSION:-3.80}
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/run/seaweedfs/s3.json", "-volume.max=0"]
+    volumes:
+      - seaweedfs_data:/data
+      - secrets_seaweedfs:/run/seaweedfs:ro
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
   api:
     image: milvasoft/milvaion-api:${MILVAION_VERSION:-2.3.0}
     entrypoint: ["sh", "-c", "set -a; . /run/milvaion/api.env; set +a; exec dotnet Milvaion.Api.dll"]
@@ -180,6 +211,13 @@ services:
       MilvaionConfig__RabbitMQ__Port: "5672"
       MilvaionConfig__RabbitMQ__Username: milvaion
       MilvaionConfig__Logging__Seq__Enabled: "false"
+      # Files of jobs and workflows in SeaweedFS. DirectAccess off: the API signs its own URLs and passes the bytes
+      # through, because SeaweedFS is reachable neither from browsers nor under the same name from every worker.
+      FileStore__Provider: S3
+      FileStore__S3__ServiceUrl: http://seaweedfs:8333
+      FileStore__S3__Bucket: milvaion-files
+      FileStore__S3__CreateBucket: "true"
+      FileStore__DirectAccess: "false"
     ports:
       # Loopback only. Put a TLS reverse proxy in front before opening it to a network.
       - "${MILVAION_BIND:-127.0.0.1}:${MILVAION_PORT:-5000}:5000"
@@ -191,6 +229,8 @@ services:
       redis:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      seaweedfs:
         condition: service_healthy
     restart: unless-stopped
     stop_grace_period: 30s
@@ -246,3 +286,5 @@ volumes:
   secrets_api:
   secrets_worker:
   secrets_worker_db:
+  secrets_seaweedfs:
+  seaweedfs_data:

@@ -7,6 +7,7 @@ import { getApiErrorMessage } from '../utils/errorUtils'
 import { t as translate } from '../i18n'
 import './Tags.css'
 import { SkeletonGrid } from '../components/Skeleton'
+import { ListHeader } from '../components/ListPage'
 
 function Tags() {
   const { t } = useTranslation('tags')
@@ -42,28 +43,30 @@ function Tags() {
     })
   }
 
+  const header = (
+    <ListHeader
+      icon="label"
+      title={t('title')}
+      meta={<>
+        {!loading && !error && <span>{t('total', { count: tags.length })}</span>}
+        <span>{t('subtitle')}</span>
+      </>}
+    />
+  )
+
   if (loading) {
     return (
       <div className="page tags-page">
-        <div className="page-header">
-          <h1><Icon name="label" size={28} /> {t('title')}</h1>
-        </div>
+        {header}
         <SkeletonGrid cards={8} lines={2} />
       </div>
     )
   }
-  if (error) return <div className="error">{error}</div>
+  if (error) return <div className="page tags-page">{header}<div className="error">{error}</div></div>
 
   return (
     <div className="page tags-page">
-      <div className="page-header">
-        <h1>
-          <Icon name="label" size={28} />
-          {t('title')}
-          <span>({tags.length})</span>
-        </h1>
-        <p className="subtitle">{t('subtitle')}</p>
-      </div>
+      {header}
 
       {tags.length === 0 ? (
         <div className="empty-state">

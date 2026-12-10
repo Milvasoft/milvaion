@@ -1,0 +1,140 @@
+/* Git sync page. Buttons, inputs and the modal come from RoleList.css (.role-list). */
+
+.git-sync .git-sync-banner,
+.git-sync .git-sync-card {
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.git-sync .git-sync-banner {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.git-sync code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.85rem;
+}
+
+.git-sync .git-sync-card h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.git-sync .git-sync-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.git-sync .git-sync-card-actions,
+.git-sync .git-sync-form-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.git-sync .git-sync-form-actions {
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}
+
+.git-sync .git-sync-repo {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.git-sync .git-sync-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.git-sync .git-sync-facts dt {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.git-sync .git-sync-facts dd {
+  margin: 0.15rem 0 0;
+}
+
+.git-sync .git-sync-message {
+  margin: 0.75rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  white-space: pre-wrap;
+}
+
+.git-sync .git-sync-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.git-sync .git-sync-check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.4rem 0;
+  cursor: pointer;
+}
+
+.git-sync .git-sync-badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--bg-hover, rgba(127, 127, 127, 0.12));
+  color: var(--text-secondary);
+}
+
+.git-sync .git-sync-badge.is-success { color: var(--success-color); }
+.git-sync .git-sync-badge.is-danger { color: var(--danger-color, var(--error-color)); }
+.git-sync .git-sync-badge.is-warning { color: var(--warning-color); }
+.git-sync .git-sync-badge.is-info { color: var(--accent-color); }
+
+.git-sync .git-sync-note {
+  display: block;
+  max-width: 420px;
+}
+
+.git-sync .git-sync-errors ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.git-sync .git-sync-link {
+  margin-top: 0.5rem;
+  border: none;
+  background: none;
+  color: var(--accent-color);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+.git-sync .btn-cancel.is-danger {
+  color: var(--danger-color, var(--error-color));
+}
+
+@media (max-width: 640px) {
+  .git-sync .git-sync-grid {
+    grid-template-columns: 1fr;
+  }
+}

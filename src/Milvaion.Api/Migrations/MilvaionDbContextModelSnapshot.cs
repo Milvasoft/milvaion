@@ -19,7 +19,7 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261203161721_AddImportedItems";
+    public override string LastMigrationId => "20261210173412_AddUserPreferences";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -942,6 +942,103 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ExclusionCalendars");
             });
 
+        modelBuilder.Entity("Milvaion.Domain.GitSyncConnection", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("AllowDeletes")
+                    .HasColumnType("boolean");
+
+                b.Property<byte>("AuthKind")
+                    .HasColumnType("smallint");
+
+                b.Property<string>("Branch")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<byte>("ConflictPolicy")
+                    .HasColumnType("smallint");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<string>("LastCommit")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("LastMessage")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<string>("LastOperation")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<DateTime?>("LastOperationAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastStatus")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<DateTime?>("LastSyncAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("NextScheduledSyncAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Path")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("RepositoryUrl")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<bool>("ScheduledSyncDryRun")
+                    .HasColumnType("boolean");
+
+                b.Property<bool>("ScheduledSyncEnabled")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("ScheduledSyncIntervalMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<string>("SecretName")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<Dictionary<string, string>>("SyncState")
+                    .HasColumnType("jsonb");
+
+                b.Property<string>("TokenUserName")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId")
+                    .IsUnique();
+
+                b.ToTable("GitSyncConnections");
+            });
+
         modelBuilder.Entity("Milvaion.Domain.IdentityProvider", b =>
             {
                 b.Property<Guid>("Id")
@@ -1110,6 +1207,67 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("RecipientUserName");
 
                 b.ToTable("InternalNotifications");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.KvEntry", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<DateTime?>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Key")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime?>("LastModificationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastModifierUserName")
+                    .HasColumnType("text");
+
+                b.Property<string>("Namespace")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Size")
+                    .HasColumnType("integer");
+
+                b.Property<string>("UpdatedBy")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("Value")
+                    .IsRequired()
+                    .HasColumnType("jsonb");
+
+                b.Property<byte>("ValueType")
+                    .HasColumnType("smallint");
+
+                b.Property<long>("Version")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExpiresAt");
+
+                b.HasIndex("ProjectId", "Namespace", "Key")
+                    .IsUnique();
+
+                b.ToTable("KvEntries");
             });
 
         modelBuilder.Entity("Milvaion.Domain.Language", b =>
@@ -1552,6 +1710,87 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("RolePermissionRelations");
             });
 
+        modelBuilder.Entity("Milvaion.Domain.StoredFile", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Checksum")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<DateTime?>("CompletedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("ContentType")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<DateTime?>("CreationDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatorUserName")
+                    .HasColumnType("text");
+
+                b.Property<DateTime?>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("JobId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<Guid?>("OccurrenceId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Ref")
+                    .IsRequired()
+                    .HasMaxLength(1024)
+                    .HasColumnType("character varying(1024)");
+
+                b.Property<string>("Scope")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<long>("Size")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.Property<string>("StorageKey")
+                    .IsRequired()
+                    .HasMaxLength(1024)
+                    .HasColumnType("character varying(1024)");
+
+                b.Property<string>("WorkerId")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<Guid?>("WorkflowRunId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("WorkflowStepId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExpiresAt");
+
+                b.HasIndex("ProjectId", "OccurrenceId");
+
+                b.HasIndex("ProjectId", "WorkflowRunId");
+
+                b.ToTable("StoredFiles");
+            });
+
         modelBuilder.Entity("Milvaion.Domain.UI.MenuGroup", b =>
             {
                 var id = b.Property<int>("Id")
@@ -1780,6 +2019,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("PhoneNumberConfirmed")
                     .HasColumnType("boolean");
 
+                b.Property<string>("Preferences")
+                    .HasColumnType("jsonb");
+
                 b.Property<string>("PreferredLanguage")
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)");
@@ -1936,14 +2178,33 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
+                b.Property<string>("Config")
+                    .HasColumnType("jsonb");
+
                 b.Property<DateTime?>("CreationDate")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("CreatorUserName")
                     .HasColumnType("text");
 
+                b.Property<long>("FireCount")
+                    .HasColumnType("bigint");
+
                 b.Property<bool>("IsEnabled")
                     .HasColumnType("boolean");
+
+                b.Property<byte>("Kind")
+                    .HasColumnType("smallint");
+
+                b.Property<DateTime?>("LastCheckedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastError")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.Property<DateTime?>("LastErrorAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTime?>("LastModificationDate")
                     .HasColumnType("timestamp with time zone");
@@ -1954,10 +2215,20 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("LastTriggeredAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<DateTime?>("LeaseExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LeasedBy")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
+
+                b.Property<DateTime?>("NextCheckAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<int>("ProjectId")
                     .HasColumnType("integer");
@@ -1968,14 +2239,23 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("ResponseTimeoutSeconds")
                     .HasColumnType("integer");
 
+                b.Property<string>("RuntimeState")
+                    .HasColumnType("jsonb");
+
                 b.Property<string>("SecretName")
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<Guid?>("SourceId")
+                    .HasColumnType("uuid");
+
                 b.Property<string>("TokenHash")
-                    .IsRequired()
                     .HasMaxLength(64)
                     .HasColumnType("character varying(64)");
+
+                b.Property<string>("Watermark")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
 
                 b.Property<Guid>("WorkflowId")
                     .HasColumnType("uuid");
@@ -1989,7 +2269,36 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("WorkflowId");
 
+                b.HasIndex("Kind", "NextCheckAt");
+
+                b.HasIndex("Kind", "SourceId");
+
                 b.ToTable("WorkflowTriggers");
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.WorkflowTriggerFiring", b =>
+            {
+                b.Property<Guid>("TriggerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Key")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime>("FiredAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("RunId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("SeenAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("TriggerId", "Key");
+
+                b.HasIndex("TriggerId", "FiredAt");
+
+                b.ToTable("WorkflowTriggerFirings");
             });
 
         modelBuilder.Entity("Milvaion.Domain.WorkflowTriggerReceipt", b =>
@@ -2382,6 +2691,12 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("MissedRunPolicy")
                     .HasColumnType("integer");
 
+                b.Property<Guid?>("OwnerStepId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("OwnerWorkflowId")
+                    .HasColumnType("uuid");
+
                 b.Property<int>("Priority")
                     .HasColumnType("integer");
 
@@ -2410,6 +2725,9 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer");
 
                 b.HasKey("Id");
+
+                b.HasIndex("OwnerWorkflowId")
+                    .HasFilter("\"OwnerWorkflowId\" IS NOT NULL");
 
                 b.HasIndex("ProjectId", "IsActive");
 
@@ -2664,6 +2982,12 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<Dictionary<Guid, string>>("StepJobData")
                     .HasColumnType("jsonb");
+
+                b.Property<int>("TriggerDepth")
+                    .HasColumnType("integer");
+
+                b.Property<Guid?>("TriggerId")
+                    .HasColumnType("uuid");
 
                 b.Property<string>("TriggerReason")
                     .HasMaxLength(500)
@@ -2960,7 +3284,25 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Milvaion.Domain.GitSyncConnection", b =>
+            {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Milvaion.Domain.ImportedItem", b =>
+            {
+                b.HasOne("Milvaion.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.KvEntry", b =>
             {
                 b.HasOne("Milvaion.Domain.Project", null)
                     .WithMany()
@@ -3128,6 +3470,15 @@ partial class MilvaionDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("Milvasoft.Milvaion.Sdk.Domain.Workflow", null)
                     .WithMany()
                     .HasForeignKey("WorkflowId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Milvaion.Domain.WorkflowTriggerFiring", b =>
+            {
+                b.HasOne("Milvaion.Domain.WorkflowTrigger", null)
+                    .WithMany()
+                    .HasForeignKey("TriggerId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

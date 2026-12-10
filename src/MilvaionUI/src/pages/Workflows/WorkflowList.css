@@ -3,8 +3,8 @@
  */
 
 .wv-list-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
-.wv-wfcard { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--border-color); border-radius: 12px; background: rgba(var(--overlay-rgb),.02); cursor: pointer; min-width: 0; transition: border-color .15s, background .15s; }
-.wv-wfcard:hover { border-color: var(--border-light); background: rgba(var(--overlay-rgb),.035); }
+.wv-wfcard { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--card-shadow); cursor: pointer; min-width: 0; transition: border-color .15s, background .15s, box-shadow .15s; }
+.wv-wfcard:hover { border-color: var(--border-light); box-shadow: var(--card-shadow-hover); }
 .wv-wfcard.is-failing { border-color: rgba(239,68,68,.35); }
 .wv-wfcard.is-inactive { opacity: .75; }
 .wv-wfcard-h { display: flex; align-items: flex-start; gap: 10px; }

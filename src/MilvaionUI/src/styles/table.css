@@ -38,7 +38,8 @@
   width: 100%;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--card-shadow);
   overflow: hidden;
 }
 
@@ -159,7 +160,7 @@
 .mv-segmented {
   display: inline-flex;
   padding: 3px;
-  background: var(--bg-secondary);
+  background: var(--surface-2);
   border-radius: 8px;
   max-width: 100%;
   overflow-x: auto;
@@ -434,7 +435,7 @@ a.mv-table-primary:hover {
   display: block;
   height: 3px;
   border-radius: 2px;
-  background: var(--bg-secondary);
+  background: var(--surface-3);
   overflow: hidden;
 }
 

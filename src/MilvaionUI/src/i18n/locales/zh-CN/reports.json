@@ -2,6 +2,7 @@
   "dashboard": {
     "title": "报表",
     "description": "指标与性能报表",
+    "generated": "已生成 {{generated}} / {{total}} 个报表",
     "noData": "暂无数据",
     "notGenerated": "报表尚未生成"
   },
@@ -37,7 +38,11 @@
     "deleteTitle": "删除报表",
     "deleteConfirm": "确定要删除此指标报表吗？",
     "emptyTitle": "暂无报表",
-    "emptyHint": "ReporterWorker 生成报表后将显示在这里"
+    "emptyHint": "ReporterWorker 生成报表后将显示在这里",
+    "generated": "生成时间",
+    "window": "时间范围",
+    "kept": "保留的报告",
+    "version": "报告"
   },
   "na": "无",
   "stats": {
@@ -54,7 +59,9 @@
     "threshold": "阈值",
     "dataPoints": "数据点",
     "axis": "失败率（%）",
-    "series": "失败率"
+    "series": "失败率",
+    "aboveThreshold_other": "{{count}} 个点高于阈值",
+    "chart": "失败率趋势"
   },
   "topSlow": {
     "slowestJob": "最慢任务",
@@ -62,7 +69,11 @@
     "axis": "平均耗时（秒）",
     "series": "平均耗时（秒）",
     "tooltip": "平均耗时",
-    "tooltipLabel_other": "{{name}}（执行 {{count}} 次）"
+    "tooltipLabel_other": "{{name}}（执行 {{count}} 次）",
+    "chart": "各作业平均耗时",
+    "table": "最慢的作业",
+    "job": "作业",
+    "relative": "相对最慢作业"
   },
   "throughput": {
     "totalWorkers": "工作节点总数",
@@ -70,15 +81,41 @@
     "axis": "任务数",
     "tooltipLabel": "{{worker}} - 平均：{{duration}}",
     "success": "成功",
-    "failed": "失败"
+    "failed": "失败",
+    "chart": "各工作节点的作业数",
+    "table": "按作业数排序的工作节点",
+    "worker": "工作节点",
+    "successRate": "成功率",
+    "avgDuration": "平均耗时"
   },
   "utilization": {
     "description": "容量与实际利用率对比（时间序列）",
     "workersTracked": "跟踪的工作节点",
     "axis": "利用率（%）",
-    "series": "利用率"
+    "series": "利用率",
+    "chart": "利用率趋势",
+    "table": "按平均利用率排序的工作节点",
+    "worker": "工作节点",
+    "avg": "平均利用率",
+    "peak": "峰值利用率"
+  },
+  "percentile": {
+    "chart": "各作业耗时百分位",
+    "table": "按 P99 耗时排序的作业",
+    "job": "作业",
+    "relative": "相对最慢作业",
+    "highestP99": "最高 P99",
+    "avgP50": "平均 P50",
+    "avgP95": "平均 P95",
+    "p50": "P50",
+    "p95": "P95",
+    "p99": "P99"
   },
   "cron": {
+    "panels": {
+      "chart": "各任务的偏差",
+      "table": "调度详情"
+    },
     "description": "计划执行时间与实际执行时间的偏差",
     "avgDeviation": "平均偏差",
     "maxDeviation": "最大偏差",
@@ -121,6 +158,8 @@
     }
   },
   "workflowSuccess": {
+    "successRate": "成功率",
+    "noMatchHint": "请尝试调整搜索或卡片筛选",
     "labels": {
       "healthy": "健康",
       "warning": "警告",
@@ -142,6 +181,19 @@
     }
   },
   "bottleneck": {
+    "panels": {
+      "chart": "步骤耗时",
+      "table": "按平均耗时排列的步骤"
+    },
+    "columns": {
+      "step": "步骤",
+      "runs": "运行次数",
+      "avg": "平均耗时",
+      "max": "最大耗时",
+      "failures": "失败",
+      "skipped": "跳过",
+      "retries": "重试"
+    },
     "noData": "暂无工作流步骤数据",
     "workflow": "工作流：",
     "bottleneckStep": "瓶颈步骤",
@@ -153,6 +205,18 @@
     "maxSeries": "最大耗时（秒）"
   },
   "durationTrend": {
+    "avgDuration": "平均耗时",
+    "slowest": "最慢的工作流",
+    "panels": {
+      "chart": "平均耗时趋势",
+      "table": "按平均耗时排列的工作流"
+    },
+    "columns": {
+      "workflow": "工作流",
+      "avg": "平均耗时",
+      "peak": "峰值耗时",
+      "points": "数据点"
+    },
     "workflowsTracked": "跟踪的工作流"
   }
 }

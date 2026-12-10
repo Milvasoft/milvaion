@@ -157,14 +157,14 @@ export default function CronExpressionInput({ value, onChange, required = false,
           flex: 1;
           min-width: 0;
           padding: 8px 12px;
-          border: 1px solid #ddd;
-          border-radius: 4px;
+          border: 1px solid var(--border-color);
+          border-radius: var(--radius-md);
           font-family: 'Courier New', monospace;
           font-size: 14px;
         }
 
         .cron-input.error {
-          border-color: #f56c6c;
+          border-color: var(--error-color);
         }
 
         .cron-input:disabled {
@@ -208,20 +208,20 @@ export default function CronExpressionInput({ value, onChange, required = false,
         }
 
         .cron-readable.success {
-          background: #f0f9ff;
-          color: #1890ff;
-          border: 1px solid #d1e9ff;
+          background: rgba(var(--accent-color-rgb), 0.08);
+          color: var(--accent-text);
+          border: 1px solid rgba(var(--accent-color-rgb), 0.25);
         }
 
         .cron-readable.error {
-          background: #fff2f0;
-          color: #f56c6c;
-          border: 1px solid #ffccc7;
+          background: rgba(var(--error-color-rgb), 0.08);
+          color: var(--error-color);
+          border: 1px solid rgba(var(--error-color-rgb), 0.3);
         }
 
         .cron-hint {
           display: block;
-          color: #888;
+          color: var(--text-muted);
           font-size: 12px;
           margin-bottom: 12px;
         }
@@ -231,7 +231,7 @@ export default function CronExpressionInput({ value, onChange, required = false,
         }
 
         .presets-label {
-          color: #333;
+          color: var(--text-secondary);
         }
 
         .preset-buttons {

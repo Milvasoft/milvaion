@@ -1,0 +1,36 @@
+{
+  "title": "文件",
+  "runTitle": "本次运行的文件",
+  "empty": "没有写入任何文件。",
+  "loadError": "无法加载文件。",
+  "columns": {
+    "name": "名称",
+    "size": "大小",
+    "step": "步骤",
+    "created": "创建时间",
+    "expires": "删除时间"
+  },
+  "never": "永不",
+  "download": "下载",
+  "downloadError": "无法下载文件。",
+  "copyRef": "复制引用",
+  "refCopied": "已复制引用",
+  "delete": "删除",
+  "deleteTitle": "删除文件",
+  "deleteMessage": "删除 {{name}}？存储的内容将被移除，指向它的引用将失效。",
+  "deleteError": "无法删除文件。",
+  "picker": {
+    "choose": "选择文件",
+    "replace": "替换",
+    "clear": "清除",
+    "uploading": "正在上传 {{percent}}%",
+    "drop": "选择要上传的文件。其引用会写入任务数据。",
+    "accept": "接受：{{accept}}",
+    "maxSize": "最大 {{size}} MB",
+    "uploadError": "无法上传文件。",
+    "wrongType": "此处不接受该文件类型（{{accept}}）。",
+    "tooLarge": "文件大于 {{size}} MB。",
+    "notRef": "该值不是 Milvaion 文件引用。请选择文件进行替换。",
+    "refPlaceholder": "milvaion://project/uploads/…"
+  }
+}

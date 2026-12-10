@@ -1,0 +1,149 @@
+{
+  "title": "Synchronisation Git",
+  "banner": "Conservez les tâches, workflows et calendriers du projet sous forme de fichiers JSON dans une branche Git (<code>jobs/</code>, <code>workflows/</code>, <code>calendars/</code>). Pousser écrit le projet dans la branche ; Planifier le pull montre ce que la branche changerait avant toute application.",
+  "actions": {
+    "plan": "Planifier le pull",
+    "push": "Pousser"
+  },
+  "empty": {
+    "title": "Non connecté",
+    "text": "Ce projet n'est connecté à aucun dépôt Git. Demandez à une personne autorisée à modifier la synchronisation Git de le connecter."
+  },
+  "form": {
+    "createTitle": "Connecter un dépôt",
+    "editTitle": "Connexion au dépôt",
+    "url": "URL du dépôt",
+    "branch": "Branche",
+    "path": "Dossier",
+    "pathHint": "Vide pour la racine du dépôt.",
+    "auth": "Se connecter avec",
+    "secret": "Secret du projet",
+    "secretHintToken": "Le secret qui contient le jeton d'accès. Il doit pouvoir lire et écrire dans le dépôt.",
+    "secretHintSsh": "Le secret qui contient la clé SSH privée (une clé de déploiement avec accès en écriture).",
+    "tokenUser": "Nom d'utilisateur du jeton",
+    "tokenUserHint": "Vide convient à GitHub, GitLab et Gitea. Azure DevOps et Bitbucket peuvent demander un nom d'utilisateur.",
+    "policy": "Quand un élément a changé des deux côtés",
+    "allowDeletes": "Les pulls suppriment les éléments dont les fichiers ont été retirés du dépôt",
+    "schedule": "Vérifier le dépôt selon une planification",
+    "interval": "Toutes les (minutes)",
+    "dryRun": "Planifier seulement (simulation) ; ne pas appliquer",
+    "save": "Enregistrer la connexion"
+  },
+  "auth": {
+    "None": "Rien (dépôt public)",
+    "Token": "Jeton d'accès (https)",
+    "SshKey": "Clé SSH"
+  },
+  "policies": {
+    "Manual": "Demander (manuel)",
+    "RepositoryWins": "Le dépôt l'emporte",
+    "MilvaionWins": "Milvaion l'emporte"
+  },
+  "policyHints": {
+    "Manual": "Les conflits sont listés dans le plan et appliqués seulement si vous les choisissez.",
+    "RepositoryWins": "Les conflits prennent la version du dépôt quand le pull est appliqué.",
+    "MilvaionWins": "Les conflits gardent la version du projet ; le prochain push l'écrit dans le dépôt."
+  },
+  "status": {
+    "where": "Branche {{branch}}, dossier {{path}}",
+    "deletes": "les pulls suppriment",
+    "last": "Dernière opération",
+    "never": "Rien pour l'instant",
+    "commit": "Dernier commit",
+    "tracked": "Éléments connus depuis la dernière synchronisation",
+    "schedule": "Vérification planifiée",
+    "scheduleOff": "Désactivée",
+    "scheduleDryRun": "Planifier toutes les {{minutes}} min, prochaine le {{at}}",
+    "scheduleApply": "Pull toutes les {{minutes}} min, prochain le {{at}}"
+  },
+  "statuses": {
+    "Succeeded": "Réussi",
+    "Failed": "Échec",
+    "NothingToDo": "Rien à faire"
+  },
+  "operations": {
+    "Plan": "plan",
+    "Pull": "pull",
+    "Push": "push",
+    "ScheduledSync": "vérification planifiée"
+  },
+  "kinds": {
+    "Job": "Tâche",
+    "Workflow": "Workflow",
+    "Calendar": "Calendrier"
+  },
+  "changes": {
+    "Unchanged": "Inchangé",
+    "ChangedInRepository": "Modifié dans le dépôt",
+    "ChangedInMilvaion": "Modifié ici",
+    "ChangedInBoth": "Conflit",
+    "AddedInRepository": "Nouveau dans le dépôt",
+    "AddedInMilvaion": "Nouveau ici",
+    "DeletedInRepository": "Retiré du dépôt",
+    "DeletedInMilvaion": "Supprimé ici",
+    "DeletedAndChanged": "Supprimé d'un côté, modifié de l'autre"
+  },
+  "actionsShort": {
+    "Create": "Le pull le crée",
+    "Update": "Le pull le met à jour",
+    "Delete": "Le pull le supprime"
+  },
+  "plan": {
+    "title": "Plan de pull depuis {{commit}}",
+    "emptyBranch": "une branche vide",
+    "summary": "Créer {{creates}}, mettre à jour {{updates}}, supprimer {{deletes}} · conflits : {{conflicts}} · en attente d'un push : {{pending}}",
+    "nothing": "La branche et le projet sont identiques. Rien à récupérer.",
+    "select": "Appliquer",
+    "item": "Élément",
+    "change": "Changement",
+    "fields": "Champs",
+    "unchanged": "Éléments inchangés : {{count}}"
+  },
+  "pull": {
+    "title": "Appliquer le pull",
+    "confirm": "Appliquer les éléments sélectionnés ({{count}}) du dépôt à ce projet ?",
+    "apply": "Appliquer",
+    "applyCount": "Appliquer la sélection ({{count}})",
+    "applying": "Application…",
+    "result": "Pull appliqué : {{created}} créés, {{updated}} mis à jour, {{deleted}} supprimés."
+  },
+  "push": {
+    "title": "Pousser vers Git",
+    "hint": "Écrit les tâches, workflows et calendriers du projet dans {{branch}} et les commite à votre nom.",
+    "message": "Message de commit",
+    "messagePlaceholder": "Qu'est-ce qui a changé ?",
+    "submit": "Pousser",
+    "pushing": "Envoi…",
+    "nothing": "Rien à pousser : le dépôt contient déjà l'état du projet.",
+    "done": "Commit {{commit}} poussé ({{files}} fichiers).",
+    "blocked": "Le dépôt a des changements depuis la dernière synchronisation ({{count}}). Planifiez et appliquez d'abord un pull, ou forcez le push pour les écraser.",
+    "force": "Forcer le push",
+    "forceTitle": "Écraser les changements du dépôt",
+    "forceMessage": "Écraser les changements du dépôt depuis la dernière synchronisation ({{count}}) par l'état du projet ? Ils restent dans l'historique de la branche."
+  },
+  "disconnect": {
+    "title": "Déconnecter",
+    "message": "Déconnecter ce projet du dépôt ? Le dépôt et le projet restent tels quels.",
+    "confirm": "Déconnecter"
+  },
+  "toast": {
+    "saved": "Connexion enregistrée"
+  },
+  "validation": {
+    "url": "Saisissez une URL https (https://hôte/propriétaire/depot.git) ou ssh (git@hôte:propriétaire/depot.git).",
+    "urlCredentials": "Mettez le jeton dans un secret du projet, pas dans l'URL.",
+    "tokenNeedsHttps": "Un jeton d'accès se connecte en https ; utilisez l'URL https.",
+    "sshNeedsSsh": "Une clé SSH se connecte en ssh ; utilisez l'URL ssh (git@hôte:propriétaire/depot.git).",
+    "secret": "Choisissez le secret du projet qui contient l'identifiant.",
+    "branch": "Saisissez un nom de branche, par exemple main.",
+    "path": "Le dossier doit rester dans le dépôt.",
+    "interval": "Vérifiez toutes les 5 à 10080 minutes."
+  },
+  "errors": {
+    "load": "Impossible de charger la connexion Git",
+    "save": "Impossible d'enregistrer la connexion",
+    "plan": "Impossible de planifier le pull",
+    "pull": "Impossible d'appliquer le pull",
+    "push": "Impossible de pousser"
+  }
+}

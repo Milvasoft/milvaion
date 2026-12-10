@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { formatDate } from '../utils/dateUtils'
 import Icon from './Icon'
@@ -52,15 +53,37 @@ function AuditInfoContent({ auditInfo }) {
 function AuditInfoCard({ auditInfo, inline = false }) {
   const { t } = useTranslation('components')
   const [isOpen, setIsOpen] = useState(false)
+  const [position, setPosition] = useState(null)
   const cardRef = useRef(null)
+  const popoverRef = useRef(null)
+
+  // The popover is drawn in <body> at a fixed place under the button, so a header card or any other
+  // ancestor with `overflow: hidden` cannot cut it. It follows the button while the page scrolls or resizes.
+  useLayoutEffect(() => {
+    if (!isOpen || inline) return undefined
+
+    const place = () => {
+      const rect = cardRef.current?.getBoundingClientRect()
+      if (!rect) return
+      setPosition({ top: rect.bottom + 8, right: Math.max(8, window.innerWidth - rect.right) })
+    }
+
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+
+    return () => {
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+    }
+  }, [isOpen, inline])
 
   useEffect(() => {
     if (inline) return
 
     const handleClickOutside = (event) => {
-      if (cardRef.current && !cardRef.current.contains(event.target)) {
-        setIsOpen(false)
-      }
+      if (cardRef.current?.contains(event.target) || popoverRef.current?.contains(event.target)) return
+      setIsOpen(false)
     }
 
     if (isOpen) {
@@ -98,8 +121,14 @@ function AuditInfoCard({ auditInfo, inline = false }) {
         <Icon name="info" size={20} />
       </button>
 
-      {isOpen && (
-        <div className="audit-info-popover">
+      {isOpen && position && createPortal(
+        <div
+          ref={popoverRef}
+          className="audit-info-popover"
+          style={{ top: position.top, right: position.right }}
+          role="dialog"
+          aria-label={t('audit.title')}
+        >
           <div className="audit-info-header">
             <Icon name="info" size={18} />
             <span>{t('audit.title')}</span>
@@ -107,7 +136,8 @@ function AuditInfoCard({ auditInfo, inline = false }) {
           <div className="audit-info-body">
             <AuditInfoContent auditInfo={auditInfo} />
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

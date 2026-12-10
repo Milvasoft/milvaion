@@ -23,6 +23,11 @@
   bottom: calc(1.25rem + 6px);
 }
 
+/* The workspace's dock runs along the bottom edge: its collapse button stays left of the assistant button. */
+.main-content:has(~ .as-open) .wsx .wsx-dock-tabs {
+  padding-right: calc(1.25rem + 48px + 0.5rem);
+}
+
 /* The builder fills the window, so there the map moves out of the button's way. */
 .main-content:has(~ .as-open) .wfb-page .react-flow__minimap {
   margin-bottom: 64px;

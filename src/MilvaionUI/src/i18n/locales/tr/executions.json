@@ -27,7 +27,9 @@
   },
   "list": {
     "title": "İş çalıştırmaları",
-    "loadFailed": "Çalıştırmalar yüklenemedi"
+    "loadFailed": "Çalıştırmalar yüklenemedi",
+    "total_one": "{{n}} çalıştırma",
+    "total_other": "{{n}} çalıştırma"
   },
   "table": {
     "searchPlaceholder": "ID veya ada göre ara…",
@@ -255,7 +257,15 @@
       "done_other": "{{count}} başarısız çalıştırma çözüldü olarak işaretlendi",
       "failed": "Çözüldü olarak işaretlenemedi. Lütfen tekrar deneyin.",
       "failedOne": "Çözüldü olarak işaretlenemedi."
-    }
+    },
+    "total_one": "{{count}} başarısız çalıştırma",
+    "total_other": "{{count}} başarısız çalıştırma",
+    "failureType": "Hata türü",
+    "headline_one": "{{time}} {{count}} denemeden sonra başarısız oldu",
+    "headline_other": "{{time}} {{count}} denemeden sonra başarısız oldu",
+    "openExecution": "Çalıştırmayı aç",
+    "openSince": "{{time}} beri açık",
+    "notResolvedYet": "Bu hatayı henüz kimse çözmedi. Ele alındığında, ne yapıldığını not ederek çözüldü olarak işaretleyin."
   },
   "upcoming": {
     "title": "Yaklaşan çalıştırmalar",
@@ -318,6 +328,11 @@
       "notScheduledTitle": "Etkin ve yinelenen, ancak dağıtıcıda çalışma zamanı yok; bu yüzden çalışmayacak.",
       "invalid": "Geçersiz cron",
       "invalidTitle": "Cron ifadesi ayrıştırılamadı, bu yüzden sonraki çalıştırma hesaplanamıyor."
-    }
+    },
+    "total_one": "{{count}} yaklaşan çalıştırma",
+    "total_other": "{{count}} yaklaşan çalıştırma",
+    "totalMore": "{{count}}+ yaklaşan çalıştırma",
+    "withoutRunTime_one": "{{count}} tanesinin çalışma zamanı yok",
+    "withoutRunTime_other": "{{count}} tanesinin çalışma zamanı yok"
   }
 }

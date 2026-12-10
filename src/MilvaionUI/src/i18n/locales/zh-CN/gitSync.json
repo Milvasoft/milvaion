@@ -1,0 +1,149 @@
+{
+  "title": "Git 同步",
+  "banner": "将项目的作业、工作流和日历作为 JSON 文件保存在 Git 分支中（<code>jobs/</code>、<code>workflows/</code>、<code>calendars/</code>）。推送会把项目写入分支；规划拉取会在应用任何内容之前显示分支将带来的更改。",
+  "actions": {
+    "plan": "规划拉取",
+    "push": "推送"
+  },
+  "empty": {
+    "title": "未连接",
+    "text": "此项目未连接到 Git 仓库。请让有权修改 Git 同步设置的人进行连接。"
+  },
+  "form": {
+    "createTitle": "连接仓库",
+    "editTitle": "仓库连接",
+    "url": "仓库 URL",
+    "branch": "分支",
+    "path": "文件夹",
+    "pathHint": "留空表示仓库根目录。",
+    "auth": "登录方式",
+    "secret": "项目密钥",
+    "secretHintToken": "保存访问令牌的密钥。它需要仓库的读写权限。",
+    "secretHintSsh": "保存 SSH 私钥的密钥（具有写权限的部署密钥）。",
+    "tokenUser": "令牌用户名",
+    "tokenUserHint": "GitHub、GitLab 和 Gitea 可留空。Azure DevOps 和 Bitbucket 可能需要用户名。",
+    "policy": "当项目在两侧都被修改时",
+    "allowDeletes": "拉取时删除文件已从仓库移除的项目",
+    "schedule": "按计划检查仓库",
+    "interval": "间隔（分钟）",
+    "dryRun": "仅规划（试运行），不应用",
+    "save": "保存连接"
+  },
+  "auth": {
+    "None": "无（公共仓库）",
+    "Token": "访问令牌（https）",
+    "SshKey": "SSH 密钥"
+  },
+  "policies": {
+    "Manual": "询问（手动）",
+    "RepositoryWins": "以仓库为准",
+    "MilvaionWins": "以 Milvaion 为准"
+  },
+  "policyHints": {
+    "Manual": "冲突会列在规划中，只有在你选择时才会应用。",
+    "RepositoryWins": "应用拉取时，冲突采用仓库中的版本。",
+    "MilvaionWins": "冲突保留项目中的版本；下次推送会将其写入仓库。"
+  },
+  "status": {
+    "where": "分支 {{branch}}，文件夹 {{path}}",
+    "deletes": "拉取会删除",
+    "last": "上次操作",
+    "never": "暂无",
+    "commit": "最新提交",
+    "tracked": "上次同步已知的项目",
+    "schedule": "计划检查",
+    "scheduleOff": "关闭",
+    "scheduleDryRun": "每 {{minutes}} 分钟规划一次，下次 {{at}}",
+    "scheduleApply": "每 {{minutes}} 分钟拉取一次，下次 {{at}}"
+  },
+  "statuses": {
+    "Succeeded": "成功",
+    "Failed": "失败",
+    "NothingToDo": "无需操作"
+  },
+  "operations": {
+    "Plan": "规划",
+    "Pull": "拉取",
+    "Push": "推送",
+    "ScheduledSync": "计划检查"
+  },
+  "kinds": {
+    "Job": "作业",
+    "Workflow": "工作流",
+    "Calendar": "日历"
+  },
+  "changes": {
+    "Unchanged": "未更改",
+    "ChangedInRepository": "仓库中已更改",
+    "ChangedInMilvaion": "此处已更改",
+    "ChangedInBoth": "冲突",
+    "AddedInRepository": "仓库中新增",
+    "AddedInMilvaion": "此处新增",
+    "DeletedInRepository": "已从仓库移除",
+    "DeletedInMilvaion": "此处已删除",
+    "DeletedAndChanged": "一侧已删除，另一侧已更改"
+  },
+  "actionsShort": {
+    "Create": "拉取将创建",
+    "Update": "拉取将更新",
+    "Delete": "拉取将删除"
+  },
+  "plan": {
+    "title": "来自 {{commit}} 的拉取规划",
+    "emptyBranch": "空分支",
+    "summary": "创建 {{creates}}，更新 {{updates}}，删除 {{deletes}} · 冲突：{{conflicts}} · 等待推送：{{pending}}",
+    "nothing": "分支与项目相同，无需拉取。",
+    "select": "应用",
+    "item": "项目",
+    "change": "更改",
+    "fields": "字段",
+    "unchanged": "未更改的项目：{{count}}"
+  },
+  "pull": {
+    "title": "应用拉取",
+    "confirm": "将所选项目（{{count}}）从仓库应用到此项目？",
+    "apply": "应用",
+    "applyCount": "应用所选（{{count}}）",
+    "applying": "正在应用…",
+    "result": "拉取已应用：创建 {{created}}，更新 {{updated}}，删除 {{deleted}}。"
+  },
+  "push": {
+    "title": "推送到 Git",
+    "hint": "将项目的作业、工作流和日历写入 {{branch}}，并以你的名义提交。",
+    "message": "提交信息",
+    "messagePlaceholder": "更改了什么？",
+    "submit": "推送",
+    "pushing": "正在推送…",
+    "nothing": "无需推送：仓库已是项目的当前状态。",
+    "done": "已推送提交 {{commit}}（{{files}} 个文件）。",
+    "blocked": "自上次同步以来仓库有更改（{{count}}）。请先规划并应用拉取，或强制推送以覆盖它们。",
+    "force": "强制推送",
+    "forceTitle": "覆盖仓库更改",
+    "forceMessage": "用项目的状态覆盖自上次同步以来仓库中的更改（{{count}}）？这些更改仍保留在分支历史中。"
+  },
+  "disconnect": {
+    "title": "断开连接",
+    "message": "要断开此项目与仓库的连接吗？仓库和项目都保持不变。",
+    "confirm": "断开连接"
+  },
+  "toast": {
+    "saved": "已保存连接"
+  },
+  "validation": {
+    "url": "请输入 https URL（https://host/owner/repo.git）或 ssh URL（git@host:owner/repo.git）。",
+    "urlCredentials": "请将令牌放在项目密钥中，而不是 URL 中。",
+    "tokenNeedsHttps": "访问令牌通过 https 登录，请使用 https URL。",
+    "sshNeedsSsh": "SSH 密钥通过 ssh 登录，请使用 ssh URL（git@host:owner/repo.git）。",
+    "secret": "请选择保存凭据的项目密钥。",
+    "branch": "请输入分支名称，例如 main。",
+    "path": "文件夹必须位于仓库内。",
+    "interval": "检查间隔为 5 到 10080 分钟。"
+  },
+  "errors": {
+    "load": "无法加载 Git 连接",
+    "save": "无法保存连接",
+    "plan": "无法规划拉取",
+    "pull": "无法应用拉取",
+    "push": "无法推送"
+  }
+}

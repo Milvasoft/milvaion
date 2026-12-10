@@ -52,7 +52,7 @@ public class WorkerOptions
     public HealthCheckOptions HealthCheck { get; set; } = new();
 
     /// <summary>
-    /// Message broker selection (<c>Worker:Transport:Type</c>): RabbitMQ (default), Kafka or Http. RabbitMQ and Kafka must match the API; Http needs an API on PostgreSQL.
+    /// Message broker selection (<c>Worker:Transport:Type</c>): RabbitMQ (default), Kafka, Http or Grpc. RabbitMQ and Kafka must match the API; Http and Grpc need an API on PostgreSQL.
     /// </summary>
     public WorkerTransportSettings Transport { get; set; } = new();
 
@@ -82,6 +82,21 @@ public class WorkerOptions
     public bool UsesHttp => Transport?.Type == MessageTransportType.Http;
 
     /// <summary>
+    /// gRPC worker gateway settings (<c>Worker:Grpc</c>), used when <see cref="Transport"/> is Grpc.
+    /// </summary>
+    public GrpcTransportSettings Grpc { get; set; } = new();
+
+    /// <summary>
+    /// Whether this worker connects to the API over one gRPC stream. Like HTTP, it then uses neither a broker nor Redis.
+    /// </summary>
+    public bool UsesGrpc => Transport?.Type == MessageTransportType.Grpc;
+
+    /// <summary>
+    /// Whether this worker connects through the API's worker gateway (HTTP or gRPC) instead of a broker.
+    /// </summary>
+    public bool UsesGateway => UsesHttp || UsesGrpc;
+
+    /// <summary>
     /// Redis connection settings.
     /// </summary>
     public RedisSettings Redis { get; set; } = new();
@@ -100,6 +115,16 @@ public class WorkerOptions
     /// External scheduler integration options (e.g., Quartz).
     /// </summary>
     public MilvaionExternalSchedulerOptions ExternalScheduler { get; set; } = new();
+
+    /// <summary>
+    /// Access to Milvaion files from jobs (<c>Worker:Files</c>), for <c>context.Files</c>.
+    /// </summary>
+    public WorkerFileSettings Files { get; set; } = new();
+
+    /// <summary>
+    /// Access to the project's key/value store from jobs (<c>Worker:Kv</c>), for <c>context.Kv</c>.
+    /// </summary>
+    public WorkerKvSettings Kv { get; set; } = new();
 
     /// <summary>
     /// Initializes WorkerOptions.
@@ -133,7 +158,7 @@ public class WorkerOptions
 public class WorkerTransportSettings
 {
     /// <summary>
-    /// RabbitMQ (default), Kafka or Http.
+    /// RabbitMQ (default), Kafka, Http or Grpc.
     /// </summary>
     public MessageTransportType Type { get; set; } = MessageTransportType.RabbitMQ;
 }

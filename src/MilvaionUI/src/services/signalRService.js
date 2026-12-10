@@ -89,6 +89,10 @@ class SignalRService {
       this.connection.on('OccurrenceLogAdded', (data) => {
         this.notifyListeners('OccurrenceLogAdded', data)
       })
+      // The engine tells every connection of the project when a run or one of its steps changes.
+      this.connection.on('WorkflowRunUpdated', (data) => {
+        this.notifyListeners('WorkflowRunUpdated', data)
+      })
 
       // Add "Connected" event handler to suppress warning
       this.connection.on('Connected', (data) => {

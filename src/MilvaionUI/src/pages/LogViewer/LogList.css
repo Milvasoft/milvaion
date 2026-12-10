@@ -4,32 +4,6 @@
   padding: 0 1rem;
 }
 
-.log-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.log-header h1 {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.log-count {
-  color: var(--text-muted);
-  font-weight: 500;
-  font-size: 0.9rem;
-}
-
-.log-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
 .log-updated {
   color: var(--text-muted);
   font-size: 0.8rem;
@@ -80,10 +54,6 @@
 }
 
 /* Toolbar bits */
-.log-jobfilter {
-  min-width: 220px;
-}
-
 .log-toggle {
   display: inline-flex;
   align-items: center;
@@ -119,6 +89,7 @@
   background: var(--bg-card);
   /* clip, not hidden: hidden makes a scroll container and stops the day divider from sticking */
   overflow: clip;
+  box-shadow: var(--card-shadow);
 }
 
 .log-row {
@@ -151,6 +122,37 @@
 .log-row.tone-warning .log-line { border-left-color: var(--warning-color); }
 .log-row.tone-info    .log-line { border-left-color: var(--info-color); }
 .log-row.tone-idle    .log-line { border-left-color: var(--border-color); }
+
+.log-line-bar {
+  display: flex;
+  align-items: stretch;
+}
+
+.log-line-bar .log-line {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.log-open {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  color: var(--text-muted);
+  opacity: 0.55;
+  transition: opacity 0.15s, color 0.15s, background 0.15s;
+}
+
+.log-row:hover .log-open,
+.log-open:focus-visible {
+  opacity: 1;
+}
+
+.log-open:hover {
+  color: var(--accent-color);
+  background: var(--bg-tertiary);
+}
 
 .log-line:hover {
   background: var(--bg-tertiary);

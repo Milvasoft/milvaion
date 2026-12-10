@@ -1,0 +1,93 @@
+{
+  "catalog": {
+    "label": "转换",
+    "description": "不运行作业。使用 JSONata 表达式或筛选、映射、聚合重塑前面步骤的结果，并带着结果从 success 继续。"
+  },
+  "modes": {
+    "jsonata": "JSONata 表达式",
+    "filter": "筛选",
+    "map": "映射",
+    "aggregate": "聚合"
+  },
+  "modeHints": {
+    "jsonata": "基于 input、run 和 steps.<key>.result 的任意 JSONata 表达式。",
+    "filter": "保留列表中满足条件的项。",
+    "map": "将列表中的每一项变为包含指定字段的对象。",
+    "aggregate": "对列表中的项计数、求和或列出，可按分组进行。"
+  },
+  "editor": {
+    "mode": "模式",
+    "expression": "表达式",
+    "expressionHint": "读取此步骤之前各步骤的 input、run 和 steps.<key>.result。其结果即此步骤的结果。",
+    "source": "列表",
+    "sourceHint": "要处理的列表路径，例如 steps.load.result.items。为空或 $ 表示整个文档。",
+    "conditions": "条件",
+    "match": "匹配",
+    "matchAll": "全部条件",
+    "matchAny": "任一条件",
+    "addCondition": "添加条件",
+    "fieldOf": "字段 {{n}}",
+    "operatorOf": "运算符 {{n}}",
+    "valueOf": "值 {{n}}",
+    "fields": "字段",
+    "addField": "添加字段",
+    "nameOf": "名称 {{n}}",
+    "pathOf": "路径 {{n}}",
+    "groupBy": "分组依据",
+    "aggregations": "聚合",
+    "addAggregation": "添加聚合",
+    "functionOf": "函数 {{n}}",
+    "remove": "移除",
+    "test": "用示例输入测试",
+    "testHint": "在服务器上使用上次运行的数据执行。",
+    "testHintEmpty": "尚无运行：使用空输入执行。",
+    "testing": "运行中…",
+    "result": "结果（{{ms}} 毫秒）",
+    "generated": "生成的 JSONata",
+    "previewFailed": "无法运行测试。"
+  },
+  "operators": {
+    "eq": "等于",
+    "ne": "不等于",
+    "gt": "大于",
+    "gte": "至少",
+    "lt": "小于",
+    "lte": "至多",
+    "contains": "包含",
+    "startsWith": "开头为",
+    "exists": "已设置",
+    "notExists": "未设置"
+  },
+  "functions": {
+    "count": "计数",
+    "sum": "求和",
+    "avg": "平均值",
+    "min": "最小值",
+    "max": "最大值",
+    "first": "第一个",
+    "last": "最后一个",
+    "list": "列表",
+    "distinct": "去重值"
+  },
+  "problems": {
+    "mode": "“{{name}}”：未知模式。",
+    "expression": "“{{name}}”没有表达式。",
+    "expressionLength": "“{{name}}”：表达式超过 {{max}} 个字符。",
+    "source": "“{{name}}”：列表不是路径。",
+    "filterEmpty": "“{{name}}”没有条件。",
+    "mapEmpty": "“{{name}}”没有字段。",
+    "aggregateEmpty": "“{{name}}”没有聚合。",
+    "tooMany": "“{{name}}”：最多 {{max}} 行。",
+    "conditionField": "“{{name}}”：条件 {{n}} 没有字段路径。",
+    "conditionOperator": "“{{name}}”：条件 {{n}} 的运算符未知。",
+    "name": "“{{name}}”：第 {{n}} 行没有名称。",
+    "nameTaken": "“{{name}}”：名称 {{field}} 使用了两次。",
+    "mapPath": "“{{name}}”：字段 {{n}} 没有路径。",
+    "aggregateFunction": "“{{name}}”：聚合 {{n}} 的函数未知。",
+    "aggregateField": "“{{name}}”：聚合 {{n}}（{{fn}}）需要字段路径。",
+    "groupBy": "“{{name}}”：分组依据不是路径。"
+  },
+  "flowNode": {
+    "incomplete": "未设置"
+  }
+}

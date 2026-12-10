@@ -4,5 +4,8 @@
   "empty": "Aucune étiquette trouvée. Les étiquettes apparaîtront ici lorsque vous les ajouterez aux tâches.",
   "errors": {
     "load": "Échec du chargement des étiquettes"
-  }
+  },
+  "total_one": "{{count}} étiquette",
+  "total_many": "{{count}} étiquettes",
+  "total_other": "{{count}} étiquettes"
 }

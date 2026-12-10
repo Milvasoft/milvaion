@@ -206,6 +206,44 @@
   background: var(--border-color);
 }
 
+/* A group of pages under one heading (AI). */
+.nav-menu li.nav-group { margin-bottom: 0.5rem; }
+
+.nav-group-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-base), color var(--transition-base);
+}
+
+.nav-group-header:hover { background-color: var(--bg-hover); color: var(--text-primary); }
+.nav-group.has-active > .nav-group-header { color: var(--text-primary); }
+.nav-group-label { flex: 1; }
+.nav-group-header { padding: 0.5rem 1rem; }
+.nav-group-chevron { transition: transform var(--transition-base); transform: rotate(-90deg); }
+.nav-group-chevron.is-open { transform: rotate(0deg); }
+
+.nav-submenu {
+  list-style: none;
+  margin: 0.25rem 0 0 1.55rem;
+  padding: 0 0 0 0.5rem;
+  border-left: 1px solid var(--border-color);
+}
+
+.nav-menu .nav-submenu li { margin-bottom: 0.2rem; }
+.nav-menu .nav-submenu a { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+
 /* Sidebar Footer - User Menu */
 .sidebar-footer {
   padding: 1rem;
@@ -567,6 +605,44 @@
     align-items: flex-start;
   }
 
+  /*
+   * The 2026-12 headers (job, job form, workflow, run, worker detail) are a single row of
+   * back button, icon tile, title and actions rather than a .page-header, so the column
+   * stacking above does not fit them. They take the same pull-up and indent as a whole row
+   * and let the actions wrap below; JobForm.css carried this for .jf-header alone. The
+   * execution page opens on a breadcrumb, so the breadcrumb takes it instead of the header.
+   * When the job's auto-disabled banner sits above the header, the banner keeps the top
+   * and the header stays in flow.
+   */
+  .main-content .page > .jv-header,
+  .main-content .page > .jf-header,
+  .main-content .page > .wv-header,
+  .main-content .page > .wk-dheader,
+  .main-content .page > .ov-crumbs {
+    margin-top: -3.65rem !important;
+    padding-left: 3.4rem;
+    min-height: 44px;
+    flex-wrap: wrap;
+  }
+
+  .main-content .page > .ov-crumbs {
+    align-items: center;
+  }
+
+  .main-content .page > .auto-disabled-warning + .jv-header {
+    margin-top: 0 !important;
+    padding-left: 0;
+  }
+
+  .jv-title h1,
+  .jf-title h1,
+  .ov-title h1,
+  .wv-title h1,
+  .wk-dtitle h1,
+  .dtl-title h1 {
+    font-size: var(--page-title-size-mobile);
+  }
+
   /* Configuration opens on its identity strip rather than a page header, so that strip
      takes the pull-up and its title row takes the indent. The strip keeps its own internal
      layout - only the title clears the hamburger. */
@@ -678,21 +754,4 @@
   .sidebar-backdrop {
     display: none !important;
   }
-}
-
-.user-menu-divider {
-  height: 1px;
-  margin: 0.375rem 0;
-  background: var(--border-color);
-}
-
-.user-menu-section-label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.625rem;
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }

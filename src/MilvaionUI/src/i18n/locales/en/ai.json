@@ -88,6 +88,8 @@
   },
   "evals": {
     "title": "AI Evaluations",
+    "datasetCount_one": "{{count}} dataset",
+    "datasetCount_other": "{{count}} datasets",
     "createDataset": "Create Dataset",
     "columns": {
       "dataset": "Dataset",

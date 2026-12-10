@@ -10,7 +10,9 @@
     "pause": "暂停实时更新",
     "resume": "恢复实时更新",
     "live": "实时",
-    "paused": "已暂停"
+    "paused": "已暂停",
+    "lines_other": "{{count}} 行",
+    "linesMore": "{{count}}+ 行"
   },
   "filters": {
     "allJobs": "全部任务",
@@ -19,11 +21,13 @@
     "group": "按执行分组",
     "groupTitle": "按执行对日志行分组",
     "showData": "显示数据",
-    "showDataTitle": "包含结构化字段的值"
+    "showDataTitle": "包含结构化字段的值",
+    "job": "任务"
   },
   "line": {
     "noLevel": "日志",
-    "dataHint": "开启“显示数据”以加载字段值。"
+    "dataHint": "开启“显示数据”以加载字段值。",
+    "openOccurrence": "打开执行详情"
   },
   "group": {
     "unknownJob": "未知任务",

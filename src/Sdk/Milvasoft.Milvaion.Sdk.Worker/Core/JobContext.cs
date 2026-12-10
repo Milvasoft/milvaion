@@ -40,6 +40,12 @@ public class JobContext(Guid occurrenceId,
     /// <inheritdoc/>
     public JobConsumerConfig ExecutorJobConsumerConfig { get; private set; } = jobConsumerConfig;
 
+    /// <inheritdoc/>
+    public IJobFiles Files { get; internal set; } = Worker.Files.UnavailableJobFiles.Instance;
+
+    /// <inheritdoc/>
+    public IJobKv Kv { get; internal set; } = Worker.KeyValue.UnavailableJobKv.Instance;
+
     /// <summary>
     /// Reconfigures the job context with new timeout and cancellation token.
     /// </summary>

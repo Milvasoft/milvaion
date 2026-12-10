@@ -15,12 +15,12 @@ import { useTheme } from '../contexts/ThemeContext'
 import { userCan } from '../utils/permissions'
 import { visibleSettingsGroups } from '../pages/Settings/settingsSections'
 import ProjectSwitcher from './ProjectSwitcher'
-import LanguagePicker from './LanguagePicker'
 import accountService from '../services/accountService'
 import { changeLanguage, currentLanguage } from '../i18n'
 import { languageInfo, matchLanguage, takeLanguageChosenBeforeSignIn } from '../i18n/languages'
 import { useProjects } from '../contexts/ProjectContext'
 import { resetProjects } from '../services/projectState'
+import { loadPreferences } from '../services/preferenceStore'
 import './Layout.css'
 
 /*
@@ -41,15 +41,44 @@ const NAV_ITEMS = [
   { to: '/workers', icon: 'engineering', labelKey: 'nav.workers' },
   { to: '/admin', icon: 'monitor_heart', labelKey: 'nav.monitoring', exact: true },
   { to: '/reports', icon: 'analytics', labelKey: 'nav.reports' },
-  { to: '/ai-usage', icon: 'monitoring', labelKey: 'nav.aiUsage' },
-  { to: '/ai-evals', icon: 'fact_check', labelKey: 'nav.aiEvals' },
+  {
+    key: 'ai',
+    icon: 'smart_toy',
+    labelKey: 'nav.ai',
+    children: [
+      { to: '/ai-usage', icon: 'monitoring', labelKey: 'nav.aiUsage' },
+      { to: '/ai-evals', icon: 'fact_check', labelKey: 'nav.aiEvals' },
+    ],
+  },
 ]
+
+/** Groups the user closed; every group starts open. */
+const CLOSED_GROUPS_KEY = 'milvaion.nav.closedGroups'
+
+function readClosedGroups() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(CLOSED_GROUPS_KEY) ?? '[]'))
+  } catch {
+    return new Set()
+  }
+}
 
 function Layout({ children }) {
 const location = useLocation()
 const navigate = useNavigate()
 const { toggleTheme, isDark } = useTheme()
 const { t, i18n } = useTranslation('layout')
+  const [closedGroups, setClosedGroups] = useState(readClosedGroups)
+
+  const toggleGroup = (key) => {
+    setClosedGroups(previous => {
+      const next = new Set(previous)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      try { localStorage.setItem(CLOSED_GROUPS_KEY, JSON.stringify([...next])) } catch { /* private mode */ }
+      return next
+    })
+  }
 const [showUserMenu, setShowUserMenu] = useState(false)
 const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
 const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
@@ -61,6 +90,11 @@ const { current: currentProject } = useProjects()
 const projectSlug = currentProject?.slug ?? 'default'
 // eslint-disable-next-line react-hooks/exhaustive-deps -- the permissions change with the project
 const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [projectSlug])
+
+  // The signed-in user's preferences (theme, workflow view): asked once when the panel opens after sign-in.
+  useEffect(() => {
+    loadPreferences()
+  }, [])
 
   useEffect(() => {
     setIsMobileMenuOpen(false)
@@ -225,7 +259,52 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
         </div>
         <ProjectSwitcher collapsed={isSidebarCollapsed} />
         <ul className="nav-menu">
-          {NAV_ITEMS.map(item => (
+          {NAV_ITEMS.map(item => {
+            if (item.children) {
+              const childActive = item.children.some(child => isActive(child.to))
+
+              // A collapsed sidebar has no room for a group header: show the pages themselves.
+              if (isSidebarCollapsed) {
+                return item.children.map(child => (
+                  <li key={child.to} className={isActive(child.to) ? 'active' : ''}>
+                    <Link to={child.to} title={t(child.labelKey)}>
+                      <Icon name={child.icon} size={20} />
+                    </Link>
+                  </li>
+                ))
+              }
+
+              const open = !closedGroups.has(item.key) || childActive
+
+              return (
+                <li key={item.key} className={'nav-group' + (childActive ? ' has-active' : '')}>
+                  <button
+                    type="button"
+                    className="nav-group-header"
+                    onClick={() => toggleGroup(item.key)}
+                    aria-expanded={open}
+                  >
+                    <Icon name={item.icon} size={20} />
+                    <span className="nav-group-label">{t(item.labelKey)}</span>
+                    <Icon name="expand_more" size={18} className={'nav-group-chevron' + (open ? ' is-open' : '')} />
+                  </button>
+                  {open && (
+                    <ul className="nav-submenu">
+                      {item.children.map(child => (
+                        <li key={child.to} className={isActive(child.to) ? 'active' : ''}>
+                          <Link to={child.to} title={t(child.labelKey)}>
+                            <Icon name={child.icon} size={18} />
+                            <span>{t(child.labelKey)}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              )
+            }
+
+            return (
             <li key={item.to} className={(item.exact ? isExactActive(item.to) : isActive(item.to)) ? 'active' : ''}>
               {item.to === '/approvals' ? (
                 <Link to="/approvals" title={approvalCount ? t('approvalsWaiting', { count: approvalCount }) : t('nav.approvals')}>
@@ -244,7 +323,8 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
                 </Link>
               )}
             </li>
-          ))}
+            )
+          })}
 
           {/* Every setting is in one place; shown when the user may open at least one section. */}
           {showSettings && (
@@ -349,12 +429,6 @@ const showSettings = useMemo(() => visibleSettingsGroups(userCan).length > 0, [p
                   <Icon name="logout" size={20} />
                   <span>{t('signOut')}</span>
                 </button>
-                <div className="user-menu-divider" role="separator" />
-                <div className="user-menu-section-label">
-                  <Icon name="translate" size={16} />
-                  <span>{t('common:language.label')}</span>
-                </div>
-                <LanguagePicker variant="list" onChanged={() => setShowUserMenu(false)} />
               </div>
             )}
           </div>

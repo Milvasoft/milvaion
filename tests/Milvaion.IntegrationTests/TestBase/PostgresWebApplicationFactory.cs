@@ -27,6 +27,7 @@ public class PostgresWebApplicationFactory : CustomWebApplicationFactory
         ["MilvaionConfig:LogCollector:Enabled"] = "true",
         ["MilvaionConfig:FailedOccurrenceHandler:Enabled"] = "true",
         ["MilvaionConfig:WorkerAutoDiscovery:Enabled"] = "true",
+        ["WorkerGateway:Grpc:Enabled"] = "true",
     };
 
     protected override void ConfigureAdditionalEnvironmentVariables()

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
+import Select from './Select'
 import { changeLanguage } from '../i18n'
 import { LANGUAGES, languageInfo, markLanguageChosenBeforeSignIn, matchLanguage } from '../i18n/languages'
 import accountService from '../services/accountService'
@@ -54,15 +55,14 @@ function LanguagePicker({ variant = 'select', onChanged, className = '' }) {
   }
 
   return (
-    <label className={`language-picker-select ${className}`} title={t('language.choose')}>
+    <div className={`language-picker-select ${className}`} title={t('language.choose')}>
       <Icon name="translate" size={16} />
-      <span className="sr-only">{t('language.label')}</span>
-      <select value={current} onChange={e => choose(e.target.value)} aria-label={t('language.choose')}>
+      <Select value={current} onChange={e => choose(e.target.value)} aria-label={t('language.choose')} className="language-picker-control">
         {LANGUAGES.map(lang => (
-          <option key={lang.code} value={lang.code} lang={lang.code}>{lang.label}</option>
+          <option key={lang.code} value={lang.code}>{lang.label}</option>
         ))}
-      </select>
-    </label>
+      </Select>
+    </div>
   )
 }
 

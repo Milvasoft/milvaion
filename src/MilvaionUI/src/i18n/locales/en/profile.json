@@ -1,5 +1,6 @@
 {
   "title": "Profile",
+  "subtitle": "Your account, how the panel looks and your password.",
   "loadFailed": "Failed to load profile",
   "account": "Account Information",
   "username": "Username",
@@ -14,6 +15,14 @@
   },
   "language": "Language",
   "languageHint": "The panel and the messages of the API use this language. It is saved to your profile.",
+  "preferences": "Preferences",
+  "theme": {
+    "label": "Theme",
+    "hint": "System follows the light or dark setting of your operating system and changes with it. Saved in this browser.",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
   "password": {
     "title": "Change Password",
     "external": "Your password is managed by your identity provider ({{provider}}). Change it there.",
@@ -30,5 +39,11 @@
     "changed": "Password changed successfully",
     "changing": "Changing…",
     "change": "Change Password"
+  },
+  "workflowView": {
+    "label": "Workflow view",
+    "hint": "Workspace opens a workflow on one canvas: editing, runs, triggers and versions together. Classic keeps the detail, builder and run pages apart. Saved to your account, so it follows you to other browsers.",
+    "workspace": "Workspace",
+    "classic": "Classic"
   }
 }

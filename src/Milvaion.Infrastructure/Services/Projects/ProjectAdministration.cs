@@ -360,6 +360,10 @@ public sealed class ProjectAdministration(MilvaionDbContext dbContext,
         await Set<FailedOccurrence>().Where(f => occurrenceIds.Contains(f.OccurrenceId)).ExecuteUpdateAsync(s => s.SetProperty(e => e.ProjectId, target), cancellationToken);
         await Set<AiUsage>().Where(u => (u.OccurrenceId != null && occurrenceIds.Contains(u.OccurrenceId.Value)) || (u.WorkflowId != null && workflowIds.Contains(u.WorkflowId.Value)))
                             .ExecuteUpdateAsync(s => s.SetProperty(e => e.ProjectId, target), cancellationToken);
+        // Files follow their execution or run. Their refs keep the old project slug, which is informational: a ref is
+        // resolved by its file id within the caller's project.
+        await Set<StoredFile>().Where(f => (f.OccurrenceId != null && occurrenceIds.Contains(f.OccurrenceId.Value)) || (f.WorkflowRunId != null && runIds.Contains(f.WorkflowRunId.Value)))
+                               .ExecuteUpdateAsync(s => s.SetProperty(e => e.ProjectId, target), cancellationToken);
         await Set<JobOccurrence>().Where(o => occurrenceIds.Contains(o.Id)).ExecuteUpdateAsync(s => s.SetProperty(e => e.ProjectId, target), cancellationToken);
 
         await Set<WorkflowAgentDecision>().Where(d => stepRunIds.Contains(d.StepRunId)).ExecuteUpdateAsync(s => s.SetProperty(e => e.ProjectId, target), cancellationToken);
@@ -426,6 +430,10 @@ public sealed class ProjectAdministration(MilvaionDbContext dbContext,
             await Set<WorkflowTrigger>().Where(t => t.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             await Set<AiBudget>().Where(b => b.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             await Set<ImportedItem>().Where(i => i.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
+            await Set<KvEntry>().Where(e => e.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
+            await Set<GitSyncConnection>().Where(c => c.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
+            // Files are expired rather than deleted: the file retention service removes the rows with their stored objects.
+            await Set<StoredFile>().Where(f => f.ProjectId == projectId).ExecuteUpdateAsync(s => s.SetProperty(f => f.ExpiresAt, DateTime.UtcNow), cancellationToken);
             await Set<Workflow>().Where(w => w.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             await Set<ScheduledJob>().Where(j => j.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
 

@@ -1,0 +1,149 @@
+{
+  "title": "Git Sync",
+  "banner": "Keep the project's jobs, workflows and calendars as JSON files in a Git branch (<code>jobs/</code>, <code>workflows/</code>, <code>calendars/</code>). Push writes the project to the branch; Plan pull shows what the branch would change before anything is applied.",
+  "actions": {
+    "plan": "Plan pull",
+    "push": "Push"
+  },
+  "empty": {
+    "title": "Not Connected",
+    "text": "This project is not connected to a Git repository. Ask someone who can change Git sync settings to connect it."
+  },
+  "form": {
+    "createTitle": "Connect a Repository",
+    "editTitle": "Repository Connection",
+    "url": "Repository URL",
+    "branch": "Branch",
+    "path": "Folder",
+    "pathHint": "Empty for the root of the repository.",
+    "auth": "Sign in with",
+    "secret": "Project secret",
+    "secretHintToken": "The secret that holds the access token. It needs read and write access to the repository.",
+    "secretHintSsh": "The secret that holds the private SSH key (a deploy key with write access).",
+    "tokenUser": "Token user name",
+    "tokenUserHint": "Empty works for GitHub, GitLab and Gitea. Azure DevOps and Bitbucket may need a user name.",
+    "policy": "When an item changed on both sides",
+    "allowDeletes": "Pulls delete items whose files were removed from the repository",
+    "schedule": "Check the repository on a schedule",
+    "interval": "Every (minutes)",
+    "dryRun": "Only plan (dry run); do not apply",
+    "save": "Save Connection"
+  },
+  "auth": {
+    "None": "Nothing (public repository)",
+    "Token": "Access token (https)",
+    "SshKey": "SSH key"
+  },
+  "policies": {
+    "Manual": "Ask (manual)",
+    "RepositoryWins": "Repository wins",
+    "MilvaionWins": "Milvaion wins"
+  },
+  "policyHints": {
+    "Manual": "Conflicts are listed in the plan and applied only when you choose them.",
+    "RepositoryWins": "Conflicts take the repository's version when the pull is applied.",
+    "MilvaionWins": "Conflicts keep the project's version; the next push writes it to the repository."
+  },
+  "status": {
+    "where": "Branch {{branch}}, folder {{path}}",
+    "deletes": "pulls delete",
+    "last": "Last operation",
+    "never": "Nothing yet",
+    "commit": "Last commit",
+    "tracked": "Items known from the last sync",
+    "schedule": "Scheduled check",
+    "scheduleOff": "Off",
+    "scheduleDryRun": "Plan every {{minutes}} min, next at {{at}}",
+    "scheduleApply": "Pull every {{minutes}} min, next at {{at}}"
+  },
+  "statuses": {
+    "Succeeded": "Succeeded",
+    "Failed": "Failed",
+    "NothingToDo": "Nothing to do"
+  },
+  "operations": {
+    "Plan": "plan",
+    "Pull": "pull",
+    "Push": "push",
+    "ScheduledSync": "scheduled check"
+  },
+  "kinds": {
+    "Job": "Job",
+    "Workflow": "Workflow",
+    "Calendar": "Calendar"
+  },
+  "changes": {
+    "Unchanged": "Unchanged",
+    "ChangedInRepository": "Changed in repository",
+    "ChangedInMilvaion": "Changed here",
+    "ChangedInBoth": "Conflict",
+    "AddedInRepository": "New in repository",
+    "AddedInMilvaion": "New here",
+    "DeletedInRepository": "Removed from repository",
+    "DeletedInMilvaion": "Deleted here",
+    "DeletedAndChanged": "Deleted on one side, changed on the other"
+  },
+  "actionsShort": {
+    "Create": "Pull creates it",
+    "Update": "Pull updates it",
+    "Delete": "Pull deletes it"
+  },
+  "plan": {
+    "title": "Pull plan from {{commit}}",
+    "emptyBranch": "an empty branch",
+    "summary": "Create {{creates}}, update {{updates}}, delete {{deletes}} · conflicts: {{conflicts}} · waiting for a push: {{pending}}",
+    "nothing": "The branch and the project are the same. Nothing to pull.",
+    "select": "Apply",
+    "item": "Item",
+    "change": "Change",
+    "fields": "Fields",
+    "unchanged": "Unchanged items: {{count}}"
+  },
+  "pull": {
+    "title": "Apply Pull",
+    "confirm": "Apply the selected items ({{count}}) from the repository to this project?",
+    "apply": "Apply",
+    "applyCount": "Apply selected ({{count}})",
+    "applying": "Applying…",
+    "result": "Pull applied: {{created}} created, {{updated}} updated, {{deleted}} deleted."
+  },
+  "push": {
+    "title": "Push to Git",
+    "hint": "Writes the project's jobs, workflows and calendars to {{branch}} and commits them in your name.",
+    "message": "Commit message",
+    "messagePlaceholder": "What changed?",
+    "submit": "Push",
+    "pushing": "Pushing…",
+    "nothing": "Nothing to push: the repository already has the project's state.",
+    "done": "Pushed commit {{commit}} ({{files}} files).",
+    "blocked": "The repository has changes since the last sync ({{count}}). Plan a pull and apply them first, or force the push to overwrite them.",
+    "force": "Force push",
+    "forceTitle": "Overwrite Repository Changes",
+    "forceMessage": "Overwrite the repository's changes since the last sync ({{count}}) with the project's state? They stay in the branch history."
+  },
+  "disconnect": {
+    "title": "Disconnect",
+    "message": "Disconnect this project from the repository? The repository and the project stay as they are.",
+    "confirm": "Disconnect"
+  },
+  "toast": {
+    "saved": "Connection saved"
+  },
+  "validation": {
+    "url": "Enter an https URL (https://host/owner/repo.git) or an ssh one (git@host:owner/repo.git).",
+    "urlCredentials": "Put the token in a project secret, not in the URL.",
+    "tokenNeedsHttps": "An access token signs in over https; use the https URL.",
+    "sshNeedsSsh": "An SSH key signs in over ssh; use the ssh URL (git@host:owner/repo.git).",
+    "secret": "Choose the project secret that holds the credential.",
+    "branch": "Enter a branch name such as main.",
+    "path": "The folder must stay inside the repository.",
+    "interval": "Check every 5 to 10080 minutes."
+  },
+  "errors": {
+    "load": "Failed to load the Git connection",
+    "save": "Failed to save the connection",
+    "plan": "Failed to plan the pull",
+    "pull": "Failed to apply the pull",
+    "push": "Failed to push"
+  }
+}

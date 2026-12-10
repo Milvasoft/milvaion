@@ -365,15 +365,67 @@
 /* ── Settings Bar ─────────────────────────────────────────────────────────── */
 .wfb-settings-bar {
   display: flex;
+  flex: none;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.625rem 1rem;
+  gap: 1rem;
+  width: min(600px, 55%);
+  height: 100%;
+  padding: 0 1.25rem 1.5rem;
+  overflow-y: auto;
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--border-color);
+  animation: wfb-drawer-in 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.wfb-settings-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -1.25rem;
+  padding: 0.875rem 1.25rem;
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border-color);
-  border-radius: 0 0 8px 8px;
-  flex-shrink: 0;
-  max-height: 60vh;
-  overflow-y: auto;
+}
+
+.wfb-settings-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* In the side panel each row wraps instead of squeezing its fields. */
+.wfb-settings-bar .wfb-settings-row {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.wfb-settings-bar .wfb-setting-field {
+  flex: 1 1 100%;
+}
+
+.wfb-settings-bar .wfb-setting-field--sm,
+.wfb-settings-bar .wfb-setting-field--xs {
+  flex: 1 1 calc(50% - 0.5rem);
+}
+
+.wfb-settings-bar.is-leaving {
+  animation: wfb-drawer-out 220ms cubic-bezier(0.4, 0, 1, 1) both;
+  pointer-events: none;
+}
+
+@keyframes wfb-drawer-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes wfb-drawer-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(24px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wfb-settings-bar,
+  .wfb-settings-bar.is-leaving { animation: none; }
 }
 
 .wfb-settings-row {
@@ -409,6 +461,15 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
   white-space: nowrap;
+}
+
+/* An on/off setting is a row with its switch, not a field label. */
+.wfb-setting-switch > .jdf-switch-row {
+  max-width: 46rem;
+  font-weight: normal;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: normal;
 }
 
 .wfb-input,
@@ -538,34 +599,40 @@
 .wfb-node {
   position: relative;
   display: flex;
-  align-items: stretch;
+  align-items: flex-start;
+  gap: 10px;
   width: 240px;
-  padding: 0;
-  background: var(--bg-secondary);
+  padding: 10px 12px 10px 10px;
+  background: var(--surface-1, var(--bg-secondary));
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow, 0 1px 3px rgba(0, 0, 0, 0.18));
   cursor: pointer;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
   overflow: visible;
 }
 
-/* The kind of node: a tile in its colour down the left of the card, readable when zoomed out. */
+/* The kind of node: a rounded tile in its colour, readable when zoomed out. */
 .wfb-node-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 40px;
-  border-radius: calc(var(--radius-lg) - 1px) 0 0 calc(var(--radius-lg) - 1px);
-  border-right: 1px solid color-mix(in srgb, var(--wfb-node-accent, var(--accent-color)) 35%, transparent);
-  background: color-mix(in srgb, var(--wfb-node-accent, var(--accent-color)) 18%, var(--bg-secondary));
+  flex: 0 0 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--wfb-node-accent, var(--accent-color)) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wfb-node-accent, var(--accent-color)) 22%, transparent);
   color: var(--wfb-node-accent, var(--accent-color));
+}
+
+.wfb-node-icon .icon {
+  font-size: 19px !important;
 }
 
 .wfb-node-main {
   flex: 1;
   min-width: 0;
-  padding: var(--space-2) var(--space-3);
+  padding: 1px 0 0;
 }
 
 .wfb-step-node      { --wfb-node-accent: var(--accent-color); }
@@ -578,10 +645,13 @@
 .wfb-subworkflow-node { --wfb-node-accent: #6366f1; }
 .wfb-foreach-node   { --wfb-node-accent: #ec4899; }
 .wfb-agent-node     { --wfb-node-accent: #a855f7; }
+.wfb-transform-node { --wfb-node-accent: #84cc16; }
+.wfb-kv-node        { --wfb-node-accent: #06b6d4; }
 
 .wfb-node:hover {
-  border-color: var(--wfb-node-accent);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  border-color: color-mix(in srgb, var(--wfb-node-accent) 55%, var(--border-color));
+  box-shadow: var(--card-shadow-hover, 0 4px 14px rgba(0, 0, 0, 0.22));
+  transform: translateY(-1px);
 }
 
 .wfb-node--selected {
@@ -650,7 +720,7 @@
    kalıyor - kart yüksekliği değişken olursa hizalanmış bir grafik çizilemiyor. */
 
 .wfb-node-body {
-  margin-top: 3px;
+  margin-top: 2px;
   font-size: var(--text-xs);
   color: var(--text-secondary);
   overflow: hidden;
@@ -690,22 +760,23 @@
 .wfb-node-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
-  margin-top: var(--space-2);
-  padding-top: var(--space-1);
-  border-top: 1px solid var(--border-color);
+  gap: 4px 10px;
+  margin-top: 6px;
 }
 
 .wfb-node-tag {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 1px 5px;
-  border-radius: var(--radius-xs);
-  background: var(--bg-tertiary);
-  color: var(--text-secondary);
-  font-size: 10px;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.wfb-node-tag .icon {
+  opacity: .8;
 }
 
 .wfb-node-tag--warn  { color: #f59e0b; }
@@ -914,18 +985,39 @@
   grid-template-rows: minmax(0, 1fr);
   width: auto;
   max-width: calc(100% - 200px);
+  /* Input and output open and close by sliding; the widths are plain lengths so the browser can ease them. */
+  transition: grid-template-columns 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.wfb-config-panel--node > .wfb-node-col--input,
+.wfb-config-panel--node > .wfb-node-col--output,
+.wfb-config-panel--node > .wfb-node-rail {
+  overflow: hidden;
+  animation: wfb-col-in 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes wfb-col-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wfb-config-panel--node { transition: none; }
+  .wfb-config-panel--node > .wfb-node-col--input,
+  .wfb-config-panel--node > .wfb-node-col--output,
+  .wfb-config-panel--node > .wfb-node-rail { animation: none; }
 }
 
 .wfb-config-panel--node.has-input {
-  grid-template-columns: minmax(190px, 17rem) minmax(320px, calc(35rem + 20px)) 34px;
+  grid-template-columns: clamp(190px, 16vw, 17rem) minmax(320px, calc(35rem + 20px)) 34px;
 }
 
 .wfb-config-panel--node.has-output {
-  grid-template-columns: 34px minmax(320px, calc(35rem + 20px)) minmax(190px, 17rem);
+  grid-template-columns: 34px minmax(320px, calc(35rem + 20px)) clamp(190px, 16vw, 17rem);
 }
 
 .wfb-config-panel--node.has-input.has-output {
-  grid-template-columns: minmax(190px, 17rem) minmax(320px, calc(35rem + 20px)) minmax(190px, 17rem);
+  grid-template-columns: clamp(190px, 16vw, 17rem) minmax(320px, calc(35rem + 20px)) clamp(190px, 16vw, 17rem);
 }
 
 .wfb-node-col {
@@ -2347,4 +2439,25 @@
   height: 1px;
   margin: 4px 2px;
   background: var(--border-color);
+}
+
+/* Transform node editor: the JSONata text and what a test run gave back. */
+.wfb-code-input {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  resize: vertical;
+}
+
+.wfb-code-preview {
+  margin: 6px 0 0;
+  padding: 8px;
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-secondary, transparent);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
 }

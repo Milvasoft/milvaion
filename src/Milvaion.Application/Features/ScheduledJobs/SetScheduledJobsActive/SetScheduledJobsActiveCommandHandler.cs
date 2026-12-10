@@ -134,13 +134,15 @@ public record SetScheduledJobsActiveCommandHandler(IMilvaionRepositoryBase<Sched
     private static Expression<Func<ScheduledJob, bool>> BuildFilter(SetScheduledJobsActiveCommand request)
     {
         if (request.All)
-            return j => true;
+            return j => j.OwnerWorkflowId == null;
 
         var ids = request.JobIds?.Count > 0 ? request.JobIds : null;
         var tagPattern = string.IsNullOrWhiteSpace(request.Tag) ? null : request.Tag.Trim().ToContainsPattern();
         var workerId = string.IsNullOrWhiteSpace(request.WorkerId) ? null : request.WorkerId.Trim();
 
-        return j => (ids == null || ids.Contains(j.Id))
+        // Jobs of inline workflow steps run only as their step.
+        return j => j.OwnerWorkflowId == null
+                    && (ids == null || ids.Contains(j.Id))
                     && (tagPattern == null || EF.Functions.ILike(j.Tags, tagPattern, MilvaionExtensions.LikeEscapeCharacter))
                     && (workerId == null || j.WorkerId == workerId);
     }

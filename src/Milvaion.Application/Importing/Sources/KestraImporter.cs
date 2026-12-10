@@ -5,7 +5,7 @@ namespace Milvaion.Application.Importing.Sources;
 /// <summary>
 /// Reads Kestra flows (YAML, one or many documents) and maps them to workflows: tasks to steps, flowable tasks
 /// (Sequential, Parallel, If, Switch, ForEach, Subflow, Dag) to the graph, Schedule and Webhook triggers to the
-/// workflow's schedule and webhook triggers.
+/// workflow's schedule and webhook triggers, and Flow, HTTP, JDBC, mail, queue and file triggers to event triggers.
 /// </summary>
 public static partial class KestraImporter
 {
@@ -53,8 +53,11 @@ public static partial class KestraImporter
 
     private sealed record Exit(string Key, string Port);
 
-    private sealed class FlowReader(JsonObject flow, ImportContext context, HashSet<string> importIds)
+    private sealed partial class FlowReader(JsonObject flow, ImportContext context, HashSet<string> importIds)
     {
+        private ImportContext Context => context;
+        private HashSet<string> ImportIds => importIds;
+
         private readonly HashSet<string> _keys = new(StringComparer.Ordinal);
         private readonly Dictionary<string, (string Key, string Kind)> _outputs = new(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _variables = new(StringComparer.Ordinal);
@@ -125,7 +128,7 @@ public static partial class KestraImporter
                 _item.Notes.Add(new ImportNote(ImportNoteLevel.Info, "The flow was disabled, so the workflow is created disabled."));
 
             _item.Workflow = spec;
-            _item.Summary = $"{spec.Steps.Count} steps" + (spec.Cron != null ? $", cron {spec.Cron}" : string.Empty) + (spec.Triggers.Count > 0 ? $", {spec.Triggers.Count} webhook trigger(s)" : string.Empty);
+            _item.Summary = $"{spec.Steps.Count} steps" + (spec.Cron != null ? $", cron {spec.Cron}" : string.Empty) + ImportTriggers.Summary(spec.Triggers);
         }
 
         private IEnumerable<string> Labels()
@@ -260,12 +263,10 @@ public static partial class KestraImporter
                             $"The webhook '{id}' becomes the webhook trigger '{name}' with a new address, shown once after the import. Its Kestra key is not copied. Callers send POST with a JSON body, which is the run input."));
                         break;
 
-                    case "Flow":
-                        _item.Notes.Add(new ImportNote(ImportNoteLevel.Attention,
-                            $"The trigger '{id}' started this flow when other flows ended. Milvaion has no such trigger; run this workflow as a Sub-workflow step at the end of those workflows."));
-                        break;
-
                     default:
+                        if (EventTrigger(spec, trigger, type, id))
+                            break;
+
                         _item.Notes.Add(new ImportNote(ImportNoteLevel.Attention, $"The trigger '{id}' ({trigger.Text("type")}) has no Milvaion equivalent. Call a webhook trigger from the other system instead."));
                         break;
                 }
@@ -748,6 +749,12 @@ public static partial class KestraImporter
         }
 
         private ImportStepSpec SqlStep(ImportWorkflowSpec spec, JsonObject task, string id, string type, KestraScope scope, List<string> problems)
+            => Task(spec, id, type, SqlJobData(task, type, scope, problems), context.Workers.Sql, CommandMapping.SqlJobName, "SQL");
+
+        /// <summary>
+        /// The data of a SQL worker job for a Kestra JDBC task or trigger.
+        /// </summary>
+        private JsonObject SqlJobData(JsonObject task, string type, KestraScope scope, List<string> problems)
         {
             var database = type.Split('.').SkipWhile(p => p != "jdbc").Skip(1).FirstOrDefault() ?? "sql";
             var provider = database switch
@@ -799,7 +806,7 @@ public static partial class KestraImporter
             if (task.Text("timeout") is { } timeout)
                 data["timeoutSeconds"] = Math.Max(1, Seconds(timeout));
 
-            return Task(spec, id, type, data, context.Workers.Sql, CommandMapping.SqlJobName, "SQL");
+            return data;
         }
 
         private static string Host(string jdbcUrl)

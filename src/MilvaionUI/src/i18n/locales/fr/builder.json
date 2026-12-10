@@ -257,6 +257,7 @@
     "empty": "Rien pour l'instant : la tâche s'exécute avec ses propres données. Déposez un champ ici, ou ajoutez-en un.",
     "valueOf": "Valeur de {{name}}",
     "kindOf": "Type de {{name}}",
+    "file": "Fichier",
     "text": "Texte",
     "typeField": "Champ {{type}}",
     "notTaken": "Non repris : {{problem}}"

@@ -32,6 +32,10 @@ public static class SecretsServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISecretProvider, VaultSecretProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISecretProvider, AzureKeyVaultSecretProvider>());
 
+        // Services that read a project's own secrets (Git sync credentials) take the database provider directly; it is
+        // the same instance the resolver uses.
+        services.TryAddSingleton<IProjectSecretProvider>(sp => sp.GetServices<ISecretProvider>().OfType<IProjectSecretProvider>().First());
+
         services.TryAddSingleton<ISecretMasker, SecretMasker>();
         services.TryAddSingleton<ISecretResolver, SecretResolver>();
         services.TryAddSingleton<ISecretTemplateStore, SecretTemplateStore>();

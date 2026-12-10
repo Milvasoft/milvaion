@@ -1,0 +1,149 @@
+{
+  "title": "Git Eşitleme",
+  "banner": "Projenin işlerini, iş akışlarını ve takvimlerini bir Git dalında JSON dosyaları olarak tutun (<code>jobs/</code>, <code>workflows/</code>, <code>calendars/</code>). Gönder projeyi dala yazar; Çekmeyi planla, hiçbir şey uygulanmadan önce dalın neyi değiştireceğini gösterir.",
+  "actions": {
+    "plan": "Çekmeyi planla",
+    "push": "Gönder"
+  },
+  "empty": {
+    "title": "Bağlı Değil",
+    "text": "Bu proje bir Git deposuna bağlı değil. Git eşitleme ayarlarını değiştirebilen birinden bağlamasını isteyin."
+  },
+  "form": {
+    "createTitle": "Depo Bağla",
+    "editTitle": "Depo Bağlantısı",
+    "url": "Depo URL'si",
+    "branch": "Dal",
+    "path": "Klasör",
+    "pathHint": "Deponun kökü için boş bırakın.",
+    "auth": "Giriş yöntemi",
+    "secret": "Proje gizli anahtarı",
+    "secretHintToken": "Erişim belirtecini tutan gizli anahtar. Depoya okuma ve yazma izni olmalı.",
+    "secretHintSsh": "Özel SSH anahtarını tutan gizli anahtar (yazma izinli bir deploy key).",
+    "tokenUser": "Belirteç kullanıcı adı",
+    "tokenUserHint": "GitHub, GitLab ve Gitea için boş bırakılabilir. Azure DevOps ve Bitbucket kullanıcı adı isteyebilir.",
+    "policy": "Bir öğe iki tarafta da değiştiğinde",
+    "allowDeletes": "Çekme, dosyası depodan silinen öğeleri siler",
+    "schedule": "Depoyu zamanlanmış olarak denetle",
+    "interval": "Her (dakika)",
+    "dryRun": "Yalnızca planla (deneme); uygulama",
+    "save": "Bağlantıyı Kaydet"
+  },
+  "auth": {
+    "None": "Hiçbiri (herkese açık depo)",
+    "Token": "Erişim belirteci (https)",
+    "SshKey": "SSH anahtarı"
+  },
+  "policies": {
+    "Manual": "Sor (elle)",
+    "RepositoryWins": "Depo kazanır",
+    "MilvaionWins": "Milvaion kazanır"
+  },
+  "policyHints": {
+    "Manual": "Çakışmalar planda listelenir ve yalnızca siz seçerseniz uygulanır.",
+    "RepositoryWins": "Çekme uygulanınca çakışmalarda deponun sürümü alınır.",
+    "MilvaionWins": "Çakışmalarda projenin sürümü kalır; sonraki gönderme onu depoya yazar."
+  },
+  "status": {
+    "where": "Dal {{branch}}, klasör {{path}}",
+    "deletes": "çekme siler",
+    "last": "Son işlem",
+    "never": "Henüz yok",
+    "commit": "Son commit",
+    "tracked": "Son eşitlemeden bilinen öğeler",
+    "schedule": "Zamanlanmış denetim",
+    "scheduleOff": "Kapalı",
+    "scheduleDryRun": "Her {{minutes}} dk planla, sonraki {{at}}",
+    "scheduleApply": "Her {{minutes}} dk çek, sonraki {{at}}"
+  },
+  "statuses": {
+    "Succeeded": "Başarılı",
+    "Failed": "Başarısız",
+    "NothingToDo": "Yapılacak bir şey yok"
+  },
+  "operations": {
+    "Plan": "plan",
+    "Pull": "çekme",
+    "Push": "gönderme",
+    "ScheduledSync": "zamanlanmış denetim"
+  },
+  "kinds": {
+    "Job": "İş",
+    "Workflow": "İş akışı",
+    "Calendar": "Takvim"
+  },
+  "changes": {
+    "Unchanged": "Değişmedi",
+    "ChangedInRepository": "Depoda değişti",
+    "ChangedInMilvaion": "Burada değişti",
+    "ChangedInBoth": "Çakışma",
+    "AddedInRepository": "Depoda yeni",
+    "AddedInMilvaion": "Burada yeni",
+    "DeletedInRepository": "Depodan kaldırıldı",
+    "DeletedInMilvaion": "Burada silindi",
+    "DeletedAndChanged": "Bir tarafta silindi, diğerinde değişti"
+  },
+  "actionsShort": {
+    "Create": "Çekme oluşturur",
+    "Update": "Çekme günceller",
+    "Delete": "Çekme siler"
+  },
+  "plan": {
+    "title": "{{commit}} için çekme planı",
+    "emptyBranch": "boş bir dal",
+    "summary": "Oluştur {{creates}}, güncelle {{updates}}, sil {{deletes}} · çakışma: {{conflicts}} · gönderme bekleyen: {{pending}}",
+    "nothing": "Dal ve proje aynı. Çekilecek bir şey yok.",
+    "select": "Uygula",
+    "item": "Öğe",
+    "change": "Değişiklik",
+    "fields": "Alanlar",
+    "unchanged": "Değişmeyen öğeler: {{count}}"
+  },
+  "pull": {
+    "title": "Çekmeyi Uygula",
+    "confirm": "Seçili öğeler ({{count}}) depodan bu projeye uygulansın mı?",
+    "apply": "Uygula",
+    "applyCount": "Seçilenleri uygula ({{count}})",
+    "applying": "Uygulanıyor…",
+    "result": "Çekme uygulandı: {{created}} oluşturuldu, {{updated}} güncellendi, {{deleted}} silindi."
+  },
+  "push": {
+    "title": "Git'e Gönder",
+    "hint": "Projenin işlerini, iş akışlarını ve takvimlerini {{branch}} dalına yazar ve sizin adınıza commit eder.",
+    "message": "Commit mesajı",
+    "messagePlaceholder": "Ne değişti?",
+    "submit": "Gönder",
+    "pushing": "Gönderiliyor…",
+    "nothing": "Gönderilecek bir şey yok: depo zaten projenin durumunda.",
+    "done": "{{commit}} commit'i gönderildi ({{files}} dosya).",
+    "blocked": "Depoda son eşitlemeden beri değişiklikler var ({{count}}). Önce çekmeyi planlayıp uygulayın ya da üzerine yazmak için zorla gönderin.",
+    "force": "Zorla gönder",
+    "forceTitle": "Depodaki Değişikliklerin Üzerine Yaz",
+    "forceMessage": "Depodaki son eşitlemeden beri yapılan değişikliklerin ({{count}}) üzerine projenin durumu yazılsın mı? Dal geçmişinde kalırlar."
+  },
+  "disconnect": {
+    "title": "Bağlantıyı Kes",
+    "message": "Bu projenin depoyla bağlantısı kesilsin mi? Depo ve proje olduğu gibi kalır.",
+    "confirm": "Bağlantıyı Kes"
+  },
+  "toast": {
+    "saved": "Bağlantı kaydedildi"
+  },
+  "validation": {
+    "url": "Bir https URL'si (https://host/owner/repo.git) ya da ssh URL'si (git@host:owner/repo.git) girin.",
+    "urlCredentials": "Belirteci URL'ye değil, bir proje gizli anahtarına koyun.",
+    "tokenNeedsHttps": "Erişim belirteci https ile giriş yapar; https URL'sini kullanın.",
+    "sshNeedsSsh": "SSH anahtarı ssh ile giriş yapar; ssh URL'sini kullanın (git@host:owner/repo.git).",
+    "secret": "Kimlik bilgisini tutan proje gizli anahtarını seçin.",
+    "branch": "main gibi bir dal adı girin.",
+    "path": "Klasör deponun içinde kalmalı.",
+    "interval": "5 ile 10080 dakika arasında bir sıklık girin."
+  },
+  "errors": {
+    "load": "Git bağlantısı yüklenemedi",
+    "save": "Bağlantı kaydedilemedi",
+    "plan": "Çekme planlanamadı",
+    "pull": "Çekme uygulanamadı",
+    "push": "Gönderilemedi"
+  }
+}

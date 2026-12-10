@@ -2,13 +2,14 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import occurrenceService from '../../services/occurrenceService'
 import signalRService from '../../services/signalRService'
-import Icon from '../../components/Icon'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import './ExecutionList.css'
 import ExecutionsTable from './ExecutionsTable'
+import { ListHeader, ListToolbar, ListSearch, SegmentedFilter } from '../../components/ListPage'
+import { OCCURRENCE_STATUS_FILTERS } from '../../utils/occurrenceStatus'
 import { useTranslation } from 'react-i18next'
 import { formatNumber } from '../../i18n/format'
 import { t as translate } from '../../i18n'
@@ -210,44 +211,56 @@ function ExecutionList() {
     }
   }
 
-  if (loading) return <SkeletonTable rows={pageSize} columns={7} />
-  if (error) return <div className="error">{error}</div>
+  const changeStatus = (status) => {
+    setFilterStatus(status)
+    setPaginationState({ cursor: null, cursorHistory: [], hasNextPage: false, nextCursor: null })
+  }
 
   return (
     <div className="page execution-list">
       <Modal {...modalProps} />
 
-      <div className="page-header">
-        <h1>
-          <Icon name="play_circle" size={28} />
-          <span>{t('list.title')}</span>
-          <span title={formatNumber(totalCount ?? 0)}>({compactNumber(totalCount ?? 0)})</span>
-        </h1>
-      </div>
-
-      <ExecutionsTable
-        occurrences={occurrences}
-        flashIds={flashIds}
-        loading={loading}
-        totalCount={totalCount}
-        pageSize={pageSize}
-        filterStatus={filterStatus}
-        searchTerm={searchTerm}
-        onSearchChange={setSearchTerm}
-        onFilterChange={(status) => {
-          setFilterStatus(status)
-          setPaginationState({ cursor: null, cursorHistory: [], hasNextPage: false, nextCursor: null })
-        }}
-        onPageSizeChange={(newSize) => {
-          setPageSize(newSize)
-          setPaginationState({ cursor: null, cursorHistory: [], hasNextPage: false, nextCursor: null })
-        }}
-        onBulkDelete={handleBulkDelete}
-        hasNextPage={paginationState.hasNextPage}
-        hasPreviousPage={paginationState.cursorHistory.length > 0}
-        onNextPage={handleNextPage}
-        onPreviousPage={handlePreviousPage}
+      <ListHeader
+        icon="play_circle"
+        title={t('list.title')}
+        meta={<span title={formatNumber(totalCount ?? 0)}>{t('list.total', { count: totalCount ?? 0, n: compactNumber(totalCount ?? 0) })}</span>}
       />
+
+      <ListToolbar>
+        <ListSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('table.searchPlaceholder')} />
+
+        <SegmentedFilter
+          label={t('common:fields.status')}
+          value={filterStatus}
+          onChange={changeStatus}
+          options={OCCURRENCE_STATUS_FILTERS.map(option => ({ value: option.value, label: option.label }))}
+        />
+      </ListToolbar>
+
+      {/* Only the list waits on a load: the search box above stays put, so typing in it is
+          not interrupted by the skeleton that follows each new term. */}
+      {loading ? (
+        <SkeletonTable rows={pageSize} columns={7} />
+      ) : error ? (
+        <div className="error">{error}</div>
+      ) : (
+        <ExecutionsTable
+          occurrences={occurrences}
+          flashIds={flashIds}
+          loading={loading}
+          totalCount={totalCount}
+          pageSize={pageSize}
+          onPageSizeChange={(newSize) => {
+            setPageSize(newSize)
+            setPaginationState({ cursor: null, cursorHistory: [], hasNextPage: false, nextCursor: null })
+          }}
+          onBulkDelete={handleBulkDelete}
+          hasNextPage={paginationState.hasNextPage}
+          hasPreviousPage={paginationState.cursorHistory.length > 0}
+          onNextPage={handleNextPage}
+          onPreviousPage={handlePreviousPage}
+        />
+      )}
     </div>
   )
 }

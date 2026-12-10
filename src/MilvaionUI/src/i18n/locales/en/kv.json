@@ -1,0 +1,115 @@
+{
+  "title": "Key/Value Store",
+  "create": "Add Key",
+  "update": "Save Value",
+  "banner": "State that jobs and workflows keep between runs: watermarks, the last processed id, counters. Jobs use <code>{{sdk}}</code>, workflows a KV node or <code>{{expression}}</code>. Keys belong to the current project.",
+  "empty": {
+    "title": "No Keys Yet",
+    "text": "Jobs and workflows add keys as they run. You can also add one here, for example a starting watermark.",
+    "action": "Add a Key"
+  },
+  "search": "Search keys…",
+  "noun": "keys",
+  "allNamespaces": "All namespaces",
+  "namespaceOption": "{{namespace}} ({{count}})",
+  "largeValue": "Large value ({{size}} bytes), open to see it",
+  "columns": {
+    "namespace": "Namespace",
+    "key": "Key",
+    "value": "Value",
+    "version": "Version",
+    "expires": "Expires",
+    "updated": "Last write"
+  },
+  "types": {
+    "null": "null",
+    "string": "text",
+    "number": "number",
+    "boolean": "true/false",
+    "object": "object",
+    "array": "list"
+  },
+  "expiry": {
+    "never": "Never"
+  },
+  "form": {
+    "createTitle": "Add Key",
+    "editTitle": "Edit Key (version {{version}})",
+    "keyPlaceholder": "e.g. orders/last-id",
+    "valuePlaceholder": "42, \"text\", true or {\"lastId\": 10}",
+    "valueHint": "The value is JSON. Write text in double quotes.",
+    "ttl": "Expires after",
+    "ttlUnit": "Unit",
+    "ttlHint": "Empty: the key does not expire.",
+    "ttlHintKeep": "It expires at {{at}}. Choose a time to move the expiry.",
+    "units": {
+      "never": "Never",
+      "minutes": "Minutes",
+      "hours": "Hours",
+      "days": "Days"
+    },
+    "reload": "Load the current value",
+    "lastWrite": "Last written by {{by}} at {{at}}."
+  },
+  "validation": {
+    "empty": "Enter a value.",
+    "invalidJson": "The value is not valid JSON. Write text in double quotes, for example \"done\".",
+    "key": "A key is 1 to 200 letters, digits, '.', '_', '-', ':', '/' or '@' and starts with a letter or digit.",
+    "namespace": "A namespace is 1 to 100 lower-case letters, digits, '.', '-' or '_'."
+  },
+  "delete": {
+    "title": "Delete Key",
+    "message": "Delete '{{key}}' from namespace '{{namespace}}'? Jobs and workflows that read it start from nothing on their next run."
+  },
+  "toast": {
+    "created": "Key added",
+    "updated": "Value saved",
+    "deleted": "Key deleted"
+  },
+  "errors": {
+    "load": "Failed to load the key/value store",
+    "save": "Failed to save the value",
+    "delete": "Failed to delete the key",
+    "conflict": "Someone wrote this key after you opened it. Load the current value and apply your change again.",
+    "exists": "This key already exists. Open it from the list to change it."
+  },
+  "catalog": {
+    "label": "KV store",
+    "description": "Reads, sets, increments or deletes a value of the project key/value store, without a worker. Later steps read steps.<key>.result.value."
+  },
+  "node": {
+    "operation": "Operation",
+    "operations": {
+      "get": "Get",
+      "set": "Set",
+      "increment": "Increment",
+      "delete": "Delete"
+    },
+    "operationHints": {
+      "get": "Reads the value. A missing key returns exists: false and value null.",
+      "set": "Writes the value, creating the key when it is missing.",
+      "increment": "Adds a number to the value atomically; a missing key starts at 0.",
+      "delete": "Removes the key. A missing key is not an error."
+    },
+    "valueHint": "JSON or a template. A single {{ }} expression keeps its type (a number stays a number).",
+    "by": "Add",
+    "ttl": "Expires after (seconds)",
+    "ttlHint": "Empty: the key does not expire.",
+    "ttlHintIncrement": "Applies only when the key is created; later increments keep its expiry.",
+    "expectedVersion": "Expected version",
+    "expectedVersionHint": "Optional. The step fails when the key has another version; 0 means it must not exist yet.",
+    "failIfMissing": "Fail when the key does not exist",
+    "readElsewhere": "Other steps can also read it with {{expression}}.",
+    "incomplete": "Set a key",
+    "problems": {
+      "operation": "Step '{{name}}': choose get, set, increment or delete.",
+      "key": "Step '{{name}}': enter a key.",
+      "keyFormat": "Step '{{name}}': a key is 1-200 letters, digits, '.', '_', '-', ':', '/' or '@' and starts with a letter or digit.",
+      "namespace": "Step '{{name}}': a namespace is 1-100 lowercase letters, digits, '.', '-' or '_'.",
+      "value": "Step '{{name}}': enter the value to set.",
+      "ttl": "Step '{{name}}': the expiry must be a number of seconds up to ten years.",
+      "version": "Step '{{name}}': the expected version must be a whole number.",
+      "by": "Step '{{name}}': the amount to add must be a number."
+    }
+  }
+}

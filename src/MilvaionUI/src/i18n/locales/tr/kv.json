@@ -1,0 +1,115 @@
+{
+  "title": "Anahtar/Değer Deposu",
+  "create": "Anahtar Ekle",
+  "update": "Değeri Kaydet",
+  "banner": "İşlerin ve iş akışlarının çalıştırmalar arasında tuttuğu durum: filigranlar, son işlenen kimlik, sayaçlar. İşler <code>{{sdk}}</code>, iş akışları bir KV düğümü ya da <code>{{expression}}</code> kullanır. Anahtarlar geçerli projeye aittir.",
+  "empty": {
+    "title": "Henüz Anahtar Yok",
+    "text": "İşler ve iş akışları çalıştıkça anahtar ekler. Buradan da ekleyebilirsiniz, örneğin bir başlangıç filigranı.",
+    "action": "Anahtar Ekle"
+  },
+  "search": "Anahtar ara…",
+  "noun": "anahtar",
+  "allNamespaces": "Tüm ad alanları",
+  "namespaceOption": "{{namespace}} ({{count}})",
+  "largeValue": "Büyük değer ({{size}} bayt), görmek için açın",
+  "columns": {
+    "namespace": "Ad alanı",
+    "key": "Anahtar",
+    "value": "Değer",
+    "version": "Sürüm",
+    "expires": "Bitiş",
+    "updated": "Son yazma"
+  },
+  "types": {
+    "null": "null",
+    "string": "metin",
+    "number": "sayı",
+    "boolean": "doğru/yanlış",
+    "object": "nesne",
+    "array": "liste"
+  },
+  "expiry": {
+    "never": "Hiçbir zaman"
+  },
+  "form": {
+    "createTitle": "Anahtar Ekle",
+    "editTitle": "Anahtarı Düzenle (sürüm {{version}})",
+    "keyPlaceholder": "örn. orders/last-id",
+    "valuePlaceholder": "42, \"metin\", true ya da {\"lastId\": 10}",
+    "valueHint": "Değer JSON'dur. Metni çift tırnak içinde yazın.",
+    "ttl": "Şu süre sonra bitsin",
+    "ttlUnit": "Birim",
+    "ttlHint": "Boş: anahtarın süresi dolmaz.",
+    "ttlHintKeep": "{{at}} tarihinde bitiyor. Bitişi değiştirmek için bir süre seçin.",
+    "units": {
+      "never": "Hiçbir zaman",
+      "minutes": "Dakika",
+      "hours": "Saat",
+      "days": "Gün"
+    },
+    "reload": "Güncel değeri yükle",
+    "lastWrite": "Son yazan: {{by}}, {{at}}."
+  },
+  "validation": {
+    "empty": "Bir değer girin.",
+    "invalidJson": "Değer geçerli bir JSON değil. Metni çift tırnak içinde yazın, örneğin \"tamam\".",
+    "key": "Anahtar 1-200 harf, rakam, '.', '_', '-', ':', '/' ya da '@' olur ve harf ya da rakamla başlar.",
+    "namespace": "Ad alanı 1-100 küçük harf, rakam, '.', '-' ya da '_' olur."
+  },
+  "delete": {
+    "title": "Anahtarı Sil",
+    "message": "'{{namespace}}' ad alanından '{{key}}' silinsin mi? Onu okuyan işler ve iş akışları sonraki çalıştırmada sıfırdan başlar."
+  },
+  "toast": {
+    "created": "Anahtar eklendi",
+    "updated": "Değer kaydedildi",
+    "deleted": "Anahtar silindi"
+  },
+  "errors": {
+    "load": "Anahtar/değer deposu yüklenemedi",
+    "save": "Değer kaydedilemedi",
+    "delete": "Anahtar silinemedi",
+    "conflict": "Siz açtıktan sonra biri bu anahtara yazdı. Güncel değeri yükleyip değişikliğinizi yeniden yapın.",
+    "exists": "Bu anahtar zaten var. Değiştirmek için listeden açın."
+  },
+  "catalog": {
+    "label": "KV deposu",
+    "description": "Projenin anahtar/değer deposundaki bir değeri worker olmadan okur, yazar, artırır ya da siler. Sonraki adımlar steps.<key>.result.value okur."
+  },
+  "node": {
+    "operation": "İşlem",
+    "operations": {
+      "get": "Oku",
+      "set": "Yaz",
+      "increment": "Artır",
+      "delete": "Sil"
+    },
+    "operationHints": {
+      "get": "Değeri okur. Anahtar yoksa exists: false ve value null döner.",
+      "set": "Değeri yazar; anahtar yoksa oluşturur.",
+      "increment": "Değere atomik olarak bir sayı ekler; olmayan anahtar 0'dan başlar.",
+      "delete": "Anahtarı siler. Anahtarın olmaması hata değildir."
+    },
+    "valueHint": "JSON ya da şablon. Tek bir {{ }} ifadesi türünü korur (sayı sayı kalır).",
+    "by": "Eklenecek",
+    "ttl": "Şu süre sonra bitsin (saniye)",
+    "ttlHint": "Boş: anahtarın süresi dolmaz.",
+    "ttlHintIncrement": "Yalnızca anahtar oluşturulurken uygulanır; sonraki artırmalar bitişi korur.",
+    "expectedVersion": "Beklenen sürüm",
+    "expectedVersionHint": "İsteğe bağlı. Anahtarın sürümü farklıysa adım başarısız olur; 0 anahtarın henüz olmaması gerektiği anlamına gelir.",
+    "failIfMissing": "Anahtar yoksa başarısız ol",
+    "readElsewhere": "Diğer adımlar da {{expression}} ile okuyabilir.",
+    "incomplete": "Bir anahtar girin",
+    "problems": {
+      "operation": "'{{name}}' adımı: oku, yaz, artır ya da sil seçin.",
+      "key": "'{{name}}' adımı: bir anahtar girin.",
+      "keyFormat": "'{{name}}' adımı: anahtar 1-200 harf, rakam, '.', '_', '-', ':', '/' ya da '@' olur ve harf ya da rakamla başlar.",
+      "namespace": "'{{name}}' adımı: ad alanı 1-100 küçük harf, rakam, '.', '-' ya da '_' olur.",
+      "value": "'{{name}}' adımı: yazılacak değeri girin.",
+      "ttl": "'{{name}}' adımı: bitiş süresi en çok on yıllık saniye olmalı.",
+      "version": "'{{name}}' adımı: beklenen sürüm tam sayı olmalı.",
+      "by": "'{{name}}' adımı: eklenecek miktar sayı olmalı."
+    }
+  }
+}

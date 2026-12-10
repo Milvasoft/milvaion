@@ -132,7 +132,12 @@
     "hopGateway": "Gateway des workers",
     "hopBroker": "RabbitMQ / Kafka",
     "routing": "Routage",
-    "silentFor": "Silencieuse · {{age}}"
+    "silentFor": "Silencieuse · {{age}}",
+    "facts": {
+      "version": "Version",
+      "sdk": "SDK",
+      "registered": "Enregistré"
+    }
   },
   "delete": {
     "title": "Supprimer le worker",

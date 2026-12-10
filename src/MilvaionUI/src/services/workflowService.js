@@ -108,6 +108,12 @@ export const workflowService = {
     return api.post('/workflows/expressions/preview', { template, context }, { signal })
   },
 
+  // Runs a Transform configuration on sample data. Answers { expression, result, error, durationMs }.
+  previewTransform: async (config, sample, signal) => api.post('/workflows/transforms/preview', { config, sample }, { signal }),
+
+  // Makes the job behind an inline step a job of its own. Answers the job's id.
+  promoteStep: async ({ workflowId, stepId, jobName = null }) => api.post('/workflows/workflow/steps/promote', { workflowId, stepId, jobName }),
+
   // Makes the draft the published version. Answers the new version.
   publish: async (workflowId) => api.post('/workflows/workflow/publish', { workflowId }),
 
@@ -143,10 +149,15 @@ export const workflowService = {
   // Answers the token once, with the path it is used on.
   createTrigger: async (trigger) => api.post('/workflows/workflow/triggers', trigger),
 
-  updateTrigger: async (triggerId, changes) => api.put('/workflows/workflow/triggers', {
+  // resetState is a plain flag; every other field is wrapped as a partial update.
+  updateTrigger: async (triggerId, { resetState, ...changes }) => api.put('/workflows/workflow/triggers', {
     triggerId,
     ...Object.fromEntries(Object.entries(changes).map(([key, value]) => [key, wrapForUpdate(value)])),
+    ...(resetState ? { resetState: true } : {}),
   }),
+
+  // Tries the settings of an event trigger (saved or not) without starting a run.
+  testTrigger: async ({ workflowId, triggerId, kind, config }) => api.post('/workflows/workflow/triggers/test', { workflowId, triggerId, kind, config }),
 
   rotateTrigger: async (triggerId) => api.post('/workflows/workflow/triggers/rotate', { triggerId }),
 

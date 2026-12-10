@@ -1,0 +1,55 @@
+{
+  "notSet": "Ayarlanmadı",
+  "defaultValue": "Varsayılan: {{value}}",
+  "isSet": "Değer girilmiş",
+  "kv": {
+    "key": "Anahtar",
+    "value": "Değer",
+    "remove": "Satırı sil",
+    "newKey": "Yeni anahtar",
+    "newValue": "Yeni değer"
+  },
+  "chips": {
+    "placeholder": "Yazıp Enter’a basın",
+    "notNumber": "“{{value}}” bir sayı değil",
+    "remove": "{{value}} kaldır"
+  },
+  "json": {
+    "invalid": "Henüz geçerli JSON değil; iş verisi son geçerli değeri tutuyor."
+  },
+  "list": {
+    "add": "Ekle",
+    "remove": "Kaldır"
+  },
+  "view": {
+    "label": "İş verisi görünümü",
+    "form": "Form",
+    "json": "JSON",
+    "customNote": "{{name}} formu",
+    "genericNote": "Worker şemasından oluşturuldu"
+  },
+  "invalidJson": "İş verisi geçerli bir JSON nesnesi değil, bu yüzden form gösterilemiyor.",
+  "openJson": "JSON’da düzelt",
+  "loading": "Form yükleniyor…",
+  "kinds": {
+    "sql": "SQL",
+    "json": "JSON",
+    "yaml": "YAML",
+    "xml": "XML",
+    "toml": "TOML",
+    "ini": "INI",
+    "markdown": "Markdown",
+    "html": "HTML",
+    "css": "CSS",
+    "javascript": "JavaScript",
+    "typescript": "TypeScript",
+    "python": "Python",
+    "shell": "Shell",
+    "powershell": "PowerShell",
+    "csharp": "C#",
+    "java": "Java",
+    "go": "Go",
+    "dockerfile": "Dockerfile",
+    "text": "Metin"
+  }
+}

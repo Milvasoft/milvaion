@@ -4,6 +4,7 @@ import { useTranslation, Trans } from 'react-i18next'
 import workerService from '../../services/workerService'
 import jobService from '../../services/jobService'
 import Icon from '../../components/Icon'
+import DetailHeader from '../../components/DetailHeader'
 import Modal from '../../components/Modal'
 import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
 import { SkeletonDetail } from '../../components/Skeleton'
@@ -171,38 +172,29 @@ function WorkerDetail() {
     <div className="page wk-page wk-detail">
       <Modal {...modalProps} />
 
-      <div className="wk-dheader">
-        <Link to="/workers" className="wk-back" title={t('detail.back')} aria-label={t('detail.back')}>
-          <Icon name="arrow_back" size={20} />
-        </Link>
-        <div className="wk-dico"><Icon name={isExternal ? 'cloud_sync' : 'dns'} size={22} /></div>
-        <div className="wk-dtitle">
-          <h1>
-            <span className="wk-dname">{worker.workerId}</span>
-            <HealthBadge health={health} />
-            {language && (
-              <span className={`language-badge lang-${language.key}`}
-                title={t('workers:card.builtWith', { sdk: language.sdkVersion ? `${language.label} ${language.sdkVersion}` : language.label })}>
-                {language.label}
-              </span>
-            )}
-            <ConnectionBadge worker={worker} />
-            {isExternal && (
-              <span className="wk-badge is-accent" title={t('workers:card.externalScheduler', { name: metaField(metadata, 'externalScheduler') || t('common:state.unknown') })}>
-                <Icon name="cloud_sync" size={13} />{t('workers:card.external')}
-              </span>
-            )}
-          </h1>
-          <div className="wk-dmeta">
-            {worker.displayName && worker.displayName !== worker.workerId && <span>{worker.displayName}</span>}
-            {worker.version && <span><Icon name="sell" size={14} />v{String(worker.version).replace(/^v/i, '')}</span>}
-            {language?.sdkVersion && <span>{t('detail.sdk', { sdk: `${language.label} ${language.sdkVersion}` })}</span>}
-            {worker.registeredAt && <span>{t('detail.registered', { date: formatDateTimeIntl(worker.registeredAt) })}</span>}
-            <span>{t('list.jobTypes', { count: jobNames.length })}</span>
-            {jobs && <span>{t('detail.jobsUsing', { count: jobTotal })}</span>}
-          </div>
-        </div>
-        <div className="wk-dactions">
+      <DetailHeader
+        backTo="/workers"
+        backLabel={t('detail.back')}
+        icon={isExternal ? 'cloud_sync' : 'dns'}
+        tone={health.tone === 'healthy' ? 'good' : health.tone === 'problem' ? 'warn' : 'bad'}
+        title={worker.workerId}
+        badges={<>
+          <HealthBadge health={health} />
+          {language && (
+            <span className={`language-badge lang-${language.key}`}
+              title={t('workers:card.builtWith', { sdk: language.sdkVersion ? `${language.label} ${language.sdkVersion}` : language.label })}>
+              {language.label}
+            </span>
+          )}
+          <ConnectionBadge worker={worker} />
+          {isExternal && (
+            <span className="wk-badge is-accent" title={t('workers:card.externalScheduler', { name: metaField(metadata, 'externalScheduler') || t('common:state.unknown') })}>
+              <Icon name="cloud_sync" size={13} />{t('workers:card.external')}
+            </span>
+          )}
+        </>}
+        description={worker.displayName && worker.displayName !== worker.workerId ? worker.displayName : null}
+        actions={<>
           {canListJobs && (
             <Link to={`/jobs?worker=${encodeURIComponent(worker.workerId)}`} className="dtl-btn dtl-btn--secondary">
               <Icon name="work" size={17} /> {t('detail.openJobs')}
@@ -212,13 +204,30 @@ function WorkerDetail() {
             <Icon name="refresh" size={17} /> {t('common:actions.refresh')}
           </button>
           {canDelete && (
-            <button type="button" onClick={handleDelete} className="dtl-btn dtl-btn--danger wk-icon-btn" disabled={deleting}
+            <button type="button" onClick={handleDelete} className="dtl-btn dtl-btn--danger wk-icon-btn dh-icon-btn" disabled={deleting}
               title={t('delete.title')} aria-label={t('delete.title')}>
               {deleting ? <Icon name="progress_activity" size={17} className="dtl-spin" /> : <Icon name="delete" size={17} />}
             </button>
           )}
-        </div>
-      </div>
+        </>}
+        facts={[
+          { key: 'version', icon: 'sell', label: t('detail.facts.version'), mono: true, value: worker.version ? `v${String(worker.version).replace(/^v/i, '')}` : '—' },
+          {
+            key: 'sdk',
+            icon: 'code',
+            label: t('detail.facts.sdk'),
+            value: language ? (language.sdkVersion ? `${language.label} ${language.sdkVersion}` : language.label) : '—',
+          },
+          { key: 'registered', icon: 'event', label: t('detail.facts.registered'), value: worker.registeredAt ? formatDateTimeIntl(worker.registeredAt) : '—' },
+          {
+            key: 'jobTypes',
+            icon: 'category',
+            label: t('detail.jobTypes'),
+            value: formatNumber(jobNames.length),
+            sub: jobs ? t('detail.jobsUsing', { count: jobTotal }) : null,
+          },
+        ]}
+      />
 
       {stale && <StaleNote since={lastRefreshTime} paused={!autoRefreshEnabled} failed={refreshFailed} onRefresh={refresh} />}
 

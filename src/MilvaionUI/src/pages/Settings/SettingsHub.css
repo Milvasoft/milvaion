@@ -171,8 +171,9 @@
 
 .settings-hub-card {
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
+  box-shadow: var(--card-shadow);
   padding: 1.25rem 1.5rem 1.5rem;
 }
 

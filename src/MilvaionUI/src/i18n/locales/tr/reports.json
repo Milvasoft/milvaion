@@ -2,6 +2,7 @@
   "dashboard": {
     "title": "Raporlar",
     "description": "Metrik ve performans raporları",
+    "generated": "{{total}} rapordan {{generated}} tanesi oluşturuldu",
     "noData": "Veri yok",
     "notGenerated": "Rapor henüz oluşturulmadı"
   },
@@ -38,7 +39,11 @@
     "deleteTitle": "Raporu sil",
     "deleteConfirm": "Bu metrik raporunu silmek istediğinizden emin misiniz?",
     "emptyTitle": "Rapor yok",
-    "emptyHint": "Raporlar ReporterWorker tarafından oluşturulduğunda burada görünür"
+    "emptyHint": "Raporlar ReporterWorker tarafından oluşturulduğunda burada görünür",
+    "generated": "Oluşturulma",
+    "window": "Aralık",
+    "kept": "Saklanan rapor",
+    "version": "Rapor"
   },
   "na": "Yok",
   "stats": {
@@ -55,7 +60,10 @@
     "threshold": "Eşik",
     "dataPoints": "Veri noktaları",
     "axis": "Hata oranı (%)",
-    "series": "Hata oranı"
+    "series": "Hata oranı",
+    "aboveThreshold_one": "Eşiğin üstünde {{count}} nokta",
+    "aboveThreshold_other": "Eşiğin üstünde {{count}} nokta",
+    "chart": "Zamana göre hata oranı"
   },
   "topSlow": {
     "slowestJob": "En yavaş iş",
@@ -64,7 +72,11 @@
     "series": "Ortalama süre (sn)",
     "tooltip": "Ort. süre",
     "tooltipLabel_one": "{{name}} ({{count}} çalıştırma)",
-    "tooltipLabel_other": "{{name}} ({{count}} çalıştırma)"
+    "tooltipLabel_other": "{{name}} ({{count}} çalıştırma)",
+    "chart": "İşe göre ortalama süre",
+    "table": "En yavaş işler",
+    "job": "İş",
+    "relative": "En yavaşa göre"
   },
   "throughput": {
     "totalWorkers": "Toplam worker",
@@ -72,15 +84,41 @@
     "axis": "İş sayısı",
     "tooltipLabel": "{{worker}} - Ort.: {{duration}}",
     "success": "Başarılı",
-    "failed": "Başarısız"
+    "failed": "Başarısız",
+    "chart": "Worker başına iş",
+    "table": "İş sayısına göre worker'lar",
+    "worker": "Worker",
+    "successRate": "Başarı Oranı",
+    "avgDuration": "Ort. Süre"
   },
   "utilization": {
     "description": "Kapasiteye karşı gerçek kullanım oranı (zaman serisi)",
     "workersTracked": "İzlenen worker",
     "axis": "Kullanım (%)",
-    "series": "Kullanım"
+    "series": "Kullanım",
+    "chart": "Zamana göre kullanım",
+    "table": "Ortalama kullanıma göre worker'lar",
+    "worker": "Worker",
+    "avg": "Ortalama Kullanım",
+    "peak": "En Yüksek Kullanım"
+  },
+  "percentile": {
+    "chart": "İşe göre süre yüzdelikleri",
+    "table": "P99 süresine göre işler",
+    "job": "İş",
+    "relative": "En yavaşa göre",
+    "highestP99": "En Yüksek P99",
+    "avgP50": "Ortalama P50",
+    "avgP95": "Ortalama P95",
+    "p50": "P50",
+    "p95": "P95",
+    "p99": "P99"
   },
   "cron": {
+    "panels": {
+      "chart": "İşe göre sapma",
+      "table": "Zamanlama ayrıntıları"
+    },
     "description": "Planlanan ve gerçek çalışma zamanı arasındaki sapma",
     "avgDeviation": "Ortalama sapma",
     "maxDeviation": "En yüksek sapma",
@@ -123,6 +161,8 @@
     }
   },
   "workflowSuccess": {
+    "successRate": "Başarı oranı",
+    "noMatchHint": "Aramayı veya kart filtresini değiştirmeyi deneyin",
     "labels": {
       "healthy": "Sağlıklı",
       "warning": "Uyarı",
@@ -144,6 +184,19 @@
     }
   },
   "bottleneck": {
+    "panels": {
+      "chart": "Adım süreleri",
+      "table": "Ortalama süreye göre adımlar"
+    },
+    "columns": {
+      "step": "Adım",
+      "runs": "Çalışma",
+      "avg": "Ort. süre",
+      "max": "En uzun süre",
+      "failures": "Hata",
+      "skipped": "Atlanan",
+      "retries": "Yeniden deneme"
+    },
     "noData": "İş akışı adım verisi yok",
     "workflow": "İş akışı:",
     "bottleneckStep": "Darboğaz adımı",
@@ -155,6 +208,18 @@
     "maxSeries": "En uzun süre (sn)"
   },
   "durationTrend": {
+    "avgDuration": "Ortalama süre",
+    "slowest": "En yavaş iş akışı",
+    "panels": {
+      "chart": "Zaman içinde ortalama süre",
+      "table": "Ortalama süreye göre iş akışları"
+    },
+    "columns": {
+      "workflow": "İş akışı",
+      "avg": "Ort. süre",
+      "peak": "En yüksek süre",
+      "points": "Veri noktası"
+    },
     "workflowsTracked": "İzlenen iş akışı"
   }
 }

@@ -2,6 +2,7 @@
   "dashboard": {
     "title": "Rapports",
     "description": "Rapports de métriques et de performance",
+    "generated": "{{generated}} rapports générés sur {{total}}",
     "noData": "Aucune donnée disponible",
     "notGenerated": "Rapport pas encore généré"
   },
@@ -39,7 +40,11 @@
     "deleteTitle": "Supprimer le rapport",
     "deleteConfirm": "Voulez-vous vraiment supprimer ce rapport de métriques ?",
     "emptyTitle": "Aucun rapport disponible",
-    "emptyHint": "Les rapports apparaîtront ici une fois générés par ReporterWorker"
+    "emptyHint": "Les rapports apparaîtront ici une fois générés par ReporterWorker",
+    "generated": "Généré",
+    "window": "Période",
+    "kept": "Rapports conservés",
+    "version": "Rapport"
   },
   "na": "N/A",
   "stats": {
@@ -56,7 +61,11 @@
     "threshold": "Seuil",
     "dataPoints": "Points de données",
     "axis": "Taux d'échec (%)",
-    "series": "Taux d'échec"
+    "series": "Taux d'échec",
+    "aboveThreshold_one": "{{count}} point au-dessus",
+    "aboveThreshold_many": "{{count}} points au-dessus",
+    "aboveThreshold_other": "{{count}} points au-dessus",
+    "chart": "Taux d'échec dans le temps"
   },
   "topSlow": {
     "slowestJob": "Tâche la plus lente",
@@ -66,7 +75,11 @@
     "tooltip": "Durée moy.",
     "tooltipLabel_one": "{{name}} ({{count}} exécution)",
     "tooltipLabel_many": "{{name}} ({{count}} exécutions)",
-    "tooltipLabel_other": "{{name}} ({{count}} exécutions)"
+    "tooltipLabel_other": "{{name}} ({{count}} exécutions)",
+    "chart": "Durée moyenne par tâche",
+    "table": "Tâches les plus lentes",
+    "job": "Tâche",
+    "relative": "Par rapport à la plus lente"
   },
   "throughput": {
     "totalWorkers": "Workers au total",
@@ -74,15 +87,41 @@
     "axis": "Nombre de tâches",
     "tooltipLabel": "{{worker}} - Moy. : {{duration}}",
     "success": "Succès",
-    "failed": "Échecs"
+    "failed": "Échecs",
+    "chart": "Tâches par worker",
+    "table": "Workers par nombre de tâches",
+    "worker": "Worker",
+    "successRate": "Taux de réussite",
+    "avgDuration": "Durée moy."
   },
   "utilization": {
     "description": "Capacité comparée au taux d'utilisation réel (série temporelle)",
     "workersTracked": "Workers suivis",
     "axis": "Utilisation (%)",
-    "series": "Utilisation"
+    "series": "Utilisation",
+    "chart": "Utilisation dans le temps",
+    "table": "Workers par utilisation moyenne",
+    "worker": "Worker",
+    "avg": "Utilisation moyenne",
+    "peak": "Utilisation maximale"
+  },
+  "percentile": {
+    "chart": "Percentiles de durée par tâche",
+    "table": "Tâches par durée P99",
+    "job": "Tâche",
+    "relative": "Par rapport à la plus lente",
+    "highestP99": "P99 le plus élevé",
+    "avgP50": "P50 moyen",
+    "avgP95": "P95 moyen",
+    "p50": "P50",
+    "p95": "P95",
+    "p99": "P99"
   },
   "cron": {
+    "panels": {
+      "chart": "Écart par tâche",
+      "table": "Détails de planification"
+    },
     "description": "Écart entre l'heure d'exécution planifiée et l'heure réelle",
     "avgDeviation": "Écart moyen",
     "maxDeviation": "Écart maximal",
@@ -125,6 +164,8 @@
     }
   },
   "workflowSuccess": {
+    "successRate": "Taux de réussite",
+    "noMatchHint": "Essayez de modifier la recherche ou le filtre de carte",
     "labels": {
       "healthy": "Sain",
       "warning": "Avertissement",
@@ -146,6 +187,19 @@
     }
   },
   "bottleneck": {
+    "panels": {
+      "chart": "Durées des étapes",
+      "table": "Étapes par durée moyenne"
+    },
+    "columns": {
+      "step": "Étape",
+      "runs": "Exécutions",
+      "avg": "Durée moyenne",
+      "max": "Durée maximale",
+      "failures": "Échecs",
+      "skipped": "Ignorées",
+      "retries": "Nouvelles tentatives"
+    },
     "noData": "Aucune donnée d'étape de workflow",
     "workflow": "Workflow :",
     "bottleneckStep": "Étape goulot d'étranglement",
@@ -157,6 +211,18 @@
     "maxSeries": "Durée maximale (s)"
   },
   "durationTrend": {
+    "avgDuration": "Durée moyenne",
+    "slowest": "Workflow le plus lent",
+    "panels": {
+      "chart": "Durée moyenne dans le temps",
+      "table": "Workflows par durée moyenne"
+    },
+    "columns": {
+      "workflow": "Workflow",
+      "avg": "Durée moyenne",
+      "peak": "Durée maximale",
+      "points": "Points de données"
+    },
     "workflowsTracked": "Workflows suivis"
   }
 }

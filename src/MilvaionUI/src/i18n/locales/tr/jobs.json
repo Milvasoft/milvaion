@@ -30,7 +30,9 @@
     "columns": {
       "job": "İş",
       "concurrency": "Eşzamanlılık"
-    }
+    },
+    "total_one": "{{count}} iş",
+    "total_other": "{{count}} iş"
   },
   "filters": {
     "toggle": "Filtreler",
@@ -48,7 +50,8 @@
     "anyResult": "Tüm sonuçlar",
     "clearTag": "Etiket filtresini temizle",
     "clearCount_one": "Filtreyi temizle",
-    "clearCount_other": "{{count}} filtreyi temizle"
+    "clearCount_other": "{{count}} filtreyi temizle",
+    "byTag": "{{tag}} etiketli işleri göster"
   },
   "views": {
     "label": "Görünüm",
@@ -214,7 +217,7 @@
     "sections": {
       "basic": "Temel bilgiler",
       "worker": "Worker yapılandırması",
-      "jobData": "İş verisi (JSON)",
+      "jobData": "İş verisi",
       "settings": "Ayarlar"
     },
     "fields": {

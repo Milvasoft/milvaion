@@ -1,0 +1,93 @@
+{
+  "catalog": {
+    "label": "Transformer",
+    "description": "N'exécute aucun job. Remodèle les résultats des étapes précédentes avec une expression JSONata, ou un filtre, un mappage ou une agrégation, puis continue par success avec le résultat."
+  },
+  "modes": {
+    "jsonata": "Expression JSONata",
+    "filter": "Filtre",
+    "map": "Mappage",
+    "aggregate": "Agrégation"
+  },
+  "modeHints": {
+    "jsonata": "Toute expression JSONata sur input, run et steps.<key>.result.",
+    "filter": "Garde les éléments d'une liste qui remplissent les conditions.",
+    "map": "Transforme chaque élément d'une liste en objet avec les champs indiqués.",
+    "aggregate": "Compte, additionne ou liste les éléments d'une liste, éventuellement par groupe."
+  },
+  "editor": {
+    "mode": "Mode",
+    "expression": "Expression",
+    "expressionHint": "Lit input, run et steps.<key>.result des étapes précédentes. Son résultat est celui de cette étape.",
+    "source": "Liste",
+    "sourceHint": "Chemin de la liste à traiter, par exemple steps.load.result.items. Vide ou $ désigne tout le document.",
+    "conditions": "Conditions",
+    "match": "Correspondance",
+    "matchAll": "Toutes les conditions",
+    "matchAny": "Une condition",
+    "addCondition": "Ajouter une condition",
+    "fieldOf": "Champ {{n}}",
+    "operatorOf": "Opérateur {{n}}",
+    "valueOf": "Valeur {{n}}",
+    "fields": "Champs",
+    "addField": "Ajouter un champ",
+    "nameOf": "Nom {{n}}",
+    "pathOf": "Chemin {{n}}",
+    "groupBy": "Grouper par",
+    "aggregations": "Agrégations",
+    "addAggregation": "Ajouter une agrégation",
+    "functionOf": "Fonction {{n}}",
+    "remove": "Retirer",
+    "test": "Tester avec une entrée d'exemple",
+    "testHint": "S'exécute sur le serveur avec les données de la dernière exécution.",
+    "testHintEmpty": "Aucune exécution encore : s'exécute sur une entrée vide.",
+    "testing": "Exécution…",
+    "result": "Résultat ({{ms}} ms)",
+    "generated": "JSONata généré",
+    "previewFailed": "Le test n'a pas pu être exécuté."
+  },
+  "operators": {
+    "eq": "égal à",
+    "ne": "différent de",
+    "gt": "supérieur à",
+    "gte": "au moins",
+    "lt": "inférieur à",
+    "lte": "au plus",
+    "contains": "contient",
+    "startsWith": "commence par",
+    "exists": "est défini",
+    "notExists": "n'est pas défini"
+  },
+  "functions": {
+    "count": "Nombre",
+    "sum": "Somme",
+    "avg": "Moyenne",
+    "min": "Minimum",
+    "max": "Maximum",
+    "first": "Premier",
+    "last": "Dernier",
+    "list": "Liste",
+    "distinct": "Valeurs distinctes"
+  },
+  "problems": {
+    "mode": "« {{name}} » : mode inconnu.",
+    "expression": "« {{name}} » n'a pas d'expression.",
+    "expressionLength": "« {{name}} » : l'expression dépasse {{max}} caractères.",
+    "source": "« {{name}} » : la liste n'est pas un chemin.",
+    "filterEmpty": "« {{name}} » n'a aucune condition.",
+    "mapEmpty": "« {{name}} » n'a aucun champ.",
+    "aggregateEmpty": "« {{name}} » n'a aucune agrégation.",
+    "tooMany": "« {{name}} » : {{max}} lignes au plus.",
+    "conditionField": "« {{name}} » : la condition {{n}} n'a pas de chemin de champ.",
+    "conditionOperator": "« {{name}} » : la condition {{n}} a un opérateur inconnu.",
+    "name": "« {{name}} » : la ligne {{n}} n'a pas de nom.",
+    "nameTaken": "« {{name}} » : le nom {{field}} est utilisé deux fois.",
+    "mapPath": "« {{name}} » : le champ {{n}} n'a pas de chemin.",
+    "aggregateFunction": "« {{name}} » : l'agrégation {{n}} a une fonction inconnue.",
+    "aggregateField": "« {{name}} » : l'agrégation {{n}} ({{fn}}) demande un chemin de champ.",
+    "groupBy": "« {{name}} » : le regroupement n'est pas un chemin."
+  },
+  "flowNode": {
+    "incomplete": "Non configuré"
+  }
+}

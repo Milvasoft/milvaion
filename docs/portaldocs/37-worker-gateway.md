@@ -9,7 +9,7 @@ keywords: [milvaion worker gateway, http worker, standalone, postgres only, job 
 
 # Worker Gateway
 
-With `MilvaionConfig:Transport:Type` set to `Postgres`, workers connect to the API over HTTP instead of to a broker. They need the API's address and an API key, and no access to the database. On every other transport the gateway answers `503`.
+With `MilvaionConfig:Transport:Type` set to `Postgres`, workers connect to the API over HTTP instead of to a broker. They need the API's address and an API key, and no access to the database. With `RabbitMQ` the API bridges the gateway to the broker (see [Gateway on RabbitMQ](46-worker-transports.md#gateway-on-rabbitmq)); HTTP workers need `WorkerGateway:RabbitMQ:AllowHttp=true` there. On Kafka the gateway answers `503`.
 
 ## API key
 
@@ -73,6 +73,10 @@ Set the transport of the worker SDK to `Http`. The worker then uses no broker an
 | `Http:LeaseWaitSeconds` | `20` | How long a request for jobs waits for one, at most 30 |
 
 Retries wait in the API, so a failed job holds no slot of the worker. Quartz and Hangfire workers publish over RabbitMQ and cannot use `Http`.
+
+## gRPC
+
+The same gateway also serves workers over one gRPC stream (HTTP/2) per instance, with jobs and cancellations pushed instead of polled. Enable it with `WorkerGateway:Grpc:Enabled=true` and set the worker transport to `Grpc`; see [Choosing a Worker Transport](46-worker-transports.md) for the settings, the stream and the proxy configuration.
 
 ## Other languages
 

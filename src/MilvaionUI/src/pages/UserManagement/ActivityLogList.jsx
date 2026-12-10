@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { t as translate } from '../../i18n'
 import activityLogService from '../../services/activityLogService'
@@ -6,7 +6,8 @@ import Icon from '../../components/Icon'
 import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import Pagination from '../../components/Pagination'
-import { TableToolbar, TableSearch, TableFooter, TimeCell } from '../../components/TableParts'
+import { TableFooter, TimeCell } from '../../components/TableParts'
+import { ListToolbar, ListSearch } from '../../components/ListPage'
 import './ActivityLogList.css'
 import { PageHeader } from '../Settings/SettingsHubParts'
 
@@ -109,8 +110,12 @@ function ActivityLogList() {
     }
   }, [currentPage, pageSize, debouncedSearchTerm])
 
+  // Only the first load swaps the page for a skeleton; a search or page change refreshes in
+  // place so the search box keeps its focus while typing.
+  const loadedOnce = useRef(false)
   useEffect(() => {
-    loadLogs(true)
+    loadLogs(!loadedOnce.current)
+    loadedOnce.current = true
   }, [loadLogs])
 
   const totalPages = Math.ceil(totalCount / pageSize)
@@ -128,6 +133,12 @@ function ActivityLogList() {
     <div className="page activity-log-list">
       <PageHeader icon="history" title={t('activity.title')} count={totalCount} />
 
+      {(logs.length > 0 || searchTerm) && (
+        <ListToolbar>
+          <ListSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('users.searchPlaceholder')} />
+        </ListToolbar>
+      )}
+
       {logs.length === 0 ? (
         <div className="empty-state-card">
           <div className="empty-icon">
@@ -138,10 +149,6 @@ function ActivityLogList() {
         </div>
       ) : (
         <div className="mv-table-card">
-          <TableToolbar>
-            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('users.searchPlaceholder')} />
-          </TableToolbar>
-
           <div className="mv-table-scroll">
             <table className="mv-table">
               <thead>

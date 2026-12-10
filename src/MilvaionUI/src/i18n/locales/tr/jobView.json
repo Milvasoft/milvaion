@@ -35,5 +35,13 @@
   "reliability": {
     "autoDisable": "{{minutes}} dk'da {{threshold}} hatadan sonra",
     "failuresNow": "şu an {{count}} hata"
+  },
+  "facts": {
+    "worker": "Worker",
+    "type": "İş tipi",
+    "schedule": "Zamanlama",
+    "next": "Sonraki çalışma",
+    "tags": "Etiketler",
+    "notScheduled": "Planlı değil"
   }
 }

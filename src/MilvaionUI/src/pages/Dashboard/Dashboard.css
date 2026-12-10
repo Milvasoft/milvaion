@@ -46,13 +46,14 @@
   padding: 0.875rem 1.125rem;
   border: 1px solid var(--border-color);
   border-left: 4px solid var(--border-color);
-  border-radius: 13px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
   color: var(--text-primary);
   text-align: left;
   font: inherit;
   cursor: pointer;
   transition: background-color var(--transition-fast);
+  box-shadow: var(--card-shadow);
 }
 
 .mvd-health:hover {
@@ -107,7 +108,8 @@
   padding: 1.25rem;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--card-shadow);
 }
 
 .mvd-outcomes-head {
@@ -141,7 +143,7 @@
   height: 12px;
   border-radius: 6px;
   overflow: hidden;
-  background: var(--bg-secondary);
+  background: var(--surface-3);
 }
 
 .mvd-bar.is-empty {
@@ -257,11 +259,12 @@
   padding: 0.95rem 1.05rem;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   color: var(--text-primary);
   font: inherit;
   text-align: left;
   min-width: 0;
+  box-shadow: var(--card-shadow);
 }
 
 .mvd-tile.is-clickable {
@@ -292,7 +295,7 @@
 .mvd-tile-scope {
   padding: 0.05rem 0.35rem;
   border-radius: 4px;
-  background: var(--bg-secondary);
+  background: var(--surface-3);
   font-size: 0.675rem;
   font-weight: 500;
   letter-spacing: 0.02em;
@@ -324,7 +327,7 @@
   height: 4px;
   margin-bottom: 5px;
   border-radius: 3px;
-  background: var(--bg-secondary);
+  background: var(--surface-3);
   overflow: hidden;
 }
 
@@ -351,8 +354,9 @@
 .mvd-check-list {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
+  box-shadow: var(--card-shadow);
 }
 
 .mvd-check {

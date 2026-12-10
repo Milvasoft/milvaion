@@ -1,0 +1,36 @@
+{
+  "title": "ファイル",
+  "runTitle": "この実行のファイル",
+  "empty": "ファイルは書き込まれていません。",
+  "loadError": "ファイルを読み込めませんでした。",
+  "columns": {
+    "name": "名前",
+    "size": "サイズ",
+    "step": "ステップ",
+    "created": "作成日時",
+    "expires": "削除日時"
+  },
+  "never": "なし",
+  "download": "ダウンロード",
+  "downloadError": "ファイルをダウンロードできませんでした。",
+  "copyRef": "参照をコピー",
+  "refCopied": "参照をコピーしました",
+  "delete": "削除",
+  "deleteTitle": "ファイルを削除",
+  "deleteMessage": "{{name}} を削除しますか？保存された内容は削除され、その参照は使えなくなります。",
+  "deleteError": "ファイルを削除できませんでした。",
+  "picker": {
+    "choose": "ファイルを選択",
+    "replace": "置き換え",
+    "clear": "クリア",
+    "uploading": "アップロード中 {{percent}}%",
+    "drop": "アップロードするファイルを選択してください。参照がジョブデータに書き込まれます。",
+    "accept": "使用可能: {{accept}}",
+    "maxSize": "最大 {{size}} MB",
+    "uploadError": "ファイルをアップロードできませんでした。",
+    "wrongType": "この種類のファイルはここでは使えません（{{accept}}）。",
+    "tooLarge": "ファイルが {{size}} MB を超えています。",
+    "notRef": "値は Milvaion のファイル参照ではありません。ファイルを選択して置き換えてください。",
+    "refPlaceholder": "milvaion://project/uploads/…"
+  }
+}

@@ -11,7 +11,8 @@
     "timesOutNow": "即将超时",
     "timesOutAt": "超时时间：{{date}}",
     "waitingSince": "等待开始于",
-    "approverRoles": "审批人角色"
+    "approverRoles": "审批人角色",
+    "total_other": "{{count}} 个待处理"
   },
   "decision": {
     "form": "审批表单",

@@ -89,7 +89,13 @@ public static class WorkflowDefinitionRules
         switch (step.NodeType)
         {
             case WorkflowNodeType.Task:
+                WorkflowInlineTasks.Validate(step.Config);
                 break;
+
+            case WorkflowNodeType.Transform:
+                // JSONata, not {{ }} expressions: its object constructors could look like one.
+                WorkflowTransform.Validate(step.Config);
+                return;
 
             case WorkflowNodeType.Condition:
                 ReadCondition(step.Config?["expression"], "Config.expression");
@@ -123,6 +129,10 @@ public static class WorkflowDefinitionRules
                 // No expressions in the configuration: data belongs in the input, and header values may refer to secrets.
                 WorkflowAgents.ReadConfig(step.Config);
                 return;
+
+            case WorkflowNodeType.KvStore:
+                WorkflowKvNodes.Validate(step.Config);
+                break;
 
             case WorkflowNodeType.SubWorkflow:
                 ReadWorkflowReference(step.Config);
@@ -340,7 +350,7 @@ public static class WorkflowDefinitionRules
             WorkflowNodeType.Switch => [.. (step.Config?["cases"] as JsonArray ?? []).Select(c => ReadText((c as JsonObject)?["port"])), WorkflowRunPlanner.DefaultPort],
             WorkflowNodeType.WaitForEvent => [WorkflowRunPlanner.ReceivedPort, WorkflowRunPlanner.TimeoutPort],
             WorkflowNodeType.Approval => [WorkflowRunPlanner.ApprovedPort, WorkflowRunPlanner.RejectedPort, WorkflowRunPlanner.TimeoutPort],
-            WorkflowNodeType.SubWorkflow or WorkflowNodeType.Agent => [WorkflowRunPlanner.SuccessPort, WorkflowRunPlanner.ErrorPort],
+            WorkflowNodeType.SubWorkflow or WorkflowNodeType.Agent or WorkflowNodeType.Transform or WorkflowNodeType.KvStore => [WorkflowRunPlanner.SuccessPort, WorkflowRunPlanner.ErrorPort],
             WorkflowNodeType.ForEach => [WorkflowRunPlanner.DonePort, WorkflowRunPlanner.ErrorPort],
             _ => [WorkflowRunPlanner.OutPort],
         };

@@ -310,7 +310,10 @@ public sealed class WorkflowRunPlanner
                 case WorkflowNodeType.Merge:
                     return Completed(OutPort, at);
 
-                case WorkflowNodeType.WaitForEvent or WorkflowNodeType.Approval or WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent:
+                case WorkflowNodeType.Transform:
+                    return new WorkflowNodeOutcome(WorkflowStepStatus.Completed, SuccessPort, at, Result: RunTransform(step));
+
+                case WorkflowNodeType.WaitForEvent or WorkflowNodeType.Approval or WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent or WorkflowNodeType.KvStore:
                     _plan.Waiting[step.Id] = at;
 
                     // A run started by a step has the timeout of its own workflow.
@@ -336,7 +339,8 @@ public sealed class WorkflowRunPlanner
                     if (_plan.WaitingUntil == null || due < _plan.WaitingUntil)
                         _plan.WaitingUntil = due;
 
-                    return new WorkflowNodeOutcome(WorkflowStepStatus.Pending);
+                    // Reached and waiting: Delayed, so it is told apart from a node the run has not reached.
+                    return new WorkflowNodeOutcome(WorkflowStepStatus.Delayed, At: at);
 
                 default:
                     throw new FormatException($"NodeType: {step.NodeType} is not supported.");
@@ -414,7 +418,7 @@ public sealed class WorkflowRunPlanner
         }
     }
 
-    private bool HasErrorEdge(Guid stepId) => _steps[stepId].NodeType is WorkflowNodeType.Task or WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent && _outgoing[stepId].Any(e => e.SourcePort == ErrorPort);
+    private bool HasErrorEdge(Guid stepId) => _steps[stepId].NodeType is WorkflowNodeType.Task or WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent or WorkflowNodeType.Transform or WorkflowNodeType.KvStore && _outgoing[stepId].Any(e => e.SourcePort == ErrorPort);
 
     #endregion
 
@@ -463,6 +467,29 @@ public sealed class WorkflowRunPlanner
         }
 
         return DefaultPort;
+    }
+
+    /// <summary>
+    /// Runs a Transform node against the steps before it. Its result is recorded when it completes, so it is evaluated once.
+    /// </summary>
+    private string RunTransform(WorkflowStepDefinition step)
+    {
+        var ancestors = new HashSet<Guid>();
+        var pending = new Stack<Guid>([step.Id]);
+
+        while (pending.Count > 0)
+        {
+            foreach (var edge in _incoming[pending.Pop()])
+            {
+                if (ancestors.Add(edge.SourceStepId))
+                    pending.Push(edge.SourceStepId);
+            }
+        }
+
+        var keys = ancestors.Select(id => _steps.GetValueOrDefault(id)?.Key).Where(k => !string.IsNullOrWhiteSpace(k));
+        var document = _context.For(keys).GetRawText();
+
+        return WorkflowTransform.Run(step.Config, document);
     }
 
     private DateTime EvaluateDelay(WorkflowStepDefinition step, DateTime at)

@@ -1,4 +1,5 @@
-﻿using HttpWorker.Options;
+﻿using Milvasoft.Milvaion.Sdk.Worker.Attributes;
+using HttpWorker.Options;
 using HttpWorker.Security;
 using Microsoft.Extensions.Options;
 using Milvasoft.Milvaion.Sdk.Worker.Abstractions;
@@ -987,6 +988,7 @@ public partial class HttpRequestSenderJob(IHttpClientFactory httpClientFactory, 
 /// Generic HTTP request job data model.
 /// Supports all HTTP methods, authentication types, and request configurations.
 /// </summary>
+[JobDataForm(JobDataForms.HttpRequest)]
 public class HttpJobData
 {
     /// <summary>

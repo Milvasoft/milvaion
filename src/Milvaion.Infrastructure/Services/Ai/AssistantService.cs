@@ -105,6 +105,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
             throw new AssistantException($"The message may be at most {_options.MaxMessageLength} characters.");
 
         run.Connection = await GetConnectionAsync(run, request.ConnectionId, cancellationToken);
+        run.Page = AssistantPrompt.CleanPage(request.Page);
 
         // A secret pasted by the user goes no further than the ones in tool results.
         await masking.LearnAsync(projectContext.ProjectId, text, cancellationToken);
@@ -271,7 +272,7 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
     {
         var request = new AiCompletionRequest
         {
-            SystemPrompt = AssistantPrompt.Build(UserName, projectContext.ProjectSlug, DateTime.UtcNow),
+            SystemPrompt = AssistantPrompt.Build(UserName, projectContext.ProjectSlug, DateTime.UtcNow, run.Page),
             Messages = await BuildMessagesAsync(run, cancellationToken),
             Tools = [.. _tools.Values.Select(t => new AiToolDefinition(t.Name, t.Description, t.InputSchema))],
             MaxTokens = _options.MaxOutputTokens
@@ -691,6 +692,9 @@ public class AssistantService(IServiceScopeFactory scopeFactory,
         public ChannelWriter<AssistantEventDto> Events { get; init; }
         public AiConversation Conversation { get; set; }
         public AiConnection Connection { get; set; }
+
+        /// <summary>The page the user sent the message from, cleaned, or null.</summary>
+        public string Page { get; set; }
     }
 
     private sealed class AssistantException(string message) : Exception(message);

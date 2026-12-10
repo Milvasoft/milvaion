@@ -27,7 +27,9 @@
   },
   "list": {
     "title": "Job Executions",
-    "loadFailed": "Failed to load executions"
+    "loadFailed": "Failed to load executions",
+    "total_one": "{{n}} execution",
+    "total_other": "{{n}} executions"
   },
   "table": {
     "searchPlaceholder": "Search by id or name…",
@@ -255,7 +257,15 @@
       "done_other": "{{count}} failed jobs marked as resolved",
       "failed": "Failed to resolve job(s). Please try again.",
       "failedOne": "Failed to resolve job."
-    }
+    },
+    "total_one": "{{count}} failed execution",
+    "total_other": "{{count}} failed executions",
+    "failureType": "Failure type",
+    "headline_one": "Failed {{time}} after {{count}} attempt",
+    "headline_other": "Failed {{time}} after {{count}} attempts",
+    "openExecution": "Open execution",
+    "openSince": "open since {{time}}",
+    "notResolvedYet": "Nobody has resolved this failure yet. Mark it resolved once it is handled, with a note on what was done."
   },
   "upcoming": {
     "title": "Upcoming Executions",
@@ -318,6 +328,11 @@
       "notScheduledTitle": "Active and recurring, but the dispatcher holds no run time for it, so it will not run.",
       "invalid": "Invalid cron",
       "invalidTitle": "The cron expression could not be parsed, so no next run can be worked out."
-    }
+    },
+    "total_one": "{{count}} upcoming run",
+    "total_other": "{{count}} upcoming runs",
+    "totalMore": "{{count}}+ upcoming runs",
+    "withoutRunTime_one": "{{count}} without a run time",
+    "withoutRunTime_other": "{{count}} without a run time"
   }
 }

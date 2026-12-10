@@ -50,8 +50,12 @@ public static class TableNames
     public const string AiEvalResults = nameof(AiEvalResults);
     public const string WorkflowTriggers = nameof(WorkflowTriggers);
     public const string WorkflowTriggerReceipts = nameof(WorkflowTriggerReceipts);
+    public const string WorkflowTriggerFirings = nameof(WorkflowTriggerFirings);
     public const string Connectors = nameof(Connectors);
     public const string ConnectorConnections = nameof(ConnectorConnections);
     public const string ImportedItems = nameof(ImportedItems);
+    public const string KvEntries = nameof(KvEntries);
+    public const string GitSyncConnections = nameof(GitSyncConnections);
+    public const string StoredFiles = nameof(StoredFiles);
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { intlLocale } from '../../i18n'
 import workflowService from '../../services/workflowService'
 import Icon from '../../components/Icon'
+import DetailHeader, { DetailBadge } from '../../components/DetailHeader'
 import Modal from '../../components/Modal'
 import { useModal } from '../../hooks/useModal'
 import WorkflowCanvas from './WorkflowCanvas'
@@ -373,39 +374,30 @@ function WorkflowDetail() {
 
   return (
     <div className="page wv-page workflow-detail-page">
-      {/* Header */}
-      <div className="wv-header">
-        <Link to="/workflows" className="wv-back" title={t('detail.back')}>
-          <Icon name="arrow_back" size={20} />
-        </Link>
-        <div className="wv-ico"><Icon name="account_tree" size={22} /></div>
-        <div className="wv-title">
-          <h1>
-            <span className="wv-name">{workflow.name}</span>
-            <span className={`wv-badge ${workflow.isActive ? 'is-good' : ''}`}>
-              <span className="wv-dot" />
-              {workflow.isActive ? t('common:values.active') : t('common:values.inactive')}
-            </span>
-            <button type="button" className="wv-badge is-accent" onClick={() => setTab('versions')} title={t('detail.versionHistoryTitle')}>
-              v{workflow.version}
-            </button>
-            {workflow.draft && (
-              <Link to={`/workflows/${id}/builder`} className="wv-badge is-accent is-dashed" title={t('detail.draftTitle')}>{t('detail.draft')}</Link>
-            )}
-            {workflow.exposeAsTool && <span className="wv-badge is-violet" title={tv('list.toolTitle')}>{tv('list.tool')}</span>}
-          </h1>
-          <div className="wv-meta">
-            {workflow.description && (
-              <span className="wv-meta-desc" title={workflow.description}>
-                {workflow.description.length > 300 ? `${workflow.description.substring(0, 300)}...` : workflow.description}
-              </span>
-            )}
-            <span><Icon name="layers" size={14} /> {t('list.steps', { count: steps.length })}</span>
-            <span><Icon name="shield" size={14} /> {failureStrategyLabel(workflow.failureStrategy)}</span>
-            {tags.length > 0 && <span>{tags.map(tag => <span key={tag} className="wv-tag">{tag}</span>)}</span>}
-          </div>
-        </div>
-        <div className="wv-actions">
+      <DetailHeader
+        backTo="/workflows"
+        backLabel={t('detail.back')}
+        icon="account_tree"
+        tone={workflow.isActive ? 'good' : 'idle'}
+        title={workflow.name}
+        badges={<>
+          <DetailBadge tone={workflow.isActive ? 'good' : 'idle'} dot>
+            {workflow.isActive ? t('common:values.active') : t('common:values.inactive')}
+          </DetailBadge>
+          <button type="button" className="wv-badge is-accent" onClick={() => setTab('versions')} title={t('detail.versionHistoryTitle')}>
+            v{workflow.version}
+          </button>
+          {workflow.draft && (
+            <Link to={`/workflows/${id}/builder`} className="wv-badge is-accent is-dashed" title={t('detail.draftTitle')}>{t('detail.draft')}</Link>
+          )}
+          {workflow.exposeAsTool && <span className="wv-badge is-violet" title={tv('list.toolTitle')}>{tv('list.tool')}</span>}
+        </>}
+        description={workflow.description && (
+          <span title={workflow.description}>
+            {workflow.description.length > 300 ? `${workflow.description.substring(0, 300)}...` : workflow.description}
+          </span>
+        )}
+        actions={<>
           <AutoRefreshIndicator
             enabled={autoRefresh}
             onToggle={() => setAutoRefresh(p => !p)}
@@ -418,12 +410,32 @@ function WorkflowDetail() {
           <button className="dtl-btn dtl-btn--primary" onClick={handleTrigger} disabled={!workflow.isActive}>
             <Icon name="play_arrow" size={18} /> {t('detail.runWorkflow')}
           </button>
-          <button className="dtl-btn dtl-btn--danger wv-icon-btn" onClick={handleDelete} title={t('common:actions.delete')} aria-label={t('common:actions.delete')}>
+          <button className="dtl-btn dtl-btn--danger wv-icon-btn dh-icon-btn" onClick={handleDelete} title={t('common:actions.delete')} aria-label={t('common:actions.delete')}>
             <Icon name="delete" size={18} />
           </button>
           <AuditInfoCard auditInfo={workflow.auditInfo} />
-        </div>
-      </div>
+        </>}
+        facts={[
+          { key: 'steps', icon: 'layers', label: t('detail.config.steps'), value: t('list.steps', { count: steps.length }) },
+          { key: 'strategy', icon: 'shield', label: t('detail.config.failureStrategy'), value: failureStrategyLabel(workflow.failureStrategy) || '—' },
+          {
+            key: 'schedule',
+            icon: 'schedule',
+            label: t('detail.config.schedule'),
+            value: workflow.cronExpression ? <CronDisplay expression={workflow.cronExpression} showTooltip={false} /> : t('list.manual'),
+            sub: workflow.cronExpression ? (workflow.timeZoneId || 'UTC') : null,
+            title: workflow.cronExpression || undefined,
+          },
+          tags.length > 0 && {
+            key: 'tags',
+            icon: 'sell',
+            label: t('common:fields.tags'),
+            wide: true,
+            wrap: true,
+            value: <span className="dh-tags">{tags.map(tag => <span key={tag} className="dh-tag">{tag}</span>)}</span>,
+          },
+        ]}
+      />
 
       {/* Stats */}
       <div className="wv-stats">

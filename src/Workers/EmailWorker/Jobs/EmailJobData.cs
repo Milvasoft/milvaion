@@ -8,6 +8,7 @@ namespace EmailWorker.Jobs;
 /// <summary>
 /// Job data for sending emails.
 /// </summary>
+[JobDataForm(JobDataForms.Email)]
 public class EmailJobData
 {
     /// <summary>
@@ -54,6 +55,7 @@ public class EmailJobData
     /// </summary>
     [Required]
     [Description("Email body content")]
+    [CodeEditor(EditorKinds.Html)]
     public string Body { get; set; }
 
     /// <summary>

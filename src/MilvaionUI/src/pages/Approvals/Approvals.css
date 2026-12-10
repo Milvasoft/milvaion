@@ -9,9 +9,10 @@
 .apv-card {
   padding: 16px 18px;
   border: 1px solid var(--border-color);
-  border-radius: 12px;
-  background: var(--bg-secondary);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
   min-width: 0;
+  box-shadow: var(--card-shadow);
 }
 
 .apv-card-head {

@@ -42,11 +42,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ai-usage .page-header .ai-usage-range {
-  flex: 0 0 auto;
-  width: 200px;
-}
-
 .ai-usage .ai-usage-over {
   color: var(--warning-color);
 }

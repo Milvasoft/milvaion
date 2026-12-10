@@ -11,7 +11,8 @@
     "timesOutNow": "まもなくタイムアウト",
     "timesOutAt": "タイムアウト：{{date}}",
     "waitingSince": "待機開始",
-    "approverRoles": "承認者ロール"
+    "approverRoles": "承認者ロール",
+    "total_other": "{{count}} 件が回答待ち"
   },
   "decision": {
     "form": "承認フォーム",

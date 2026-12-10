@@ -27,7 +27,10 @@
   },
   "list": {
     "title": "Exécutions de tâches",
-    "loadFailed": "Échec du chargement des exécutions"
+    "loadFailed": "Échec du chargement des exécutions",
+    "total_one": "{{n}} exécution",
+    "total_many": "{{n}} exécutions",
+    "total_other": "{{n}} exécutions"
   },
   "table": {
     "searchPlaceholder": "Rechercher par ID ou nom…",
@@ -266,7 +269,17 @@
       "done_other": "{{count}} tâches échouées marquées comme résolues",
       "failed": "Échec de la résolution de la ou des tâches. Veuillez réessayer.",
       "failedOne": "Échec de la résolution de la tâche."
-    }
+    },
+    "total_one": "{{count}} exécution échouée",
+    "total_many": "{{count}} exécutions échouées",
+    "total_other": "{{count}} exécutions échouées",
+    "failureType": "Type d'échec",
+    "headline_one": "Échec {{time}} après {{count}} tentative",
+    "headline_many": "Échec {{time}} après {{count}} tentatives",
+    "headline_other": "Échec {{time}} après {{count}} tentatives",
+    "openExecution": "Ouvrir l'exécution",
+    "openSince": "ouvert depuis {{time}}",
+    "notResolvedYet": "Personne n'a encore résolu cet échec. Marquez-le comme résolu une fois traité, avec une note sur ce qui a été fait."
   },
   "upcoming": {
     "title": "Exécutions à venir",
@@ -330,6 +343,13 @@
       "notScheduledTitle": "Active et récurrente, mais le dispatcher ne retient aucune heure d'exécution pour elle : elle ne s'exécutera pas.",
       "invalid": "Cron invalide",
       "invalidTitle": "L'expression cron n'a pas pu être analysée, la prochaine exécution ne peut donc pas être calculée."
-    }
+    },
+    "total_one": "{{count}} exécution à venir",
+    "total_many": "{{count}} exécutions à venir",
+    "total_other": "{{count}} exécutions à venir",
+    "totalMore": "{{count}}+ exécutions à venir",
+    "withoutRunTime_one": "{{count}} sans heure d'exécution",
+    "withoutRunTime_many": "{{count}} sans heure d'exécution",
+    "withoutRunTime_other": "{{count}} sans heure d'exécution"
   }
 }

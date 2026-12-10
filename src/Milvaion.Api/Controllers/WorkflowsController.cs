@@ -11,7 +11,9 @@ using Milvaion.Application.Features.Workflows.GetWorkflowDiff;
 using Milvaion.Application.Features.Workflows.GetWorkflowList;
 using Milvaion.Application.Features.Workflows.GetWorkflowRunDetail;
 using Milvaion.Application.Features.Workflows.GetWorkflowRunList;
+using Milvaion.Application.Features.Workflows.InlineTasks;
 using Milvaion.Application.Features.Workflows.PreviewExpression;
+using Milvaion.Application.Features.Workflows.PreviewTransform;
 using Milvaion.Application.Features.Workflows.PublishWorkflow;
 using Milvaion.Application.Features.Workflows.RerunWorkflow;
 using Milvaion.Application.Features.Workflows.RestoreWorkflow;
@@ -150,6 +152,21 @@ public class WorkflowsController(IMediator mediator) : ControllerBase
     public Task<Response<ExpressionPreviewDto>> PreviewExpressionAsync(PreviewExpressionQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
+    /// Runs the configuration of a Transform node against sample data, with the engine's limits.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Detail)]
+    [HttpPost("transforms/preview")]
+    public Task<Response<TransformPreviewDto>> PreviewTransformAsync(PreviewTransformQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Makes the job behind an inline step a job of its own, which the step then refers to. Returns the job's id.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Update)]
+    [Auth(PermissionCatalog.ScheduledJobManagement.Create)]
+    [HttpPost("workflow/steps/promote")]
+    public Task<Response<Guid>> PromoteWorkflowStepAsync(PromoteWorkflowStepCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
     /// Sends an event to the WaitForEvent steps of the project that wait for it. Returns how many got it.
     /// </summary>
     [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
@@ -185,14 +202,15 @@ public class WorkflowsController(IMediator mediator) : ControllerBase
     public Task<Response<bool>> DecideAgentCallAsync(Milvaion.Application.Features.Workflows.Agents.DecideAgentCallCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
-    /// Lists the webhook triggers of a workflow.
+    /// Lists the triggers of a workflow, with the settings and state of event triggers.
     /// </summary>
     [Auth(PermissionCatalog.WorkflowManagement.Detail)]
     [HttpGet("workflow/triggers")]
     public Task<Response<List<WorkflowTriggerDto>>> GetWorkflowTriggersAsync([FromQuery] GetWorkflowTriggersQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
-    /// Creates a webhook trigger. Its token is returned only here. Requires the update and the trigger permission.
+    /// Creates a trigger: a webhook (its token is returned only here), or an event trigger of another kind with its
+    /// settings. Requires the update and the trigger permission.
     /// </summary>
     [Auth(PermissionCatalog.WorkflowManagement.Update)]
     [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
@@ -200,7 +218,8 @@ public class WorkflowsController(IMediator mediator) : ControllerBase
     public Task<Response<WorkflowTriggerTokenDto>> AddWorkflowTriggerAsync(CreateWorkflowTriggerCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
-    /// Changes a webhook trigger. Requires the update and the trigger permission.
+    /// Changes a trigger: its name, whether it is on, its limits, the settings of an event trigger, or forgets what an
+    /// event trigger has seen. Requires the update and the trigger permission.
     /// </summary>
     [Auth(PermissionCatalog.WorkflowManagement.Update)]
     [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
@@ -216,9 +235,19 @@ public class WorkflowsController(IMediator mediator) : ControllerBase
     public Task<Response<WorkflowTriggerTokenDto>> RotateWorkflowTriggerTokenAsync(RotateWorkflowTriggerTokenCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
-    /// Deletes a webhook trigger.
+    /// Deletes a trigger.
     /// </summary>
     [Auth(PermissionCatalog.WorkflowManagement.Update)]
     [HttpDelete("workflow/triggers")]
     public Task<Response<bool>> RemoveWorkflowTriggerAsync([FromQuery] DeleteWorkflowTriggerCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Tries the settings of an event trigger once, saved or not: reads a few events and evaluates the condition on them.
+    /// Starts no run and changes nothing at the source. Requires the update and the trigger permission, since it reaches
+    /// the source with the trigger's secrets.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Update)]
+    [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
+    [HttpPost("workflow/triggers/test")]
+    public Task<Response<WorkflowTriggerTestDto>> TestWorkflowTriggerAsync(TestWorkflowTriggerCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 }

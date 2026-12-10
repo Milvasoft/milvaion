@@ -5,6 +5,7 @@ import occurrenceService from '../../services/occurrenceService'
 import signalRService from '../../services/signalRService'
 import { formatDate } from '../../utils/dateUtils'
 import { formatUtcOffset, missedRunPolicyLabel } from '../../utils/timeZones'
+import DetailHeader, { DetailBadge } from '../../components/DetailHeader'
 import Icon from '../../components/Icon'
 import JsonView from '../../components/JsonView'
 import JsonEditor from '../../components/JsonEditor'
@@ -570,46 +571,42 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
         </div>
       )}
 
-      {/* Header */}
-      <div className="jv-header">
-        <Link to="/jobs" className="jv-back" title={t('detail.back')}>
-          <Icon name="arrow_back" size={20} />
-        </Link>
-        <div className="jv-ico"><Icon name="work" size={22} /></div>
-        <div className="jv-title">
-          <h1>
-            <span className="jv-name">{job.displayName || job.name}</span>
-            <span className={`jv-badge ${isAutoDisabled ? 'is-bad' : job.isActive ? 'is-good' : 'is-idle'}`}>
-              <span className="jv-dot" />
-              {isAutoDisabled ? t('autoDisable.badge') : job.isActive ? t('common:values.active') : t('common:values.inactive')}
-            </span>
-            {job.completedAt && (
-              <span className="jv-badge is-idle" title={t('badges.completedAtTitle', { date: formatDate(job.completedAt) })}>
-                <Icon name="task_alt" size={13} />{t('badges.completed')}
-              </span>
-            )}
-            {job.externalJobInfo && (
-              <span className="jv-badge is-accent" title={t('badges.externalManagedTitle')}>
-                <Icon name="cloud_sync" size={13} />{t('badges.externalJob')}
-              </span>
-            )}
-          </h1>
-          <div className="jv-meta">
-            <span><Icon name="dns" size={14} />{job.workerId || '—'}{job.jobType ? ` · ${job.jobType}` : ''}</span>
-            <span><Icon name="schedule" size={14} />{scheduleText}{job.cronExpression && job.timeZoneId ? ` (${job.timeZoneId})` : ''}</span>
-            {job.executeAt && job.isActive && (
-              <span>{t('jobView:meta.next')} <b>{formatDate(job.executeAt)}</b>{nextIsFuture && ` · ${formatRelativeIntl(job.executeAt)}`}</span>
-            )}
-            {job.tags && job.tags.split(',').map((tag, i) => (
-              <Link key={i} to="/jobs" state={{ filterByTag: tag.trim() }} className="jv-tag">{tag.trim()}</Link>
-            ))}
-            {job.externalJobInfo && <span className="jv-muted">{t('detail.externalId', { id: job.externalJobInfo.externalJobId })}</span>}
-          </div>
-        </div>
-        <div className="jv-actions">
-          <Link to={`/jobs/${id}/edit`} className="dtl-btn dtl-btn--secondary">
-            <Icon name="edit" size={17} /> {t('detail.edit')}
-          </Link>
+      <DetailHeader
+        backTo="/jobs"
+        backLabel={t('detail.back')}
+        icon="work"
+        tone={isAutoDisabled ? 'bad' : job.isActive ? 'good' : 'idle'}
+        title={job.displayName || job.name}
+        badges={<>
+          <DetailBadge tone={isAutoDisabled ? 'bad' : job.isActive ? 'good' : 'idle'} dot>
+            {isAutoDisabled ? t('autoDisable.badge') : job.isActive ? t('common:values.active') : t('common:values.inactive')}
+          </DetailBadge>
+          <span className="dh-badge is-version" title={t('fields.version')}>v{job.version || 1}</span>
+          {job.completedAt && (
+            <DetailBadge icon="task_alt" title={t('badges.completedAtTitle', { date: formatDate(job.completedAt) })}>{t('badges.completed')}</DetailBadge>
+          )}
+          {job.externalJobInfo && (
+            <DetailBadge tone="accent" icon="cloud_sync" title={t('badges.externalManagedTitle')}>{t('badges.externalJob')}</DetailBadge>
+          )}
+          {job.ownerWorkflowId && (
+            <DetailBadge tone="accent" icon="account_tree" title={t('inlineTasks:jobs.badgeTitle')}>{t('inlineTasks:jobs.badge')}</DetailBadge>
+          )}
+        </>}
+        description={(job.description || job.externalJobInfo) && <>
+          {job.description}
+          {job.externalJobInfo && <div className="dh-muted">{t('detail.externalId', { id: job.externalJobInfo.externalJobId })}</div>}
+        </>}
+        actions={<>
+          {/* The job behind an inline workflow step changes with its workflow. */}
+          {job.ownerWorkflowId ? (
+            <Link to={`/workflows/${job.ownerWorkflowId}/builder`} className="dtl-btn dtl-btn--secondary" title={t('inlineTasks:jobs.editInWorkflowTitle')}>
+              <Icon name="account_tree" size={17} /> {t('inlineTasks:jobs.editInWorkflow')}
+            </Link>
+          ) : (
+            <Link to={`/jobs/${id}/edit`} className="dtl-btn dtl-btn--secondary">
+              <Icon name="edit" size={17} /> {t('detail.edit')}
+            </Link>
+          )}
           <button
             onClick={handleTrigger}
             className="dtl-btn dtl-btn--primary"
@@ -621,15 +618,45 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
           <button
             onClick={handleDeleteJob}
             className="dtl-btn dtl-btn--danger jv-icon-btn"
-            disabled={!!job.externalJobInfo || deleting}
+            disabled={!!job.externalJobInfo || !!job.ownerWorkflowId || deleting}
             title={job.externalJobInfo ? t('actions.externalNoDelete') : t('actions.deleteJob')}
             aria-label={t('actions.deleteJob')}
           >
             {deleting ? <Icon name="progress_activity" size={17} className="dtl-spin" /> : <Icon name="delete" size={17} />}
           </button>
           <AuditInfoCard auditInfo={job.auditInfo} />
-        </div>
-      </div>
+        </>}
+        facts={[
+          { icon: 'dns', label: t('jobView:facts.worker'), value: job.workerId || '—', title: job.workerId || undefined },
+          { icon: 'code', label: t('jobView:facts.type'), value: job.jobType || '—', mono: true, title: job.jobType || undefined },
+          {
+            icon: 'schedule',
+            label: t('jobView:facts.schedule'),
+            value: scheduleText,
+            sub: job.cronExpression && job.timeZoneId ? job.timeZoneId : null,
+            title: job.cronExpression || undefined,
+          },
+          {
+            icon: 'event_upcoming',
+            label: t('jobView:facts.next'),
+            value: job.executeAt && job.isActive
+              ? (nextIsFuture ? formatRelativeIntl(job.executeAt) : formatDate(job.executeAt))
+              : <span className="dh-muted">{t('jobView:facts.notScheduled')}</span>,
+            sub: job.executeAt && job.isActive && nextIsFuture ? formatDate(job.executeAt) : null,
+          },
+          job.tags && {
+            icon: 'sell',
+            label: t('jobView:facts.tags'),
+            wide: true,
+            wrap: true,
+            value: <span className="dh-tags">
+              {job.tags.split(',').map(tag => tag.trim()).filter(Boolean).map(tag => (
+                <Link key={tag} to="/jobs" state={{ filterByTag: tag }} className="dh-tag">{tag}</Link>
+              ))}
+            </span>,
+          },
+        ]}
+      />
 
       {!job.isExternal && <UnservedWorkerBanner item={unservedReason(unserved, job.workerId)} />}
 
@@ -734,7 +761,6 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
       {tab === 'overview' && (
         <div className="jv-grid">
           <div className="jv-col">
-            {job.description && <p className="jv-description">{job.description}</p>}
 
             <div className="jv-card">
               <div className="jv-card-h">

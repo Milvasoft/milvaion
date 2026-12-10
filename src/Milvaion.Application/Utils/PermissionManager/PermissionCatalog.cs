@@ -484,6 +484,37 @@ public static partial class PermissionCatalog
         public const string Apply = "ImportManagement.Apply";
     }
 
+    [Description("Key/Value Store Management")]
+    [PermissionScope(PermissionScopeKind.Project)]
+    public static class KvStoreManagement
+    {
+        [Description("List and read the key/value store of the project.")]
+        public const string List = "KvStoreManagement.List";
+
+        [Description("Set and increment key/value store entries.")]
+        public const string Update = "KvStoreManagement.Update";
+
+        [Description("Delete key/value store entries.")]
+        public const string Delete = "KvStoreManagement.Delete";
+    }
+
+    [Description("Git Sync Management")]
+    [PermissionScope(PermissionScopeKind.Project)]
+    public static class GitSyncManagement
+    {
+        [Description("See the Git connection of the project, its last sync and the plan of a pull. Changes nothing.")]
+        public const string List = "GitSyncManagement.List";
+
+        [Description("Connect the project to a Git repository, change or remove the connection.")]
+        public const string Update = "GitSyncManagement.Update";
+
+        [Description("Commit and push the jobs, workflows and calendars of the project to the repository.")]
+        public const string Push = "GitSyncManagement.Push";
+
+        [Description("Apply a pull: create, update and delete jobs, workflows and calendars from the repository.")]
+        public const string Pull = "GitSyncManagement.Pull";
+    }
+
     /// <summary>
     /// Gets all permissions in the system as grouped by permission group.
     /// </summary>

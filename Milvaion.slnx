@@ -152,6 +152,30 @@
     <Project Path="src/Workers/SqlWorker/SqlWorker.csproj" Id="bb5cda39-7a78-492b-8f63-5e61ffbb2a55">
       <BuildType Solution="TemplateTest|*" Project="Debug" />
     </Project>
+    <Project Path="src/Workers/CloudJobsWorker/CloudJobsWorker.csproj" Id="96d92f87-ac52-4ba6-951a-c30305ef8239">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/ContainerWorker/ContainerWorker.csproj" Id="596b1e7b-1b60-4b59-aa61-16b333863e21">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/FileTransferWorker/FileTransferWorker.csproj" Id="e0e4a22f-141d-4b4a-8245-d1ec3ce74b12">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/MessagingWorker/MessagingWorker.csproj" Id="a1d9f2b2-1eda-43af-9b0c-77bbb6a33b2f">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/NoSqlWorker/NoSqlWorker.csproj" Id="5c957efb-0411-4e49-b876-e5ea2ecf636f">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/ScriptWorker/ScriptWorker.csproj" Id="15e21f6f-bdca-4d0e-abf8-23c0a29288ac">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/SshWorker/SshWorker.csproj" Id="844be4ac-a7d9-4f1e-9c19-80890a27d0d7">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
+    <Project Path="src/Workers/StorageWorker/StorageWorker.csproj" Id="ddfc0665-19d5-47d1-8093-165ab87a6c4c">
+      <BuildType Solution="TemplateTest|*" Project="Debug" />
+    </Project>
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SampleWorker.Tests/SampleWorker.Tests.csproj">

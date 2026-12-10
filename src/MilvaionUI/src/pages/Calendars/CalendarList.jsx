@@ -10,7 +10,8 @@ import { SkeletonTable } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import TableActions, { ActionButton } from '../../components/TableActions'
-import { TableToolbar, TableSearch, TableFooter } from '../../components/TableParts'
+import { TableFooter } from '../../components/TableParts'
+import { ListHeader, ListToolbar, ListSearch } from '../../components/ListPage'
 import { WEEKDAYS, weekdayShortName } from '../../utils/timeZones'
 import { t as translate } from '../../i18n'
 // Shared list-page styling (header, table, form modal) lives in RoleList.css, scoped under .role-list.
@@ -189,26 +190,38 @@ function CalendarList() {
     }
   }
 
-  if (loading) return <SkeletonTable rows={8} columns={4} />
-  if (error) return <div className="error">{error}</div>
+  const header = (
+    <ListHeader
+      icon="event_busy"
+      title={t('list.title')}
+      meta={<span>{t('list.total', { count: calendars.length })}</span>}
+      actions={
+        <button type="button" className="dtl-btn dtl-btn--primary" onClick={openCreate}>
+          <Icon name="add" size={18} />
+          {t('list.create')}
+        </button>
+      }
+    />
+  )
 
   return (
     <div className="page role-list calendar-list">
+      {header}
+
       <Modal {...modalProps} />
 
-      <div className="page-header">
-        <h1>
-          <Icon name="event_busy" size={28} />
-          <span>{t('list.title')}</span>
-          <span>({calendars.length})</span>
-        </h1>
-        <button className="create-btn" onClick={openCreate}>
-          <Icon name="add" size={18} />
-          <span>{t('list.create')}</span>
-        </button>
-      </div>
+      {!(calendars.length === 0 && !searchTerm) && (
+        <ListToolbar>
+          <ListSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('list.search')} />
+        </ListToolbar>
+      )}
 
-      {calendars.length === 0 && !searchTerm ? (
+      {/* Only the list waits on a load; the search box stays, so typing is not interrupted. */}
+      {loading ? (
+        <SkeletonTable rows={8} columns={4} />
+      ) : error ? (
+        <div className="error">{error}</div>
+      ) : calendars.length === 0 && !searchTerm ? (
         <div className="empty-state-card">
           <div className="empty-icon">
             <Icon name="event_busy" size={64} />
@@ -219,10 +232,6 @@ function CalendarList() {
         </div>
       ) : (
         <div className="mv-table-card">
-          <TableToolbar>
-            <TableSearch value={searchTerm} onChange={setSearchTerm} placeholder={t('list.search')} />
-          </TableToolbar>
-
           <div className="mv-table-scroll">
             <table className="mv-table">
               <thead>
