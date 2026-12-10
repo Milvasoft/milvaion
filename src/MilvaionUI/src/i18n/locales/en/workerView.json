@@ -1,0 +1,136 @@
+{
+  "list": {
+    "workers_one": "{{count}} worker",
+    "workers_other": "{{count}} workers",
+    "instances_one": "{{count}} instance",
+    "instances_other": "{{count}} instances",
+    "jobTypes_one": "{{count}} job type",
+    "jobTypes_other": "{{count}} job types",
+    "refreshed": "refreshed {{time}}",
+    "live": "Live",
+    "paused": "Paused"
+  },
+  "stats": {
+    "activeWorkers": "{{count}} with an online instance",
+    "onlineInstances": "Online instances",
+    "silent_one": "{{count}} instance is silent",
+    "silent_other": "{{count}} instances are silent",
+    "offline_one": "{{count}} instance is offline",
+    "offline_other": "{{count}} instances are offline",
+    "allReporting": "All sending heartbeats",
+    "runningOn_one": "on {{count}} online instance",
+    "runningOn_other": "on {{count}} online instances",
+    "resources": "CPU / memory",
+    "busiest": "highest: {{worker}} {{cpu}}",
+    "resourcesSub": "of the online instances",
+    "connection": "Connection",
+    "connectionValue": "{{broker}} broker · {{gateway}} gateway",
+    "connectionSub": "a gateway worker serves its key's project"
+  },
+  "attention": {
+    "silent": "<b>{{instance}}</b> of {{worker}} has sent no heartbeat for {{age}}. Milvaion drops an instance after {{timeout}} without one.",
+    "silentJobs_one": "It had {{count}} job running.",
+    "silentJobs_other": "It had {{count}} jobs running.",
+    "offline_one": "<b>{{workers}}</b> has no online instance.",
+    "offline_other": "{{count}} workers have no online instance: <b>{{workers}}</b>.",
+    "saturated": "<b>{{worker}}</b> is using all {{max}} slots. New jobs wait until a slot frees up.",
+    "more_one": "and {{count}} more",
+    "more_other": "and {{count}} more",
+    "inspect": "Inspect"
+  },
+  "toolbar": {
+    "search": "Search worker, instance, host or job type…",
+    "statusLabel": "Status",
+    "connection": {
+      "all": "All connections",
+      "broker": "Broker",
+      "gateway": "Gateway"
+    },
+    "cards": "Cards",
+    "table": "Table",
+    "noMatch": "No worker matches the filters."
+  },
+  "table": {
+    "worker": "Worker",
+    "instances": "Instances",
+    "jobs": "Jobs"
+  },
+  "health": {
+    "healthy": "Healthy",
+    "problem": "Needs attention",
+    "offline": "Offline",
+    "instancesHealthy": "{{online}}/{{total}} instances healthy"
+  },
+  "card": {
+    "noInstances": "No instance",
+    "instanceTitle": "{{id}} · {{state}}",
+    "capacity": "Capacity",
+    "ofSlots": "/ {{max}} slots",
+    "online": "{{online}}/{{total}} online",
+    "more": "+{{count}}",
+    "running_one": "{{count}} job running",
+    "running_other": "{{count}} jobs running",
+    "silentFooter_one": "{{count}} instance silent · {{age}}",
+    "silentFooter_other": "{{count}} instances silent · {{age}}",
+    "lastHeartbeat": "last heartbeat {{time}}"
+  },
+  "state": {
+    "ok": "Online",
+    "busy": "Running jobs",
+    "silent": "Silent",
+    "off": "Offline"
+  },
+  "detail": {
+    "back": "Back to workers",
+    "loadFailed": "Failed to load the worker",
+    "notFound": "Worker not found",
+    "sdk": "SDK {{sdk}}",
+    "registered": "registered {{date}}",
+    "jobsUsing_one": "{{count}} job uses it",
+    "jobsUsing_other": "{{count}} jobs use it",
+    "openJobs": "Show in jobs",
+    "acrossInstances_one": "across {{count}} instance",
+    "acrossInstances_other": "across {{count}} instances",
+    "heartbeatEvery": "every {{interval}} · dropped after {{timeout}}",
+    "heartbeatTimeout": "dropped after {{timeout}} without one",
+    "jobs": "Jobs",
+    "activeJobs": "{{count}} active",
+    "firstN_one": "first {{count}} shown",
+    "firstN_other": "first {{count}} shown",
+    "instances": "Instances",
+    "heartbeatEveryShort": "heartbeat every {{interval}}",
+    "jobsTitle": "Jobs on this worker",
+    "jobsUnavailable": "The jobs could not be loaded.",
+    "noJobs": "No job uses this worker yet.",
+    "job": "Job",
+    "schedule": "Schedule",
+    "jobTypes": "Job types",
+    "jobCount_one": "{{count}} job",
+    "jobCount_other": "{{count}} jobs",
+    "maxParallel_one": "{{count}} at a time",
+    "maxParallel_other": "up to {{count}} at a time",
+    "timeout": "timeout {{value}}",
+    "dataSchema": "Data schema",
+    "hopGateway": "Worker gateway",
+    "hopBroker": "RabbitMQ / Kafka",
+    "routing": "Routing",
+    "silentFor": "Silent · {{age}}"
+  },
+  "delete": {
+    "title": "Delete worker",
+    "confirm": "Delete the registration of {{name}}? This does not stop a running process: a live worker registers again with its next heartbeat. Jobs pointed at it are not run until a worker with this id connects.",
+    "success": "Worker deleted.",
+    "failed": "Could not delete the worker."
+  },
+  "meta": {
+    "version": "Version",
+    "sdk": "SDK",
+    "runtime": "Runtime",
+    "os": "Operating system",
+    "cpuCores": "CPU cores",
+    "heartbeatInterval": "Heartbeat interval",
+    "registered": "Registered",
+    "externalScheduler": "External scheduler",
+    "project": "Project"
+  }
+}

@@ -1,58 +1,58 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useTranslation, Trans } from 'react-i18next'
+import { Link, useNavigate } from 'react-router-dom'
 import workerService from '../../services/workerService'
 import Icon from '../../components/Icon'
 import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
-import { formatDateTime, formatTimeSince } from '../../utils/dateUtils'
+import ViewToggle from '../../components/ViewToggle'
+import { SkeletonGrid } from '../../components/Skeleton'
+import { formatTimeSince, formatDurationMs } from '../../utils/dateUtils'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { getWorkerLanguage } from '../../utils/workerLanguage'
+import { formatNumber, formatPercent } from '../../i18n/format'
 import { t as translate } from '../../i18n'
-import './WorkerList.css'
-import { SkeletonGrid } from '../../components/Skeleton'
-import { Link } from 'react-router-dom'
 import { useProjects } from '../../contexts/ProjectContext'
 import { userCan } from '../../utils/permissions'
-import { canSeeAllWorkers, workerConnectionLabel } from './workerProjects'
+import { canSeeAllWorkers } from './workerProjects'
+import { workerHealth, routingPatternList, formatBytes, formatCpu } from './workerHealth'
+import { InstanceSquares, CapacityBar, HealthBadge, ConnectionBadge } from './WorkerParts'
+import './WorkerList.css'
 
-// Formats a byte count into a human-readable memory string (KB/MB/GB).
-function formatBytes(bytes) {
-  if (!bytes || bytes <= 0) return '-'
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  let value = bytes
-  let unitIndex = 0
-  while (value >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024
-    unitIndex++
+const MAX_ATTENTION = 3
+const MAX_CHIPS = 3
+
+const workerPath = (workerId) => `/workers/${encodeURIComponent(workerId)}`
+
+function readStored(key, fallback) {
+  try {
+    return localStorage.getItem(key) ?? fallback
+  } catch {
+    return fallback
   }
-  return `${value.toFixed(value >= 100 || unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`
 }
 
-// Formats a CPU usage percentage (0-100).
-function formatCpu(percent) {
-  if (percent === null || percent === undefined) return '-'
-  return `${Number(percent).toFixed(1)}%`
+function store(key, value) {
+  try {
+    localStorage.setItem(key, value)
+  } catch { /* ignore */ }
 }
 
 function WorkerList() {
-  const { t } = useTranslation('workers')
+  const { t } = useTranslation('workerView')
+  const navigate = useNavigate()
   const [workers, setWorkers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [expandedWorker, setExpandedWorker] = useState(null)
-  const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(() => {
-    const saved = localStorage.getItem('workers_autoRefresh')
-    return saved !== null ? saved === 'true' : true
-  })
+  const [now, setNow] = useState(() => new Date())
+  const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(() => readStored('workers_autoRefresh', 'true') === 'true')
   const [lastRefreshTime, setLastRefreshTime] = useState(null)
+  const [search, setSearch] = useState('')
+  const [toneFilter, setToneFilter] = useState('all')
+  const [connectionFilter, setConnectionFilter] = useState('all')
+  const [view, setView] = useState(() => (readStored('workers_view', 'cards') === 'table' ? 'table' : 'cards'))
   const projects = useProjects()
   const showAllToggle = canSeeAllWorkers(projects, userCan)
-  const [allProjects, setAllProjects] = useState(() => {
-    try {
-      return localStorage.getItem('workers_allProjects') === 'true'
-    } catch {
-      return false
-    }
-  })
+  const [allProjects, setAllProjects] = useState(() => readStored('workers_allProjects', 'false') === 'true')
   const listAll = showAllToggle && allProjects
 
   const loadWorkers = useCallback(async () => {
@@ -69,6 +69,7 @@ function WorkerList() {
 
       setWorkers(workerData)
       setLastRefreshTime(new Date())
+      setNow(new Date())
     } catch (err) {
       setError(getApiErrorMessage(err, translate('workers:errors.load')))
       console.error(err)
@@ -82,16 +83,11 @@ function WorkerList() {
 
     // Auto-refresh workers every 30 seconds
     const refreshInterval = setInterval(() => {
-      if (autoRefreshEnabled) {
-        loadWorkers()
-      }
+      if (autoRefreshEnabled) loadWorkers()
     }, 30000)
 
-    // Update current time every second for real-time "time ago" display
-    const timeInterval = setInterval(() => {
-      // Force re-render for time updates
-      setWorkers(prev => [...prev])
-    }, 1000)
+    // Heartbeat ages and silent instances move with the clock, not only with a refresh.
+    const timeInterval = setInterval(() => setNow(new Date()), 1000)
 
     return () => {
       clearInterval(refreshInterval)
@@ -99,50 +95,125 @@ function WorkerList() {
     }
   }, [loadWorkers, autoRefreshEnabled])
 
-  const getStatusBadge = (status) => {
-    const statusMap = {
-      'Active': { icon: 'check_circle', label: t('status.active'), className: 'active' },
-      'Inactive': { icon: 'cancel', label: t('status.inactive'), className: 'inactive' },
-      'Zombie': { icon: 'dangerous', label: t('status.zombie'), className: 'zombie' },
-      0: { icon: 'check_circle', label: t('status.active'), className: 'active' },
-      1: { icon: 'cancel', label: t('status.inactive'), className: 'inactive' },
-      2: { icon: 'dangerous', label: t('status.zombie'), className: 'zombie' },
-    }
-    const statusInfo = statusMap[status] || { icon: 'help', label: status, className: 'unknown' }
-    return (
-      <span className={`status-badge ${statusInfo.className}`}>
-        <Icon name={statusInfo.icon} size={16} />
-        {statusInfo.label}
-      </span>
-    )
-  }
+  const rows = useMemo(() => workers.map(worker => ({ worker, health: workerHealth(worker, now) })), [workers, now])
 
-  const parseMetadata = (metadata) => {
-    // Already an object
-    if (metadata && typeof metadata === 'object') {
-      return metadata
+  const summary = useMemo(() => {
+    const instances = rows.flatMap(r => r.health.instances)
+    const onlineInstances = instances.filter(i => i.state === 'ok' || i.state === 'busy')
+    const silent = instances.filter(i => i.state === 'silent').length
+    const offline = instances.filter(i => i.state === 'off').length
+    const running = workers.reduce((sum, w) => sum + (w.currentJobs || 0), 0)
+    const liveRows = rows.filter(r => r.health.tone !== 'offline')
+    const capacityKnown = liveRows.length > 0 && liveRows.every(r => r.health.capacity)
+    const maxSlots = capacityKnown ? liveRows.reduce((sum, r) => sum + r.health.capacity.max, 0) : null
+    const cpuValues = onlineInstances.map(i => i.cpuUsagePercent).filter(v => typeof v === 'number')
+    const cpuAverage = cpuValues.length ? cpuValues.reduce((a, b) => a + b, 0) / cpuValues.length : null
+    const memory = onlineInstances.reduce((sum, i) => sum + (i.memoryBytes || 0), 0)
+    const busiest = liveRows.reduce((top, r) => (top === null || (r.worker.cpuUsagePercent ?? 0) > (top.worker.cpuUsagePercent ?? 0) ? r : top), null)
+    const withConnection = workers.filter(w => w.connectsThrough)
+
+    return {
+      instances: instances.length,
+      online: onlineInstances.length,
+      silent,
+      offline,
+      running,
+      maxSlots,
+      cpuAverage,
+      memory,
+      busiest: busiest && liveRows.length > 1 ? busiest.worker : null,
+      active: rows.filter(r => r.health.tone !== 'offline').length,
+      broker: withConnection.filter(w => w.connectsThrough !== 'Gateway').length,
+      gateway: withConnection.filter(w => w.connectsThrough === 'Gateway').length,
+      hasConnection: withConnection.length > 0,
     }
-    // JSON string - parse it
-    if (typeof metadata === 'string') {
-      try {
-        return JSON.parse(metadata)
-      } catch {
-        return null
+  }, [rows, workers])
+
+  const attention = useMemo(() => {
+    const items = []
+
+    for (const { worker, health } of rows) {
+      if (health.tone === 'offline') continue
+      for (const instance of health.silent) {
+        items.push({ key: `s-${instance.instanceId}`, kind: 'silent', worker, instance, timeout: health.timeoutSeconds })
       }
+      if (health.saturated) items.push({ key: `c-${worker.workerId}`, kind: 'saturated', worker, capacity: health.capacity })
     }
-    return null
+
+    const offline = rows.filter(r => r.health.tone === 'offline').map(r => r.worker)
+    if (offline.length) items.push({ key: 'offline', kind: 'offline', workers: offline })
+
+    return items
+  }, [rows])
+
+  const counts = useMemo(() => ({
+    all: rows.length,
+    healthy: rows.filter(r => r.health.tone === 'healthy').length,
+    problem: rows.filter(r => r.health.tone === 'problem').length,
+    offline: rows.filter(r => r.health.tone === 'offline').length,
+  }), [rows])
+
+  const visible = useMemo(() => {
+    const term = search.trim().toLowerCase()
+
+    return rows.filter(({ worker, health }) => {
+      if (toneFilter !== 'all' && health.tone !== toneFilter) return false
+      if (connectionFilter === 'gateway' && worker.connectsThrough !== 'Gateway') return false
+      if (connectionFilter === 'broker' && (!worker.connectsThrough || worker.connectsThrough === 'Gateway')) return false
+      if (!term) return true
+
+      const haystack = [
+        worker.workerId,
+        worker.displayName,
+        ...(worker.jobNames ?? []),
+        ...health.instances.flatMap(i => [i.instanceId, i.hostName, i.ipAddress]),
+      ]
+      return haystack.some(value => value && String(value).toLowerCase().includes(term))
+    })
+  }, [rows, search, toneFilter, connectionFilter])
+
+  const setScope = (all) => {
+    setAllProjects(all)
+    store('workers_allProjects', String(all))
   }
 
-  const toggleExpand = (workerId) => {
-    setExpandedWorker(expandedWorker === workerId ? null : workerId)
-  }
+  const header = (
+    <div className="page-header wk-header">
+      <div className="page-title page-title--stacked">
+        <h1 className="wk-h1"><Icon name="engineering" size={26} />{t('workers:title')}</h1>
+        {!loading && !error && (
+          <div className="wk-meta">
+            <span>{t('list.workers', { count: workers.length })} · {t('list.instances', { count: summary.instances })}</span>
+            {lastRefreshTime && <span>{t('list.refreshed', { time: formatTimeSince(lastRefreshTime) })}</span>}
+            <span className={`wk-live${autoRefreshEnabled ? ' is-on' : ''}`}>
+              <span className="wk-dot" />{autoRefreshEnabled ? t('list.live') : t('list.paused')}
+            </span>
+          </div>
+        )}
+      </div>
+      <div className="page-header-actions">
+        {showAllToggle && (
+          <div className="worker-scope-toggle" role="group" aria-label={t('workers:scope.label')}>
+            <button type="button" className={!allProjects ? 'is-active' : ''} aria-pressed={!allProjects} onClick={() => setScope(false)}>
+              {projects.current?.name ?? t('workers:scope.thisProject')}
+            </button>
+            <button type="button" className={allProjects ? 'is-active' : ''} aria-pressed={allProjects} onClick={() => setScope(true)}>
+              {t('workers:scope.allProjects')}
+            </button>
+          </div>
+        )}
+        <button onClick={loadWorkers} className="btn btn-secondary">
+          <Icon name="refresh" size={18} />
+          {t('common:actions.refresh')}
+        </button>
+      </div>
+    </div>
+  )
 
   if (loading) {
     return (
-      <div className="page worker-list-page">
-        <div className="page-header">
-          <h1><Icon name="engineering" size={28} /> {t('title')}</h1>
-        </div>
+      <div className="page worker-list-page wk-page">
+        {header}
         <SkeletonGrid cards={4} lines={4} />
       </div>
     )
@@ -150,326 +221,311 @@ function WorkerList() {
   if (error) return <div className="error">{error}</div>
 
   return (
-    <div className="page worker-list-page">
-      <div className="page-header">
-        <h1>
-          <Icon name="engineering" size={28} />
-          {t('title')}
-        </h1>
-        <div className="header-actions">
-          {showAllToggle && (
-            <div className="worker-scope-toggle" role="group" aria-label={t('scope.label')}>
-              <button type="button" className={!allProjects ? 'is-active' : ''} aria-pressed={!allProjects}
-                onClick={() => { setAllProjects(false); try { localStorage.setItem('workers_allProjects', 'false') } catch { /* ignore */ } }}>
-                {projects.current?.name ?? t('scope.thisProject')}
-              </button>
-              <button type="button" className={allProjects ? 'is-active' : ''} aria-pressed={allProjects}
-                onClick={() => { setAllProjects(true); try { localStorage.setItem('workers_allProjects', 'true') } catch { /* ignore */ } }}>
-                {t('scope.allProjects')}
-              </button>
+    <div className="page worker-list-page wk-page">
+      {header}
+
+      {workers.length > 0 && (
+        <div className="wk-stats">
+          <div className="wk-stat">
+            <div className="wk-stat-l">{t('workers:stats.totalWorkers')}</div>
+            <div className="wk-stat-v">{formatNumber(workers.length)}</div>
+            <div className="wk-stat-s">{t('stats.activeWorkers', { count: summary.active })}</div>
+          </div>
+          <div className={`wk-stat${summary.silent || summary.offline ? ' wk-stat--warn' : ''}`}>
+            <div className="wk-stat-l">{t('stats.onlineInstances')}</div>
+            <div className="wk-stat-v">{formatNumber(summary.online)} <small>/ {formatNumber(summary.instances)}</small></div>
+            <div className="wk-stat-s">
+              {summary.silent > 0
+                ? t('stats.silent', { count: summary.silent })
+                : summary.offline > 0 ? t('stats.offline', { count: summary.offline }) : t('stats.allReporting')}
+            </div>
+          </div>
+          <div className="wk-stat">
+            <div className="wk-stat-l">{summary.maxSlots ? t('card.capacity') : t('workers:stats.runningJobs')}</div>
+            <div className="wk-stat-v">
+              {formatNumber(summary.running)}
+              {summary.maxSlots ? <small> {t('card.ofSlots', { max: formatNumber(summary.maxSlots) })}</small> : null}
+            </div>
+            {summary.maxSlots
+              ? <CapacityBar capacity={{ used: summary.running, max: summary.maxSlots, ratio: Math.min(1, summary.running / summary.maxSlots) }} label={false} />
+              : <div className="wk-stat-s">{t('stats.runningOn', { count: summary.online })}</div>}
+          </div>
+          <div className="wk-stat">
+            <div className="wk-stat-l">{t('stats.resources')}</div>
+            <div className="wk-stat-v">
+              {summary.cpuAverage !== null ? formatPercent(summary.cpuAverage / 100) : '—'}
+              <small> · {formatBytes(summary.memory)}</small>
+            </div>
+            <div className="wk-stat-s">
+              {summary.busiest
+                ? t('stats.busiest', { worker: summary.busiest.workerId, cpu: formatCpu(summary.busiest.cpuUsagePercent) })
+                : t('stats.resourcesSub')}
+            </div>
+          </div>
+          {summary.hasConnection && (
+            <div className="wk-stat">
+              <div className="wk-stat-l">{t('stats.connection')}</div>
+              <div className="wk-stat-v wk-stat-v--sm">{t('stats.connectionValue', { broker: summary.broker, gateway: summary.gateway })}</div>
+              <div className="wk-stat-s">{t('stats.connectionSub')}</div>
             </div>
           )}
-          <button onClick={loadWorkers} className="btn btn-secondary">
-            <Icon name="refresh" size={18} />
-            {t('common:actions.refresh')}
-          </button>
         </div>
-      </div>
+      )}
 
-      <div className="worker-stats">
-        <div className="stat-card">
-          <div className="stat-icon">
-            <Icon name="groups" size={24} />
-          </div>
-          <div className="stat-content">
-            <div className="stat-value">{workers.length}</div>
-            <div className="stat-label">{t('stats.totalWorkers')}</div>
-          </div>
+      {attention.length > 0 && (
+        <div className="wk-attn-list">
+          {attention.slice(0, MAX_ATTENTION).map(item => (
+            <AttentionItem key={item.key} item={item} />
+          ))}
+          {attention.length > MAX_ATTENTION && (
+            <div className="wk-attn-more">{t('attention.more', { count: attention.length - MAX_ATTENTION })}</div>
+          )}
         </div>
-        <div className="stat-card active">
-          <div className="stat-icon">
-            <Icon name="check_circle" size={24} />
-          </div>
-          <div className="stat-content">
-            <div className="stat-value">{workers.filter(w => w.status === 'Active' || w.status === 0).length}</div>
-            <div className="stat-label">{t('stats.active')}</div>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon">
-            <Icon name="dns" size={24} />
-          </div>
-          <div className="stat-content">
-            <div className="stat-value">{workers.reduce((sum, w) => sum + (w.instances?.length || 0), 0)}</div>
-            <div className="stat-label">{t('stats.totalInstances')}</div>
-          </div>
-        </div>
-        <div className="stat-card running">
-          <div className="stat-icon">
-            <Icon name="play_circle" size={24} />
-          </div>
-          <div className="stat-content">
-            <div className="stat-value">{workers.reduce((sum, w) => sum + (w.currentJobs || 0), 0)}</div>
-            <div className="stat-label">{t('stats.runningJobs')}</div>
-          </div>
-        </div>
-      </div>
+      )}
 
       {workers.length === 0 ? (
         projects.enabled && !listAll ? (
           <div className="empty-state worker-empty-project">
             <Icon name="link_off" size={40} />
-            <p>{t('emptyProject.title', { project: projects.current?.name ?? t('emptyProject.thisProject') })}</p>
-            <small>{t('emptyProject.text')}</small>
+            <p>{t('workers:emptyProject.title', { project: projects.current?.name ?? t('workers:emptyProject.thisProject') })}</p>
+            <small>{t('workers:emptyProject.text')}</small>
             <ol className="worker-empty-steps">
               <li>
                 {userCan('ApiKeyManagement.Create')
-                  ? <Trans t={t} i18nKey="emptyProject.stepKey" components={{ code: <code />, navlink: <Link to="/settings/api-keys" /> }} />
-                  : <Trans t={t} i18nKey="emptyProject.stepKeyAsk" components={{ code: <code /> }} />}
+                  ? <Trans t={t} i18nKey="workers:emptyProject.stepKey" components={{ code: <code />, navlink: <Link to="/settings/api-keys" /> }} />
+                  : <Trans t={t} i18nKey="workers:emptyProject.stepKeyAsk" components={{ code: <code /> }} />}
               </li>
-              <li>{t('emptyProject.stepRun')}</li>
+              <li>{t('workers:emptyProject.stepRun')}</li>
             </ol>
           </div>
         ) : (
           <div className="empty-state">
-            <p>{t('empty.title')}</p>
-            <small>{t('empty.text')}</small>
+            <p>{t('workers:empty.title')}</p>
+            <small>{t('workers:empty.text')}</small>
           </div>
         )
       ) : (
-        <div className="worker-cards">
-          {workers.map((worker) => {
-            const metadata = parseMetadata(worker.metadata)
-            const isExpanded = expandedWorker === worker.workerId
-            const isExternal = metadata?.isExternal || metadata?.IsExternal
-            const language = getWorkerLanguage(metadata)
-
-            return (
-              <div key={worker.workerId} className={`worker-card ${isExpanded ? 'expanded' : ''} ${isExternal ? 'external' : ''}`}>
-                <div className="worker-header" onClick={() => toggleExpand(worker.workerId)}>
-                  <div className="worker-title">
-                    <h3>{worker.workerId}</h3>
-                    {language && (
-                      <span
-                        className={`language-badge lang-${language.key}`}
-                        title={t('card.builtWith', { sdk: language.sdkVersion ? `${language.label} ${language.sdkVersion}` : language.label })}
-                      >
-                        {language.label}
-                      </span>
-                    )}
-                    {getStatusBadge(worker.status)}
-                    {projects.enabled && worker.connectsThrough && (
-                      <span className={`worker-connection-badge is-${worker.connectsThrough.toLowerCase()}`} title={workerConnectionLabel(worker).title}>
-                        <Icon name={worker.connectsThrough === 'Gateway' ? 'vpn_key' : 'hub'} size={14} />
-                        {workerConnectionLabel(worker).label}
-                      </span>
-                    )}
-                    {isExternal && (
-                      <span className="external-badge" title={t('card.externalScheduler', { name: metadata?.externalScheduler || metadata?.externalScheduler || t('common:state.unknown') })}>
-                        <Icon name="cloud_sync" size={14} />
-                        {t('card.external')}
-                      </span>
-                    )}
-                  </div>
-                  <div className="worker-meta">
-                    {isExternal && (
-                      <span className="source-tag" title={t('card.externalSource')}>
-                        <Icon name="hub" size={16} />
-                        {metadata?.externalScheduler || metadata?.externalScheduler || t('common:state.unknown')}
-                      </span>
-                    )}
-                    <span className="heartbeat" title={t('card.lastHeartbeat')}>
-                      <Icon name="favorite" size={16} />
-                      {formatTimeSince(worker.lastHeartbeat)}
-                    </span>
-                    <span className="expand-icon">
-                      <Icon name={isExpanded ? 'expand_more' : 'chevron_right'} size={20} />
-                    </span>
-                  </div>
-                </div>
-
-                <div className="worker-summary">
-                  <div className="summary-item">
-                    <span className="label">{t('card.instances')}</span>
-                    <span className="value">{worker.instances?.length || 0}</span>
-                  </div>
-                  <div className="summary-item">
-                    <span className="label">{t('card.runningJobs')}</span>
-                    <span className="value">{worker.currentJobs || 0}</span>
-                  </div>
-                  <div className="summary-item">
-                    <span className="label">{t('card.memory')}</span>
-                    <span className="value">{formatBytes(worker.memoryBytes)}</span>
-                  </div>
-                  <div className="summary-item">
-                    <span className="label">{t('card.cpu')}</span>
-                    <span className="value">{formatCpu(worker.cpuUsagePercent)}</span>
-                  </div>
-                  <div className="summary-item">
-                    <span className="label">{t('card.version')}</span>
-                    <span className="value">{worker.version || '-'}</span>
-                  </div>
-                </div>
-
-                <div className="worker-jobs">
-                  <span className="label">{t('card.jobTypes')}</span>
-                  <div className="job-tags">
-                    {worker.jobNames?.map((jobName) => (
-                      <span key={jobName} className="job-tag">{jobName}</span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="worker-patterns">
-                  <span className="label">{t('card.routingPatterns')}</span>
-                  <div className="pattern-tags">
-                    {worker.routingPatterns && typeof worker.routingPatterns === 'object' ? (
-                      Object.entries(worker.routingPatterns).map(([jobName, patterns]) => (
-                        <div key={jobName} className="job-pattern-group">
-                          <span className="job-name-tag">{patterns}</span>
-                        </div>
-                      ))
-                    ) : Array.isArray(worker.routingPatterns) ? (
-                      // Old format: List<string> (backwards compatibility)
-                      worker.routingPatterns.map((pattern) => (
-                        <span key={pattern} className="pattern-tag">{pattern}</span>
-                      ))
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className={`worker-details-wrapper${isExpanded ? ' expanded' : ''}`}>
-                  <div className="worker-details">
-                    <div className="detail-section">
-                      <h4 className="header-title">
-                        <Icon name="bar_chart" size={18} />
-                        {t('details.systemInfo')}
-                      </h4>
-                      {metadata && (
-                        <div className="metadata-grid">
-                          <div className="metadata-item">
-                            <span className="label">{t('details.os')}</span>
-                            <span className="value">{metadata.osVersion || metadata.OSVersion || '-'}</span>
-                          </div>
-                          <div className="metadata-item">
-                            <span className="label">{t('details.runtime')}</span>
-                            <span className="value">{language?.runtime || metadata.runtimeVersion || metadata.RuntimeVersion || '-'}</span>
-                          </div>
-                          <div className="metadata-item">
-                            <span className="label">{t('details.sdk')}</span>
-                            <span className="value">{language ? `${language.label}${language.sdkVersion ? ` ${language.sdkVersion}` : ''}` : '-'}</span>
-                          </div>
-                          <div className="metadata-item">
-                            <span className="label">{t('details.cpuCores')}</span>
-                            <span className="value">{metadata.processorCount || metadata.ProcessorCount || '-'}</span>
-                          </div>
-                          <div className="metadata-item">
-                            <span className="label">{t('details.registered')}</span>
-                            <span className="value">{formatDateTime(worker.registeredAt)}</span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {(metadata?.jobConfigs || metadata?.JobConfigs) && (
-                      <div className="detail-section">
-                        <h4 className="header-title">
-                          <Icon name="settings" size={18} />
-                          {t('details.jobConfigurations')}
-                        </h4>
-                        <div className="table-container mv-table-wrap">
-                          <table className="mv-table">
-                            <thead>
-                              <tr>
-                                <th>{t('details.columns.jobType')}</th>
-                                <th>{t('details.columns.consumerId')}</th>
-                                <th>{t('details.columns.maxParallel')}</th>
-                                <th>{t('details.columns.timeout')}</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {(metadata.jobConfigs || metadata.JobConfigs).map((config) => (
-                                <tr key={config.jobType || config.JobType}>
-                                  <td>{config.jobType || config.JobType}</td>
-                                  <td><code className="mv-table-code">{config.consumerId || config.ConsumerId}</code></td>
-                                  <td>{config.maxParallelJobs || config.MaxParallelJobs}</td>
-                                  <td>
-                                    {(config.executionTimeoutSeconds || config.ExecutionTimeoutSeconds)
-                                      ? `${t('common:time.units.m', { count: Math.floor((config.executionTimeoutSeconds || config.ExecutionTimeoutSeconds) / 60) })} ${t('common:time.units.s', { count: (config.executionTimeoutSeconds || config.ExecutionTimeoutSeconds) % 60 })}`
-                                      : '-'}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    )}
-
-                    {worker.instances && worker.instances.length > 0 && (
-                      <div className="detail-section">
-                        <h4 className="header-title">
-                          <Icon name="computer" size={18} />
-                          {t('details.instances', { count: worker.instances.length })}
-                        </h4>
-                        <div className="table-container mv-table-wrap">
-                          <table className="mv-table">
-                            <thead>
-                              <tr>
-                                <th>{t('details.columns.instance')}</th>
-                                <th className="mv-col-tight">{t('details.columns.jobs')}</th>
-                                <th className="mv-col-tight">{t('details.columns.memory')}</th>
-                                <th className="mv-col-tight">{t('details.columns.cpu')}</th>
-                                <th className="mv-col-tight">{t('common:fields.status')}</th>
-                                <th className="mv-col-tight">{t('details.columns.registered')}</th>
-                                <th className="mv-col-tight">{t('details.columns.lastHeartbeat')}</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {worker.instances.map((instance) => (
-                                <tr key={instance.instanceId} className="mv-table-row">
-                                  <td>
-                                    {/* Hostname under the id, for the same reason worker
-                                        sits under job name in the executions table. */}
-                                    <code className="mv-table-code">{instance.instanceId}</code>
-                                    <span className="mv-table-muted">
-                                      {instance.hostName}
-                                      {instance.ipAddress ? ` · ${instance.ipAddress}` : ''}
-                                    </span>
-                                  </td>
-                                  <td className="mv-col-tight">{instance.currentJobs}</td>
-                                  <td className="mv-col-tight">{formatBytes(instance.memoryBytes)}</td>
-                                  <td className="mv-col-tight">{formatCpu(instance.cpuUsagePercent)}</td>
-                                  <td className="mv-col-tight">{getStatusBadge(instance.status)}</td>
-                                  <td className="mv-col-tight">{formatTimeSince(instance.registeredAt)}</td>
-                                  <td className="mv-col-tight">{formatTimeSince(instance.lastHeartbeat)}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
+        <>
+          <div className="wk-toolbar">
+            <div className="wk-search">
+              <Icon name="search" size={16} />
+              <input
+                type="search"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder={t('toolbar.search')}
+                aria-label={t('common:actions.search')}
+              />
+            </div>
+            <div className="wk-seg" role="group" aria-label={t('toolbar.statusLabel')}>
+              {['all', 'healthy', 'problem', 'offline'].map(key => (
+                <button key={key} type="button" className={toneFilter === key ? 'is-on' : ''} aria-pressed={toneFilter === key}
+                  onClick={() => setToneFilter(key)}>
+                  {key === 'all' ? t('common:values.all') : t(`health.${key}`)} <span className="wk-n">{counts[key]}</span>
+                </button>
+              ))}
+            </div>
+            {summary.hasConnection && (
+              <div className="wk-seg" role="group" aria-label={t('stats.connection')}>
+                {['all', 'broker', 'gateway'].map(key => (
+                  <button key={key} type="button" className={connectionFilter === key ? 'is-on' : ''} aria-pressed={connectionFilter === key}
+                    onClick={() => setConnectionFilter(key)}>
+                    {t(`toolbar.connection.${key}`)}
+                  </button>
+                ))}
               </div>
-            )
-          })}
-        </div>
+            )}
+            <div className="wk-toolbar-end">
+              <ViewToggle
+                value={view}
+                onChange={(mode) => { setView(mode); store('workers_view', mode) }}
+                options={[
+                  { value: 'cards', icon: 'grid_view', label: t('toolbar.cards') },
+                  { value: 'table', icon: 'table_rows', label: t('toolbar.table') },
+                ]}
+              />
+            </div>
+          </div>
+
+          {visible.length === 0 ? (
+            <div className="empty-state"><p>{t('toolbar.noMatch')}</p></div>
+          ) : view === 'cards' ? (
+            <div className="wk-grid">
+              {visible.map(({ worker, health }) => <WorkerCard key={worker.workerId} worker={worker} health={health} />)}
+            </div>
+          ) : (
+            <div className="table-container mv-table-wrap wk-table-wrap">
+              <table className="mv-table">
+                <thead>
+                  <tr>
+                    <th>{t('table.worker')}</th>
+                    <th className="mv-col-tight">{t('common:fields.status')}</th>
+                    <th className="mv-col-tight">{t('table.instances')}</th>
+                    <th>{t('table.jobs')}</th>
+                    <th className="mv-col-tight">{t('workers:details.columns.cpu')}</th>
+                    <th className="mv-col-tight">{t('workers:details.columns.memory')}</th>
+                    {summary.hasConnection && <th className="mv-col-tight">{t('stats.connection')}</th>}
+                    <th className="mv-col-tight">{t('workers:details.columns.lastHeartbeat')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visible.map(({ worker, health }) => (
+                    <tr key={worker.workerId} className="mv-table-row is-clickable" onClick={() => navigate(workerPath(worker.workerId))}>
+                      <td>
+                        <Link to={workerPath(worker.workerId)} className="wk-row-link" onClick={e => e.stopPropagation()}>{worker.workerId}</Link>
+                        <span className="mv-table-muted">{[worker.version, t('list.jobTypes', { count: worker.jobNames?.length ?? 0 })].filter(Boolean).join(' · ')}</span>
+                      </td>
+                      <td className="mv-col-tight"><HealthBadge health={health} /></td>
+                      <td className="mv-col-tight"><InstanceSquares instances={health.instances} small /></td>
+                      <td>
+                        {health.capacity
+                          ? <CapacityBar capacity={health.capacity} />
+                          : t('card.running', { count: worker.currentJobs || 0 })}
+                      </td>
+                      <td className="mv-col-tight">{formatCpu(worker.cpuUsagePercent)}</td>
+                      <td className="mv-col-tight">{formatBytes(worker.memoryBytes)}</td>
+                      {summary.hasConnection && <td className="mv-col-tight"><ConnectionBadge worker={worker} /></td>}
+                      <td className="mv-col-tight">{formatTimeSince(worker.lastHeartbeat)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
       )}
 
-      {/* Auto-refresh indicator */}
       <AutoRefreshIndicator
         enabled={autoRefreshEnabled}
         onToggle={() => {
           const newValue = !autoRefreshEnabled
           setAutoRefreshEnabled(newValue)
-          localStorage.setItem('workers_autoRefresh', newValue.toString())
+          store('workers_autoRefresh', newValue.toString())
         }}
         lastRefreshTime={lastRefreshTime}
         intervalSeconds={30}
       />
     </div>
+  )
+}
+
+/** One line of the attention banner. */
+function AttentionItem({ item }) {
+  const { t } = useTranslation('workerView')
+
+  if (item.kind === 'offline') {
+    const names = item.workers.map(w => w.workerId)
+    return (
+      <div className="wk-attn is-bad">
+        <Icon name="cloud_off" size={18} />
+        <span>
+          <Trans t={t} i18nKey="attention.offline" count={names.length}
+            values={{ count: names.length, workers: names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : '') }}
+            components={{ b: <b /> }} />
+        </span>
+        {names.length === 1 && <Link to={workerPath(names[0])} className="dtl-btn dtl-btn--secondary wk-sm">{t('attention.inspect')}</Link>}
+      </div>
+    )
+  }
+
+  if (item.kind === 'saturated') {
+    return (
+      <div className="wk-attn">
+        <Icon name="speed" size={18} />
+        <span>
+          <Trans t={t} i18nKey="attention.saturated" values={{ worker: item.worker.workerId, max: formatNumber(item.capacity.max) }} components={{ b: <b /> }} />
+        </span>
+        <Link to={workerPath(item.worker.workerId)} className="dtl-btn dtl-btn--secondary wk-sm">{t('attention.inspect')}</Link>
+      </div>
+    )
+  }
+
+  const { instance, worker } = item
+  return (
+    <div className="wk-attn">
+      <Icon name="heart_broken" size={18} />
+      <span>
+        <Trans t={t} i18nKey="attention.silent"
+          values={{ instance: instance.instanceId, worker: worker.workerId, age: formatDurationMs((instance.heartbeatAge ?? 0) * 1000), timeout: formatDurationMs(item.timeout * 1000) }}
+          components={{ b: <b /> }} />
+        {instance.currentJobs > 0 && <> {t('attention.silentJobs', { count: instance.currentJobs })}</>}
+      </span>
+      <Link to={workerPath(worker.workerId)} className="dtl-btn dtl-btn--secondary wk-sm">{t('attention.inspect')}</Link>
+    </div>
+  )
+}
+
+/** A worker in the card grid. */
+function WorkerCard({ worker, health }) {
+  const { t } = useTranslation('workerView')
+  const language = getWorkerLanguage(health.metadata)
+  const isExternal = health.metadata?.isExternal || health.metadata?.IsExternal
+  const jobNames = worker.jobNames ?? []
+  const patterns = routingPatternList(worker.routingPatterns)
+  const tone = health.tone === 'problem' ? ' is-warn' : health.tone === 'offline' ? ' is-off' : ''
+  const subtitle = [
+    language ? `${language.label}${language.sdkVersion ? ` ${language.sdkVersion}` : ''}` : null,
+    worker.version ? `v${String(worker.version).replace(/^v/i, '')}` : null,
+    t('list.instances', { count: health.total }),
+  ].filter(Boolean).join(' · ')
+
+  return (
+    <Link to={workerPath(worker.workerId)} className={`wk-card${tone}`}>
+      <div className="wk-card-h">
+        <span className="wk-card-ico"><Icon name={isExternal ? 'cloud_sync' : 'dns'} size={18} /></span>
+        <div className="wk-card-title">
+          <div className="wk-card-name">{worker.workerId}</div>
+          <div className="wk-card-sub">{subtitle}</div>
+        </div>
+        {isExternal && (
+          <span className="wk-badge is-accent" title={t('workers:card.externalScheduler', { name: health.metadata?.externalScheduler || health.metadata?.ExternalScheduler || t('common:state.unknown') })}>
+            <Icon name="cloud_sync" size={13} />{t('workers:card.external')}
+          </span>
+        )}
+        <ConnectionBadge worker={worker} />
+      </div>
+
+      <div className="wk-card-b">
+        <div className="wk-row-between">
+          <InstanceSquares instances={health.instances} />
+          <span className="wk-muted">{t('card.online', { online: health.online, total: health.total })}</span>
+        </div>
+
+        {health.capacity
+          ? <CapacityBar capacity={health.capacity} />
+          : null}
+
+        <div className="wk-metrics">
+          <div className="wk-metric">{t('workers:details.columns.cpu')}<b>{formatCpu(worker.cpuUsagePercent)}</b></div>
+          <div className="wk-metric">{t('workers:details.columns.memory')}<b>{formatBytes(worker.memoryBytes)}</b></div>
+        </div>
+
+        {jobNames.length > 0 && (
+          <div className="wk-chips" title={jobNames.join(', ')}>
+            {jobNames.slice(0, MAX_CHIPS).map(name => <span key={name} className="wk-chip">{name}</span>)}
+            {jobNames.length > MAX_CHIPS && <span className="wk-chip">{t('card.more', { count: jobNames.length - MAX_CHIPS })}</span>}
+          </div>
+        )}
+
+        {patterns.length > 0 && (
+          <div className="wk-patterns" title={patterns.join(', ')}>
+            <Icon name="alt_route" size={14} />
+            <span className="wk-mono">{patterns.slice(0, MAX_CHIPS).join(' · ')}{patterns.length > MAX_CHIPS ? ' …' : ''}</span>
+          </div>
+        )}
+      </div>
+
+      <div className="wk-card-f">
+        {health.silent.length > 0 ? (
+          <span className="wk-warn"><span className="wk-dot" />{t('card.silentFooter', { count: health.silent.length, age: formatDurationMs((health.silent[0].heartbeatAge ?? 0) * 1000) })}</span>
+        ) : health.tone === 'offline' ? (
+          <span className="wk-bad"><span className="wk-dot" />{t('health.offline')} · {formatTimeSince(worker.lastHeartbeat)}</span>
+        ) : (
+          <span><span className="wk-dot wk-good" />{t('card.lastHeartbeat', { time: formatTimeSince(worker.lastHeartbeat) })}</span>
+        )}
+        <span className="wk-card-f-end">{t('card.running', { count: worker.currentJobs || 0 })}</span>
+      </div>
+    </Link>
   )
 }
 

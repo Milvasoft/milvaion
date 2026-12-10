@@ -46,6 +46,7 @@ const AiEvalDataset = lazy(() => import('./pages/AiEvals/AiEvalDataset'))
 const TopSlowJobsReport = lazy(() => import('./pages/Reports/TopSlowJobsReport'))
 const UpcomingExecutions = lazy(() => import('./pages/UpcomingExecutions/UpcomingExecutions'))
 const WorkerList = lazy(() => import('./pages/Workers/WorkerList'))
+const WorkerDetail = lazy(() => import('./pages/Workers/WorkerDetail'))
 const WorkerThroughputReport = lazy(() => import('./pages/Reports/WorkerThroughputReport'))
 const WorkerUtilizationTrendReport = lazy(() => import('./pages/Reports/WorkerUtilizationTrendReport'))
 const WorkflowBuilder = lazy(() => import('./pages/Workflows/WorkflowBuilder/WorkflowBuilder'))
@@ -121,6 +122,7 @@ function App() {
                       <Route path="/logs" element={<LogList />} />
                       <Route path="/upcoming" element={<UpcomingExecutions />} />
                       <Route path="/workers" element={<WorkerList />} />
+                      <Route path="/workers/:id" element={<WorkerDetail />} />
                       <Route path="/tags" element={<Tags />} />
                       <Route path="/calendars" element={<CalendarList />} />
                       <Route path="/ai-usage" element={<AiUsage />} />

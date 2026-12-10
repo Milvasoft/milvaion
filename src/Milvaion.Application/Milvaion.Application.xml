@@ -7253,6 +7253,11 @@
             Current number of jobs being processed by the worker.
             </summary>
         </member>
+        <member name="P:Milvaion.Application.Dtos.WorkerDtos.WorkerDto.MaxParallelJobs">
+            <summary>
+            Maximum number of jobs the worker runs at once, as the worker reports it (0 when it does not).
+            </summary>
+        </member>
         <member name="P:Milvaion.Application.Dtos.WorkerDtos.WorkerDto.MemoryBytes">
             <summary>
             Total physical memory usage (working set) across all instances, in bytes.

@@ -1,0 +1,120 @@
+{
+  "list": {
+    "workers_other": "{{count}} 个 Worker",
+    "instances_other": "{{count}} 个实例",
+    "jobTypes_other": "{{count}} 种任务类型",
+    "refreshed": "{{time}}已刷新",
+    "live": "实时",
+    "paused": "已暂停"
+  },
+  "stats": {
+    "activeWorkers": "有在线实例：{{count}}",
+    "onlineInstances": "在线实例",
+    "silent_other": "{{count}} 个实例无响应",
+    "offline_other": "{{count}} 个实例离线",
+    "allReporting": "全部在发送心跳",
+    "runningOn_other": "在 {{count}} 个在线实例上",
+    "resources": "CPU / 内存",
+    "busiest": "最高：{{worker}} {{cpu}}",
+    "resourcesSub": "在线实例",
+    "connection": "连接方式",
+    "connectionValue": "代理 {{broker}} · 网关 {{gateway}}",
+    "connectionSub": "网关 Worker 只服务其密钥所属的项目"
+  },
+  "attention": {
+    "silent": "{{worker}} 的 <b>{{instance}}</b> 已有 {{age}} 未发送心跳。Milvaion 会移除 {{timeout}} 内没有心跳的实例。",
+    "silentJobs_other": "它上面有 {{count}} 个任务在运行。",
+    "offline_other": "没有在线实例的 Worker（{{count}} 个）：<b>{{workers}}</b>",
+    "saturated": "<b>{{worker}}</b> 已用满全部 {{max}} 个槽位。新任务会等待槽位空出。",
+    "more_other": "还有 {{count}} 条",
+    "inspect": "查看"
+  },
+  "toolbar": {
+    "search": "搜索 Worker、实例、主机或任务类型…",
+    "statusLabel": "状态",
+    "connection": {
+      "all": "全部连接",
+      "broker": "代理",
+      "gateway": "网关"
+    },
+    "cards": "卡片",
+    "table": "表格",
+    "noMatch": "没有符合筛选条件的 Worker。"
+  },
+  "table": {
+    "worker": "Worker",
+    "instances": "实例",
+    "jobs": "任务"
+  },
+  "health": {
+    "healthy": "正常",
+    "problem": "需关注",
+    "offline": "离线",
+    "instancesHealthy": "{{online}}/{{total}} 个实例正常"
+  },
+  "card": {
+    "noInstances": "无实例",
+    "instanceTitle": "{{id}} · {{state}}",
+    "capacity": "容量",
+    "ofSlots": "/ {{max}} 个槽位",
+    "online": "{{online}}/{{total}} 在线",
+    "more": "+{{count}}",
+    "running_other": "{{count}} 个任务运行中",
+    "silentFooter_other": "{{count}} 个实例无响应 · {{age}}",
+    "lastHeartbeat": "最后心跳 {{time}}"
+  },
+  "state": {
+    "ok": "在线",
+    "busy": "正在运行任务",
+    "silent": "无响应",
+    "off": "离线"
+  },
+  "detail": {
+    "back": "返回 Worker 列表",
+    "loadFailed": "无法加载该 Worker",
+    "notFound": "未找到该 Worker",
+    "sdk": "SDK {{sdk}}",
+    "registered": "注册于 {{date}}",
+    "jobsUsing_other": "{{count}} 个任务使用它",
+    "openJobs": "在任务中查看",
+    "acrossInstances_other": "{{count}} 个实例合计",
+    "heartbeatEvery": "每 {{interval}} · {{timeout}} 后移除",
+    "heartbeatTimeout": "{{timeout}} 无心跳即移除",
+    "jobs": "任务",
+    "activeJobs": "{{count}} 个已启用",
+    "firstN_other": "显示前 {{count}} 个",
+    "instances": "实例",
+    "heartbeatEveryShort": "每 {{interval}} 一次心跳",
+    "jobsTitle": "此 Worker 上的任务",
+    "jobsUnavailable": "无法加载任务。",
+    "noJobs": "还没有任务使用此 Worker。",
+    "job": "任务",
+    "schedule": "调度",
+    "jobTypes": "任务类型",
+    "jobCount_other": "{{count}} 个任务",
+    "maxParallel_other": "最多同时 {{count}} 个",
+    "timeout": "超时 {{value}}",
+    "dataSchema": "数据结构",
+    "hopGateway": "Worker 网关",
+    "hopBroker": "RabbitMQ / Kafka",
+    "routing": "路由",
+    "silentFor": "无响应 · {{age}}"
+  },
+  "delete": {
+    "title": "删除 Worker",
+    "confirm": "删除 {{name}} 的注册信息？这不会停止正在运行的进程：在线的 Worker 会在下一次心跳时重新注册。指向它的任务在此 ID 的 Worker 连接之前不会运行。",
+    "success": "已删除 Worker。",
+    "failed": "无法删除 Worker。"
+  },
+  "meta": {
+    "version": "版本",
+    "sdk": "SDK",
+    "runtime": "运行时",
+    "os": "操作系统",
+    "cpuCores": "CPU 核心数",
+    "heartbeatInterval": "心跳间隔",
+    "registered": "注册时间",
+    "externalScheduler": "外部调度器",
+    "project": "项目"
+  }
+}

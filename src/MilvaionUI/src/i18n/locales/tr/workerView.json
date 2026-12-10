@@ -1,0 +1,136 @@
+{
+  "list": {
+    "workers_one": "{{count}} worker",
+    "workers_other": "{{count}} worker",
+    "instances_one": "{{count}} örnek",
+    "instances_other": "{{count}} örnek",
+    "jobTypes_one": "{{count}} iş türü",
+    "jobTypes_other": "{{count}} iş türü",
+    "refreshed": "{{time}} yenilendi",
+    "live": "Canlı",
+    "paused": "Duraklatıldı"
+  },
+  "stats": {
+    "activeWorkers": "{{count}} tanesinin çevrimiçi örneği var",
+    "onlineInstances": "Çevrimiçi örnek",
+    "silent_one": "{{count}} örnek sessiz",
+    "silent_other": "{{count}} örnek sessiz",
+    "offline_one": "{{count}} örnek çevrimdışı",
+    "offline_other": "{{count}} örnek çevrimdışı",
+    "allReporting": "Hepsi sinyal gönderiyor",
+    "runningOn_one": "{{count}} çevrimiçi örnekte",
+    "runningOn_other": "{{count}} çevrimiçi örnekte",
+    "resources": "CPU / bellek",
+    "busiest": "en yüksek: {{worker}} {{cpu}}",
+    "resourcesSub": "çevrimiçi örneklerin",
+    "connection": "Bağlantı",
+    "connectionValue": "{{broker}} broker · {{gateway}} gateway",
+    "connectionSub": "gateway worker'ı yalnızca anahtarının projesine hizmet eder"
+  },
+  "attention": {
+    "silent": "{{worker}} worker'ının <b>{{instance}}</b> örneği {{age}} süredir sinyal göndermiyor. Milvaion, {{timeout}} boyunca sinyal göndermeyen örneği listeden çıkarır.",
+    "silentJobs_one": "Üzerinde {{count}} iş çalışıyordu.",
+    "silentJobs_other": "Üzerinde {{count}} iş çalışıyordu.",
+    "offline_one": "<b>{{workers}}</b> worker'ının çevrimiçi örneği yok.",
+    "offline_other": "{{count}} worker'ın çevrimiçi örneği yok: <b>{{workers}}</b>.",
+    "saturated": "<b>{{worker}}</b> {{max}} slotun hepsini kullanıyor. Yeni işler bir slot boşalana kadar bekler.",
+    "more_one": "ve {{count}} uyarı daha",
+    "more_other": "ve {{count}} uyarı daha",
+    "inspect": "İncele"
+  },
+  "toolbar": {
+    "search": "Worker, örnek, host ya da iş türü ara…",
+    "statusLabel": "Durum",
+    "connection": {
+      "all": "Tüm bağlantılar",
+      "broker": "Broker",
+      "gateway": "Gateway"
+    },
+    "cards": "Kart",
+    "table": "Tablo",
+    "noMatch": "Filtrelere uyan worker yok."
+  },
+  "table": {
+    "worker": "Worker",
+    "instances": "Örnekler",
+    "jobs": "İşler"
+  },
+  "health": {
+    "healthy": "Sağlıklı",
+    "problem": "Sorunlu",
+    "offline": "Çevrimdışı",
+    "instancesHealthy": "{{online}}/{{total}} örnek sağlıklı"
+  },
+  "card": {
+    "noInstances": "Örnek yok",
+    "instanceTitle": "{{id}} · {{state}}",
+    "capacity": "Kapasite",
+    "ofSlots": "/ {{max}} slot",
+    "online": "{{online}}/{{total}} çevrimiçi",
+    "more": "+{{count}}",
+    "running_one": "{{count}} iş çalışıyor",
+    "running_other": "{{count}} iş çalışıyor",
+    "silentFooter_one": "{{count}} örnek sessiz · {{age}}",
+    "silentFooter_other": "{{count}} örnek sessiz · {{age}}",
+    "lastHeartbeat": "son sinyal {{time}}"
+  },
+  "state": {
+    "ok": "Çevrimiçi",
+    "busy": "İş çalıştırıyor",
+    "silent": "Sessiz",
+    "off": "Çevrimdışı"
+  },
+  "detail": {
+    "back": "Worker'lara dön",
+    "loadFailed": "Worker yüklenemedi",
+    "notFound": "Worker bulunamadı",
+    "sdk": "SDK {{sdk}}",
+    "registered": "kayıt {{date}}",
+    "jobsUsing_one": "{{count}} iş kullanıyor",
+    "jobsUsing_other": "{{count}} iş kullanıyor",
+    "openJobs": "İşlerde göster",
+    "acrossInstances_one": "{{count}} örneğin toplamı",
+    "acrossInstances_other": "{{count}} örneğin toplamı",
+    "heartbeatEvery": "her {{interval}} · {{timeout}} sonra çıkarılır",
+    "heartbeatTimeout": "{{timeout}} sinyal gelmezse çıkarılır",
+    "jobs": "İşler",
+    "activeJobs": "{{count}} aktif",
+    "firstN_one": "ilk {{count}} gösteriliyor",
+    "firstN_other": "ilk {{count}} gösteriliyor",
+    "instances": "Örnekler",
+    "heartbeatEveryShort": "sinyal her {{interval}}",
+    "jobsTitle": "Bu worker'daki işler",
+    "jobsUnavailable": "İşler yüklenemedi.",
+    "noJobs": "Bu worker'ı henüz kullanan iş yok.",
+    "job": "İş",
+    "schedule": "Zamanlama",
+    "jobTypes": "İş türleri",
+    "jobCount_one": "{{count}} iş",
+    "jobCount_other": "{{count}} iş",
+    "maxParallel_one": "aynı anda {{count}}",
+    "maxParallel_other": "aynı anda en fazla {{count}}",
+    "timeout": "zaman aşımı {{value}}",
+    "dataSchema": "Veri şeması",
+    "hopGateway": "Worker gateway",
+    "hopBroker": "RabbitMQ / Kafka",
+    "routing": "Yönlendirme",
+    "silentFor": "Sessiz · {{age}}"
+  },
+  "delete": {
+    "title": "Worker'ı sil",
+    "confirm": "{{name}} kaydı silinsin mi? Bu, çalışan süreci durdurmaz: canlı bir worker bir sonraki sinyalinde yeniden kaydolur. Bu worker'a bağlı işler, bu kimlikle bir worker bağlanana kadar çalıştırılmaz.",
+    "success": "Worker silindi.",
+    "failed": "Worker silinemedi."
+  },
+  "meta": {
+    "version": "Sürüm",
+    "sdk": "SDK",
+    "runtime": "Çalışma ortamı",
+    "os": "İşletim sistemi",
+    "cpuCores": "CPU çekirdekleri",
+    "heartbeatInterval": "Sinyal aralığı",
+    "registered": "Kayıt",
+    "externalScheduler": "Harici zamanlayıcı",
+    "project": "Proje"
+  }
+}

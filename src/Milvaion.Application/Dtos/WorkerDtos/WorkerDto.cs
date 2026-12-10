@@ -47,6 +47,11 @@ public class WorkerDto
     public int CurrentJobs { get; set; }
 
     /// <summary>
+    /// Maximum number of jobs the worker runs at once, as the worker reports it (0 when it does not).
+    /// </summary>
+    public int MaxParallelJobs { get; set; }
+
+    /// <summary>
     /// Total physical memory usage (working set) across all instances, in bytes.
     /// </summary>
     public long MemoryBytes { get; set; }
@@ -121,6 +126,7 @@ public class WorkerDto
         JobResultDefinitions = r.JobResultDefinitions,
         JobNames = r.JobNames,
         CurrentJobs = r.CurrentJobs,
+        MaxParallelJobs = r.MaxParallelJobs,
         MemoryBytes = r.MemoryBytes,
         CpuUsagePercent = r.CpuUsagePercent,
         Status = r.Status.ToString(),

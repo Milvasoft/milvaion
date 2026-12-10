@@ -1,0 +1,120 @@
+{
+  "list": {
+    "workers_other": "ワーカー {{count}} 件",
+    "instances_other": "インスタンス {{count}} 件",
+    "jobTypes_other": "ジョブタイプ {{count}} 件",
+    "refreshed": "{{time}}に更新",
+    "live": "ライブ",
+    "paused": "一時停止中"
+  },
+  "stats": {
+    "activeWorkers": "オンラインのインスタンスあり: {{count}}",
+    "onlineInstances": "オンラインのインスタンス",
+    "silent_other": "{{count}} 件のインスタンスが応答なし",
+    "offline_other": "{{count}} 件のインスタンスがオフライン",
+    "allReporting": "すべてハートビート送信中",
+    "runningOn_other": "オンラインのインスタンス {{count}} 件で実行",
+    "resources": "CPU / メモリ",
+    "busiest": "最大: {{worker}} {{cpu}}",
+    "resourcesSub": "オンラインのインスタンス",
+    "connection": "接続",
+    "connectionValue": "ブローカー {{broker}} · ゲートウェイ {{gateway}}",
+    "connectionSub": "ゲートウェイのワーカーはキーのプロジェクトのみを処理"
+  },
+  "attention": {
+    "silent": "{{worker}} の <b>{{instance}}</b> から {{age}} ハートビートがありません。Milvaion はハートビートが {{timeout}} 途絶えたインスタンスを除外します。",
+    "silentJobs_other": "{{count}} 件のジョブを実行中でした。",
+    "offline_other": "オンラインのインスタンスがないワーカー ({{count}} 件): <b>{{workers}}</b>",
+    "saturated": "<b>{{worker}}</b> は {{max}} スロットをすべて使用中です。新しいジョブはスロットが空くまで待機します。",
+    "more_other": "ほか {{count}} 件",
+    "inspect": "確認"
+  },
+  "toolbar": {
+    "search": "ワーカー、インスタンス、ホスト、ジョブタイプを検索…",
+    "statusLabel": "状態",
+    "connection": {
+      "all": "すべての接続",
+      "broker": "ブローカー",
+      "gateway": "ゲートウェイ"
+    },
+    "cards": "カード",
+    "table": "テーブル",
+    "noMatch": "条件に一致するワーカーはありません。"
+  },
+  "table": {
+    "worker": "ワーカー",
+    "instances": "インスタンス",
+    "jobs": "ジョブ"
+  },
+  "health": {
+    "healthy": "正常",
+    "problem": "要確認",
+    "offline": "オフライン",
+    "instancesHealthy": "{{online}}/{{total}} インスタンス正常"
+  },
+  "card": {
+    "noInstances": "インスタンスなし",
+    "instanceTitle": "{{id}} · {{state}}",
+    "capacity": "容量",
+    "ofSlots": "/ {{max}} スロット",
+    "online": "{{online}}/{{total}} オンライン",
+    "more": "+{{count}}",
+    "running_other": "{{count}} 件のジョブを実行中",
+    "silentFooter_other": "{{count}} 件のインスタンスが応答なし · {{age}}",
+    "lastHeartbeat": "最終ハートビート {{time}}"
+  },
+  "state": {
+    "ok": "オンライン",
+    "busy": "ジョブ実行中",
+    "silent": "応答なし",
+    "off": "オフライン"
+  },
+  "detail": {
+    "back": "ワーカー一覧に戻る",
+    "loadFailed": "ワーカーを読み込めませんでした",
+    "notFound": "ワーカーが見つかりません",
+    "sdk": "SDK {{sdk}}",
+    "registered": "登録 {{date}}",
+    "jobsUsing_other": "{{count}} 件のジョブが使用",
+    "openJobs": "ジョブ一覧で表示",
+    "acrossInstances_other": "{{count}} インスタンスの合計",
+    "heartbeatEvery": "{{interval}}ごと · {{timeout}}で除外",
+    "heartbeatTimeout": "{{timeout}}途絶えると除外",
+    "jobs": "ジョブ",
+    "activeJobs": "有効 {{count}} 件",
+    "firstN_other": "先頭 {{count}} 件を表示",
+    "instances": "インスタンス",
+    "heartbeatEveryShort": "ハートビート {{interval}}ごと",
+    "jobsTitle": "このワーカーのジョブ",
+    "jobsUnavailable": "ジョブを読み込めませんでした。",
+    "noJobs": "このワーカーを使うジョブはまだありません。",
+    "job": "ジョブ",
+    "schedule": "スケジュール",
+    "jobTypes": "ジョブタイプ",
+    "jobCount_other": "ジョブ {{count}} 件",
+    "maxParallel_other": "同時に最大 {{count}} 件",
+    "timeout": "タイムアウト {{value}}",
+    "dataSchema": "データスキーマ",
+    "hopGateway": "ワーカーゲートウェイ",
+    "hopBroker": "RabbitMQ / Kafka",
+    "routing": "ルーティング",
+    "silentFor": "応答なし · {{age}}"
+  },
+  "delete": {
+    "title": "ワーカーを削除",
+    "confirm": "{{name}} の登録を削除しますか? 実行中のプロセスは停止しません。稼働中のワーカーは次のハートビートで再登録されます。このワーカーを指すジョブは、この ID のワーカーが接続するまで実行されません。",
+    "success": "ワーカーを削除しました。",
+    "failed": "ワーカーを削除できませんでした。"
+  },
+  "meta": {
+    "version": "バージョン",
+    "sdk": "SDK",
+    "runtime": "ランタイム",
+    "os": "OS",
+    "cpuCores": "CPU コア数",
+    "heartbeatInterval": "ハートビート間隔",
+    "registered": "登録日時",
+    "externalScheduler": "外部スケジューラー",
+    "project": "プロジェクト"
+  }
+}
