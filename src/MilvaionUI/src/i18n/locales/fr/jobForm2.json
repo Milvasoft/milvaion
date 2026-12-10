@@ -1,0 +1,72 @@
+{
+  "nav": {
+    "label": "Sections du formulaire",
+    "basic": "Informations de base",
+    "worker": "Worker et type de tâche",
+    "jobData": "Données de la tâche",
+    "schedule": "Planification",
+    "reliability": "Fiabilité",
+    "autoDisable": "Désactivation auto",
+    "help": "Astuces et outils"
+  },
+  "status": {
+    "done": "Complet",
+    "todo": "Un champ obligatoire est vide",
+    "error": "Contient une valeur impossible à enregistrer",
+    "optional": "Facultatif"
+  },
+  "sections": {
+    "schemaFor": "{{name}} possède un schéma de données"
+  },
+  "schedule": {
+    "recurringHint": "S'exécute régulièrement selon une planification cron",
+    "onceHint": "S'exécute une seule fois à un moment précis",
+    "enterCron": "Saisissez une expression cron ou choisissez un préréglage pour voir quand elle s'exécute.",
+    "invalidCron": "Cette expression cron est illisible.",
+    "nextRuns": "Prochaines exécutions, à votre heure locale",
+    "noNextRuns": "Aucune exécution à venir n'a pu être prévisualisée pour cette expression.",
+    "zoneNoPreview": "Les prochaines exécutions ne sont prévisualisées que pour les planifications en UTC. Une fois enregistrée, la page de la tâche affiche la prochaine exécution en {{zone}}.",
+    "calendarsSkip_one": "Les exécutions des jours exclus par le calendrier {{names}} sont ignorées. L'aperçu n'en tient pas compte.",
+    "calendarsSkip_many": "Les exécutions des jours exclus par les calendriers {{names}} sont ignorées. L'aperçu n'en tient pas compte.",
+    "calendarsSkip_other": "Les exécutions des jours exclus par les calendriers {{names}} sont ignorées. L'aperçu n'en tient pas compte.",
+    "pickTime": "Choisissez la date et l'heure d'exécution.",
+    "onceAt": "S'exécute une fois : {{date}} ({{relative}})."
+  },
+  "summary": {
+    "title": "Résumé",
+    "status": "Statut",
+    "worker": "Worker",
+    "jobType": "Type de tâche",
+    "schedule": "Planification",
+    "timeZone": "Fuseau horaire",
+    "timeout": "Délai d'expiration",
+    "zombie": "Délai zombie",
+    "concurrency": "Concurrence",
+    "priority": "Priorité",
+    "missedRuns": "Exécutions manquées",
+    "calendars": "Calendriers",
+    "autoDisable": "Désactivation auto",
+    "tags": "Étiquettes",
+    "notSet": "Non défini",
+    "workerDefault": "Valeur du worker",
+    "defaultValue": "Par défaut ({{value}})",
+    "seconds": "{{value}} s",
+    "minutes": "{{value}} min",
+    "off": "Désactivée",
+    "none": "Aucun"
+  },
+  "saveBar": {
+    "unsaved_one": "{{count}} modification non enregistrée : {{fields}}",
+    "unsaved_many": "{{count}} modifications non enregistrées : {{fields}}",
+    "unsaved_other": "{{count}} modifications non enregistrées : {{fields}}",
+    "noChanges": "Aucune modification non enregistrée",
+    "incomplete_one": "{{count}} section attend encore un champ obligatoire",
+    "incomplete_many": "{{count}} sections attendent encore des champs obligatoires",
+    "incomplete_other": "{{count}} sections attendent encore des champs obligatoires",
+    "invalid_one": "{{count}} section contient une valeur impossible à enregistrer",
+    "invalid_many": "{{count}} sections contiennent des valeurs impossibles à enregistrer",
+    "invalid_other": "{{count}} sections contiennent des valeurs impossibles à enregistrer",
+    "ready": "Prête à être créée",
+    "show": "Afficher"
+  }
+}

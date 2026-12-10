@@ -1,1071 +1,273 @@
-.job-form-container {
-}
-
-/* Back Link (Consistent Style) */
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--text-muted);
-  text-decoration: none;
-  font-size: var(--text-sm);
-  margin-bottom: 1rem;
-  padding: 0.375rem 0.75rem;
-  border-radius: var(--radius-md);
-  transition: background-color var(--transition-base), color var(--transition-base), border-color var(--transition-base);
-  background-color: transparent;
-  border: 1px solid var(--border-color);
-}
-
-.back-link:hover {
-  color: var(--text-primary);
-  border-color: var(--border-light);
-  background-color: var(--bg-hover);
-}
-
-.back-link .back-icon {
-  font-size: 1rem;
-  transition: transform 0.2s;
-}
-
-.back-link:hover .back-icon {
-  transform: translateX(-2px);
-}
-
-/* Form Header */
-/* Form uzun; kaydet düğmesi başlıkta olduğu için aşağı kaydırınca ekrandan
-   çıkıyordu. Yapışkan konum, kaydetmek için başa dönmeyi gereksiz kılıyor. */
-.form-header {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 2rem;
-  margin-bottom: 2rem;
-  padding: 1rem 0;
-  flex-wrap: wrap;
-  background: var(--bg-primary);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.form-header-left {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-  flex: 1;
-  min-width: 0;
-}
-
-.back-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-md);
-  background-color: transparent;
-  border: 1px solid var(--border-color);
-  color: var(--text-muted);
-  text-decoration: none;
-  font-size: 1.1rem;
-  transition: background-color var(--transition-base), border-color var(--transition-base), color var(--transition-base);
-  flex-shrink: 0;
-  cursor: pointer;
-  margin-top: 1rem;
-}
-
-.back-icon-btn:hover {
-  color: var(--text-primary);
-  border-color: var(--border-light);
-  background-color: var(--bg-hover);
-}
-
-.form-header-content {
-  flex: 1;
-  text-align: left;
-}
-.job-form-container h1 {
-  font-size: 2rem;
-  margin: 0 0 0.5rem 0;
-}
-
-.form-subtitle {
-  color: var(--text-muted);
-  font-size: 1rem;
-  margin: 0;
-}
-
-.error-message {
-  background: rgba(239, 68, 68, 0.06);
-  color: #ef4444;
-  padding: 0.875rem 1.25rem;
-  border-radius: var(--radius-md);
-  margin-bottom: 1.5rem;
-  border: 1px solid rgba(239, 68, 68, 0.2);
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: var(--text-sm);
-}
-
-.error-message::before {
-  content: '⚠️';
-  font-size: 1.5rem;
-}
-
-/* Form Layout */
-.job-form {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 1.5rem;
-}
-
-/* Main Form Section */
-.main-form-section {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-/* Form Card */
-.form-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-/* Form Sections */
-.form-section {
-  padding: 2rem;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.form-section:last-child {
-  border-bottom: none;
-}
-
-.form-section-title {
-  font-size: 1.1rem;
-  font-weight: 600;
-  margin: 0 0 1.5rem 0;
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-/* Başlıklara ikon geldi; soldaki renk çubuğu artık ikonun yerini alıyordu ve
-   ikisi yan yana gereksiz duruyordu. */
-/* `Icon` span üretiyor; yalnızca `svg` yazılı olan kural hiç eşleşmiyordu. */
-.form-section-title > .icon,
-.form-section-title > svg {
-  color: var(--accent-color);
-  flex-shrink: 0;
-}
-
-.form-section-title::before {
-  content: none;
-  width: 4px;
-  height: 1.2rem;
-  background: var(--accent-color);
-  border-radius: 2px;
-}
-
-/* Sidebar */
-.form-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.sidebar-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  padding: 1.5rem;
-}
-
-.sidebar-card-title {
-  font-size: 1rem;
-  font-weight: 600;
-  margin: 0 0 1rem 0;
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.sidebar-card-title::before {
-  content: '💡';
-  font-size: 1.2rem;
-}
-
-.sidebar-card p {
-  margin: 0 0 0.75rem 0;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-  line-height: 1.5;
-  text-align: left;
-}
-
-/* Sidebar card inputs - ensure text is visible */
-.sidebar-card input[type="text"],
-.sidebar-card input[type="number"],
-.sidebar-card textarea,
-.sidebar-card select {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background-color: var(--bg-secondary);
-  color: var(--text-primary);
-  font-size: 1rem;
-  font-family: inherit;
-  transition: all 0.2s;
-}
-
-.sidebar-card input::placeholder,
-.sidebar-card textarea::placeholder {
-  color: var(--text-muted);
-  opacity: 0.6;
-}
-
-.sidebar-card input:focus,
-.sidebar-card textarea:focus,
-.sidebar-card select:focus {
-  outline: none;
-  border-color: var(--accent-color);
-  box-shadow: 0 0 0 3px var(--accent-glow);
-}
-
-.sidebar-card ul {
-  margin: 0;
-  padding-left: 1.5rem;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-
-.sidebar-card li {
-  margin-bottom: 0.5rem;
-  text-align: left;
-}
-
-/* Form Groups */
-.form-group {
-  margin-bottom: 1.5rem;
-}
-
-.form-group:last-child {
-  margin-bottom: 0;
-}
-
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.5rem;
-}
-
-.form-group label {
-  display: block;
-  font-weight: 500;
-  margin-bottom: 0.5rem;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  font-size: 0.8rem;
-  letter-spacing: 0.5px;
-}
-
-.required {
-  color: #ef4444;
-  margin-left: 0.25rem;
-}
-
-.form-group input[type="text"],
-.form-group input[type="datetime-local"],
-.form-group textarea,
-.form-group select {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background-color: var(--bg-secondary);
-  color: var(--text-primary);
-  font-size: 1rem;
-  font-family: inherit;
-  transition: all 0.2s;
-}
-
-.form-group input::placeholder,
-.form-group textarea::placeholder {
-  color: var(--text-muted);
-  opacity: 0.6;
-}
-
-.form-group input:focus,
-.form-group textarea:focus,
-.form-group select:focus {
-  outline: none;
-  border-color: var(--accent-color);
-  box-shadow: 0 0 0 3px var(--accent-glow);
-}
-
-.form-group small {
-  display: block;
-  margin-top: 0.5rem;
-  color: var(--text-muted);
-  font-size: 0.85rem;
-  line-height: 1.4;
-}
-
-.json-input {
-  font-family: 'Courier New', monospace;
-  font-size: 0.9rem;
-  min-height: 200px;
-}
-
-/* Radio Group */
-/* Seçenekler kapsayıcı genişledikçe büyümüyor. `1fr` ile iki seçenek sayfanın
-   yarısını kaplıyordu; iki kelimelik bir etiket için ekranın yarısı kadar
-   tıklama alanı, kartların ne kadar geniş olduğunu gösteriyor ama neyin seçili
-   olduğunu göstermiyor. */
-.radio-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin-top: 0.75rem;
-}
-
-.radio-option {
-  flex: 0 1 220px;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-weight: normal;
-  text-transform: none;
-  color: var(--text-primary);
-  cursor: pointer;
-  padding: 1rem;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  transition: all 0.2s;
-}
-
-/* Seçeneğin kendisi zaten çerçeveli bir kart. İçindeki metne ayrıca çerçeve ve
-   arka plan vermek kart içinde kart üretiyordu - üstelik `span` seçicisi ikonu da
-   yakalıyordu, çünkü Icon bileşeni de bir span render ediyor. Sonuç: ikon bir
-   kutuda, yazı başka bir kutuda, ikisi üçüncü bir kutunun içinde. */
-.radio-option span {
-  color: inherit;
-}
-
-/* İkon metinden biraz geride dursun; kartın odağı etiket. */
-.radio-option .icon {
-  color: var(--text-muted);
-  flex-shrink: 0;
-  transition: color 0.2s ease;
-}
-
-.radio-option:hover {
-  border-color: var(--accent-color);
-  background-color: var(--bg-hover);
-}
-
-/* Radio görsel olarak gizli ama erişilebilirlik ağacında ve klavye sırasında
-   kalıyor: display:none onu sekmeyle seçilemez hale getirir ve ekran okuyucudan
-   siler, yani seçenek fareyle tıklanabilir bir kutuya dönüşür. */
-.radio-option input[type="radio"] {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-
-/* Seçili durum kartın kendisinde gösteriliyor. Önceki kural gizli input'u
-   boyuyordu, yani hiçbir şey yapmıyordu - hangi seçeneğin açık olduğu
-   ekranda görünmüyordu. */
-.radio-option:has(input[type="radio"]:checked) {
-  border-color: var(--accent-color);
-  background-color: var(--accent-glow);
-  color: var(--accent-text);
-}
-
-.radio-option:has(input[type="radio"]:checked) .icon {
-  color: var(--accent-color);
-}
-
-/* Klavyeyle gezerken odağın nerede olduğu görünmeli; input gizli olduğu için
-   çerçeveyi kart taşıyor. */
-.radio-option:has(input[type="radio"]:focus-visible) {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
-}
-
-
-
-/* Checkbox */
-.checkbox-label {
-  display: flex !important;
-  align-items: center;
-  gap: 0.75rem;
-  font-weight: normal !important;
-  text-transform: none !important;
-  color: var(--text-primary) !important;
-  cursor: pointer;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  transition: all 0.2s;
-  margin-top: 0.5rem;
-}
-
-.checkbox-label:hover {
-  border-color: var(--accent-color);
-  background-color: var(--bg-hover);
-}
-
-.checkbox-label input[type="checkbox"] {
-  cursor: pointer;
-  accent-color: var(--accent-color);
-}
-
-/* Tags Input */
-.tags-input-container {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.tags-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  min-height: 40px;
-  padding: 0.75rem;
-  background-color: var(--bg-secondary);
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-}
-
-.tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.375rem 0.75rem;
-  background-color: var(--accent-color);
-  color: white;
-  border-radius: 16px;
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
-.tag-remove {
-  background: none;
-  border: none;
-  color: white;
-  cursor: pointer;
-  font-size: 1.25rem;
-  line-height: 1;
-  padding: 0;
-  margin-left: 0.25rem;
-  opacity: 0.8;
-  transition: opacity 0.2s;
-}
-
-.tag-remove:hover {
-  opacity: 1;
-}
-
-.tag-input-wrapper {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.tag-input-wrapper input {
-  flex: 1;
-}
-
-/* Form Actions */
-.form-actions {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.btn {
-  padding: 0.75rem 1.5rem;
-  border: none;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.btn-secondary {
-  background-color: var(--bg-tertiary);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
-}
-
-.btn-secondary:hover {
-  background-color: var(--bg-hover);
-  transform: translateY(-1px);
-}
-
-.btn-primary {
-  background: var(--accent-color);
-  color: white;
-}
-
-.btn-primary:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px var(--accent-glow);
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.loading {
-  text-align: center;
-  padding: 3rem;
-  font-size: 1.1rem;
-  color: var(--text-muted);
-}
-
-/* Switch Toggle */
-.switch-label {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 0.75rem !important;
-  font-weight: normal !important;
-  text-transform: none !important;
-  color: var(--text-primary) !important;
-  margin-top: 0.5rem;
-}
-
-.switch-label-text {
-  font-weight: 500;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  font-size: 0.8rem;
-  letter-spacing: 0.5px;
-}
-
-.switch-container {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.switch-input {
-  display: none;
-}
-
-.switch {
-  position: relative;
-  display: inline-block;
-  width: 52px;
-  height: 28px;
-  background-color: var(--bg-tertiary);
-  border-radius: 28px;
-  cursor: pointer;
-  transition: background-color 0.3s;
-  border: 2px solid var(--border-color);
-}
-
-.switch-slider {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 20px;
-  height: 20px;
-  background-color: var(--text-muted);
-  border-radius: 50%;
-  transition: all 0.3s;
-}
-
-.switch-input:checked + .switch {
-  background-color: var(--accent-color);
-  border-color: var(--accent-color);
-}
-
-.switch-input:checked + .switch .switch-slider {
-  transform: translateX(24px);
-  background-color: white;
-}
-
-.switch-status {
-  font-weight: 600;
-  color: var(--text-primary);
-  min-width: 60px;
-}
-
-.switch-input:checked ~ .switch-status {
-  color: #10b981;
-}
-
-.switch-input:not(:checked) ~ .switch-status {
-  color: var(--text-muted);
-}
-
-@media (max-width: 1024px) {
-  .job-form {
-    grid-template-columns: 1fr;
-  }
-
-  .form-row {
-    grid-template-columns: 1fr;
-  }
-
-  .form-sidebar {
-    order: -1;
-  }
+/* ---------- Job form, 2026-12 layout ----------
+ * Section navigator on the left, the sections as cards in the middle with a sticky save bar
+ * under them, a live summary on the right. Everything is scoped under `.jf`: this chunk stays
+ * loaded after the form is left, and unscoped rules here used to restyle buttons and inputs
+ * on other pages.
+ */
+
+.jf { --jf-accent: var(--accent-color, #6BA3BE); --jf-accent-text: var(--accent-text, #93CADF); }
+
+/* Header, in the job detail page's style. */
+.jf-header { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+.jf-back { color: var(--text-secondary); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; margin-top: 4px; flex: none; }
+.jf-back:hover { background: rgba(255,255,255,.06); color: var(--text-primary); }
+.jf-ico { width: 44px; height: 44px; border-radius: 11px; display: grid; place-items: center; flex: none;
+  background: linear-gradient(135deg, rgba(107,163,190,.22), rgba(69,104,130,.18)); color: var(--jf-accent-text); border: 1px solid rgba(107,163,190,.25); }
+.jf-title { flex: 1; min-width: 0; }
+.jf-title h1 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0; font-size: 1.35rem; font-weight: 600; }
+.jf-name { min-width: 0; overflow-wrap: anywhere; }
+.jf-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 6px; font-size: .8rem; color: var(--text-secondary); }
+.jf-meta > span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.jf-meta b { color: var(--text-primary); font-weight: 500; overflow-wrap: anywhere; }
+.jf-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.jf-badge { display: inline-flex; align-items: center; gap: 5px; font-size: .7rem; font-weight: 500; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border-color); color: var(--text-secondary); white-space: nowrap; }
+.jf-badge.is-good { color: #4ade80; background: rgba(34,197,94,.1); border-color: rgba(34,197,94,.25); }
+.jf-badge.is-bad { color: #f87171; background: rgba(239,68,68,.1); border-color: rgba(239,68,68,.25); }
+.jf-badge.is-accent { color: var(--jf-accent-text); background: rgba(107,163,190,.12); border-color: rgba(107,163,190,.28); }
+.jf-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.jf-dot.is-good { color: #4ade80; }
+.jf-dot.is-warn { color: #fbbf24; }
+.jf-dot.is-bad { color: #f87171; }
+.jf-muted { color: var(--text-secondary); }
+.jf-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .78rem; }
+.jf-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Unsaved-changes pill beside the header buttons. */
+.jf-dirty { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-full, 999px);
+  background: color-mix(in srgb, #f59e0b 12%, transparent); color: #f59e0b; font-size: var(--text-xs, .75rem); white-space: nowrap; }
+.jf-dirty-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: jf-dirty-pulse 2s ease-in-out infinite; }
+@keyframes jf-dirty-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+
+.jf-error { display: flex; align-items: center; gap: 10px; padding: 12px 16px; margin-bottom: 16px; border-radius: 10px;
+  background: rgba(239,68,68,.06); border: 1px solid rgba(239,68,68,.22); color: #f87171; font-size: .85rem; }
+
+.jf-external { display: flex; align-items: flex-start; gap: 14px; padding: 14px 18px; margin-bottom: 16px; border-radius: 12px;
+  background: rgba(107,163,190,.08); border: 1px solid rgba(107,163,190,.25); color: var(--jf-accent-text); }
+.jf-external h3 { margin: 0 0 4px; font-size: .9rem; font-weight: 600; }
+.jf-external p { margin: 0; color: var(--text-secondary); font-size: .82rem; line-height: 1.55; }
+
+/* Three columns: navigator, sections, summary. */
+.jf-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+
+/* Section navigator */
+.jf-steps { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 2px; }
+.jf-step { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 0; border-radius: 8px; background: none;
+  color: var(--text-secondary); font: inherit; font-size: .84rem; font-weight: 500; text-align: left; cursor: pointer; }
+.jf-step:hover { background: rgba(255,255,255,.04); color: var(--text-primary); }
+.jf-step:focus-visible { outline: 2px solid var(--jf-accent); outline-offset: 1px; }
+.jf-step.is-on { background: var(--bg-tertiary, rgba(255,255,255,.06)); color: var(--text-primary); }
+.jf-step-n { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border-light, var(--border-color)); display: grid; place-items: center;
+  font-size: .66rem; color: var(--text-muted); flex: none; }
+.jf-step-l { min-width: 0; overflow-wrap: anywhere; }
+.jf-step.is-on .jf-step-n { border-color: var(--jf-accent); color: var(--jf-accent-text); }
+.jf-step.is-done .jf-step-n { background: rgba(16,185,129,.15); border-color: rgba(16,185,129,.4); color: #34d399; }
+.jf-step.is-todo .jf-step-n { border-color: rgba(251,191,36,.45); color: #fbbf24; }
+.jf-step.is-error .jf-step-n { background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.5); color: #f87171; font-weight: 700; }
+.jf-step.is-error .jf-step-l { color: #fca5a5; }
+
+/* Cards */
+.jf-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.jf-card { border: 1px solid var(--border-color); border-radius: 12px; background: rgba(255,255,255,.02); min-width: 0; }
+.jf-card-h { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--border-color); flex-wrap: wrap; }
+.jf-card-h h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; font-size: .9rem; font-weight: 600; color: var(--text-primary); flex: 1; min-width: 0; }
+.jf-card-h h3 > .icon { color: var(--jf-accent); flex: none; }
+.jf-card-h h3 small { font-weight: 400; font-size: .75rem; color: var(--text-secondary); }
+.jf-card-b { padding: 16px 18px; }
+.jf-sec { scroll-margin-top: 16px; }
+.jf-sec.is-locked .jf-card-b { opacity: .7; }
+.jf-lock { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--bg-tertiary, rgba(255,255,255,.06));
+  color: var(--text-muted); font-size: .7rem; font-weight: 400; white-space: nowrap; }
+
+.jf-grid { display: grid; gap: 16px 18px; }
+.jf-g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.jf-g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.jf-span { grid-column: 1 / -1; }
+.jf-stack { display: flex; flex-direction: column; gap: 16px; }
+
+/* Fields */
+.jf .form-group { margin: 0; min-width: 0; }
+.jf .jf-card-b > .form-group + .form-group,
+.jf .jf-card-b > .job-data-schema { margin-top: 14px; }
+.jf .form-group > label,
+.jf .jf-label { display: block; margin-bottom: 6px; font-size: .78rem; font-weight: 500; color: var(--text-secondary); text-transform: none; letter-spacing: 0; }
+.jf .form-group small { display: block; margin-top: 6px; color: var(--text-muted); font-size: .74rem; line-height: 1.45; }
+.jf .required { color: #ef4444; font-weight: 600; margin-left: 2px; }
+
+.jf .form-group input[type="text"],
+.jf .form-group input[type="number"],
+.jf .form-group input[type="datetime-local"],
+.jf .form-group textarea,
+.jf .sidebar-card input[type="text"],
+.jf .sidebar-card textarea {
+  width: 100%; padding: .55rem .75rem; border: 1px solid var(--border-color); border-radius: 8px;
+  background-color: var(--bg-secondary); color: var(--text-primary); font-size: .88rem; font-family: inherit;
+  transition: border-color .15s, box-shadow .15s;
+}
+.jf .form-group input::placeholder,
+.jf .form-group textarea::placeholder,
+.jf .sidebar-card textarea::placeholder { color: var(--text-muted); opacity: .6; }
+.jf .form-group input:focus,
+.jf .form-group textarea:focus,
+.jf .sidebar-card textarea:focus { outline: none; border-color: var(--jf-accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+.jf .form-group input:invalid:not(:placeholder-shown):not(:focus) { border-color: rgba(239,68,68,.6); }
+.jf input:disabled,
+.jf textarea:disabled { opacity: .6; cursor: not-allowed; background-color: var(--bg-tertiary) !important; }
+
+/* Tags */
+.jf-tag-input { display: flex; gap: 8px; }
+.jf-tag-input input { flex: 1; }
+.jf-tag-input .btn { flex: none; }
+.jf-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.jf-tags--edit { display: flex; margin-top: 8px; gap: 6px; }
+.jf-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; background: rgba(255,255,255,.05);
+  border: 1px solid var(--border-color); color: var(--text-secondary); font-size: .74rem; }
+.jf-tag-remove { background: none; border: 0; padding: 0 0 0 2px; color: var(--text-muted); font-size: 1rem; line-height: 1; cursor: pointer; }
+.jf-tag-remove:hover { color: #f87171; }
+
+/* Switch */
+.jf-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px;
+  border: 1px solid var(--border-color); border-radius: 10px; background: rgba(255,255,255,.015); }
+.jf-switch-row .jf-label { margin-bottom: 0; color: var(--text-primary); }
+.jf-switch-row small { margin-top: 2px !important; }
+.jf-switch-wrap { display: flex; align-items: center; gap: 10px; flex: none; }
+.jf-switch-input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+.jf-switch { position: relative; display: inline-block; width: 40px; height: 22px; border-radius: 22px; background: var(--bg-tertiary);
+  border: 1px solid var(--border-color); cursor: pointer; transition: background-color .2s, border-color .2s; }
+.jf-switch-slider { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--text-muted); transition: transform .2s, background-color .2s; }
+.jf-switch-input:checked + .jf-switch { background: var(--jf-accent); border-color: var(--jf-accent); }
+.jf-switch-input:checked + .jf-switch .jf-switch-slider { transform: translateX(18px); background: #fff; }
+.jf-switch-input:focus-visible + .jf-switch { outline: 2px solid var(--jf-accent); outline-offset: 2px; }
+.jf-switch.is-disabled { opacity: .5; cursor: not-allowed; pointer-events: none; }
+.jf-switch-status { min-width: 64px; font-size: .8rem; font-weight: 500; color: var(--text-muted); }
+.jf-switch-input:checked ~ .jf-switch-status { color: #4ade80; }
+
+/* Schedule type cards */
+.jf-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 560px; }
+.jf-choice-item { position: relative; display: block; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer;
+  transition: border-color .15s, background-color .15s, box-shadow .15s; }
+.jf-choice-item:hover { border-color: var(--border-light, var(--jf-accent)); }
+.jf-choice-item input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+.jf-choice-item b { display: flex; align-items: center; gap: 7px; font-size: .86rem; font-weight: 500; color: var(--text-primary); }
+.jf-choice-item b .icon { color: var(--text-muted); }
+.jf-choice-item small { display: block; margin-top: 3px; color: var(--text-muted); font-size: .72rem; }
+.jf-choice-item:has(input:checked) { border-color: var(--jf-accent); background: rgba(69,104,130,.12); box-shadow: 0 0 0 3px var(--accent-glow); }
+.jf-choice-item:has(input:checked) b .icon { color: var(--jf-accent-text); }
+.jf-choice-item:has(input:focus-visible) { outline: 2px solid var(--jf-accent); outline-offset: 2px; }
+.jf-choice-item.is-disabled { opacity: .5; cursor: not-allowed; }
+
+/* Plain-words schedule preview */
+.jf-callout { display: flex; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(107,163,190,.25);
+  background: rgba(69,104,130,.08); color: var(--text-secondary); font-size: .8rem; line-height: 1.5; }
+.jf-callout > .icon { color: var(--jf-accent-text); flex: none; margin-top: 2px; }
+.jf-callout b { color: var(--text-primary); font-weight: 600; }
+.jf-callout.is-bad { border-color: rgba(239,68,68,.3); background: rgba(239,68,68,.06); color: #fca5a5; }
+.jf-callout.is-bad > .icon { color: #f87171; }
+.jf-callout-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.jf-callout-body .icon { vertical-align: -2px; }
+.jf-sub { font-size: .72rem; color: var(--text-muted); }
+.jf-next { display: flex; flex-wrap: wrap; gap: 6px; }
+.jf-next-item { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 6px; background: rgba(255,255,255,.04); border: 1px solid var(--border-color); color: var(--text-secondary); }
+.jf-next-item b { font-weight: 500; }
+
+/* Exclusion calendars as toggle chips */
+.jf-calendars { display: flex; flex-wrap: wrap; gap: 6px; max-height: 160px; overflow-y: auto; }
+.jf-calendar { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--border-color); border-radius: 999px;
+  font-size: .8rem; color: var(--text-secondary); cursor: pointer; }
+.jf-calendar input { width: auto; margin: 0; accent-color: var(--jf-accent); }
+.jf-calendar.is-on { border-color: rgba(107,163,190,.45); background: rgba(107,163,190,.1); color: var(--text-primary); }
+
+/* Sticky save bar */
+.jf-save-bar { position: sticky; bottom: 12px; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px;
+  background: rgba(17,17,17,.92); backdrop-filter: blur(8px); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: var(--shadow-lg, 0 10px 30px rgba(0,0,0,.4));
+  font-size: .82rem; color: var(--text-secondary); }
+.jf-save-bar.is-bad { border-color: rgba(239,68,68,.35); color: #fca5a5; }
+.jf-save-msg { min-width: 0; flex: 1 1 200px; overflow-wrap: anywhere; }
+.jf-save-actions { display: flex; gap: 8px; margin-left: auto; }
+
+/* Right column */
+.jf-aside { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 32px); overflow-y: auto; min-width: 0; }
+.jf-kv { margin: 0; display: flex; flex-direction: column; gap: 7px; font-size: .78rem; }
+.jf-kv-row { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; }
+.jf-kv dt { color: var(--text-secondary); }
+.jf-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--text-primary); }
+.jf-tips .jf-card-h h3 > .icon { color: #fbbf24; }
+.jf-tips p,
+.jf-tips li { margin: 0 0 8px; color: var(--text-secondary); font-size: .78rem; line-height: 1.5; }
+.jf-tips ul { margin: 0 0 8px; padding-left: 1.1rem; }
+.jf-tips .jf-card-b > :last-child { margin-bottom: 0; }
+
+/* JsonStringConverter renders as a .sidebar-card; give it the card look of this page. */
+.jf .sidebar-card { border: 1px solid var(--border-color); border-radius: 12px; background: rgba(255,255,255,.02); padding: 12px 16px; }
+.jf .sidebar-card-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .9rem; font-weight: 600; color: var(--text-primary); }
+
+/* Job data schema (kept from the earlier form) */
+.jf .job-data-schema { background: var(--accent-glow); border: 1px solid rgba(107,163,190,.2); border-radius: 8px; padding: 12px; }
+.jf .schema-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--jf-accent-text); font-size: .82rem; flex-wrap: wrap; }
+.jf .schema-header .btn { margin-left: auto; }
+.jf .schema-content { background: var(--bg-secondary); border-radius: 6px; padding: 10px; }
+.jf .schema-viewer { font-size: .82rem; }
+.jf .schema-properties { display: flex; flex-direction: column; gap: 6px; }
+.jf .schema-property { background: rgba(255,255,255,.04); border-radius: 4px; padding: 6px 10px; border-left: 3px solid transparent; }
+.jf .schema-property:hover { border-left-color: var(--jf-accent-text); background: rgba(255,255,255,.07); }
+.jf .property-header { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.jf .property-name { font-weight: 600; color: var(--text-primary); font-family: 'Fira Code', monospace; }
+.jf .property-type { font-size: .72rem; padding: 1px 6px; border-radius: 4px; font-weight: 500; text-transform: lowercase; }
+.jf .property-type.type-string { background: rgba(16,185,129,.14); color: #81c784; }
+.jf .property-type.type-integer,
+.jf .property-type.type-number { background: rgba(59,130,246,.14); color: #64b5f6; }
+.jf .property-type.type-boolean { background: rgba(245,158,11,.14); color: #ffb74d; }
+.jf .property-type.type-array { background: rgba(156,39,176,.2); color: #ba68c8; }
+.jf .property-type.type-object { background: rgba(0,188,212,.2); color: #4dd0e1; }
+.jf .property-required { font-size: .68rem; padding: 1px 5px; border-radius: 3px; background: rgba(239,68,68,.14); color: #ef5350; font-weight: 600; text-transform: uppercase; }
+.jf .property-enum { font-size: .68rem; padding: 1px 5px; border-radius: 3px; background: rgba(255,193,7,.2); color: #f59e0b; font-weight: 500; }
+.jf .property-description { color: var(--text-secondary); font-size: .78rem; margin-top: 3px; }
+.jf .property-enum-values { font-size: .74rem; color: var(--text-muted); margin-top: 3px; font-family: 'Fira Code', monospace; }
+.jf .property-default { font-size: .74rem; color: var(--text-muted); margin-top: 3px; }
+.jf .property-default code { background: var(--bg-secondary); padding: 1px 4px; border-radius: 3px; font-family: 'Fira Code', monospace; }
+.jf .schema-toggle { margin-top: 10px; background: transparent; border: 1px solid var(--border-color); color: var(--text-secondary); padding: 4px 10px;
+  border-radius: 4px; font-size: .74rem; cursor: pointer; }
+.jf .schema-toggle:hover { border-color: var(--jf-accent); color: var(--jf-accent-text); }
+.jf .schema-raw { margin-top: 8px; background: var(--bg-secondary); border-radius: 4px; padding: 10px; font-size: .74rem; overflow: auto; max-height: 200px;
+  color: var(--text-secondary); font-family: 'Fira Code', Consolas, Monaco, monospace; white-space: pre; tab-size: 2; line-height: 1.4; }
+.jf .schema-error,
+.jf .schema-empty { color: var(--text-muted); font-style: italic; font-size: .82rem; }
+
+/* Narrower screens: the summary drops under the sections, then the navigator becomes a row. */
+@media (max-width: 1280px) {
+  .jf-layout { grid-template-columns: 180px minmax(0, 1fr); }
+  .jf-aside { grid-column: 2; position: static; max-height: none; overflow: visible; }
+}
+
+@media (max-width: 1100px) {
+  .jf-g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .jf-layout { grid-template-columns: minmax(0, 1fr); }
+  .jf-aside { grid-column: auto; }
+  .jf-steps { top: 0; z-index: 6; flex-direction: row; overflow-x: auto; padding: 6px 0; background: var(--bg-primary); }
+  .jf-step { flex: none; white-space: nowrap; }
 }
 
 @media (max-width: 768px) {
-  /*
-   * Basic information first.
-   *
-   * At tablet width the sidebar - settings, auto-disable, tips - is deliberately pulled
-   * above the main column with `order: -1`. On a phone that meant the form opened on its
-   * secondary settings and pushed the name, type and schedule fields below them. Resetting
-   * the order restores the natural sequence: fill the essentials, then the options.
-   */
-  .form-sidebar {
-    order: 0;
-  }
-
-  /*
-   * Header, beside the hamburger and stacked.
-   *
-   * JobForm has its own `.form-header` rather than the shared `.page-header`, so none of
-   * the generic mobile header handling reached it - the sticky, space-between row stayed
-   * put, the 2rem title was left fighting the action buttons for the right half of the
-   * screen, and it broke into three one-word lines.
-   *
-   * On a phone the header drops its stickiness (a tall stacked header would swallow the
-   * screen), becomes a column so the title has the full width, is pulled up level with the
-   * hamburger, and the back button + title are indented past it - hamburger, back, title.
-   */
-  .form-header {
-    position: static;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1rem;
-    margin-top: -3.65rem;
-  }
-
-  .form-header-left {
-    align-items: flex-start;
-    padding-left: 3.4rem;
-    min-height: 44px;
-  }
-
-  .job-form-container h1 {
-    font-size: 1.3rem;
-  }
-
-  .form-header-content h1 span {
-    overflow-wrap: anywhere;
-  }
-
-  /* Artık grid değil; dar ekranda seçenekler tam genişliğe yayılsın. */
-  .radio-option {
-    flex: 1 1 100%;
-  }
-
-  .form-section {
-    padding: 1.5rem;
-  }
-
-  .form-actions {
-    flex-direction: column;
-    padding: 1.5rem;
-  }
-
-  .btn {
-    width: 100%;
-    justify-content: center;
-  }
+  /* Level with the fixed hamburger, as Layout.css does for .page-header. */
+  .main-content .jf-header { margin-top: -3.65rem; padding-left: 3.4rem; min-height: 44px; }
+  .jf-actions { width: 100%; }
+  .jf-actions .btn { flex: 1; justify-content: center; }
 }
 
-/* Job Data Schema Styles */
-.job-data-schema {
-  background: var(--accent-glow);
-  border: 1px solid rgba(var(--accent-color-rgb), 0.2);
-  border-radius: 8px;
-  padding: 1rem;
-  margin-bottom: 1rem;
-}
-
-.schema-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-  color: var(--accent-text);
-  font-size: 0.9rem;
-  flex-wrap: wrap;
-}
-
-.schema-header .btn {
-  margin-left: auto;
-  font-size: 0.8rem;
-  padding: 0.35rem 0.75rem;
-}
-
-.schema-content {
-  background: var(--bg-secondary);
-  border-radius: 6px;
-  padding: 0.75rem;
-}
-
-.schema-viewer {
-  font-size: 0.85rem;
-}
-
-.schema-properties {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.schema-property {
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 4px;
-  padding: 0.5rem 0.75rem;
-  border-left: 3px solid transparent;
-}
-
-.schema-property:hover {
-  border-left-color: var(--accent-text);
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.property-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.property-name {
-  font-weight: 600;
-  color: var(--text-primary);
-  font-family: 'Fira Code', monospace;
-}
-
-.property-type {
-  font-size: 0.75rem;
-  padding: 0.15rem 0.4rem;
-  border-radius: 4px;
-  font-weight: 500;
-  text-transform: lowercase;
-}
-
-.property-type.type-string {
-  background: rgba(16, 185, 129, 0.14);
-  color: #81c784;
-}
-
-.property-type.type-integer,
-.property-type.type-number {
-  background: rgba(59, 130, 246, 0.14);
-  color: #64b5f6;
-}
-
-.property-type.type-boolean {
-  background: rgba(245, 158, 11, 0.14);
-  color: #ffb74d;
-}
-
-.property-type.type-array {
-  background: rgba(156, 39, 176, 0.2);
-  color: #ba68c8;
-}
-
-.property-type.type-object {
-  background: rgba(0, 188, 212, 0.2);
-  color: #4dd0e1;
-}
-
-.property-required {
-  font-size: 0.7rem;
-  padding: 0.1rem 0.35rem;
-  border-radius: 3px;
-  background: rgba(239, 68, 68, 0.14);
-  color: #ef5350;
-  font-weight: 600;
-  text-transform: uppercase;
-}
-
-.property-enum {
-  font-size: 0.7rem;
-  padding: 0.1rem 0.35rem;
-  border-radius: 3px;
-  background: rgba(255, 193, 7, 0.2);
-  color: #f59e0b;
-  font-weight: 500;
-}
-
-.property-description {
-  color: var(--text-secondary);
-  font-size: 0.8rem;
-  margin-top: 0.25rem;
-  text-align: left;
-}
-
-.property-enum-values {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  margin-top: 0.25rem;
-  font-family: 'Fira Code', monospace;
-  text-align: left;
-}
-
-.property-default {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  margin-top: 0.25rem;
-  text-align: left;
-}
-
-.property-default code {
-  background: var(--bg-secondary);
-  padding: 0.1rem 0.3rem;
-  border-radius: 3px;
-  font-family: 'Fira Code', monospace;
-}
-
-.schema-toggle {
-  margin-top: 0.75rem;
-  background: transparent;
-  border: 1px solid var(--border-color);
-  color: var(--text-secondary);
-  padding: 0.35rem 0.75rem;
-  border-radius: 4px;
-  font-size: 0.75rem;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.schema-toggle:hover {
-  border-color: var(--accent-color);
-  color: var(--accent-text);
-}
-
-.schema-raw {
-  margin-top: 0.5rem;
-  background: var(--bg-secondary);
-  border-radius: 4px;
-  padding: 0.75rem;
-  font-size: 0.75rem;
-  overflow-x: auto;
-  color: var(--text-secondary);
-  font-family: 'Fira Code', 'Consolas', 'Monaco', monospace;
-  max-height: 200px;
-  overflow-y: auto;
-  white-space: pre;
-  text-align: left;
-  tab-size: 2;
-  line-height: 1.4;
-}
-
-.schema-error,
-.schema-empty {
-  color: var(--text-muted);
-  font-style: italic;
-  font-size: 0.85rem;
-}
-
-/* External Job Warning Banner */
-.external-job-warning {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 16px 20px;
-  margin-bottom: 24px;
-  background: var(--accent-glow);
-  border: 1px solid rgba(var(--accent-color-rgb), 0.3);
-  border-radius: 12px;
-  border-left: 4px solid var(--accent-color);
-}
-
-.external-job-warning .warning-icon {
-  color: var(--accent-text);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.external-job-warning .warning-content h3 {
-  margin: 0 0 8px 0;
-  color: var(--accent-text);
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.external-job-warning .warning-content p {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 0.875rem;
-  line-height: 1.6;
-}
-
-/* Disabled Section for External Jobs */
-.form-card.disabled-section {
-  opacity: 0.6;
-  position: relative;
-}
-
-.form-card.disabled-section::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: transparent;
-  pointer-events: none;
-}
-
-.form-card.disabled-section select:disabled,
-.form-card.disabled-section input:disabled {
-  background: var(--bg-tertiary);
-  cursor: not-allowed;
-}
-
-.external-label {
-  margin-left: 12px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--accent-text);
-  background: var(--accent-glow);
-  padding: 4px 10px;
-  border-radius: 4px;
-}
-
-.radio-option.disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.external-label-small {
-  display: block;
-  font-size: 0.65rem;
-  font-weight: 500;
-  color: var(--accent-text);
-  margin-top: 4px;
-}
-
-.switch.disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
-input:disabled,
-select:disabled,
-textarea:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  background-color: var(--bg-tertiary) !important;
-}
-
-/* Disabled sidebar card for external jobs */
-.sidebar-card.disabled-card {
-  opacity: 0.6;
-  position: relative;
-}
-
-.sidebar-card.disabled-card .sidebar-card-title {
-  color: var(--text-muted);
-}
-
-/* ═══ Kaydedilmemiş değişiklik göstergesi ════════════════════════════════════
-   Kaydet düğmesinin yanında duruyor. Bir formun kirli olduğunu ancak sayfadan
-   ayrılmaya çalışınca öğrenmek geç bir bilgi. */
-
-.jf-dirty {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, #f59e0b 12%, transparent);
-  color: #f59e0b;
-  font-size: var(--text-xs);
-  white-space: nowrap;
-}
-
-.jf-dirty-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  animation: jf-dirty-pulse 2s ease-in-out infinite;
-}
-
-@keyframes jf-dirty-pulse {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.4; }
+@media (max-width: 700px) {
+  .jf-g2,
+  .jf-g3,
+  .jf-choice { grid-template-columns: minmax(0, 1fr); }
+  .jf-card-b { padding: 14px; }
+  .jf-switch-row { flex-direction: column; align-items: flex-start; }
+  .jf-save-actions { width: 100%; }
+  .jf-save-actions .btn { flex: 1; justify-content: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .jf-dirty-dot { animation: none; }
-}
-
-/* Zorunlu alan yıldızı: kırmızı ve biraz daha belirgin, yoksa etiketin içinde
-   kayboluyordu. */
-.job-form-container .required {
-  color: var(--text-danger, #ef4444);
-  font-weight: 600;
-  margin-left: 2px;
-}
-
-/* Değiştirilemeyen alanların etiketi neden kapalı olduğunu söylüyor. */
-.external-label {
-  margin-left: auto;
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
-  background: var(--bg-tertiary);
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 400;
-  white-space: nowrap;
-}
-
-/* Exclusion calendar checklist in the settings sidebar. */
-.calendar-checklist {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  max-height: 180px;
-  overflow-y: auto;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-}
-
-.calendar-check {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.calendar-check input {
-  width: auto;
-  margin: 0;
+  .jf-switch, .jf-switch-slider, .jf-choice-item { transition: none; }
 }

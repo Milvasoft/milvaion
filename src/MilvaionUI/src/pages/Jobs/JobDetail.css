@@ -1207,11 +1207,11 @@
 .jv-bar:hover { opacity: 1; transform: scaleY(1.06); transform-origin: bottom; }
 .jv-bar.is-empty { height: 12%; background: rgba(255,255,255,.05); }
 .jv-strip-axis { display: flex; justify-content: space-between; font-size: .68rem; color: var(--text-secondary); margin-top: 6px; }
-.tone-success { background-color: #22c55e; }
-.tone-danger { background-color: #ef4444; }
-.tone-warning { background-color: #f59e0b; }
-.tone-active { background-color: #6BA3BE; }
-.tone-idle { background-color: #52525b; }
+.jv-bar.tone-success, .jv-legend i.tone-success { background-color: #22c55e; }
+.jv-bar.tone-danger, .jv-legend i.tone-danger { background-color: #ef4444; }
+.jv-bar.tone-warning, .jv-legend i.tone-warning { background-color: #f59e0b; }
+.jv-bar.tone-active, .jv-legend i.tone-active { background-color: #6BA3BE; }
+.jv-bar.tone-idle, .jv-legend i.tone-idle { background-color: #52525b; }
 .jv-stat-v.tone-success, .jv-status.tone-success { background: none; color: #4ade80; }
 .jv-stat-v.tone-danger, .jv-status.tone-danger { background: none; color: #f87171; }
 .jv-stat-v.tone-warning, .jv-status.tone-warning { background: none; color: #fbbf24; }

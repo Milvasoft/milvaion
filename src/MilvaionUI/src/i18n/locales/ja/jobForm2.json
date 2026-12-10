@@ -1,0 +1,64 @@
+{
+  "nav": {
+    "label": "フォームのセクション",
+    "basic": "基本情報",
+    "worker": "ワーカーとジョブの種類",
+    "jobData": "ジョブデータ",
+    "schedule": "スケジュール",
+    "reliability": "信頼性",
+    "autoDisable": "自動無効化",
+    "help": "ヒントとツール"
+  },
+  "status": {
+    "done": "入力済み",
+    "todo": "必須項目が空です",
+    "error": "保存できない値があります",
+    "optional": "任意"
+  },
+  "sections": {
+    "schemaFor": "{{name}} にはデータスキーマがあります"
+  },
+  "schedule": {
+    "recurringHint": "cron スケジュールで繰り返し実行",
+    "onceHint": "指定した日時に一度だけ実行",
+    "enterCron": "cron 式を入力するかプリセットを選ぶと、実行タイミングが表示されます。",
+    "invalidCron": "この cron 式は読み取れません。",
+    "nextRuns": "次回以降の実行（ローカル時刻）",
+    "noNextRuns": "この式では今後の実行を表示できませんでした。",
+    "zoneNoPreview": "次回の実行は UTC のスケジュールでのみプレビューされます。保存後、ジョブのページに {{zone}} での次回実行が表示されます。",
+    "calendarsSkip_other": "{{names}} カレンダーで除外された日の実行はスキップされます。プレビューには反映されません。",
+    "pickTime": "実行する日時を選んでください。",
+    "onceAt": "一度だけ実行: {{date}}（{{relative}}）。"
+  },
+  "summary": {
+    "title": "概要",
+    "status": "状態",
+    "worker": "ワーカー",
+    "jobType": "ジョブの種類",
+    "schedule": "スケジュール",
+    "timeZone": "タイムゾーン",
+    "timeout": "タイムアウト",
+    "zombie": "ゾンビタイムアウト",
+    "concurrency": "同時実行",
+    "priority": "優先度",
+    "missedRuns": "未実行分",
+    "calendars": "カレンダー",
+    "autoDisable": "自動無効化",
+    "tags": "タグ",
+    "notSet": "未設定",
+    "workerDefault": "ワーカーの既定値",
+    "defaultValue": "既定（{{value}}）",
+    "seconds": "{{value}} 秒",
+    "minutes": "{{value}} 分",
+    "off": "オフ",
+    "none": "なし"
+  },
+  "saveBar": {
+    "unsaved_other": "未保存の変更 {{count}} 件: {{fields}}",
+    "noChanges": "未保存の変更はありません",
+    "incomplete_other": "{{count}} 個のセクションで必須項目が未入力です",
+    "invalid_other": "{{count}} 個のセクションに保存できない値があります",
+    "ready": "作成できます",
+    "show": "表示"
+  }
+}

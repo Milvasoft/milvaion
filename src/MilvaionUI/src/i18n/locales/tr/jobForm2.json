@@ -1,0 +1,68 @@
+{
+  "nav": {
+    "label": "Form bölümleri",
+    "basic": "Temel bilgiler",
+    "worker": "Worker ve iş türü",
+    "jobData": "İş verisi",
+    "schedule": "Zamanlama",
+    "reliability": "Güvenilirlik",
+    "autoDisable": "Otomatik devre dışı",
+    "help": "İpuçları ve araçlar"
+  },
+  "status": {
+    "done": "Tamam",
+    "todo": "Zorunlu bir alan boş",
+    "error": "Kaydedilemeyecek bir değer var",
+    "optional": "İsteğe bağlı"
+  },
+  "sections": {
+    "schemaFor": "{{name}} için veri şeması var"
+  },
+  "schedule": {
+    "recurringHint": "Cron zamanlamasıyla düzenli çalışır",
+    "onceHint": "Belirli bir anda bir kez çalışır",
+    "enterCron": "Ne zaman çalışacağını görmek için bir cron ifadesi yazın ya da hazır bir seçenek seçin.",
+    "invalidCron": "Bu cron ifadesi okunamıyor.",
+    "nextRuns": "Sonraki çalıştırmalar, yerel saatinizle",
+    "noNextRuns": "Bu ifade için yaklaşan bir çalıştırma gösterilemedi.",
+    "zoneNoPreview": "Sonraki çalıştırmalar yalnızca UTC zamanlamalarında önizlenir. Kaydettikten sonra iş sayfası sonraki çalıştırmayı {{zone}} saatiyle gösterir.",
+    "calendarsSkip_one": "{{names}} takviminin hariç tuttuğu günlerdeki çalıştırmalar atlanır. Önizleme bu takvimi hesaba katmaz.",
+    "calendarsSkip_other": "{{names}} takvimlerinin hariç tuttuğu günlerdeki çalıştırmalar atlanır. Önizleme bu takvimleri hesaba katmaz.",
+    "pickTime": "Çalışacağı tarihi ve saati seçin.",
+    "onceAt": "Bir kez çalışır: {{date}} ({{relative}})."
+  },
+  "summary": {
+    "title": "Özet",
+    "status": "Durum",
+    "worker": "Worker",
+    "jobType": "İş türü",
+    "schedule": "Zamanlama",
+    "timeZone": "Saat dilimi",
+    "timeout": "Zaman aşımı",
+    "zombie": "Zombi zaman aşımı",
+    "concurrency": "Eşzamanlılık",
+    "priority": "Öncelik",
+    "missedRuns": "Kaçırılanlar",
+    "calendars": "Takvimler",
+    "autoDisable": "Otomatik devre dışı",
+    "tags": "Etiketler",
+    "notSet": "Seçilmedi",
+    "workerDefault": "Worker varsayılanı",
+    "defaultValue": "Varsayılan ({{value}})",
+    "seconds": "{{value}} sn",
+    "minutes": "{{value}} dk",
+    "off": "Kapalı",
+    "none": "Yok"
+  },
+  "saveBar": {
+    "unsaved_one": "{{count}} kaydedilmemiş değişiklik: {{fields}}",
+    "unsaved_other": "{{count}} kaydedilmemiş değişiklik: {{fields}}",
+    "noChanges": "Kaydedilmemiş değişiklik yok",
+    "incomplete_one": "{{count}} bölümde zorunlu alan eksik",
+    "incomplete_other": "{{count}} bölümde zorunlu alan eksik",
+    "invalid_one": "{{count}} bölümde kaydedilemeyecek bir değer var",
+    "invalid_other": "{{count}} bölümde kaydedilemeyecek değerler var",
+    "ready": "Oluşturmaya hazır",
+    "show": "Göster"
+  }
+}

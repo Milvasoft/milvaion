@@ -1,0 +1,64 @@
+{
+  "nav": {
+    "label": "表单分区",
+    "basic": "基本信息",
+    "worker": "Worker 与作业类型",
+    "jobData": "作业数据",
+    "schedule": "调度",
+    "reliability": "可靠性",
+    "autoDisable": "自动停用",
+    "help": "提示与工具"
+  },
+  "status": {
+    "done": "已完成",
+    "todo": "有必填项为空",
+    "error": "有无法保存的值",
+    "optional": "可选"
+  },
+  "sections": {
+    "schemaFor": "{{name}} 提供了数据结构"
+  },
+  "schedule": {
+    "recurringHint": "按 cron 调度反复运行",
+    "onceHint": "在指定时间运行一次",
+    "enterCron": "输入 cron 表达式或选择预设，即可查看运行时间。",
+    "invalidCron": "无法解析此 cron 表达式。",
+    "nextRuns": "接下来的运行（本地时间）",
+    "noNextRuns": "无法为此表达式预览即将到来的运行。",
+    "zoneNoPreview": "仅对 UTC 调度预览接下来的运行。保存后，作业页面会按 {{zone}} 显示下次运行。",
+    "calendarsSkip_other": "{{names}} 日历排除的日期上的运行会被跳过。预览未考虑这些日历。",
+    "pickTime": "请选择运行的日期和时间。",
+    "onceAt": "运行一次：{{date}}（{{relative}}）。"
+  },
+  "summary": {
+    "title": "摘要",
+    "status": "状态",
+    "worker": "Worker",
+    "jobType": "作业类型",
+    "schedule": "调度",
+    "timeZone": "时区",
+    "timeout": "超时",
+    "zombie": "僵尸超时",
+    "concurrency": "并发",
+    "priority": "优先级",
+    "missedRuns": "错过的运行",
+    "calendars": "日历",
+    "autoDisable": "自动停用",
+    "tags": "标签",
+    "notSet": "未设置",
+    "workerDefault": "Worker 默认值",
+    "defaultValue": "默认（{{value}}）",
+    "seconds": "{{value}} 秒",
+    "minutes": "{{value}} 分钟",
+    "off": "关闭",
+    "none": "无"
+  },
+  "saveBar": {
+    "unsaved_other": "{{count}} 项未保存的更改：{{fields}}",
+    "noChanges": "没有未保存的更改",
+    "incomplete_other": "{{count}} 个分区仍有必填项未填",
+    "invalid_other": "{{count}} 个分区有无法保存的值",
+    "ready": "可以创建",
+    "show": "查看"
+  }
+}

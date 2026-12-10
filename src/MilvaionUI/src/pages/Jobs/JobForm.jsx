@@ -14,6 +14,11 @@ import calendarService from '../../services/calendarService'
 import { MISSED_RUN_POLICIES } from '../../utils/timeZones'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { getWorkerLanguage } from '../../utils/workerLanguage'
+import JobFormNav from './JobFormNav'
+import JobFormSummary from './JobFormSummary'
+import JobFormSchedulePreview from './JobFormSchedulePreview'
+import { SECTION_IDS, changedFields, sectionStatuses } from './jobFormSections'
+import { describeCron, formatList } from '../../i18n/format'
 import './JobForm.css'
 import { useTranslation, Trans } from 'react-i18next'
 import { t as translate } from '../../i18n'
@@ -198,6 +203,9 @@ function JobForm() {
   const [selectedWorker, setSelectedWorker] = useState(null)
   const [tagInput, setTagInput] = useState('') // Input for new tag
   const [calendars, setCalendars] = useState([])
+  // Section the navigator highlights, and what the header shows about the saved job.
+  const [activeSection, setActiveSection] = useState(SECTION_IDS[0])
+  const [jobMeta, setJobMeta] = useState({ displayName: '', versionCount: 0 })
 
   useEffect(() => {
     // Calendars are optional; a user without the calendar list permission simply sees none.
@@ -299,6 +307,7 @@ function JobForm() {
       }
 
       setFormData(nextForm)
+      setJobMeta({ displayName: data.displayName || '', versionCount: data.jobVersions?.length || 0 })
 
       setScheduleType(data.cronExpression ? 'cron' : 'once')
 
@@ -322,6 +331,25 @@ function JobForm() {
     }
     initializeForm()
   }, [isEditMode, loadWorkers, loadJob])
+
+  // Highlights the section nearest the top of the screen as the form scrolls.
+  useEffect(() => {
+    if (loading || typeof IntersectionObserver === 'undefined') return
+
+    const elements = SECTION_IDS.map(sectionId => document.getElementById(`jf-${sectionId}`)).filter(Boolean)
+    if (elements.length === 0) return
+
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter(entry => entry.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+
+      if (visible.length > 0) setActiveSection(visible[0].target.dataset.section)
+    }, { rootMargin: '-80px 0px -55% 0px' })
+
+    elements.forEach(element => observer.observe(element))
+
+    return () => observer.disconnect()
+  }, [loading])
 
   const handleWorkerChange = (e) => {
     const workerId = e.target.value
@@ -470,9 +498,74 @@ function JobForm() {
     navigate(isEditMode ? `/jobs/${id}` : '/jobs')
   }
 
+  // ----- Section navigator, live summary and save bar (2026-12 layout) -----
+
+  let cronValid = false
+  if (formData.cronExpression) {
+    try {
+      describeCron(formData.cronExpression)
+      cronValid = true
+    } catch {
+      cronValid = false
+    }
+  }
+
+  const statuses = sectionStatuses({ formData, scheduleType, isExternalJob, cronValid })
+
+  const sections = SECTION_IDS.map(sectionId => ({
+    id: sectionId,
+    label: t(`jobForm2:nav.${sectionId}`),
+    status: statuses[sectionId],
+  }))
+
+  const invalidSections = sections.filter(section => section.status === 'error')
+  const incompleteSections = sections.filter(section => section.status === 'todo')
+
+  const fieldLabels = {
+    displayName: t('form.fields.displayName'),
+    description: t('common:fields.description'),
+    tags: t('common:fields.tags'),
+    workerId: t('filters.worker'),
+    selectedJobName: t('fields.jobType'),
+    cronExpression: t('form.fields.cron'),
+    executeAt: t('fields.executeAt'),
+    jobData: t('jobView:cards.jobData'),
+    isActive: t('form.fields.activeStatus'),
+    concurrentExecutionPolicy: t('list.concurrentPolicy'),
+    zombieTimeoutMinutes: t('fields.zombieTimeout'),
+    executionTimeoutSeconds: t('fields.executionTimeout'),
+    timeZoneId: t('fields.timeZone'),
+    missedRunPolicy: t('fields.missedRuns'),
+    maxCatchUpRuns: t('form.fields.maxCatchUp'),
+    priority: t('fields.priority'),
+    exclusionCalendarIds: t('fields.exclusionCalendars'),
+    autoDisableSettings: t('autoDisable.sectionTitle'),
+  }
+
+  const changed = isDirty
+    ? changedFields(pristineRef.current, formData).filter(key => fieldLabels[key]).map(key => fieldLabels[key])
+    : []
+
+  const selectedCalendarNames = calendars
+    .filter(calendar => formData.exclusionCalendarIds.includes(calendar.id))
+    .map(calendar => calendar.name)
+
+  const scrollToSection = (sectionId) => {
+    setActiveSection(sectionId)
+    document.getElementById(`jf-${sectionId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const saveLabel = loading
+    ? <><Icon name="schedule" size={18} />{t('common:state.saving')}</>
+    : isEditMode
+      ? <><Icon name="save" size={18} />{t('form.update')}</>
+      : <><Icon name="add" size={18} />{t('form.createButton')}</>
+
+  const externalLabel = isExternalJob && <span className="jf-lock">{t('form.managedExternally')}</span>
+
   if (loading && isEditMode) {
     return (
-      <div className="page job-form-container">
+      <div className="page job-form-container jf">
         <div className="page-header">
           <h1><Icon name="edit" size={28} /> {t('form.editTitle')}</h1>
         </div>
@@ -481,30 +574,34 @@ function JobForm() {
     )
   }
 
-  return (
-    <div className="page job-form-container">
-      <div className="form-header">
-        <div className="form-header-left">
-          <Link to={isEditMode ? `/jobs/${id}` : '/jobs'} className="back-icon-btn" title={isEditMode ? t('form.backToDetail') : t('detail.back')}>
-            <Icon name="arrow_back" size={24} />
-          </Link>
-          <div className="form-header-content">
-            <h1>
-              {/*<Icon name={isEditMode ? 'edit' : 'add'} size={28} />*/}
-              <span>{isEditMode ? t('form.editTitle') : t('list.create')}</span>
+  const jobSchema = selectedWorker && formData.selectedJobName
+    ? selectedWorker.jobDataDefinitions?.[formData.selectedJobName]
+    : null
 
-            </h1>
-            <p className="form-subtitle">
-              {isEditMode
-                ? t('form.editSubtitle')
-                : t('form.createSubtitle')
-              }
-            </p>
+  return (
+    <div className="page job-form-container jf">
+      {/* Header */}
+      <div className="jf-header">
+        <Link to={isEditMode ? `/jobs/${id}` : '/jobs'} className="jf-back" title={isEditMode ? t('form.backToDetail') : t('detail.back')}>
+          <Icon name="arrow_back" size={20} />
+        </Link>
+        <div className="jf-ico"><Icon name={isEditMode ? 'edit' : 'add'} size={22} /></div>
+        <div className="jf-title">
+          <h1>
+            <span className="jf-name">{isEditMode ? t('form.editTitle') : t('list.create')}</span>
+            {isExternalJob && (
+              <span className="jf-badge is-accent" title={t('badges.externalManagedTitle')}>
+                <Icon name="cloud_sync" size={13} />{t('badges.externalJob')}
+              </span>
+            )}
+          </h1>
+          <div className="jf-meta">
+            <span>{isEditMode ? t('form.editSubtitle') : t('form.createSubtitle')}</span>
+            {isEditMode && jobMeta.displayName && <span><Icon name="work" size={14} /><b>{jobMeta.displayName}</b></span>}
+            {isEditMode && jobMeta.versionCount > 0 && <span><Icon name="history" size={14} />{t('versions.count', { count: jobMeta.versionCount })}</span>}
           </div>
         </div>
-
-        {/* Form Actions - moved to header */}
-        <div className="form-actions">
+        <div className="jf-actions">
           {isDirty && (
             <span className="jf-dirty" title={t('form.unsavedTitle')}>
               <span className="jf-dirty-dot" />
@@ -516,84 +613,54 @@ function JobForm() {
             {t('common:actions.cancel')}
           </button>
           <button type="submit" disabled={loading} className="btn btn-primary" form="job-form">
-            {loading ? (
-              <>
-                <Icon name="schedule" size={18} />
-                {t('common:state.saving')}
-              </>
-            ) : isEditMode ? (
-              <>
-                <Icon name="save" size={18} />
-                {t('form.update')}
-              </>
-            ) : (
-              <>
-                <Icon name="add" size={18} />
-                {t('form.createButton')}
-              </>
-            )}
+            {saveLabel}
           </button>
         </div>
       </div>
 
-      {error && <div className="error-message">{error}</div>}
+      {error && <div className="jf-error" role="alert"><Icon name="error" size={18} />{error}</div>}
 
       {/* External Job Warning Banner */}
       {isExternalJob && (
-        <div className="external-job-warning">
-          <div className="warning-icon">
-            <Icon name="cloud_sync" size={24} />
-          </div>
-          <div className="warning-content">
+        <div className="jf-external">
+          <Icon name="cloud_sync" size={22} />
+          <div>
             <h3>{t('badges.externalJob')}</h3>
-            <p>
-              {t('form.externalWarning', { id: formData.externalJobInfo?.externalJobId })}
-            </p>
+            <p>{t('form.externalWarning', { id: formData.externalJobInfo?.externalJobId })}</p>
           </div>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="job-form" id="job-form">
-        {/* Main Form Section */}
-        <div className="main-form-section">
-          {/* Basic Information Card */}
-          <div className="form-card">
-            <div className="form-section">
-              <h3 className="form-section-title"><Icon name="badge" size={18} />{t('form.sections.basic')}</h3>
+      <div className="jf-layout">
+        <JobFormNav sections={sections} activeId={activeSection} onSelect={scrollToSection} />
 
-              <div className="form-group">
-                <label htmlFor="displayName">
-                  {t('form.fields.displayName')} <span className="required">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="displayName"
-                  name="displayName"
-                  value={formData.displayName}
-                  onChange={handleChange}
-                  required
-                  placeholder={t('form.placeholders.displayName')}
-                />
-                <small>{t('form.hints.displayName')}</small>
-              </div>
+        <form onSubmit={handleSubmit} className="jf-main" id="job-form">
+          {/* Basics */}
+          <section className="jf-card jf-sec" id="jf-basic" data-section="basic">
+            <div className="jf-card-h">
+              <h3><Icon name="badge" size={18} />{t('form.sections.basic')}</h3>
+            </div>
+            <div className="jf-card-b">
+              <div className="jf-grid jf-g2">
+                <div className="form-group">
+                  <label htmlFor="displayName">
+                    {t('form.fields.displayName')} <span className="required">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="displayName"
+                    name="displayName"
+                    value={formData.displayName}
+                    onChange={handleChange}
+                    required
+                    placeholder={t('form.placeholders.displayName')}
+                  />
+                  <small>{t('form.hints.displayName')}</small>
+                </div>
 
-              <div className="form-group">
-                <label htmlFor="description">{t('common:fields.description')}</label>
-                <textarea
-                  id="description"
-                  name="description"
-                  value={formData.description}
-                  onChange={handleChange}
-                  rows="3"
-                  placeholder={t('form.placeholders.description')}
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="tags">{t('common:fields.tags')}</label>
-                <div className="tags-input-container">
-
-                  <div className="tag-input-wrapper">
+                <div className="form-group">
+                  <label htmlFor="tags">{t('common:fields.tags')}</label>
+                  <div className="jf-tag-input">
                     <input
                       type="text"
                       id="tags"
@@ -602,47 +669,83 @@ function JobForm() {
                       onKeyDown={handleAddTag}
                       placeholder={t('form.placeholders.tag')}
                     />
-                    <button
-                      type="button"
-                      onClick={handleAddTag}
-                      style={{ maxWidth: '100px' }}
-                      className="btn btn-sm btn-secondary"
-                    >
+                    <button type="button" onClick={handleAddTag} className="btn btn-sm btn-secondary">
                       {t('common:actions.add')}
                     </button>
                   </div>
-                  <div className="tags-list">
-                    {formData.tags.map((tag, index) => (
-                      <span key={index} className="tag">
-                        {tag}
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveTag(tag)}
-                          className="tag-remove"
-                          title={t('form.removeTag')}
-                        >
-                          ×
-                        </button>
+                  {formData.tags.length > 0 && (
+                    <div className="jf-tags jf-tags--edit">
+                      {formData.tags.map((tag, index) => (
+                        <span key={index} className="jf-tag">
+                          {tag}
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveTag(tag)}
+                            className="jf-tag-remove"
+                            title={t('form.removeTag')}
+                            aria-label={t('form.removeTag')}
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <small>{t('form.hints.tags')}</small>
+                </div>
+
+                <div className="form-group jf-span">
+                  <label htmlFor="description">{t('common:fields.description')}</label>
+                  <textarea
+                    id="description"
+                    name="description"
+                    value={formData.description}
+                    onChange={handleChange}
+                    rows="3"
+                    placeholder={t('form.placeholders.description')}
+                  />
+                </div>
+
+                <div className="form-group jf-span">
+                  <div className="jf-switch-row">
+                    <div>
+                      <span className="jf-label">{t('form.fields.activeStatus')}</span>
+                      <small>{t('form.hints.active')}</small>
+                    </div>
+                    <div className="jf-switch-wrap">
+                      <input
+                        type="checkbox"
+                        name="isActive"
+                        checked={formData.isActive}
+                        onChange={handleChange}
+                        id="isActive"
+                        className="jf-switch-input"
+                        disabled={isExternalJob}
+                        title={isExternalJob ? t('form.titles.externalActive') : ''}
+                      />
+                      <label htmlFor="isActive" className={`jf-switch ${isExternalJob ? 'is-disabled' : ''}`}>
+                        <span className="jf-switch-slider"></span>
+                      </label>
+                      <span className="jf-switch-status">
+                        {formData.isActive ? t('common:values.active') : t('common:values.inactive')}
+                        {isExternalJob && ` ${t('form.externalSuffix')}`}
                       </span>
-                    ))}
+                    </div>
                   </div>
                 </div>
-                <small>{t('form.hints.tags')}</small>
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* Worker & Job Type Card */}
-          <div className={`form-card ${isExternalJob || isEditMode ? 'disabled-section' : ''}`}>
-            <div className="form-section">
-              <h3 className="form-section-title">
-                <Icon name="engineering" size={18} />
-                {t('form.sections.worker')}
-                {isExternalJob && <span className="external-label">{t('form.managedExternally')}</span>}
-                {!isExternalJob && isEditMode && <span className="external-label">{t('form.cannotChange')}</span>}
-              </h3>
-
-              <div className="form-row">
+          {/* Worker & Job Type */}
+          <section className={`jf-card jf-sec ${isExternalJob || isEditMode ? 'is-locked' : ''}`} id="jf-worker" data-section="worker">
+            <div className="jf-card-h">
+              <h3><Icon name="engineering" size={18} />{t('form.sections.worker')}</h3>
+              {isExternalJob && externalLabel}
+              {!isExternalJob && isEditMode && <span className="jf-lock"><Icon name="lock" size={12} />{t('form.cannotChange')}</span>}
+            </div>
+            <div className="jf-card-b">
+              <div className="jf-grid jf-g2">
                 <div className="form-group">
                   <label htmlFor="workerId">
                     {t('filters.worker')} <span className="required">*</span>
@@ -696,109 +799,21 @@ function JobForm() {
                 </div>
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* Schedule Card */}
-          <div className={`form-card ${isExternalJob ? 'disabled-section' : ''}`}>
-            <div className="form-section">
-              <h3 className="form-section-title">
-                <Icon name="schedule" size={18} />
-                {t('filters.schedule')}
-                {isExternalJob && <span className="external-label">{t('form.managedExternally')}</span>}
+          {/* Job Data */}
+          <section className={`jf-card jf-sec ${isExternalJob ? 'is-locked' : ''}`} id="jf-jobData" data-section="jobData">
+            <div className="jf-card-h">
+              <h3>
+                <Icon name="data_object" size={18} />{t('form.sections.jobData')}
+                {jobSchema && <small>{t('jobForm2:sections.schemaFor', { name: formData.selectedJobName })}</small>}
               </h3>
-
-              <div className="form-group">
-                <label>
-                  {t('fields.scheduleType')} <span className="required">*</span>
-                </label>
-                <div className="radio-group">
-                  <label className={`radio-option ${isExternalJob ? 'disabled' : ''}`}>
-                    <input
-                      type="radio"
-                      value="cron"
-                      checked={scheduleType === 'cron'}
-                      onChange={(e) => setScheduleType(e.target.value)}
-                      disabled={isExternalJob}
-                    />
-                    <Icon name="refresh" size={18} />
-                    <span>{t('form.recurringCron')}</span>
-                  </label>
-                  <label className={`radio-option ${isExternalJob ? 'disabled' : ''}`}>
-                    <input
-                      type="radio"
-                      value="once"
-                      checked={scheduleType === 'once'}
-                      onChange={(e) => setScheduleType(e.target.value)}
-                      disabled={isExternalJob}
-                    />
-                    <Icon name="event" size={18} />
-                    <span>{t('filters.oneTime')}</span>
-                  </label>
-                </div>
-              </div>
-
-              {scheduleType === 'cron' ? (
-                <div className="form-group">
-                  <label htmlFor="cronExpression">
-                    {t('form.fields.cron')} <span className="required">*</span>
-                  </label>
-                  <CronExpressionInput
-                    value={formData.cronExpression}
-                    onChange={handleChange}
-                    required={scheduleType === 'cron'}
-                    disabled={isExternalJob}
-                  />
-                </div>
-              ) : null}
-
-              {scheduleType === 'cron' && (
-                <div className="form-group">
-                  <label htmlFor="timeZoneId">{t('fields.timeZone')}</label>
-                  <TimeZonePicker
-                    id="timeZoneId"
-                    value={formData.timeZoneId}
-                    onChange={(zone) => setFormData(prev => ({ ...prev, timeZoneId: zone }))}
-                    disabled={isExternalJob}
-                  />
-                  <small>
-                    {t('form.hints.timeZone')}
-                  </small>
-                </div>
-              )}
-
-              {scheduleType === 'cron' ? null : (
-                <div className="form-group">
-                  <label htmlFor="executeAt">
-                    {t('fields.executeAt')} <span className="required">*</span>
-                  </label>
-                  <DateTimePicker
-                    id="executeAt"
-                    name="executeAt"
-                    value={formData.executeAt}
-                    onChange={handleChange}
-                    disabled={isExternalJob}
-                  />
-                  <small>
-                    {t('form.hints.localTime', { zone: localZone })}
-                    {executeAtIso && <> {t('form.hints.runsAtUtc', { time: executeAtIso.slice(0, 16).replace('T', ' ') })}</>}
-                  </small>
-                </div>
-              )}
+              {externalLabel}
             </div>
-          </div>
-
-          {/* Job Data Card */}
-          <div className={`form-card ${isExternalJob ? 'disabled-section' : ''}`}>
-            <div className="form-section">
-              <h3 className="form-section-title">
-                <Icon name="data_object" size={18} />
-                {t('form.sections.jobData')}
-                {isExternalJob && <span className="external-label">{t('form.managedExternally')}</span>}
-              </h3>
-
-              {selectedWorker && formData.selectedJobName && selectedWorker.jobDataDefinitions?.[formData.selectedJobName] && (
+            <div className="jf-card-b">
+              {jobSchema && (
                 <JobDataChoiceFields
-                  schema={selectedWorker.jobDataDefinitions[formData.selectedJobName]}
+                  schema={jobSchema}
                   value={formData.jobData}
                   onChange={(jobData) => setFormData(prev => ({ ...prev, jobData }))}
                   disabled={isExternalJob}
@@ -816,8 +831,9 @@ function JobForm() {
                   disabled={isExternalJob}
                 />
               </div>
+
               {/* Show Job Data Schema if available */}
-              {selectedWorker && formData.selectedJobName && selectedWorker.jobDataDefinitions?.[formData.selectedJobName] && (
+              {jobSchema && (
                 <div className="job-data-schema">
                   <div className="schema-header">
                     <Icon name="info" size={18} />
@@ -827,7 +843,7 @@ function JobForm() {
                       className="btn btn-sm btn-secondary"
                       onClick={() => {
                         try {
-                          const schema = JSON.parse(selectedWorker.jobDataDefinitions[formData.selectedJobName])
+                          const schema = JSON.parse(jobSchema)
                           // Generate example from schema
                           const example = generateExampleFromSchema(schema)
                           setFormData(prev => ({
@@ -845,278 +861,413 @@ function JobForm() {
                     </button>
                   </div>
                   <div className="schema-content">
-                    <SchemaViewer schema={selectedWorker.jobDataDefinitions[formData.selectedJobName]} />
+                    <SchemaViewer schema={jobSchema} />
                   </div>
                 </div>
               )}
             </div>
-          </div>
-        </div>
+          </section>
 
-        {/* Sidebar */}
-        <div className="form-sidebar">
-          {/* Settings Card */}
-          <div className="sidebar-card">
-            <h4 className="sidebar-card-title">
-              {t('form.sections.settings')}
-              {isExternalJob && <span className="external-label-small">{t('form.someManagedExternally')}</span>}
-            </h4>
-
-            <div className="form-group">
-              <label htmlFor="executionTimeoutSeconds">
-                {t('form.fields.executionTimeout')}
-              </label>
-              <input
-                type="number"
-                id="executionTimeoutSeconds"
-                name="executionTimeoutSeconds"
-                value={formData.executionTimeoutSeconds}
-                onChange={handleChange}
-                min="1"
-                max="86400"
-                placeholder={t('form.placeholders.executionTimeout')}
-                disabled={isExternalJob}
-                title={isExternalJob ? t('form.titles.externalTimeout') : ''}
-              />
-              <small>{t('form.hints.executionTimeout')}</small>
+          {/* Schedule */}
+          <section className={`jf-card jf-sec ${isExternalJob ? 'is-locked' : ''}`} id="jf-schedule" data-section="schedule">
+            <div className="jf-card-h">
+              <h3><Icon name="schedule" size={18} />{t('filters.schedule')}</h3>
+              {externalLabel}
             </div>
-
-            <div className="form-group">
-              <label htmlFor="zombieTimeoutMinutes">
-                {t('form.fields.zombieTimeout')}
-              </label>
-              <input
-                type="number"
-                id="zombieTimeoutMinutes"
-                name="zombieTimeoutMinutes"
-                value={formData.zombieTimeoutMinutes}
-                onChange={handleChange}
-                min="1"
-                max="1440"
-                placeholder={t('form.placeholders.zombieTimeout')}
-              />
-              <small>{t('form.hints.zombieTimeout')}</small>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="concurrentExecutionPolicy">
-                {t('list.concurrentPolicy')}
-              </label>
-              <Select
-                id="concurrentExecutionPolicy"
-                name="concurrentExecutionPolicy"
-                value={formData.concurrentExecutionPolicy}
-                onChange={handleChange}
-                disabled={isExternalJob}
-                title={isExternalJob ? t('form.titles.externalConcurrency') : ''}
-              >
-                <option value={0}>
-                  🚫 {t('policy.skip')}
-                </option>
-                <option value={1}>
-                  ⏳ {t('policy.queue')}
-                </option>
-              </Select>
-              <small>{t('form.hints.concurrency')}</small>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="priority">{t('fields.priority')}</label>
-              <Select
-                id="priority"
-                name="priority"
-                value={formData.priority}
-                onChange={handleChange}
-                disabled={isExternalJob}
-              >
-                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(p => (
-                  <option key={p} value={p}>
-                    {p === 0 ? t('form.priorityLowest', { value: p }) : p === 9 ? t('form.priorityHighest', { value: p }) : p}
-                  </option>
-                ))}
-              </Select>
-              <small>{t('form.hints.priority')}</small>
-            </div>
-
-            {scheduleType === 'cron' && (
+            <div className="jf-card-b jf-stack">
               <div className="form-group">
-                <label htmlFor="missedRunPolicy">{t('fields.missedRuns')}</label>
-                <Select
-                  id="missedRunPolicy"
-                  name="missedRunPolicy"
-                  value={formData.missedRunPolicy}
-                  onChange={handleChange}
-                  disabled={isExternalJob}
-                >
-                  {MISSED_RUN_POLICIES.map(p => (
-                    <option key={p.value} value={p.value}>{p.label}</option>
-                  ))}
-                </Select>
-                <small>{MISSED_RUN_POLICIES.find(p => p.value === parseInt(formData.missedRunPolicy))?.description} {t('form.hints.missedRuns')}</small>
+                <span className="jf-label">
+                  {t('fields.scheduleType')} <span className="required">*</span>
+                </span>
+                <div className="jf-choice" role="radiogroup" aria-label={t('fields.scheduleType')}>
+                  <label className={`jf-choice-item ${isExternalJob ? 'is-disabled' : ''}`}>
+                    <input
+                      type="radio"
+                      value="cron"
+                      checked={scheduleType === 'cron'}
+                      onChange={(e) => setScheduleType(e.target.value)}
+                      disabled={isExternalJob}
+                    />
+                    <b><Icon name="refresh" size={16} />{t('form.recurringCron')}</b>
+                    <small>{t('jobForm2:schedule.recurringHint')}</small>
+                  </label>
+                  <label className={`jf-choice-item ${isExternalJob ? 'is-disabled' : ''}`}>
+                    <input
+                      type="radio"
+                      value="once"
+                      checked={scheduleType === 'once'}
+                      onChange={(e) => setScheduleType(e.target.value)}
+                      disabled={isExternalJob}
+                    />
+                    <b><Icon name="event" size={16} />{t('filters.oneTime')}</b>
+                    <small>{t('jobForm2:schedule.onceHint')}</small>
+                  </label>
+                </div>
               </div>
-            )}
 
-            {scheduleType === 'cron' && parseInt(formData.missedRunPolicy) === 2 && (
-              <div className="form-group">
-                <label htmlFor="maxCatchUpRuns">{t('form.fields.maxCatchUp')}</label>
-                <input
-                  type="number"
-                  id="maxCatchUpRuns"
-                  name="maxCatchUpRuns"
-                  value={formData.maxCatchUpRuns}
-                  onChange={handleChange}
-                  min="1"
-                  max="100"
-                  disabled={isExternalJob}
-                />
-                <small>{t('form.hints.maxCatchUp')}</small>
-              </div>
-            )}
-
-            <div className="form-group">
-              <label>{t('fields.exclusionCalendars')}</label>
-              {calendars.length === 0 ? (
-                <small>
-                  <Trans t={t} i18nKey="form.noCalendars" components={{ navlink: <Link to="/calendars" /> }} />
-                </small>
-              ) : (
-                <div className="calendar-checklist">
-                  {calendars.map(calendar => (
-                    <label key={calendar.id} className="calendar-check" title={calendar.description || ''}>
-                      <input
-                        type="checkbox"
-                        checked={formData.exclusionCalendarIds.includes(calendar.id)}
-                        onChange={() => toggleCalendar(calendar.id)}
-                        disabled={isExternalJob}
-                      />
-                      <span>{calendar.name}</span>
+              {scheduleType === 'cron' ? (
+                <div className="jf-grid jf-g2">
+                  <div className="form-group">
+                    <label htmlFor="cronExpression">
+                      {t('form.fields.cron')} <span className="required">*</span>
                     </label>
-                  ))}
+                    <CronExpressionInput
+                      value={formData.cronExpression}
+                      onChange={handleChange}
+                      required={scheduleType === 'cron'}
+                      disabled={isExternalJob}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="timeZoneId">{t('fields.timeZone')}</label>
+                    <TimeZonePicker
+                      id="timeZoneId"
+                      value={formData.timeZoneId}
+                      onChange={(zone) => setFormData(prev => ({ ...prev, timeZoneId: zone }))}
+                      disabled={isExternalJob}
+                    />
+                    <small>
+                      {t('form.hints.timeZone')}
+                    </small>
+                  </div>
+                </div>
+              ) : (
+                <div className="form-group">
+                  <label htmlFor="executeAt">
+                    {t('fields.executeAt')} <span className="required">*</span>
+                  </label>
+                  <DateTimePicker
+                    id="executeAt"
+                    name="executeAt"
+                    value={formData.executeAt}
+                    onChange={handleChange}
+                    disabled={isExternalJob}
+                  />
+                  <small>
+                    {t('form.hints.localTime', { zone: localZone })}
+                    {executeAtIso && <> {t('form.hints.runsAtUtc', { time: executeAtIso.slice(0, 16).replace('T', ' ') })}</>}
+                  </small>
                 </div>
               )}
-              <small>{t('form.hints.calendars')}</small>
-            </div>
 
-            <div className="form-group">
-              <label className="switch-label">
-                <span className="switch-label-text">{t('form.fields.activeStatus')}</span>
-                <div className="switch-container">
+              <JobFormSchedulePreview
+                scheduleType={scheduleType}
+                cronExpression={formData.cronExpression}
+                timeZoneId={formData.timeZoneId}
+                executeAtIso={executeAtIso}
+                calendarNames={selectedCalendarNames}
+              />
+            </div>
+          </section>
+
+          {/* Reliability */}
+          <section className="jf-card jf-sec" id="jf-reliability" data-section="reliability">
+            <div className="jf-card-h">
+              <h3><Icon name="verified_user" size={18} />{t('jobForm2:nav.reliability')}</h3>
+              {statuses.reliability === 'error' && <span className="jf-badge is-bad">{t('jobForm2:status.error')}</span>}
+              {isExternalJob && <span className="jf-lock">{t('form.someManagedExternally')}</span>}
+            </div>
+            <div className="jf-card-b">
+              <div className="jf-grid jf-g3">
+                <div className="form-group">
+                  <label htmlFor="executionTimeoutSeconds">
+                    {t('form.fields.executionTimeout')}
+                  </label>
                   <input
-                    type="checkbox"
-                    name="isActive"
-                    checked={formData.isActive}
+                    type="number"
+                    id="executionTimeoutSeconds"
+                    name="executionTimeoutSeconds"
+                    value={formData.executionTimeoutSeconds}
                     onChange={handleChange}
-                    id="isActive"
-                    className="switch-input"
+                    min="1"
+                    max="86400"
+                    placeholder={t('form.placeholders.executionTimeout')}
                     disabled={isExternalJob}
-                    title={isExternalJob ? t('form.titles.externalActive') : ''}
+                    title={isExternalJob ? t('form.titles.externalTimeout') : ''}
                   />
-                  <label htmlFor="isActive" className={`switch ${isExternalJob ? 'disabled' : ''}`}>
-                    <span className="switch-slider"></span>
-                  </label>
-                  <span className="switch-status">
-                    {formData.isActive ? t('common:values.active') : t('common:values.inactive')}
-                    {isExternalJob && ` ${t('form.externalSuffix')}`}
-                  </span>
+                  <small>{t('form.hints.executionTimeout')}</small>
                 </div>
-              </label>
-              <small>{t('form.hints.active')}</small>
-            </div>
-          </div>
 
-          {/* Auto-Disable Settings Card */}
-          <div className={`sidebar-card ${isExternalJob ? 'disabled-card' : ''}`}>
-            <h4 className="sidebar-card-title">
-              <Icon name="power_off" size={18} />
-              {t('autoDisable.sectionTitle')}
-              {isExternalJob && <span className="external-label-small">{t('form.notForExternal')}</span>}
-            </h4>
-
-            <div className="form-group">
-              <label className="switch-label">
-                <span className="switch-label-text">{t('form.fields.enableAutoDisable')}</span>
-                <div className="switch-container">
+                <div className="form-group">
+                  <label htmlFor="zombieTimeoutMinutes">
+                    {t('form.fields.zombieTimeout')}
+                  </label>
                   <input
-                    type="checkbox"
-                    name="enabled"
-                    checked={formData.autoDisableSettings.enabled}
-                    onChange={handleAutoDisableChange}
-                    id="autoDisableEnabled"
-                    className="switch-input"
-                    disabled={isExternalJob}
+                    type="number"
+                    id="zombieTimeoutMinutes"
+                    name="zombieTimeoutMinutes"
+                    value={formData.zombieTimeoutMinutes}
+                    onChange={handleChange}
+                    min="1"
+                    max="1440"
+                    placeholder={t('form.placeholders.zombieTimeout')}
                   />
-                  <label htmlFor="autoDisableEnabled" className={`switch ${isExternalJob ? 'disabled' : ''}`}>
-                    <span className="switch-slider"></span>
-                  </label>
-                  <span className="switch-status">
-                    {formData.autoDisableSettings.enabled ? t('common:values.enabled') : t('common:values.disabled')}
-                  </span>
+                  <small>{t('form.hints.zombieTimeout')}</small>
                 </div>
-              </label>
-              <small>{t('form.hints.autoDisable')}</small>
-            </div>
 
-            {formData.autoDisableSettings.enabled && (
+                <div className="form-group">
+                  <label htmlFor="concurrentExecutionPolicy">
+                    {t('list.concurrentPolicy')}
+                  </label>
+                  <Select
+                    id="concurrentExecutionPolicy"
+                    name="concurrentExecutionPolicy"
+                    value={formData.concurrentExecutionPolicy}
+                    onChange={handleChange}
+                    disabled={isExternalJob}
+                    title={isExternalJob ? t('form.titles.externalConcurrency') : ''}
+                  >
+                    <option value={0}>
+                      🚫 {t('policy.skip')}
+                    </option>
+                    <option value={1}>
+                      ⏳ {t('policy.queue')}
+                    </option>
+                  </Select>
+                  <small>{t('form.hints.concurrency')}</small>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="priority">{t('fields.priority')}</label>
+                  <Select
+                    id="priority"
+                    name="priority"
+                    value={formData.priority}
+                    onChange={handleChange}
+                    disabled={isExternalJob}
+                  >
+                    {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(p => (
+                      <option key={p} value={p}>
+                        {p === 0 ? t('form.priorityLowest', { value: p }) : p === 9 ? t('form.priorityHighest', { value: p }) : p}
+                      </option>
+                    ))}
+                  </Select>
+                  <small>{t('form.hints.priority')}</small>
+                </div>
+
+                {scheduleType === 'cron' && (
+                  <div className="form-group">
+                    <label htmlFor="missedRunPolicy">{t('fields.missedRuns')}</label>
+                    <Select
+                      id="missedRunPolicy"
+                      name="missedRunPolicy"
+                      value={formData.missedRunPolicy}
+                      onChange={handleChange}
+                      disabled={isExternalJob}
+                    >
+                      {MISSED_RUN_POLICIES.map(p => (
+                        <option key={p.value} value={p.value}>{p.label}</option>
+                      ))}
+                    </Select>
+                    <small>{MISSED_RUN_POLICIES.find(p => p.value === parseInt(formData.missedRunPolicy))?.description} {t('form.hints.missedRuns')}</small>
+                  </div>
+                )}
+
+                {scheduleType === 'cron' && parseInt(formData.missedRunPolicy) === 2 && (
+                  <div className="form-group">
+                    <label htmlFor="maxCatchUpRuns">{t('form.fields.maxCatchUp')}</label>
+                    <input
+                      type="number"
+                      id="maxCatchUpRuns"
+                      name="maxCatchUpRuns"
+                      value={formData.maxCatchUpRuns}
+                      onChange={handleChange}
+                      min="1"
+                      max="100"
+                      disabled={isExternalJob}
+                    />
+                    <small>{t('form.hints.maxCatchUp')}</small>
+                  </div>
+                )}
+
+                <div className="form-group jf-span">
+                  <span className="jf-label">{t('fields.exclusionCalendars')}</span>
+                  {calendars.length === 0 ? (
+                    <small>
+                      <Trans t={t} i18nKey="form.noCalendars" components={{ navlink: <Link to="/calendars" /> }} />
+                    </small>
+                  ) : (
+                    <div className="jf-calendars">
+                      {calendars.map(calendar => (
+                        <label
+                          key={calendar.id}
+                          className={`jf-calendar ${formData.exclusionCalendarIds.includes(calendar.id) ? 'is-on' : ''}`}
+                          title={calendar.description || ''}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={formData.exclusionCalendarIds.includes(calendar.id)}
+                            onChange={() => toggleCalendar(calendar.id)}
+                            disabled={isExternalJob}
+                          />
+                          <span>{calendar.name}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                  <small>{t('form.hints.calendars')}</small>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Auto-Disable */}
+          <section className={`jf-card jf-sec ${isExternalJob ? 'is-locked' : ''}`} id="jf-autoDisable" data-section="autoDisable">
+            <div className="jf-card-h">
+              <h3><Icon name="power_off" size={18} />{t('autoDisable.sectionTitle')}</h3>
+              {statuses.autoDisable === 'error' && <span className="jf-badge is-bad">{t('jobForm2:status.error')}</span>}
+              {isExternalJob && <span className="jf-lock">{t('form.notForExternal')}</span>}
+            </div>
+            <div className="jf-card-b">
+              <div className="jf-grid jf-g3">
+                <div className="form-group">
+                  <div className="jf-switch-row">
+                    <div>
+                      <span className="jf-label">{t('form.fields.enableAutoDisable')}</span>
+                      <small>{t('form.hints.autoDisable')}</small>
+                    </div>
+                    <div className="jf-switch-wrap">
+                      <input
+                        type="checkbox"
+                        name="enabled"
+                        checked={formData.autoDisableSettings.enabled}
+                        onChange={handleAutoDisableChange}
+                        id="autoDisableEnabled"
+                        className="jf-switch-input"
+                        disabled={isExternalJob}
+                      />
+                      <label htmlFor="autoDisableEnabled" className={`jf-switch ${isExternalJob ? 'is-disabled' : ''}`}>
+                        <span className="jf-switch-slider"></span>
+                      </label>
+                      <span className="jf-switch-status">
+                        {formData.autoDisableSettings.enabled ? t('common:values.enabled') : t('common:values.disabled')}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {formData.autoDisableSettings.enabled && (
+                  <>
+                    <div className="form-group">
+                      <label htmlFor="threshold">
+                        {t('autoDisable.threshold')}
+                      </label>
+                      <input
+                        type="number"
+                        id="threshold"
+                        name="threshold"
+                        value={formData.autoDisableSettings.threshold}
+                        onChange={handleAutoDisableChange}
+                        min="1"
+                        max="100"
+                        placeholder={t('form.placeholders.threshold')}
+                        disabled={isExternalJob}
+                      />
+                      <small>{t('form.hints.threshold')}</small>
+                    </div>
+
+                    <div className="form-group">
+                      <label htmlFor="failureWindowMinutes">
+                        {t('form.fields.failureWindow')}
+                      </label>
+                      <input
+                        type="number"
+                        id="failureWindowMinutes"
+                        name="failureWindowMinutes"
+                        value={formData.autoDisableSettings.failureWindowMinutes}
+                        onChange={handleAutoDisableChange}
+                        min="1"
+                        max="10080"
+                        placeholder={t('form.placeholders.failureWindow')}
+                        disabled={isExternalJob}
+                      />
+                      <small>{t('form.hints.failureWindow')}</small>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* Sticky save bar */}
+          <div className={`jf-save-bar ${error ? 'is-bad' : ''}`}>
+            {error ? (
               <>
-                <div className="form-group">
-                  <label htmlFor="threshold">
-                    {t('autoDisable.threshold')}
-                  </label>
-                  <input
-                    type="number"
-                    id="threshold"
-                    name="threshold"
-                    value={formData.autoDisableSettings.threshold}
-                    onChange={handleAutoDisableChange}
-                    min="1"
-                    max="100"
-                    placeholder={t('form.placeholders.threshold')}
-                    disabled={isExternalJob}
-                  />
-                  <small>{t('form.hints.threshold')}</small>
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="failureWindowMinutes">
-                    {t('form.fields.failureWindow')}
-                  </label>
-                  <input
-                    type="number"
-                    id="failureWindowMinutes"
-                    name="failureWindowMinutes"
-                    value={formData.autoDisableSettings.failureWindowMinutes}
-                    onChange={handleAutoDisableChange}
-                    min="1"
-                    max="10080"
-                    placeholder={t('form.placeholders.failureWindow')}
-                    disabled={isExternalJob}
-                  />
-                  <small>{t('form.hints.failureWindow')}</small>
-                </div>
+                <Icon name="error" size={16} />
+                <span className="jf-save-msg">{error}</span>
+              </>
+            ) : invalidSections.length > 0 ? (
+              <>
+                <span className="jf-dot is-bad" />
+                <span className="jf-save-msg">{t('jobForm2:saveBar.invalid', { count: invalidSections.length })}</span>
+                <button type="button" className="btn btn-sm btn-secondary" onClick={() => scrollToSection(invalidSections[0].id)}>
+                  {t('jobForm2:saveBar.show')}
+                </button>
+              </>
+            ) : !isEditMode && incompleteSections.length > 0 ? (
+              <>
+                <span className="jf-dot is-warn" />
+                <span className="jf-save-msg">{t('jobForm2:saveBar.incomplete', { count: incompleteSections.length })}</span>
+                <button type="button" className="btn btn-sm btn-secondary" onClick={() => scrollToSection(incompleteSections[0].id)}>
+                  {t('jobForm2:saveBar.show')}
+                </button>
+              </>
+            ) : isDirty ? (
+              <>
+                <span className="jf-dot is-warn" />
+                <span className="jf-save-msg">
+                  {changed.length > 0
+                    ? t('jobForm2:saveBar.unsaved', { count: changed.length, fields: formatList(changed) })
+                    : t('form.unsaved')}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="jf-dot is-good" />
+                <span className="jf-save-msg">{isEditMode ? t('jobForm2:saveBar.noChanges') : t('jobForm2:saveBar.ready')}</span>
               </>
             )}
+            <div className="jf-save-actions">
+              <button type="button" onClick={handleCancel} className="btn btn-secondary">
+                {t('common:actions.cancel')}
+              </button>
+              <button type="submit" disabled={loading} className="btn btn-primary">
+                {saveLabel}
+              </button>
+            </div>
           </div>
+        </form>
 
-          {/* Help Card */}
-          <div className="sidebar-card">
-            <h4 className="sidebar-card-title">{t('tips.title')}</h4>
-            <p><Trans t={t} i18nKey="tips.executionTimeout" components={{ b: <strong /> }} /></p>
-            <p><Trans t={t} i18nKey="tips.zombieTimeout" components={{ b: <strong /> }} /></p>
-            <p><strong>{t('tips.concurrentPolicies')}</strong></p>
-            <ul>
-              <li><Trans t={t} i18nKey="tips.skip" components={{ b: <strong /> }} /></li>
-              <li><Trans t={t} i18nKey="tips.queue" components={{ b: <strong /> }} /></li>
-            </ul>
-            <p><Trans t={t} i18nKey="tips.autoDisable" components={{ b: <strong /> }} /></p>
-            <p><Trans t={t} i18nKey="tips.tags" components={{ b: <strong /> }} /></p>
+        {/* Live summary, tips and tools */}
+        <aside className="jf-aside">
+          <JobFormSummary
+            formData={formData}
+            scheduleType={scheduleType}
+            selectedWorker={selectedWorker}
+            calendars={calendars}
+            executeAtIso={executeAtIso}
+          />
+
+          <div className="jf-card jf-tips">
+            <div className="jf-card-h"><h3><Icon name="lightbulb" size={16} />{t('tips.title')}</h3></div>
+            <div className="jf-card-b">
+              <p><Trans t={t} i18nKey="tips.executionTimeout" components={{ b: <strong /> }} /></p>
+              <p><Trans t={t} i18nKey="tips.zombieTimeout" components={{ b: <strong /> }} /></p>
+              <p><strong>{t('tips.concurrentPolicies')}</strong></p>
+              <ul>
+                <li><Trans t={t} i18nKey="tips.skip" components={{ b: <strong /> }} /></li>
+                <li><Trans t={t} i18nKey="tips.queue" components={{ b: <strong /> }} /></li>
+              </ul>
+              <p><Trans t={t} i18nKey="tips.autoDisable" components={{ b: <strong /> }} /></p>
+              <p><Trans t={t} i18nKey="tips.tags" components={{ b: <strong /> }} /></p>
+            </div>
           </div>
 
           {/* JSON String Converter Card */}
           <JsonStringConverter />
-        </div>
-
-        {/* Form Actions - moved to header */}
-      </form>
+        </aside>
+      </div>
     </div>
   )
 }

@@ -1,0 +1,68 @@
+{
+  "nav": {
+    "label": "Form sections",
+    "basic": "Basics",
+    "worker": "Worker and job type",
+    "jobData": "Job data",
+    "schedule": "Schedule",
+    "reliability": "Reliability",
+    "autoDisable": "Auto-disable",
+    "help": "Tips and tools"
+  },
+  "status": {
+    "done": "Complete",
+    "todo": "A required field is empty",
+    "error": "Has a value that cannot be saved",
+    "optional": "Optional"
+  },
+  "sections": {
+    "schemaFor": "{{name}} has a data schema"
+  },
+  "schedule": {
+    "recurringHint": "Runs repeatedly on a cron schedule",
+    "onceHint": "Runs a single time at a set moment",
+    "enterCron": "Enter a cron expression or pick a preset to see when it runs.",
+    "invalidCron": "This cron expression cannot be read.",
+    "nextRuns": "Next runs, in your local time",
+    "noNextRuns": "No upcoming run could be previewed for this expression.",
+    "zoneNoPreview": "Next runs are previewed only for UTC schedules. Once saved, the job page shows the next run in {{zone}}.",
+    "calendarsSkip_one": "Runs on days excluded by the {{names}} calendar are skipped. The preview does not apply it.",
+    "calendarsSkip_other": "Runs on days excluded by the {{names}} calendars are skipped. The preview does not apply them.",
+    "pickTime": "Pick the date and time it should run.",
+    "onceAt": "Runs once: {{date}} ({{relative}})."
+  },
+  "summary": {
+    "title": "Summary",
+    "status": "Status",
+    "worker": "Worker",
+    "jobType": "Job type",
+    "schedule": "Schedule",
+    "timeZone": "Time zone",
+    "timeout": "Timeout",
+    "zombie": "Zombie timeout",
+    "concurrency": "Concurrency",
+    "priority": "Priority",
+    "missedRuns": "Missed runs",
+    "calendars": "Calendars",
+    "autoDisable": "Auto-disable",
+    "tags": "Tags",
+    "notSet": "Not set",
+    "workerDefault": "Worker default",
+    "defaultValue": "Default ({{value}})",
+    "seconds": "{{value}} s",
+    "minutes": "{{value}} min",
+    "off": "Off",
+    "none": "None"
+  },
+  "saveBar": {
+    "unsaved_one": "{{count}} unsaved change: {{fields}}",
+    "unsaved_other": "{{count}} unsaved changes: {{fields}}",
+    "noChanges": "No unsaved changes",
+    "incomplete_one": "{{count}} section still needs a required field",
+    "incomplete_other": "{{count}} sections still need required fields",
+    "invalid_one": "{{count}} section has a value that cannot be saved",
+    "invalid_other": "{{count}} sections have values that cannot be saved",
+    "ready": "Ready to create",
+    "show": "Show"
+  }
+}
