@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "next": "Sonraki:"
+  },
+  "stats": {
+    "lastRun": "Son çalıştırma",
+    "noVersions": "önceki sürüm yok"
+  },
+  "strip": {
+    "title": "Son {{count}} çalıştırma",
+    "other": "Diğer",
+    "now": "şimdi"
+  },
+  "tabs": {
+    "overview": "Genel bakış",
+    "runs": "Çalıştırmalar"
+  },
+  "cards": {
+    "jobData": "İş verisi",
+    "noJobData": "Bu iş veri göndermiyor.",
+    "recent": "Son çalıştırmalar",
+    "viewAll": "Tümü",
+    "schedule": "Zamanlama",
+    "reliability": "Güvenilirlik",
+    "worker": "Worker",
+    "allWorkers": "Worker'lar"
+  },
+  "schedule": {
+    "nextRuns": "Sonraki çalıştırmalar"
+  },
+  "columns": {
+    "started": "Başlangıç",
+    "duration": "Süre"
+  },
+  "reliability": {
+    "autoDisable": "{{minutes}} dk'da {{threshold}} hatadan sonra",
+    "failuresNow": "şu an {{count}} hata"
+  }
+}

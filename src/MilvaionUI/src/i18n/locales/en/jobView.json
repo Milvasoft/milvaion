@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "next": "Next:"
+  },
+  "stats": {
+    "lastRun": "Last run",
+    "noVersions": "no earlier versions"
+  },
+  "strip": {
+    "title": "Last {{count}} runs",
+    "other": "Other",
+    "now": "now"
+  },
+  "tabs": {
+    "overview": "Overview",
+    "runs": "Runs"
+  },
+  "cards": {
+    "jobData": "Job data",
+    "noJobData": "This job sends no data.",
+    "recent": "Recent runs",
+    "viewAll": "View all",
+    "schedule": "Schedule",
+    "reliability": "Reliability",
+    "worker": "Worker",
+    "allWorkers": "Workers"
+  },
+  "schedule": {
+    "nextRuns": "Next runs"
+  },
+  "columns": {
+    "started": "Started",
+    "duration": "Duration"
+  },
+  "reliability": {
+    "autoDisable": "after {{threshold}} failures in {{minutes}} min",
+    "failuresNow": "{{count}} failures now"
+  }
+}

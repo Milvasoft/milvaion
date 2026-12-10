@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "next": "次回:"
+  },
+  "stats": {
+    "lastRun": "前回の実行",
+    "noVersions": "以前のバージョンなし"
+  },
+  "strip": {
+    "title": "直近 {{count}} 回の実行",
+    "other": "その他",
+    "now": "現在"
+  },
+  "tabs": {
+    "overview": "概要",
+    "runs": "実行"
+  },
+  "cards": {
+    "jobData": "ジョブデータ",
+    "noJobData": "このジョブはデータを送信しません。",
+    "recent": "最近の実行",
+    "viewAll": "すべて表示",
+    "schedule": "スケジュール",
+    "reliability": "信頼性",
+    "worker": "ワーカー",
+    "allWorkers": "ワーカー一覧"
+  },
+  "schedule": {
+    "nextRuns": "次回の実行"
+  },
+  "columns": {
+    "started": "開始",
+    "duration": "所要時間"
+  },
+  "reliability": {
+    "autoDisable": "{{minutes}} 分間に {{threshold}} 回失敗で停止",
+    "failuresNow": "現在 {{count}} 回失敗"
+  }
+}

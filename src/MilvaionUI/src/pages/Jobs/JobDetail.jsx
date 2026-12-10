@@ -4,27 +4,30 @@ import jobService from '../../services/jobService'
 import occurrenceService from '../../services/occurrenceService'
 import signalRService from '../../services/signalRService'
 import { formatDate } from '../../utils/dateUtils'
-import { formatInZone, formatUtcOffset, missedRunPolicyLabel } from '../../utils/timeZones'
+import { formatUtcOffset, missedRunPolicyLabel } from '../../utils/timeZones'
 import Icon from '../../components/Icon'
 import JsonView from '../../components/JsonView'
 import JsonEditor from '../../components/JsonEditor'
 import Modal from '../../components/Modal'
 import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
 import { SkeletonDetail } from '../../components/Skeleton'
-import CollapsibleSection from '../../components/CollapsibleSection'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { useTriggerJob } from '../../hooks/useTriggerJob'
 import { useModal } from '../../hooks/useModal'
 import './JobDetail.css'
-import CronDisplay from '../../components/CronDisplay'
 import OccurrenceTable from '../../components/OccurrenceTable'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import { useTranslation, Trans } from 'react-i18next'
 import { t as translate } from '../../i18n'
-import { formatNumber, formatPercent } from '../../i18n/format'
+import { describeCron, formatDateTimeIntl, formatNumber, formatPercent, formatRelativeIntl } from '../../i18n/format'
+import { formatDurationMs } from '../../utils/dateUtils'
+import { getNextOccurrences } from '../../utils/cronBuilder'
+import { occurrenceDurationMs, statusOf } from '../../utils/occurrenceStatus'
 import { useWorkerCoverage } from '../../hooks/useWorkerCoverage'
 import { unservedReason } from '../../utils/workerCoverage'
 import { UnservedWorkerBanner } from '../../components/UnservedWorkerBadge'
+
+const STRIP_SIZE = 60
 
 function JobDetail() {
 const { t } = useTranslation('jobs')
@@ -64,6 +67,10 @@ const [lastRefreshTime, setLastRefreshTime] = useState(null)
    registered. */
 const [deleting, setDeleting] = useState(false)
 
+// The strip of the last runs, fetched on its own so the paged table's filter does not change it.
+const [recentRuns, setRecentRuns] = useState([])
+const [tab, setTab] = useState('overview')
+
 const subscribedOccurrences = useRef(new Set())
 
 const { triggerJob, triggering, modalProps } = useTriggerJob()
@@ -94,7 +101,11 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
       }
       setError(null)
 
-      const jobResponse = await jobService.getById(id)
+      const [jobResponse, runsResponse] = await Promise.all([
+        jobService.getById(id),
+        jobService.getOccurrences(id, { rowCount: STRIP_SIZE }).catch(() => null),
+      ])
+      if (runsResponse) setRecentRuns(runsResponse.data || [])
 
       setJob(prev => {
         if (!prev) return jobResponse.data
@@ -462,6 +473,23 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
   // Check if job was auto-disabled
   const isAutoDisabled = job.autoDisableSettings?.disabledAt && !job.isActive
 
+  let scheduleText = job.cronExpression ? job.cronExpression : t('summary.oneTime')
+  if (job.cronExpression) {
+    try { scheduleText = describeCron(job.cronExpression) } catch { /* the raw expression stays */ }
+  } else if (job.executeAt) {
+    scheduleText = `${t('summary.oneTime')} · ${formatDate(job.executeAt)}`
+  }
+
+  // getNextOccurrences reads the expression in UTC; for another zone only the server's next run is certain.
+  const zone = job.timeZoneId || 'UTC'
+  const nextRuns = job.isActive && job.cronExpression
+    ? (zone === 'UTC' || zone === 'Etc/UTC' ? getNextOccurrences(job.cronExpression, 4) : (job.executeAt ? [new Date(job.executeAt)] : []))
+    : []
+
+  const lastRun = recentRuns[0] ?? null
+  const nextIsFuture = job.executeAt && new Date(job.executeAt).getTime() > Date.now()
+  const maxDuration = recentRuns.reduce((max, run) => Math.max(max, occurrenceDurationMs(run) ?? 0), 0)
+
   return (
     <div className="page job-detail">
       <Modal {...modalProps} />
@@ -542,71 +570,45 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
         </div>
       )}
 
-      {/* Header Section */}
-      <div className="dtl-header">
-        <div className="dtl-header-left">
-          <Link to="/jobs" className="dtl-back" title={t('detail.back')}>
-            <Icon name="arrow_back" size={24} />
-          </Link>
-
-          <div className="dtl-title">
-            <h1>
-              <Icon name="work" size={28} />
-              {/* The name in its own element so it can be told to take the rest of the
-                  title row and wrap inside itself, keeping it beside the icon rather than
-                  breaking onto a line of its own on a phone. */}
-              <span className="dtl-title-text">{job.displayName || job.name}</span>
-              <span className={`job-status-badge ${job.isActive ? 'active' : 'inactive'} ${isAutoDisabled ? 'auto-disabled' : ''}`}>
-                <Icon name={job.isActive ? 'check_circle' : isAutoDisabled ? 'power_off' : 'pause_circle'} size={16} />
-                {isAutoDisabled ? t('autoDisable.badge') : job.isActive ? t('common:values.active') : t('common:values.inactive')}
+      {/* Header */}
+      <div className="jv-header">
+        <Link to="/jobs" className="jv-back" title={t('detail.back')}>
+          <Icon name="arrow_back" size={20} />
+        </Link>
+        <div className="jv-ico"><Icon name="work" size={22} /></div>
+        <div className="jv-title">
+          <h1>
+            <span className="jv-name">{job.displayName || job.name}</span>
+            <span className={`jv-badge ${isAutoDisabled ? 'is-bad' : job.isActive ? 'is-good' : 'is-idle'}`}>
+              <span className="jv-dot" />
+              {isAutoDisabled ? t('autoDisable.badge') : job.isActive ? t('common:values.active') : t('common:values.inactive')}
+            </span>
+            {job.completedAt && (
+              <span className="jv-badge is-idle" title={t('badges.completedAtTitle', { date: formatDate(job.completedAt) })}>
+                <Icon name="task_alt" size={13} />{t('badges.completed')}
               </span>
-              {/* Ayrı bir rozet: job hâlâ aktif, sadece çalışacak bir şeyi kalmadı.
-                  İkisini tek rozette birleştirmek "kullanıcı kapattı" ile "bitti"yi
-                  aynı şey gibi gösterirdi. */}
-              {job.completedAt && (
-                <span
-                  className="job-status-badge completed"
-                  title={t('badges.completedAtTitle', { date: formatDate(job.completedAt) })}
-                >
-                  <Icon name="task_alt" size={16} />
-                  {t('badges.completed')}
-                </span>
-              )}
-            </h1>
-
-            <div className="title-content">
-              {job.tags && (
-                <div className="job-tags">
-                  {job.tags.split(',').map((tag, index) => (
-                    <Link
-                      key={index}
-                      to="/jobs"
-                      state={{ filterByTag: tag.trim() }}
-                      className="tag-badge"
-                    >
-                      <Icon name="label" size={14} />
-                      {tag.trim()}
-                    </Link>
-                  ))}
-                </div>
-              )}
-
-              {job.externalJobInfo && (
-                <div className="external-job-info">
-                  <span className="external-badge-large" title={t('badges.externalManagedTitle')}>
-                    <Icon name="cloud_sync" size={16} />
-                    {t('badges.externalJob')}
-                  </span>
-                  <span className="external-id">{t('detail.externalId', { id: job.externalJobInfo.externalJobId })}</span>
-                </div>
-              )}
-            </div>
+            )}
+            {job.externalJobInfo && (
+              <span className="jv-badge is-accent" title={t('badges.externalManagedTitle')}>
+                <Icon name="cloud_sync" size={13} />{t('badges.externalJob')}
+              </span>
+            )}
+          </h1>
+          <div className="jv-meta">
+            <span><Icon name="dns" size={14} />{job.workerId || '—'}{job.jobType ? ` · ${job.jobType}` : ''}</span>
+            <span><Icon name="schedule" size={14} />{scheduleText}{job.cronExpression && job.timeZoneId ? ` (${job.timeZoneId})` : ''}</span>
+            {job.executeAt && job.isActive && (
+              <span>{t('jobView:meta.next')} <b>{formatDate(job.executeAt)}</b>{nextIsFuture && ` · ${formatRelativeIntl(job.executeAt)}`}</span>
+            )}
+            {job.tags && job.tags.split(',').map((tag, i) => (
+              <Link key={i} to="/jobs" state={{ filterByTag: tag.trim() }} className="jv-tag">{tag.trim()}</Link>
+            ))}
+            {job.externalJobInfo && <span className="jv-muted">{t('detail.externalId', { id: job.externalJobInfo.externalJobId })}</span>}
           </div>
         </div>
-
-        <div className="dtl-actions">
+        <div className="jv-actions">
           <Link to={`/jobs/${id}/edit`} className="dtl-btn dtl-btn--secondary">
-            <Icon name="edit" size={18} /> {t('detail.edit')}
+            <Icon name="edit" size={17} /> {t('detail.edit')}
           </Link>
           <button
             onClick={handleTrigger}
@@ -614,343 +616,291 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
             disabled={!job.isActive || triggering || job.externalJobInfo}
             title={job.externalJobInfo ? t('actions.externalNoTrigger') : t('actions.triggerJobNow')}
           >
-            <Icon name="play_arrow" size={18} /> {triggering ? t('trigger.triggering') : t('actions.triggerNowButton')}
+            <Icon name="play_arrow" size={17} /> {triggering ? t('trigger.triggering') : t('actions.triggerNowButton')}
           </button>
           <button
             onClick={handleDeleteJob}
-            className="dtl-btn dtl-btn--danger"
+            className="dtl-btn dtl-btn--danger jv-icon-btn"
             disabled={!!job.externalJobInfo || deleting}
             title={job.externalJobInfo ? t('actions.externalNoDelete') : t('actions.deleteJob')}
+            aria-label={t('actions.deleteJob')}
           >
-            {deleting
-              ? <><Icon name="progress_activity" size={18} className="dtl-spin" /> {t('common:state.deleting')}</>
-              : <><Icon name="delete" size={18} /> {t('common:actions.delete')}</>}
+            {deleting ? <Icon name="progress_activity" size={17} className="dtl-spin" /> : <Icon name="delete" size={17} />}
           </button>
           <AuditInfoCard auditInfo={job.auditInfo} />
         </div>
       </div>
 
-      {/* Sağlık özeti: bir işe bakan önce "sağlıklı mı, ne zaman çalışacak" diye
-          soruyor. Bu üç sayı grid'in üçüncü kartında gömülüydü. */}
       {!job.isExternal && <UnservedWorkerBanner item={unservedReason(unserved, job.workerId)} />}
 
-      <div className="jd-summary">
-        <div className={`jd-summary-metric jd-summary-metric--${healthTone}`}>
-          <label>{t('summary.successRate')}</label>
-          <span className="jd-summary-value">
-            {job.successRate != null ? formatPercent(job.successRate / 100) : '—'}
-          </span>
-          <span className="jd-summary-note">
-            {job.totalExecutions > 0
-              ? t('summary.overRuns', { count: job.totalExecutions })
-              : t('summary.noRuns')}
-          </span>
+      {/* Numbers */}
+      <div className="jv-stats">
+        <div className={`jv-stat jv-stat--${healthTone}`}>
+          <div className="jv-stat-l">{t('summary.successRate')}</div>
+          <div className="jv-stat-v">{job.successRate != null ? formatPercent(job.successRate / 100) : '—'}</div>
+          <div className="jv-stat-s">{job.totalExecutions > 0 ? t('summary.overRuns', { count: job.totalExecutions }) : t('summary.noRuns')}</div>
         </div>
-
-        <div className="jd-summary-metric">
-          <label>{t('summary.averageDuration')}</label>
-          <span className="jd-summary-value">
-            {job.avarageDuration != null
-              ? job.avarageDuration >= 1000
-                ? t('common:time.units.sDecimal', { value: formatNumber(job.avarageDuration / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })
-                : t('common:time.units.ms', { count: Math.round(job.avarageDuration) })
-              : '—'}
-          </span>
-          <span className="jd-summary-note">{t('summary.perExecution')}</span>
+        <div className="jv-stat">
+          <div className="jv-stat-l">{t('summary.averageDuration')}</div>
+          <div className="jv-stat-v">{job.avarageDuration != null ? formatDurationMs(job.avarageDuration) : '—'}</div>
+          <div className="jv-stat-s">{t('summary.perExecution')}</div>
         </div>
-
-        <div className="jd-summary-metric">
-          <label>{job.cronExpression ? t('summary.nextRun') : t('summary.scheduledFor')}</label>
-          <span className="jd-summary-value jd-summary-value--time">
-            {job.executeAt ? formatDate(job.executeAt) : '—'}
-          </span>
-          <span className="jd-summary-note">
-            {job.isActive
-              ? (job.cronExpression ? t('summary.recurring') : t('summary.oneTime'))
-              : t('summary.paused')}
-          </span>
+        <div className="jv-stat">
+          <div className="jv-stat-l">{t('jobView:stats.lastRun')}</div>
+          {lastRun ? (
+            <>
+              <div className={`jv-stat-v tone-${statusOf(lastRun.status).tone}`}>{statusOf(lastRun.status).label}</div>
+              <div className="jv-stat-s">
+                <Link to={`/occurrences/${lastRun.id}`}>{formatRelativeIntl(lastRun.startTime || lastRun.createdAt)}</Link>
+                {occurrenceDurationMs(lastRun) != null && ` · ${formatDurationMs(occurrenceDurationMs(lastRun))}`}
+              </div>
+            </>
+          ) : (
+            <><div className="jv-stat-v">—</div><div className="jv-stat-s">{t('summary.noRuns')}</div></>
+          )}
         </div>
-
-        <div className="jd-summary-metric">
-          <label>{t('filters.worker')}</label>
-          <span className="jd-summary-value jd-summary-value--time">{job.workerId || '—'}</span>
-          <span className="jd-summary-note">{job.jobType || t('summary.noJobType')}</span>
+        <div className="jv-stat">
+          <div className="jv-stat-l">{job.cronExpression ? t('summary.nextRun') : t('summary.scheduledFor')}</div>
+          <div className="jv-stat-v jv-stat-v--sm">{job.executeAt && job.isActive ? (nextIsFuture ? formatRelativeIntl(job.executeAt) : formatDate(job.executeAt)) : '—'}</div>
+          <div className="jv-stat-s">{job.isActive ? (job.cronExpression ? t('summary.recurring') : t('summary.oneTime')) : t('summary.paused')}</div>
+        </div>
+        <div className="jv-stat">
+          <div className="jv-stat-l">{t('fields.version')}</div>
+          <div className="jv-stat-v">v{job.version || 1}</div>
+          <div className="jv-stat-s">
+            {job.jobVersions?.length > 0
+              ? <button type="button" className="jv-link" onClick={handleShowVersionHistory}>{t('versions.count', { count: job.jobVersions.length })}</button>
+              : t('jobView:stats.noVersions')}
+          </div>
         </div>
       </div>
 
-      {/* Main Content Grid */}
-      <div className="content-grid">
-        {/* Job Configuration Card */}
-        <CollapsibleSection
-          className="info-card config-card"
-          storageKey="milvaion.jobDetail.configOpen"
-          icon="settings"
-          title={t('detail.configuration')}
-        >
-          <div className="card-body">
-            <div className="info-row">
-              <span className="info-label">{t('fields.jobType')}</span>
-              <span className="info-value code">{job.jobType}</span>
-            </div>
-
-            <div className="info-row">
-              <span className="info-label">{t('fields.version')}</span>
-              <span className="info-value">
-                <span className="version-badge">
-                  <Icon name="history" size={14} />
-                  v{job.version || 1}
-                </span>
-                {job.jobVersions && job.jobVersions.length > 0 && (
-                  <button
-                    onClick={handleShowVersionHistory}
-                    className="version-history-btn"
-                    title={t('versions.view')}
-                  >
-                    <Icon name="visibility" size={14} />
-                    {t('versions.count', { count: job.jobVersions.length })}
-                  </button>
-                )}
-              </span>
-            </div>
-
-            {job.workerId && (
-              <div className="info-row">
-                <span className="info-label">{t('filters.worker')}</span>
-                <span className="info-value worker-badge">{job.workerId}</span>
-              </div>
-            )}
-
-            <div className="info-row">
-              <span className="info-label">{t('fields.scheduleType')}</span>
-              <span className="info-value">
-                {job.cronExpression ? (
-                  <span className="schedule-type-badge recurring">
-                    <Icon name="repeat" size={16} />
-                    {t('filters.recurring')}
-                  </span>
-                ) : (
-                  <span className="schedule-type-badge one-time">
-                    <Icon name="event" size={16} />
-                    {t('filters.oneTime')}
-                  </span>
-                )}
-              </span>
-            </div>
-
-            {job.cronExpression && (
-              <div className="info-row">
-                <span className="info-label">{t('filters.schedule')}</span>
-                <div className="info-value">
-                  <CronDisplay expression={job.cronExpression} showTooltip={true} />
-                </div>
-              </div>
-            )}
-
-            {job.cronExpression && (
-              <div className="info-row">
-                <span className="info-label">{t('fields.timeZone')}</span>
-                <span className="info-value">
-                  <Icon name="public" size={16} />
-                  {job.timeZoneId || 'UTC'}
-                  <span className="info-muted"> ({formatUtcOffset(job.timeZoneId || 'UTC')})</span>
-                </span>
-              </div>
-            )}
-
-            {job.executeAt && (
-              <div className="info-row">
-                <span className="info-label">{job.cronExpression ? t('fields.nextExecution') : t('fields.executeAt')}</span>
-                <span className="info-value">
-                  {formatDate(job.executeAt)}
-                  {job.cronExpression && job.timeZoneId && job.timeZoneId !== 'UTC' && (
-                    <span className="info-muted"> · {formatInZone(job.executeAt, job.timeZoneId)} {job.timeZoneId}</span>
-                  )}
-                </span>
-              </div>
-            )}
-
-            <div className="info-row">
-              <span className="info-label">{t('fields.priority')}</span>
-              <span className="info-value">{job.priority ?? 0}{(job.priority ?? 0) === 0 ? ` ${t('detail.priorityDefault')}` : ''}</span>
-            </div>
-
-            {job.cronExpression && (
-              <div className="info-row">
-                <span className="info-label">{t('fields.missedRuns')}</span>
-                <span className="info-value">
-                  {missedRunPolicyLabel(job.missedRunPolicy)}
-                  {(job.missedRunPolicy === 2 || job.missedRunPolicy === 'RunAll') && ` ${t('detail.upTo', { max: job.maxCatchUpRuns })}`}
-                </span>
-              </div>
-            )}
-
-            <div className="info-row">
-              <span className="info-label">{t('fields.exclusionCalendars')}</span>
-              <span className="info-value">
-                {job.exclusionCalendars?.length
-                  ? job.exclusionCalendars.map((c, i) => (
-                    <span key={c.id}>{i > 0 && ', '}<Link to="/calendars">{c.name}</Link></span>
-                  ))
-                  : t('common:state.none')}
-              </span>
-            </div>
-
-            <div className="info-row">
-              <span className="info-label">{t('list.concurrentPolicy')}</span>
-              <span className="info-value">
-                {job.concurrentExecutionPolicy === 0 && (
-                  <>
-                    <Icon name="block" size={16} />
-                    {t('policy.skip')}
-                  </>
-                )}
-                {job.concurrentExecutionPolicy === 1 && (
-                  <>
-                    <Icon name="schedule" size={16} />
-                    {t('policy.queue')}
-                  </>
-                )}
-                {job.concurrentExecutionPolicy === 2 && (
-                  <>
-                    <Icon name="check" size={16} />
-                    {t('policy.allow')}
-                  </>
-                )}
-              </span>
-            </div>
-
-            {job.description && (
-              <div className="info-row full-width">
-                <span className="info-label">{t('common:fields.description')}</span>
-                <p className="info-value description">{job.description}</p>
-              </div>
-            )}
-
-            {job.zombieTimeoutMinutes && (
-              <div className="info-row">
-                <span className="info-label">{t('fields.zombieTimeout')}</span>
-                <span className="info-value">{t('common:time.minutes', { count: job.zombieTimeoutMinutes })}</span>
-              </div>
-            )}
-
-            {job.executionTimeoutSeconds && (
-              <div className="info-row">
-                <span className="info-label">{t('fields.executionTimeout')}</span>
-                <span className="info-value">{t('common:time.seconds', { count: job.executionTimeoutSeconds })}</span>
-              </div>
-            )}
-
-            {job.jobData && (
-              <div className="info-row full-width">
-                <JsonView data={job.jobData} name="jobData" />
-              </div>
-            )}
+      {/* The last runs as one strip: failures and gaps show at a glance, a bar opens its run. */}
+      <div className="jv-card jv-strip-card">
+        <div className="jv-card-h">
+          <h3>{t('jobView:strip.title', { count: STRIP_SIZE })}</h3>
+          <div className="jv-legend">
+            <span><i className="tone-success" />{t('shared:occurrenceStatus.completed')}</span>
+            <span><i className="tone-danger" />{t('shared:occurrenceStatus.failed')}</span>
+            <span><i className="tone-warning" />{t('shared:occurrenceStatus.timedOut')}</span>
+            <span><i className="tone-active" />{t('shared:occurrenceStatus.running')}</span>
+            <span><i className="tone-idle" />{t('jobView:strip.other')}</span>
           </div>
-        </CollapsibleSection>
-
-        {/* Auto-Disable Settings Card */}
-        {job.autoDisableSettings && (
-          <CollapsibleSection
-            className="info-card auto-disable-card"
-            storageKey="milvaion.jobDetail.autoDisableOpen"
-            icon="power_off"
-            title={t('autoDisable.sectionTitle')}
-          >
-            <div className="card-body">
-              <div className="info-row">
-                <span className="info-label">{t('common:fields.status')}</span>
-                <span className={`info-value badge ${job.autoDisableSettings.enabled !== false ? 'enabled' : 'disabled'}`}>
-                  <Icon name={job.autoDisableSettings.enabled !== false ? 'check_circle' : 'cancel'} size={16} />
-                  {job.autoDisableSettings.enabled !== false ? t('common:values.enabled') : t('common:values.disabled')}
-                </span>
+        </div>
+        <div className="jv-card-b">
+          {recentRuns.length === 0 ? (
+            <div className="jv-muted">{t('summary.noRuns')}</div>
+          ) : (
+            <>
+              <div className="jv-strip">
+                {Array.from({ length: STRIP_SIZE - recentRuns.length }, (_, i) => <span key={`e${i}`} className="jv-bar is-empty" />)}
+                {[...recentRuns].reverse().map(run => {
+                  const st = statusOf(run.status)
+                  const ms = occurrenceDurationMs(run)
+                  const h = maxDuration > 0 && ms != null ? Math.max(28, Math.round((ms / maxDuration) * 100)) : 70
+                  return (
+                    <Link
+                      key={run.id}
+                      to={`/occurrences/${run.id}`}
+                      className={`jv-bar tone-${st.tone}`}
+                      style={{ height: `${h}%` }}
+                      title={`${st.label} · ${formatDate(run.startTime || run.createdAt)}${ms != null ? ` · ${formatDurationMs(ms)}` : ''}`}
+                    />
+                  )
+                })}
               </div>
+              <div className="jv-strip-axis">
+                <span>{formatDate(recentRuns[recentRuns.length - 1].startTime || recentRuns[recentRuns.length - 1].createdAt)}</span>
+                <span>{t('jobView:strip.now')}</span>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
 
-              {job.autoDisableSettings.enabled !== false && (
-                <>
-                  <div className="info-row">
-                    <span className="info-label">{t('autoDisable.threshold')}</span>
-                    <span className="info-value">
-                      {job.autoDisableSettings.threshold || t('autoDisable.thresholdDefault')}
-                    </span>
-                  </div>
+      <div className="jv-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={tab === 'overview'} className={tab === 'overview' ? 'on' : ''} onClick={() => setTab('overview')}>
+          {t('jobView:tabs.overview')}
+        </button>
+        <button type="button" role="tab" aria-selected={tab === 'runs'} className={tab === 'runs' ? 'on' : ''} onClick={() => setTab('runs')}>
+          {t('jobView:tabs.runs')}
+          {job.totalExecutions > 0 && <span className="jv-n">{formatNumber(job.totalExecutions)}</span>}
+        </button>
+        <span className={`jv-live ${signalRConnected ? 'is-on' : ''}`}>
+          <span className="jv-dot" />{signalRConnected ? t('detail.live') : t('detail.reconnecting')}
+        </span>
+      </div>
 
-                  <div className="info-row">
-                    <span className="info-label">{t('autoDisable.window')}</span>
-                    <span className="info-value">
-                      {job.autoDisableSettings.failureWindowMinutes ? t('autoDisable.windowMinutes', { count: job.autoDisableSettings.failureWindowMinutes }) : t('autoDisable.windowDefault')}
-                    </span>
-                  </div>
+      {tab === 'overview' && (
+        <div className="jv-grid">
+          <div className="jv-col">
+            {job.description && <p className="jv-description">{job.description}</p>}
 
-                  <div className="info-row">
-                    <span className="info-label">{t('autoDisable.currentCount')}</span>
-                    <span className={`info-value ${job.autoDisableSettings.consecutiveFailureCount > 0 ? 'warning' : ''}`}>
-                      {job.autoDisableSettings.consecutiveFailureCount || 0}
-                    </span>
-                  </div>
+            <div className="jv-card">
+              <div className="jv-card-h">
+                <h3>{t('jobView:cards.jobData')}</h3>
+              </div>
+              <div className="jv-card-b">
+                {job.jobData ? <JsonView data={job.jobData} name="jobData" /> : <div className="jv-muted">{t('jobView:cards.noJobData')}</div>}
+              </div>
+            </div>
 
-                  {job.autoDisableSettings.lastFailureTime && (
-                    <div className="info-row">
-                      <span className="info-label">{t('autoDisable.lastFailure')}</span>
-                      <span className="info-value">
-                        {formatDate(job.autoDisableSettings.lastFailureTime)}
-                      </span>
-                    </div>
-                  )}
-
-                  {job.autoDisableSettings.disabledAt && (
-                    <div className="info-row">
-                      <span className="info-label">{t('autoDisable.disabledAt')}</span>
-                      <span className="info-value danger">
-                        {formatDate(job.autoDisableSettings.disabledAt)}
-                      </span>
-                    </div>
-                  )}
-                </>
+            <div className="jv-card">
+              <div className="jv-card-h">
+                <h3>{t('jobView:cards.recent')}</h3>
+                <button type="button" className="jv-link" onClick={() => setTab('runs')}>{t('jobView:cards.viewAll')} →</button>
+              </div>
+              {recentRuns.length === 0 ? (
+                <div className="jv-card-b jv-muted">{t('summary.noRuns')}</div>
+              ) : (
+                <table className="jv-table">
+                  <thead>
+                    <tr>
+                      <th>{t('common:fields.status')}</th>
+                      <th>{t('jobView:columns.started')}</th>
+                      <th>{t('jobView:columns.duration')}</th>
+                      <th>{t('filters.worker')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recentRuns.slice(0, 6).map(run => {
+                      const st = statusOf(run.status)
+                      const ms = occurrenceDurationMs(run)
+                      return (
+                        <tr key={run.id} onClick={() => navigate(`/occurrences/${run.id}`)}>
+                          <td><span className={`jv-status tone-${st.tone}`}><Icon name={st.icon} size={14} />{st.label}</span></td>
+                          <td>{formatDate(run.startTime || run.createdAt)}</td>
+                          <td>{ms != null ? formatDurationMs(ms) : '—'}</td>
+                          <td className="jv-mono jv-muted">{run.workerId || '—'}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
               )}
             </div>
-          </CollapsibleSection>
-        )}
-
-      </div>
-
-      {/* Occurrences Section */}
-      <CollapsibleSection
-        className="occurrences-card"
-        storageKey="milvaion.jobDetail.historyOpen"
-        icon="history"
-        title={t('detail.history')}
-        actions={
-          <div className={`signalr-indicator ${signalRConnected ? 'connected' : 'disconnected'}`}>
-            <span className="indicator-dot"></span>
-            <span>{signalRConnected ? t('detail.live') : t('detail.reconnecting')}</span>
           </div>
-        }
-      >
 
-        <OccurrenceTable
-          occurrences={occurrences}
-          flashIds={flashIds}
-          loading={false}
-          currentPage={paginationState.cursorHistory.length + 1}
-          pageSize={pageSize}
-          filterStatus={filterStatus}
-          onFilterChange={(status) => {
-            setFilterStatus(status)
-            resetPagination()
-          }}
-          onPageSizeChange={(newSize) => {
-            setPageSize(newSize)
-            resetPagination()
-          }}
-          useCursorPagination={true}
-          hasNextPage={paginationState.hasNextPage}
-          hasPreviousPage={paginationState.cursorHistory.length > 0}
-          onNextPage={handleNextPage}
-          onPreviousPage={handlePreviousPage}
-          showJobName={false}
-          onBulkDelete={handleBulkDelete}
-        />
-      </CollapsibleSection>
+          <div className="jv-col">
+            <div className="jv-card">
+              <div className="jv-card-h">
+                <h3>{t('jobView:cards.schedule')}</h3>
+                <span className="jv-badge is-accent">{job.cronExpression ? 'cron' : t('summary.oneTime')}</span>
+              </div>
+              <div className="jv-card-b">
+                <div className="jv-cron-human">{scheduleText}</div>
+                {job.cronExpression && (
+                  <div className="jv-mono jv-muted">
+                    {job.cronExpression} · {job.timeZoneId || 'UTC'} ({formatUtcOffset(job.timeZoneId || 'UTC')})
+                  </div>
+                )}
+                {nextRuns.length > 0 && (
+                  <>
+                    <div className="jv-divider" />
+                    <div className="jv-sub">{t('jobView:schedule.nextRuns')}</div>
+                    <div className="jv-next">
+                      {nextRuns.map((at, i) => (
+                        <div key={i}>
+                          <span>{formatDateTimeIntl(at, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+                          <b className="jv-mono">{formatDateTimeIntl(at, { timeStyle: 'short' })}</b>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="jv-card">
+              <div className="jv-card-h"><h3>{t('jobView:cards.reliability')}</h3></div>
+              <div className="jv-card-b">
+                <dl className="jv-kv">
+                  {job.cronExpression && (
+                    <>
+                      <dt>{t('fields.missedRuns')}</dt>
+                      <dd>
+                        {missedRunPolicyLabel(job.missedRunPolicy)}
+                        {(job.missedRunPolicy === 2 || job.missedRunPolicy === 'RunAll') && ` ${t('detail.upTo', { max: job.maxCatchUpRuns })}`}
+                      </dd>
+                    </>
+                  )}
+                  <dt>{t('list.concurrentPolicy')}</dt>
+                  <dd>{[t('policy.skip'), t('policy.queue'), t('policy.allow')][job.concurrentExecutionPolicy] ?? '—'}</dd>
+                  <dt>{t('fields.priority')}</dt>
+                  <dd>{job.priority ?? 0}</dd>
+                  <dt>{t('fields.exclusionCalendars')}</dt>
+                  <dd>
+                    {job.exclusionCalendars?.length
+                      ? job.exclusionCalendars.map(c => <Link key={c.id} to="/calendars" className="jv-tag">{c.name}</Link>)
+                      : t('common:state.none')}
+                  </dd>
+                  {job.executionTimeoutSeconds && (<><dt>{t('fields.executionTimeout')}</dt><dd>{t('common:time.seconds', { count: job.executionTimeoutSeconds })}</dd></>)}
+                  {job.zombieTimeoutMinutes && (<><dt>{t('fields.zombieTimeout')}</dt><dd>{t('common:time.minutes', { count: job.zombieTimeoutMinutes })}</dd></>)}
+                  {job.autoDisableSettings && (
+                    <>
+                      <dt>{t('autoDisable.sectionTitle')}</dt>
+                      <dd>
+                        {job.autoDisableSettings.enabled === false
+                          ? t('common:values.disabled')
+                          : t('jobView:reliability.autoDisable', {
+                            threshold: job.autoDisableSettings.threshold || 5,
+                            minutes: job.autoDisableSettings.failureWindowMinutes || 60,
+                          })}
+                        {job.autoDisableSettings.consecutiveFailureCount > 0 && (
+                          <span className="jv-warn"> · {t('jobView:reliability.failuresNow', { count: job.autoDisableSettings.consecutiveFailureCount })}</span>
+                        )}
+                      </dd>
+                    </>
+                  )}
+                </dl>
+              </div>
+            </div>
+
+            <div className="jv-card">
+              <div className="jv-card-h">
+                <h3>{t('jobView:cards.worker')}</h3>
+                <Link to="/workers" className="jv-link">{t('jobView:cards.allWorkers')} →</Link>
+              </div>
+              <div className="jv-card-b">
+                <dl className="jv-kv">
+                  <dt>{t('filters.worker')}</dt>
+                  <dd className="jv-mono">{job.workerId || '—'}</dd>
+                  <dt>{t('fields.jobType')}</dt>
+                  <dd className="jv-mono">{job.jobType || '—'}</dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'runs' && (
+        <div className="jv-card jv-runs">
+          <OccurrenceTable
+            occurrences={occurrences}
+            flashIds={flashIds}
+            loading={false}
+            currentPage={paginationState.cursorHistory.length + 1}
+            pageSize={pageSize}
+            filterStatus={filterStatus}
+            onFilterChange={(status) => {
+              setFilterStatus(status)
+              resetPagination()
+            }}
+            onPageSizeChange={(newSize) => {
+              setPageSize(newSize)
+              resetPagination()
+            }}
+            useCursorPagination={true}
+            hasNextPage={paginationState.hasNextPage}
+            hasPreviousPage={paginationState.cursorHistory.length > 0}
+            onNextPage={handleNextPage}
+            onPreviousPage={handlePreviousPage}
+            showJobName={false}
+            onBulkDelete={handleBulkDelete}
+          />
+        </div>
+      )}
 
       {/* Auto-refresh indicator */}
       <AutoRefreshIndicator

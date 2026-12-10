@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "next": "下次："
+  },
+  "stats": {
+    "lastRun": "上次运行",
+    "noVersions": "无早期版本"
+  },
+  "strip": {
+    "title": "最近 {{count}} 次运行",
+    "other": "其他",
+    "now": "现在"
+  },
+  "tabs": {
+    "overview": "概览",
+    "runs": "运行记录"
+  },
+  "cards": {
+    "jobData": "任务数据",
+    "noJobData": "此任务不发送数据。",
+    "recent": "最近运行",
+    "viewAll": "查看全部",
+    "schedule": "调度",
+    "reliability": "可靠性",
+    "worker": "Worker",
+    "allWorkers": "Worker 列表"
+  },
+  "schedule": {
+    "nextRuns": "接下来的运行"
+  },
+  "columns": {
+    "started": "开始时间",
+    "duration": "耗时"
+  },
+  "reliability": {
+    "autoDisable": "{{minutes}} 分钟内失败 {{threshold}} 次后停用",
+    "failuresNow": "当前失败 {{count}} 次"
+  }
+}
