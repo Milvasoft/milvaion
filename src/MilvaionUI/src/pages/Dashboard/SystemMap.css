@@ -1,0 +1,461 @@
+/*
+ * Live system map on the dashboard. Prefixed `sm-`. Status classes are `sm-is-*`, never the
+ * global `tone-*`, which JobDetail.css paints a background onto.
+ */
+
+.sm-card {
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .02);
+  min-width: 0;
+  text-align: left;
+}
+
+/* ── Header ──────────────────────────────────────────────────────────────── */
+
+.sm-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.sm-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: .95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sm-head h2 > .icon { color: var(--accent-text, #93CADF); }
+
+.sm-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: .7rem;
+  font-weight: 500;
+  color: #4ade80;
+  background: rgba(34, 197, 94, .1);
+  border: 1px solid rgba(34, 197, 94, .25);
+}
+
+.sm-live.is-paused,
+.sm-live.is-hidden {
+  color: var(--text-secondary);
+  background: rgba(113, 113, 122, .1);
+  border-color: rgba(113, 113, 122, .25);
+}
+
+.sm-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: sm-blink 1.6s ease-in-out infinite;
+}
+
+.sm-live.is-paused .sm-live-dot,
+.sm-live.is-hidden .sm-live-dot { animation: none; }
+
+.sm-head-figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-left: auto;
+  font-size: .75rem;
+  color: var(--text-secondary);
+}
+
+.sm-head-figures > button,
+.sm-head-figures > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+}
+
+.sm-head-figures > button { cursor: pointer; }
+.sm-head-figures > button:hover { color: var(--text-primary); }
+
+.sm-head-figures b {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .85rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.sm-head-figures > .is-bad b { color: #f87171; }
+
+.sm-pause {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px !important;
+  font-size: .74rem !important;
+}
+
+/* ── Map surface ─────────────────────────────────────────────────────────── */
+
+/* Below the map's minimum width it scrolls sideways rather than squeezing the nodes. */
+.sm-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.sm-map {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(190px, 0.9fr) minmax(330px, 1.5fr) minmax(190px, 0.95fr) minmax(210px, 1.05fr);
+  column-gap: 48px;
+  align-items: center;
+  min-width: 1000px;
+  padding: 38px 18px 18px;
+  background-color: #0b0b0b;
+  background-image: radial-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px);
+  background-size: 20px 20px;
+  contain: layout paint;
+}
+
+.sm-wires {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sm-col {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sm-col-label {
+  position: absolute;
+  top: -26px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: .64rem;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.sm-col-label em {
+  font-style: normal;
+  letter-spacing: 0;
+  text-transform: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .68rem;
+  color: var(--text-secondary);
+}
+
+/* The workers column can be the tallest; it starts at the top instead of centring. */
+.sm-col-workers { align-self: start; }
+
+.sm-note {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-color);
+  border-radius: 10px;
+  font-size: .75rem;
+  color: var(--text-muted);
+}
+
+/* ── Nodes ───────────────────────────────────────────────────────────────── */
+
+.sm-node {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--border-light, rgba(255, 255, 255, .16));
+  border-radius: 10px;
+  background: rgba(17, 17, 17, .96);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: .72rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+
+.sm-node:hover {
+  border-color: var(--accent-color, #6BA3BE);
+  transform: translateY(-1px);
+}
+
+.sm-node:focus-visible {
+  outline: none;
+  border-color: var(--accent-color, #6BA3BE);
+  box-shadow: 0 0 0 3px rgba(107, 163, 190, .2);
+}
+
+.sm-node-t {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.sm-node-t > .icon { flex: none; color: var(--accent-text, #93CADF); }
+
+.sm-node-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.sm-node-s {
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sm-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--accent-color, #6BA3BE);
+}
+
+.sm-dot.sm-pulse { animation: sm-blink 1.2s ease-in-out infinite; }
+
+.sm-is-ok .sm-dot { background: #22c55e; box-shadow: 0 0 6px rgba(34, 197, 94, .6); }
+.sm-is-warn { border-color: rgba(245, 158, 11, .55); }
+.sm-is-warn .sm-dot { background: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, .6); }
+.sm-is-bad { border-color: rgba(239, 68, 68, .6); }
+.sm-is-bad .sm-dot { background: #ef4444; box-shadow: 0 0 6px rgba(239, 68, 68, .6); }
+.sm-is-idle { opacity: .7; border-style: dashed; }
+.sm-is-idle .sm-dot { background: #52525b; }
+
+.sm-gw .sm-node-t > .icon { color: #c4b5fd; }
+
+/* ── API box ─────────────────────────────────────────────────────────────── */
+
+.sm-api {
+  padding: 12px;
+  border: 1px solid rgba(107, 163, 190, .45);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(69, 104, 130, .14), rgba(69, 104, 130, .03));
+}
+
+.sm-api-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 2px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sm-api-head:hover .sm-api-text b { color: var(--accent-text, #93CADF); }
+.sm-api-head:focus-visible { outline: 2px solid rgba(107, 163, 190, .5); }
+
+.sm-logo {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, #93CADF 0 3px, transparent 4px),
+    conic-gradient(from 200deg, #1e3a4f, #6BA3BE, #1e3a4f);
+  box-shadow: 0 0 14px rgba(107, 163, 190, .45);
+}
+
+.sm-api-text { flex: 1; min-width: 0; }
+.sm-api-text b { display: block; font-size: .92rem; font-weight: 600; }
+.sm-api-text small { display: block; font-size: .7rem; color: var(--text-secondary); }
+
+.sm-mods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sm-mod {
+  padding: 7px 9px;
+  border-color: var(--border-color);
+  border-radius: 8px;
+  background: rgba(10, 10, 10, .9);
+  font-size: .68rem;
+}
+
+.sm-mod .sm-node-t { font-size: .74rem; }
+.sm-mod .sm-node-t > .icon { font-size: 14px !important; }
+
+/* ── Workers ─────────────────────────────────────────────────────────────── */
+
+.sm-worker-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  min-width: 0;
+}
+
+.sm-inst {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sm-inst i {
+  position: relative;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: rgba(34, 197, 94, .2);
+  border: 1px solid rgba(34, 197, 94, .55);
+}
+
+.sm-inst i.is-busy::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 2px;
+  height: 3px;
+  border-radius: 1px;
+  background: #22c55e;
+}
+
+.sm-inst i.is-stale { background: rgba(245, 158, 11, .18); border-color: rgba(245, 158, 11, .7); }
+.sm-inst i.is-off { background: transparent; border: 1px dashed #52525b; }
+.sm-inst em { font-style: normal; font-size: .64rem; color: var(--text-muted); }
+
+/* CPU load of the worker. */
+.sm-load {
+  flex: 1;
+  min-width: 30px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .07);
+  overflow: hidden;
+}
+
+.sm-load > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent-color, #6BA3BE);
+  transition: width .4s ease;
+}
+
+.sm-load > span.is-high { background: #f59e0b; }
+
+/* ── Wires ───────────────────────────────────────────────────────────────── */
+
+.sm-wire {
+  fill: none;
+  stroke-width: 1.4;
+  stroke: rgba(255, 255, 255, .13);
+}
+
+.sm-k-hot .sm-wire { stroke: rgba(107, 163, 190, .42); }
+.sm-k-gw .sm-wire { stroke: rgba(167, 139, 250, .42); }
+.sm-k-status .sm-wire { stroke: rgba(16, 185, 129, .3); }
+.sm-k-warn .sm-wire { stroke: rgba(245, 158, 11, .5); stroke-dasharray: 3 4; }
+
+/* Moving dashes along an active connection: one cheap property animated on the compositor
+   path of the SVG, no per-message drawing. */
+.sm-flow {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1 17;
+  stroke: #6BA3BE;
+  animation: sm-flow 1.5s linear infinite;
+}
+
+.sm-flow.is-reverse { animation-direction: reverse; }
+
+.sm-k-gw .sm-flow { stroke: #a78bfa; }
+.sm-k-status .sm-flow { stroke: #10b981; }
+.sm-k-warn .sm-flow { stroke: #f59e0b; }
+
+.sm-still .sm-flow,
+.sm-still .sm-dot.sm-pulse { animation-play-state: paused; }
+
+@keyframes sm-flow {
+  from { stroke-dashoffset: 18; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes sm-blink {
+  50% { opacity: .3; }
+}
+
+/* ── Legend ──────────────────────────────────────────────────────────────── */
+
+.sm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 9px 16px;
+  border-top: 1px solid var(--border-color);
+  font-size: .7rem;
+  color: var(--text-secondary);
+}
+
+.sm-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sm-legend i { display: inline-block; width: 16px; height: 2px; background: rgba(255, 255, 255, .3); }
+.sm-legend i.sm-k-hot { background: #6BA3BE; }
+.sm-legend i.sm-k-gw { background: #a78bfa; }
+.sm-legend i.sm-k-status { background: #10b981; }
+.sm-legend i.sm-k-warn { background: #f59e0b; }
+
+/* ── Narrow screens ──────────────────────────────────────────────────────── */
+
+@media (max-width: 700px) {
+  .sm-head-figures { margin-left: 0; width: 100%; order: 3; }
+  .sm-pause { margin-left: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sm-flow,
+  .sm-dot.sm-pulse,
+  .sm-live-dot { animation: none; }
+  .sm-node,
+  .sm-load > span { transition: none; }
+  .sm-node:hover { transform: none; }
+}

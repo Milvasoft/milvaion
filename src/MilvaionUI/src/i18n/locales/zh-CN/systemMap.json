@@ -1,0 +1,131 @@
+{
+  "title": "系统地图",
+  "state": {
+    "live": "实时",
+    "paused": "已暂停",
+    "hidden": "后台已暂停"
+  },
+  "pause": "暂停",
+  "resume": "继续",
+  "figures": {
+    "queued": "排队中",
+    "running": "运行中",
+    "failed": "失败 · {{period}}",
+    "perMinute": "次执行/分钟"
+  },
+  "columns": {
+    "inputs": "输入",
+    "api": "Milvaion API",
+    "infra": "基础设施",
+    "workers": "Worker"
+  },
+  "inputs": {
+    "schedules": {
+      "title": "调度",
+      "sub": "cron 作业和定时工作流"
+    },
+    "manual": {
+      "title": "API 与手动触发",
+      "sub": "面板、REST API、MCP"
+    },
+    "webhooks": {
+      "title": "Webhook 与事件",
+      "sub": "从外部启动工作流"
+    },
+    "workflows": {
+      "title": "工作流",
+      "sub": "每个步骤作为作业运行"
+    }
+  },
+  "api": {
+    "title": "Milvaion API",
+    "throughput": "{{value}} 次执行/分钟",
+    "noAnswer": "无响应"
+  },
+  "services": {
+    "dispatcher": {
+      "title": "作业分发器",
+      "queued_other": "{{value}} 个排队中",
+      "idle": "队列为空"
+    },
+    "status": {
+      "title": "状态跟踪器",
+      "running_other": "{{value}} 个运行中",
+      "idle": "无运行中"
+    },
+    "workflow": {
+      "title": "工作流引擎",
+      "sub": "执行工作流步骤"
+    },
+    "logs": {
+      "title": "日志收集器",
+      "sub": "保存 Worker 日志"
+    },
+    "failures": {
+      "title": "失败处理器",
+      "failed_other": "{{value}} 个失败 · {{period}}",
+      "none": "无失败 · {{period}}"
+    },
+    "zombie": {
+      "title": "僵尸检测器",
+      "sub": "发现卡住的执行"
+    },
+    "discovery": {
+      "title": "Worker 发现",
+      "instances_other": "{{active}}/{{value}} 个实例活跃"
+    },
+    "external": {
+      "title": "外部作业跟踪器",
+      "workers_other": "{{value}} 个外部 Worker"
+    }
+  },
+  "infra": {
+    "none": "未报告健康检查",
+    "role": {
+      "broker": "消息代理",
+      "gateway": "Worker 网关",
+      "cache": "锁与缓存",
+      "database": "数据库",
+      "databaseQueue": "数据库与作业队列",
+      "other": "依赖项"
+    },
+    "gateway": {
+      "title": "Worker 网关",
+      "sub_other": "{{value}} 个 Worker 通过它连接"
+    }
+  },
+  "workers": {
+    "capacity": "{{used}}/{{total}} 个槽位",
+    "loading": "正在加载 Worker…",
+    "error": "无法加载 Worker",
+    "none": "没有已连接的 Worker",
+    "instances_other": "{{value}} 个实例",
+    "running_other": "{{value}} 个运行中",
+    "idle": "空闲",
+    "cpu": "CPU {{value}}",
+    "status": {
+      "Active": "活跃",
+      "Inactive": "未活跃",
+      "Zombie": "僵尸",
+      "Unknown": "未知"
+    },
+    "activeOf": "{{total}} 个实例中 {{active}} 个活跃",
+    "more_other": "另外 {{value}} 个 Worker"
+  },
+  "goto": {
+    "jobs": "前往作业",
+    "executions": "前往执行记录",
+    "workflows": "前往工作流",
+    "failures": "前往失败的执行",
+    "logs": "前往日志",
+    "workers": "前往 Worker",
+    "worker": "打开 Worker 详情",
+    "health": "打开监控"
+  },
+  "legend": {
+    "dispatch": "作业分发",
+    "gateway": "网关",
+    "status": "状态与日志",
+    "attention": "需关注"
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "title": "Sistem haritası",
+  "state": {
+    "live": "Canlı",
+    "paused": "Duraklatıldı",
+    "hidden": "Arka planda duraklatıldı"
+  },
+  "pause": "Duraklat",
+  "resume": "Devam et",
+  "figures": {
+    "queued": "kuyrukta",
+    "running": "çalışıyor",
+    "failed": "başarısız · {{period}}",
+    "perMinute": "çalıştırma/dk"
+  },
+  "columns": {
+    "inputs": "Girişler",
+    "api": "Milvaion API",
+    "infra": "Altyapı",
+    "workers": "Worker'lar"
+  },
+  "inputs": {
+    "schedules": {
+      "title": "Zamanlamalar",
+      "sub": "cron işleri ve zamanlı akışlar"
+    },
+    "manual": {
+      "title": "API ve elle tetikleme",
+      "sub": "panel, REST API, MCP"
+    },
+    "webhooks": {
+      "title": "Webhook ve olaylar",
+      "sub": "akışları dışarıdan başlatır"
+    },
+    "workflows": {
+      "title": "İş akışları",
+      "sub": "her adım bir iş olarak çalışır"
+    }
+  },
+  "api": {
+    "title": "Milvaion API",
+    "throughput": "{{value}} çalıştırma/dk",
+    "noAnswer": "yanıt vermiyor"
+  },
+  "services": {
+    "dispatcher": {
+      "title": "Job Dispatcher",
+      "queued_one": "{{value}} kuyrukta",
+      "queued_other": "{{value}} kuyrukta",
+      "idle": "kuyruk boş"
+    },
+    "status": {
+      "title": "Status Tracker",
+      "running_one": "{{value}} çalışıyor",
+      "running_other": "{{value}} çalışıyor",
+      "idle": "çalışan yok"
+    },
+    "workflow": {
+      "title": "Workflow Engine",
+      "sub": "akış adımlarını yürütür"
+    },
+    "logs": {
+      "title": "Log Collector",
+      "sub": "worker loglarını yazar"
+    },
+    "failures": {
+      "title": "Hata işleyici",
+      "failed_one": "{{value}} başarısız · {{period}}",
+      "failed_other": "{{value}} başarısız · {{period}}",
+      "none": "hata yok · {{period}}"
+    },
+    "zombie": {
+      "title": "Zombi dedektörü",
+      "sub": "takılan çalıştırmaları yakalar"
+    },
+    "discovery": {
+      "title": "Worker keşfi",
+      "instances_one": "{{active}}/{{value}} örnek etkin",
+      "instances_other": "{{active}}/{{value}} örnek etkin"
+    },
+    "external": {
+      "title": "Dış iş izleyici",
+      "workers_one": "{{value}} dış worker",
+      "workers_other": "{{value}} dış worker"
+    }
+  },
+  "infra": {
+    "none": "Sağlık kontrolü bildirilmedi",
+    "role": {
+      "broker": "mesaj kuyruğu",
+      "gateway": "worker gateway",
+      "cache": "kilit ve önbellek",
+      "database": "veritabanı",
+      "databaseQueue": "veritabanı ve iş kuyruğu",
+      "other": "bağımlılık"
+    },
+    "gateway": {
+      "title": "Worker gateway",
+      "sub_one": "{{value}} worker bunun üzerinden bağlı",
+      "sub_other": "{{value}} worker bunun üzerinden bağlı"
+    }
+  },
+  "workers": {
+    "capacity": "{{used}}/{{total}} slot",
+    "loading": "Worker'lar yükleniyor…",
+    "error": "Worker'lar yüklenemedi",
+    "none": "Bağlı worker yok",
+    "instances_one": "{{value}} örnek",
+    "instances_other": "{{value}} örnek",
+    "running_one": "{{value}} çalışıyor",
+    "running_other": "{{value}} çalışıyor",
+    "idle": "boşta",
+    "cpu": "CPU {{value}}",
+    "status": {
+      "Active": "Etkin",
+      "Inactive": "Etkin değil",
+      "Zombie": "Zombi",
+      "Unknown": "Bilinmiyor"
+    },
+    "activeOf": "{{total}} örnekten {{active}} etkin",
+    "more_one": "+{{value}} worker daha",
+    "more_other": "+{{value}} worker daha"
+  },
+  "goto": {
+    "jobs": "İşlere git",
+    "executions": "Çalıştırmalara git",
+    "workflows": "İş akışlarına git",
+    "failures": "Başarısız çalıştırmalara git",
+    "logs": "Loglara git",
+    "workers": "Worker'lara git",
+    "worker": "Worker ayrıntısını aç",
+    "health": "İzlemeyi aç"
+  },
+  "legend": {
+    "dispatch": "iş gönderimi",
+    "gateway": "gateway",
+    "status": "durum ve loglar",
+    "attention": "dikkat"
+  }
+}

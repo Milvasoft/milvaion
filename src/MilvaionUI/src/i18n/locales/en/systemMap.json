@@ -1,0 +1,140 @@
+{
+  "title": "System map",
+  "state": {
+    "live": "Live",
+    "paused": "Paused",
+    "hidden": "Paused in background"
+  },
+  "pause": "Pause",
+  "resume": "Resume",
+  "figures": {
+    "queued": "queued",
+    "running": "running",
+    "failed": "failed · {{period}}",
+    "perMinute": "executions/min"
+  },
+  "columns": {
+    "inputs": "Inputs",
+    "api": "Milvaion API",
+    "infra": "Infrastructure",
+    "workers": "Workers"
+  },
+  "inputs": {
+    "schedules": {
+      "title": "Schedules",
+      "sub": "cron jobs and timed workflows"
+    },
+    "manual": {
+      "title": "API and manual triggers",
+      "sub": "panel, REST API, MCP"
+    },
+    "webhooks": {
+      "title": "Webhooks and events",
+      "sub": "start workflows from outside"
+    },
+    "workflows": {
+      "title": "Workflows",
+      "sub": "each step runs as a job"
+    }
+  },
+  "api": {
+    "title": "Milvaion API",
+    "throughput": "{{value}} executions/min",
+    "noAnswer": "not answering"
+  },
+  "services": {
+    "dispatcher": {
+      "title": "Job dispatcher",
+      "queued_one": "{{value}} queued",
+      "queued_other": "{{value}} queued",
+      "idle": "nothing queued"
+    },
+    "status": {
+      "title": "Status tracker",
+      "running_one": "{{value}} running",
+      "running_other": "{{value}} running",
+      "idle": "nothing running"
+    },
+    "workflow": {
+      "title": "Workflow engine",
+      "sub": "runs workflow steps"
+    },
+    "logs": {
+      "title": "Log collector",
+      "sub": "stores worker logs"
+    },
+    "failures": {
+      "title": "Failure handler",
+      "failed_one": "{{value}} failed · {{period}}",
+      "failed_other": "{{value}} failed · {{period}}",
+      "none": "no failures · {{period}}"
+    },
+    "zombie": {
+      "title": "Zombie detector",
+      "sub": "catches stuck executions"
+    },
+    "discovery": {
+      "title": "Worker discovery",
+      "instances_one": "{{active}}/{{value}} instance active",
+      "instances_other": "{{active}}/{{value}} instances active"
+    },
+    "external": {
+      "title": "External job tracker",
+      "workers_one": "{{value}} external worker",
+      "workers_other": "{{value}} external workers"
+    }
+  },
+  "infra": {
+    "none": "No health checks reported",
+    "role": {
+      "broker": "message broker",
+      "gateway": "worker gateway",
+      "cache": "locks and cache",
+      "database": "database",
+      "databaseQueue": "database and job queue",
+      "other": "dependency"
+    },
+    "gateway": {
+      "title": "Worker gateway",
+      "sub_one": "{{value}} worker connects through it",
+      "sub_other": "{{value}} workers connect through it"
+    }
+  },
+  "workers": {
+    "capacity": "{{used}}/{{total}} slots",
+    "loading": "Loading workers…",
+    "error": "Workers could not be loaded",
+    "none": "No workers connected",
+    "instances_one": "{{value}} instance",
+    "instances_other": "{{value}} instances",
+    "running_one": "{{value}} running",
+    "running_other": "{{value}} running",
+    "idle": "idle",
+    "cpu": "CPU {{value}}",
+    "status": {
+      "Active": "Active",
+      "Inactive": "Inactive",
+      "Zombie": "Zombie",
+      "Unknown": "Unknown"
+    },
+    "activeOf": "{{active}} of {{total}} instances active",
+    "more_one": "+{{value}} more worker",
+    "more_other": "+{{value}} more workers"
+  },
+  "goto": {
+    "jobs": "Go to jobs",
+    "executions": "Go to executions",
+    "workflows": "Go to workflows",
+    "failures": "Go to failed executions",
+    "logs": "Go to logs",
+    "workers": "Go to workers",
+    "worker": "Open worker details",
+    "health": "Open monitoring"
+  },
+  "legend": {
+    "dispatch": "job dispatch",
+    "gateway": "gateway",
+    "status": "status and logs",
+    "attention": "needs attention"
+  }
+}

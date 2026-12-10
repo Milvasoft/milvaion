@@ -1,0 +1,149 @@
+{
+  "title": "Carte du système",
+  "state": {
+    "live": "En direct",
+    "paused": "En pause",
+    "hidden": "En pause en arrière-plan"
+  },
+  "pause": "Pause",
+  "resume": "Reprendre",
+  "figures": {
+    "queued": "en file",
+    "running": "en cours",
+    "failed": "en échec · {{period}}",
+    "perMinute": "exécutions/min"
+  },
+  "columns": {
+    "inputs": "Entrées",
+    "api": "API Milvaion",
+    "infra": "Infrastructure",
+    "workers": "Workers"
+  },
+  "inputs": {
+    "schedules": {
+      "title": "Planifications",
+      "sub": "jobs cron et workflows planifiés"
+    },
+    "manual": {
+      "title": "API et déclenchements manuels",
+      "sub": "panneau, API REST, MCP"
+    },
+    "webhooks": {
+      "title": "Webhooks et événements",
+      "sub": "lancent des workflows depuis l'extérieur"
+    },
+    "workflows": {
+      "title": "Workflows",
+      "sub": "chaque étape s'exécute comme un job"
+    }
+  },
+  "api": {
+    "title": "API Milvaion",
+    "throughput": "{{value}} exécutions/min",
+    "noAnswer": "ne répond pas"
+  },
+  "services": {
+    "dispatcher": {
+      "title": "Répartiteur de jobs",
+      "queued_one": "{{value}} en file",
+      "queued_many": "{{value}} en file",
+      "queued_other": "{{value}} en file",
+      "idle": "file vide"
+    },
+    "status": {
+      "title": "Suivi des statuts",
+      "running_one": "{{value}} en cours",
+      "running_many": "{{value}} en cours",
+      "running_other": "{{value}} en cours",
+      "idle": "rien en cours"
+    },
+    "workflow": {
+      "title": "Moteur de workflows",
+      "sub": "exécute les étapes des workflows"
+    },
+    "logs": {
+      "title": "Collecteur de logs",
+      "sub": "enregistre les logs des workers"
+    },
+    "failures": {
+      "title": "Gestion des échecs",
+      "failed_one": "{{value}} échec · {{period}}",
+      "failed_many": "{{value}} échecs · {{period}}",
+      "failed_other": "{{value}} échecs · {{period}}",
+      "none": "aucun échec · {{period}}"
+    },
+    "zombie": {
+      "title": "Détecteur de zombies",
+      "sub": "repère les exécutions bloquées"
+    },
+    "discovery": {
+      "title": "Découverte des workers",
+      "instances_one": "{{active}}/{{value}} instance active",
+      "instances_many": "{{active}}/{{value}} instances actives",
+      "instances_other": "{{active}}/{{value}} instances actives"
+    },
+    "external": {
+      "title": "Suivi des jobs externes",
+      "workers_one": "{{value}} worker externe",
+      "workers_many": "{{value}} workers externes",
+      "workers_other": "{{value}} workers externes"
+    }
+  },
+  "infra": {
+    "none": "Aucun contrôle de santé signalé",
+    "role": {
+      "broker": "broker de messages",
+      "gateway": "passerelle des workers",
+      "cache": "verrous et cache",
+      "database": "base de données",
+      "databaseQueue": "base de données et file de jobs",
+      "other": "dépendance"
+    },
+    "gateway": {
+      "title": "Passerelle des workers",
+      "sub_one": "{{value}} worker s'y connecte",
+      "sub_many": "{{value}} workers s'y connectent",
+      "sub_other": "{{value}} workers s'y connectent"
+    }
+  },
+  "workers": {
+    "capacity": "{{used}}/{{total}} emplacements",
+    "loading": "Chargement des workers…",
+    "error": "Impossible de charger les workers",
+    "none": "Aucun worker connecté",
+    "instances_one": "{{value}} instance",
+    "instances_many": "{{value}} instances",
+    "instances_other": "{{value}} instances",
+    "running_one": "{{value}} en cours",
+    "running_many": "{{value}} en cours",
+    "running_other": "{{value}} en cours",
+    "idle": "inactif",
+    "cpu": "CPU {{value}}",
+    "status": {
+      "Active": "Actif",
+      "Inactive": "Inactif",
+      "Zombie": "Zombie",
+      "Unknown": "Inconnu"
+    },
+    "activeOf": "{{active}} instance(s) active(s) sur {{total}}",
+    "more_one": "+{{value}} autre worker",
+    "more_many": "+{{value}} autres workers",
+    "more_other": "+{{value}} autres workers"
+  },
+  "goto": {
+    "jobs": "Aller aux jobs",
+    "executions": "Aller aux exécutions",
+    "workflows": "Aller aux workflows",
+    "failures": "Aller aux exécutions en échec",
+    "logs": "Aller aux logs",
+    "workers": "Aller aux workers",
+    "worker": "Ouvrir le détail du worker",
+    "health": "Ouvrir la supervision"
+  },
+  "legend": {
+    "dispatch": "envoi des jobs",
+    "gateway": "passerelle",
+    "status": "statuts et logs",
+    "attention": "à surveiller"
+  }
+}

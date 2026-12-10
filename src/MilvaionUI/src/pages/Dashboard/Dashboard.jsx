@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import dashboardService from '../../services/dashboardService'
@@ -7,6 +7,7 @@ import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
 import { SkeletonDashboard } from '../../components/Skeleton'
 import { t as translate } from '../../i18n'
 import { formatList, formatNumber } from '../../i18n/format'
+import SystemMap from './SystemMap'
 import './Dashboard.css'
 
  
@@ -224,6 +225,10 @@ function Dashboard() {
     return saved !== null ? saved === 'true' : true
   })
 
+  // When the last load finished. The system map refreshes every 3 s while it is live; the
+  // 10 s timer below skips a round it has already covered.
+  const lastLoadAt = useRef(0)
+
   const load = useCallback(async () => {
     const [statsResponse, healthResponse] = await Promise.all([
       dashboardService.getStatistics().catch(err => {
@@ -249,6 +254,7 @@ function Dashboard() {
       setOverall(healthResponse.status || 'Unknown')
     }
 
+    lastLoadAt.current = Date.now()
     setLastRefresh(new Date())
   }, [])
 
@@ -263,7 +269,9 @@ function Dashboard() {
   useEffect(() => {
     if (!autoRefresh) return
 
-    const timer = setInterval(load, 10000)
+    const timer = setInterval(() => {
+      if (Date.now() - lastLoadAt.current >= 9000) load()
+    }, 10000)
 
     return () => clearInterval(timer)
   }, [autoRefresh, load])
@@ -448,6 +456,11 @@ function Dashboard() {
           onClick={() => navigate('/executions')}
         />
       </div>
+
+      {/* ── System map ─────────────────────────────────────────────────────
+          The whole architecture at a glance, live. Directly above the health checks it
+          draws its infrastructure from. */}
+      <SystemMap stats={stats} checks={checks} refresh={load} />
 
       {/* ── Health checks ──────────────────────────────────────────────────
           The detail behind the strip at the top. Flat rows rather than a card of badges:

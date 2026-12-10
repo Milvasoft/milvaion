@@ -1,0 +1,131 @@
+{
+  "title": "システムマップ",
+  "state": {
+    "live": "ライブ",
+    "paused": "一時停止中",
+    "hidden": "バックグラウンドで一時停止中"
+  },
+  "pause": "一時停止",
+  "resume": "再開",
+  "figures": {
+    "queued": "待機中",
+    "running": "実行中",
+    "failed": "失敗 · {{period}}",
+    "perMinute": "実行/分"
+  },
+  "columns": {
+    "inputs": "入力",
+    "api": "Milvaion API",
+    "infra": "インフラ",
+    "workers": "ワーカー"
+  },
+  "inputs": {
+    "schedules": {
+      "title": "スケジュール",
+      "sub": "cron ジョブと定期ワークフロー"
+    },
+    "manual": {
+      "title": "API と手動トリガー",
+      "sub": "パネル、REST API、MCP"
+    },
+    "webhooks": {
+      "title": "Webhook とイベント",
+      "sub": "外部からワークフローを開始"
+    },
+    "workflows": {
+      "title": "ワークフロー",
+      "sub": "各ステップはジョブとして実行"
+    }
+  },
+  "api": {
+    "title": "Milvaion API",
+    "throughput": "{{value}} 実行/分",
+    "noAnswer": "応答なし"
+  },
+  "services": {
+    "dispatcher": {
+      "title": "ジョブディスパッチャー",
+      "queued_other": "{{value}} 件待機中",
+      "idle": "待機なし"
+    },
+    "status": {
+      "title": "ステータストラッカー",
+      "running_other": "{{value}} 件実行中",
+      "idle": "実行中なし"
+    },
+    "workflow": {
+      "title": "ワークフローエンジン",
+      "sub": "ワークフローのステップを実行"
+    },
+    "logs": {
+      "title": "ログコレクター",
+      "sub": "ワーカーのログを保存"
+    },
+    "failures": {
+      "title": "失敗ハンドラー",
+      "failed_other": "{{value}} 件失敗 · {{period}}",
+      "none": "失敗なし · {{period}}"
+    },
+    "zombie": {
+      "title": "ゾンビ検出",
+      "sub": "停止した実行を検出"
+    },
+    "discovery": {
+      "title": "ワーカー検出",
+      "instances_other": "{{active}}/{{value}} インスタンスが稼働中"
+    },
+    "external": {
+      "title": "外部ジョブトラッカー",
+      "workers_other": "外部ワーカー {{value}} 台"
+    }
+  },
+  "infra": {
+    "none": "ヘルスチェックの報告なし",
+    "role": {
+      "broker": "メッセージブローカー",
+      "gateway": "ワーカーゲートウェイ",
+      "cache": "ロックとキャッシュ",
+      "database": "データベース",
+      "databaseQueue": "データベースとジョブキュー",
+      "other": "依存サービス"
+    },
+    "gateway": {
+      "title": "ワーカーゲートウェイ",
+      "sub_other": "{{value}} 台のワーカーが経由して接続"
+    }
+  },
+  "workers": {
+    "capacity": "{{used}}/{{total}} スロット",
+    "loading": "ワーカーを読み込み中…",
+    "error": "ワーカーを読み込めませんでした",
+    "none": "接続中のワーカーはありません",
+    "instances_other": "{{value}} インスタンス",
+    "running_other": "{{value}} 件実行中",
+    "idle": "アイドル",
+    "cpu": "CPU {{value}}",
+    "status": {
+      "Active": "稼働中",
+      "Inactive": "停止",
+      "Zombie": "ゾンビ",
+      "Unknown": "不明"
+    },
+    "activeOf": "{{total}} インスタンス中 {{active}} が稼働中",
+    "more_other": "他 {{value}} 台のワーカー"
+  },
+  "goto": {
+    "jobs": "ジョブへ移動",
+    "executions": "実行一覧へ移動",
+    "workflows": "ワークフローへ移動",
+    "failures": "失敗した実行へ移動",
+    "logs": "ログへ移動",
+    "workers": "ワーカーへ移動",
+    "worker": "ワーカーの詳細を開く",
+    "health": "モニタリングを開く"
+  },
+  "legend": {
+    "dispatch": "ジョブ送信",
+    "gateway": "ゲートウェイ",
+    "status": "ステータスとログ",
+    "attention": "要注意"
+  }
+}
